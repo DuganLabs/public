@@ -10,7 +10,7 @@
     --size-spinner-inline: var(--spacing-6);
     --transform-spinner-from: rotate(0turn);
     --transform-spinner-to: rotate(1turn);
-    --animation-spinner: bn-spinner-rotate 0.75s linear infinite;
+    --animation-spinner: bn-spinner-rotate 0.75s linear infinite; /* bn-allow: DS009 — continuous spinner rotation cycle duration */
     position: relative;
     display: inline-flex;
     align-items: center;

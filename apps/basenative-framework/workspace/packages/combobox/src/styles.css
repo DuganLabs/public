@@ -83,7 +83,7 @@
   [data-bn="cb-field"]:focus-within {
     border-color: var(--cb-border-focus);
     outline: 2px solid var(--cb-border-focus);
-    outline-offset: 2px;
+    outline-offset: var(--size-border-thick, 2px);
   }
 
   [data-bn="cb-input"] {
@@ -232,8 +232,8 @@
       --cb-option-bg-active: var(--color-fill-2, #48484a);
       --cb-option-fg: var(--color-text-label, #ffffff);
       --cb-option-hint-fg: var(--color-text-label-2, #ababB2);
-      --cb-create-fg: #6ee7b7;
-      --cb-create-bg: #0f2e22;
+      --cb-create-fg: var(--color-success-strong, #6ee7b7);
+      --cb-create-bg: var(--color-success-fill, #0f2e22);
     }
   }
 
@@ -250,8 +250,8 @@
     --cb-option-bg-active: var(--color-fill-2, #48484a);
     --cb-option-fg: var(--color-text-label, #ffffff);
     --cb-option-hint-fg: var(--color-text-label-2, #ababB2);
-    --cb-create-fg: #6ee7b7;
-    --cb-create-bg: #0f2e22;
+    --cb-create-fg: var(--color-success-strong, #6ee7b7);
+    --cb-create-bg: var(--color-success-fill, #0f2e22);
   }
 
   /* Reduced motion: drop transitions entirely. The popup uses display:
@@ -267,12 +267,12 @@
    * the box-shadow (which Windows HC mode will strip). */
   @media (forced-colors: active) {
     [data-bn="cb-field"]:focus-within {
-      outline: 2px solid CanvasText;
+      outline: var(--size-border-thick, 2px) solid CanvasText;
       box-shadow: none;
     }
     [data-bn="cb-option"][aria-selected="true"],
     .bn-cb-option--active {
-      outline: 2px solid Highlight;
+      outline: var(--size-border-thick, 2px) solid Highlight;
       outline-offset: -2px;
     }
   }

@@ -1,4 +1,4 @@
-// packages/runtime/src/devtools-hooks.js
+// ../../packages/runtime/src/devtools-hooks.js
 var devtoolsHooks = {
   trackSignal() {
   },
@@ -8,7 +8,7 @@ var devtoolsHooks = {
   }
 };
 
-// packages/runtime/src/signals.js
+// ../../packages/runtime/src/signals.js
 var currentEffect = null;
 var batchDepth = 0;
 var pendingComputed = /* @__PURE__ */ new Set();
@@ -144,7 +144,7 @@ function effect(fn) {
   return createEffect(fn, false);
 }
 
-// packages/runtime/src/shared/expression.js
+// ../../packages/runtime/src/shared/expression.js
 var SCOPE_SLOT = /* @__PURE__ */ Symbol.for("basenative.scopeSlot");
 var EXPRESSION_CACHE = /* @__PURE__ */ new Map();
 var UNSAFE_PROPERTIES = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
@@ -624,9 +624,9 @@ function isScopeSlot(value) {
 function resolveValue(value) {
   return isScopeSlot(value) ? value.get() : value;
 }
-function lookupIdentifier(ctx, name48) {
+function lookupIdentifier(ctx, name53) {
   if (ctx == null) return void 0;
-  return resolveValue(ctx[name48]);
+  return resolveValue(ctx[name53]);
 }
 function safeMemberRead(object, property, source) {
   if (typeof property === "symbol") {
@@ -781,7 +781,7 @@ function evaluateExpression(source, ctx = {}, options = {}) {
   }
 }
 
-// packages/runtime/src/shared/escape.js
+// ../../packages/runtime/src/shared/escape.js
 var RAW = /* @__PURE__ */ Symbol.for("basenative.raw");
 function raw(value) {
   return { [RAW]: true, value: String(value ?? "") };
@@ -809,8 +809,8 @@ var URL_ATTRIBUTES = /* @__PURE__ */ new Set([
   "codebase"
 ]);
 var DANGEROUS_SCHEME = /^(?:javascript|vbscript|data|blob|file):/i;
-function isUrlAttribute(name48) {
-  return URL_ATTRIBUTES.has(String(name48).toLowerCase());
+function isUrlAttribute(name53) {
+  return URL_ATTRIBUTES.has(String(name53).toLowerCase());
 }
 function sanitizeUrl(value) {
   const stripped = String(value).replace(/[\u0000-\u0020\u007F-\u00A0]/g, "");
@@ -840,7 +840,7 @@ function findInterpolations(text) {
   return out;
 }
 
-// packages/runtime/src/evaluate.js
+// ../../packages/runtime/src/evaluate.js
 function evaluate(expr, ctx, options) {
   return evaluateExpression(expr, ctx, options);
 }
@@ -868,7 +868,7 @@ function interpolate(text, ctx, options) {
   );
 }
 
-// packages/runtime/src/dom-lifecycle.js
+// ../../packages/runtime/src/dom-lifecycle.js
 var CLEANUPS = /* @__PURE__ */ Symbol("basenative.cleanups");
 function registerCleanup(node, cleanup) {
   if (!node || typeof cleanup !== "function") return cleanup;
@@ -905,7 +905,7 @@ function removeNodeRange(start, end) {
   }
 }
 
-// packages/runtime/src/scope.js
+// ../../packages/runtime/src/scope.js
 function createScopeSlot(initial) {
   const state = signal(initial);
   return {
@@ -947,35 +947,35 @@ function updateLoopContext(slots, itemName, item, index, length) {
   slots.$odd.set(index % 2 !== 0);
 }
 
-// packages/runtime/src/shared/directives.js
+// ../../packages/runtime/src/shared/directives.js
 var registry = /* @__PURE__ */ new Map();
-function registerDirective(name48, config = {}) {
-  if (typeof name48 !== "string" || name48 === "") {
+function registerDirective(name53, config = {}) {
+  if (typeof name53 !== "string" || name53 === "") {
     throw new Error("registerDirective: name must be a non-empty string.");
   }
-  if (registry.has(name48)) {
-    throw new Error(`Directive "@${name48}" is already registered.`);
+  if (registry.has(name53)) {
+    throw new Error(`Directive "@${name53}" is already registered.`);
   }
   if (typeof config.server !== "function" && typeof config.client !== "function") {
-    throw new Error(`Directive "@${name48}" needs a "server" and/or "client" handler function.`);
+    throw new Error(`Directive "@${name53}" needs a "server" and/or "client" handler function.`);
   }
-  registry.set(name48, {
+  registry.set(name53, {
     on: config.on === "template" ? "template" : "element",
     server: typeof config.server === "function" ? config.server : void 0,
     client: typeof config.client === "function" ? config.client : void 0
   });
 }
-function unregisterDirective(name48) {
-  registry.delete(name48);
+function unregisterDirective(name53) {
+  registry.delete(name53);
 }
-function getDirective(name48) {
-  return registry.get(name48);
+function getDirective(name53) {
+  return registry.get(name53);
 }
 function listDirectives() {
   return [...registry.keys()];
 }
 
-// packages/runtime/src/bind.js
+// ../../packages/runtime/src/bind.js
 function syncFormControlProperty(node, attrName, result) {
   if (attrName === "value" && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.tagName === "SELECT")) {
     const value = result === false || result == null ? "" : String(result);
@@ -995,10 +995,10 @@ function bindNode(node, ctx, options) {
         for (const child of inserted) child.remove();
         inserted = [];
         if (isRaw(result)) {
-          const template48 = document.createElement("template");
-          template48.innerHTML = unwrapRaw(result);
-          inserted = [...template48.content.childNodes];
-          node.after(template48.content);
+          const template53 = document.createElement("template");
+          template53.innerHTML = unwrapRaw(result);
+          inserted = [...template53.content.childNodes];
+          node.after(template53.content);
           node.textContent = "";
         } else {
           node.textContent = result;
@@ -1073,9 +1073,9 @@ function bindNode(node, ctx, options) {
       processed++;
     } else if (attr.value.includes("{{")) {
       const raw2 = attr.value;
-      const name48 = attr.name;
+      const name53 = attr.name;
       const runner = effect(() => {
-        node.setAttribute(name48, interpolate(raw2, ctx, options));
+        node.setAttribute(name53, interpolate(raw2, ctx, options));
       });
       registerCleanup(node, () => runner.dispose?.());
       processed++;
@@ -1085,7 +1085,7 @@ function bindNode(node, ctx, options) {
   return processed;
 }
 
-// packages/runtime/src/diagnostics.js
+// ../../packages/runtime/src/diagnostics.js
 function logDiagnostic(diagnostic) {
   const method = diagnostic.level === "error" ? "error" : "warn";
   console[method]?.(`[BaseNative:${diagnostic.code}] ${diagnostic.message}`, diagnostic);
@@ -1122,7 +1122,7 @@ function reportHydrationMismatch(options, message, detail = {}) {
   }
 }
 
-// packages/runtime/src/hydrate.js
+// ../../packages/runtime/src/hydrate.js
 function insertAfterAnchor(anchor, nodes) {
   let ref = anchor;
   for (const node of nodes) {
@@ -1135,16 +1135,16 @@ function removeRenderedNodes(nodes) {
     removeNodeTree(node);
   }
 }
-function cloneAndHydrate(template48, ctx, options) {
-  const fragment = template48.content.cloneNode(true);
+function cloneAndHydrate(template53, ctx, options) {
+  const fragment = template53.content.cloneNode(true);
   hydrateChildren(fragment, ctx, options);
   return [...fragment.childNodes];
 }
-function createBlock(template48, ctx, options, label = "@for:item") {
+function createBlock(template53, ctx, options, label = "@for:item") {
   const fragment = document.createDocumentFragment();
   const start = document.createComment(label);
   const end = document.createComment(`${label}:end`);
-  const nodes = cloneAndHydrate(template48, ctx, options);
+  const nodes = cloneAndHydrate(template53, ctx, options);
   fragment.append(start);
   for (const node of nodes) fragment.append(node);
   fragment.append(end);
@@ -1228,7 +1228,7 @@ function clearForState(state) {
   state.blocks = [];
   state.blocksByKey.clear();
 }
-function renderUntrackedList(state, anchor, template48, emptyNode, ctx, options, itemName, list) {
+function renderUntrackedList(state, anchor, template53, emptyNode, ctx, options, itemName, list) {
   for (const block of state.blocks) removeBlock(block);
   state.blocks = [];
   state.blocksByKey.clear();
@@ -1242,13 +1242,13 @@ function renderUntrackedList(state, anchor, template48, emptyNode, ctx, options,
   let cursor = anchor;
   for (let index = 0; index < list.length; index++) {
     const itemCtx = createLoopEvalContext(ctx, itemName, list[index], index, list.length);
-    const nodes = cloneAndHydrate(template48, itemCtx, options);
+    const nodes = cloneAndHydrate(template53, itemCtx, options);
     insertAfterAnchor(cursor, nodes);
     cursor = nodes[nodes.length - 1] ?? cursor;
     state.rendered.push(...nodes);
   }
 }
-function reconcileTrackedList(state, anchor, template48, emptyNode, ctx, options, itemName, list, trackExpr) {
+function reconcileTrackedList(state, anchor, template53, emptyNode, ctx, options, itemName, list, trackExpr) {
   removeRenderedNodes(state.rendered);
   state.rendered = [];
   clearEmptyBlock(state);
@@ -1276,7 +1276,7 @@ function reconcileTrackedList(state, anchor, template48, emptyNode, ctx, options
         key
       });
       clearForState(state);
-      renderUntrackedList(state, anchor, template48, emptyNode, ctx, options, itemName, list);
+      renderUntrackedList(state, anchor, template53, emptyNode, ctx, options, itemName, list);
       return;
     }
     seenKeys.add(key);
@@ -1286,7 +1286,7 @@ function reconcileTrackedList(state, anchor, template48, emptyNode, ctx, options
       updateLoopContext(block.slots, itemName, item, index, list.length);
     } else {
       const loopState = createLoopContext(ctx, itemName, item, index, list.length);
-      block = createBlock(template48, loopState.ctx, options);
+      block = createBlock(template53, loopState.ctx, options);
       block.slots = loopState.slots;
       block.key = key;
     }
@@ -1409,23 +1409,23 @@ function mountSwitchTemplate(templateNode, ctx, options) {
   });
 }
 function findBlockDirective(node) {
-  for (const name48 of listDirectives()) {
-    const directive = getDirective(name48);
-    if (directive?.on === "template" && node.hasAttribute(`@${name48}`)) {
-      return { name: name48, directive };
+  for (const name53 of listDirectives()) {
+    const directive = getDirective(name53);
+    if (directive?.on === "template" && node.hasAttribute(`@${name53}`)) {
+      return { name: name53, directive };
     }
   }
   return null;
 }
-function mountDirectiveBlockTemplate(templateNode, name48, directive, ctx, options) {
-  const value = templateNode.getAttribute(`@${name48}`);
+function mountDirectiveBlockTemplate(templateNode, name53, directive, ctx, options) {
+  const value = templateNode.getAttribute(`@${name53}`);
   let elseNode = null;
   const next = templateNode.nextElementSibling;
   if (next?.tagName === "TEMPLATE" && next.hasAttribute("@else")) {
     elseNode = next;
     elseNode.remove();
   }
-  const anchor = document.createComment(`@${name48}`);
+  const anchor = document.createComment(`@${name53}`);
   templateNode.replaceWith(anchor);
   let rendered = [];
   const runner = effect(() => {
@@ -1441,9 +1441,9 @@ function mountDirectiveBlockTemplate(templateNode, name48, directive, ctx, optio
     rendered = [];
   });
 }
-function hasHydrationMarkers(root48) {
+function hasHydrationMarkers(root53) {
   const SHOW_COMMENT = globalThis.NodeFilter?.SHOW_COMMENT ?? 128;
-  const walker = document.createTreeWalker(root48, SHOW_COMMENT);
+  const walker = document.createTreeWalker(root53, SHOW_COMMENT);
   while (walker.nextNode()) {
     if (String(walker.currentNode.nodeValue).startsWith("bn:")) return true;
   }
@@ -1476,8 +1476,8 @@ function hydrateChildren(parent, ctx, options = {}) {
   }
   return processed;
 }
-function hydrateDeferred(root48, ctx, options) {
-  const existing = root48.querySelectorAll?.("[data-bn-defer]") ?? [];
+function hydrateDeferred(root53, ctx, options) {
+  const existing = root53.querySelectorAll?.("[data-bn-defer]") ?? [];
   for (const el of existing) {
     if (el.children.length > 0) {
       hydrateChildren(el, ctx, options);
@@ -1488,32 +1488,32 @@ function hydrateDeferred(root48, ctx, options) {
   function onDefer(event) {
     const id = event.detail?.id;
     if (!id) return;
-    const target = root48.querySelector?.(`[data-bn-defer-resolve="${id}"] ~ [data-bn-defer="${id}"]`) ?? root48.querySelector?.(`div[data-bn-defer="${id}"]`);
+    const target = root53.querySelector?.(`[data-bn-defer-resolve="${id}"] ~ [data-bn-defer="${id}"]`) ?? root53.querySelector?.(`div[data-bn-defer="${id}"]`);
     if (!target) return;
     hydrateChildren(target, ctx, options);
   }
   document.addEventListener("bn:defer", onDefer);
   return () => document.removeEventListener("bn:defer", onDefer);
 }
-function hydrate(root48, ctx, options = {}) {
+function hydrate(root53, ctx, options = {}) {
   const runtimeOptions = createRuntimeOptions(options);
   const startedAt = Date.now();
-  const processed = hydrateChildren(root48, ctx, runtimeOptions);
-  devtoolsHooks.recordHydration(root48, { directivesProcessed: processed, duration: Date.now() - startedAt });
-  const cleanupDeferred = hydrateDeferred(root48, ctx, runtimeOptions);
+  const processed = hydrateChildren(root53, ctx, runtimeOptions);
+  devtoolsHooks.recordHydration(root53, { directivesProcessed: processed, duration: Date.now() - startedAt });
+  const cleanupDeferred = hydrateDeferred(root53, ctx, runtimeOptions);
   if (processed === 0) {
-    const markerMessage = hasHydrationMarkers(root48) ? "hydrate() found server render markers but no template source; this build can diagnose SSR boundaries, but it still recovers by client-side template hydration only" : "hydrate() found no BaseNative template directives in the target root";
+    const markerMessage = hasHydrationMarkers(root53) ? "hydrate() found server render markers but no template source; this build can diagnose SSR boundaries, but it still recovers by client-side template hydration only" : "hydrate() found no BaseNative template directives in the target root";
     reportHydrationMismatch(runtimeOptions, markerMessage, {
-      code: hasHydrationMarkers(root48) ? "BN_HYDRATE_MARKERS_WITHOUT_TEMPLATE" : "BN_HYDRATE_NO_DIRECTIVES"
+      code: hasHydrationMarkers(root53) ? "BN_HYDRATE_MARKERS_WITHOUT_TEMPLATE" : "BN_HYDRATE_NO_DIRECTIVES"
     });
   }
   return () => {
     cleanupDeferred();
-    disposeNodeTree(root48);
+    disposeNodeTree(root53);
   };
 }
 
-// packages/runtime/src/features.js
+// ../../packages/runtime/src/features.js
 function cssSupports(target, rule) {
   return Boolean(target?.CSS?.supports?.(rule));
 }
@@ -1527,12 +1527,12 @@ function detectBrowserFeatures(target = globalThis) {
     baseSelect: cssSupports(target, "appearance: base-select") || cssSupports(target, "-webkit-appearance: base-select")
   };
 }
-function supportsFeature(name48, target = globalThis) {
-  return Boolean(detectBrowserFeatures(target)[name48]);
+function supportsFeature(name53, target = globalThis) {
+  return Boolean(detectBrowserFeatures(target)[name53]);
 }
 var browserFeatures = /* @__PURE__ */ detectBrowserFeatures();
 
-// packages/runtime/src/error-boundary.js
+// ../../packages/runtime/src/error-boundary.js
 function createErrorBoundary(options = {}) {
   let lastError = null;
   let hasError = false;
@@ -1602,7 +1602,7 @@ function escapeComment(str) {
   return String(str).replace(/--/g, "- -");
 }
 
-// packages/runtime/src/plugins.js
+// ../../packages/runtime/src/plugins.js
 var VALID_HOOKS = [
   "beforeRender",
   "afterRender",
@@ -1624,14 +1624,14 @@ function createPluginRegistry() {
   const plugins2 = /* @__PURE__ */ new Map();
   const hooks = /* @__PURE__ */ new Map();
   const directives = /* @__PURE__ */ new Map();
-  function addDirective(name48, handler) {
-    if (typeof name48 !== "string" || name48 === "") {
+  function addDirective(name53, handler) {
+    if (typeof name53 !== "string" || name53 === "") {
       throw new Error("Directive name must be a non-empty string.");
     }
     if (typeof handler !== "function") {
-      throw new Error(`Directive handler for "${name48}" must be a function.`);
+      throw new Error(`Directive handler for "${name53}" must be a function.`);
     }
-    directives.set(name48, handler);
+    directives.set(name53, handler);
   }
   function addHook(hookName, fn) {
     if (!VALID_HOOKS.includes(hookName)) {
@@ -1672,8 +1672,8 @@ function createPluginRegistry() {
       fn(...args);
     }
   }
-  function getDirective2(name48) {
-    return directives.get(name48);
+  function getDirective2(name53) {
+    return directives.get(name53);
   }
   function getPlugins() {
     return [...plugins2.keys()];
@@ -1681,7 +1681,7 @@ function createPluginRegistry() {
   return { register, runHook, getDirective: getDirective2, getPlugins };
 }
 
-// packages/runtime/src/lazy.js
+// ../../packages/runtime/src/lazy.js
 function createLazyHydrator(options = {}) {
   const { rootMargin = "0px", threshold = 0 } = options;
   const pending = /* @__PURE__ */ new Map();
@@ -1793,7 +1793,7 @@ function hydrateOnMedia(hydrateFn, query) {
   return cleanup;
 }
 
-// packages/runtime/src/vitals.js
+// ../../packages/runtime/src/vitals.js
 function createObserver(type, callback) {
   if (typeof PerformanceObserver === "undefined") return null;
   try {
@@ -1899,7 +1899,7 @@ function createVitalsReporter(options = {}) {
   };
 }
 
-// packages/runtime/src/debug.js
+// ../../packages/runtime/src/debug.js
 var _debugEnabled = false;
 var _label = "";
 var _logger = typeof console !== "undefined" ? console : null;
@@ -1946,13 +1946,13 @@ function getDebugStats() {
 var _config = {
   trackReads: false
 };
-function debugSignal(s, name48 = "signal") {
+function debugSignal(s, name53 = "signal") {
   stats.signalsCreated++;
-  log("debug", `signal:${name48} created`, `(${s()})`);
+  log("debug", `signal:${name53} created`, `(${s()})`);
   const wrapped = () => {
     if (_config.trackReads) {
       stats.signalReads++;
-      log("debug", `signal:${name48} read \u2192`, s());
+      log("debug", `signal:${name53} read \u2192`, s());
     }
     return s();
   };
@@ -1962,23 +1962,23 @@ function debugSignal(s, name48 = "signal") {
     const after = s();
     if (_debugEnabled) {
       stats.signalWrites++;
-      log("debug", `signal:${name48} set`, before, "\u2192", after);
+      log("debug", `signal:${name53} set`, before, "\u2192", after);
     }
   };
   wrapped.peek = () => s.peek();
   return wrapped;
 }
-function debugEffect(fn, name48 = "effect") {
+function debugEffect(fn, name53 = "effect") {
   stats.effectsCreated++;
   let runCount = 0;
   const handle = effect(() => {
     runCount++;
     stats.effectRuns++;
     const start = typeof performance !== "undefined" ? performance.now() : Date.now();
-    log("debug", `effect:${name48} run #${runCount} started`);
+    log("debug", `effect:${name53} run #${runCount} started`);
     const result = fn();
     const duration = (typeof performance !== "undefined" ? performance.now() : Date.now()) - start;
-    log("debug", `effect:${name48} run #${runCount} done (${duration.toFixed(2)}ms)`);
+    log("debug", `effect:${name53} run #${runCount} done (${duration.toFixed(2)}ms)`);
     return result;
   });
   return handle;
@@ -2002,22 +2002,24 @@ function debugAssert(condition, message) {
     throw new Error(`[BN:debug] Assertion failed: ${message}`);
   }
 }
-function debugDeps(s, name48 = "signal") {
+function debugDeps(s, name53 = "signal") {
   if (!_debugEnabled) return;
   const value = typeof s === "function" ? s() : s;
-  log("info", `deps:${name48} current value:`, value);
+  log("info", `deps:${name53} current value:`, value);
 }
 
-// packages/components/src/accordion/index.js
+// ../../packages/components/src/accordion/index.js
 var name = "accordion";
 var root = "details";
 function create(props) {
   if (!props.summary) throw new TypeError("accordion: summary is required");
   const summary = signal(props.summary);
   const bodyHtml = signal(props.bodyHtml ?? "");
+  const groupName = signal(props.name ?? "");
+  const nameAttr = computed(() => groupName() ? groupName() : false);
   const open = signal(props.open ?? false);
   const variant = signal(props.variant ?? "default");
-  return { summary, bodyHtml, open, variant, raw };
+  return { summary, bodyHtml, groupName, nameAttr, open, variant, raw };
 }
 function registerVariants(registry3) {
   registry3.registerVariant("accordion", "default");
@@ -2026,7 +2028,7 @@ var template = new URL("./index.html", import.meta.url);
 var styles = new URL("./styles.css", import.meta.url);
 var accordion = { name, root, create, registerVariants, template, styles };
 
-// packages/components/src/alert/index.js
+// ../../packages/components/src/alert/index.js
 var name2 = "alert";
 var root2 = "aside";
 function create2(props) {
@@ -2054,7 +2056,7 @@ var template2 = new URL("./index.html", import.meta.url);
 var styles2 = new URL("./styles.css", import.meta.url);
 var alert = { name: name2, root: root2, create: create2, registerVariants: registerVariants2, template: template2, styles: styles2 };
 
-// packages/components/src/app-bar/index.js
+// ../../packages/components/src/app-bar/index.js
 var name3 = "app-bar";
 var root3 = "nav";
 var MORE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
@@ -2100,7 +2102,7 @@ var template3 = new URL("./index.html", import.meta.url);
 var styles3 = new URL("./styles.css", import.meta.url);
 var appBar = { name: name3, root: root3, create: create3, registerVariants: registerVariants3, template: template3, styles: styles3 };
 
-// packages/components/src/app-shell/index.js
+// ../../packages/components/src/app-shell/index.js
 var name4 = "app-shell";
 var root4 = "main";
 function create4(props) {
@@ -2122,7 +2124,7 @@ var template4 = new URL("./index.html", import.meta.url);
 var styles4 = new URL("./styles.css", import.meta.url);
 var appShell = { name: name4, root: root4, create: create4, registerVariants: registerVariants4, template: template4, styles: styles4 };
 
-// packages/components/src/avatar/index.js
+// ../../packages/components/src/avatar/index.js
 var name5 = "avatar";
 var root5 = "figure";
 function create5(props) {
@@ -2141,7 +2143,7 @@ var template5 = new URL("./index.html", import.meta.url);
 var styles5 = new URL("./styles.css", import.meta.url);
 var avatar = { name: name5, root: root5, create: create5, registerVariants: registerVariants5, template: template5, styles: styles5 };
 
-// packages/components/src/badge/index.js
+// ../../packages/components/src/badge/index.js
 var name6 = "badge";
 var root6 = "small";
 function create6(props) {
@@ -2161,7 +2163,7 @@ var template6 = new URL("./index.html", import.meta.url);
 var styles6 = new URL("./styles.css", import.meta.url);
 var badge = { name: name6, root: root6, create: create6, registerVariants: registerVariants6, template: template6, styles: styles6 };
 
-// packages/components/src/breadcrumb/index.js
+// ../../packages/components/src/breadcrumb/index.js
 var name7 = "breadcrumb";
 var root7 = "nav";
 function create7(props) {
@@ -2180,17 +2182,20 @@ var template7 = new URL("./index.html", import.meta.url);
 var styles7 = new URL("./styles.css", import.meta.url);
 var breadcrumb = { name: name7, root: root7, create: create7, registerVariants: registerVariants7, template: template7, styles: styles7 };
 
-// packages/components/src/button/index.js
+// ../../packages/components/src/button/index.js
 var name8 = "button";
 var root8 = "button";
 function create8(props) {
   if (!props.label) throw new TypeError("button: label is required");
   const label = signal(props.label);
   const variant = signal(props.variant ?? "default");
+  const size = signal(props.size ?? "");
   const href = signal(props.href ?? "");
   const type = signal(props.type ?? "button");
   const disabled = signal(props.disabled ?? false);
-  const isBusy = signal(props.busy ?? false);
+  const isBusy = signal(Boolean(props.busy ?? props.loading ?? false));
+  const sizeAttr = computed(() => size() ? size() : false);
+  const stateAttr = computed(() => isBusy() ? "loading" : false);
   const isDisabled = computed(() => disabled() || isBusy());
   const hasHref = computed(() => href() !== "");
   const hrefAttr = computed(() => isDisabled() ? false : href());
@@ -2199,7 +2204,21 @@ function create8(props) {
     if (isDisabled.peek()) return;
     props.onActivate?.(event);
   }
-  return { label, variant, type, disabled, isBusy, isDisabled, hasHref, hrefAttr, disabledAttr, activate };
+  return {
+    label,
+    variant,
+    size,
+    sizeAttr,
+    stateAttr,
+    type,
+    disabled,
+    isBusy,
+    isDisabled,
+    hasHref,
+    hrefAttr,
+    disabledAttr,
+    activate
+  };
 }
 function registerVariants8(registry3) {
   registry3.registerVariant("button", "default");
@@ -2211,7 +2230,7 @@ var template8 = new URL("./index.html", import.meta.url);
 var styles8 = new URL("./styles.css", import.meta.url);
 var button = { name: name8, root: root8, create: create8, registerVariants: registerVariants8, template: template8, styles: styles8 };
 
-// packages/components/src/calendar/index.js
+// ../../packages/components/src/calendar/index.js
 var name9 = "calendar";
 var root9 = "section";
 var MONTH_NAMES = [
@@ -2380,7 +2399,7 @@ var template9 = new URL("./index.html", import.meta.url);
 var styles9 = new URL("./styles.css", import.meta.url);
 var calendar = { name: name9, root: root9, create: create9, registerVariants: registerVariants9, template: template9, styles: styles9 };
 
-// packages/components/src/card/index.js
+// ../../packages/components/src/card/index.js
 var name10 = "card";
 var root10 = "article";
 function create10(props) {
@@ -2400,7 +2419,7 @@ var template10 = new URL("./index.html", import.meta.url);
 var styles10 = new URL("./styles.css", import.meta.url);
 var card = { name: name10, root: root10, create: create10, registerVariants: registerVariants10, template: template10, styles: styles10 };
 
-// packages/components/src/checkbox/index.js
+// ../../packages/components/src/checkbox/index.js
 var name11 = "checkbox";
 var root11 = "input";
 function create11(props) {
@@ -2422,7 +2441,7 @@ var template11 = new URL("./index.html", import.meta.url);
 var styles11 = new URL("./styles.css", import.meta.url);
 var checkbox = { name: name11, root: root11, create: create11, registerVariants: registerVariants11, template: template11, styles: styles11 };
 
-// packages/components/src/choice-group/index.js
+// ../../packages/components/src/choice-group/index.js
 var name12 = "choice-group";
 var root12 = "fieldset";
 function create12(props) {
@@ -2467,7 +2486,7 @@ var template12 = new URL("./index.html", import.meta.url);
 var styles12 = new URL("./styles.css", import.meta.url);
 var choiceGroup = { name: name12, root: root12, create: create12, registerVariants: registerVariants12, template: template12, styles: styles12 };
 
-// packages/components/src/code-block/index.js
+// ../../packages/components/src/code-block/index.js
 var name13 = "code-block";
 var root13 = "figure";
 function create13(props) {
@@ -2486,7 +2505,7 @@ var template13 = new URL("./index.html", import.meta.url);
 var styles13 = new URL("./styles.css", import.meta.url);
 var codeBlock = { name: name13, root: root13, create: create13, registerVariants: registerVariants13, template: template13, styles: styles13 };
 
-// packages/components/src/combobox/index.js
+// ../../packages/components/src/combobox/index.js
 var name14 = "combobox";
 var root14 = "section";
 function create14(props) {
@@ -2522,8 +2541,8 @@ function create14(props) {
   };
   function choose(event, option) {
     select2(option);
-    const root48 = (event.currentTarget ?? event.target)?.closest?.("section");
-    const input2 = root48?.querySelector?.("input");
+    const root53 = (event.currentTarget ?? event.target)?.closest?.("section");
+    const input2 = root53?.querySelector?.("input");
     if (input2) input2.value = option.label;
   }
   function onInput(event) {
@@ -2620,7 +2639,7 @@ var template14 = new URL("./index.html", import.meta.url);
 var styles14 = new URL("./styles.css", import.meta.url);
 var combobox = { name: name14, root: root14, create: create14, registerVariants: registerVariants14, template: template14, styles: styles14 };
 
-// packages/components/src/command-palette/index.js
+// ../../packages/components/src/command-palette/index.js
 var name15 = "command-palette";
 var root15 = "dialog";
 function create15(props) {
@@ -2631,6 +2650,7 @@ function create15(props) {
   const searchHtml = signal(props.searchHtml);
   const groups = signal(props.groups ?? []);
   const query = signal("");
+  const emptyText = signal(props.emptyText ?? "No matching commands");
   const variant = signal(props.variant ?? "command-palette");
   const dialogId = signal(`${props.id}-dialog`);
   const visibleGroups = computed(() => {
@@ -2642,6 +2662,7 @@ function create15(props) {
     })).filter((group) => group.options.length > 0);
   });
   const flatOptions = computed(() => visibleGroups().flatMap((group) => group.options));
+  const isEmpty = computed(() => flatOptions().length === 0);
   const activeValue = signal(props.activeValue ?? "");
   const activeOption = computed(() => {
     const list = flatOptions();
@@ -2695,13 +2716,26 @@ function create15(props) {
       default:
     }
   }
+  function onBackdropClick(event) {
+    const dialog2 = event.currentTarget;
+    if (!dialog2 || event.target !== dialog2 || !dialog2.open) return;
+    if (typeof dialog2.getBoundingClientRect === "function") {
+      const r = dialog2.getBoundingClientRect();
+      const outside = event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+      if (outside) dialog2.close();
+      return;
+    }
+    dialog2.close();
+  }
   return {
     label,
     searchHtml,
     groups,
     query,
+    emptyText,
     visibleGroups,
     flatOptions,
+    isEmpty,
     activeValue,
     activeOption,
     activeDescendant,
@@ -2713,6 +2747,7 @@ function create15(props) {
     setQuery,
     moveActive,
     choose,
+    onBackdropClick,
     onKeydown,
     raw
   };
@@ -2724,7 +2759,7 @@ var template15 = new URL("./index.html", import.meta.url);
 var styles15 = new URL("./styles.css", import.meta.url);
 var commandPalette = { name: name15, root: root15, create: create15, registerVariants: registerVariants15, template: template15, styles: styles15 };
 
-// packages/components/src/datagrid/index.js
+// ../../packages/components/src/datagrid/index.js
 var name16 = "datagrid";
 var root16 = "table";
 function cellText(html) {
@@ -2891,7 +2926,7 @@ var template16 = new URL("./index.html", import.meta.url);
 var styles16 = new URL("./styles.css", import.meta.url);
 var datagrid = { name: name16, root: root16, create: create16, registerVariants: registerVariants16, template: template16, styles: styles16 };
 
-// packages/components/src/internal/dialog.js
+// ../../packages/components/src/internal/dialog.js
 function createDialogBehavior(props) {
   const idAttr = () => props.id ?? false;
   function resolveDialog(from) {
@@ -2942,20 +2977,33 @@ function createDialogBehavior(props) {
   return { idAttr, show, close, isOpen, onBackdropClick, onClick, onKeydown };
 }
 
-// packages/components/src/dialog/index.js
+// ../../packages/components/src/ids.js
+var counter = 0;
+function nextId(prefix) {
+  counter += 1;
+  return `bn-${prefix}-${counter}`;
+}
+
+// ../../packages/components/src/dialog/index.js
 var name17 = "dialog";
 var root17 = "dialog";
 function create17(props) {
   if (!props.title) throw new TypeError("dialog: title is required");
   const title = signal(props.title);
+  const titleId = signal(props.id ? `${props.id}-title` : nextId("dialog-title"));
   const body = signal(props.body ?? "");
+  const bodyHtml = signal(props.bodyHtml ?? props.childrenHtml ?? "");
+  const hasBodyHtml = computed(() => bodyHtml() !== "");
   const variant = signal(props.variant ?? "default");
   const closeHtml = signal(props.closeHtml ?? "");
   const footerHtml = signal(props.footerHtml ?? "");
   const behavior = createDialogBehavior(props);
   return {
     title,
+    titleId,
     body,
+    bodyHtml,
+    hasBodyHtml,
     variant,
     closeHtml,
     footerHtml,
@@ -2977,13 +3025,34 @@ var template17 = new URL("./index.html", import.meta.url);
 var styles17 = new URL("./styles.css", import.meta.url);
 var dialog = { name: name17, root: root17, create: create17, registerVariants: registerVariants17, template: template17, styles: styles17 };
 
-// packages/components/src/drawer/index.js
-var name18 = "drawer";
-var root18 = "dialog";
-function create18(props) {
+// ../../packages/components/src/divider/index.js
+var name18 = "divider";
+var root18 = "hr";
+function create18(props = {}) {
+  const variant = signal(props.variant ?? "default");
+  const orientationAttr = computed(() => variant() === "vertical" ? "vertical" : false);
+  return { variant, orientationAttr };
+}
+function registerVariants18(registry3) {
+  registry3.registerVariant("divider", "default");
+  registry3.registerVariant("divider", "subtle");
+  registry3.registerVariant("divider", "strong");
+  registry3.registerVariant("divider", "vertical");
+}
+var template18 = new URL("./index.html", import.meta.url);
+var styles18 = new URL("./styles.css", import.meta.url);
+var divider = { name: name18, root: root18, create: create18, registerVariants: registerVariants18, template: template18, styles: styles18 };
+
+// ../../packages/components/src/drawer/index.js
+var name19 = "drawer";
+var root19 = "dialog";
+function create19(props) {
   if (!props.title) throw new TypeError("drawer: title is required");
   const title = signal(props.title);
+  const titleId = signal(props.id ? `${props.id}-title` : nextId("drawer-title"));
   const body = signal(props.body ?? "");
+  const bodyHtml = signal(props.bodyHtml ?? props.childrenHtml ?? "");
+  const hasBodyHtml = computed(() => bodyHtml() !== "");
   const closeHtml = signal(props.closeHtml ?? "");
   const footerHtml = signal(props.footerHtml ?? "");
   const variant = signal(props.variant ?? "drawer");
@@ -2991,7 +3060,10 @@ function create18(props) {
   const behavior = createDialogBehavior(props);
   return {
     title,
+    titleId,
     body,
+    bodyHtml,
+    hasBodyHtml,
     closeHtml,
     footerHtml,
     variant,
@@ -3006,23 +3078,33 @@ function create18(props) {
     onKeydown: behavior.onKeydown
   };
 }
-function registerVariants18(registry3) {
+function registerVariants19(registry3) {
   registry3.registerVariant("drawer", "drawer");
 }
-var template18 = new URL("./index.html", import.meta.url);
-var styles18 = new URL("./styles.css", import.meta.url);
-var drawer = { name: name18, root: root18, create: create18, registerVariants: registerVariants18, template: template18, styles: styles18 };
+var template19 = new URL("./index.html", import.meta.url);
+var styles19 = new URL("./styles.css", import.meta.url);
+var drawer = { name: name19, root: root19, create: create19, registerVariants: registerVariants19, template: template19, styles: styles19 };
 
-// packages/components/src/dropdown-menu/index.js
-var name19 = "dropdown-menu";
-var root19 = "menu";
-function create19(props) {
+// ../../packages/components/src/dropdown-menu/index.js
+var name20 = "dropdown-menu";
+var root20 = "menu";
+function create20(props) {
   if (!Array.isArray(props.items)) throw new TypeError("dropdown-menu: items is required");
   const items = signal(props.items);
+  const id = signal(props.id ?? "");
+  const popover2 = signal(
+    props.popover === false ? "" : typeof props.popover === "string" ? props.popover : props.popover === true || props.id ? "auto" : ""
+  );
   const label = signal(props.label ?? "");
   const variant = signal(props.variant ?? "default");
+  const idAttr = computed(() => id() ? id() : false);
+  const popoverAttr = computed(() => popover2() ? popover2() : false);
   function isDisabled(item) {
     return item.disabled ? "true" : "false";
+  }
+  function toneFor(item) {
+    if (item.destructive || item.tone === "danger") return "danger";
+    return item.tone || false;
   }
   function activate(item) {
     if (item.disabled || item.separator) return;
@@ -3032,6 +3114,17 @@ function create19(props) {
     const target = event.currentTarget ?? event.target;
     const menu = target?.closest?.("menu");
     if (!menu) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (typeof menu.hidePopover === "function") {
+        try {
+          menu.hidePopover();
+        } catch {
+        }
+      }
+      props.onClose?.();
+      return;
+    }
     const list = [...menu.querySelectorAll('[role="menuitem"]')];
     const index = list.indexOf(target);
     if (index < 0) return;
@@ -3055,19 +3148,19 @@ function create19(props) {
     event.preventDefault();
     next?.focus();
   }
-  return { items, label, variant, isDisabled, activate, onKeydown };
+  return { items, id, idAttr, popover: popover2, popoverAttr, label, variant, isDisabled, toneFor, activate, onKeydown };
 }
-function registerVariants19(registry3) {
+function registerVariants20(registry3) {
   registry3.registerVariant("dropdown-menu", "default");
 }
-var template19 = new URL("./index.html", import.meta.url);
-var styles19 = new URL("./styles.css", import.meta.url);
-var dropdownMenu = { name: name19, root: root19, create: create19, registerVariants: registerVariants19, template: template19, styles: styles19 };
+var template20 = new URL("./index.html", import.meta.url);
+var styles20 = new URL("./styles.css", import.meta.url);
+var dropdownMenu = { name: name20, root: root20, create: create20, registerVariants: registerVariants20, template: template20, styles: styles20 };
 
-// packages/components/src/empty-state/index.js
-var name20 = "empty-state";
-var root20 = "article";
-function create20(props) {
+// ../../packages/components/src/empty-state/index.js
+var name21 = "empty-state";
+var root21 = "article";
+function create21(props) {
   if (!props.title) throw new TypeError("empty-state: title is required");
   const title = signal(props.title);
   const body = signal(props.body ?? "");
@@ -3079,17 +3172,17 @@ function create20(props) {
   const hasAction = computed(() => actionHtml() !== "");
   return { title, body, mediaHtml, actionHtml, variant, hasMedia, hasBody, hasAction, raw };
 }
-function registerVariants20(registry3) {
+function registerVariants21(registry3) {
   registry3.registerVariant("empty-state", "empty-state");
 }
-var template20 = new URL("./index.html", import.meta.url);
-var styles20 = new URL("./styles.css", import.meta.url);
-var emptyState = { name: name20, root: root20, create: create20, registerVariants: registerVariants20, template: template20, styles: styles20 };
+var template21 = new URL("./index.html", import.meta.url);
+var styles21 = new URL("./styles.css", import.meta.url);
+var emptyState = { name: name21, root: root21, create: create21, registerVariants: registerVariants21, template: template21, styles: styles21 };
 
-// packages/components/src/field/index.js
-var name21 = "field";
-var root21 = "section";
-function create21(props) {
+// ../../packages/components/src/field/index.js
+var name22 = "field";
+var root22 = "section";
+function create22(props) {
   if (!props.label) throw new TypeError("field: label is required");
   if (!props.controlId) throw new TypeError("field: controlId is required");
   const label = signal(props.label);
@@ -3106,7 +3199,7 @@ function create21(props) {
   const trailingHtml = signal(props.trailingHtml ?? "");
   const maxlength = signal(props.maxlength ?? 0);
   const length = signal(props.length ?? 6);
-  const name48 = signal(props.name ?? null);
+  const name53 = signal(props.name ?? null);
   const requiredMark = signal(props.requiredMark ?? "*");
   const requiredText = signal(props.requiredText ?? "required");
   const optionalText = signal(props.optionalText ?? "Optional");
@@ -3169,7 +3262,7 @@ function create21(props) {
     suffix,
     leadingHtml,
     trailingHtml,
-    name: name48,
+    name: name53,
     requiredMark,
     requiredText,
     optionalText,
@@ -3212,7 +3305,7 @@ function create21(props) {
     raw
   };
 }
-function registerVariants21(registry3) {
+function registerVariants22(registry3) {
   registry3.registerVariant("field", "field");
   registry3.registerVariant("field", "inline");
   registry3.registerVariant("field", "drop");
@@ -3362,12 +3455,12 @@ function codeInput(box) {
   if (digits !== "") boxes[Math.min(at, boxes.length - 1)].focus();
   codeJoin(field2);
 }
-function bindFieldValidation(root48 = document) {
-  if (bound.has(root48)) return;
-  bound.add(root48);
+function bindFieldValidation(root53 = document) {
+  if (bound.has(root53)) return;
+  bound.add(root53);
   const dirty = /* @__PURE__ */ new WeakSet();
   const touched = /* @__PURE__ */ new WeakSet();
-  for (const control of root48.querySelectorAll(
+  for (const control of root53.querySelectorAll(
     `${FIELD} > :is(${CONTROL}), ${FIELD} > fieldset > :is(${CONTROL})`
   )) {
     if (!controlOf(control)) continue;
@@ -3381,10 +3474,10 @@ function bindFieldValidation(root48 = document) {
     );
     if (control.getAttribute("aria-invalid") === "true") touched.add(control);
   }
-  for (const form2 of root48.querySelectorAll("form")) {
+  for (const form2 of root53.querySelectorAll("form")) {
     if (form2.querySelector(FIELD)) form2.noValidate = true;
   }
-  root48.addEventListener("input", (event) => {
+  root53.addEventListener("input", (event) => {
     const target = event.target;
     if (target instanceof HTMLInputElement && target.closest(CODE) && target.type !== "hidden") {
       codeInput(target);
@@ -3396,13 +3489,13 @@ function bindFieldValidation(root48 = document) {
     sync(control);
     if (touched.has(control)) reportField(control);
   });
-  root48.addEventListener("change", (event) => {
+  root53.addEventListener("change", (event) => {
     const control = controlOf(event.target);
     if (!control) return;
     sync(control);
     if (touched.has(control)) reportField(control);
   });
-  root48.addEventListener("click", (event) => {
+  root53.addEventListener("click", (event) => {
     const button2 = event.target instanceof Element ? event.target.closest("button[value][aria-controls]") : null;
     if (!button2 || !button2.closest(FIELD)) return;
     const control = (
@@ -3433,7 +3526,7 @@ function bindFieldValidation(root48 = document) {
       emit(control);
     }
   });
-  root48.addEventListener("keydown", (event) => {
+  root53.addEventListener("keydown", (event) => {
     const box = event.target;
     if (!(box instanceof HTMLInputElement) || !box.closest(CODE)) return;
     const key = (
@@ -3461,7 +3554,7 @@ function bindFieldValidation(root48 = document) {
       boxes[at + 1].focus();
     }
   });
-  root48.addEventListener(
+  root53.addEventListener(
     "focusin",
     (event) => {
       const box = event.target;
@@ -3469,7 +3562,7 @@ function bindFieldValidation(root48 = document) {
     },
     true
   );
-  root48.addEventListener(
+  root53.addEventListener(
     "focusout",
     (event) => {
       const control = controlOf(event.target);
@@ -3479,7 +3572,7 @@ function bindFieldValidation(root48 = document) {
     },
     true
   );
-  root48.addEventListener(
+  root53.addEventListener(
     "invalid",
     (event) => {
       const control = controlOf(event.target);
@@ -3490,7 +3583,7 @@ function bindFieldValidation(root48 = document) {
     },
     true
   );
-  root48.addEventListener(
+  root53.addEventListener(
     "submit",
     (event) => {
       const form2 = event.target;
@@ -3507,14 +3600,14 @@ function bindFieldValidation(root48 = document) {
     true
   );
 }
-var template21 = new URL("./index.html", import.meta.url);
-var styles21 = new URL("./styles.css", import.meta.url);
-var field = { name: name21, root: root21, create: create21, registerVariants: registerVariants21, template: template21, styles: styles21 };
+var template22 = new URL("./index.html", import.meta.url);
+var styles22 = new URL("./styles.css", import.meta.url);
+var field = { name: name22, root: root22, create: create22, registerVariants: registerVariants22, template: template22, styles: styles22 };
 
-// packages/components/src/form/index.js
-var name22 = "form";
-var root22 = "form";
-function create22(props) {
+// ../../packages/components/src/form/index.js
+var name23 = "form";
+var root23 = "form";
+function create23(props) {
   if (!props.fieldsHtml)
     throw new TypeError("form: fieldsHtml is required \u2014 render the fields into it");
   const formName = signal(props.name ?? "");
@@ -3551,17 +3644,17 @@ function create22(props) {
     raw
   };
 }
-function registerVariants22(registry3) {
+function registerVariants23(registry3) {
   registry3.registerVariant("form", "default");
 }
-var template22 = new URL("./index.html", import.meta.url);
-var styles22 = new URL("./styles.css", import.meta.url);
-var form = { name: name22, root: root22, create: create22, registerVariants: registerVariants22, template: template22, styles: styles22 };
+var template23 = new URL("./index.html", import.meta.url);
+var styles23 = new URL("./styles.css", import.meta.url);
+var form = { name: name23, root: root23, create: create23, registerVariants: registerVariants23, template: template23, styles: styles23 };
 
-// packages/components/src/hero/index.js
-var name23 = "hero";
-var root23 = "figure";
-function create23(props) {
+// ../../packages/components/src/hero/index.js
+var name24 = "hero";
+var root24 = "figure";
+function create24(props) {
   if (!props.title && !props.titleHtml) {
     throw new TypeError("hero: title (or titleHtml) is required");
   }
@@ -3605,19 +3698,19 @@ function create23(props) {
     raw
   };
 }
-function registerVariants23(registry3) {
+function registerVariants24(registry3) {
   registry3.registerVariant("hero", "stacked");
   registry3.registerVariant("hero", "overlay");
   registry3.registerVariant("hero", "split");
 }
-var template23 = new URL("./index.html", import.meta.url);
-var styles23 = new URL("./styles.css", import.meta.url);
-var hero = { name: name23, root: root23, create: create23, registerVariants: registerVariants23, template: template23, styles: styles23 };
+var template24 = new URL("./index.html", import.meta.url);
+var styles24 = new URL("./styles.css", import.meta.url);
+var hero = { name: name24, root: root24, create: create24, registerVariants: registerVariants24, template: template24, styles: styles24 };
 
-// packages/components/src/input/index.js
-var name24 = "input";
-var root24 = "input";
-function create24(props = {}) {
+// ../../packages/components/src/input/index.js
+var name25 = "input";
+var root25 = "input";
+function create25(props = {}) {
   const value = signal(props.value ?? "");
   const controlId = signal(props.id ?? "");
   const variant = signal(props.variant ?? "default");
@@ -3625,7 +3718,7 @@ function create24(props = {}) {
   const disabled = signal(props.disabled ?? false);
   const isInvalid = signal(props.invalid ?? false);
   const attr = (v) => signal(v ?? null);
-  const name48 = attr(props.name);
+  const name53 = attr(props.name);
   const placeholder = attr(props.placeholder);
   const autocomplete = attr(props.autocomplete);
   const inputmode = attr(props.inputmode);
@@ -3650,7 +3743,7 @@ function create24(props = {}) {
     type,
     disabled,
     isInvalid,
-    name: name48,
+    name: name53,
     placeholder,
     autocomplete,
     inputmode,
@@ -3668,35 +3761,35 @@ function create24(props = {}) {
     update
   };
 }
-function registerVariants24(registry3) {
+function registerVariants25(registry3) {
   registry3.registerVariant("input", "default");
   registry3.registerVariant("input", "sm");
   registry3.registerVariant("input", "lg");
 }
-var template24 = new URL("./index.html", import.meta.url);
-var styles24 = new URL("./styles.css", import.meta.url);
-var input = { name: name24, root: root24, create: create24, registerVariants: registerVariants24, template: template24, styles: styles24 };
+var template25 = new URL("./index.html", import.meta.url);
+var styles25 = new URL("./styles.css", import.meta.url);
+var input = { name: name25, root: root25, create: create25, registerVariants: registerVariants25, template: template25, styles: styles25 };
 
-// packages/components/src/list-group/index.js
-var name25 = "list-group";
-var root25 = "ul";
-function create25(props) {
+// ../../packages/components/src/list-group/index.js
+var name26 = "list-group";
+var root26 = "ul";
+function create26(props) {
   if (!Array.isArray(props.items)) throw new TypeError("list-group: items is required");
   const items = signal(props.items);
   const variant = signal(props.variant ?? "default");
   return { items, variant, raw };
 }
-function registerVariants25(registry3) {
+function registerVariants26(registry3) {
   registry3.registerVariant("list-group", "default");
 }
-var template25 = new URL("./index.html", import.meta.url);
-var styles25 = new URL("./styles.css", import.meta.url);
-var listGroup = { name: name25, root: root25, create: create25, registerVariants: registerVariants25, template: template25, styles: styles25 };
+var template26 = new URL("./index.html", import.meta.url);
+var styles26 = new URL("./styles.css", import.meta.url);
+var listGroup = { name: name26, root: root26, create: create26, registerVariants: registerVariants26, template: template26, styles: styles26 };
 
-// packages/components/src/multiselect/index.js
-var name26 = "multiselect";
-var root26 = "section";
-function create26(props) {
+// ../../packages/components/src/multiselect/index.js
+var name27 = "multiselect";
+var root27 = "section";
+function create27(props) {
   if (!props.id) throw new TypeError("multiselect: id is required");
   if (!props.inputHtml) throw new TypeError("multiselect: inputHtml is required (render the input component)");
   const label = signal(props.label ?? "");
@@ -3862,17 +3955,17 @@ function create26(props) {
     raw
   };
 }
-function registerVariants26(registry3) {
+function registerVariants27(registry3) {
   registry3.registerVariant("multiselect", "multiselect");
 }
-var template26 = new URL("./index.html", import.meta.url);
-var styles26 = new URL("./styles.css", import.meta.url);
-var multiselect = { name: name26, root: root26, create: create26, registerVariants: registerVariants26, template: template26, styles: styles26 };
+var template27 = new URL("./index.html", import.meta.url);
+var styles27 = new URL("./styles.css", import.meta.url);
+var multiselect = { name: name27, root: root27, create: create27, registerVariants: registerVariants27, template: template27, styles: styles27 };
 
-// packages/components/src/pagination/index.js
-var name27 = "pagination";
-var root27 = "nav";
-function create27(props) {
+// ../../packages/components/src/pagination/index.js
+var name28 = "pagination";
+var root28 = "nav";
+function create28(props) {
   if (!props.pages || props.pages < 1) throw new TypeError("pagination: pages is required");
   const page = signal(props.page ?? 1);
   const pages = signal(props.pages);
@@ -3933,17 +4026,17 @@ function create27(props) {
   });
   return { items, label, variant };
 }
-function registerVariants27(registry3) {
+function registerVariants28(registry3) {
   registry3.registerVariant("pagination", "pagination");
 }
-var template27 = new URL("./index.html", import.meta.url);
-var styles27 = new URL("./styles.css", import.meta.url);
-var pagination = { name: name27, root: root27, create: create27, registerVariants: registerVariants27, template: template27, styles: styles27 };
+var template28 = new URL("./index.html", import.meta.url);
+var styles28 = new URL("./styles.css", import.meta.url);
+var pagination = { name: name28, root: root28, create: create28, registerVariants: registerVariants28, template: template28, styles: styles28 };
 
-// packages/components/src/pipeline/index.js
-var name28 = "pipeline";
-var root28 = "ol";
-function create28(props) {
+// ../../packages/components/src/pipeline/index.js
+var name29 = "pipeline";
+var root29 = "ol";
+function create29(props) {
   if (!Array.isArray(props.columns)) throw new TypeError("pipeline: columns is required");
   const columns = signal(props.columns);
   const variant = signal(props.variant ?? "pipeline");
@@ -3961,34 +4054,61 @@ function create28(props) {
   }
   return { columns, variant, moveCard, raw };
 }
-function registerVariants28(registry3) {
+function registerVariants29(registry3) {
   registry3.registerVariant("pipeline", "pipeline");
 }
-var template28 = new URL("./index.html", import.meta.url);
-var styles28 = new URL("./styles.css", import.meta.url);
-var pipeline = { name: name28, root: root28, create: create28, registerVariants: registerVariants28, template: template28, styles: styles28 };
+var template29 = new URL("./index.html", import.meta.url);
+var styles29 = new URL("./styles.css", import.meta.url);
+var pipeline = { name: name29, root: root29, create: create29, registerVariants: registerVariants29, template: template29, styles: styles29 };
 
-// packages/components/src/progress/index.js
-var name29 = "progress";
-var root29 = "progress";
-function create29(props = {}) {
+// ../../packages/components/src/popover/index.js
+var name30 = "popover";
+var root30 = "section";
+function create30(props) {
+  if (!props.triggerHtml) throw new TypeError("popover: triggerHtml is required");
+  if (!props.contentHtml) throw new TypeError("popover: contentHtml is required");
+  const triggerHtml = signal(props.triggerHtml);
+  const contentHtml = signal(props.contentHtml);
+  const popoverId = signal(props.id ?? nextId("popover"));
+  const mode = signal(props.mode ?? "auto");
+  const label = signal(props.label ?? "");
+  const variant = signal(props.variant ?? "popover");
+  const wiredTriggerHtml = computed(() => {
+    const html = triggerHtml();
+    const id = popoverId();
+    if (/\bpopovertarget\s*=/.test(html)) return html;
+    return html.replace(/<([a-z][a-z0-9-]*)(\b[^>]*?)(\/?)>/i, `<$1$2 popovertarget="${id}"$3>`);
+  });
+  return { triggerHtml, wiredTriggerHtml, contentHtml, popoverId, mode, label, variant, raw };
+}
+function registerVariants30(registry3) {
+  registry3.registerVariant("popover", "popover");
+}
+var template30 = new URL("./index.html", import.meta.url);
+var styles30 = new URL("./styles.css", import.meta.url);
+var popover = { name: name30, root: root30, create: create30, registerVariants: registerVariants30, template: template30, styles: styles30 };
+
+// ../../packages/components/src/progress/index.js
+var name31 = "progress";
+var root31 = "progress";
+function create31(props = {}) {
   const value = signal(props.value ?? null);
   const max = signal(props.max ?? 100);
   const variant = signal(props.variant ?? "default");
   const isIndeterminate = computed(() => value() === null);
   return { value, max, variant, isIndeterminate };
 }
-function registerVariants29(registry3) {
+function registerVariants31(registry3) {
   registry3.registerVariant("progress", "default");
 }
-var template29 = new URL("./index.html", import.meta.url);
-var styles29 = new URL("./styles.css", import.meta.url);
-var progress = { name: name29, root: root29, create: create29, registerVariants: registerVariants29, template: template29, styles: styles29 };
+var template31 = new URL("./index.html", import.meta.url);
+var styles31 = new URL("./styles.css", import.meta.url);
+var progress = { name: name31, root: root31, create: create31, registerVariants: registerVariants31, template: template31, styles: styles31 };
 
-// packages/components/src/radio/index.js
-var name30 = "radio";
-var root30 = "fieldset";
-function create30(props) {
+// ../../packages/components/src/radio/index.js
+var name32 = "radio";
+var root32 = "fieldset";
+function create32(props) {
   if (!props.legend) throw new TypeError("radio: legend is required");
   if (!props.name) throw new TypeError("radio: name is required");
   if (!Array.isArray(props.options) || props.options.length === 0) {
@@ -4008,17 +4128,17 @@ function create30(props) {
   }
   return { legend, groupName, options, variant, value, isChecked, choose };
 }
-function registerVariants30(registry3) {
+function registerVariants32(registry3) {
   registry3.registerVariant("radio", "default");
 }
-var template30 = new URL("./index.html", import.meta.url);
-var styles30 = new URL("./styles.css", import.meta.url);
-var radio = { name: name30, root: root30, create: create30, registerVariants: registerVariants30, template: template30, styles: styles30 };
+var template32 = new URL("./index.html", import.meta.url);
+var styles32 = new URL("./styles.css", import.meta.url);
+var radio = { name: name32, root: root32, create: create32, registerVariants: registerVariants32, template: template32, styles: styles32 };
 
-// packages/components/src/rating/index.js
-var name31 = "rating";
-var root31 = "fieldset";
-function create31(props) {
+// ../../packages/components/src/rating/index.js
+var name33 = "rating";
+var root33 = "fieldset";
+function create33(props) {
   if (!props.legend) throw new TypeError("rating: legend is required");
   if (!props.name) throw new TypeError("rating: name is required");
   if (!props.starHtml) throw new TypeError("rating: starHtml is required \u2014 render the star mark into it");
@@ -4054,17 +4174,17 @@ function create31(props) {
   }
   return { legend, groupName, starHtml, variant, inputVariant, options, selected, isChecked, change, raw };
 }
-function registerVariants31(registry3) {
+function registerVariants33(registry3) {
   registry3.registerVariant("rating", "rating");
 }
-var template31 = new URL("./index.html", import.meta.url);
-var styles31 = new URL("./styles.css", import.meta.url);
-var rating = { name: name31, root: root31, create: create31, registerVariants: registerVariants31, template: template31, styles: styles31 };
+var template33 = new URL("./index.html", import.meta.url);
+var styles33 = new URL("./styles.css", import.meta.url);
+var rating = { name: name33, root: root33, create: create33, registerVariants: registerVariants33, template: template33, styles: styles33 };
 
-// packages/components/src/search-field/index.js
-var name32 = "search-field";
-var root32 = "search";
-function create32(props) {
+// ../../packages/components/src/search-field/index.js
+var name34 = "search-field";
+var root34 = "search";
+function create34(props) {
   if (!props.label) throw new TypeError("search-field: label is required");
   if (!props.controlId) throw new TypeError("search-field: controlId is required");
   const label = signal(props.label);
@@ -4096,17 +4216,17 @@ function create32(props) {
   }
   return { label, controlId, groupName, value, clearLabel, placeholder, submitHtml, inputVariant, variant, hasValue, hasSubmit, update, clear, submit, keydown, raw };
 }
-function registerVariants32(registry3) {
+function registerVariants34(registry3) {
   registry3.registerVariant("search-field", "default");
 }
-var template32 = new URL("./index.html", import.meta.url);
-var styles32 = new URL("./styles.css", import.meta.url);
-var searchField = { name: name32, root: root32, create: create32, registerVariants: registerVariants32, template: template32, styles: styles32 };
+var template34 = new URL("./index.html", import.meta.url);
+var styles34 = new URL("./styles.css", import.meta.url);
+var searchField = { name: name34, root: root34, create: create34, registerVariants: registerVariants34, template: template34, styles: styles34 };
 
-// packages/components/src/segmented-control/index.js
-var name33 = "segmented-control";
-var root33 = "fieldset";
-function create33(props) {
+// ../../packages/components/src/segmented-control/index.js
+var name35 = "segmented-control";
+var root35 = "fieldset";
+function create35(props) {
   if (!props.legend) throw new TypeError("segmented-control: legend is required");
   if (!props.name) throw new TypeError("segmented-control: name is required");
   if (!Array.isArray(props.options) || props.options.length === 0) {
@@ -4134,17 +4254,17 @@ function create33(props) {
   }
   return { legend, groupName, options, variant, inputVariant, selected, isChecked, change };
 }
-function registerVariants33(registry3) {
+function registerVariants35(registry3) {
   registry3.registerVariant("segmented-control", "segmented-control");
 }
-var template33 = new URL("./index.html", import.meta.url);
-var styles33 = new URL("./styles.css", import.meta.url);
-var segmentedControl = { name: name33, root: root33, create: create33, registerVariants: registerVariants33, template: template33, styles: styles33 };
+var template35 = new URL("./index.html", import.meta.url);
+var styles35 = new URL("./styles.css", import.meta.url);
+var segmentedControl = { name: name35, root: root35, create: create35, registerVariants: registerVariants35, template: template35, styles: styles35 };
 
-// packages/components/src/select/index.js
-var name34 = "select";
-var root34 = "section";
-function create34(props) {
+// ../../packages/components/src/select/index.js
+var name36 = "select";
+var root36 = "section";
+function create36(props) {
   if (!Array.isArray(props.options) || props.options.length === 0) {
     throw new TypeError("select: options must be a non-empty array");
   }
@@ -4314,18 +4434,18 @@ function create34(props) {
     keydown
   };
 }
-function registerVariants34(registry3) {
+function registerVariants36(registry3) {
   registry3.registerVariant("select", "select");
   registry3.registerVariant("select", "native");
 }
-var template34 = new URL("./index.html", import.meta.url);
-var styles34 = new URL("./styles.css", import.meta.url);
-var select = { name: name34, root: root34, create: create34, registerVariants: registerVariants34, template: template34, styles: styles34 };
+var template36 = new URL("./index.html", import.meta.url);
+var styles36 = new URL("./styles.css", import.meta.url);
+var select = { name: name36, root: root36, create: create36, registerVariants: registerVariants36, template: template36, styles: styles36 };
 
-// packages/components/src/sidebar/index.js
-var name35 = "sidebar";
-var root35 = "aside";
-function create35(props) {
+// ../../packages/components/src/sidebar/index.js
+var name37 = "sidebar";
+var root37 = "aside";
+function create37(props) {
   if (!Array.isArray(props.sections) || props.sections.length === 0) {
     throw new TypeError("sidebar: sections is required");
   }
@@ -4349,18 +4469,18 @@ function create35(props) {
   const headerHtml = signal(props.headerHtml ?? "");
   return { sections, label, variant, landmark, headerHtml, raw };
 }
-function registerVariants35(registry3) {
+function registerVariants37(registry3) {
   registry3.registerVariant("sidebar", "sidebar");
   registry3.registerVariant("sidebar", "subnav");
 }
-var template35 = new URL("./index.html", import.meta.url);
-var styles35 = new URL("./styles.css", import.meta.url);
-var sidebar = { name: name35, root: root35, create: create35, registerVariants: registerVariants35, template: template35, styles: styles35 };
+var template37 = new URL("./index.html", import.meta.url);
+var styles37 = new URL("./styles.css", import.meta.url);
+var sidebar = { name: name37, root: root37, create: create37, registerVariants: registerVariants37, template: template37, styles: styles37 };
 
-// packages/components/src/site-footer/index.js
-var name36 = "site-footer";
-var root36 = "footer";
-function create36(props) {
+// ../../packages/components/src/site-footer/index.js
+var name38 = "site-footer";
+var root38 = "footer";
+function create38(props) {
   if (!Array.isArray(props.groups) || props.groups.length === 0) {
     throw new TypeError("site-footer: groups is required");
   }
@@ -4372,17 +4492,60 @@ function create36(props) {
   }
   return { groups, noteHtml, variant, groupLabel, raw };
 }
-function registerVariants36(registry3) {
+function registerVariants38(registry3) {
   registry3.registerVariant("site-footer", "default");
 }
-var template36 = new URL("./index.html", import.meta.url);
-var styles36 = new URL("./styles.css", import.meta.url);
-var siteFooter = { name: name36, root: root36, create: create36, registerVariants: registerVariants36, template: template36, styles: styles36 };
+var template38 = new URL("./index.html", import.meta.url);
+var styles38 = new URL("./styles.css", import.meta.url);
+var siteFooter = { name: name38, root: root38, create: create38, registerVariants: registerVariants38, template: template38, styles: styles38 };
 
-// packages/components/src/stepper/index.js
-var name37 = "stepper";
-var root37 = "ol";
-function create37(props) {
+// ../../packages/components/src/skeleton/index.js
+var name39 = "skeleton";
+var root39 = "figure";
+function create39(props = {}) {
+  const variant = signal(props.variant ?? "skeleton");
+  const size = signal(props.size ?? "md");
+  const sizeAttr = computed(() => {
+    const value = size();
+    return value === "sm" || value === "md" || value === "lg" ? value : "md";
+  });
+  return { variant, size, sizeAttr };
+}
+function registerVariants39(registry3) {
+  registry3.registerVariant("skeleton", "skeleton");
+  registry3.registerVariant("skeleton", "skeleton-text");
+  registry3.registerVariant("skeleton", "skeleton-circle");
+  registry3.registerVariant("skeleton", "skeleton-rect");
+}
+var template39 = new URL("./index.html", import.meta.url);
+var styles39 = new URL("./styles.css", import.meta.url);
+var skeleton = { name: name39, root: root39, create: create39, registerVariants: registerVariants39, template: template39, styles: styles39 };
+
+// ../../packages/components/src/spinner/index.js
+var name40 = "spinner";
+var root40 = "output";
+function create40(props = {}) {
+  const label = signal(props.label ?? "Loading");
+  const size = signal(props.size ?? "md");
+  const variant = signal(props.variant ?? "spinner");
+  const sizeAttr = computed(() => {
+    const value = size();
+    return value === "sm" || value === "md" || value === "lg" ? value : "md";
+  });
+  return { label, size, sizeAttr, variant };
+}
+function registerVariants40(registry3) {
+  registry3.registerVariant("spinner", "spinner");
+  registry3.registerVariant("spinner", "inline");
+}
+var template40 = new URL("./index.html", import.meta.url);
+var styles40 = new URL("./styles.css", import.meta.url);
+var spinner = { name: name40, root: root40, create: create40, registerVariants: registerVariants40, template: template40, styles: styles40 };
+
+// ../../packages/components/src/stepper/index.js
+var name41 = "stepper";
+var root41 = "ol";
+function create41(props) {
   if (!Array.isArray(props.steps) || props.steps.length === 0) {
     throw new TypeError("stepper: steps must be a non-empty array");
   }
@@ -4422,17 +4585,17 @@ function create37(props) {
   }
   return { stepperName, steps, variant, currentValue, currentIndex, stateFor, isCurrent, stepNumber, goTo, next, previous };
 }
-function registerVariants37(registry3) {
+function registerVariants41(registry3) {
   registry3.registerVariant("stepper", "stepper");
 }
-var template37 = new URL("./index.html", import.meta.url);
-var styles37 = new URL("./styles.css", import.meta.url);
-var stepper = { name: name37, root: root37, create: create37, registerVariants: registerVariants37, template: template37, styles: styles37 };
+var template41 = new URL("./index.html", import.meta.url);
+var styles41 = new URL("./styles.css", import.meta.url);
+var stepper = { name: name41, root: root41, create: create41, registerVariants: registerVariants41, template: template41, styles: styles41 };
 
-// packages/components/src/table/index.js
-var name38 = "table";
-var root38 = "table";
-function create38(props) {
+// ../../packages/components/src/table/index.js
+var name42 = "table";
+var root42 = "table";
+function create42(props) {
   if (!Array.isArray(props.columns)) throw new TypeError("table: columns is required");
   if (!Array.isArray(props.rows)) throw new TypeError("table: rows is required");
   const numeric = new Set(Array.isArray(props.numeric) ? props.numeric : []);
@@ -4449,18 +4612,18 @@ function create38(props) {
   const hasCaption = computed(() => caption() !== "");
   return { columns, rows, caption, variant, hasCaption, raw };
 }
-function registerVariants38(registry3) {
+function registerVariants42(registry3) {
   registry3.registerVariant("table", "default");
   registry3.registerVariant("table", "striped");
 }
-var template38 = new URL("./index.html", import.meta.url);
-var styles38 = new URL("./styles.css", import.meta.url);
-var table = { name: name38, root: root38, create: create38, registerVariants: registerVariants38, template: template38, styles: styles38 };
+var template42 = new URL("./index.html", import.meta.url);
+var styles42 = new URL("./styles.css", import.meta.url);
+var table = { name: name42, root: root42, create: create42, registerVariants: registerVariants42, template: template42, styles: styles42 };
 
-// packages/components/src/tabs/index.js
-var name39 = "tabs";
-var root39 = "section";
-function create39(props) {
+// ../../packages/components/src/tabs/index.js
+var name43 = "tabs";
+var root43 = "section";
+function create43(props) {
   if (!props.id) throw new TypeError("tabs: id is required \u2014 it bases the tab and panel ids");
   if (!props.label) throw new TypeError("tabs: label is required");
   if (!Array.isArray(props.tabs) || props.tabs.length === 0) {
@@ -4554,17 +4717,45 @@ function create39(props) {
     raw
   };
 }
-function registerVariants39(registry3) {
+function registerVariants43(registry3) {
   registry3.registerVariant("tabs", "tabs");
 }
-var template39 = new URL("./index.html", import.meta.url);
-var styles39 = new URL("./styles.css", import.meta.url);
-var tabs = { name: name39, root: root39, create: create39, registerVariants: registerVariants39, template: template39, styles: styles39 };
+var template43 = new URL("./index.html", import.meta.url);
+var styles43 = new URL("./styles.css", import.meta.url);
+var tabs = { name: name43, root: root43, create: create43, registerVariants: registerVariants43, template: template43, styles: styles43 };
 
-// packages/components/src/textarea/index.js
-var name40 = "textarea";
-var root40 = "textarea";
-function create40(props = {}) {
+// ../../packages/components/src/tag/index.js
+var name44 = "tag";
+var root44 = "data";
+function create44(props) {
+  if (!props.label) throw new TypeError("tag: label is required");
+  const label = signal(props.label);
+  const value = signal(props.value ?? "");
+  const variant = signal(props.variant ?? "default");
+  const removable = signal(Boolean(props.removable));
+  const removeLabel = signal(props.removeLabel ?? `Remove ${props.label}`);
+  const removeGlyph = signal("\xD7");
+  const valueAttr = computed(() => value() ? value() : false);
+  function remove() {
+    props.onRemove?.(value() || label());
+  }
+  return { label, value, valueAttr, variant, removable, removeLabel, removeGlyph, remove };
+}
+function registerVariants44(registry3) {
+  registry3.registerVariant("tag", "default");
+  registry3.registerVariant("tag", "info");
+  registry3.registerVariant("tag", "success");
+  registry3.registerVariant("tag", "warning");
+  registry3.registerVariant("tag", "danger");
+}
+var template44 = new URL("./index.html", import.meta.url);
+var styles44 = new URL("./styles.css", import.meta.url);
+var tag = { name: name44, root: root44, create: create44, registerVariants: registerVariants44, template: template44, styles: styles44 };
+
+// ../../packages/components/src/textarea/index.js
+var name45 = "textarea";
+var root45 = "textarea";
+function create45(props = {}) {
   const value = signal(props.value ?? "");
   const controlId = signal(props.id ?? "");
   const rows = signal(props.rows ?? 4);
@@ -4572,7 +4763,7 @@ function create40(props = {}) {
   const variant = signal(props.variant ?? "default");
   const disabled = signal(props.disabled ?? false);
   const isInvalid = signal(props.invalid ?? false);
-  const name48 = signal(props.name ?? null);
+  const name53 = signal(props.name ?? null);
   const required = signal(props.required ?? false);
   const readonly = signal(props.readonly ?? false);
   const minlength = signal(props.minlength ?? null);
@@ -4588,7 +4779,7 @@ function create40(props = {}) {
     variant,
     disabled,
     isInvalid,
-    name: name48,
+    name: name53,
     required,
     readonly,
     minlength,
@@ -4596,22 +4787,22 @@ function create40(props = {}) {
     update
   };
 }
-function registerVariants40(registry3) {
+function registerVariants45(registry3) {
   registry3.registerVariant("textarea", "default");
 }
-var template40 = new URL("./index.html", import.meta.url);
-var styles40 = new URL("./styles.css", import.meta.url);
-var textarea = { name: name40, root: root40, create: create40, registerVariants: registerVariants40, template: template40, styles: styles40 };
+var template45 = new URL("./index.html", import.meta.url);
+var styles45 = new URL("./styles.css", import.meta.url);
+var textarea = { name: name45, root: root45, create: create45, registerVariants: registerVariants45, template: template45, styles: styles45 };
 
-// packages/components/src/theme-toggle/index.js
-var name41 = "theme-toggle";
-var root41 = "fieldset";
+// ../../packages/components/src/theme-toggle/index.js
+var name46 = "theme-toggle";
+var root46 = "fieldset";
 var THEME_MODES = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" }
 ];
-function create41(props = {}) {
+function create46(props = {}) {
   const legend = signal(props.legend ?? "Theme");
   const groupName = signal(props.name ?? "theme");
   const mode = signal(props.value ?? "system");
@@ -4627,33 +4818,28 @@ function create41(props = {}) {
   };
   return { legend, groupName, mode, options, variant, inputVariant, isChecked, change };
 }
-function registerVariants41(registry3) {
+function registerVariants46(registry3) {
   registry3.registerVariant("theme-toggle", "theme-toggle");
 }
-var template41 = new URL("./index.html", import.meta.url);
-var styles41 = new URL("./styles.css", import.meta.url);
-var themeToggle = { name: name41, root: root41, create: create41, registerVariants: registerVariants41, template: template41, styles: styles41 };
+var template46 = new URL("./index.html", import.meta.url);
+var styles46 = new URL("./styles.css", import.meta.url);
+var themeToggle = { name: name46, root: root46, create: create46, registerVariants: registerVariants46, template: template46, styles: styles46 };
 
-// packages/components/src/ids.js
-var counter = 0;
-function nextId(prefix) {
-  counter += 1;
-  return `bn-${prefix}-${counter}`;
-}
-
-// packages/components/src/toast/index.js
-var name42 = "toast";
-var root42 = "ol";
+// ../../packages/components/src/toast/index.js
+var name47 = "toast";
+var root47 = "ol";
 var ICON_PATHS = {
   success: '<circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.4-3.8"/>',
   info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.4v3.4"/><path d="M8 5v.1"/>',
   warning: '<path d="M8 2.9l5.3 9.1H2.7z"/><path d="M8 6.5v2.7"/><path d="M8 11v.1"/>',
   danger: '<circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4"/><path d="M10.2 5.8l-4.4 4.4"/>'
 };
-function create42(props) {
+function create47(props) {
   const items = signal(props.items ?? []);
+  const label = signal(props.label ?? "Notifications");
   const live = signal(props.live ?? "polite");
   const variant = signal(props.variant ?? "default");
+  const paused = signal(false);
   const iconFor = (item) => {
     const inner = ICON_PATHS[item.tone ?? "info"] ?? ICON_PATHS.info;
     return '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + inner + "</svg>";
@@ -4661,10 +4847,31 @@ function create42(props) {
   const dismissItem = (item) => {
     items.set(items().filter((entry) => entry !== item));
   };
+  function pause() {
+    if (!paused.peek()) {
+      paused.set(true);
+      props.onPauseChange?.(true);
+    }
+  }
+  function resume() {
+    if (paused.peek()) {
+      paused.set(false);
+      props.onPauseChange?.(false);
+    }
+  }
+  function onKeydown(event) {
+    if (event.key === "Escape") {
+      const current = items();
+      if (current.length > 0) {
+        event.preventDefault();
+        dismissItem(current[current.length - 1]);
+      }
+    }
+  }
   function onItemClick(event, item) {
     if (event.target?.closest?.("button")) dismissItem(item);
   }
-  return { items, live, variant, iconFor, dismissItem, onItemClick, raw };
+  return { items, label, live, variant, paused, pause, resume, iconFor, dismissItem, onItemClick, onKeydown, raw };
 }
 function createToaster(options = {}) {
   const defaultDuration = options.duration ?? 5e3;
@@ -4689,17 +4896,17 @@ function createToaster(options = {}) {
   };
   return { items, push, dismiss };
 }
-function registerVariants42(registry3) {
+function registerVariants47(registry3) {
   registry3.registerVariant("toast", "default");
 }
-var template42 = new URL("./index.html", import.meta.url);
-var styles42 = new URL("./styles.css", import.meta.url);
-var toast = { name: name42, root: root42, create: create42, registerVariants: registerVariants42, template: template42, styles: styles42 };
+var template47 = new URL("./index.html", import.meta.url);
+var styles47 = new URL("./styles.css", import.meta.url);
+var toast = { name: name47, root: root47, create: create47, registerVariants: registerVariants47, template: template47, styles: styles47 };
 
-// packages/components/src/toggle/index.js
-var name43 = "toggle";
-var root43 = "input";
-function create43(props) {
+// ../../packages/components/src/toggle/index.js
+var name48 = "toggle";
+var root48 = "input";
+function create48(props) {
   if (!props.label) throw new TypeError("toggle: label is required");
   const label = signal(props.label);
   const variant = signal("switch");
@@ -4711,17 +4918,17 @@ function create43(props) {
   }
   return { label, variant, checked, disabled, toggle: toggle2 };
 }
-function registerVariants43(registry3) {
+function registerVariants48(registry3) {
   registry3.registerVariant("toggle", "switch");
 }
-var template43 = new URL("./index.html", import.meta.url);
-var styles43 = new URL("./styles.css", import.meta.url);
-var toggle = { name: name43, root: root43, create: create43, registerVariants: registerVariants43, template: template43, styles: styles43 };
+var template48 = new URL("./index.html", import.meta.url);
+var styles48 = new URL("./styles.css", import.meta.url);
+var toggle = { name: name48, root: root48, create: create48, registerVariants: registerVariants48, template: template48, styles: styles48 };
 
-// packages/components/src/toolbar/index.js
-var name44 = "toolbar";
-var root44 = "section";
-function create44(props) {
+// ../../packages/components/src/toolbar/index.js
+var name49 = "toolbar";
+var root49 = "section";
+function create49(props) {
   if (!props.label) throw new TypeError("toolbar: label is required");
   if (!props.actionsHtml) throw new TypeError("toolbar: actionsHtml is required \u2014 render the primary actions into it");
   const label = signal(props.label);
@@ -4752,35 +4959,67 @@ function create44(props) {
   }
   return { label, actionsHtml, overflowHtml, overflowLabel, variant, overflowOpen, hasOverflow, expandedAttr, toggleOverflow, closeOverflow, onKeydown, raw };
 }
-function registerVariants44(registry3) {
+function registerVariants49(registry3) {
   registry3.registerVariant("toolbar", "toolbar");
 }
-var template44 = new URL("./index.html", import.meta.url);
-var styles44 = new URL("./styles.css", import.meta.url);
-var toolbar = { name: name44, root: root44, create: create44, registerVariants: registerVariants44, template: template44, styles: styles44 };
+var template49 = new URL("./index.html", import.meta.url);
+var styles49 = new URL("./styles.css", import.meta.url);
+var toolbar = { name: name49, root: root49, create: create49, registerVariants: registerVariants49, template: template49, styles: styles49 };
 
-// packages/components/src/tooltip/index.js
-var name45 = "tooltip";
-var root45 = "aside";
-function create45(props) {
+// ../../packages/components/src/tooltip/index.js
+var name50 = "tooltip";
+var root50 = "section";
+function create50(props) {
   if (!props.text) throw new TypeError("tooltip: text is required");
   if (!props.invokerHtml) throw new TypeError("tooltip: invokerHtml is required (render the invoker)");
   const text = signal(props.text);
   const invokerHtml = signal(props.invokerHtml);
-  const variant = signal(props.variant ?? "default");
-  return { text, invokerHtml, variant, raw };
+  const tooltipId = signal(props.id ?? nextId("tooltip"));
+  const variant = signal(props.variant ?? "tooltip");
+  const dismissed = signal(false);
+  const stateAttr = computed(() => dismissed() ? "dismissed" : false);
+  const wiredInvokerHtml = computed(() => {
+    const html = invokerHtml();
+    const id = tooltipId();
+    if (/\baria-describedby\s*=/.test(html)) return html;
+    return html.replace(/<([a-z][a-z0-9-]*)(\b[^>]*?)(\/?)>/i, `<$1$2 aria-describedby="${id}"$3>`);
+  });
+  function dismiss() {
+    dismissed.set(true);
+  }
+  function reset() {
+    if (dismissed.peek()) dismissed.set(false);
+  }
+  function onKeydown(event) {
+    if (event.key === "Escape") {
+      dismiss();
+    }
+  }
+  return {
+    text,
+    invokerHtml,
+    wiredInvokerHtml,
+    tooltipId,
+    variant,
+    dismissed,
+    stateAttr,
+    dismiss,
+    reset,
+    onKeydown,
+    raw
+  };
 }
-function registerVariants45(registry3) {
-  registry3.registerVariant("tooltip", "default");
+function registerVariants50(registry3) {
+  registry3.registerVariant("tooltip", "tooltip");
 }
-var template45 = new URL("./index.html", import.meta.url);
-var styles45 = new URL("./styles.css", import.meta.url);
-var tooltip = { name: name45, root: root45, create: create45, registerVariants: registerVariants45, template: template45, styles: styles45 };
+var template50 = new URL("./index.html", import.meta.url);
+var styles50 = new URL("./styles.css", import.meta.url);
+var tooltip = { name: name50, root: root50, create: create50, registerVariants: registerVariants50, template: template50, styles: styles50 };
 
-// packages/components/src/tree/index.js
-var name46 = "tree";
-var root46 = "ul";
-function create46(props) {
+// ../../packages/components/src/tree/index.js
+var name51 = "tree";
+var root51 = "ul";
+function create51(props) {
   if (!Array.isArray(props.items)) throw new TypeError("tree: items is required");
   const items = signal(props.items);
   const variant = signal(props.variant ?? "tree");
@@ -5019,18 +5258,18 @@ function create46(props) {
     raw
   };
 }
-function registerVariants46(registry3) {
+function registerVariants51(registry3) {
   registry3.registerVariant("tree", "tree");
   registry3.registerVariant("tree", "treegrid");
 }
-var template46 = new URL("./index.html", import.meta.url);
-var styles46 = new URL("./styles.css", import.meta.url);
-var tree = { name: name46, root: root46, create: create46, registerVariants: registerVariants46, template: template46, styles: styles46 };
+var template51 = new URL("./index.html", import.meta.url);
+var styles51 = new URL("./styles.css", import.meta.url);
+var tree = { name: name51, root: root51, create: create51, registerVariants: registerVariants51, template: template51, styles: styles51 };
 
-// packages/components/src/virtualizer/index.js
-var name47 = "virtualizer";
-var root47 = "ol";
-function create47(props) {
+// ../../packages/components/src/virtualizer/index.js
+var name52 = "virtualizer";
+var root52 = "ol";
+function create52(props) {
   if (!props.id) throw new TypeError("virtualizer: id is required");
   if (typeof props.total !== "number") throw new TypeError("virtualizer: total is required");
   const id = signal(props.id);
@@ -5075,7 +5314,7 @@ function create47(props) {
     raw
   };
 }
-function registerVariants47(registry3) {
+function registerVariants52(registry3) {
   registry3.registerVariant("virtualizer", "virtualizer");
 }
 function bindSpacerCounts(el, vm) {
@@ -5091,16 +5330,16 @@ function bindSpacerCounts(el, vm) {
     );
   });
 }
-var template47 = new URL("./index.html", import.meta.url);
-var styles47 = new URL("./styles.css", import.meta.url);
-var virtualizer = { name: name47, root: root47, create: create47, registerVariants: registerVariants47, template: template47, styles: styles47 };
+var template52 = new URL("./index.html", import.meta.url);
+var styles52 = new URL("./styles.css", import.meta.url);
+var virtualizer = { name: name52, root: root52, create: create52, registerVariants: registerVariants52, template: template52, styles: styles52 };
 
-// packages/components/src/registry.js
+// ../../packages/components/src/registry.js
 var ALLOWED_DATA_ATTR = /^:?data-(variant|size|state|tone|open|selected|active|label|align|slot)\b/i;
 var ALLOWED_DATA_SELECTOR = /^\[data-(variant|size|state|tone|open|selected|active|label|align|slot)\b/i;
 var LITERAL = /#|rgb\(|hsl\(|oklch\(|url\(/i;
 var RAW_UNIT = /(?:^|[\s,(])(?:-?(?:0?\.[0-9]+|[1-9][0-9]*(?:\.[0-9]+)?))(?:px|rem|em|vh|vw|svh|dvh|ch|ex|cm|mm|in|pt|pc|ms|s|deg|rad|turn)\b/i;
-var CSS_KEYWORD = /^(auto|none|normal|inherit|initial|unset|revert|transparent|currentcolor|flex|inline-flex|grid|inline-grid|block|inline-block|inline|contents|table|table-row|table-cell|relative|absolute|fixed|sticky|static|hidden|visible|clip|scroll|wrap|nowrap|row|column|center|start|end|flex-start|flex-end|stretch|baseline|middle|space-between|space-around|space-evenly|pointer|default|text|not-allowed|progress|border-box|content-box|solid|dashed|dotted|bold|italic|underline|uppercase|lowercase|capitalize|break-word|anywhere|ellipsis|contain|cover|smooth|both|horizontal|vertical|pre|pre-wrap|tabular-nums|separate|collapse|inline-size|content|0|1|0\.5|100%|[0-9]+fr)$/i;
+var CSS_KEYWORD = /^(auto|none|normal|inherit|initial|unset|revert|transparent|currentcolor|flex|inline-flex|grid|inline-grid|block|inline-block|inline|contents|table|table-row|table-cell|relative|absolute|fixed|sticky|static|hidden|visible|collapse|clip|scroll|wrap|nowrap|row|column|center|start|end|flex-start|flex-end|stretch|baseline|middle|space-between|space-around|space-evenly|pointer|default|text|not-allowed|progress|all|border-box|content-box|solid|dashed|dotted|double|bold|italic|underline|uppercase|lowercase|capitalize|break-word|anywhere|ellipsis|contain|cover|smooth|both|horizontal|vertical|pre|pre-wrap|tabular-nums|separate|thin|inline-size|content|infinite|linear|ease|ease-in|ease-out|ease-in-out|forwards|backwards|alternate|running|paused|Canvas|CanvasText|LinkText|VisitedText|ActiveText|ButtonFace|ButtonText|ButtonBorder|Field|FieldText|Highlight|HighlightText|SelectedItem|SelectedItemText|Mark|MarkText|GrayText|AccentColor|AccentColorText|0|1|0\.5|100%|[0-9]+fr)$/i;
 var CSS_COLOR_KEYWORDS = /^(aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen)$/i;
 function stripVarCalls(value) {
   let prev;
@@ -5130,16 +5369,17 @@ function validateTemplate(html) {
   }
 }
 function validateCss(css) {
+  const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const dataSelector = /\[data-([a-z0-9-]+)(?=[\s\]=~|^$*:])/gi;
-  for (const [, attr] of css.matchAll(dataSelector)) {
+  for (const [, attr] of uncommented.matchAll(dataSelector)) {
     if (!ALLOWED_DATA_SELECTOR.test(`[data-${attr}`)) {
       throw new TypeError("styles: data- selectors are not used");
     }
   }
-  if (/(^|[\s,{>+~])\.[a-z]/i.test(css)) {
+  if (/(^|[\s,{>+~])\.[a-z]/i.test(uncommented)) {
     throw new TypeError("styles: class selectors are not used; the element is the selector");
   }
-  const withoutCustomProps = css.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, "");
+  const withoutCustomProps = uncommented.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, "");
   const declarations = withoutCustomProps.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g);
   for (const [, property, rawValue] of declarations) {
     const value = rawValue.trim();
@@ -5186,25 +5426,25 @@ function createRegistry() {
     if (!variants.has(def.name)) variants.set(def.name, /* @__PURE__ */ new Set());
     return def;
   }
-  function registerVariant(component, name48) {
+  function registerVariant(component, name53) {
     if (!components.has(component)) {
       throw new TypeError(`registerVariant: component "${component}" is not registered \u2014 register it before its variants`);
     }
-    const root48 = components.get(component).root;
+    const root53 = components.get(component).root;
     for (const [otherName, otherDef] of components) {
-      if (otherName !== component && otherDef.root === root48 && variants.get(otherName)?.has(name48)) {
-        throw new TypeError(`registerVariant: "${root48}[data-variant=\\"${name48}\\"]" is already registered by "${otherName}" \u2014 the registration tag must identify one component`);
+      if (otherName !== component && otherDef.root === root53 && variants.get(otherName)?.has(name53)) {
+        throw new TypeError(`registerVariant: "${root53}[data-variant=\\"${name53}\\"]" is already registered by "${otherName}" \u2014 the registration tag must identify one component`);
       }
     }
-    variants.get(component).add(name48);
+    variants.get(component).add(name53);
   }
-  function resolveVariant(component, name48) {
+  function resolveVariant(component, name53) {
     const forComponent = variants.get(component);
-    if (!forComponent?.has(name48)) {
+    if (!forComponent?.has(name53)) {
       const known = forComponent ? [...forComponent].join(", ") : "none";
-      throw new TypeError(`resolveVariant: "${component}/${name48}" is not registered (registered: ${known})`);
+      throw new TypeError(`resolveVariant: "${component}/${name53}" is not registered (registered: ${known})`);
     }
-    return name48;
+    return name53;
   }
   function listVariants(component) {
     return [...variants.get(component) ?? []];
@@ -5212,10 +5452,10 @@ function createRegistry() {
   function listComponents() {
     return [...components.keys()];
   }
-  function getComponent(name48) {
-    const def = components.get(name48);
+  function getComponent(name53) {
+    const def = components.get(name53);
     if (!def) {
-      throw new TypeError(`registry: component "${name48}" is not registered (registered: ${listComponents().join(", ") || "none"})`);
+      throw new TypeError(`registry: component "${name53}" is not registered (registered: ${listComponents().join(", ") || "none"})`);
     }
     return def;
   }
@@ -5259,6 +5499,7 @@ export {
   detectBrowserFeatures,
   dialog,
   disableDebug,
+  divider,
   drawer,
   dropdownMenu,
   effect,
@@ -5288,6 +5529,7 @@ export {
   observeTTFB,
   pagination,
   pipeline,
+  popover,
   progress,
   radio,
   rating,
@@ -5303,10 +5545,13 @@ export {
   sidebar,
   signal,
   siteFooter,
+  skeleton,
+  spinner,
   stepper,
   supportsFeature,
   table,
   tabs,
+  tag,
   textarea,
   themeToggle,
   toast,

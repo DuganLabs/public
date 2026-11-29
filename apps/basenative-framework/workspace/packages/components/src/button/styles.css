@@ -9,7 +9,7 @@
   a[data-variant="default"], a[data-variant="primary"], a[data-variant="ghost"], a[data-variant="destructive"] {
     --content-button-spinner: "";
     --transform-button-spin-end: rotate(360deg);
-    --animation-button-spin: bn-button-spin 0.75s linear infinite;
+    --animation-button-spin: bn-button-spin 0.75s linear infinite; /* bn-allow: DS009 — continuous spinner cycle duration */
     box-sizing: border-box;
     appearance: none;
     display: inline-flex;

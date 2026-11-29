@@ -58,10 +58,7 @@ export function renderNodeToElement(doc, node, palette) {
     if (skipAttrs.has(key)) continue;
     const value = node.props[key];
     if (value === false || value == null) continue;
-    const name =
-      def?.dataProps?.includes(key) || (def?.catalog && def?.variantProps?.includes(key))
-        ? `data-${attrName(key)}`
-        : key;
+    const name = def?.dataProps?.includes(key) || def?.variantProps?.includes(key) ? `data-${attrName(key)}` : key;
     if (value === true) el.setAttribute(name, '');
     else el.setAttribute(name, String(value));
   }

@@ -286,5 +286,25 @@
         "system": "trinity"
       }
     }
+  },
+  "color-bkg-success": {
+    "$value": "rgb(22 163 74 / 0.12)",
+    "$type": "color"
+  },
+  "color-bkg-error": {
+    "$value": "rgb(220 38 38 / 0.12)",
+    "$type": "color"
+  },
+  "color-surface-raised": {
+    "$value": "var(--palette-gray-900)",
+    "$type": "color"
+  },
+  "color-surface-inverse": {
+    "$value": "var(--palette-gray-50)",
+    "$type": "color"
+  },
+  "color-text-inverse": {
+    "$value": "var(--palette-gray-900)",
+    "$type": "color"
   }
 }

@@ -3346,5 +3346,109 @@
         "system": "trinity"
       }
     }
+  },
+  "color-focus-ring": {
+    "$value": "var(--color-border-focus)",
+    "$type": "string"
+  },
+  "color-border-code-block-caption-block-end": {
+    "$value": "var(--color-border-separator)",
+    "$type": "string"
+  },
+  "spacing-app-shell-main-padding-inline": {
+    "$value": "var(--spacing-6)",
+    "$type": "string"
+  },
+  "font-size-xl": {
+    "$value": "var(--font-title-2-size)",
+    "$type": "string"
+  },
+  "size-border-card": {
+    "$value": "var(--size-border)",
+    "$type": "string"
+  },
+  "border-style-card": {
+    "$value": "solid",
+    "$type": "string"
+  },
+  "size-radius-card": {
+    "$value": "var(--size-radius-container)",
+    "$type": "string"
+  },
+  "font-code-block-pre-size": {
+    "$value": "var(--font-subheadline-size)",
+    "$type": "string"
+  },
+  "font-code-block-pre-leading": {
+    "$value": "var(--font-subheadline-leading)",
+    "$type": "string"
+  },
+  "spacing-half": {
+    "$value": "0.125rem",
+    "$type": "string"
+  },
+  "color-bkg-card": {
+    "$value": "var(--color-background-grouped-2)",
+    "$type": "string"
+  },
+  "shadow-sm": {
+    "$value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+    "$type": "string"
+  },
+  "color-bkg-success": {
+    "$value": "#f0fdf4",
+    "$type": "string"
+  },
+  "color-bkg-error": {
+    "$value": "#fef2f2",
+    "$type": "string"
+  },
+  "color-surface-raised": {
+    "$value": "var(--palette-white)",
+    "$type": "string"
+  },
+  "color-bkg-table-head": {
+    "$value": "var(--color-fill-3)",
+    "$type": "string"
+  },
+  "color-bkg-table-row-striped": {
+    "$value": "var(--color-fill-4)",
+    "$type": "string"
+  },
+  "color-bkg-dialog": {
+    "$value": "var(--color-background-2)",
+    "$type": "string"
+  },
+  "color-border-dialog": {
+    "$value": "var(--color-border-separator)",
+    "$type": "string"
+  },
+  "color-bkg-dialog-backdrop": {
+    "$value": "var(--color-scrim)",
+    "$type": "string"
+  },
+  "shadow-modal": {
+    "$value": "var(--shadow-float)",
+    "$type": "string"
+  },
+  "color-surface-inverse": {
+    "$value": "var(--palette-gray-900)",
+    "$type": "string"
+  },
+  "color-text-inverse": {
+    "$value": "var(--palette-white)",
+    "$type": "string"
+  },
+  "color-bkg-select-native": {
+    "$value": "var(--color-background)",
+    "$type": "string"
+  },
+  "color-surface-control": {
+    "$value": "var(--color-surface)",
+    "$type": "string"
+  },
+  "color-border-control": {
+    "$value": "var(--palette-gray-500)",
+    "$type": "string"
   }
 }

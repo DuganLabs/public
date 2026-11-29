@@ -66,17 +66,17 @@ export function validateTemplate(html) {
  * @returns {void}
  */
 export function validateCss(css) {
-  const cleanCss = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const dataSelector = /\[data-([a-z0-9-]+)(?=[\s\]=~|^$*:])/gi;
-  for (const [, attr] of cleanCss.matchAll(dataSelector)) {
+  for (const [, attr] of uncommented.matchAll(dataSelector)) {
     if (!ALLOWED_DATA_SELECTOR.test(`[data-${attr}`)) {
       throw new TypeError('styles: data- selectors are not used');
     }
   }
-  if (/(^|[\s,{>+~])\.[a-z]/i.test(cleanCss)) {
+  if (/(^|[\s,{>+~])\.[a-z]/i.test(uncommented)) {
     throw new TypeError('styles: class selectors are not used; the element is the selector');
   }
-  const withoutCustomProps = cleanCss.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, '');
+  const withoutCustomProps = uncommented.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, '');
   const declarations = withoutCustomProps.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g);
   for (const [, property, rawValue] of declarations) {
     const value = rawValue.trim();

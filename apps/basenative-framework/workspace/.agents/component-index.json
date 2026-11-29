@@ -8,7 +8,7 @@
     "renderFunctions": 28,
     "customElements": 6,
     "styledContracts": 38,
-    "componentsWithVariants": 0
+    "componentsWithVariants": 2
   },
   "stylesheets": [
     "packages/builder/src/builder.css",
@@ -31,6 +31,7 @@
     "packages/components/src/command-palette/styles.css",
     "packages/components/src/datagrid/styles.css",
     "packages/components/src/dialog/styles.css",
+    "packages/components/src/divider/styles.css",
     "packages/components/src/drawer/styles.css",
     "packages/components/src/dropdown-menu/styles.css",
     "packages/components/src/empty-state/styles.css",
@@ -45,6 +46,7 @@
     "packages/components/src/multiselect/styles.css",
     "packages/components/src/pagination/styles.css",
     "packages/components/src/pipeline/styles.css",
+    "packages/components/src/popover/styles.css",
     "packages/components/src/progress/styles.css",
     "packages/components/src/radio/styles.css",
     "packages/components/src/rating/styles.css",
@@ -54,10 +56,13 @@
     "packages/components/src/select/styles.css",
     "packages/components/src/sidebar/styles.css",
     "packages/components/src/site-footer/styles.css",
+    "packages/components/src/skeleton/styles.css",
+    "packages/components/src/spinner/styles.css",
     "packages/components/src/states.css",
     "packages/components/src/stepper/styles.css",
     "packages/components/src/table/styles.css",
     "packages/components/src/tabs/styles.css",
+    "packages/components/src/tag/styles.css",
     "packages/components/src/textarea/styles.css",
     "packages/components/src/theme-toggle/styles.css",
     "packages/components/src/toast/styles.css",
@@ -458,7 +463,7 @@
       "package": "@basenative/combobox",
       "file": "packages/combobox/src/combobox.js",
       "signature": "renderCombobox(options)",
-      "purpose": "Render the combobox as an HTML string — pre-paint friendly. The static markup includes: - root <div role=\"com…",
+      "purpose": "",
       "deprecated": false,
       "emits": {
         "rootTag": "div",
@@ -474,7 +479,20 @@
         ],
         "dataAttributes": []
       },
-      "variants": {},
+      "variants": {
+        "theme": {
+          "contract": "combobox",
+          "values": [
+            "dark"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/combobox/src/styles.css"
+          ],
+          "emittedByRenderer": false
+        }
+      },
       "inertAxes": [],
       "styled": true,
       "useInsteadOf": "a bare <div> with your own classes, or literal <div data-bn=\"combobox\"> markup"
@@ -562,7 +580,7 @@
       "package": "@basenative/date",
       "file": "packages/date/src/datepicker.js",
       "signature": "renderDatepicker(options)",
-      "purpose": "Date picker using native <input type=\"date\"> with progressive enhancement.",
+      "purpose": "",
       "deprecated": false,
       "emits": {
         "rootTag": "div",
@@ -585,7 +603,7 @@
       "package": "@basenative/date",
       "file": "packages/date/src/daterange.js",
       "signature": "renderDateRange(options)",
-      "purpose": "Date range picker — two date inputs for start/end.",
+      "purpose": "",
       "deprecated": false,
       "emits": {
         "rootTag": "fieldset",
@@ -612,7 +630,7 @@
       "package": "@basenative/date",
       "file": "packages/date/src/timepicker.js",
       "signature": "renderTimepicker(options)",
-      "purpose": "Time picker using native <input type=\"time\">.",
+      "purpose": "",
       "deprecated": false,
       "emits": {
         "rootTag": "div",
@@ -715,7 +733,7 @@
       "package": "@basenative/keyboard",
       "file": "packages/keyboard/src/keyboard.js",
       "signature": "renderKeyboard(options)",
-      "purpose": "Render the keyboard as an HTML string. Pre-paint friendly — works in SSR, hydrates cleanly client-side.",
+      "purpose": "",
       "deprecated": false,
       "emits": {
         "rootTag": "div",
@@ -732,7 +750,24 @@
           "row"
         ]
       },
-      "variants": {},
+      "variants": {
+        "kb-key.span": {
+          "contract": "kb-key",
+          "values": [
+            "1.5",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/keyboard/src/styles.css"
+          ],
+          "emittedByRenderer": false
+        }
+      },
       "inertAxes": [],
       "styled": true,
       "useInsteadOf": "a bare <div> with your own classes, or literal <div data-bn=\"keyboard\"> markup"

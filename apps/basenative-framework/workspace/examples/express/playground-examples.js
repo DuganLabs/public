@@ -21,7 +21,7 @@
 const COUNTER = {
   id: 'counter',
   label: 'Counter — signals, {{ }}, @if / @else',
-  html: `<section variant="card">
+  html: `<section data-variant="card">
   <header>
     <p>{{ copy.heading }}</p>
   </header>
@@ -106,7 +106,7 @@ console.log('Counter mounted. Click + a few times, then watch the @if branch fli
   --spacing-margin-card-note: 0;
 }
 
-section[variant="card"] {
+section[data-variant="card"] {
   max-width: var(--size-width-card);
   margin: var(--spacing-margin-card);
   padding: var(--spacing-padding-card);
@@ -114,32 +114,32 @@ section[variant="card"] {
   border-radius: var(--size-radius-card);
   text-align: var(--keyword-align-card);
 }
-section[variant="card"] > header p {
+section[data-variant="card"] > header p {
   margin: var(--spacing-margin-card-label);
   font-size: var(--font-size-card-label);
   letter-spacing: var(--font-spacing-card-label);
   text-transform: var(--keyword-transform-card-label);
   opacity: var(--number-opacity-card-label);
 }
-section[variant="card"] > output {
+section[data-variant="card"] > output {
   display: var(--keyword-display-card-value);
   font-size: var(--font-size-card-value);
   font-weight: var(--font-weight-card-value);
   line-height: var(--font-leading-card-value);
 }
-section[variant="card"] > p {
+section[data-variant="card"] > p {
   display: var(--keyword-display-card-actions);
   gap: var(--spacing-gap-card-actions);
   justify-content: var(--keyword-justify-card-actions);
 }
-section[variant="card"] > p button {
+section[data-variant="card"] > p button {
   padding: var(--spacing-padding-card-button);
   border: var(--size-border-card-button) var(--keyword-border-card-button) var(--color-border-card-button);
   border-radius: var(--size-radius-card-button);
   background: var(--color-bkg-card-button);
   color: var(--color-text-card-button);
 }
-section[variant="card"] > footer p {
+section[data-variant="card"] > footer p {
   font-size: var(--font-size-card-note);
   opacity: var(--number-opacity-card-note);
   margin-bottom: var(--spacing-margin-card-note);
@@ -150,7 +150,7 @@ section[variant="card"] > footer p {
 const TODOS = {
   id: 'todos',
   label: 'Task list — @for with track, @empty',
-  html: `<section variant="card">
+  html: `<section data-variant="card">
   <header>
     <h2>{{ copy.heading }}</h2>
     <p>
@@ -292,23 +292,23 @@ console.log('@for is keyed by track task.id — toggling re-renders one row, not
   --spacing-margin-card-note: 0;
 }
 
-section[variant="card"] {
+section[data-variant="card"] {
   max-width: var(--size-width-card);
   margin: var(--spacing-margin-card);
   padding: var(--spacing-padding-card);
   border: var(--size-border-card) var(--keyword-border-card) var(--color-border-card);
   border-radius: var(--size-radius-card);
 }
-section[variant="card"] > header h2 {
+section[data-variant="card"] > header h2 {
   margin: var(--spacing-margin-card-title);
   font-size: var(--font-size-card-title);
 }
-section[variant="card"] > header p {
+section[data-variant="card"] > header p {
   display: var(--keyword-display-card-entry);
   gap: var(--spacing-gap-card-entry);
   margin: var(--spacing-margin-card-entry);
 }
-section[variant="card"] > header input {
+section[data-variant="card"] > header input {
   flex: var(--size-flex-card-input);
   min-width: var(--size-min-width-card-input);
   padding: var(--spacing-padding-card-input);
@@ -317,49 +317,49 @@ section[variant="card"] > header input {
   background: var(--color-bkg-card-input);
   color: var(--color-text-card-input);
 }
-section[variant="card"] button {
+section[data-variant="card"] button {
   padding: var(--spacing-padding-card-button);
   border: var(--size-border-card-button) var(--keyword-border-card-button) var(--color-border-card-button);
   border-radius: var(--size-radius-card-button);
   background: var(--color-bkg-card-button);
   color: var(--color-text-card-button);
 }
-section[variant="card"] > ul {
+section[data-variant="card"] > ul {
   list-style: var(--keyword-style-card-list);
   margin: var(--spacing-margin-card-list);
   padding: var(--spacing-padding-card-list);
 }
-section[variant="card"] > ul > li {
+section[data-variant="card"] > ul > li {
   display: var(--keyword-display-card-item);
   align-items: var(--keyword-align-card-item);
   gap: var(--spacing-gap-card-item);
   padding: var(--spacing-padding-card-item);
   border-bottom: var(--size-border-card-item) var(--keyword-border-card-item) var(--color-border-card-item);
 }
-section[variant="card"] > ul > li > p {
+section[data-variant="card"] > ul > li > p {
   flex: var(--size-flex-card-item-title);
   margin: var(--spacing-margin-card-item-title);
 }
-section[variant="card"] > ul > li > button[aria-pressed="true"] + p {
+section[data-variant="card"] > ul > li > button[aria-pressed="true"] + p {
   text-decoration: var(--keyword-decoration-card-item-title-done);
   opacity: var(--number-opacity-card-item-title-done);
 }
-section[variant="card"] > ul > li > button:first-of-type {
+section[data-variant="card"] > ul > li > button:first-of-type {
   min-width: var(--size-min-width-card-toggle);
   font-size: var(--font-size-card-toggle);
 }
-section[variant="card"] > ul > li > button:last-of-type {
+section[data-variant="card"] > ul > li > button:last-of-type {
   font-size: var(--font-size-card-remove);
   opacity: var(--number-opacity-card-remove);
 }
-section[variant="card"] > ul > li:not(:has(> button)) {
+section[data-variant="card"] > ul > li:not(:has(> button)) {
   display: var(--keyword-display-card-empty);
   padding: var(--spacing-padding-card-empty);
   border-bottom: var(--keyword-border-card-empty);
   opacity: var(--number-opacity-card-empty);
   font-size: var(--font-size-card-empty);
 }
-section[variant="card"] > footer p {
+section[data-variant="card"] > footer p {
   font-size: var(--font-size-card-note);
   opacity: var(--number-opacity-card-note);
   margin-bottom: var(--spacing-margin-card-note);
@@ -370,7 +370,7 @@ section[variant="card"] > footer p {
 const GREETING = {
   id: 'greeting',
   label: 'Greeter — computed chains, @else',
-  html: `<section variant="card">
+  html: `<section data-variant="card">
   <header>
     <p>{{ copy.heading }}</p>
   </header>
@@ -460,37 +460,37 @@ mount({
   --spacing-margin-card-note: 0;
 }
 
-section[variant="card"] {
+section[data-variant="card"] {
   max-width: var(--size-width-card);
   margin: var(--spacing-margin-card);
   padding: var(--spacing-padding-card);
   border: var(--size-border-card) var(--keyword-border-card) var(--color-border-card);
   border-radius: var(--size-radius-card);
 }
-section[variant="card"] > header p {
+section[data-variant="card"] > header p {
   margin: var(--spacing-margin-card-label);
   font-size: var(--font-size-card-label);
   letter-spacing: var(--font-spacing-card-label);
   text-transform: var(--keyword-transform-card-label);
   opacity: var(--number-opacity-card-label);
 }
-section[variant="card"] > h2 {
+section[data-variant="card"] > h2 {
   margin: var(--spacing-margin-card-greeting);
   font-size: var(--font-size-card-greeting);
 }
-section[variant="card"] > p {
+section[data-variant="card"] > p {
   display: var(--keyword-display-card-fields);
   gap: var(--spacing-gap-card-fields);
   flex-wrap: var(--keyword-wrap-card-fields);
   margin: var(--spacing-margin-card-fields);
 }
-section[variant="card"] > p label {
+section[data-variant="card"] > p label {
   flex: var(--size-flex-card-field);
   min-width: var(--size-min-width-card-field);
   font-size: var(--font-size-card-field);
   opacity: var(--number-opacity-card-field);
 }
-section[variant="card"] > p input {
+section[data-variant="card"] > p input {
   display: var(--keyword-display-card-input);
   width: var(--size-width-card-input);
   margin-top: var(--spacing-margin-card-input);
@@ -500,7 +500,7 @@ section[variant="card"] > p input {
   background: var(--color-bkg-card-input);
   color: var(--color-text-card-input);
 }
-section[variant="card"] > footer p {
+section[data-variant="card"] > footer p {
   font-size: var(--font-size-card-note);
   opacity: var(--number-opacity-card-note);
   margin-bottom: var(--spacing-margin-card-note);
@@ -511,7 +511,7 @@ section[variant="card"] > footer p {
 const TABS = {
   id: 'tabs',
   label: 'Tabs — @switch / @case / @default',
-  html: `<section variant="card">
+  html: `<section data-variant="card">
   <nav>
     <button :aria-pressed="tab() === 'why'" @click="show('why')">{{ copy.whyTab }}</button>
     <button :aria-pressed="tab() === 'syntax'" @click="show('syntax')">{{ copy.syntaxTab }}</button>
@@ -581,21 +581,21 @@ console.log('@switch renders the @case whose value equals tab() — currently', 
   --font-leading-card-body: 1.6;
 }
 
-section[variant="card"] {
+section[data-variant="card"] {
   max-width: var(--size-width-card);
   margin: var(--spacing-margin-card);
   padding: var(--spacing-padding-card);
   border: var(--size-border-card) var(--keyword-border-card) var(--color-border-card);
   border-radius: var(--size-radius-card);
 }
-section[variant="card"] > nav {
+section[data-variant="card"] > nav {
   display: var(--keyword-display-card-nav);
   gap: var(--spacing-gap-card-nav);
   margin: var(--spacing-margin-card-nav);
   font-size: var(--font-size-card-nav);
   line-height: var(--font-leading-card-nav);
 }
-section[variant="card"] > nav button {
+section[data-variant="card"] > nav button {
   padding: var(--spacing-padding-card-tab);
   border: var(--size-border-card-tab) var(--keyword-border-card-tab) var(--color-border-card-tab);
   border-radius: var(--size-radius-card-tab);
@@ -603,12 +603,12 @@ section[variant="card"] > nav button {
   color: var(--color-text-card-tab);
   opacity: var(--number-opacity-card-tab);
 }
-section[variant="card"] > nav button[aria-pressed="true"] {
+section[data-variant="card"] > nav button[aria-pressed="true"] {
   border-color: var(--color-border-card-tab-current);
   opacity: var(--number-opacity-card-tab-current);
   font-weight: var(--font-weight-card-tab-current);
 }
-section[variant="card"] > p {
+section[data-variant="card"] > p {
   font-size: var(--font-size-card-body);
   line-height: var(--font-leading-card-body);
 }
@@ -618,7 +618,7 @@ section[variant="card"] > p {
 const FILTER = {
   id: 'filter',
   label: 'Package filter — computed over a list',
-  html: `<section variant="card">
+  html: `<section data-variant="card">
   <header>
     <h2>{{ copy.heading }}</h2>
     <p>
@@ -711,21 +711,21 @@ mount({
   --spacing-margin-card-note: 0;
 }
 
-section[variant="card"] {
+section[data-variant="card"] {
   max-width: var(--size-width-card);
   margin: var(--spacing-margin-card);
   padding: var(--spacing-padding-card);
   border: var(--size-border-card) var(--keyword-border-card) var(--color-border-card);
   border-radius: var(--size-radius-card);
 }
-section[variant="card"] > header h2 {
+section[data-variant="card"] > header h2 {
   margin: var(--spacing-margin-card-title);
   font-size: var(--font-size-card-title);
 }
-section[variant="card"] > header p {
+section[data-variant="card"] > header p {
   margin: var(--spacing-margin-card-search);
 }
-section[variant="card"] > header input {
+section[data-variant="card"] > header input {
   width: var(--size-width-card-input);
   padding: var(--spacing-padding-card-input);
   border: var(--size-border-card-input) var(--keyword-border-card-input) var(--color-border-card-input);
@@ -733,26 +733,26 @@ section[variant="card"] > header input {
   background: var(--color-bkg-card-input);
   color: var(--color-text-card-input);
 }
-section[variant="card"] > ul {
+section[data-variant="card"] > ul {
   list-style: var(--keyword-style-card-list);
   margin: var(--spacing-margin-card-list);
   padding: var(--spacing-padding-card-list);
 }
-section[variant="card"] > ul > li {
+section[data-variant="card"] > ul > li {
   padding: var(--spacing-padding-card-item);
   border-bottom: var(--size-border-card-item) var(--keyword-border-card-item) var(--color-border-card-item);
   font-size: var(--font-size-card-item);
   line-height: var(--font-leading-card-item);
 }
-section[variant="card"] > ul > li > p {
+section[data-variant="card"] > ul > li > p {
   margin: var(--spacing-margin-card-item-desc);
   opacity: var(--number-opacity-card-item-desc);
   font-size: var(--font-size-card-item-desc);
 }
-section[variant="card"] > ul > li:not(:has(> strong)) {
+section[data-variant="card"] > ul > li:not(:has(> strong)) {
   opacity: var(--number-opacity-card-empty);
 }
-section[variant="card"] > footer p {
+section[data-variant="card"] > footer p {
   font-size: var(--font-size-card-note);
   opacity: var(--number-opacity-card-note);
   margin-bottom: var(--spacing-margin-card-note);

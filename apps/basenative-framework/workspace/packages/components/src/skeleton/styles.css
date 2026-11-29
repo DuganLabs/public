@@ -7,7 +7,7 @@
   figure[data-variant="skeleton-text"],
   figure[data-variant="skeleton-circle"],
   figure[data-variant="skeleton-rect"] {
-    --animation-skeleton: bn-skeleton-pulse 1.5s ease-in-out infinite alternate;
+    --animation-skeleton: bn-skeleton-pulse 1.5s ease-in-out infinite alternate; /* bn-allow: DS009 — continuous skeleton pulse cycle duration */
     display: block;
     block-size: var(--spacing-4);
     margin-inline: var(--spacing-0);

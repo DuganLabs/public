@@ -1,8 +1,7 @@
 @layer components {
   nav[data-variant="pagination"] {
     --content-pagination-separator: "";
-    /* bn-allow: DS009 — container-inline-size fluid gap formula */
-    --size-pagination-gap-compact-fluid: clamp(var(--spacing-4), calc((100cqi - 5 * var(--size-target-min) - var(--spacing-8)) / 2), var(--spacing-7));
+    --size-pagination-gap-compact-fluid: clamp(var(--spacing-4), calc((100cqi - 5 * var(--size-target-min) - var(--spacing-8)) / 2), var(--spacing-7)); /* bn-allow: DS009 — container-relative fluid gap uses 100cqi */
     display: block;
 
     & > ol {

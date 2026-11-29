@@ -4,7 +4,7 @@
     --spacing-multiselect-chip-remove-margin-inline-start: calc(var(--spacing-3) * -1);
     --spacing-multiselect-chip-remove-margin-inline-end: calc(var(--spacing-2) * -1);
     --content-multiselect-chip-remove-bar: "";
-    --size-multiselect-chip-remove-bar-block: calc(var(--spacing-3) / 8);
+    --size-multiselect-chip-remove-bar-block: calc(var(--size-1px) * 1.5);
     --transform-multiselect-chip-remove-bar-start: rotate(45deg);
     --transform-multiselect-chip-remove-bar-end: rotate(-45deg);
     --size-multiselect-listbox-max-block: calc(var(--size-control) * 6);

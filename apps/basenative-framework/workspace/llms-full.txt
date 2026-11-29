@@ -64,7 +64,7 @@ Source: `packages/combobox/src` · Docs: `docs/api/combobox.md`
 
 ### `@basenative/components` (v3.3.0)
 
-The BaseNative design system: 47 accessible components on real HTML elements, each a template, a token sheet and a signal view model, with design tokens and light and dark themes
+The BaseNative design system: 52 accessible components on real HTML elements, each a template, a token sheet and a signal view model, with design tokens and light and dark themes
 
 Source: `packages/components/src` · Docs: `docs/api/components.md`
 
@@ -113,6 +113,9 @@ packages/components/src/code-block/index.js · `import { codeBlock } from '@base
 
 #### `commandPalette` (const)
 packages/components/src/command-palette/index.js · `import { commandPalette } from '@basenative/components';`
+
+#### `divider` (const)
+packages/components/src/divider/index.js · `import { divider } from '@basenative/components';`
 
 #### `dropdownMenu` (const)
 packages/components/src/dropdown-menu/index.js · `import { dropdownMenu } from '@basenative/components';`
@@ -435,6 +438,36 @@ packages/components/src/virtualizer/index.js · `import { registerVariants } fro
 Re-point the spacer-count tokens from the view model without writing a style attribute. The sheet is one rule on the list's id.
 packages/components/src/virtualizer/index.js · `import { bindSpacerCounts } from '@basenative/components';`
 
+#### `create(props = {})` (function)
+packages/components/src/spinner/index.js · `import { create } from '@basenative/components';`
+
+#### `registerVariants(registry)` (function)
+packages/components/src/spinner/index.js · `import { registerVariants } from '@basenative/components';`
+
+#### `create(props = {})` (function)
+packages/components/src/skeleton/index.js · `import { create } from '@basenative/components';`
+
+#### `registerVariants(registry)` (function)
+packages/components/src/skeleton/index.js · `import { registerVariants } from '@basenative/components';`
+
+#### `create(props)` (function)
+packages/components/src/popover/index.js · `import { create } from '@basenative/components';`
+
+#### `registerVariants(registry)` (function)
+packages/components/src/popover/index.js · `import { registerVariants } from '@basenative/components';`
+
+#### `create(props = {})` (function)
+packages/components/src/divider/index.js · `import { create } from '@basenative/components';`
+
+#### `registerVariants(registry)` (function)
+packages/components/src/divider/index.js · `import { registerVariants } from '@basenative/components';`
+
+#### `create(props)` (function)
+packages/components/src/tag/index.js · `import { create } from '@basenative/components';`
+
+#### `registerVariants(registry)` (function)
+packages/components/src/tag/index.js · `import { registerVariants } from '@basenative/components';`
+
 ### `@basenative/config` (v3.3.0)
 
 Type-safe environment configuration loading and validation
@@ -640,6 +673,10 @@ Source: `packages/icons/src` · Docs: `docs/api/icons.md`
 - `./src/*` → `./src/*` (non-JS resource export)
 
 #### Undocumented exports (source-only — not in docs/api/icons.md)
+
+#### `getIcon(name)` (function)
+Look up an icon SVG markup string by name.
+packages/icons/src/index.js · `import { getIcon } from '@basenative/icons';`
 
 #### `iconResetCss` (const)
 packages/icons/src/index.js · `import { iconResetCss } from '@basenative/icons';`
@@ -1169,6 +1206,7 @@ Everything below is a real, mechanically-detected gap between source/package.jso
 - `@basenative/components`: `choiceGroup` is exported (packages/components/src/choice-group/index.js) but not mentioned in docs/api/components.md.
 - `@basenative/components`: `codeBlock` is exported (packages/components/src/code-block/index.js) but not mentioned in docs/api/components.md.
 - `@basenative/components`: `commandPalette` is exported (packages/components/src/command-palette/index.js) but not mentioned in docs/api/components.md.
+- `@basenative/components`: `divider` is exported (packages/components/src/divider/index.js) but not mentioned in docs/api/components.md.
 - `@basenative/components`: `dropdownMenu` is exported (packages/components/src/dropdown-menu/index.js) but not mentioned in docs/api/components.md.
 - `@basenative/components`: `emptyState` is exported (packages/components/src/empty-state/index.js) but not mentioned in docs/api/components.md.
 - `@basenative/components`: `listGroup` is exported (packages/components/src/list-group/index.js) but not mentioned in docs/api/components.md.
@@ -1194,6 +1232,7 @@ Everything below is a real, mechanically-detected gap between source/package.jso
 - `@basenative/hmr`: `CLIENT_MARKER` is exported (packages/hmr/src/protocol.js) but not mentioned in docs/api/hmr.md.
 - `@basenative/hmr`: `SKIP_ATTR` is exported (packages/hmr/src/protocol.js) but not mentioned in docs/api/hmr.md.
 - `@basenative/hmr`: `PATCH_HEADER` is exported (packages/hmr/src/protocol.js) but not mentioned in docs/api/hmr.md.
+- `@basenative/icons`: `getIcon` is exported (packages/icons/src/index.js) but not mentioned in docs/api/icons.md.
 - `@basenative/icons`: `iconResetCss` is exported (packages/icons/src/index.js) but not mentioned in docs/api/icons.md.
 - `@basenative/middleware`: `DEFAULT_CSP` is exported (packages/middleware/src/builtins/security-headers.js) but not mentioned in docs/api/middleware.md.
 - `@basenative/middleware`: `DEFAULT_PERMISSIONS` is exported (packages/middleware/src/builtins/security-headers.js) but not mentioned in docs/api/middleware.md.

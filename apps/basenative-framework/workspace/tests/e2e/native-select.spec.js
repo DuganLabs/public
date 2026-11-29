@@ -56,7 +56,7 @@ test('the playground example picker is the custom select and loads the choice', 
   await trigger.click();
   await page.locator('#exampleSelect-option-greeting').click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.frameLocator('#preview').locator('section[variant="card"] > h2')).toHaveText(
+  await expect(page.frameLocator('#preview').locator('section[data-variant="card"] > h2')).toHaveText(
     'Hello, Ada Lovelace.',
   );
 });

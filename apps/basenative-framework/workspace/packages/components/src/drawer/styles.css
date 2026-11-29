@@ -1,6 +1,6 @@
 @layer components {
   dialog[data-variant="drawer"] {
-    --size-drawer-max-block: 100dvh;
+    --size-drawer-max-block: 100dvh; /* bn-allow: DS009 — viewport-relative drawer height uses 100dvh */
     box-sizing: border-box;
     inline-size: var(--size-full);
     max-inline-size: var(--size-drawer-max);

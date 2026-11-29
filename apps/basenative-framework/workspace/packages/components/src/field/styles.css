@@ -11,11 +11,9 @@
     --grid-template-field-inline: minmax(calc(var(--spacing-12) * 2), calc(var(--spacing-20) * 2)) minmax(0, 1fr);
     --grid-column-field-inline-control: 2;
     --size-field-drop-min-block: calc(var(--size-control) * 3);
-    /* bn-allow: DS009 — fluid viewport clamp for inline OTP/PIN inputs */
-    --spacing-field-code-gap: clamp(var(--spacing-1), 1.5vw, var(--spacing-2));
+    --spacing-field-code-gap: clamp(var(--spacing-1), 1.5vw, var(--spacing-2)); /* bn-allow: DS009 — viewport-relative fluid OTP gap uses 1.5vw */
     --size-field-code-max-inline: calc(var(--spacing-7) + var(--spacing-6));
-    /* bn-allow: DS009 — fluid 3-column OTP/PIN fallback below container floor */
-    --flex-field-code-narrow: 1 1 calc((100% - clamp(var(--spacing-1), 1.5vw, var(--spacing-2)) * 2) / 3);
+    --flex-field-code-narrow: 1 1 calc((100% - var(--spacing-field-code-gap) * 2) / 3);
     display: grid;
     gap: var(--spacing-2);
     margin-inline: var(--spacing-0);

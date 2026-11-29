@@ -181,8 +181,8 @@
       border-color: ButtonBorder;
     }
     [data-bn="kb-key"]:focus-visible {
-      outline: 2px solid Highlight;
-      outline-offset: 2px;
+      outline: var(--size-border-thick, 2px) solid Highlight;
+      outline-offset: var(--size-border-thick, 2px);
     }
   }
 

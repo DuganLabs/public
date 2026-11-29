@@ -1,6 +1,6 @@
 @layer components {
   dialog[data-variant="default"], dialog[data-variant="destructive"] {
-    --size-dialog-max-block: calc(100dvh - var(--spacing-8));
+    --size-dialog-max-block: calc(100dvh - var(--spacing-8)); /* bn-allow: DS009 — viewport-relative max block size uses 100dvh */
     box-sizing: border-box;
     background-color: var(--color-background-2);
     color: var(--color-text-label);
