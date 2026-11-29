@@ -8,10 +8,10 @@
   "stages": {
     "staging": {
       "env": null,
-      "url": "https://t4bs.com",
+      "url": "https://private.t4bs.com",
       "blocked": "no staging env: the game's wrangler.toml binds the production D1 for every branch, so it deploys straight to production after CI"
     },
-    "production": { "env": null, "url": "https://t4bs.com" }
+    "production": { "env": null, "url": "https://private.t4bs.com" }
   },
   "lighthouse": ["/"]
 }

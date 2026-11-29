@@ -36,6 +36,7 @@ describe('ROUTE_TABLE', () => {
       'reviews',
       'settings',
       'vehicles',
+      'verify-email',
     ]);
   });
 
@@ -99,6 +100,7 @@ describe('ROUTE_TABLE', () => {
       'portal-home',
       'portal-login',
       'recover',
+      'verify-email',
     ]);
   });
 

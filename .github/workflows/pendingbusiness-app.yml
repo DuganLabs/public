@@ -1,12 +1,25 @@
-# MANUAL-ONLY. Every workflow in this org runs on workflow_dispatch and
-# nothing else: no push, no pull_request, no schedule. The owner runs it
-# from the Actions tab when he wants GitHub minutes spent; everything it
-# does also runs on a developer machine via scripts/pipeline.sh (checks)
-# and the deploy scripts, from the same Doppler config. (2026-09-14)
+# Runs automatically on pushes to main and PRs touching apps/pendingbusiness-app/workspace,
+# plus manual workflow_dispatch. Deploy is gated to main + the production environment.
 name: PendingBusiness app (apps/pendingbusiness-app)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/pendingbusiness-app/workspace/**'
+      - '.github/workflows/pendingbusiness-app.yml'
+      - '!**/*.md'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/pendingbusiness-app/workspace/**'
+      - '.github/workflows/pendingbusiness-app.yml'
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least privilege (2026-11-28): read-only default; jobs declare what they need.
 permissions:
@@ -93,7 +106,8 @@ jobs:
         run: |
           pnpm install --frozen-lockfile --filter @duganlabs/audit...
           pnpm --filter @duganlabs/audit exec playwright install --with-deps chromium
-          npm install --no-save axe-core
+          # Outside the pnpm tree: npm cannot read pnpm's node_modules (catalog: specs).
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/axe" axe-core
 
       - name: Run Lighthouse (mobile & desktop) + axe-core against local dist/site
         working-directory: .
@@ -125,10 +139,11 @@ jobs:
           node tools/audit/lighthouse.mjs
 
           node --input-type=module -e '
-            import { chromium } from "playwright";
             import { createRequire } from "node:module";
             import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-            const require = createRequire(import.meta.url);
+            const require = createRequire(`${process.env.RUNNER_TEMP}/axe/`);
+            // playwright lives in the @duganlabs/audit package (pnpm --filter install above).
+            const { chromium } = createRequire(`${process.cwd()}/tools/audit/`)("playwright");
             const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
             const browser = await chromium.launch({ headless: true });
             const page = await browser.newPage();
@@ -156,10 +171,10 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: check
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     # production environment: deploys only from main (environment branch policy).
-    environment: production
     runs-on: ubuntu-latest
+    environment: production
     permissions:
       contents: read
       packages: read

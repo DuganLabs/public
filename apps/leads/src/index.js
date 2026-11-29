@@ -99,12 +99,77 @@ async function listLeads(url, env) {
   });
 }
 
+async function createChallenge(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b.challenge !== 'string' || !['login', 'register'].includes(b.purpose) || typeof b.rpId !== 'string' || typeof b.expiresAt !== 'string') {
+    return json({ error: 'invalid-challenge' }, 400);
+  }
+  await env.DB.prepare(`DELETE FROM auth_challenges WHERE expires_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`).run();
+  await env.DB.prepare(
+    `INSERT INTO auth_challenges (challenge, purpose, email, rp_id, expires_at) VALUES (?, ?, ?, ?, ?)`,
+  ).bind(b.challenge, b.purpose, b.email ?? null, b.rpId, b.expiresAt).run();
+  return json({ ok: true });
+}
+
+async function consumeChallenge(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b.challenge !== 'string' || !['login', 'register'].includes(b.purpose) || typeof b.rpId !== 'string') {
+    return json({ error: 'invalid-challenge' }, 400);
+  }
+  const row = await env.DB.prepare(
+    `SELECT challenge, email, expires_at FROM auth_challenges WHERE challenge = ? AND purpose = ? AND rp_id = ?`,
+  ).bind(b.challenge, b.purpose, b.rpId).first();
+  if (!row) return json({ error: 'not-found' }, 404);
+  await env.DB.prepare(`DELETE FROM auth_challenges WHERE challenge = ?`).bind(b.challenge).run();
+  if (Date.parse(row.expires_at) < Date.now()) return json({ error: 'expired' }, 410);
+  return json({ ok: true, email: row.email ?? null });
+}
+
+async function listPasskeys(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT credential_id, email, public_key_spki, alg, counter, label, created_at, last_used_at FROM owner_passkeys ORDER BY created_at DESC`,
+  ).all();
+  return json({ passkeys: results ?? [] });
+}
+
+async function addPasskey(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b.credentialId !== 'string' || typeof b.email !== 'string' || typeof b.publicKeySpki !== 'string') {
+    return json({ error: 'invalid-passkey' }, 400);
+  }
+  await env.DB.prepare(
+    `INSERT INTO owner_passkeys (credential_id, email, public_key_spki, alg, counter, label)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(credential_id) DO UPDATE SET
+       public_key_spki = excluded.public_key_spki,
+       alg = excluded.alg,
+       label = COALESCE(excluded.label, owner_passkeys.label)`,
+  ).bind(b.credentialId, b.email.toLowerCase().trim(), b.publicKeySpki, Number(b.alg ?? -7), Number(b.counter ?? 0), b.label ?? null).run();
+  return json({ ok: true }, 201);
+}
+
+async function updatePasskeyCounter(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b.credentialId !== 'string' || typeof b.counter !== 'number') {
+    return json({ error: 'invalid-counter' }, 400);
+  }
+  await env.DB.prepare(
+    `UPDATE owner_passkeys SET counter = ?, last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE credential_id = ?`,
+  ).bind(b.counter, b.credentialId).run();
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
       if (request.method === 'POST' && url.pathname === '/lead') return await addLead(request, env);
       if (request.method === 'GET' && url.pathname === '/leads') return await listLeads(url, env);
+      if (request.method === 'POST' && url.pathname === '/auth/challenge') return await createChallenge(request, env);
+      if (request.method === 'POST' && url.pathname === '/auth/challenge/consume') return await consumeChallenge(request, env);
+      if (request.method === 'GET' && url.pathname === '/auth/passkeys') return await listPasskeys(env);
+      if (request.method === 'POST' && url.pathname === '/auth/passkeys') return await addPasskey(request, env);
+      if (request.method === 'POST' && url.pathname === '/auth/passkeys/counter') return await updatePasskeyCounter(request, env);
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
       return json({ error: 'not-found' }, 404);
     } catch (e) {

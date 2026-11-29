@@ -3,10 +3,18 @@
   "kind": "worker",
   "config": "apps/leads/wrangler.toml",
   "artifact": "dist/apps/leads/index.js",
+  "d1": { "database": "dl-leads" },
+  "secrets": ["TURNSTILE_SECRETS", "IP_SALT"],
   "stages": {
-    "staging": { "env": "staging", "url": "service-binding-only" },
-    "production": { "env": null, "url": "service-binding-only" }
+    "staging": {
+      "env": "staging",
+      "url": "service-binding-only",
+      "d1": { "database": "dl-leads-staging" }
+    },
+    "production": {
+      "env": null,
+      "url": "service-binding-only"
+    }
   },
-  "migrations": "apps/leads/migrations",
   "lighthouse": []
 }

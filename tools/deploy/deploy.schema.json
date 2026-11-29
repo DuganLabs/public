@@ -8,6 +8,7 @@
     "config": { "type": "string", "description": "wrangler config path, repo-relative" },
     "artifact": { "type": "string", "description": "worker: bundled entry in dist/; pages: output directory in dist/" },
     "d1": { "type": "object", "description": "optional: { database, seed } — after deploy, apply D1 migrations then the idempotent seed file (paths relative to the wrangler.toml dir)" },
+    "secrets": { "type": "array", "items": { "type": "string" }, "description": "optional: non-Plaid Worker secret names to sync from Doppler/env before deploy (empty values are skipped)" },
     "pagesProject": { "type": "object", "description": "pages only: { staging, production } Cloudflare Pages project names" },
     "stages": {
       "type": "object",
@@ -17,7 +18,8 @@
         "properties": {
           "env": { "type": ["string", "null"], "description": "wrangler --env; null = top-level config" },
           "url": { "type": "string" },
-          "blocked": { "type": "string", "description": "if set, deploy.sh refuses this stage and prints the reason" }
+          "blocked": { "type": "string", "description": "if set, deploy.sh refuses this stage and prints the reason" },
+          "d1": { "type": "object", "description": "optional stage-specific D1 override: { database, seed }" }
         }
       }
     },

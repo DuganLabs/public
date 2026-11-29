@@ -163,12 +163,37 @@ export function login(c, { nonce }) {
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
   <span class="mark" aria-hidden="true">${monogram(c)}</span>
   <h1>Private access</h1>
-  <p>This area of ${c.name} is restricted to its owner. Continue to verify your identity.</p>
-  <a class="btn" href="/app/">${raw(icon('lock', 16))}<span>Continue to sign in</span></a>
-  <div class="meta">${raw(icon('shield', 14))}<span>Secured by Cloudflare Access</span></div>
+  <p>This area of ${c.name} is restricted to its owner. Sign in with your passkey to continue.</p>
+  <form id="passkey-login" class="signup" method="post" action="/api/auth/login/verify" novalidate>
+    <div class="field">
+      <label class="sr-only" for="owner-email">Owner email</label>
+      <input id="owner-email" name="email" type="email" autocomplete="username webauthn" placeholder="Owner email (optional for passkey)" maxlength="254">
+      <button id="passkey-btn" class="btn" type="submit">${raw(icon('lock', 16))}<span>Sign in with passkey</span></button>
+    </div>
+    <p id="auth-status" class="status" role="status" aria-live="polite"></p>
+  </form>
+  <details class="enroll">
+    <summary>Enroll a new passkey</summary>
+    <form id="passkey-enroll" class="signup" method="post" action="/api/auth/register/verify" novalidate>
+      <label class="sr-only" for="enroll-email">Owner email</label>
+      <input id="enroll-email" name="email" type="email" autocomplete="email" placeholder="Owner email" required maxlength="254">
+      <label class="sr-only" for="setup-token">Owner setup token</label>
+      <input id="setup-token" name="setupToken" type="password" autocomplete="one-time-code" placeholder="Owner setup token" required maxlength="256">
+      <button id="enroll-btn" class="btn ghost" type="submit">Register passkey on this device</button>
+    </form>
+  </details>
+  <div class="meta">${raw(icon('shield', 14))}<span>Secured by DuganLabs Passkeys</span></div>
   <a class="back" href="/">← Back to ${c.name}</a>
 </div></main>`;
-  return layout(c, { title: `Log in · ${c.name}`, description: `Private access to ${c.name}.`, nonce, body, path: '/login', noindex: true });
+  return layout(c, {
+    title: `Log in · ${c.name}`,
+    description: `Private access to ${c.name}.`,
+    nonce,
+    body,
+    path: '/login',
+    noindex: true,
+    scripts: `<script nonce="${esc(nonce)}">${AUTH_CLIENT}</script>`,
+  });
 }
 
 export function privacy(c, { nonce }) {
@@ -200,7 +225,7 @@ export function hub(c, { nonce, email, total }) {
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
   <a class="brand" href="/app/"><span class="mark" aria-hidden="true">${monogram(c)}</span><span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><span>${email}</span><a href="/cdn-cgi/access/logout">Sign out</a></div>
+  <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">
   <h1>Welcome back</h1>
@@ -238,7 +263,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
   <a class="brand" href="/app/"><span class="mark" aria-hidden="true">${monogram(c)}</span><span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><span>${email}</span><a href="/cdn-cgi/access/logout">Sign out</a></div>
+  <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">
   <a class="back-link" href="/app/">← Private hub</a>
@@ -275,6 +300,27 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
 // only when someone starts filling the form, so the landing itself makes no
 // third-party request. Without JS, validation and redirects work via 303;
 // Turnstile verification requires JS when TURNSTILE_SITE_KEY is configured.
+const AUTH_CLIENT = `(()=>{const lf=document.getElementById('passkey-login');const ef=document.getElementById('passkey-enroll');const st=document.getElementById('auth-status');if(!lf||!st)return;
+const say=(m,err)=>{st.className=err?'status err':'status';st.setAttribute('role',err?'alert':'status');st.textContent=m};
+const dec=(s)=>{const p=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(p+'='.repeat((4-p.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const enc=(buf)=>{const u=new Uint8Array(buf);let b='';for(let i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')};
+async function runLogin(mediation){if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
+try{const optRes=await fetch('/api/auth/login/options',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(opt.message||'Could not start passkey sign-in.',true);return}
+const cred=await navigator.credentials.get({mediation,publicKey:{challenge:dec(opt.challenge),rpId:opt.rpId,userVerification:'preferred',allowCredentials:(opt.allowCredentials||[]).map(c=>({id:dec(c.id),type:'public-key'}))}});
+if(!cred)return;const r=cred.response;const vRes=await fetch('/api/auth/login/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,challenge:opt.challenge,clientDataJSON:enc(r.clientDataJSON),authenticatorData:enc(r.authenticatorData),signature:enc(r.signature)})});
+const v=await vRes.json();if(vRes.ok&&v.ok){location.assign(v.redirect||'/app/');return}say(v.message||'Passkey verification failed.',true)}catch(e){if(mediation!=='conditional')say(e&&e.name==='NotAllowedError'?'Passkey prompt dismissed.':'Passkey sign-in failed.',true)}}
+lf.addEventListener('submit',(e)=>{e.preventDefault();say('Waiting for passkey…',false);void runLogin('optional')});
+if(window.PublicKeyCredential&&PublicKeyCredential.isConditionalMediationAvailable){PublicKeyCredential.isConditionalMediationAvailable().then(ok=>{if(ok)void runLogin('conditional')}).catch(()=>{})}
+if(ef){ef.addEventListener('submit',async(e)=>{e.preventDefault();if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
+const email=ef.email.value.trim();const setupToken=ef.setupToken.value.trim();say('Creating passkey…',false);
+try{const optRes=await fetch('/api/auth/register/options',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,setupToken})});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(opt.message||'Cannot register passkey.',true);return}
+const cred=await navigator.credentials.create({publicKey:{challenge:dec(opt.challenge),rp:{id:opt.rpId,name:opt.rpName},user:{id:dec(opt.userId),name:email,displayName:email},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'preferred',userVerification:'preferred'},attestation:'none'}});
+if(!cred||!cred.response.getPublicKey){say('Browser did not return a WebAuthn public key.',true);return}
+const spki=cred.response.getPublicKey();const alg=cred.response.getPublicKeyAlgorithm?cred.response.getPublicKeyAlgorithm():-7;
+const vRes=await fetch('/api/auth/register/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,email,setupToken,challenge:opt.challenge,clientDataJSON:enc(cred.response.clientDataJSON),publicKeySpki:enc(spki),alg})});
+const v=await vRes.json();if(vRes.ok&&v.ok){location.assign(v.redirect||'/app/');return}say(v.message||'Passkey registration failed.',true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation cancelled.':'Passkey registration failed.',true)}})}
+})();`;
+
 const CLIENT = `(()=>{const f=document.getElementById('lead');if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready;
 const say=(msg,isErr)=>{s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
 const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only'});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));

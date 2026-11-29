@@ -159,6 +159,18 @@ router.post(
   (req: IRequest, env: Env) =>
     invitationsRouter.fetch(req as unknown as Request, env),
 );
+// Email verification endpoints (public token verify + authenticated resend)
+router.get(
+  '/api/auth/email/verify',
+  generalRateLimit,
+  (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
+);
+router.post(
+  '/api/auth/email/send-verification',
+  generalRateLimit,
+  requireAuth,
+  (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
+);
 // /me requires auth middleware to populate req.user — must be before the catch-all
 router.get('/api/auth/me', requireAuth, (req: IRequest, env: Env) =>
   authRouter.fetch(req as unknown as Request, env),

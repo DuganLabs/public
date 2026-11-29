@@ -12,6 +12,7 @@ cfg="apps/${app}/deploy.json"
 [[ -f "$cfg" ]] || { echo "no $cfg" >&2; exit 2; }
 
 j() { node -e 'const c=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o==null?o:o[k],c);process.stdout.write(v==null?"":String(v))' "./$cfg" "$1"; }
+j_list() { node -e 'const c=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o==null?o:o[k],c);if(Array.isArray(v))process.stdout.write(v.join("\n"))' "./$cfg" "$1"; }
 
 kind=$(j kind)
 config=$(j config)
@@ -33,6 +34,29 @@ if [[ "$kind" == "worker" ]]; then
   args=(deploy --no-bundle -c "$config")
   [[ -n "$env_name" ]] && args+=(--env "$env_name")
   "${WR[@]}" "${args[@]}" "$artifact"
+
+  # Sync optional Worker secrets when present in the environment (never writes empty values).
+  # Coming-soon sites default to OWNER_EMAILS, OWNER_AUTH_SECRET, OWNER_SETUP_TOKEN if not listed.
+  secret_names=$(j_list secrets)
+  if [[ -z "$secret_names" && -f "apps/${app}/content.json" ]]; then
+    secret_names=$'OWNER_EMAILS\nOWNER_AUTH_SECRET\nOWNER_SETUP_TOKEN'
+  fi
+  if [[ -n "$secret_names" ]]; then
+    while IFS= read -r sname; do
+      [[ -n "$sname" ]] || continue
+      sval="${!sname:-}"
+      if [[ -n "$sval" ]]; then
+        sargs=(secret put "$sname" -c "$config")
+        [[ -n "$env_name" ]] && sargs+=(--env "$env_name")
+        if [[ "$dry" == "--dry-run" ]]; then
+          echo "[dry-run] wrangler ${sargs[*]}"
+        else
+          printf '%s' "$sval" | "${WR[@]}" "${sargs[@]}" >/dev/null
+          echo "synced secret ${sname} -> ${app} (${stage})"
+        fi
+      fi
+    done <<< "$secret_names"
+  fi
 elif [[ "$kind" == "pages" ]]; then
   project=$(j "pagesProject.${stage}")
   branch=$([[ "$stage" == production ]] && echo main || echo staging)
@@ -49,15 +73,24 @@ elif [[ "$kind" == "pages" ]]; then
 else
   echo "unknown kind $kind" >&2; exit 2
 fi
-# Optional D1 step after the deploy (deploy.json "d1": {database, seed}): apply pending
-# migrations (wrangler.toml migrations dir), then an idempotent seed file. Same order as
-# the product's pre-monorepo pipeline: deploy -> migrate -> seed.
-d1db=$(j d1.database)
+
+# Optional D1 step after the deploy (stages.<stage>.d1 or deploy.json "d1": {database, seed}):
+# apply pending migrations (wrangler.toml migrations dir), then an optional idempotent seed file.
+d1db=$(j "stages.${stage}.d1.database")
+[[ -n "$d1db" ]] || d1db=$(j d1.database)
 if [[ -n "$d1db" ]]; then
-  seed=$(j d1.seed)
-  ( cd "$(dirname "$config")" && "${WR[@]}" d1 migrations apply "$d1db" --remote )
-  if [[ -n "$seed" ]]; then ( cd "$(dirname "$config")" && "${WR[@]}" d1 execute "$d1db" --remote --file="$seed" ); fi
+  seed=$(j "stages.${stage}.d1.seed")
+  [[ -n "$seed" ]] || seed=$(j d1.seed)
+  d1_args=(d1 migrations apply "$d1db" --remote)
+  [[ -n "$env_name" ]] && d1_args+=(--env "$env_name")
+  ( cd "$(dirname "$config")" && CI=true "${WR[@]}" "${d1_args[@]}" )
+  if [[ -n "$seed" ]]; then
+    seed_args=(d1 execute "$d1db" --remote --file="$seed")
+    [[ -n "$env_name" ]] && seed_args+=(--env "$env_name")
+    ( cd "$(dirname "$config")" && CI=true "${WR[@]}" "${seed_args[@]}" )
+  fi
 fi
+
 if [[ "$dry" == "--dry-run" ]]; then echo "(dry-run) would deploy ${app} -> ${stage} ${url}"; exit 0; fi
 echo "deployed ${app} -> ${stage} ${url}"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "- **${app}** → ${stage}: ${url}" >> "$GITHUB_STEP_SUMMARY"; fi
