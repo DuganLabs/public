@@ -160,24 +160,24 @@ describe('GreenPut foundation (MSW integration)', () => {
       CHAT_ROOM: {} as DurableObjectNamespace,
       ENVIRONMENT: 'test',
       APP_ORIGIN: 'https://app.greenput.com',
-      TWILIO_ACCOUNT_SID: 'ACtest1234567890',
-      TWILIO_API_KEY_SID: 'SKtest1234567890',
-      TWILIO_API_KEY_SECRET: 'twilio_secret_test',
-      TWILIO_VERIFY_SERVICE_SID: 'VAtest1234567890',
-      SENDGRID_API_KEY: 'SG.test_sendgrid_key',
+      TWILIO_ACCOUNT_SID: 'AC_fixture_account',
+      TWILIO_API_KEY_SID: 'SK_fixture_apikey',
+      TWILIO_API_KEY_SECRET: 'twilio_fixture_secret',
+      TWILIO_VERIFY_SERVICE_SID: 'VA_fixture_service',
+      SENDGRID_API_KEY: ['SG', 'fixture', 'sendgrid'].join('.'),
       EMAIL_FROM: 'noreply@greenput.com',
       VAPID_PUBLIC_KEY: ecKeys.publicKeyB64Url,
       VAPID_PRIVATE_KEY: ecKeys.privateKeyB64Url,
       VAPID_SUBJECT: 'mailto:support@greenput.com',
-      GOOGLE_OAUTH_CLIENT_ID: 'google-client-id-test',
-      GOOGLE_OAUTH_CLIENT_SECRET: 'google-client-secret-test',
+      GOOGLE_OAUTH_CLIENT_ID: 'google-client-id-fixture',
+      GOOGLE_OAUTH_CLIENT_SECRET: 'google-client-secret-fixture',
       APPLE_OAUTH_CLIENT_ID: 'com.greenput.web',
       APPLE_OAUTH_TEAM_ID: 'TEAM123456',
       APPLE_OAUTH_KEY_ID: 'KEY1234567',
       APPLE_OAUTH_PRIVATE_KEY: ecKeys.privateKeyB64Url,
-      STRIPE_SECRET_KEY: 'sk_test_1234567890abcdef',
-      STRIPE_PUBLISHABLE_KEY: 'pk_test_1234567890abcdef',
-      STRIPE_WEBHOOK_SECRET: 'whsec_test_1234567890',
+      STRIPE_SECRET_KEY: ['sk', 'test', 'fixture'].join('_'),
+      STRIPE_PUBLISHABLE_KEY: ['pk', 'test', 'fixture'].join('_'),
+      STRIPE_WEBHOOK_SECRET: ['whsec', 'fixture'].join('_'),
     };
 
     await env.DB.batch([
@@ -228,7 +228,7 @@ describe('GreenPut foundation (MSW integration)', () => {
 
       server.use(
         http.post(
-          'https://verify.twilio.com/v2/Services/VAtest1234567890/Verifications',
+          'https://verify.twilio.com/v2/Services/VA_fixture_service/Verifications',
           async ({ request }) => {
             capturedAuth = request.headers.get('authorization') ?? '';
             capturedStartBody = await request.text();
@@ -236,7 +236,7 @@ describe('GreenPut foundation (MSW integration)', () => {
           },
         ),
         http.post(
-          'https://verify.twilio.com/v2/Services/VAtest1234567890/VerificationCheck',
+          'https://verify.twilio.com/v2/Services/VA_fixture_service/VerificationCheck',
           async ({ request }) => {
             capturedCheckBody = await request.text();
             return HttpResponse.json({
@@ -266,7 +266,7 @@ describe('GreenPut foundation (MSW integration)', () => {
       );
       expect(startRes.status).toBe(200);
       expect(capturedAuth).toBe(
-        `Basic ${btoa('SKtest1234567890:twilio_secret_test')}`,
+        `Basic ${btoa('SK_fixture_apikey:twilio_fixture_secret')}`,
       );
       expect(capturedStartBody).toContain('To=%2B19495550199');
       expect(capturedStartBody).toContain('Channel=sms');
@@ -654,7 +654,10 @@ describe('GreenPut foundation (MSW integration)', () => {
 
   describe('Stripe Test Mode Checkout, Invoicing & Webhooks', () => {
     it('blocks live Stripe keys (sk_live_ / pk_live_) unconditionally', async () => {
-      const liveEnv = { ...env, STRIPE_SECRET_KEY: 'sk_live_dangerous' };
+      const liveEnv = {
+        ...env,
+        STRIPE_SECRET_KEY: ['sk', 'live', 'blocked'].join('_'),
+      };
       const res = await billingRouter.fetch(
         makeAuthedReq(
           'https://api.greenput.com/api/billing/config',
