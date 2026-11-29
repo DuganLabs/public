@@ -24,10 +24,10 @@
             </template>
             <template @else>
               <template @if="cell.current">
-                <td :aria-current="cell.current"><template @if="cell.label"><b>{{ cell.label }}</b></template><template @if="cell.contentHtml">{{ raw(cell.contentHtml) }}</template><template @else><template @if="cell.numeric"><data :value="cell.text">{{ cell.text }}</data></template><template @else><template @if="cell.small"><small>{{ cell.text }}</small></template><template @else>{{ cell.text }}</template></template></template></td>
+                <td :aria-current="cell.current"><template @if="cell.label"><b aria-hidden="true">{{ cell.label }}</b></template><template @if="cell.contentHtml">{{ raw(cell.contentHtml) }}</template><template @else><template @if="cell.numeric"><data :value="cell.text">{{ cell.text }}</data></template><template @else><template @if="cell.small"><small>{{ cell.text }}</small></template><template @else>{{ cell.text }}</template></template></template></td>
               </template>
               <template @else>
-                <td><template @if="cell.label"><b>{{ cell.label }}</b></template><template @if="cell.contentHtml">{{ raw(cell.contentHtml) }}</template><template @else><template @if="cell.numeric"><data :value="cell.text">{{ cell.text }}</data></template><template @else><template @if="cell.small"><small>{{ cell.text }}</small></template><template @else>{{ cell.text }}</template></template></template></td>
+                <td><template @if="cell.label"><b aria-hidden="true">{{ cell.label }}</b></template><template @if="cell.contentHtml">{{ raw(cell.contentHtml) }}</template><template @else><template @if="cell.numeric"><data :value="cell.text">{{ cell.text }}</data></template><template @else><template @if="cell.small"><small>{{ cell.text }}</small></template><template @else>{{ cell.text }}</template></template></template></td>
               </template>
             </template>
           </template>

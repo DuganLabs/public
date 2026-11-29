@@ -20,6 +20,8 @@ import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
  * @param {string} [options.attrs]  Raw attribute markup appended to the <input>; not escaped
  * @returns {string}
  */
+let nextDateId = 0;
+
 export function renderDatepicker(options = {}) {
   const {
     name,
@@ -29,7 +31,7 @@ export function renderDatepicker(options = {}) {
     max,
     required = false,
     disabled = false,
-    id = `bn-date-${name || Math.random().toString(36).slice(2)}`,
+    id = `bn-date-${name || ++nextDateId}`,
     attrs = '',
   } = options;
 

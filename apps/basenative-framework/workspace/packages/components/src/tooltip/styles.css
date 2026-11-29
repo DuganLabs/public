@@ -1,18 +1,20 @@
 @layer components {
-  aside[data-variant="default"] {
+  section[data-variant="tooltip"] {
     --spacing-tooltip-note-inset-block-end: calc(var(--size-full) + var(--spacing-1));
     --transition-property-tooltip-note: opacity, visibility;
     position: relative;
     display: inline-flex;
 
-    & > p {
+    & > p[role="tooltip"] {
       position: absolute;
+      inset: auto;
       inset-block-end: var(--spacing-tooltip-note-inset-block-end);
       inset-inline-start: var(--spacing-0);
       z-index: var(--layer-overlay);
       margin: var(--spacing-0);
       padding-block: var(--spacing-1);
       padding-inline: var(--spacing-2);
+      border-width: var(--size-border-none);
       background-color: var(--color-text-label);
       color: var(--color-background);
       border-radius: var(--size-radius-md);
@@ -23,15 +25,32 @@
       white-space: nowrap;
       opacity: 0;
       visibility: hidden;
-      pointer-events: none;
+      pointer-events: auto;
       transition-property: var(--transition-property-tooltip-note);
       transition-duration: var(--motion-fade-duration);
       transition-timing-function: var(--motion-fade-curve);
     }
 
-    &:hover > p, &:focus-within > p {
+    &:not([data-state="dismissed"]):hover > p[role="tooltip"],
+    &:not([data-state="dismissed"]):focus-within > p[role="tooltip"],
+    & > p[role="tooltip"]:hover,
+    & > p[role="tooltip"]:popover-open {
+      display: block;
       opacity: 1;
       visibility: visible;
+    }
+
+    &[data-state="dismissed"] > p[role="tooltip"] {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  @media (forced-colors: active) {
+    section[data-variant="tooltip"] > p[role="tooltip"] {
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: CanvasText;
     }
   }
 }

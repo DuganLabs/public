@@ -37,4 +37,12 @@
     --color-bkg-badge: var(--color-warning-fill);
     --color-text-badge: var(--color-warning-strong);
   }
+
+  @media (forced-colors: active) {
+    small[data-variant="default"], small[data-variant="info"], small[data-variant="success"], small[data-variant="warning"], small[data-variant="danger"] {
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: CanvasText;
+    }
+  }
 }

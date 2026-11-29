@@ -112,4 +112,22 @@
       min-inline-size: var(--size-pagination-gap-compact-fluid);
     }
   }
+
+  nav[data-variant="pagination"] :is(a, button) {
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    nav[data-variant="pagination"] [aria-current="page"] {
+      border-color: Highlight;
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
 }

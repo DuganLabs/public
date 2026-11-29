@@ -100,4 +100,23 @@
     --display-table-cell-key-restack: none;
     --size-border-table-cell-block-end-restack: var(--size-hairline);
   }
+
+  section[data-variant="month"] :is(button, a), section[data-variant="schedule"] :is(button, a) {
+    &:hover { background-color: var(--color-fill-4); }
+    &:active { background-color: var(--color-fill-3); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    section[data-variant="month"] [aria-current="date"],
+    section[data-variant="schedule"] [aria-current="date"] {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
 }

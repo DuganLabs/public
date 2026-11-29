@@ -134,19 +134,18 @@
       border-style: solid;
       border-color: var(--color-border-field-group, var(--color-border-separator-opaque));
       border-radius: var(--size-radius-control);
-      background-color: var(--color-background);
+      background-color: var(--color-background-grouped-2);
       overflow: hidden;
 
       &:hover {
-        border-color: var(--color-text-label-3);
+        border-color: var(--color-text-label-2);
       }
 
       &:has(> :is(input, textarea):focus-visible) {
         outline-width: var(--size-border-thick);
         outline-style: solid;
-        outline-color: var(--color-tint);
+        outline-color: var(--color-border-focus);
         outline-offset: var(--spacing-1);
-        box-shadow: var(--shadow-focus-ring);
       }
 
       &:has(> input:disabled) {
@@ -211,7 +210,7 @@
         &:focus-visible {
           outline-width: var(--size-border-thick);
           outline-style: solid;
-          outline-color: var(--color-tint);
+          outline-color: var(--color-border-focus);
           outline-offset: var(--spacing-field-button-outline-offset-focus);
         }
 
@@ -298,14 +297,14 @@
     }
 
     &:has(> input:hover) > label {
-      border-color: var(--color-tint);
+      border-color: var(--color-tint-strong);
       background-color: var(--color-tint-fill);
     }
 
     &:has(> input:focus-visible) > label {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
     }
   }
@@ -337,7 +336,7 @@
         border-style: solid;
         border-color: var(--color-border-input, var(--color-border-separator-opaque));
         border-radius: var(--size-radius-control);
-        background-color: var(--color-bkg-input, var(--color-background));
+        background-color: var(--color-bkg-input, var(--color-background-grouped-2));
         color: var(--color-text-label);
         font-family: var(--font-title-2-family);
         font-size: var(--font-title-2-size);
@@ -346,13 +345,13 @@
         text-align: center;
 
         &:hover {
-          border-color: var(--color-text-label-3);
+          border-color: var(--color-text-label-2);
         }
 
         &:focus-visible {
           outline-width: var(--size-border-input-outline-focus, var(--size-border-thick));
           outline-style: solid;
-          outline-color: var(--color-tint);
+          outline-color: var(--color-border-focus);
           outline-offset: var(--spacing-1);
         }
       }
@@ -367,6 +366,15 @@
         flex: var(--flex-field-code-narrow);
         max-inline-size: none;
       }
+    }
+  }
+
+  @media (forced-colors: active) {
+    section[data-variant="field"] :focus-visible,
+    section[data-variant="inline"] :focus-visible,
+    section[data-variant="drop"] :focus-visible,
+    section[data-variant="code"] :focus-visible {
+      outline-color: Highlight;
     }
   }
 }

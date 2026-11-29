@@ -117,6 +117,13 @@ describe('renderKeyboard', () => {
     const html = renderKeyboard({ layout: 'qwerty' });
     assert.ok(html.includes('type="button"'));
   });
+
+  it('emits zero inline style= attributes (strict CSP) and includes visible ENT text in aria-label', () => {
+    const html = renderKeyboard({ layout: 'qwerty' });
+    assert.ok(!html.includes('style='), 'must not emit inline style=');
+    assert.ok(html.includes('data-span="1.5"'), 'uses data-span instead of inline flex');
+    assert.ok(html.includes('aria-label="ENT, enter key"'), 'ENT aria-label includes visible ENT text (WCAG 2.5.3)');
+  });
 });
 
 describe('Keyboard factory', () => {

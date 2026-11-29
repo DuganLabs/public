@@ -1,6 +1,15 @@
 @layer components {
+  @keyframes bn-button-spin {
+    to {
+      transform: var(--transform-button-spin-end);
+    }
+  }
+
   button[data-variant="default"], button[data-variant="primary"], button[data-variant="ghost"], button[data-variant="destructive"],
   a[data-variant="default"], a[data-variant="primary"], a[data-variant="ghost"], a[data-variant="destructive"] {
+    --content-button-spinner: "";
+    --transform-button-spin-end: rotate(360deg);
+    --animation-button-spin: bn-button-spin 0.75s linear infinite;
     box-sizing: border-box;
     appearance: none;
     display: inline-flex;
@@ -8,39 +17,78 @@
     justify-content: center;
     text-decoration: none;
     gap: var(--spacing-2);
-    block-size: var(--size-button-block, var(--size-control));
+    min-block-size: var(--size-button-block, var(--size-control));
     min-inline-size: var(--size-target-min);
     padding-block: var(--spacing-button-padding-block, var(--spacing-2));
     padding-inline: var(--spacing-button-padding-inline, var(--spacing-4));
     border-width: var(--size-border);
     border-style: solid;
-    border-color: var(--color-border-button, var(--color-border-separator));
+    border-color: var(--color-border-button, var(--color-border-separator-opaque));
     border-radius: var(--size-radius-button, var(--size-radius-control));
     background-color: var(--color-bkg-button, var(--color-fill-2));
     color: var(--color-text-button, var(--color-text-label));
     font-family: var(--font-callout-family);
-    font-size: var(--font-callout-size);
+    font-size: var(--font-button-size, var(--font-callout-size));
     font-weight: var(--font-weight-semibold);
-    line-height: var(--font-callout-leading);
+    line-height: var(--font-button-leading, var(--font-callout-leading));
     letter-spacing: var(--font-callout-tracking);
     cursor: pointer;
     transition: background-color var(--motion-fade-duration) var(--motion-fade-curve), border-color var(--motion-fade-duration) var(--motion-fade-curve), color var(--motion-fade-duration) var(--motion-fade-curve);
 
+    &[data-size="sm"] {
+      --size-button-block: var(--size-control-sm);
+      --spacing-button-padding-block: var(--spacing-1);
+      --spacing-button-padding-inline: var(--spacing-3);
+      --font-button-size: var(--font-footnote-size);
+      --font-button-leading: var(--font-footnote-leading);
+    }
+
+    &[data-size="md"] {
+      --size-button-block: var(--size-control);
+      --spacing-button-padding-block: var(--spacing-2);
+      --spacing-button-padding-inline: var(--spacing-4);
+    }
+
+    &[data-size="lg"] {
+      --size-button-block: var(--size-control-lg);
+      --spacing-button-padding-block: var(--spacing-3);
+      --spacing-button-padding-inline: var(--spacing-6);
+      --font-button-size: var(--font-body-size);
+      --font-button-leading: var(--font-body-leading);
+    }
+
     &:hover {
       background-color: var(--color-bkg-button-hover, var(--color-fill));
-      border-color: var(--color-border-separator-opaque);
+      border-color: var(--color-border-button-hover, var(--color-text-label-2));
     }
 
     &:focus-visible {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
-      box-shadow: var(--shadow-focus-ring);
     }
 
     &:active {
       background-color: var(--color-bkg-button-active, var(--color-fill));
+      border-color: var(--color-border-button-active, var(--color-text-label));
+    }
+
+    &[data-state="loading"], &[aria-busy="true"] {
+      cursor: progress;
+
+      &::before {
+        content: var(--content-button-spinner);
+        display: inline-block;
+        inline-size: var(--spacing-4);
+        block-size: var(--spacing-4);
+        border-width: var(--size-border-thick);
+        border-style: solid;
+        border-color: currentcolor;
+        border-inline-end-color: transparent;
+        border-radius: var(--size-radius-pill);
+        animation: var(--animation-button-spin);
+      }
     }
 
     &:disabled {
@@ -58,12 +106,20 @@
       color: var(--color-text-label-3);
       cursor: not-allowed;
     }
-  }
 
-  form:has(:invalid) > button[type="submit"] {
-    background-color: var(--color-fill-4);
-    border-color: var(--color-border-separator);
-    color: var(--color-text-label-3);
+    @media (prefers-reduced-motion: reduce) {
+      &[data-state="loading"]::before, &[aria-busy="true"]::before {
+        animation: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonBorder;
+
+      &:focus-visible {
+        outline-color: Highlight;
+      }
+    }
   }
 
   button[data-variant="destructive"], a[data-variant="destructive"] {
@@ -71,6 +127,8 @@
     --color-bkg-button-hover: var(--color-danger-solid-pressed);
     --color-bkg-button-active: var(--color-danger-solid-pressed);
     --color-border-button: var(--color-danger-solid);
+    --color-border-button-hover: var(--color-danger-solid-pressed);
+    --color-border-button-active: var(--color-text-label);
     --color-text-button: var(--color-text-on-danger);
   }
 
@@ -79,14 +137,18 @@
     --color-bkg-button-hover: var(--color-fill-3);
     --color-bkg-button-active: var(--color-fill-2);
     --color-border-button: var(--palette-transparent);
+    --color-border-button-hover: var(--palette-transparent);
+    --color-border-button-active: var(--color-border-separator-opaque);
     --color-text-button: var(--color-tint-strong);
   }
 
   button[data-variant="primary"], a[data-variant="primary"] {
     --color-bkg-button: var(--color-tint);
-    --color-bkg-button-hover: var(--color-tint-strong);
-    --color-bkg-button-active: var(--color-tint-strong);
+    --color-bkg-button-hover: var(--color-tint-hover);
+    --color-bkg-button-active: var(--color-tint-pressed);
     --color-border-button: var(--color-tint);
+    --color-border-button-hover: var(--color-tint-hover);
+    --color-border-button-active: var(--color-tint-pressed);
     --color-text-button: var(--color-text-on-tint);
   }
 }

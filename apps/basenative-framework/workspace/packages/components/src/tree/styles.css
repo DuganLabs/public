@@ -87,4 +87,22 @@
       border-inline-start-color: var(--color-border-separator);
     }
   }
+
+  ul[data-variant="tree"] :is(button, a), ul[data-variant="treegrid"] :is(button, a) {
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    ul[data-variant="tree"] [aria-selected="true"],
+    ul[data-variant="treegrid"] [aria-selected="true"] {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
 }

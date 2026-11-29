@@ -1,8 +1,8 @@
 <template>
   <template @if="hasHref()">
-    <a :data-variant="variant()" :href="hrefAttr()" :aria-disabled="disabledAttr()">{{ label() }}</a>
+    <a :data-variant="variant()" :data-size="sizeAttr()" :data-state="stateAttr()" :href="hrefAttr()" :aria-disabled="disabledAttr()" :aria-busy="isBusy()">{{ label() }}</a>
   </template>
   <template @else>
-    <button :data-variant="variant()" :type="type()" :disabled="isDisabled()" :aria-busy="isBusy()" @click="activate($event)">{{ label() }}</button>
+    <button :data-variant="variant()" :data-size="sizeAttr()" :data-state="stateAttr()" :type="type()" :disabled="isDisabled()" :aria-busy="isBusy()" @click="activate($event)">{{ label() }}</button>
   </template>
 </template>

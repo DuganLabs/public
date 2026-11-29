@@ -4,6 +4,7 @@
     --layer-toast: 60;
     --size-toast-inline: min(calc(var(--size-full) - var(--spacing-4) * 2), calc(var(--spacing-8) * 9));
     position: fixed;
+    inset: auto;
     inset-block-end: var(--spacing-toast-inset-block-end, calc(var(--spacing-4) + var(--spacing-safe-bottom)));
     inset-inline-end: var(--spacing-toast-inset-inline-end);
     z-index: var(--layer-toast);
@@ -13,6 +14,9 @@
     list-style: none;
     margin-inline: var(--spacing-0);
     padding: var(--spacing-0);
+    border-width: var(--size-border-none);
+    background-color: var(--palette-transparent);
+    overflow: visible;
     /* One width for the stack, so every item lines up in one column
        whatever its message says; on a phone the cap leaves the stack's
        inset on both sides. */
@@ -66,6 +70,14 @@
 
     & > li[data-variant="danger"] {
       --color-accent-toast-item: var(--color-danger);
+    }
+  }
+
+  @media (forced-colors: active) {
+    ol[data-variant="default"] > li {
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: CanvasText;
     }
   }
 }

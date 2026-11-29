@@ -1,0 +1,41 @@
+@layer components {
+  section[data-variant="popover"] {
+    position: relative;
+    display: inline-flex;
+
+    & > article[popover] {
+      box-sizing: border-box;
+      margin: var(--spacing-margin-auto);
+      padding: var(--spacing-4);
+      max-inline-size: var(--size-sheet-max);
+      background-color: var(--color-background-3);
+      color: var(--color-text-label);
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: var(--color-border-separator);
+      border-radius: var(--size-radius-container);
+      box-shadow: var(--shadow-float);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      overscroll-behavior: contain;
+
+      &:focus-visible {
+        outline-width: var(--size-border-thick);
+        outline-style: solid;
+        outline-color: var(--color-border-focus);
+        outline-offset: var(--spacing-1);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    section[data-variant="popover"] > article[popover] {
+      border-color: CanvasText;
+
+      &:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+  }
+}

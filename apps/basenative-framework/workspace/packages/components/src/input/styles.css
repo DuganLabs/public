@@ -21,7 +21,7 @@
     block-size: var(--size-input-block, var(--size-control));
     padding-block: var(--spacing-2);
     padding-inline: var(--spacing-input-padding-inline, var(--spacing-3));
-    background-color: var(--color-bkg-input, var(--color-background));
+    background-color: var(--color-bkg-input, var(--color-background-grouped-2));
     color: var(--color-text-label);
     border-width: var(--size-border-input, var(--size-border));
     border-style: solid;
@@ -33,18 +33,17 @@
     line-height: var(--font-input-leading, var(--font-body-leading));
     letter-spacing: var(--font-body-tracking);
     cursor: text;
-    transition: border-color var(--motion-fade-duration) var(--motion-fade-curve), box-shadow var(--motion-fade-duration) var(--motion-fade-curve);
+    transition: border-color var(--motion-fade-duration) var(--motion-fade-curve);
 
     &:hover {
-      border-color: var(--color-text-label-3);
+      border-color: var(--color-text-label-2);
     }
 
     &:focus-visible {
       outline-width: var(--size-border-input-outline-focus, var(--size-border-thick));
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
-      box-shadow: var(--shadow-input-focus, var(--shadow-focus-ring));
     }
 
     &[aria-invalid="true"] {
@@ -75,6 +74,13 @@
        label's edge. */
     &::-webkit-date-and-time-value {
       text-align: start;
+    }
+  }
+
+  @media (forced-colors: active) {
+    input[data-variant="default"], input[data-variant="sm"], input[data-variant="lg"] {
+      border-color: ButtonBorder;
+      &:focus-visible { outline-color: Highlight; }
     }
   }
 }

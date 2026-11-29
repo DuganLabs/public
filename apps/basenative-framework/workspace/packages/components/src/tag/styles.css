@@ -1,0 +1,87 @@
+@layer components {
+  data[data-variant="default"], data[data-variant="info"], data[data-variant="success"], data[data-variant="warning"], data[data-variant="danger"] {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-1);
+    padding-block: var(--spacing-1);
+    padding-inline: var(--spacing-3);
+    border-width: var(--size-hairline);
+    border-style: solid;
+    border-color: var(--color-border-separator);
+    border-radius: var(--size-radius-pill);
+    background-color: var(--color-bkg-tag, var(--color-fill-3));
+    color: var(--color-text-tag, var(--color-text-label));
+    font-family: var(--font-footnote-family);
+    font-size: var(--font-footnote-size);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--font-footnote-leading);
+    white-space: nowrap;
+
+    & > button {
+      --spacing-tag-dismiss-offset: calc(var(--spacing-1) * -1);
+      appearance: none;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: var(--spacing-6);
+      min-block-size: var(--spacing-6);
+      padding: var(--spacing-0);
+      margin-inline-end: var(--spacing-tag-dismiss-offset);
+      border-width: var(--size-border-none);
+      border-radius: var(--size-radius-pill);
+      background-color: var(--palette-transparent);
+      color: currentcolor;
+      font-family: inherit;
+      font-size: var(--font-callout-size);
+      line-height: var(--font-footnote-leading);
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--color-fill-2);
+      }
+
+      &:active {
+        background-color: var(--color-fill);
+      }
+
+      &:focus-visible {
+        outline-width: var(--size-border-thick);
+        outline-style: solid;
+        outline-color: var(--color-border-focus);
+        outline-offset: var(--spacing-1);
+      }
+    }
+  }
+
+  data[data-variant="info"] {
+    --color-bkg-tag: var(--color-tint-fill);
+    --color-text-tag: var(--color-tint-strong);
+  }
+
+  data[data-variant="success"] {
+    --color-bkg-tag: var(--color-success-fill);
+    --color-text-tag: var(--color-success-strong);
+  }
+
+  data[data-variant="warning"] {
+    --color-bkg-tag: var(--color-warning-fill);
+    --color-text-tag: var(--color-warning-strong);
+  }
+
+  data[data-variant="danger"] {
+    --color-bkg-tag: var(--color-danger-fill);
+    --color-text-tag: var(--color-danger-strong);
+  }
+
+  @media (forced-colors: active) {
+    data[data-variant="default"], data[data-variant="info"], data[data-variant="success"], data[data-variant="warning"], data[data-variant="danger"] {
+      border-color: CanvasText;
+
+      & > button:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+  }
+}

@@ -146,4 +146,19 @@
       }
     }
   }
+
+  section[data-variant="multiselect"] :is(button, li[role="option"]) {
+    &:hover { background-color: var(--color-fill-3); }
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    section[data-variant="multiselect"] { border-color: ButtonBorder; }
+    section[data-variant="multiselect"] :focus-visible { outline-color: Highlight; }
+  }
 }

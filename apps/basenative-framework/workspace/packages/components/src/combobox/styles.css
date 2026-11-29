@@ -72,4 +72,17 @@
       background-color: var(--color-fill-2);
     }
   }
+
+  section[data-variant="default"] > ul > li {
+    &:hover { background-color: var(--color-fill-3); }
+    &:active { background-color: var(--color-fill-2); }
+  }
+  @media (forced-colors: active) {
+    section[data-variant="default"] > ul { border-color: CanvasText; }
+    section[data-variant="default"] > ul > li[aria-selected="true"] {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
 }

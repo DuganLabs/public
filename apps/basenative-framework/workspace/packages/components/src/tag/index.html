@@ -1,0 +1,3 @@
+<template>
+  <data :data-variant="variant()" :value="valueAttr()">{{ label() }}<template @if="removable()"><button type="button" :aria-label="removeLabel()" @click="remove()">{{ removeGlyph() }}</button></template></data>
+</template>

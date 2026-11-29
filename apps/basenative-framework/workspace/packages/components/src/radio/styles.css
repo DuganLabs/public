@@ -35,6 +35,30 @@
         block-size: var(--spacing-5);
         accent-color: var(--color-tint);
         margin: var(--spacing-0);
+        cursor: pointer;
+
+        &:hover {
+          accent-color: var(--color-tint-hover);
+        }
+
+        &:active {
+          accent-color: var(--color-tint-pressed);
+        }
+
+        &:focus-visible {
+          outline-width: var(--size-border-thick);
+          outline-style: solid;
+          outline-color: var(--color-border-focus);
+          outline-offset: var(--spacing-1);
+        }
+
+        @media (forced-colors: active) {
+          accent-color: Highlight;
+
+          &:focus-visible {
+            outline-color: Highlight;
+          }
+        }
       }
     }
   }

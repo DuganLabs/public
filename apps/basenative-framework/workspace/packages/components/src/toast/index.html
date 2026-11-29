@@ -1,5 +1,5 @@
 <template>
-  <ol :data-variant="variant()" :aria-live="live()">
+  <ol :data-variant="variant()" popover="manual" role="region" :aria-label="label()" :aria-live="live()" @mouseenter="pause()" @mouseleave="resume()" @focusin="pause()" @focusout="resume()" @keydown="onKeydown($event)">
     <template @for="item of items()">
       <li :data-variant="item.tone" @click="onItemClick($event, item)">{{ raw(iconFor(item)) }}<p>{{ item.message }}</p>{{ raw(item.dismissHtml) }}</li>
     </template>

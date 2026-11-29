@@ -61,4 +61,22 @@
     --color-bkg-stepper-disc: var(--color-tint-fill);
     --color-text-stepper-disc: var(--color-tint-strong);
   }
+
+  ol[data-variant="stepper"] button {
+    &:hover { background-color: var(--color-fill-4); }
+    &:active { background-color: var(--color-fill-3); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    ol[data-variant="stepper"] [aria-current="step"] {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
 }

@@ -48,4 +48,17 @@
       font-weight: var(--font-weight-semibold);
     }
   }
+
+  nav[data-variant="breadcrumb"] a {
+    &:active { color: var(--color-text-label); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    nav[data-variant="breadcrumb"] a:focus-visible { outline-color: Highlight; }
+  }
 }

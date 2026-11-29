@@ -62,10 +62,13 @@ describe('fonts.css', () => {
     assert.ok(css.includes('U+0000-00FF'), 'should include basic Latin range');
   });
 
-  test('differentiates variants by font-stretch', () => {
-    assert.ok(css.includes('font-stretch: normal'), 'sans should be normal stretch');
-    assert.ok(css.includes('font-stretch: expanded'), 'serif should be expanded');
-    assert.ok(css.includes('font-stretch: ultra-condensed'), 'mono should be ultra-condensed');
+  test('declares distinct font families without font-stretch faux hacks', () => {
+    assert.ok(css.includes("font-family: 'BaseNative'"), 'sans family declared');
+    assert.ok(css.includes("font-family: 'BaseNative Serif'"), 'serif family declared');
+    assert.ok(css.includes("font-family: 'BaseNative Mono'"), 'mono family declared');
+    assert.ok(!css.includes('font-stretch: expanded'), 'no expanded font-stretch hack');
+    assert.ok(!css.includes('font-stretch: ultra-condensed'), 'no ultra-condensed font-stretch hack');
+    assert.ok(css.includes('system-ui'), 'aligns with system font stack fallback');
   });
 });
 

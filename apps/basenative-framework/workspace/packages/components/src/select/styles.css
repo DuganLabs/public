@@ -16,7 +16,7 @@
       block-size: var(--size-control);
       padding-block: var(--spacing-2);
       padding-inline: var(--spacing-3);
-      background-color: var(--color-background);
+      background-color: var(--color-background-grouped-2);
       color: var(--color-text-label);
       border-width: var(--size-border);
       border-style: solid;
@@ -28,7 +28,7 @@
       line-height: var(--font-body-leading);
       letter-spacing: var(--font-body-tracking);
       cursor: pointer;
-      transition: border-color var(--motion-fade-duration) var(--motion-fade-curve), box-shadow var(--motion-fade-duration) var(--motion-fade-curve);
+      transition: border-color var(--motion-fade-duration) var(--motion-fade-curve);
     }
 
     & > button > svg {
@@ -44,15 +44,14 @@
     }
 
     & > button:hover {
-      border-color: var(--color-text-label-3);
+      border-color: var(--color-text-label-2);
     }
 
     & > button:focus-visible {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
-      box-shadow: var(--shadow-focus-ring);
     }
 
     & > button:disabled {
@@ -133,7 +132,7 @@
       block-size: var(--size-control);
       padding-block: var(--spacing-2);
       padding-inline: var(--spacing-3);
-      background-color: var(--color-background);
+      background-color: var(--color-background-grouped-2);
       color: var(--color-text-label);
       border-width: var(--size-border);
       border-style: solid;
@@ -144,19 +143,29 @@
       font-weight: var(--font-body-weight);
       line-height: var(--font-body-leading);
       cursor: pointer;
-      transition: border-color var(--motion-fade-duration) var(--motion-fade-curve), box-shadow var(--motion-fade-duration) var(--motion-fade-curve);
+      transition: border-color var(--motion-fade-duration) var(--motion-fade-curve);
     }
 
     & > select:hover {
-      border-color: var(--color-text-label-3);
+      border-color: var(--color-text-label-2);
     }
 
     & > select:focus-visible {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
-      box-shadow: var(--shadow-focus-ring);
+    }
+  }
+
+  @media (forced-colors: active) {
+    section[data-variant="select"] > button,
+    section[data-variant="native"] > select {
+      border-color: ButtonBorder;
+      &:focus-visible { outline-color: Highlight; }
+    }
+    section[data-variant="select"] > ul {
+      border-color: CanvasText;
     }
   }
 }

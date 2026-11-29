@@ -1,0 +1,91 @@
+@layer components {
+  /* A skeleton is a pulsing surface: figure[data-variant="skeleton"]
+     is the default block, -text a run of lines, -circle a round mark,
+     -rect a framed rectangle. The figure is a block element, so the
+     sheet never sets its margin-block — the host's flow owns that. */
+  figure[data-variant="skeleton"],
+  figure[data-variant="skeleton-text"],
+  figure[data-variant="skeleton-circle"],
+  figure[data-variant="skeleton-rect"] {
+    --animation-skeleton: bn-skeleton-pulse 1.5s ease-in-out infinite alternate;
+    display: block;
+    block-size: var(--spacing-4);
+    margin-inline: var(--spacing-0);
+    background-color: var(--color-fill-3);
+    border-radius: var(--size-radius-md);
+    animation: var(--animation-skeleton);
+  }
+
+  figure[data-variant="skeleton-text"] {
+    block-size: var(--font-body-leading);
+    border-radius: var(--size-radius-xs);
+  }
+
+  figure[data-variant="skeleton-circle"] {
+    --size-skeleton-circle: var(--spacing-8);
+    inline-size: var(--size-skeleton-circle);
+    block-size: var(--size-skeleton-circle);
+    border-radius: var(--size-radius-pill);
+  }
+
+  figure[data-variant="skeleton-rect"] {
+    block-size: var(--spacing-12);
+    border-radius: var(--size-radius-lg);
+  }
+
+  figure[data-variant="skeleton"][data-size="sm"],
+  figure[data-variant="skeleton-text"][data-size="sm"] {
+    block-size: var(--spacing-2);
+  }
+
+  figure[data-variant="skeleton"][data-size="lg"],
+  figure[data-variant="skeleton-text"][data-size="lg"] {
+    block-size: var(--spacing-6);
+  }
+
+  figure[data-variant="skeleton-circle"][data-size="sm"] {
+    --size-skeleton-circle: var(--spacing-5);
+  }
+
+  figure[data-variant="skeleton-circle"][data-size="lg"] {
+    --size-skeleton-circle: var(--spacing-12);
+  }
+
+  figure[data-variant="skeleton-rect"][data-size="sm"] {
+    block-size: var(--spacing-8);
+  }
+
+  figure[data-variant="skeleton-rect"][data-size="lg"] {
+    block-size: var(--spacing-20);
+  }
+
+  @keyframes bn-skeleton-pulse {
+    from {
+      background-color: var(--color-fill-3);
+    }
+
+    to {
+      background-color: var(--color-fill-2);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    figure[data-variant="skeleton"],
+    figure[data-variant="skeleton-text"],
+    figure[data-variant="skeleton-circle"],
+    figure[data-variant="skeleton-rect"] {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    figure[data-variant="skeleton"],
+    figure[data-variant="skeleton-text"],
+    figure[data-variant="skeleton-circle"],
+    figure[data-variant="skeleton-rect"] {
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: CanvasText;
+    }
+  }
+}

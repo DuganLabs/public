@@ -41,6 +41,7 @@ export const COMPONENTS = [
   'tabs', 'empty-state', 'toolbar', 'rating',
   'hero', 'sidebar', 'app-bar', 'site-footer', 'app-shell',
   'code-block',
+  'spinner', 'skeleton', 'popover', 'divider', 'tag',
 ];
 
 /** CRLF to LF: the sheets are compared and concatenated as text. */

@@ -399,6 +399,54 @@ describe('conformance — tint and status text hold AA in light mode', () => {
     );
     assert.doesNotMatch(sheet('badge'), /--color-text-badge: var\(--color-tint\);/);
   });
+  it('WCAG 2.2 AA focus ring, control borders, primary hover/active, and dark input surface hold contrast', () => {
+    const dark = tokens.slice(tokens.indexOf('@media (prefers-color-scheme: dark)'));
+    const hexFrom = (src, name) => {
+      const m = src.match(new RegExp(`--${name}:\\s*#([0-9a-f]{6});`, 'i'));
+      assert.ok(m, `--${name} is a hex literal`);
+      return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+    };
+    const onTint = hexFrom(light, 'color-text-on-tint');
+    // Primary button default, hover, and active >= 4.5:1 (shared across light & dark)
+    for (const token of ['color-tint', 'color-tint-hover', 'color-tint-pressed']) {
+      const r = ratio(onTint, hexFrom(light, token));
+      assert.ok(r >= 4.5, `--color-text-on-tint on --${token}: ${r.toFixed(2)}`);
+    }
+    // Focus ring resolves to --color-tint-strong (>= 3:1 in both light and dark)
+    assert.match(light, /--color-border-focus:\s*var\(--color-tint-strong\);/);
+    assert.ok(ratio(hexFrom(light, 'color-tint-strong'), [255, 255, 255]) >= 3.0);
+    assert.ok(ratio(hexFrom(dark, 'color-tint-strong'), [0, 0, 0]) >= 3.0);
+    // Control borders >= 3:1 against light and dark surfaces
+    assert.ok(ratio(hexFrom(light, 'color-border-separator-opaque'), [255, 255, 255]) >= 3.0);
+    assert.ok(ratio(hexFrom(dark, 'color-border-separator-opaque'), hexFrom(dark, 'color-background-grouped-2')) >= 3.0);
+    // Dark input background (--color-background-grouped-2) is lifted off pure #000000
+    assert.notDeepEqual(hexFrom(dark, 'color-background-grouped-2'), [0, 0, 0]);
+    assert.match(sheet('input'), /--color-background-grouped-2/);
+    // No double concentric focus rings (box-shadow + outline) on core controls
+    for (const comp of ['button', 'input', 'textarea', 'select', 'toggle']) {
+      assert.doesNotMatch(sheet(comp), /box-shadow:\s*var\(--shadow-(?:input-)?focus/, `${comp}: no double focus ring`);
+    }
+    // No form:has(:invalid) submit anti-pattern
+    assert.doesNotMatch(sheet('button'), /form:has\(:invalid\)/);
+  });
+  it('WHCM forced-colors and zero outline: none across all stylesheets', () => {
+    const coreSheets = ['reset.css', 'states.css', 'layout.css'];
+    for (const f of coreSheets) {
+      assert.doesNotMatch(read(f), /outline(?:-style)?:\s*none/i, `${f}: must not use outline: none`);
+    }
+    assert.match(read('states.css'), /@media\s*\(forced-colors:\s*active\)/);
+    for (const dir of readdirSync(SRC, { withFileTypes: true })) {
+      if (!dir.isDirectory()) continue;
+      const file = join(SRC, dir.name, 'styles.css');
+      if (!existsSync(file)) continue;
+      const css = read(`${dir.name}/styles.css`);
+      assert.doesNotMatch(css, /outline(?:-style)?:\s*none/i, `${dir.name}: must not use outline: none`);
+      assert.doesNotMatch(css, /outline-color:\s*var\(--color-tint\)/, `${dir.name}: use --color-border-focus, not --color-tint`);
+    }
+    for (const comp of ['button', 'input', 'textarea', 'select', 'toggle', 'checkbox', 'radio', 'tabs', 'dialog', 'drawer', 'accordion', 'dropdown-menu', 'toast', 'tooltip']) {
+      assert.match(sheet(comp), /@media\s*\(forced-colors:\s*active\)/, `${comp}: must include forced-colors support`);
+    }
+  });
 });
 
 describe('conformance — every control is a 44px target (pagination, breadcrumb, tabs, menus, tree rows under 44)', () => {
@@ -433,5 +481,82 @@ describe('conformance — every control is a 44px target (pagination, breadcrumb
     const p = sheet('pagination');
     assert.match(p, /@container \(max-width: 28rem\)/);
     assert.match(p, /display: none;/);
+  });
+});
+
+describe('conformance — Baseline Widely Available CSS guards', () => {
+  /* Every sheet the baseline target covers: the component layer, the
+   * shared core sheets, and the sibling packages that ship CSS. */
+  const PKG = join(SRC, '..');
+  const WORKSPACE = join(PKG, '..');
+  const sheets = [
+    ...readdirSync(SRC, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(join(SRC, d.name, 'styles.css')))
+      .map((d) => [`components/${d.name}`, readFileSync(join(SRC, d.name, 'styles.css'), 'utf8')]),
+    ...['reset.css', 'states.css', 'layout.css', 'layers.css', 'index.css'].map((f) => [
+      `components/${f}`,
+      read(f),
+    ]),
+    ...[join('builder', 'src', 'builder.css'), join('keyboard', 'src', 'styles.css'), join('combobox', 'src', 'styles.css')]
+      .filter((p) => existsSync(join(WORKSPACE, p)))
+      .map((p) => [p, readFileSync(join(WORKSPACE, p), 'utf8')]),
+  ];
+  const strip = (css) => css.replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  /* The `@supports (...) { ... }` bodies in a sheet, by condition text. */
+  const supportsBlocks = (css) => {
+    const out = [];
+    const re = /@supports\s*\(([^)]*)\)\s*\{/g;
+    let m;
+    while ((m = re.exec(css))) {
+      let depth = 0;
+      for (let i = m.index + m[0].length - 1; i < css.length; i++) {
+        if (css[i] === '{') depth++;
+        else if (css[i] === '}' && --depth === 0) {
+          out.push({ condition: m[1].trim(), body: css.slice(m.index + m[0].length, i) });
+          break;
+        }
+      }
+    }
+    return out;
+  };
+
+  it('no unguarded @scope: a scoped sheet uses standard selectors in @layer components', () => {
+    for (const [name, css] of sheets) {
+      assert.doesNotMatch(strip(css), /@scope\b/, `${name}: @scope is newer than Baseline Widely available`);
+      if (/\/src\/[\w-]+\/styles\.css$/.test(name))
+        assert.match(strip(css), /@layer\s+components\s*\{/, `${name}: stays in @layer components`);
+    }
+  });
+
+  it('every backdrop-filter is paired with -webkit-backdrop-filter', () => {
+    for (const [name, css] of sheets) {
+      const text = strip(css);
+      const standard = (text.match(/^\s*backdrop-filter\s*:/gm) || []).length;
+      const prefixed = (text.match(/^\s*-webkit-backdrop-filter\s*:/gm) || []).length;
+      assert.equal(prefixed, standard, `${name}: ${standard} backdrop-filter, ${prefixed} -webkit-backdrop-filter`);
+      // The pair carries the same value, in prefixed-then-standard order.
+      for (const m of text.matchAll(/-webkit-backdrop-filter\s*:\s*([^;]+);\s+backdrop-filter\s*:\s*([^;]+);/g))
+        assert.equal(m[2].trim(), m[1].trim(), `${name}: the prefixed and standard values agree`);
+    }
+  });
+
+  it('the sidebar hides its scrollbar in every engine: scrollbar-width plus a -webkit- fallback', () => {
+    const sidebar = strip(read('sidebar/styles.css'));
+    assert.match(sidebar, /scrollbar-width\s*:\s*none/, 'standard syntax');
+    assert.match(sidebar, /&::-webkit-scrollbar\s*\{[^}]*\b(?:inline-size|block-size)\s*:\s*var\(--spacing-0\)/, 'WebKit scrollbar hidden');
+    assert.match(sidebar, /&::-webkit-scrollbar-thumb\s*\{/, 'WebKit thumb painted');
+  });
+
+  it('position-area only applies behind @supports, with standard positioning outside it', () => {
+    for (const [name, css] of sheets) {
+      const text = strip(css);
+      if (!/position-area\s*:/.test(text)) continue;
+      const guarded = supportsBlocks(text).filter((b) => /position-area/.test(b.condition));
+      assert.ok(guarded.length > 0, `${name}: position-area sits in @supports (position-area: ...)`);
+      for (const b of guarded) assert.match(b.body, /position-area\s*:/, `${name}: the supported block sets it`);
+      // Any position-area outside the guarded blocks would apply everywhere.
+      const outside = text.replace(/@supports\s*\([^)]*\)\s*\{[\s\S]*?\s+\}/g, '');
+      assert.doesNotMatch(outside, /position-area\s*:/, `${name}: no unguarded position-area`);
+    }
   });
 });
