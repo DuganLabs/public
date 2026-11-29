@@ -82,7 +82,7 @@ put('deploy.json', JSON.stringify({
   config: `apps/${name}/wrangler.toml`,
   artifact: `dist/apps/${name}/index.js`,
   stages: {
-    staging: { env: 'staging', url: `https://dl-${name}-staging.duganlabs.workers.dev` },
+    staging: { env: 'staging', url: `https://dl-${name}-staging.greenput.workers.dev` },
     production: live
       ? { env: null, url: `https://${domain}`, blocked: `cut-over pending: move the current ${domain} site to private.${domain} (behind Access) first; see PLAN.md migration order` }
       : { env: null, url: `https://${domain}` },
@@ -90,6 +90,8 @@ put('deploy.json', JSON.stringify({
   lighthouse: ['/', '/login'],
 }, null, 2) + '\n');
 
+// Targets (check/build/serve/deploy) are inferred from content.json by
+// tools/nx/coming-soon-site.js; project.json only carries identity.
 put('project.json', JSON.stringify({
   name,
   $schema: '../../node_modules/nx/schemas/project-schema.json',
@@ -97,12 +99,6 @@ put('project.json', JSON.stringify({
   sourceRoot: `apps/${name}/src`,
   tags: ['scope:site', 'type:coming-soon'],
   implicitDependencies: ['coming-soon'],
-  targets: {
-    check: { executor: 'nx:run-commands', cache: true, inputs: ['{projectRoot}/content.json', '{workspaceRoot}/libs/coming-soon/src/content.js'], options: { command: `node tools/scripts/check-content.mjs apps/${name}/content.json` } },
-    build: { executor: 'nx:run-commands', cache: true, dependsOn: ['check'], inputs: ['default', '^default'], outputs: [`{workspaceRoot}/dist/apps/${name}`], options: { command: `node tools/deploy/build-worker.mjs ${name}` } },
-    serve: { executor: 'nx:run-commands', continuous: true, options: { command: `pnpm exec wrangler dev -c apps/${name}/wrangler.toml -c apps/leads/wrangler.toml --persist-to .wrangler/state` } },
-    deploy: { executor: 'nx:run-commands', dependsOn: ['build'], options: { command: `bash tools/deploy/deploy.sh ${name} {args.stage}`, args: '--stage=staging' } },
-  },
 }, null, 2) + '\n');
 
 put('package.json', JSON.stringify({ name: `@duganlabs/app-${name}`, private: true, type: 'module', dependencies: { '@duganlabs/coming-soon': 'workspace:*' } }, null, 2) + '\n');

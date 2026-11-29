@@ -44,5 +44,8 @@
     }
   },
   "parallel": 3,
-  "useInferencePlugins": false
+  "useInferencePlugins": false,
+  "plugins": [
+    "./tools/nx/coming-soon-site.js"
+  ]
 }

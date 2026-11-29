@@ -9,7 +9,7 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 ## Map
 | Path | What |
 |---|---|
-| `apps/<domain>/` | One per domain. `content.json` + `src/index.js` (coming-soon kit), `wrangler.toml`, `deploy.json`, `project.json`. |
+| `apps/<domain>/` | One per domain. `content.json` + `src/index.js` (coming-soon kit), `wrangler.toml`, `deploy.json`, `project.json` (identity only; targets inferred by `tools/nx/coming-soon-site.js`). |
 | `apps/leads/` | `dl-leads` Worker + D1: the one lead store. No public route; reached only via the `LEADS` service binding. |
 | `apps/duganlabs-private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
 | `libs/coming-soon/` | Landing, login, privacy, private hub, leads view, Access JWT check, security headers. |

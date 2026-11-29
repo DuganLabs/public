@@ -9,52 +9,5 @@
   ],
   "implicitDependencies": [
     "coming-soon"
-  ],
-  "targets": {
-    "check": {
-      "executor": "nx:run-commands",
-      "cache": true,
-      "inputs": [
-        "{projectRoot}/content.json",
-        "{workspaceRoot}/libs/coming-soon/src/content.js"
-      ],
-      "options": {
-        "command": "node tools/scripts/check-content.mjs apps/hipowerinc/content.json"
-      }
-    },
-    "build": {
-      "executor": "nx:run-commands",
-      "cache": true,
-      "dependsOn": [
-        "check"
-      ],
-      "inputs": [
-        "default",
-        "^default"
-      ],
-      "outputs": [
-        "{workspaceRoot}/dist/apps/hipowerinc"
-      ],
-      "options": {
-        "command": "node tools/deploy/build-worker.mjs hipowerinc"
-      }
-    },
-    "serve": {
-      "executor": "nx:run-commands",
-      "continuous": true,
-      "options": {
-        "command": "pnpm exec wrangler dev -c apps/hipowerinc/wrangler.toml -c apps/leads/wrangler.toml --persist-to .wrangler/state"
-      }
-    },
-    "deploy": {
-      "executor": "nx:run-commands",
-      "dependsOn": [
-        "build"
-      ],
-      "options": {
-        "command": "bash tools/deploy/deploy.sh hipowerinc {args.stage}",
-        "args": "--stage=staging"
-      }
-    }
-  }
+  ]
 }
