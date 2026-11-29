@@ -30,10 +30,10 @@ concurrency: ${{ github.workflow }}-${{ github.ref }}
 env:
   NX_NO_CLOUD: 'true'
 
+# Least privilege (2026-11-28): read-only by default; the release job alone gets write
+# (changesets pushes the version branch / opens its PR, id-token for npm trusted publishing).
 permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+  contents: read
 
 defaults:
   run:
@@ -45,6 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: prd
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
 

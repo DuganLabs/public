@@ -8,6 +8,10 @@ name: PendingBusiness app (apps/pendingbusiness-app)
 on:
   workflow_dispatch:
 
+# Least privilege (2026-11-28): read-only default; jobs declare what they need.
+permissions:
+  contents: read
+
 env:
   NODE_VERSION: '22'
   PNPM_VERSION: '10'
@@ -153,6 +157,8 @@ jobs:
     name: Deploy to Cloudflare
     needs: check
     if: github.ref == 'refs/heads/main'
+    # production environment: deploys only from main (environment branch policy).
+    environment: production
     runs-on: ubuntu-latest
     permissions:
       contents: read
