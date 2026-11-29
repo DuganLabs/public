@@ -16,8 +16,8 @@
  * - `params` are matched route params (e.g. `:id` → `params.id`).
  *
  * The `before` hooks run in order and may short-circuit by returning a
- * `Response`. `finally` hooks receive the final `Response` and may
- * transform it (e.g. add security headers).
+ * `Response`. `finally` hooks receive the final `Response` (and the request
+ * that produced it) and may transform it (e.g. add security headers).
  */
 import { resolveRoute, type ResolvedRoute } from '@basenative/router';
 
@@ -34,7 +34,7 @@ export type BeforeHook<Env> = (
   ctx: ExecutionContext,
 ) => Response | void | Promise<Response | void>;
 
-export type FinallyHook = (response: Response) => Response | Promise<Response>;
+export type FinallyHook = (response: Response, request: Request) => Response | Promise<Response>;
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'OPTIONS';
 
@@ -82,7 +82,7 @@ export function createApiRouter<Env>(options: ApiRouterOptions<Env> = {}): ApiRo
         const result = await hook(request, env, ctx);
         if (result instanceof Response) {
           response = result;
-          return await applyFinally(response);
+          return await applyFinally(response, request);
         }
       }
 
@@ -99,7 +99,7 @@ export function createApiRouter<Env>(options: ApiRouterOptions<Env> = {}): ApiRo
         );
         if (match.matched) {
           response = await route.handler(request, env, ctx, match.params);
-          return await applyFinally(response);
+          return await applyFinally(response, request);
         }
       }
 
@@ -109,18 +109,18 @@ export function createApiRouter<Env>(options: ApiRouterOptions<Env> = {}): ApiRo
       } else {
         response = new Response('Not found', { status: 404 });
       }
-      return await applyFinally(response);
+      return await applyFinally(response, request);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Internal error.';
       response = Response.json({ error: { code: 'INTERNAL', message } }, { status: 500 });
-      return await applyFinally(response);
+      return await applyFinally(response, request);
     }
   }
 
-  async function applyFinally(response: Response): Promise<Response> {
+  async function applyFinally(response: Response, request: Request): Promise<Response> {
     let out = response;
     for (const hook of finallyHooks) {
-      out = await hook(out);
+      out = await hook(out, request);
     }
     return out;
   }

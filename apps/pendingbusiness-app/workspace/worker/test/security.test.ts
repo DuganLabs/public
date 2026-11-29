@@ -44,8 +44,10 @@ describe('applySecurityHeaders', () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe-(inline|eval)/);
   });
 
-  it('CSP allows only the Plaid CDN and the Cloudflare Insights beacon as third-party script sources', () => {
-    const csp = applySecurityHeaders(passthrough()).headers.get('Content-Security-Policy') ?? '';
+  it('CSP allows only the Plaid CDN and the Cloudflare Insights beacon as third-party script sources on /settings', () => {
+    const req = new Request('https://pendingbusiness.com/settings');
+    const csp =
+      applySecurityHeaders(passthrough(), req).headers.get('Content-Security-Policy') ?? '';
     const scriptSrc = csp
       .split(';')
       .map(d => d.trim())
@@ -53,6 +55,23 @@ describe('applySecurityHeaders', () => {
     expect(scriptSrc).toContain("'self'");
     expect(scriptSrc).toContain('https://cdn.plaid.com');
     expect(scriptSrc).toContain('https://static.cloudflareinsights.com');
+    expect(csp).toMatch(/frame-src[^;]*plaid\.com/);
+  });
+
+  it.each(['/', '/login', '/api/situation', '/settings-other'])(
+    'CSP carries no Plaid source outside /settings (%s)',
+    path => {
+      const req = new Request(`https://pendingbusiness.com${path}`);
+      const csp =
+        applySecurityHeaders(passthrough(), req).headers.get('Content-Security-Policy') ?? '';
+      expect(csp).not.toMatch(/plaid/);
+      expect(csp).toContain('https://static.cloudflareinsights.com');
+    },
+  );
+
+  it('CSP with no request falls back to the strict (Plaid-free) policy', () => {
+    const csp = applySecurityHeaders(passthrough()).headers.get('Content-Security-Policy') ?? '';
+    expect(csp).not.toMatch(/plaid/);
   });
 
   it('CSP carries a fresh nonce on script-src for every response', () => {
