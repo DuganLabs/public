@@ -21,6 +21,11 @@ skills-lock.json
 examples/express/public/basenative.js
 examples/express/public/builder.js
 dist/
+# dist/trinity.css is the published ./trinity.css export and is read by tests
+# (holy-trinity, theme bridge), so it is committed; a drift test keeps it in sync.
+!packages/components/dist/
+packages/components/dist/*
+!packages/components/dist/trinity.css
 reports/
 test-results/
 playwright-report/
@@ -36,7 +41,7 @@ playwright-report/
 # can skip versions that were staged and are not on the registry yet.
 .publish-release-state.json
 
-# Secrets — nx-cloud.env holds NX_CLOUD_ACCESS_TOKEN and is read from the
+# Secrets â€” nx-cloud.env holds NX_CLOUD_ACCESS_TOKEN and is read from the
 # workspace root by nx and nx-mcp. The pre-commit secret scanner has no
 # pattern for Nx Cloud tokens (they are opaque), so exclusion is the control.
 .env
@@ -47,5 +52,5 @@ nx-cloud.env
 # workspace symlinks created for local test runs
 packages/*/node_modules/
 
-# node_modules symlinks (worktree test wiring) — never commit
+# node_modules symlinks (worktree test wiring) â€” never commit
 packages/*/node_modules
