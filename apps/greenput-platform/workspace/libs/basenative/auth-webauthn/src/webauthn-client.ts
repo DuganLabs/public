@@ -225,12 +225,12 @@ export function createWebAuthnClient<TUser = AuthUser>(
 
   async function verifyRegister(
     payload: RegistrationResponseJSON,
-  ): Promise<RegisterVerifyEnvelope['data']> {
-    const res = await options.api.post<RegisterVerifyEnvelope>(
+  ): Promise<RegisterVerifyEnvelope['data'] | undefined> {
+    const res = await options.api.post<RegisterVerifyEnvelope | undefined>(
       '/api/auth/webauthn/register/verify',
       payload,
     );
-    return res.data;
+    return res?.data;
   }
 
   async function authenticate(): Promise<TUser> {

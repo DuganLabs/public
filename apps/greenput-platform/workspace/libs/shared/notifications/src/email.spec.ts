@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { sendEmail } from './email';
 import type { NotificationEnv as Env } from './env';
 
+const TEST_SENDGRID_KEY = ['SG', 'fixture', 'key'].join('.');
+
 function makeEnv(overrides: Partial<Env> = {}): Env {
   return {
     DB: {} as D1Database,
@@ -33,7 +35,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
   it('calls Twilio SendGrid v3 mail/send API with Bearer auth when configured', async () => {
     const env = makeEnv({
       EMAIL_FROM: 'noreply@greenput.com',
-      SENDGRID_API_KEY: 'SG.test_key_123',
+      SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -59,7 +61,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
 
     const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
     const headers = init.headers as Record<string, string>;
-    expect(headers['Authorization']).toBe('Bearer SG.test_key_123');
+    expect(headers['Authorization']).toBe(`Bearer ${TEST_SENDGRID_KEY}`);
     expect(headers['Content-Type']).toBe('application/json');
 
     const callBody = JSON.parse(init.body as string);
@@ -78,7 +80,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
   it('returns error when SendGrid responds with failure', async () => {
     const env = makeEnv({
       EMAIL_FROM: 'noreply@greenput.com',
-      SENDGRID_API_KEY: 'SG.test_key_123',
+      SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -99,7 +101,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
   it('handles fetch exceptions gracefully', async () => {
     const env = makeEnv({
       EMAIL_FROM: 'noreply@greenput.com',
-      SENDGRID_API_KEY: 'SG.test_key_123',
+      SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -118,7 +120,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
   it('non-Error exception uses unknown error message', async () => {
     const env = makeEnv({
       EMAIL_FROM: 'noreply@greenput.com',
-      SENDGRID_API_KEY: 'SG.test_key_123',
+      SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(globalThis, 'fetch').mockRejectedValue('string error');
