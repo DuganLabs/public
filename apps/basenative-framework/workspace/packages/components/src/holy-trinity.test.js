@@ -7,6 +7,13 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createRegistry, validateTemplate, validateCss } from './registry.js';
 import { loadRegistry, renderComponent, assembleStyles } from './loader.js';
 import { render } from '../../server/src/render.js';
+import { buildTrinityCss } from '../scripts/build-trinity-css.mjs';
+
+test('committed dist/trinity.css matches a fresh build (run `pnpm --filter @basenative/components build:trinity-css`)', async () => {
+  const committed = (await readFile(new URL('../dist/trinity.css', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+  const { css } = await buildTrinityCss();
+  assert.equal(committed, css, 'dist/trinity.css is stale; rebuild it and commit the result');
+});
 
 const PILOT = [
   'button',
