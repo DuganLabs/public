@@ -36,6 +36,7 @@ const AUTH_ERROR_COPY = {
   "not-verified": "Passkey verification failed — try again.",
   "missing-assertion": "Passkey verification failed — try again.",
   "missing-attestation": "Passkey verification failed — try again.",
+  "signup-forbidden": "Account creation is restricted to the owner.",
 };
 const AUTH_ERROR_FALLBACK = "Sign-in failed — try again.";
 
@@ -94,6 +95,8 @@ export function authDialogHtml() {
 export function createAuthModal({ open, onClose, onAuthed }) {
   const tab    = signal("login");
   const handle = signal("");
+  const email  = signal("");
+  const setupToken = signal("");
   const busy   = signal(false);
   const err    = signal(null);
   const passkey = isPasskeySupported();
@@ -132,7 +135,8 @@ export function createAuthModal({ open, onClose, onAuthed }) {
   bindHidden(errBox, () => !err());
 
   const passkeyBtn = bnButton("USE PASSKEY", { variant: "primary", type: "submit" });
-  bindDisabled(passkeyBtn, () => busy() || !handle());
+  bindDisabled(passkeyBtn, () =>
+    busy() || !handle() || (tab() === "register" && !setupToken()));
   bindText(passkeyBtn, () => busy() ? "…" : tab() === "login" ? "USE PASSKEY" : "CREATE PASSKEY");
 
   const noPasskeyHint = h("p", { "data-bn-region": "hint" }, "This browser doesn't support passkeys.");
@@ -143,13 +147,53 @@ export function createAuthModal({ open, onClose, onAuthed }) {
   });
   bindDisabled(devBtn, () => busy() || !handle());
 
+
+  const emailInput = h("input", {
+    id: "auth-email",
+    name: "email",
+    type: "email",
+    "data-bn-region": "input",
+    autocomplete: "email",
+    placeholder: "Owner email",
+    onInput: (e) => email.set(e.target.value),
+  });
+  const tokenInput = h("input", {
+    id: "auth-setup-token",
+    name: "setupToken",
+    type: "password",
+    "data-bn-region": "input",
+    autocomplete: "off",
+    placeholder: "Setup token",
+    onInput: (e) => setupToken.set(e.target.value),
+  });
+  const ownerFields = h("div", { "data-bn-region": "owner-enroll" },
+    h("p", { "data-bn-region": "field" },
+      h("label", { for: "auth-email" }, "Owner email"),
+      emailInput,
+    ),
+    h("p", { "data-bn-region": "field" },
+      h("label", { for: "auth-setup-token" }, "Setup token"),
+      tokenInput,
+      h("small", { "data-bn-region": "hint" },
+        "New accounts are owner-only. Enter your email and setup token."),
+    ),
+  );
+  bindHidden(ownerFields, () => tab() !== "register");
+
   const form = h("form", {
     "data-bn-region": "form",
     onSubmit: (e) => {
       e.preventDefault();
-      if (passkey && !busy() && handle()) {
-        doIt(tab.peek() === "login" ? loginPasskey : registerPasskey);
+      if (!passkey || busy() || !handle()) return;
+      if (tab.peek() === "login") {
+        doIt(loginPasskey);
+        return;
       }
+      if (!setupToken()) return;
+      doIt((h) => registerPasskey(h, {
+        setupToken: setupToken.peek(),
+        email: email.peek().trim().toLowerCase(),
+      }));
     },
   },
     h("p", { "data-bn-region": "field" },
@@ -157,6 +201,7 @@ export function createAuthModal({ open, onClose, onAuthed }) {
       handleInput,
       h("small", { "data-bn-region": "hint" }, "Public attribution on your puzzles."),
     ),
+    ownerFields,
     errBox,
     passkey ? passkeyBtn : noPasskeyHint,
   );
@@ -211,7 +256,7 @@ export function createAuthModal({ open, onClose, onAuthed }) {
   effect(() => {
     const isOpen = open();
     if (isOpen && !lastOpen) {
-      handle.set(""); err.set(null); busy.set(false); tab.set("login");
+      handle.set(""); email.set(""); setupToken.set(""); err.set(null); busy.set(false); tab.set("login");
       /* select() is silent (no onChange, no focus move), so the DOM
          follows the signal reset above without echoing back into it. */
       tabs.select("login");
