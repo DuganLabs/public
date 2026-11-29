@@ -10,6 +10,9 @@
 
 const DEFAULT_ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
 
+// WebSocket readyState OPEN. A literal, so injected sockets work where no global WebSocket exists (Node 20).
+const WS_OPEN = 1;
+
 export class RtcDataChannelTransport {
   constructor(options) {
     this.options = options;
@@ -55,7 +58,7 @@ export class RtcDataChannelTransport {
 
   connect() {
     if (this.disposed) return;
-    if (this.ws && this.ws.readyState <= WebSocket.OPEN) return;
+    if (this.ws && this.ws.readyState <= WS_OPEN) return;
 
     const factory =
       this.options.createWebSocket ?? ((url) => new WebSocket(url));
@@ -327,7 +330,7 @@ export class RtcDataChannelTransport {
   }
 
   sendWs(payload) {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    if (!this.ws || this.ws.readyState !== WS_OPEN) return false;
     try {
       this.ws.send(JSON.stringify(payload));
       return true;
