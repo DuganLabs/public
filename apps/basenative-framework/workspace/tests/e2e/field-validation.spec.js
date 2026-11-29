@@ -20,7 +20,7 @@ test.describe('Field — validation reports and clears', () => {
   test('an invalid email reports on blur and clears as it is fixed', async ({ page }) => {
     await mounted(page, '/components/field');
     const input = page.locator(`${PREVIEW} #demo-field-email`);
-    const field = page.locator(`${PREVIEW} section[variant="field"]:has(#demo-field-email)`);
+    const field = page.locator(`${PREVIEW} section[data-variant="field"]:has(#demo-field-email)`);
     await input.fill('nope');
     await expect(input).not.toHaveAttribute('aria-invalid', 'true');
     await input.blur();

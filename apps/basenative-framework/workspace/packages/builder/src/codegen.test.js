@@ -158,9 +158,9 @@ describe('exported markup carries the catalog attribute contract', () => {
     const palette = defaultPalette();
     s.addNode(null, { type: 'button', props: { ...palette.get('button').defaults } });
     const html = generateBaseNative(s, { palette });
-    assert.match(html, /<button variant="primary" type="button">Click me<\/button>/);
+    assert.match(html, /<button data-variant="primary" type="button">Click me<\/button>/);
     assert.doesNotMatch(html, /data-bn=/);
-    assert.doesNotMatch(html, /data-variant=/);
+    assert.doesNotMatch(html, /\svariant=/);
     assert.doesNotMatch(html, /size=/);
   });
 
@@ -202,9 +202,9 @@ describe('exported markup carries the catalog attribute contract', () => {
       s.addNode(null, { type, props: { ...palette.get(type).defaults } });
     }
     const html = generateBaseNative(s, { palette });
-    assert.match(html, /<input variant="default"/);
-    assert.match(html, /<textarea variant="default"/);
-    assert.match(html, /<label><input variant="checkbox" type="checkbox"> Label<\/label>/);
+    assert.match(html, /<input data-variant="default"/);
+    assert.match(html, /<textarea data-variant="default"/);
+    assert.match(html, /<label><input data-variant="checkbox" type="checkbox"> Label<\/label>/);
     assert.doesNotMatch(html, /data-bn=/);
   });
 

@@ -7,13 +7,13 @@ import { test, expect } from '@playwright/test';
 test.describe('Playground', () => {
   test('renders its chrome from the components catalog', async ({ page }) => {
     await page.goto('/playground');
-    await expect(page.locator('section[variant="toolbar"]')).toBeVisible();
+    await expect(page.locator('section[data-variant="toolbar"]')).toBeVisible();
     // The example picker is the custom select, the default everywhere.
-    await expect(page.locator('section[variant="select"] button#exampleSelect')).toBeVisible();
-    await expect(page.locator('section[variant="toolbar"] button[variant="primary"]')).toHaveText(
+    await expect(page.locator('section[data-variant="select"] button#exampleSelect')).toBeVisible();
+    await expect(page.locator('section[data-variant="toolbar"] button[data-variant="primary"]')).toHaveText(
       'Run',
     );
-    await expect(page.locator('section[variant="tabs"]')).toBeVisible();
+    await expect(page.locator('section[data-variant="tabs"]')).toBeVisible();
     await expect(page.locator('[data-pane="html"] textarea')).toBeVisible();
     // Below three 360px panels the CSS and JS editors wait behind their tabs.
     await expect(page.locator('[data-pane="css"] textarea')).toBeAttached();
@@ -109,7 +109,7 @@ test.describe('Playground', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/playground');
       const geo = await page.evaluate(() => {
-        const tabs = document.querySelector('section[variant="tabs"]');
+        const tabs = document.querySelector('section[data-variant="tabs"]');
         const panels = [...tabs.querySelectorAll(':scope > section[role="tabpanel"]')]
           .filter((p) => getComputedStyle(p).display !== 'none')
           .map((p) => p.getBoundingClientRect());

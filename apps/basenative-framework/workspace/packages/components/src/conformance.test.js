@@ -273,7 +273,7 @@ describe('conformance — the catalog select owns its chevron (the site sheet pu
       .filter((sel) => /(^|[\s,])select:not\(\[data-bn\]/.test(sel));
     assert.ok(selectors.length > 0, 'the site styles bare selects');
     for (const sel of selectors)
-      assert.match(sel, /:not\(\[variant\]\)/, `${sel} must skip a catalog select`);
+      assert.match(sel, /:not\(\[data-variant\]\)/, `${sel} must skip a catalog select`);
   });
 });
 
@@ -320,14 +320,14 @@ describe('conformance — surfaces own their spacing (a 16px band under every pr
   });
   it('items in the hero caption grid carry no block margin', () => {
     assert.doesNotMatch(
-      block(/figure\[variant='stacked'\] > figcaption > dl \{([^}]*)\}/),
+      block(/figure\[data-variant='stacked'\] > figcaption > dl \{([^}]*)\}/),
       /margin-block/,
     );
     assert.doesNotMatch(block(/\[data-bn-hero-demo\] \{([^}]*)\}/), /margin-block/);
   });
   it('the site spaces only its own bare fieldsets, not catalog ones', () => {
     for (const m of site.matchAll(/([^{}]*)label \+ label\s*\{/g))
-      assert.match(m[1], /fieldset:not\(\[variant\]\) > $/, `unscoped: ${m[1].trim()}`);
+      assert.match(m[1], /fieldset:not\(\[data-variant\]\) > $/, `unscoped: ${m[1].trim()}`);
   });
 });
 

@@ -7,6 +7,12 @@ export declare const AA_LARGE: 3;
 /** SC 1.4.11 Non-text Contrast — control boundaries, focus indicators, icons. */
 export declare const AA_NONTEXT: 3;
 
+/**
+ * Parse a colour literal (`#rgb`, `#rrggbb`, `rgb(r g b / a)`, `rgba(r, g, b, a)`),
+ * compositing translucent colours over `overBg` (`#rgb` or `#rrggbb`) when alpha < 1.
+ */
+export declare function parseCssColor(raw: string, overBg?: string): string | null;
+
 /** Extracts `--name: value` declarations. Later declarations win. */
 export declare function parseCustomProperties(css: string): Map<string, string>;
 

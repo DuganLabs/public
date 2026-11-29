@@ -1,6 +1,6 @@
 @layer components {
   dialog[data-variant="command-palette"] {
-    --size-command-palette-list-max-block: 20rem;
+    --size-command-palette-list-max-block: calc(var(--spacing-20) * 4);
     --color-bkg-input: var(--color-fill-3);
     box-sizing: border-box;
     inline-size: var(--size-full);

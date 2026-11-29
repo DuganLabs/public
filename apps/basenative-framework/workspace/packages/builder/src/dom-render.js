@@ -42,9 +42,9 @@ export function renderNodeToElement(doc, node, palette) {
 
   // Same attribute contract as codegen.js, so the canvas preview is styled by
   // the same rules as the exported markup. Catalog components address their
-  // root by variant, never data-bn; the legacy kit defs still stamp data-bn.
+  // root by data-variant, never data-bn; the legacy kit defs still stamp data-bn.
   if (def?.catalog && def?.variant) {
-    el.setAttribute('variant', def.variant);
+    el.setAttribute('data-variant', def.variant);
   }
   if (def?.bn && node.props['data-bn'] == null) {
     el.setAttribute('data-bn', def.bn);
@@ -58,7 +58,10 @@ export function renderNodeToElement(doc, node, palette) {
     if (skipAttrs.has(key)) continue;
     const value = node.props[key];
     if (value === false || value == null) continue;
-    const name = def?.dataProps?.includes(key) ? `data-${attrName(key)}` : key;
+    const name =
+      def?.dataProps?.includes(key) || (def?.catalog && def?.variantProps?.includes(key))
+        ? `data-${attrName(key)}`
+        : key;
     if (value === true) el.setAttribute(name, '');
     else el.setAttribute(name, String(value));
   }

@@ -22,9 +22,9 @@ for (const route of ROUTES) {
       await page.goto(route);
       const bad = await page.evaluate(() => {
         const out = [];
-        const isButton = (el) => el?.matches(':is(button, a)[variant]');
+        const isButton = (el) => el?.matches(':is(button, a)[data-variant]');
         const rows = new Set();
-        for (const button of document.querySelectorAll('main :is(button, a)[variant]')) {
+        for (const button of document.querySelectorAll('main :is(button, a)[data-variant]')) {
           if (!button.offsetParent || !isButton(button.previousElementSibling)) continue;
           const margin = parseFloat(getComputedStyle(button).marginInlineStart);
           if (margin !== 0) out.push(`${button.textContent.trim()}: ${margin}px beside a button`);

@@ -35,7 +35,7 @@ section[aria-label='Playground workspace'] article > header > *,
 }
 
 /* ---------- controls row: the toolbar component ---------- */
-section[aria-label='Playground workspace'] section[variant='toolbar'] {
+section[aria-label='Playground workspace'] section[data-variant='toolbar'] {
   flex-wrap: wrap;
   align-items: stretch;
 }
@@ -47,13 +47,13 @@ section[aria-label='Playground workspace'] > section > label {
 /* The select grows into whatever width the toolbar gives it — up to a
    cap on wide screens, the full row on phones — so the example name
    shows in full instead of truncating. */
-section[aria-label='Playground workspace'] section[variant='native'] {
+section[aria-label='Playground workspace'] section[data-variant='native'] {
   flex: 1 1 auto;
   min-width: 0;
   max-width: 340px;
   display: flex;
 }
-section[aria-label='Playground workspace'] section[variant='native'] > select {
+section[aria-label='Playground workspace'] section[data-variant='native'] > select {
   width: 100%;
 }
 section[aria-label='Playground workspace'] > section > kbd {
@@ -69,26 +69,26 @@ section[aria-label='Playground workspace'] > section > kbd {
    width; three side by side only once each gets 360px (three panels
    and two 16px gaps: 1112px of workspace). */
 section[aria-label='Playground workspace']
-  section[variant='tabs']
+  section[data-variant='tabs']
   > section[role='tabpanel']:not([hidden]) {
   display: flex;
   min-width: 0;
 }
 section[aria-label='Playground workspace']
-  section[variant='tabs']
+  section[data-variant='tabs']
   > section[role='tabpanel']
   > .pane {
   flex: 1;
 }
 @container playground-workspace (min-width: 1112px) {
-  section[aria-label='Playground workspace'] section[variant='tabs'] {
+  section[aria-label='Playground workspace'] section[data-variant='tabs'] {
     grid-template-columns: repeat(3, minmax(360px, 1fr));
   }
-  section[aria-label='Playground workspace'] section[variant='tabs'] > ul[role='tablist'] {
+  section[aria-label='Playground workspace'] section[data-variant='tabs'] > ul[role='tablist'] {
     display: none;
   }
   section[aria-label='Playground workspace']
-    section[variant='tabs']
+    section[data-variant='tabs']
     > section[role='tabpanel'][hidden] {
     display: flex;
   }
@@ -422,7 +422,7 @@ footer[aria-label='Quick syntax'] strong {
   }
   /* Narrow controls: the select takes the full row instead of the
      squeezed share next to the buttons. */
-  section[aria-label='Playground workspace'] section[variant='native'] {
+  section[aria-label='Playground workspace'] section[data-variant='native'] {
     max-width: none;
   }
   section[aria-label='Playground workspace'] > section > kbd {

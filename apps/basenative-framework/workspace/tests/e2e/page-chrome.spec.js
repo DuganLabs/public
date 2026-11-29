@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
 const PAGES = ['/', '/compare', '/components', '/docs', '/ai', '/playground', '/builder'];
 const SEARCH_PAGES = ['/', '/compare', '/components', '/docs', '/ai'];
 const WIDTHS = [375, 768, 1440];
-const NAV = "aside[variant='subnav'][aria-label='On this page']";
+const NAV = "aside[data-variant='subnav'][aria-label='On this page']";
 
 for (const width of WIDTHS) {
   for (const path of PAGES) {
@@ -123,7 +123,7 @@ for (const width of [375, 1440]) {
   test(`home table and toast demos lay out cleanly @${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const table = page.locator("[data-bn-gallery] table[variant='striped']").first();
+    const table = page.locator("[data-bn-gallery] table[data-variant='striped']").first();
     await table.scrollIntoViewIfNeeded();
     const t = await table.evaluate((tb) => {
       const cs = (el) => getComputedStyle(el);
@@ -148,7 +148,7 @@ for (const width of [375, 1440]) {
     if (!t.stacked) expect(['end', 'right']).toContain(t.numAlign);
 
     const tray = page
-      .locator("[data-bn-component-preview] ol[variant='default'][aria-live]")
+      .locator("[data-bn-component-preview] ol[data-variant='default'][aria-live]")
       .first();
     await tray.scrollIntoViewIfNeeded();
     const o = await tray.evaluate((ol) => {

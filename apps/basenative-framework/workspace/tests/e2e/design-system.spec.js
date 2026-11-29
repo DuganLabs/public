@@ -84,7 +84,7 @@ async function overflow(page) {
     // the surviving data-bn app hooks (the pre-trinity scan matched
     // [data-bn^="bn-"] roots, which the catalog no longer emits).
     for (const el of document.body.querySelectorAll(
-      '[data-bn^="bn-"], [variant], [data-bn-component-search]',
+      '[data-bn^="bn-"], [data-variant], [data-bn-component-search]',
     )) {
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.display === 'contents') continue;
@@ -137,17 +137,17 @@ async function singleLine(page) {
   return page.evaluate(() => {
     const problems = [];
     const selector = [
-      'a[variant]',
-      'button[variant]',
-      'small[variant]',
-      'aside[variant="sidebar"] a',
+      'a[data-variant]',
+      'button[data-variant]',
+      'small[data-variant]',
+      'aside[data-variant="sidebar"] a',
     ].join(',');
     for (const el of document.querySelectorAll(selector)) {
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
       // The app bar's items are icon-over-label controls — two lines
       // by design; the bar's own gates live in shell-home.spec.js.
-      if (el.closest('nav[variant="app-bar"]')) continue;
+      if (el.closest('nav[data-variant="app-bar"]')) continue;
       // Catalog specimens render components inside constrained demo
       // frames (an <output> in a phone-width card): a specimen
       // control squeezed by its frame is the frame's layout, judged
@@ -210,7 +210,7 @@ async function themeSurfaces(page, theme) {
       '[data-bn-component-card]',
       '[data-bn="bn-search"]',
       'input[type="search"]',
-      'ul[variant="default"]',
+      'ul[data-variant="default"]',
       'article',
     ].join(',');
     const problems = [];
@@ -255,7 +255,7 @@ async function tableKeys(page) {
   return page.evaluate(() => {
     const problems = [];
     document
-      .querySelectorAll('table[variant="default"], table[variant="striped"]')
+      .querySelectorAll('table[data-variant="default"], table[data-variant="striped"]')
       .forEach((table, ti) => {
         const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
         if (heads.length === 0) return;
@@ -299,12 +299,12 @@ async function cardStack(page) {
       return (alpha > 0.45 || bordered) && radius >= 8 && parseFloat(style.paddingTop) >= 8;
     }
     const problems = [];
-    const hero = document.querySelector('main figure[variant]');
+    const hero = document.querySelector('main figure[data-variant]');
     if (hero && paints(hero)) {
       const heroBox = hero.getBoundingClientRect();
       const next = [
         ...document.querySelectorAll(
-          'main article, main section, main ul[variant], main [data-bn-component-card], main [data-bn-component-search]',
+          'main article, main section, main ul[data-variant], main [data-bn-component-card], main [data-bn-component-search]',
         ),
       ]
         .filter((el) => paints(el) && el.getBoundingClientRect().top >= heroBox.bottom - 1)
@@ -314,7 +314,7 @@ async function cardStack(page) {
         if (gap < token - 1) problems.push(`hero gap ${gap.toFixed(1)}px is under ${token}px`);
       }
     }
-    const selector = 'article, section, figure[variant], ul[variant], [data-bn-component-card]';
+    const selector = 'article, section, figure[data-variant], ul[data-variant], [data-bn-component-card]';
     for (const el of document.querySelectorAll(selector)) {
       if (!paints(el)) continue;
       // The catalog's component cards are tiles in a grid laid over a
@@ -434,7 +434,7 @@ async function buttonContrast(page) {
     const problems = [];
     const seen = new Set();
     const buttons = document.querySelectorAll(
-      'a[variant="default"], button[variant="default"], button:not([variant])',
+      'a[data-variant="default"], button[data-variant="default"], button:not([data-variant])',
     );
     for (const el of buttons) {
       const style = getComputedStyle(el);
@@ -443,7 +443,7 @@ async function buttonContrast(page) {
       if (el.getAttribute('data-force') === 'disabled' || Number(style.opacity) < 0.99) continue;
       const rect = el.getBoundingClientRect();
       if (rect.width < 8 || rect.height < 8) continue;
-      const variant = el.getAttribute('variant') || 'plain';
+      const variant = el.getAttribute('data-variant') || 'plain';
       const theme = el.closest('[data-theme]')?.getAttribute('data-theme') || 'page';
       const key = `${theme}:${variant}:${style.color}:${style.backgroundColor}`;
       if (seen.has(key)) continue;
@@ -488,7 +488,7 @@ async function pageIdentity(page) {
 
 async function sharedSectionSurface(page) {
   return page.evaluate(() => {
-    const hero = document.querySelector('main figure[variant]');
+    const hero = document.querySelector('main figure[data-variant]');
     const card = document.querySelector('main > section');
     if (!hero || !card) return ['missing shared section'];
     const a = getComputedStyle(hero);
@@ -507,7 +507,7 @@ async function sharedSectionSurface(page) {
 async function neutralIntro(page) {
   return page.evaluate(() => {
     const problems = [];
-    const hero = document.querySelector('main figure[variant]');
+    const hero = document.querySelector('main figure[data-variant]');
     const heroImage = hero ? getComputedStyle(hero).backgroundImage : 'none';
     const bodyImage = getComputedStyle(document.body).backgroundImage;
     if (heroImage !== 'none') problems.push('intro card paints a glow');
@@ -551,7 +551,7 @@ async function canvasStage(page) {
 
 async function heroPattern(page) {
   return page.evaluate(() => {
-    const hero = document.querySelector('main figure[variant]');
+    const hero = document.querySelector('main figure[data-variant]');
     // The playground is a tool surface: since the pilot integration
     // it leads with the editor itself, not a hero figure (its h1
     // still stands, and pageIdentity gates it). Every content route
@@ -604,7 +604,7 @@ async function heroPattern(page) {
       const style = getComputedStyle(ems[0]).fontStyle;
       if (style !== 'italic') problems.push(`accent is ${style}`);
     }
-    const buttons = [...hero.querySelectorAll('a[variant], button[variant]')];
+    const buttons = [...hero.querySelectorAll('a[data-variant], button[data-variant]')];
     if (buttons.length > 1) {
       const heights = buttons.map((button) => Math.round(button.getBoundingClientRect().height));
       const radii = buttons.map((button) => getComputedStyle(button).borderTopLeftRadius);
@@ -664,7 +664,7 @@ async function sectionRhythm(page) {
     const token = 12;
     const problems = [];
     const nodes = document.querySelectorAll(
-      "main > section, aside[variant='subnav'], [data-bn-component-category]",
+      "main > section, aside[data-variant='subnav'], [data-bn-component-category]",
     );
     for (const el of nodes) {
       const style = getComputedStyle(el);
@@ -682,8 +682,8 @@ async function sectionRhythm(page) {
 async function contentMeasure(page) {
   return page.evaluate(() => {
     const main = document.querySelector('main');
-    const hero = document.querySelector('main figure[variant]');
-    const side = document.querySelector('body > aside[variant="sidebar"]');
+    const hero = document.querySelector('main figure[data-variant]');
+    const side = document.querySelector('body > aside[data-variant="sidebar"]');
     // The playground leads with its editor, not a hero (see
     // heroPattern); the measure is hero geometry, so there is
     // nothing to measure there.
@@ -762,7 +762,7 @@ async function tasksCountInsideCard(page) {
 
 async function contentSplit(page) {
   return page.evaluate(() => {
-    const side = document.querySelector('body > aside[variant="sidebar"]');
+    const side = document.querySelector('body > aside[data-variant="sidebar"]');
     const main = document.querySelector('main');
     const sideWidth = side ? side.getBoundingClientRect().width : 0;
     const available = window.innerWidth - sideWidth;
@@ -797,10 +797,10 @@ async function loadAxe(page) {
 async function pageNavChrome(page, { search }) {
   return page.evaluate(
     ({ search }) => {
-      const nav = document.querySelector('aside[variant="subnav"]');
-      const bar = document.querySelector('body > nav[variant="app-bar"]');
+      const nav = document.querySelector('aside[data-variant="subnav"]');
+      const bar = document.querySelector('body > nav[data-variant="app-bar"]');
       if (!nav || !bar) return ['missing page nav'];
-      if (document.querySelector('aside[variant="chips"]'))
+      if (document.querySelector('aside[data-variant="chips"]'))
         return ['a second subnav variant is present'];
       const problems = [];
       if (search && !nav.querySelector('input[type="search"]'))
@@ -864,7 +864,7 @@ async function sidebarAccent(page) {
       probe.remove();
       return value;
     }
-    const current = document.querySelector('aside[variant="sidebar"] [aria-current="page"]');
+    const current = document.querySelector('aside[data-variant="sidebar"] [aria-current="page"]');
     if (!current) return ['missing selected sidebar item'];
     const style = getComputedStyle(current);
     // The sidebar's current item is filled with its link-current
@@ -1040,11 +1040,11 @@ test.describe('contents scrollspy', () => {
     await page.goto('/docs', { waitUntil: 'domcontentloaded' });
     await scrollSectionIntoBand(page, 'server-rendering');
     await expect
-      .poll(() => currentTocLink(page, "aside[variant='subnav']"), { timeout: 10_000 })
+      .poll(() => currentTocLink(page, "aside[data-variant='subnav']"), { timeout: 10_000 })
       .toBe('#server-rendering');
     await scrollSectionIntoBand(page, 'api-reference');
     await expect
-      .poll(() => currentTocLink(page, "aside[variant='subnav']"), { timeout: 10_000 })
+      .poll(() => currentTocLink(page, "aside[data-variant='subnav']"), { timeout: 10_000 })
       .toBe('#api-reference');
   });
 
@@ -1059,7 +1059,7 @@ test.describe('contents scrollspy', () => {
     // Categories are anchor links in the one page nav, so the mark
     // lands on the category's link.
     await expect
-      .poll(() => currentTocLink(page, "aside[variant='subnav']"), { timeout: 10_000 })
+      .poll(() => currentTocLink(page, "aside[data-variant='subnav']"), { timeout: 10_000 })
       .toBe(`#${lastId}`);
   });
 
@@ -1068,7 +1068,7 @@ test.describe('contents scrollspy', () => {
     await page.goto('/docs', { waitUntil: 'domcontentloaded' });
     await scrollSectionIntoBand(page, 'template-directives');
     await expect
-      .poll(() => currentTocLink(page, "aside[variant='subnav']"), { timeout: 10_000 })
+      .poll(() => currentTocLink(page, "aside[data-variant='subnav']"), { timeout: 10_000 })
       .toBe('#template-directives');
     // The marked link's fill transitions in over 0.15s; poll the
     // paint itself until it settles instead of reading one frame
@@ -1077,7 +1077,7 @@ test.describe('contents scrollspy', () => {
       .poll(
         () =>
           page.evaluate(() => {
-            const link = document.querySelector("aside[variant='subnav'] a[aria-current='true']");
+            const link = document.querySelector("aside[data-variant='subnav'] a[aria-current='true']");
             if (!link) return '';
             const style = getComputedStyle(link);
             return `${style.backgroundColor}|${style.getPropertyValue('--color-tint').trim()}`;
@@ -1086,7 +1086,7 @@ test.describe('contents scrollspy', () => {
       )
       .toContain('232, 146, 10');
     const paint = await page.evaluate(() => {
-      const link = document.querySelector("aside[variant='subnav'] a[aria-current='true']");
+      const link = document.querySelector("aside[data-variant='subnav'] a[aria-current='true']");
       const style = getComputedStyle(link);
       return { bg: style.backgroundColor, brand: style.getPropertyValue('--color-tint') };
     });
@@ -1098,7 +1098,7 @@ test.describe('contents scrollspy', () => {
 test('docs and components share one subnav treatment', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   const measure = (pressed) => {
-    const root = document.querySelector('aside[variant="subnav"]');
+    const root = document.querySelector('aside[data-variant="subnav"]');
     const el = pressed
       ? root.querySelector('button[aria-pressed="true"]')
       : root.querySelector('a, button[aria-pressed="false"]');
@@ -1122,5 +1122,5 @@ test('docs and components share one subnav treatment', async ({ page }) => {
   await page.goto('/components');
   const filters = await page.evaluate(measure, false);
   expect(filters).toEqual(docs);
-  expect(await page.locator('aside[variant="chips"]').count()).toBe(0);
+  expect(await page.locator('aside[data-variant="chips"]').count()).toBe(0);
 });

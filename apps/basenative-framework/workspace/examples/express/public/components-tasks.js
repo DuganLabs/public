@@ -169,7 +169,7 @@ effect(() => {
         strong.textContent = task.title;
         title.appendChild(strong);
         const badge = document.createElement('small');
-        badge.setAttribute('variant', STATUS_VARIANT[task.status] || 'default');
+        badge.setAttribute('data-variant', STATUS_VARIANT[task.status] || 'default');
         badge.textContent = task.status;
         li.append(title, badge);
         ssrList.appendChild(li);

@@ -114,7 +114,7 @@ export function layoutAudit(opts = {}) {
 
   // section + stack + row
   const SURFACE =
-    'figure, table, pre, details, article, section, form, dl, iframe, ul[variant], ol[variant], [role="tabpanel"]';
+    'figure, table, pre, details, article, section, form, dl, iframe, ul[data-variant], ol[data-variant], [role="tabpanel"]';
   const isSurface = (e) =>
     e.matches(SURFACE) && !(e.matches('pre') && e.parentElement.matches('figure'));
   const flowKids = (p) =>
@@ -139,7 +139,7 @@ export function layoutAudit(opts = {}) {
       // meets its content at the header gap, 32px or 40px beside the
       // rail; header-gap.spec.js pins the exact value per page kind.
       const want =
-        p === main && i === 1 && a.matches('figure[variant="stacked"]')
+        p === main && i === 1 && a.matches('figure[data-variant="stacked"]')
           ? innerWidth >= 1024
             ? 40
             : 32
@@ -315,7 +315,7 @@ export function layoutAudit(opts = {}) {
     if (
       c.matches('a') &&
       c.closest('p, li > p, td, dd, figcaption, small, footer p') &&
-      !c.matches('[variant]')
+      !c.matches('[data-variant]')
     )
       continue;
     if (c.matches('a') && getComputedStyle(c).display === 'inline' && c.closest('p, li, td, dd'))
