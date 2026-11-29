@@ -57,7 +57,7 @@ test.describe('the quote form', () => {
 
     // Start the flow from its own card, not from a URL we made up.
     await page
-      .locator('article', { hasText: 'Level 2 EV charger install' })
+      .getByRole('listitem').filter({ hasText: 'Level 2 EV charger install' })
       .getByRole('button', { name: 'Get a price' })
       .click();
 
@@ -159,7 +159,7 @@ test.describe('the quote form', () => {
   }) => {
     await page.goto('/quote');
     await page
-      .locator('article', { hasText: 'Level 2 EV charger install' })
+      .getByRole('listitem').filter({ hasText: 'Level 2 EV charger install' })
       .getByRole('button', { name: 'Get a price' })
       .click();
 
@@ -238,7 +238,7 @@ test.describe('the quote form', () => {
   }) => {
     await page.goto('/quote');
     await page
-      .locator('article', { hasText: 'Level 2 EV charger install' })
+      .getByRole('listitem').filter({ hasText: 'Level 2 EV charger install' })
       .getByRole('button', { name: 'Get a price' })
       .click();
     await screen(page, 'charger_location', choose('detached_garage'));
