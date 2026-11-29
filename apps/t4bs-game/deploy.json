@@ -13,5 +13,7 @@
     },
     "production": { "env": null, "url": "https://private.t4bs.com" }
   },
-  "lighthouse": ["/"]
+  "lighthouse": ["/"],
+  "secrets": ["OWNER_EMAILS", "OWNER_SETUP_TOKEN"]
 }
+

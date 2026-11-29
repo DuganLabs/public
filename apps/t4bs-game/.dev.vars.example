@@ -5,3 +5,10 @@ RP_ID=localhost
 RP_ORIGIN=http://localhost:8788
 ADMIN_HANDLES=warren,admin
 SESSION_TTL_DAYS=30
+
+# Owner-only registration (optional locally). Leave unset to keep signup
+# locked in local wrangler pages dev unless you are already signed in as wmd.
+# Never put real production values in a committed file.
+# OWNER_EMAILS=you@example.com
+# OWNER_SETUP_TOKEN=
+

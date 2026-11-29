@@ -90,6 +90,26 @@ if [[ "$kind" == "worker" ]]; then
 elif [[ "$kind" == "pages" ]]; then
   project=$(j "pagesProject.${stage}")
   branch=$([[ "$stage" == production ]] && echo main || echo staging)
+  # Sync optional Pages secrets when present in the environment (never writes empty values).
+  # t4bs-game uses OWNER_EMAILS + OWNER_SETUP_TOKEN to lock registration to the owner.
+  secret_names=$(j_list secrets)
+  if [[ -n "$secret_names" ]]; then
+    while IFS= read -r sname; do
+      [[ -n "$sname" ]] || continue
+      sval="${!sname:-}"
+      if [[ -n "$sval" ]]; then
+        sargs=(pages secret put "$sname" --project-name "$project")
+        if [[ "$dry" == "--dry-run" ]]; then
+          echo "[dry-run] wrangler ${sargs[*]}"
+        else
+          printf '%s' "$sval" | "${WR[@]}" "${sargs[@]}" >/dev/null
+          echo "synced secret ${sname} -> ${app} (${stage})"
+        fi
+      else
+        echo "::warning::${app} (${stage}): ${sname} is not set in the deploy environment; owner registration will stay locked until it exists in Doppler duganlabs/repository"
+      fi
+    done <<< "$secret_names"
+  fi
   # Deploy from a scratch dir holding only a copy of the app's wrangler.toml: its bindings
   # (D1, KV, vars) apply to the deployment, and no functions/ source dir sits next to it,
   # so wrangler uploads the artifact's prebuilt _worker.js instead of re-bundling sources
