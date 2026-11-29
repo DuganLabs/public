@@ -139,10 +139,11 @@ jobs:
           node tools/audit/lighthouse.mjs
 
           node --input-type=module -e '
-            import { chromium } from "playwright";
             import { createRequire } from "node:module";
             import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
             const require = createRequire(`${process.env.RUNNER_TEMP}/axe/`);
+            // playwright lives in the @duganlabs/audit package (pnpm --filter install above).
+            const { chromium } = createRequire(`${process.cwd()}/tools/audit/`)("playwright");
             const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
             const browser = await chromium.launch({ headless: true });
             const page = await browser.newPage();
