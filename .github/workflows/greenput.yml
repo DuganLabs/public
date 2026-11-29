@@ -9,6 +9,12 @@ name: GreenPut (apps/greenput-platform)
 
 on:
   workflow_dispatch:
+    inputs:
+      update_responsive_snapshots:
+        description: 'Regenerate Linux Playwright responsive snapshots and upload them as an artifact'
+        required: false
+        default: false
+        type: boolean
   push:
     branches:
       - main
@@ -37,7 +43,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # PRs: newest push wins. main: never kill an in-flight staging/production deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: '22'
@@ -231,7 +238,20 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Measure the responsive contract
+        if: github.event_name != 'workflow_dispatch' || inputs.update_responsive_snapshots != true
         run: pnpm exec nx run e2e:responsive
+
+      - name: Update Linux responsive snapshots (manual dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.update_responsive_snapshots == true
+        run: pnpm exec playwright test --config e2e/responsive.config.ts --update-snapshots
+
+      - name: Upload regenerated Linux snapshots
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.update_responsive_snapshots == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: responsive-snapshots-linux
+          path: apps/greenput-platform/workspace/e2e/responsive/marketing-visual.spec.ts-snapshots
+          retention-days: 7
 
       - name: Upload responsive report
         if: always()
@@ -886,11 +906,28 @@ jobs:
               echo "skipping $1 — no value configured"
             fi
           }
-          put CALLS_APP_ID        "${CALLS_APP_ID:-${GH_CALLS_APP_ID:-}}"
-          put CALLS_APP_SECRET    "${CALLS_APP_SECRET:-${GH_CALLS_APP_SECRET:-}}"
-          put TWILIO_ACCOUNT_SID  "${TWILIO_ACCOUNT_SID:-}"
-          put TWILIO_AUTH_TOKEN   "${TWILIO_AUTH_TOKEN:-}"
-          put TWILIO_FROM_NUMBER  "${TWILIO_FROM_NUMBER:-}"
+          put CALLS_APP_ID               "${CALLS_APP_ID:-${GH_CALLS_APP_ID:-}}"
+          put CALLS_APP_SECRET           "${CALLS_APP_SECRET:-${GH_CALLS_APP_SECRET:-}}"
+          put TWILIO_ACCOUNT_SID         "${TWILIO_ACCOUNT_SID:-}"
+          put TWILIO_AUTH_TOKEN          "${TWILIO_AUTH_TOKEN:-}"
+          put TWILIO_FROM_NUMBER         "${TWILIO_FROM_NUMBER:-}"
+          put TWILIO_API_KEY_SID         "${TWILIO_API_KEY_SID:-}"
+          put TWILIO_API_KEY_SECRET      "${TWILIO_API_KEY_SECRET:-}"
+          put TWILIO_VERIFY_SERVICE_SID  "${TWILIO_VERIFY_SERVICE_SID:-}"
+          # Twilio SendGrid transactional email & 15-min unread comms digests
+          put SENDGRID_API_KEY           "${SENDGRID_API_KEY:-}"
+          put EMAIL_FROM                 "${EMAIL_FROM:-}"
+          # VAPID Web Push (Declarative Web Push + Service Worker fallback)
+          put VAPID_PUBLIC_KEY           "${VAPID_PUBLIC_KEY:-}"
+          put VAPID_PRIVATE_KEY          "${VAPID_PRIVATE_KEY:-}"
+          put VAPID_SUBJECT              "${VAPID_SUBJECT:-}"
+          # Federated OAuth (Sign in with Google & Sign in with Apple)
+          put GOOGLE_OAUTH_CLIENT_ID     "${GOOGLE_OAUTH_CLIENT_ID:-}"
+          put GOOGLE_OAUTH_CLIENT_SECRET "${GOOGLE_OAUTH_CLIENT_SECRET:-}"
+          put APPLE_OAUTH_CLIENT_ID      "${APPLE_OAUTH_CLIENT_ID:-}"
+          put APPLE_OAUTH_TEAM_ID        "${APPLE_OAUTH_TEAM_ID:-}"
+          put APPLE_OAUTH_KEY_ID         "${APPLE_OAUTH_KEY_ID:-}"
+          put APPLE_OAUTH_PRIVATE_KEY    "${APPLE_OAUTH_PRIVATE_KEY:-}"
           # Stripe: the API key billing.ts/payments.ts call with, and the signing
           # secret POST /api/payments/webhook verifies against. Both from Doppler
           # (greenput/repository); the Worker answers 503 on the billing routes

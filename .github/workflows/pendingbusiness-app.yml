@@ -1,12 +1,25 @@
-# MANUAL-ONLY. Every workflow in this org runs on workflow_dispatch and
-# nothing else: no push, no pull_request, no schedule. The owner runs it
-# from the Actions tab when he wants GitHub minutes spent; everything it
-# does also runs on a developer machine via scripts/pipeline.sh (checks)
-# and the deploy scripts, from the same Doppler config. (2026-09-14)
+# Runs automatically on pushes to main and PRs touching apps/pendingbusiness-app/workspace,
+# plus manual workflow_dispatch. Deploy is gated to main + the production environment.
 name: PendingBusiness app (apps/pendingbusiness-app)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/pendingbusiness-app/workspace/**'
+      - '.github/workflows/pendingbusiness-app.yml'
+      - '!**/*.md'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/pendingbusiness-app/workspace/**'
+      - '.github/workflows/pendingbusiness-app.yml'
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: '22'
@@ -152,8 +165,9 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: check
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: production
     permissions:
       contents: read
       packages: read

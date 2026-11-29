@@ -21,6 +21,12 @@ on:
     branches: [main]
     paths-ignore: ['*.md', 'docs/**', 'standards/**', '.github/*.md', '.vscode/**', 'LICENSE']
   workflow_dispatch:
+    inputs:
+      deploy_apps:
+        description: 'Optional: "all" or comma-separated app names (e.g. leads,t4bs,t4bs-game) to build & deploy on manual run'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -85,11 +91,32 @@ jobs:
       - name: nx affected (check, test, build)
         env:
           NX_CLOUD_ACCESS_TOKEN: ${{ steps.cloud.outputs.use == 'true' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
-        run: pnpm exec nx affected -t check test build --parallel=3
-      - id: affected
+          DISPATCH_APPS: ${{ inputs.deploy_apps || '' }}
         run: |
-          apps=$(pnpm exec nx show projects --affected --with-target deploy --json)
-          e2e=$(pnpm exec nx show projects --affected --with-target e2e --json)
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -n "$DISPATCH_APPS" ]]; then
+            if [[ "$DISPATCH_APPS" == "all" ]]; then
+              pnpm exec nx run-many -t check test build --parallel=3
+            else
+              pnpm exec nx run-many -t check test build --projects="$DISPATCH_APPS" --parallel=3
+            fi
+          else
+            pnpm exec nx affected -t check test build --parallel=3
+          fi
+      - id: affected
+        env:
+          DISPATCH_APPS: ${{ inputs.deploy_apps || '' }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -n "$DISPATCH_APPS" ]]; then
+            if [[ "$DISPATCH_APPS" == "all" ]]; then
+              apps=$(pnpm exec nx show projects --with-target deploy --json)
+            else
+              apps=$(pnpm exec nx show projects --projects="$DISPATCH_APPS" --with-target deploy --json)
+            fi
+            e2e='[]'
+          else
+            apps=$(pnpm exec nx show projects --affected --with-target deploy --json)
+            e2e=$(pnpm exec nx show projects --affected --with-target e2e --json)
+          fi
           echo "deploy_apps=$apps" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
       # Build once: everything deployable for this commit, uploaded one time.
@@ -149,11 +176,24 @@ jobs:
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
-      - run: bash tools/deploy/deploy.sh "$APP" staging
+      - name: Install Doppler CLI
+        uses: dopplerhq/cli-action@v3
+      - run: |
+          if [[ -n "${DOPPLER_TOKEN:-}" ]]; then
+            doppler run -- bash tools/deploy/deploy.sh "$APP" staging
+          else
+            bash tools/deploy/deploy.sh "$APP" staging
+          fi
         env:
           APP: ${{ matrix.app }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
+          OWNER_AUTH_SECRET: ${{ secrets.OWNER_AUTH_SECRET }}
+          OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
+          TURNSTILE_SECRETS: ${{ secrets.TURNSTILE_SECRETS }}
+          IP_SALT: ${{ secrets.IP_SALT }}
 
   deploy-production:
     needs: [verify, deploy-staging]
@@ -175,11 +215,24 @@ jobs:
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
-      - run: bash tools/deploy/deploy.sh "$APP" production
+      - name: Install Doppler CLI
+        uses: dopplerhq/cli-action@v3
+      - run: |
+          if [[ -n "${DOPPLER_TOKEN:-}" ]]; then
+            doppler run -- bash tools/deploy/deploy.sh "$APP" production
+          else
+            bash tools/deploy/deploy.sh "$APP" production
+          fi
         env:
           APP: ${{ matrix.app }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
+          OWNER_AUTH_SECRET: ${{ secrets.OWNER_AUTH_SECRET }}
+          OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
+          TURNSTILE_SECRETS: ${{ secrets.TURNSTILE_SECRETS }}
+          IP_SALT: ${{ secrets.IP_SALT }}
 
   # Post-deploy audits in ONE job, main only, report-only (never blocks or rebuilds).
   audit:

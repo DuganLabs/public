@@ -8,6 +8,12 @@ name: BaseNative (apps/basenative-framework)
 
 on:
   workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: 'Deploy Pages project basenative on manual run even before BASENATIVE_DEPLOY_ENABLED cut-over'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [main]
     paths:
@@ -24,7 +30,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Nx Cloud is off for the imported workspace (no token in this repo).
@@ -114,7 +120,7 @@ jobs:
   deploy:
     name: Deploy Pages project basenative
     needs: [test, e2e]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BASENATIVE_DEPLOY_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (vars.BASENATIVE_DEPLOY_ENABLED == 'true' || inputs.force_deploy == true)
     runs-on: ubuntu-latest
     environment:
       name: production
