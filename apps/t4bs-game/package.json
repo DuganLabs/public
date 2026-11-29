@@ -12,7 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src functions shared",
-    "test": "node --test shared/engine.test.js shared/daily.test.js shared/submission.test.js shared/seed-puzzles.test.js shared/admin-stats.test.js src/lib/admin-view.test.js src/bn/hydrate.test.js src/lib/game.test.js src/lib/api.test.js src/views/play.test.js src/views/submit.test.js src/components/toast.test.js src/components/help-modal.test.js src/components/auth-modal.test.js functions/_shared/util.test.js functions/_shared/og.test.js tests/build-output.test.js tests/ssr-audit.test.js tests/components-adoption.test.js tests/header-parity.test.js tests/security-headers.test.js",
+    "test": "node --test shared/engine.test.js shared/daily.test.js shared/submission.test.js shared/seed-puzzles.test.js shared/admin-stats.test.js src/lib/admin-view.test.js src/bn/hydrate.test.js src/lib/game.test.js src/lib/api.test.js src/views/play.test.js src/views/submit.test.js src/components/toast.test.js src/components/help-modal.test.js src/components/auth-modal.test.js functions/_shared/util.test.js functions/_shared/og.test.js tests/build-output.test.js tests/ssr-audit.test.js tests/components-adoption.test.js tests/header-parity.test.js tests/security-headers.test.js tests/rp-config.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "cf:dev": "wrangler pages dev dist --compatibility-date=2024-09-23 --port=8788",
     "cf:deploy": "wrangler pages deploy dist --project-name=t4bs",
