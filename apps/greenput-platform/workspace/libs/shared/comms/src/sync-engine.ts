@@ -10,11 +10,22 @@
 
 import { createCommsStore, type CommsStore } from './idb-store.js';
 import { TabCoordinator, type TabBusMessage } from './tab-coordinator.js';
-import { CommsRtcTransport } from './rtc-transport.js';
+import {
+  CommsRtcTransport,
+  type PeerMessage,
+  type RtcTransportStatus,
+} from './rtc-transport.js';
 import { generateUuidV7 } from './uuidv7.js';
 import type { CommsEvent, OutboxItem, SyncDeltaResponse } from './types.js';
 
 export const DRAIN_OUTBOX_SYNC_TAG = 'drain-outbox';
+
+export interface CommsEngineStatus {
+  readonly wsConnected: boolean;
+  readonly p2pPeers: number;
+  readonly isLeader: boolean;
+  readonly outboxCount: number;
+}
 
 interface SyncRegistration extends ServiceWorkerRegistration {
   readonly sync?: {
@@ -24,6 +35,8 @@ interface SyncRegistration extends ServiceWorkerRegistration {
 
 export interface CommsSyncEngineOptions {
   readonly apiBaseUrl: string;
+  /** REST prefix for sync/events/ack endpoints. Defaults to `/api/comms`. */
+  readonly commsApiPrefix?: string;
   readonly roomId: string;
   readonly userId: string;
   readonly userName: string;
@@ -31,6 +44,15 @@ export interface CommsSyncEngineOptions {
   readonly fetchFn?: typeof fetch;
   readonly wsUrl?: string;
   readonly onEvents?: (events: readonly CommsEvent[]) => void;
+  readonly onPeerMessage?: (message: PeerMessage) => void;
+  readonly onPresence?: (
+    participants: ReadonlyArray<{
+      readonly userId: string;
+      readonly name: string;
+    }>,
+  ) => void;
+  readonly onStatusChange?: (status: CommsEngineStatus) => void;
+  readonly onRawWsMessage?: (frame: Record<string, unknown>) => void;
   readonly onOutboxChange?: (items: readonly OutboxItem[]) => void;
   readonly getServiceWorkerReady?: () => Promise<ServiceWorkerRegistration | null>;
 }
@@ -49,15 +71,26 @@ function base64UrlToUint8Array(base64Url: string): Uint8Array {
 export class CommsSyncEngine {
   readonly store: CommsStore;
   private readonly options: CommsSyncEngineOptions;
+  private readonly apiPrefix: string;
   private readonly fetchFn: typeof fetch;
   private readonly coordinator: TabCoordinator;
   private transport: CommsRtcTransport | null = null;
   private onlineListener: (() => void) | null = null;
   private swMessageListener: ((ev: MessageEvent) => void) | null = null;
+  private transportStatus: RtcTransportStatus = {
+    wsConnected: false,
+    p2pPeers: 0,
+    peerIds: [],
+  };
+  private outboxCount = 0;
   private disposed = false;
 
   constructor(options: CommsSyncEngineOptions) {
     this.options = options;
+    this.apiPrefix = (options.commsApiPrefix ?? '/api/comms').replace(
+      /\/+$/,
+      '',
+    );
     this.store = options.store ?? createCommsStore();
     this.fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
 
@@ -66,12 +99,15 @@ export class CommsSyncEngine {
       lockName: `greenput-comms-leader:${options.roomId}`,
       onBecomeLeader: () => {
         this.connectTransport();
+        this.emitStatus();
         void this.catchUp();
         void this.drainOutbox();
       },
       onLoseLeadership: () => {
         this.transport?.dispose();
         this.transport = null;
+        this.transportStatus = { wsConnected: false, p2pPeers: 0, peerIds: [] };
+        this.emitStatus();
       },
       onMessage: (msg) => {
         void this.handleTabMessage(msg);
@@ -81,6 +117,28 @@ export class CommsSyncEngine {
 
   get isLeader(): boolean {
     return this.coordinator.isLeader;
+  }
+
+  getStatus(): CommsEngineStatus {
+    return {
+      wsConnected: this.transportStatus.wsConnected,
+      p2pPeers: this.transportStatus.p2pPeers,
+      isLeader: this.coordinator.isLeader,
+      outboxCount: this.outboxCount,
+    };
+  }
+
+  sendCustomWsFrame(payload: Record<string, unknown>): boolean {
+    return this.transport?.sendCustomFrame(payload) ?? false;
+  }
+
+  private emitStatus(): void {
+    this.options.onStatusChange?.(this.getStatus());
+  }
+
+  private endpoint(path: string): string {
+    const base = this.options.apiBaseUrl.replace(/\/+$/, '');
+    return `${base}${this.apiPrefix}${path}`;
   }
 
   async start(): Promise<void> {
@@ -187,20 +245,17 @@ export class CommsSyncEngine {
 
     for (const item of pending) {
       try {
-        const res = await this.fetchFn(
-          `${this.options.apiBaseUrl}/api/comms/events`,
-          {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              roomId: item.roomId,
-              clientId: item.clientId,
-              eventType: item.eventType,
-              payload: item.payload,
-            }),
-          },
-        );
+        const res = await this.fetchFn(this.endpoint('/events'), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            roomId: item.roomId,
+            clientId: item.clientId,
+            eventType: item.eventType,
+            payload: item.payload,
+          }),
+        });
 
         if (!res.ok) {
           await this.store.incrementOutboxAttempt(item.clientId);
@@ -233,12 +288,23 @@ export class CommsSyncEngine {
    */
   async catchUp(): Promise<CommsEvent[]> {
     const lastSeenSeq = await this.store.getLastSeenSeq(this.options.roomId);
-    const url = new URL(`${this.options.apiBaseUrl}/api/comms/sync`);
+    const rawEndpoint = this.endpoint('/sync');
+    const url = /^https?:\/\//i.test(rawEndpoint)
+      ? new URL(rawEndpoint)
+      : new URL(
+          rawEndpoint,
+          typeof window !== 'undefined'
+            ? window.location.origin
+            : 'http://localhost',
+        );
     url.searchParams.set('after', String(lastSeenSeq));
     url.searchParams.set('roomId', this.options.roomId);
+    const requestUrl = /^https?:\/\//i.test(rawEndpoint)
+      ? url.toString()
+      : `${url.pathname}${url.search}`;
 
     try {
-      const res = await this.fetchFn(url.toString(), {
+      const res = await this.fetchFn(requestUrl, {
         method: 'GET',
         credentials: 'include',
       });
@@ -267,7 +333,7 @@ export class CommsSyncEngine {
       return;
     }
     try {
-      await this.fetchFn(`${this.options.apiBaseUrl}/api/comms/ack`, {
+      await this.fetchFn(this.endpoint('/ack'), {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -358,11 +424,24 @@ export class CommsSyncEngine {
       onEvent: (event) => {
         void this.ingestEvents([event]);
       },
+      onPeerMessage: (msg) => {
+        this.options.onPeerMessage?.(msg);
+      },
+      onPresence: (participants) => {
+        this.options.onPresence?.(participants);
+      },
+      onRawMessage: (frame) => {
+        this.options.onRawWsMessage?.(frame);
+      },
       onConnectionChange: (isUp) => {
         if (isUp) {
           void this.drainOutbox();
           void this.catchUp();
         }
+      },
+      onTransportChange: (status) => {
+        this.transportStatus = status;
+        this.emitStatus();
       },
     });
     this.transport.connect();
@@ -414,9 +493,10 @@ export class CommsSyncEngine {
   }
 
   private async notifyOutboxListeners(): Promise<void> {
-    if (!this.options.onOutboxChange) return;
     const pending = await this.store.listOutbox(this.options.roomId);
-    this.options.onOutboxChange(pending);
+    this.outboxCount = pending.length;
+    this.emitStatus();
+    this.options.onOutboxChange?.(pending);
   }
 
   private async resolveSwRegistration(): Promise<ServiceWorkerRegistration | null> {

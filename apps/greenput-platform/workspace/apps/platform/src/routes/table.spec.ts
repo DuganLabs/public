@@ -28,6 +28,9 @@ describe('ROUTE_TABLE', () => {
       'opportunity-detail',
       'placeholder',
       'plugins',
+      'portal-chat',
+      'portal-home',
+      'portal-login',
       'recover',
       'reports',
       'reviews',
@@ -92,6 +95,9 @@ describe('ROUTE_TABLE', () => {
       'accept-invite',
       'login',
       'onboarding',
+      'portal-chat',
+      'portal-home',
+      'portal-login',
       'recover',
     ]);
   });

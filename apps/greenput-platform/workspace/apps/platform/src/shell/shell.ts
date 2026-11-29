@@ -62,6 +62,8 @@ import { renderJobsRoute } from '../routes/jobs/jobs.js';
 import { renderJobDetailRoute } from '../routes/jobs/job-detail.js';
 import { renderChatRoute } from '../routes/chat/chat.js';
 import { renderChatListRoute } from '../routes/chat/chat-list.js';
+import { renderPortalLoginRoute } from '../routes/portal/portal-login.js';
+import { renderPortalHomeRoute } from '../routes/portal/portal-home.js';
 import { renderNotFoundRoute } from '../routes/not-found/not-found.js';
 import type { RouteRender, RouteView } from '../routes/types.js';
 import type { PlatformDeps as Deps } from '../deps.js';
@@ -402,6 +404,8 @@ type ParamRouteRender = (
 
 const ROUTE_RENDERERS: Partial<Record<RouteName, RouteRender>> = {
   login: renderLoginRoute,
+  'portal-login': renderPortalLoginRoute,
+  'portal-home': (deps) => renderPortalHomeRoute(deps),
   recover: renderRecoverRoute,
   onboarding: renderOnboardingRoute,
   dashboard: renderDashboardRoute,
@@ -424,6 +428,8 @@ const ROUTE_RENDERERS: Partial<Record<RouteName, RouteRender>> = {
 
 const PARAM_ROUTE_RENDERERS: Partial<Record<RouteName, ParamRouteRender>> = {
   chat: (deps, params) => renderChatRoute(deps, { id: params['id'] ?? '' }),
+  'portal-chat': (deps, params) =>
+    renderPortalHomeRoute(deps, { id: params['id'] ?? '' }),
   'lead-detail': (deps, params) =>
     renderLeadDetailRoute(deps, { id: params['id'] ?? '' }),
   'customer-detail': (deps, params) =>

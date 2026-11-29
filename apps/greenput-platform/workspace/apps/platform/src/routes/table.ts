@@ -5,6 +5,9 @@
 
 export type RouteName =
   | 'login'
+  | 'portal-login'
+  | 'portal-home'
+  | 'portal-chat'
   | 'recover'
   | 'accept-invite'
   | 'onboarding'
@@ -49,6 +52,21 @@ export const ROUTE_TABLE: readonly PlatformRoute[] = [
     path: '/login',
     name: 'login',
     meta: { bareLayout: true, title: 'Sign in' },
+  },
+  {
+    path: '/portal/login',
+    name: 'portal-login',
+    meta: { bareLayout: true, title: 'Customer Sign In' },
+  },
+  {
+    path: '/portal/chat/:id',
+    name: 'portal-chat',
+    meta: { bareLayout: true, title: 'Customer Messages' },
+  },
+  {
+    path: '/portal',
+    name: 'portal-home',
+    meta: { bareLayout: true, title: 'Customer Portal' },
   },
   {
     // The way back in when the passkey is gone. Public by necessity: a locked
