@@ -559,6 +559,7 @@ chatRouter.get('/rooms/:id/ws', async (req: IRequest, env: Env) => {
 
   const url = new URL(req.url);
   url.searchParams.set('roomId', req.params.id);
+  url.searchParams.set('workspaceId', workspaceId);
   url.searchParams.set('userId', userId);
   url.searchParams.set('userName', name);
 

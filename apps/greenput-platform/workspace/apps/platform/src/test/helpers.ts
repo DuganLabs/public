@@ -198,6 +198,9 @@ export function createFakeWebAuthn(
     abortConditional() {
       // no-op
     },
+    registerConditional() {
+      return Promise.resolve(false);
+    },
   };
 }
 

@@ -82,28 +82,96 @@ function rpConfig(
  * needs, and the identifiers are not.
  */
 webauthnRouter.get('/credentials', async (req: IRequest, env: Env) => {
-  const user = (req as unknown as { user?: { id: string } }).user;
+  const user = (
+    req as unknown as {
+      user?: {
+        id: string;
+        email?: string;
+        firstName?: string;
+        lastName?: string;
+      };
+    }
+  ).user;
   if (!user) return error('Unauthorized', 401, 'UNAUTHORIZED');
 
+  const origin = req.headers.get('origin') ?? undefined;
+  const { rpID } = rpConfig(env, origin);
+
   const rows = await env.DB.prepare(
-    'SELECT id, device_type, backed_up, created_at FROM webauthn_credentials WHERE user_id = ? ORDER BY created_at ASC',
+    'SELECT id, credential_id, device_type, backed_up, transports, aaguid, name, last_used_at, created_at FROM webauthn_credentials WHERE user_id = ? ORDER BY created_at ASC',
   )
     .bind(user.id)
     .all<{
       id: string;
+      credential_id: string;
       device_type: string;
       backed_up: number;
+      transports: string | null;
+      aaguid: string | null;
+      name: string | null;
+      last_used_at: string | null;
       created_at: string;
     }>();
 
   const credentials = (rows.results ?? []).map((row) => ({
     id: row.id,
+    credentialId: row.credential_id,
     deviceType: row.device_type,
     backedUp: Boolean(row.backed_up),
+    transports: row.transports ? (JSON.parse(row.transports) as string[]) : [],
+    aaguid: row.aaguid ?? null,
+    name: row.name ?? null,
+    lastUsedAt: row.last_used_at ?? null,
     createdAt: row.created_at,
   }));
 
-  return json({ data: { count: credentials.length, credentials } });
+  return json({
+    data: {
+      rpId: rpID,
+      userId: Buffer.from(user.id, 'utf-8').toString('base64url'),
+      userName: user.email ?? '',
+      displayName: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim(),
+      count: credentials.length,
+      credentials,
+      acceptedCredentialIds: credentials
+        .map((c) => c.credentialId)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0),
+    },
+  });
+});
+
+/** PUT /api/auth/webauthn/credentials/:id — rename a passkey. */
+webauthnRouter.put('/credentials/:id', async (req: IRequest, env: Env) => {
+  const user = (req as unknown as { user?: { id: string } }).user;
+  if (!user) return error('Unauthorized', 401, 'UNAUTHORIZED');
+
+  const id = (req as unknown as { params?: { id?: string } }).params?.id;
+  if (!id) return error('Missing credential id', 400, 'MISSING_ID');
+
+  let body: { name?: unknown };
+  try {
+    body = (await req.json()) as { name?: unknown };
+  } catch {
+    return error('Invalid JSON body', 400, 'INVALID_BODY');
+  }
+  const name =
+    typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+  if (!name) return error('Passkey name is required', 400, 'INVALID_NAME');
+
+  const owned = await env.DB.prepare(
+    'SELECT id FROM webauthn_credentials WHERE id = ? AND user_id = ?',
+  )
+    .bind(id, user.id)
+    .first<{ id: string }>();
+  if (!owned) return error('Passkey not found', 404, 'NOT_FOUND');
+
+  await env.DB.prepare(
+    'UPDATE webauthn_credentials SET name = ? WHERE id = ? AND user_id = ?',
+  )
+    .bind(name, id, user.id)
+    .run();
+
+  return json({ data: { id, name } });
 });
 
 /**
@@ -186,6 +254,14 @@ webauthnRouter.post('/register/options', async (req: IRequest, env: Env) => {
   const origin = req.headers.get('origin') ?? undefined;
   const { rpID, rpName } = rpConfig(env, origin);
 
+  let conditional: boolean;
+  try {
+    const reqBody = (await req.json()) as { conditional?: unknown };
+    conditional = reqBody?.conditional === true;
+  } catch {
+    conditional = false;
+  }
+
   const options = await generateRegistrationOptions({
     rpID,
     rpName,
@@ -195,29 +271,21 @@ webauthnRouter.post('/register/options', async (req: IRequest, env: Env) => {
     attestationType: 'none',
     excludeCredentials,
     authenticatorSelection: {
-      // 'required', not 'preferred', and this is an account-lockout fix.
-      //
-      // /login/options sends no `allowCredentials` — it cannot, because the
-      // user is anonymous at that point, so sign-in only works with a
-      // DISCOVERABLE credential the authenticator can offer unprompted. Under
-      // 'preferred' an authenticator is free to enrol a non-discoverable one
-      // instead, and it is allowed to say nothing about having done so. The
-      // enrolment succeeds, the row lands in webauthn_credentials, and the
-      // credential can never sign in: /login/options will never ask for it.
-      //
-      // 'required' makes the two halves agree. An authenticator that cannot
-      // store a discoverable credential now fails enrolment loudly, at the
-      // moment the user is standing there able to try another device, instead
-      // of silently handing them a key to a lock it does not fit.
       residentKey: 'required',
       requireResidentKey: true,
       userVerification: 'preferred',
     },
   });
 
-  await env.SESSIONS.put(`challenge:reg:${user.id}`, options.challenge, {
-    expirationTtl: CHALLENGE_TTL_SECONDS,
-  });
+  await env.SESSIONS.put(
+    `challenge:reg:${user.id}`,
+    conditional
+      ? JSON.stringify({ challenge: options.challenge, conditional: true })
+      : options.challenge,
+    {
+      expirationTtl: CHALLENGE_TTL_SECONDS,
+    },
+  );
 
   return json({ data: options });
 });
@@ -229,10 +297,25 @@ webauthnRouter.post('/register/verify', async (req: IRequest, env: Env) => {
   if (!user) return unauthorized();
 
   const body = await req.json();
-  const expectedChallenge = await env.SESSIONS.get(`challenge:reg:${user.id}`);
+  const storedRaw = await env.SESSIONS.get(`challenge:reg:${user.id}`);
 
-  if (!expectedChallenge) {
+  if (!storedRaw) {
     return error('Challenge expired or not found', 400, 'CHALLENGE_EXPIRED');
+  }
+
+  let expectedChallenge = storedRaw;
+  let isConditionalCreate = false;
+  if (storedRaw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(storedRaw) as {
+        challenge?: string;
+        conditional?: boolean;
+      };
+      if (parsed.challenge) expectedChallenge = parsed.challenge;
+      isConditionalCreate = parsed.conditional === true;
+    } catch {
+      expectedChallenge = storedRaw;
+    }
   }
 
   const origin = req.headers.get('origin') ?? undefined;
@@ -245,6 +328,10 @@ webauthnRouter.post('/register/verify', async (req: IRequest, env: Env) => {
       expectedChallenge,
       expectedOrigin: origins,
       expectedRPID: rpID,
+      // Relax user presence ONLY for WebAuthn Conditional Create;
+      // explicit passkey creation always requires user presence.
+      requireUserPresence: !isConditionalCreate,
+      requireUserVerification: false,
     });
   } catch (err) {
     const refusal = await rpOriginRefusal({
@@ -268,13 +355,13 @@ webauthnRouter.post('/register/verify', async (req: IRequest, env: Env) => {
     );
   }
 
-  const { credential, credentialDeviceType, credentialBackedUp } =
+  const { credential, credentialDeviceType, credentialBackedUp, aaguid } =
     verification.registrationInfo;
 
   await env.DB.prepare(
     `
-    INSERT INTO webauthn_credentials (id, user_id, credential_id, public_key, counter, device_type, backed_up, transports)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO webauthn_credentials (id, user_id, credential_id, public_key, counter, device_type, backed_up, transports, aaguid)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `,
   )
     .bind(
@@ -286,12 +373,29 @@ webauthnRouter.post('/register/verify', async (req: IRequest, env: Env) => {
       credentialDeviceType,
       credentialBackedUp ? 1 : 0,
       JSON.stringify(credential.transports ?? []),
+      aaguid ?? null,
     )
     .run();
 
   await env.SESSIONS.delete(`challenge:reg:${user.id}`);
 
-  return json({ data: { verified: true } });
+  const remaining = await env.DB.prepare(
+    'SELECT credential_id FROM webauthn_credentials WHERE user_id = ?',
+  )
+    .bind(user.id)
+    .all<{ credential_id: string }>();
+
+  return json({
+    data: {
+      verified: true,
+      credentialId: credential.id,
+      rpId: rpID,
+      userId: Buffer.from(user.id, 'utf-8').toString('base64url'),
+      acceptedCredentialIds: (remaining.results ?? []).map(
+        (r) => r.credential_id,
+      ),
+    },
+  });
 });
 
 // ── Login: generate options ─────────────────────────────────────
@@ -339,7 +443,9 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
     }>();
 
   if (!cred) {
-    return unauthorized();
+    // Distinguish unknown credential (404) from invalid signature (401) so the
+    // browser client can invoke PublicKeyCredential.signalUnknownCredential().
+    return error('Passkey credential not found', 404, 'CREDENTIAL_NOT_FOUND');
   }
 
   // Retrieve the challenge from body
@@ -398,11 +504,13 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
     return unauthorized();
   }
 
-  // Update counter
+  const nowIso = new Date().toISOString();
+
+  // Update counter & last_used_at
   await env.DB.prepare(
-    'UPDATE webauthn_credentials SET counter = ? WHERE id = ?',
+    'UPDATE webauthn_credentials SET counter = ?, last_used_at = ? WHERE id = ?',
   )
-    .bind(verification.authenticationInfo.newCounter, cred.id)
+    .bind(verification.authenticationInfo.newCounter, nowIso, cred.id)
     .run();
 
   // Clean up challenge
@@ -424,7 +532,13 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
 
   if (!user) return unauthorized();
 
-  // Create session (same helper as password login and recovery sign-in)
+  const acceptedRows = await env.DB.prepare(
+    'SELECT credential_id FROM webauthn_credentials WHERE user_id = ?',
+  )
+    .bind(user.id)
+    .all<{ credential_id: string }>();
+
+  // Create session (same helper as recovery sign-in)
   const session = await createSession(env, {
     id: user.id,
     workspaceId: user.workspace_id,
@@ -435,7 +549,7 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
   });
 
   await env.DB.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?')
-    .bind(new Date().toISOString(), user.id)
+    .bind(nowIso, user.id)
     .run();
 
   const response = json({
@@ -448,6 +562,11 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
         lastName: user.last_name,
         role: user.role,
       },
+      rpId: rpID,
+      userId: Buffer.from(user.id, 'utf-8').toString('base64url'),
+      acceptedCredentialIds: (acceptedRows.results ?? []).map(
+        (r) => r.credential_id,
+      ),
     },
   });
 

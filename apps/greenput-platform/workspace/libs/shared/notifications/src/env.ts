@@ -9,7 +9,11 @@
 export interface NotificationEnv {
   DB: D1Database;
   EMAIL_FROM?: string;
+  SENDGRID_API_KEY?: string;
   TWILIO_ACCOUNT_SID?: string;
   TWILIO_AUTH_TOKEN?: string;
+  TWILIO_API_KEY_SID?: string;
+  TWILIO_API_KEY_SECRET?: string;
+  TWILIO_VERIFY_SERVICE_SID?: string;
   TWILIO_FROM_NUMBER?: string;
 }

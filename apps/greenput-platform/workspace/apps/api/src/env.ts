@@ -19,10 +19,32 @@ export interface Env {
   // docs/admin-bootstrap.md.
   ADMIN_SETUP_TOKEN?: string;
 
-  // Twilio SMS (optional — falls back to console.log in dev)
+  // Twilio Verify (one-time onboarding/account phone verification only)
   TWILIO_ACCOUNT_SID?: string;
   TWILIO_AUTH_TOKEN?: string;
+  TWILIO_API_KEY_SID?: string;
+  TWILIO_API_KEY_SECRET?: string;
+  TWILIO_VERIFY_SERVICE_SID?: string;
   TWILIO_FROM_NUMBER?: string;
+
+  // Twilio SendGrid (transactional email & 15-min unread digests — no Resend)
+  SENDGRID_API_KEY?: string;
+
+  // Web Push VAPID keys (Declarative Web Push + SW push fallback)
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
+
+  // Federated OAuth (Sign in with Google & Sign in with Apple)
+  GOOGLE_OAUTH_CLIENT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_SECRET?: string;
+  APPLE_OAUTH_CLIENT_ID?: string;
+  APPLE_OAUTH_TEAM_ID?: string;
+  APPLE_OAUTH_KEY_ID?: string;
+  APPLE_OAUTH_PRIVATE_KEY?: string;
+
+  // Platform web origin for OAuth redirect callbacks (default https://app.greenput.com)
+  APP_ORIGIN?: string;
 
   // Cloudflare Calls (optional — video chat disabled without these)
   CALLS_APP_ID?: string;

@@ -59,7 +59,7 @@
 
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
-import { json, error, newId } from '../lib/response';
+import { json, error } from '../lib/response';
 import { createSession } from '../lib/session';
 import { validate } from '../middleware/validate';
 import {
@@ -69,6 +69,11 @@ import {
   ConfirmRecoveryPhoneSchema,
 } from '@greenput/shared/validators';
 import { toE164, maskPhone } from '@greenput/shared/utils';
+import {
+  checkTwilioVerification,
+  normalizeUsMobileE164,
+  startTwilioVerification,
+} from '../lib/twilio-verify';
 
 export const otpRouter = Router({ base: '/api/auth/otp' });
 
@@ -587,4 +592,142 @@ otpRouter.delete('/recovery', async (req: IRequest, env: Env) => {
     .run();
 
   return json({ data: { configured: false, masked: null } });
+});
+
+// ── Anti-Sybil Onboarding Phone Verification (Twilio Verify) ──────────────
+// Strictly limited to one-time onboarding/account phone verification via
+// Twilio Verify (verifications + verificationChecks). Requires explicit
+// unchecked-by-default SMS OTP consent and enforces one unique U.S. mobile
+// number per GreenPut account to prevent multi-accounting.
+
+otpRouter.post('/verify/start', async (req: IRequest, env: Env) => {
+  const session = (req as unknown as { user?: { id: string } }).user;
+  if (!session) return error('Unauthorized', 401, 'UNAUTHORIZED');
+
+  let body: { phone?: unknown; smsOtpConsent?: unknown };
+  try {
+    body = (await req.json()) as { phone?: unknown; smsOtpConsent?: unknown };
+  } catch {
+    return error('Invalid JSON body', 400, 'INVALID_BODY');
+  }
+
+  if (body.smsOtpConsent !== true) {
+    return error(
+      'Explicit SMS verification consent is required before sending a verification code.',
+      400,
+      'SMS_CONSENT_REQUIRED',
+    );
+  }
+
+  const rawPhone = typeof body.phone === 'string' ? body.phone : '';
+  const phone = normalizeUsMobileE164(rawPhone);
+  if (!phone) {
+    return error(
+      'Enter a valid 10-digit U.S. mobile phone number.',
+      400,
+      'INVALID_US_MOBILE',
+    );
+  }
+
+  const result = await startTwilioVerification(env, phone);
+  if (!result.ok) {
+    return error(
+      'Could not start phone verification. Please try again.',
+      502,
+      'TWILIO_VERIFY_FAILED',
+    );
+  }
+
+  await env.SESSIONS.put(
+    `verify_consent:${session.id}:${phone}`,
+    JSON.stringify({ consentedAt: new Date().toISOString() }),
+    { expirationTtl: 600 },
+  );
+
+  return json({
+    data: {
+      status: result.status ?? 'pending',
+      phone: maskPhone(phone),
+    },
+  });
+});
+
+otpRouter.post('/verify/check', async (req: IRequest, env: Env) => {
+  const session = (req as unknown as { user?: { id: string } }).user;
+  if (!session) return error('Unauthorized', 401, 'UNAUTHORIZED');
+
+  let body: { phone?: unknown; code?: unknown };
+  try {
+    body = (await req.json()) as { phone?: unknown; code?: unknown };
+  } catch {
+    return error('Invalid JSON body', 400, 'INVALID_BODY');
+  }
+
+  const rawPhone = typeof body.phone === 'string' ? body.phone : '';
+  const phone = normalizeUsMobileE164(rawPhone);
+  const code = typeof body.code === 'string' ? body.code.trim() : '';
+  if (!phone || !/^\d{6}$/.test(code)) {
+    return error(
+      'A valid U.S. mobile number and 6-digit verification code are required.',
+      400,
+      'INVALID_VERIFY_INPUT',
+    );
+  }
+
+  const check = await checkTwilioVerification(env, phone, code);
+  if (!check.ok) {
+    return error(
+      'Phone verification service error. Please try again.',
+      502,
+      'TWILIO_VERIFY_FAILED',
+    );
+  }
+  if (!check.approved) {
+    return error('Invalid or expired verification code.', 401, 'INVALID_OTP');
+  }
+
+  // Anti-Sybil uniqueness check AFTER proof of handset possession so /start
+  // cannot be abused as a phone-number enumeration oracle.
+  const existingOwner = await env.DB.prepare(
+    'SELECT id FROM users WHERE verified_phone = ?',
+  )
+    .bind(phone)
+    .first<{ id: string }>();
+  if (existingOwner && existingOwner.id !== session.id) {
+    return error(
+      'That U.S. mobile number is already verified on another GreenPut account.',
+      409,
+      'PHONE_ALREADY_VERIFIED',
+    );
+  }
+
+  const now = new Date().toISOString();
+  const consentRaw = await env.SESSIONS.get(
+    `verify_consent:${session.id}:${phone}`,
+  );
+  let consentedAt = now;
+  if (consentRaw) {
+    try {
+      const parsed = JSON.parse(consentRaw) as { consentedAt?: string };
+      if (parsed.consentedAt) consentedAt = parsed.consentedAt;
+    } catch {
+      consentedAt = now;
+    }
+    await env.SESSIONS.delete(`verify_consent:${session.id}:${phone}`);
+  }
+
+  await env.DB.prepare(
+    'UPDATE users SET verified_phone = ?, phone_verified_at = ?, sms_otp_consent_at = ?, updated_at = ? WHERE id = ?',
+  )
+    .bind(phone, now, consentedAt, now, session.id)
+    .run();
+
+  return json({
+    data: {
+      verified: true,
+      phone: maskPhone(phone),
+      verifiedAt: now,
+      conditionalCreateEligible: true,
+    },
+  });
 });

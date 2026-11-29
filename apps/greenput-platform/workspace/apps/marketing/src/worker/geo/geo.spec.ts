@@ -64,7 +64,9 @@ function jsonLd(html: string): Array<Record<string, unknown>> {
 const FORBIDDEN = [
   'Google Ads',
   'Dugan Labs LLC',
-  'SendGrid',
+  'Greenput LLC',
+  'GreenPut LLC',
+  'MailChannels',
   'Google Maps',
   'free estimates',
   'Do you offer free estimates',

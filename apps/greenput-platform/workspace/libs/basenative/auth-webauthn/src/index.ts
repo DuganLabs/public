@@ -13,6 +13,13 @@ export {
   isWebAuthnAvailable,
   isConditionalMediationAvailable,
 } from './feature-detect.js';
+export {
+  getWebAuthnCapabilities,
+  isValidBase64Url,
+  signalUnknownCredential,
+  signalAllAcceptedCredentials,
+  signalCurrentUserDetails,
+} from './signal-api.js';
 export { classifyAuthError, type AuthErrorKind } from './error-kind.js';
 export {
   withTimeout,

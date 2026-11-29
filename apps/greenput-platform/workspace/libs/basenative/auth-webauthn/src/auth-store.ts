@@ -52,6 +52,7 @@ export interface AuthStore<TUser = AuthUser> {
   startConditionalPasskey(): Promise<boolean>;
   abortConditionalPasskey(): void;
   enrollPasskey(options?: PasskeyAttemptOptions): Promise<void>;
+  enrollConditionalPasskey(): Promise<boolean>;
   logout(): Promise<void>;
   checkSession(): Promise<TUser | null>;
   /**
@@ -215,6 +216,15 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
     }
   }
 
+  async function enrollConditionalPasskey(): Promise<boolean> {
+    if (typeof webauthn.registerConditional !== 'function') return false;
+    try {
+      return await webauthn.registerConditional();
+    } catch {
+      return false;
+    }
+  }
+
   async function logout(): Promise<void> {
     try {
       await options.api.post('/api/auth/logout', {});
@@ -280,6 +290,7 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
     startConditionalPasskey,
     abortConditionalPasskey,
     enrollPasskey,
+    enrollConditionalPasskey,
     logout,
     checkSession,
     refreshSession,

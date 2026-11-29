@@ -73,7 +73,8 @@ describe('marketing worker', () => {
     const data = JSON.parse(payload ?? '{}') as Record<string, unknown>;
     expect(data['@type']).toBe('Organization');
     expect(data.name).toBe('Greenput');
-    expect(data.legalName).toBe('Greenput LLC');
+    expect(data.legalName).toBe('GreenPut');
+    expect(JSON.stringify(data)).not.toContain('LLC');
     expect(JSON.stringify(data)).not.toContain('Warren Michael Dugan');
     expect(data.url).toBe('https://greenput.com');
     // No public mailing address. OPERATOR_MAILING_ADDRESS is empty, and
@@ -89,7 +90,10 @@ describe('marketing worker', () => {
     const home = await (await fetchUrl('/')).text();
     expect(home).toContain('href="/privacy"');
     expect(home).toContain('href="/terms"');
-    expect(home).toContain('Operated by Greenput LLC');
+    expect(home).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(home).toContain('support@greenput.com');
+    expect(home).not.toContain('Greenput LLC');
+    expect(home).not.toContain('GreenPut LLC');
     expect(home).not.toContain('Warren Michael Dugan');
     expect(home).not.toContain('7 Ninos');
     expect(home).not.toContain('92620');
@@ -103,44 +107,45 @@ describe('marketing worker', () => {
     const privacyText = await privacy.text();
     expect(privacyText).toContain('id="privacy-heading"');
     expect(privacyText).toContain('>Privacy Policy</h1>');
-    // Pool sharing (2026-10-16): the policy names all three ways a
-    // customer’s information is shared — infrastructure providers, the
-    // contractor they chose, and a second contractor only under their
-    // own per-field grant, receipted and revocable. The pre-pool
-    // sentence ("share it only with the infrastructure providers")
-    // must not come back: it stopped describing the product when the
-    // pool shipped.
-    expect(privacyText).toContain('We never sell your information');
-    expect(privacyText).toContain('We share it only in these ways:');
+    expect(privacyText).toContain('We never sell your personal information');
     expect(privacyText).toContain('only with your separate permission');
-    expect(privacyText).toContain(
-      'Every share under the last two bullets is recorded',
-    );
-    expect(privacyText).not.toContain(
-      'share it only with the infrastructure providers',
-    );
-    expect(privacyText).toContain('Operated by Greenput LLC');
+    expect(privacyText).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(privacyText).toContain('support@greenput.com');
+    expect(privacyText).not.toContain('Greenput LLC');
     expect(privacyText).not.toContain('Warren Michael Dugan');
     expect(privacyText).not.toContain('7 Ninos');
-    expect(privacyText).toContain('login and verification codes');
+    // Verbatim carrier-required non-sharing clause for Twilio A2P 10DLC review
+    expect(privacyText).toContain(
+      'No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. All the above categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.',
+    );
     expect(privacyText).toContain('Reply STOP to opt out');
     expect(privacyText).toContain('HELP for help');
-    expect(privacyText).toContain('not a condition of any purchase');
 
     const terms = await fetchUrl('/terms');
     expect(terms.status).toBe(200);
     const termsText = await terms.text();
     expect(termsText).toContain('id="terms-heading"');
     expect(termsText).toContain('>Terms of Service</h1>');
-    expect(termsText).toContain('Operated by Greenput LLC');
+    expect(termsText).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(termsText).toContain('support@greenput.com');
+    expect(termsText).not.toContain('Greenput LLC');
     expect(termsText).not.toContain('Warren Michael Dugan');
     expect(termsText).not.toContain('7 Ninos');
     expect(termsText).not.toContain('92620');
-    expect(termsText).toContain('login and verification codes');
-    expect(termsText).toContain('notifications about leads');
-    expect(termsText).toContain('Reply STOP to cancel');
-    expect(termsText).toContain('HELP for help');
+    expect(termsText).toContain(
+      'one-time onboarding and account phone verification',
+    );
+    expect(termsText).toContain('STOP');
+    expect(termsText).toContain('HELP');
+    expect(termsText).toContain('Message frequency varies.');
+    expect(termsText).toContain('Message and data rates may apply.');
+    expect(termsText).toContain(
+      'Carriers are not liable for delayed or undelivered messages.',
+    );
     expect(termsText).toContain('not a condition of purchase');
+    expect(termsText).toContain('Billing, Cancellations, and Refunds');
+    expect(termsText).toContain('Cancellations:');
+    expect(termsText).toContain('Refunds:');
   });
 
   it('renders the contact form as a real POST to /contact, so it works without JavaScript (GP-004)', async () => {
@@ -148,7 +153,8 @@ describe('marketing worker', () => {
     expect(html).toContain(
       '<form id="contact-form" data-bn="bn-form" method="post" action="/contact" novalidate>',
     );
-    expect(html).toContain('Operated by Greenput LLC');
+    expect(html).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(html).toContain('support@greenput.com');
     expect(html).not.toContain('Warren Michael Dugan');
     expect(html).toContain('contact form');
     expect(html).not.toContain('7 Ninos');
@@ -480,10 +486,10 @@ describe('Investors page (/investors)', () => {
     expect(html).toContain('quoted → scheduled → completed → paid');
     // the stage, stated as plainly as llms.txt states it
     expect(html).toContain('pre-first-user and pre-revenue');
-    // the CTA — the form is the only published contact route; no email
+    // the CTA — contact form + public support address only; never a personal email
     expect(html).toContain('href="/contact"');
     expect(html).not.toContain('owner@example.com');
-    expect(html).not.toContain('mailto:');
+    expect(html).toContain('mailto:support@greenput.com');
   });
 
   it('names no one: people appear by role only', async () => {

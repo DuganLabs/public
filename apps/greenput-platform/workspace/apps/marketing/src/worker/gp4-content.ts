@@ -5,7 +5,11 @@ import {
   pricingContext,
   type PricingPlan,
 } from './page-data.js';
-import { OPERATOR_LEGAL_NAME, operatorByline } from './geo/entity.js';
+import {
+  OPERATOR_LEGAL_NAME,
+  operatorByline,
+  SUPPORT_EMAIL,
+} from './geo/entity.js';
 
 /**
  * The marketing routes that PR #276 left on the old shell, restated in the
@@ -120,90 +124,107 @@ export const pricingTemplate = `${hero({
 })}
 <section data-density="spacious" aria-labelledby="pricing-plans"><header><h2 id="pricing-plans">Pricing plans</h2></header>${pricingPlans}</section>
 <section data-density="spacious" aria-labelledby="vertical-rates-heading"><header><h2 id="vertical-rates-heading">Rates by vertical and service</h2><p>Lead pricing is set per vertical and per service, not a flat rate — a solar install lead and a drain-cleaning lead aren’t worth the same to your business. We share the exact rate sheet during onboarding.</p></header><ul>${verticalRates}</ul></section>
+${prose(
+  'pricing-billing-support',
+  'Transparent billing, payment methods, and support',
+  `<p>Payments and invoices are processed through Stripe Checkout (supporting major credit/debit cards, Apple Pay, and Google Pay) and Stripe Invoicing. There are no recurring subscription tiers or cancellation penalties. Review our <a href="/terms">Terms of Service</a> for refund and cancellation terms, or email billing support at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>`,
+)}
 ${faq('faq-heading', 'Frequently Asked Questions', pricingContext.faqs)}`;
 
 export const privacyTemplate = `${hero({
   id: 'privacy',
   headingId: 'privacy-heading',
   title: 'Privacy Policy',
-  lead: 'Last updated October 22, 2026.',
+  lead: 'Last updated November 28, 2026.',
 })}
-${passage(`<p>Greenput ("we", "us") builds CRM and marketing automation software for trade contractors. This policy covers what we collect on greenput.com and why — it does not cover the contractor-facing app, which is governed by each contractor’s own customer agreement.</p>`)}
+${passage(`<p>${OPERATOR_LEGAL_NAME} ("we", "us"), operating as a sole proprietorship at greenput.com, builds browser-native operations and communications software for trade contractors. This policy explains what personal data we collect, how we use and protect it, and how you can exercise your privacy rights.</p>`)}
 ${prose(
   'privacy-collect',
   'What we collect',
-  '<p>When you submit the contact form, we collect your name, email address, company, trade, and message. We log the referring page and IP address of that submission to prevent spam. We do not use tracking cookies or third-party advertising pixels on this site.</p>',
+  '<p>We collect information you provide directly, including your name, email address, business name, trade, contact form messages, billing details processed by Stripe, and — when you verify your account during onboarding — your U.S. mobile phone number and explicit SMS verification consent record. We also log basic request metadata (such as referring page and IP address) to prevent spam and abuse. We do not use third-party advertising pixels or cross-site tracking cookies.</p>',
 )}
 ${prose(
   'privacy-use',
-  'How we use it',
-  `<p>We use contact form submissions to respond to your inquiry and, if you become a customer, to set up your workspace. We never sell your information. We share it only in these ways:</p>
+  'How we use and share information',
+  `<p>We use your information to verify accounts, operate GreenPut, deliver transactional email notifications, process billing and invoices, and respond to support requests. We never sell your personal information. We share information only with:</p>
 <ul>
-<li><strong>Infrastructure providers</strong> — with the services required to run Greenput (for example Cloudflare for hosting, and our email and SMS providers), only to operate the platform and respond to you.</li>
-<li><strong>The contractor you choose</strong> — when you book or request a job, your name, phone number, service address, and job details go to that contractor, and only that contractor.</li>
-<li><strong>A second contractor, only with your separate permission</strong> — if the shop you chose cannot take the job, Greenput may offer to pass your request to another verified contractor in the network. That happens only if you grant it, field by field, at the time. You receive a receipt showing exactly what was shared, with whom, and why — and you can revoke the grant.</li>
-</ul>
-<p>Every share under the last two bullets is recorded. You can ask us at any time what was shared, with whom, and under which grant.</p>`,
+<li><strong>Service providers acting on our behalf</strong> — Cloudflare (hosting and storage), Twilio Verify (strictly for one-time onboarding and account phone verification codes), Twilio SendGrid (transactional email digests and notifications), and Stripe (Checkout and Invoicing payment processing).</li>
+<li><strong>The contractor you choose</strong> — when a homeowner books or requests a job, their name, contact information, service address, and job details go only to the selected contractor.</li>
+<li><strong>A second contractor, only with your separate permission</strong> — if the selected shop cannot take the job, GreenPut asks for an explicit per-field grant before sharing with another verified contractor, and provides a revocable sharing receipt.</li>
+</ul>`,
+)}
+${prose(
+  'privacy-texts',
+  'Mobile information and SMS verification',
+  `<p>${OPERATOR_LEGAL_NAME} uses SMS strictly for one-time onboarding and account phone verification via Twilio Verify. We do not send SMS marketing messages or ongoing outbound SMS promotions. Message frequency varies. Message and data rates may apply. Reply STOP to opt out and HELP for help.</p>
+<p><strong>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. All the above categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.</strong></p>`,
 )}
 ${prose(
   'privacy-retention',
-  'How long we keep it',
-  '<p>We keep contact submissions for as long as needed to respond to you, or for the life of your account plus a reasonable period afterward if you become a customer.</p>',
+  'Data retention',
+  '<p>We retain contact submissions and account records for as long as needed to provide the service, maintain security and anti-abuse logs, and comply with legal and accounting obligations. You may request account or data deletion at any time.</p>',
 )}
 ${prose(
   'privacy-rights',
   'Your rights',
-  '<p>Use the <a href="/contact">contact form</a> at any time to access, correct, or delete the information we hold about you.</p>',
-)}
-${prose(
-  'privacy-texts',
-  'Text messages',
-  `<p>GreenPut, operated by ${OPERATOR_LEGAL_NAME}, texts a mobile number only for two kinds of messages: one-time login and verification codes, and notifications about leads. Message frequency varies. Message and data rates may apply. Reply STOP to opt out and HELP for help. Consent to receive texts is not a condition of any purchase. We do not sell mobile numbers, and we do not share them with third parties for their own marketing.</p>`,
+  `<p>You may request access to, correction of, export of, or deletion of your personal information at any time by emailing <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or submitting the <a href="/contact">contact form</a>.</p>`,
 )}
 ${prose(
   'privacy-contact',
   'Contact us',
-  `<p>Questions about this policy? <a href="/contact">Contact us</a>. ${operatorByline()}.</p>`,
+  `<p>Questions about this Privacy Policy? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or use our <a href="/contact">contact form</a>. ${operatorByline()}.</p>`,
 )}`;
 
 export const termsTemplate = `${hero({
   id: 'terms',
   headingId: 'terms-heading',
   title: 'Terms of Service',
-  lead: 'Last updated October 22, 2026.',
+  lead: 'Last updated November 28, 2026.',
 })}
 ${passage(
-  '<p>These terms cover your use of greenput.com, the marketing site. They’re short because the site itself only does two things: describes Greenput and takes contact form submissions.</p>',
+  `<p>These Terms of Service govern your access to and use of greenput.com and the GreenPut platform operated by ${OPERATOR_LEGAL_NAME} as a sole proprietorship. By creating an account or using the site, you agree to these terms and our <a href="/privacy">Privacy Policy</a>.</p>`,
 )}
 ${prose(
   'terms-using',
-  'Using this site',
-  '<p>You may browse greenput.com and submit the contact form to reach us. Please don’t use the contact form to submit anything unlawful, abusive, or intended to disrupt the site.</p>',
-)}
-${prose(
-  'terms-warranty',
-  'No warranty',
-  '<p>This site and its content are provided "as is". We do our best to keep information accurate, but pricing, feature descriptions, and availability can change without notice.</p>',
-)}
-${prose(
-  'terms-product',
-  'The Greenput product',
-  '<p>If you become a Greenput customer, your use of the platform itself (app.greenput.com) is governed by a separate customer agreement provided during onboarding — these terms only cover the marketing site.</p>',
-)}
-${prose(
-  'terms-changes',
-  'Changes',
-  '<p>We may update these terms as the site evolves. The date at the top of this page reflects the last update.</p>',
+  'Using GreenPut',
+  '<p>You agree to provide accurate account information, maintain only one verified account per unique U.S. mobile phone number, and refrain from unlawful, abusive, fraudulent, or disruptive use of the site or platform.</p>',
 )}
 ${prose(
   'terms-texts',
-  'Text messages',
-  `<p>${operatorByline()}. If you give GreenPut a mobile number, we may text you one-time login and verification codes and notifications about leads. Message frequency varies. Message and data rates may apply. Reply STOP to cancel and HELP for help. Consent to receive text messages is not a condition of purchase or of using the site. Mobile numbers are not shared with third parties for their marketing.</p>`,
+  'SMS One-Time Verification Program',
+  `<p>${operatorByline()}. GreenPut sends SMS messages strictly for one-time onboarding and account phone verification codes via Twilio Verify. We do not send marketing texts or promotional SMS campaigns. By checking the separate SMS verification consent box during onboarding, you opt in to receive one-time verification text messages at the mobile number you provide.</p>
+<ul>
+<li><strong>Opt-out:</strong> Reply <strong>STOP</strong> at any time to opt out of SMS verification messages.</li>
+<li><strong>Help:</strong> Reply <strong>HELP</strong> for assistance, or email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</li>
+<li><strong>Frequency &amp; rates:</strong> Message frequency varies. Message and data rates may apply.</li>
+<li><strong>Carrier disclaimer:</strong> Carriers are not liable for delayed or undelivered messages.</li>
+<li><strong>Privacy:</strong> Consent to receive SMS verification codes is not a condition of purchase. See our <a href="/privacy">Privacy Policy</a> for mobile data handling.</li>
+</ul>`,
+)}
+${prose(
+  'terms-billing',
+  'Billing, Cancellations, and Refunds',
+  `<p>GreenPut charges no recurring subscription tiers. Usage-based charges and invoices are processed through Stripe Checkout (supporting major cards, Apple Pay, and Google Pay) and Stripe Invoicing.</p>
+<ul>
+<li><strong>Cancellations:</strong> You may pause lead delivery or close your account at any time without cancellation fees by updating your workspace settings or emailing <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</li>
+<li><strong>Refunds:</strong> If you are billed in error, experience a duplicate charge, or close your account with an unused prepaid balance, contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> within 30 days of the transaction date. Approved refunds are issued back to the original payment method within 5–10 business days.</li>
+<li><strong>Disputes:</strong> Please reach out to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> first so we can resolve billing questions quickly before initiating a card dispute.</li>
+</ul>`,
+)}
+${prose(
+  'terms-warranty',
+  'Disclaimer of warranties',
+  '<p>GreenPut and greenput.com are provided "as is" and "as available" without warranties of any kind, express or implied. Pricing, feature descriptions, and availability may change with notice.</p>',
+)}
+${prose(
+  'terms-changes',
+  'Changes to these terms',
+  '<p>We may update these Terms of Service as GreenPut evolves. The date at the top of this page reflects the most recent revision.</p>',
 )}
 ${prose(
   'terms-contact',
   'Contact us',
-  '<p>Questions about these terms? <a href="/contact">Contact us</a>.</p>',
+  `<p>Questions about these terms, SMS verification, or billing? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or use our <a href="/contact">contact form</a>. ${operatorByline()}.</p>`,
 )}`;
 
 export const technologyTemplate = `${hero({

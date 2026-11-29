@@ -1,15 +1,15 @@
 import type { Env } from '../env';
+import {
+  appendCommsEvent,
+  dispatchUnreadDigests,
+  UNREAD_DIGEST_DELAY_MS,
+} from '../routes/comms';
 
 interface Participant {
   userId: string;
   name: string;
-  /**
-   * The room this socket was upgraded for, from the URL the chat router
-   * built after checking the room against the caller's workspace. When
-   * present it wins over the `roomId` in any frame — a client naming another
-   * room's id in `join` / `text` must not read or write it.
-   */
   roomId?: string;
+  workspaceId?: string;
   /** True when the URL carried a verified identity; `join` cannot override it then. */
   verified: boolean;
   sessionId?: string;
@@ -58,15 +58,20 @@ export class ChatRoom {
     const userId = url.searchParams.get('userId') ?? '';
     const userName = url.searchParams.get('userName') ?? 'Anonymous';
     const roomId = url.searchParams.get('roomId') ?? undefined;
+    const workspaceId = url.searchParams.get('workspaceId') ?? undefined;
 
     const participant: Participant = {
       userId,
       name: userName,
       roomId,
+      workspaceId,
       verified: userId !== '',
       tracks: [],
     };
     this.sessions.set(server, participant);
+    if (roomId) {
+      void this.state.storage.put('roomId', roomId);
+    }
 
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -140,9 +145,37 @@ export class ChatRoom {
         await this.handleReadReceipt(ws, participant, msg);
         break;
 
+      case 'comms-event':
+        await this.handleCommsEvent(participant, msg);
+        break;
+
+      case 'ack':
+        await this.handleAck(participant, msg);
+        break;
+
+      case 'rtc-offer':
+      case 'rtc-answer':
+      case 'rtc-ice':
+        this.relayRtcSignal(participant, msg);
+        break;
+
       default:
         break;
     }
+  }
+
+  /**
+   * 15-minute delayed unread digest check triggered by Durable Object alarm.
+   * Sends transactional email digests via Twilio SendGrid to participants whose
+   * `user.lastAckedSeq < thread.latestSeq`.
+   */
+  async alarm(): Promise<void> {
+    const roomId = await this.state.storage.get<string>('roomId');
+    if (!roomId) return;
+    await dispatchUnreadDigests(this.env, {
+      roomId,
+      minAgeMs: UNREAD_DIGEST_DELAY_MS,
+    });
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
@@ -157,6 +190,7 @@ export class ChatRoom {
         ws,
       );
       this.sessions.delete(ws);
+      this.broadcastPresence();
     }
   }
 
@@ -222,6 +256,99 @@ export class ChatRoom {
         messages: recentMessages,
       }),
     );
+    this.broadcastPresence();
+  }
+
+  private async handleCommsEvent(
+    participant: Participant,
+    msg: WsMessage,
+  ): Promise<void> {
+    const roomId = participant.roomId ?? (msg.roomId as string | undefined);
+    const workspaceId = participant.workspaceId;
+    const payload = typeof msg.payload === 'string' ? msg.payload : '';
+    const clientId =
+      typeof msg.clientId === 'string' && msg.clientId.trim()
+        ? msg.clientId.trim()
+        : crypto.randomUUID();
+    const eventType =
+      msg.eventType === 'system' || msg.eventType === 'message'
+        ? msg.eventType
+        : 'message';
+
+    if (!roomId || !workspaceId || !payload.trim()) return;
+
+    const { event } = await appendCommsEvent(this.env, {
+      roomId,
+      workspaceId,
+      clientId,
+      senderId: participant.userId,
+      senderName: participant.name,
+      eventType,
+      payload,
+    });
+
+    this.broadcast({ type: 'event', event });
+
+    // Schedule delayed 15-minute unread digest check via Twilio SendGrid.
+    await this.state.storage.put('roomId', roomId);
+    const existingAlarm = await this.state.storage.getAlarm();
+    if (!existingAlarm) {
+      await this.state.storage.setAlarm(Date.now() + UNREAD_DIGEST_DELAY_MS);
+    }
+  }
+
+  private async handleAck(
+    participant: Participant,
+    msg: WsMessage,
+  ): Promise<void> {
+    const roomId = participant.roomId ?? (msg.roomId as string | undefined);
+    const seq = typeof msg.seq === 'number' ? Math.trunc(msg.seq) : 0;
+    if (!roomId || !participant.userId || seq <= 0) return;
+
+    const now = new Date().toISOString();
+    try {
+      await this.env.DB.prepare(
+        `INSERT INTO comms_cursors (room_id, user_id, last_acked_seq, last_digest_sent_seq, updated_at)
+         VALUES (?, ?, ?, 0, ?)
+         ON CONFLICT(room_id, user_id) DO UPDATE SET
+           last_acked_seq = MAX(comms_cursors.last_acked_seq, excluded.last_acked_seq),
+           updated_at = excluded.updated_at`,
+      )
+        .bind(roomId, participant.userId, seq, now)
+        .run();
+    } catch {
+      // Ignore transient D1 ack error
+    }
+  }
+
+  private relayRtcSignal(participant: Participant, msg: WsMessage): void {
+    const toUserId = typeof msg.toUserId === 'string' ? msg.toUserId : '';
+    if (!toUserId || !participant.userId) return;
+
+    const payload = JSON.stringify({
+      ...msg,
+      fromUserId: participant.userId,
+    });
+
+    for (const [socket, target] of this.sessions) {
+      if (target.userId === toUserId) {
+        try {
+          socket.send(payload);
+        } catch {
+          // Dead socket cleaned up on close
+        }
+      }
+    }
+  }
+
+  private broadcastPresence(): void {
+    this.broadcast({
+      type: 'presence',
+      participants: [...this.sessions.values()].map((p) => ({
+        userId: p.userId,
+        name: p.name,
+      })),
+    });
   }
 
   private async handleText(

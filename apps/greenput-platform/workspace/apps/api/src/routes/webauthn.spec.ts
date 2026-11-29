@@ -398,7 +398,7 @@ describe('POST /api/auth/webauthn/login/verify', () => {
     expect(body.error.code).toBe('MISSING_CREDENTIAL');
   });
 
-  it('returns 401 when credential is not found in DB', async () => {
+  it('returns 404 when credential is not found in DB (enabling Signal API cleanup)', async () => {
     const env = makeEnv();
     // DB first() returns null → cred not found
     const clientData = Buffer.from(
@@ -420,7 +420,9 @@ describe('POST /api/auth/webauthn/login/verify', () => {
       }),
       env,
     );
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(404);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe('CREDENTIAL_NOT_FOUND');
   });
 
   it('returns 400 when challenge is expired', async () => {

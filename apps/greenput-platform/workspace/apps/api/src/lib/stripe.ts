@@ -1,12 +1,35 @@
 import type { Env } from '../env';
+import { timingSafeEqual } from './timing-safe';
 
 /**
- * Stripe API client for Cloudflare Workers.
+ * Stripe API client for Cloudflare Workers (Test Mode enforced).
  * Uses fetch() directly against the Stripe REST API — no SDK needed.
- * This keeps the Worker bundle small and avoids Node.js dependencies.
+ * Live keys (`sk_live_`, `rk_live_`, `pk_live_`) are explicitly blocked so
+ * live charges or live payouts cannot execute.
  */
 
 const STRIPE_API = 'https://api.stripe.com/v1';
+
+export function assertStripeTestMode(
+  env: Pick<Env, 'STRIPE_SECRET_KEY' | 'STRIPE_PUBLISHABLE_KEY'>,
+): void {
+  const secret = env.STRIPE_SECRET_KEY ?? '';
+  const publishable = env.STRIPE_PUBLISHABLE_KEY ?? '';
+  if (secret.startsWith('sk_live_') || secret.startsWith('rk_live_')) {
+    throw new StripeError(
+      'Stripe live keys are disabled; GreenPut is restricted to Stripe Test Mode (sk_test_).',
+      'live_mode_blocked',
+      403,
+    );
+  }
+  if (publishable.startsWith('pk_live_')) {
+    throw new StripeError(
+      'Stripe live publishable keys are disabled; use pk_test_.',
+      'live_mode_blocked',
+      403,
+    );
+  }
+}
 
 /**
  * Pinned to the version the sandbox webhook endpoint
@@ -34,6 +57,7 @@ async function stripeRequest<T>(opts: StripeRequestOptions): Promise<T> {
   if (!env.STRIPE_SECRET_KEY) {
     throw new Error('STRIPE_SECRET_KEY is not configured');
   }
+  assertStripeTestMode(env);
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
@@ -75,7 +99,19 @@ function encodeFormData(obj: Record<string, unknown>, prefix?: string): string {
 
     const fullKey = prefix ? `${prefix}[${key}]` : key;
 
-    if (typeof value === 'object' && !Array.isArray(value)) {
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => {
+        if (item === undefined || item === null) return;
+        const itemKey = `${fullKey}[${index}]`;
+        if (typeof item === 'object') {
+          parts.push(encodeFormData(item as Record<string, unknown>, itemKey));
+        } else {
+          parts.push(
+            `${encodeURIComponent(itemKey)}=${encodeURIComponent(String(item))}`,
+          );
+        }
+      });
+    } else if (typeof value === 'object') {
       parts.push(encodeFormData(value as Record<string, unknown>, fullKey));
     } else {
       parts.push(
@@ -607,6 +643,198 @@ export async function createLoginLink(
   });
 }
 
+// ── Stripe Test Mode Checkout (Apple Pay & Google Pay enabled) ──────────
+
+export interface StripeCheckoutLineItem {
+  readonly name: string;
+  readonly description?: string;
+  readonly unitAmountCents: number;
+  readonly quantity: number;
+  readonly currency?: string;
+}
+
+export interface StripeCheckoutSession {
+  readonly id: string;
+  readonly url: string | null;
+  readonly status: string;
+  readonly payment_status: string;
+  readonly mode: string;
+  readonly customer: string | null;
+  readonly amount_total: number | null;
+}
+
+/**
+ * Create a Stripe Checkout Session in Test Mode with card + wallet support
+ * (Apple Pay and Google Pay are surfaced automatically by Stripe Checkout for
+ * card payments on verified domains and supported devices).
+ */
+export async function createCheckoutSession(
+  env: Env,
+  params: {
+    readonly customerId: string;
+    readonly workspaceId: string;
+    readonly lineItems: readonly StripeCheckoutLineItem[];
+    readonly successUrl: string;
+    readonly cancelUrl: string;
+    readonly mode?: 'payment' | 'setup';
+    readonly idempotencyKey?: string;
+  },
+): Promise<StripeCheckoutSession> {
+  assertStripeTestMode(env);
+  const mode = params.mode ?? 'payment';
+
+  const body: Record<string, unknown> = {
+    mode,
+    customer: params.customerId,
+    success_url: params.successUrl,
+    cancel_url: params.cancelUrl,
+    // Card + Express Wallets (Apple Pay & Google Pay) via Stripe Checkout
+    payment_method_types: ['card'],
+    payment_method_options: {
+      card: {
+        request_three_d_secure: 'automatic',
+      },
+    },
+    metadata: {
+      workspace_id: params.workspaceId,
+      stripe_mode: 'test',
+    },
+  };
+
+  if (mode === 'payment') {
+    body['line_items'] = params.lineItems.map((item) => ({
+      quantity: item.quantity,
+      price_data: {
+        currency: (item.currency ?? 'usd').toLowerCase(),
+        unit_amount: Math.round(item.unitAmountCents),
+        product_data: {
+          name: item.name,
+          ...(item.description ? { description: item.description } : {}),
+        },
+      },
+    }));
+    body['invoice_creation'] = { enabled: true };
+  }
+
+  return stripeRequest<StripeCheckoutSession>({
+    method: 'POST',
+    path: '/checkout/sessions',
+    body,
+    env,
+    idempotencyKey: params.idempotencyKey,
+  });
+}
+
+// ── Stripe Test Mode Invoicing ──────────────────────────────────────────
+
+export interface StripeInvoice {
+  readonly id: string;
+  readonly customer: string;
+  readonly status: string;
+  readonly amount_due: number;
+  readonly amount_paid: number;
+  readonly currency: string;
+  readonly hosted_invoice_url: string | null;
+  readonly invoice_pdf: string | null;
+}
+
+export async function createStripeInvoiceItem(
+  env: Env,
+  params: {
+    readonly customerId: string;
+    readonly invoiceId?: string;
+    readonly amountCents: number;
+    readonly currency?: string;
+    readonly description: string;
+  },
+): Promise<{ id: string }> {
+  assertStripeTestMode(env);
+  return stripeRequest<{ id: string }>({
+    method: 'POST',
+    path: '/invoiceitems',
+    body: {
+      customer: params.customerId,
+      ...(params.invoiceId ? { invoice: params.invoiceId } : {}),
+      amount: Math.round(params.amountCents),
+      currency: (params.currency ?? 'usd').toLowerCase(),
+      description: params.description,
+    },
+    env,
+  });
+}
+
+export async function createStripeInvoice(
+  env: Env,
+  params: {
+    readonly customerId: string;
+    readonly workspaceId: string;
+    readonly description?: string;
+    readonly daysUntilDue?: number;
+    readonly collectionMethod?: 'send_invoice' | 'charge_automatically';
+    readonly idempotencyKey?: string;
+  },
+): Promise<StripeInvoice> {
+  assertStripeTestMode(env);
+  const collectionMethod = params.collectionMethod ?? 'send_invoice';
+  return stripeRequest<StripeInvoice>({
+    method: 'POST',
+    path: '/invoices',
+    body: {
+      customer: params.customerId,
+      collection_method: collectionMethod,
+      ...(collectionMethod === 'send_invoice'
+        ? { days_until_due: params.daysUntilDue ?? 14 }
+        : {}),
+      ...(params.description ? { description: params.description } : {}),
+      auto_advance: true,
+      metadata: {
+        workspace_id: params.workspaceId,
+        stripe_mode: 'test',
+      },
+    },
+    env,
+    idempotencyKey: params.idempotencyKey,
+  });
+}
+
+export async function finalizeStripeInvoice(
+  env: Env,
+  invoiceId: string,
+): Promise<StripeInvoice> {
+  assertStripeTestMode(env);
+  return stripeRequest<StripeInvoice>({
+    method: 'POST',
+    path: `/invoices/${invoiceId}/finalize`,
+    body: {},
+    env,
+  });
+}
+
+export async function sendStripeInvoice(
+  env: Env,
+  invoiceId: string,
+): Promise<StripeInvoice> {
+  assertStripeTestMode(env);
+  return stripeRequest<StripeInvoice>({
+    method: 'POST',
+    path: `/invoices/${invoiceId}/send`,
+    body: {},
+    env,
+  });
+}
+
+export async function retrieveStripeInvoice(
+  env: Env,
+  invoiceId: string,
+): Promise<StripeInvoice> {
+  assertStripeTestMode(env);
+  return stripeRequest<StripeInvoice>({
+    method: 'GET',
+    path: `/invoices/${invoiceId}`,
+    env,
+  });
+}
+
 // ── Webhook Verification ─────────────────────────────────────
 
 export async function verifyWebhookSignature(
@@ -616,13 +844,15 @@ export async function verifyWebhookSignature(
 ): Promise<boolean> {
   const parts = signature.split(',');
   const timestamp = parts.find((p) => p.startsWith('t='))?.slice(2);
-  const v1Sig = parts.find((p) => p.startsWith('v1='))?.slice(3);
+  const v1Sigs = parts
+    .filter((p) => p.startsWith('v1='))
+    .map((p) => p.slice(3));
 
-  if (!timestamp || !v1Sig) return false;
+  if (!timestamp || v1Sigs.length === 0) return false;
 
   // Reject if timestamp is more than 5 minutes old
   const age = Math.abs(Date.now() / 1000 - Number(timestamp));
-  if (age > 300) return false;
+  if (!Number.isFinite(age) || age > 300) return false;
 
   const signedPayload = `${timestamp}.${payload}`;
   const encoder = new TextEncoder();
@@ -644,5 +874,8 @@ export async function verifyWebhookSignature(
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 
-  return expectedSig === v1Sig;
+  for (const candidate of v1Sigs) {
+    if (await timingSafeEqual(expectedSig, candidate)) return true;
+  }
+  return false;
 }

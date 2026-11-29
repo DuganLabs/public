@@ -45,6 +45,10 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { field as formField } from '../shared/field.js';
+import {
+  registerPhoneVerifyElement,
+  type GpPhoneVerifyElement,
+} from '../../components/gp-phone-verify.js';
 import type { RouteView } from '../types.js';
 
 interface OnboardingData {
@@ -455,6 +459,7 @@ function loadStored(): { step: number; data: OnboardingData } {
 export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
   adoptSheet(ONBOARDING_SHEET);
+  registerPhoneVerifyElement();
 
   const initial = loadStored();
   const step = signal(initial.step);
@@ -804,6 +809,30 @@ export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
       'Until one of those is done, the only thing signed in to this account is this browser, and that expires. There is no password on a Greenput account, so there would be nothing left to sign in with.',
     ),
   );
+  const phoneVerify = document.createElement(
+    'gp-phone-verify',
+  ) as GpPhoneVerifyElement;
+  phoneVerify.api = deps.api;
+  phoneVerify.dataset['testid'] = 'onboarding-phone-verify';
+  cleanups.push(
+    on(phoneVerify, 'gp-phone-verified', () => {
+      void (async () => {
+        // Post-verification WebAuthn Conditional Create: silently upgrade the
+        // verified account to a passkey when the browser supports it.
+        if (passkeyPhase.peek() === 'enrolled') return;
+        const created = await deps.auth.enrollConditionalPasskey();
+        if (created) {
+          passkeyPhase.set('enrolled');
+          clearPendingCredential();
+          passkeyNote.set({
+            tone: 'good',
+            text: 'Phone verified and passkey created automatically on this device.',
+          });
+        }
+      })();
+    }),
+  );
+
   const passkeyPane = el(
     'div',
     { 'data-bn-passkey': '' },
@@ -811,8 +840,9 @@ export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
     el(
       'p',
       { 'data-testid': 'onboarding-passkey-lede' },
-      'Your workspace is created and you are signed in. One thing left: set up how you get back in. A passkey uses this device — your fingerprint, your face, or its PIN. Greenput accounts have no password, so this is what signing in means.',
+      'Your workspace is created and you are signed in. Verify your U.S. mobile number and save a passkey on this device — your fingerprint, face, or PIN. Greenput accounts have no password, so this is what signing in means.',
     ),
+    phoneVerify,
     passkeyNoteNode,
     declineButton,
     fallback,

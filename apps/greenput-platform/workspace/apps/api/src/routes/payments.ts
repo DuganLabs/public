@@ -570,16 +570,132 @@ paymentsRouter.post('/webhook', async (req: IRequest, env: Env) => {
       break;
     }
 
+    case 'checkout.session.completed': {
+      const session = event.data.object;
+      const meta = (session['metadata'] ?? {}) as Record<string, unknown>;
+      const customerId =
+        typeof session['customer'] === 'string' ? session['customer'] : null;
+      let workspaceId =
+        typeof meta['workspace_id'] === 'string' ? meta['workspace_id'] : null;
+
+      if (!workspaceId && customerId) {
+        const ws = await env.DB.prepare(
+          'SELECT id FROM workspaces WHERE stripe_customer_id = ?',
+        )
+          .bind(customerId)
+          .first<{ id: string }>();
+        workspaceId = ws?.id ?? null;
+      }
+
+      if (workspaceId) {
+        await env.DB.prepare(
+          `UPDATE workspaces SET billing_status = 'active', updated_at = ? WHERE id = ?`,
+        )
+          .bind(now, workspaceId)
+          .run();
+
+        await env.DB.prepare(
+          `INSERT INTO activity_log (id, workspace_id, entity_type, entity_id, action, meta, created_at)
+           VALUES (?, ?, 'workspace', ?, 'checkout_completed', ?, ?)`,
+        )
+          .bind(
+            newId(),
+            workspaceId,
+            String(session['id'] ?? ''),
+            JSON.stringify({
+              sessionId: session['id'],
+              amountTotal: session['amount_total'] ?? null,
+              paymentStatus: session['payment_status'] ?? null,
+              mode: session['mode'] ?? null,
+            }),
+            now,
+          )
+          .run();
+      }
+      break;
+    }
+
     case 'invoice.payment_failed':
     case 'invoice.paid':
     case 'invoice.payment_succeeded':
     case 'invoice.marked_uncollectible':
     case 'invoice.voided': {
       const invoice = event.data.object;
-      if (event.type === 'invoice.payment_failed') {
+      const stripeInvoiceId =
+        typeof invoice['id'] === 'string' ? invoice['id'] : null;
+      const customerId =
+        typeof invoice['customer'] === 'string' ? invoice['customer'] : null;
+      const meta = (invoice['metadata'] ?? {}) as Record<string, unknown>;
+      let workspaceId =
+        typeof meta['workspace_id'] === 'string' ? meta['workspace_id'] : null;
+
+      if (!workspaceId && customerId) {
+        const ws = await env.DB.prepare(
+          'SELECT id FROM workspaces WHERE stripe_customer_id = ?',
+        )
+          .bind(customerId)
+          .first<{ id: string }>();
+        workspaceId = ws?.id ?? null;
+      }
+
+      if (
+        event.type === 'invoice.paid' ||
+        event.type === 'invoice.payment_succeeded'
+      ) {
+        if (stripeInvoiceId && workspaceId) {
+          const amountDue = Number(invoice['amount_due'] ?? 0);
+          const amountPaid = Number(invoice['amount_paid'] ?? amountDue);
+          const currency =
+            typeof invoice['currency'] === 'string'
+              ? invoice['currency']
+              : 'usd';
+          const hostedUrl =
+            typeof invoice['hosted_invoice_url'] === 'string'
+              ? invoice['hosted_invoice_url']
+              : null;
+          const invoicePdf =
+            typeof invoice['invoice_pdf'] === 'string'
+              ? invoice['invoice_pdf']
+              : null;
+
+          await env.DB.prepare(
+            `INSERT INTO stripe_invoices (
+               id, workspace_id, stripe_invoice_id, stripe_customer_id,
+               amount_due_cents, amount_paid_cents, currency, status,
+               hosted_invoice_url, invoice_pdf, paid_at, created_at, updated_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', ?, ?, ?, ?, ?)
+             ON CONFLICT(stripe_invoice_id) DO UPDATE SET
+               status = 'paid',
+               amount_paid_cents = excluded.amount_paid_cents,
+               hosted_invoice_url = COALESCE(excluded.hosted_invoice_url, stripe_invoices.hosted_invoice_url),
+               invoice_pdf = COALESCE(excluded.invoice_pdf, stripe_invoices.invoice_pdf),
+               paid_at = excluded.paid_at,
+               updated_at = excluded.updated_at`,
+          )
+            .bind(
+              newId(),
+              workspaceId,
+              stripeInvoiceId,
+              customerId ?? '',
+              amountDue,
+              amountPaid,
+              currency,
+              hostedUrl,
+              invoicePdf,
+              now,
+              now,
+              now,
+            )
+            .run();
+
+          await env.DB.prepare(
+            `UPDATE workspaces SET billing_status = 'active', updated_at = ? WHERE id = ?`,
+          )
+            .bind(now, workspaceId)
+            .run();
+        }
+      } else if (event.type === 'invoice.payment_failed') {
         // Acacia: invoice.subscription. Basil: parent.subscription_details.
-        // A lead fee is a PaymentIntent, not an invoice, so an invoice
-        // with no subscription id (including invoice.paid) changes nothing.
         const subId = invoiceSubscriptionId(invoice);
         if (subId) {
           await env.DB.prepare(
@@ -588,6 +704,85 @@ paymentsRouter.post('/webhook', async (req: IRequest, env: Env) => {
             .bind('past_due', now, subId)
             .run();
         }
+        if (stripeInvoiceId) {
+          await env.DB.prepare(
+            `UPDATE stripe_invoices SET status = 'open', updated_at = ? WHERE stripe_invoice_id = ?`,
+          )
+            .bind(now, stripeInvoiceId)
+            .run();
+        }
+      } else if (
+        stripeInvoiceId &&
+        (event.type === 'invoice.voided' ||
+          event.type === 'invoice.marked_uncollectible')
+      ) {
+        const nextStatus =
+          event.type === 'invoice.voided' ? 'void' : 'uncollectible';
+        await env.DB.prepare(
+          `UPDATE stripe_invoices SET status = ?, updated_at = ? WHERE stripe_invoice_id = ?`,
+        )
+          .bind(nextStatus, now, stripeInvoiceId)
+          .run();
+      }
+      break;
+    }
+
+    case 'charge.dispute.created': {
+      const dispute = event.data.object;
+      const disputeId =
+        typeof dispute['id'] === 'string' ? dispute['id'] : newId();
+      const chargeId =
+        typeof dispute['charge'] === 'string' ? dispute['charge'] : '';
+      const amountCents = Number(dispute['amount'] ?? 0);
+      const currency =
+        typeof dispute['currency'] === 'string' ? dispute['currency'] : 'usd';
+      const reason =
+        typeof dispute['reason'] === 'string' ? dispute['reason'] : null;
+      const status =
+        typeof dispute['status'] === 'string'
+          ? dispute['status']
+          : 'needs_response';
+      const meta = (dispute['metadata'] ?? {}) as Record<string, unknown>;
+      const workspaceId =
+        typeof meta['workspace_id'] === 'string' ? meta['workspace_id'] : null;
+
+      await env.DB.prepare(
+        `INSERT INTO stripe_disputes (
+           id, workspace_id, stripe_dispute_id, stripe_charge_id,
+           amount_cents, currency, reason, status, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(stripe_dispute_id) DO UPDATE SET
+           status = excluded.status,
+           reason = COALESCE(excluded.reason, stripe_disputes.reason),
+           updated_at = excluded.updated_at`,
+      )
+        .bind(
+          newId(),
+          workspaceId,
+          disputeId,
+          chargeId,
+          amountCents,
+          currency,
+          reason,
+          status,
+          now,
+          now,
+        )
+        .run();
+
+      if (workspaceId) {
+        await env.DB.prepare(
+          `INSERT INTO activity_log (id, workspace_id, entity_type, entity_id, action, meta, created_at)
+           VALUES (?, ?, 'workspace', ?, 'dispute_created', ?, ?)`,
+        )
+          .bind(
+            newId(),
+            workspaceId,
+            disputeId,
+            JSON.stringify({ chargeId, amountCents, currency, reason, status }),
+            now,
+          )
+          .run();
       }
       break;
     }

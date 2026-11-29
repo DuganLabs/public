@@ -39,6 +39,13 @@ function bootstrap(): void {
   // state. The router guard awaits this if it fires first.
   void deps.auth.checkSession();
 
+  // Register the offline sync & Web Push Service Worker when supported.
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    void navigator.serviceWorker.register('/sw.js').catch((err: unknown) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  }
+
   // If the URL is '/', let the router pick it up and the placeholder route
   // redirects to /dashboard.
   if (window.location.pathname === '/') {

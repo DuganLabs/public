@@ -19,6 +19,7 @@
       "@greenput/shared/scheduling": ["libs/shared/scheduling/src/index.ts"],
       "@greenput/shared/consent": ["libs/shared/consent/src/index.ts"],
       "@greenput/shared/documents": ["libs/shared/documents/src/index.ts"],
+      "@greenput/shared/comms": ["libs/shared/comms/src/index.ts"],
       "@greenput/mocks/*": ["mocks/*"],
       "@basenative/fetch": ["libs/basenative/fetch/src/index.ts"],
       "@basenative/auth-webauthn": [

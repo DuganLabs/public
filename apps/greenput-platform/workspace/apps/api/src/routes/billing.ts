@@ -24,12 +24,19 @@ import {
   UpdateUsageBalanceSchema,
 } from '@greenput/shared/validators';
 import {
+  assertStripeTestMode,
+  createCheckoutSession,
   createStripeCustomer,
+  createStripeInvoice,
+  createStripeInvoiceItem,
   createSubscription,
   cancelSubscription,
   createPortalSession,
+  finalizeStripeInvoice,
+  sendStripeInvoice,
   subscriptionPeriodUnix,
   StripeError,
+  type StripeCheckoutLineItem,
 } from '../lib/stripe';
 
 export const billingRouter = Router({ base: '/api/billing' });
@@ -419,3 +426,347 @@ billingRouter.post(
     }
   },
 );
+
+// ── Stripe Test Mode Billing Config, Checkout & Invoicing ─────────────────
+
+async function ensureStripeCustomerId(
+  env: Env,
+  workspaceId: string,
+): Promise<string | null> {
+  const workspace = await env.DB.prepare(
+    'SELECT id, name, email, stripe_customer_id FROM workspaces WHERE id = ?',
+  )
+    .bind(workspaceId)
+    .first<{
+      id: string;
+      name: string;
+      email: string;
+      stripe_customer_id: string | null;
+    }>();
+  if (!workspace) return null;
+
+  if (workspace.stripe_customer_id) return workspace.stripe_customer_id;
+
+  const customer = await createStripeCustomer(env, {
+    email: workspace.email,
+    name: workspace.name,
+    workspaceId,
+    idempotencyKey: `stripe-customer-${workspaceId}`,
+  });
+  await env.DB.prepare(
+    'UPDATE workspaces SET stripe_customer_id = ? WHERE id = ? AND stripe_customer_id IS NULL',
+  )
+    .bind(customer.id, workspaceId)
+    .run();
+  return customer.id;
+}
+
+// GET /api/billing/config — Stripe Test Mode publishable config
+billingRouter.get('/config', async (_req: IRequest, env: Env) => {
+  try {
+    assertStripeTestMode(env);
+  } catch (err) {
+    if (err instanceof StripeError) {
+      return error(err.message, err.status, err.code);
+    }
+    throw err;
+  }
+
+  return json({
+    data: {
+      testMode: true,
+      configured: Boolean(env.STRIPE_SECRET_KEY),
+      publishableKey: env.STRIPE_PUBLISHABLE_KEY ?? null,
+      wallets: {
+        applePay: true,
+        googlePay: true,
+      },
+    },
+  });
+});
+
+// POST /api/billing/checkout — Create a Stripe Test Mode Checkout Session
+// supporting cards, Apple Pay, and Google Pay.
+billingRouter.post(
+  '/checkout',
+  requireRole('admin'),
+  async (req: IRequest, env: Env) => {
+    const workspaceId = (req as unknown as { workspaceId: string }).workspaceId;
+    if (!env.STRIPE_SECRET_KEY) {
+      return error('Billing is not configured', 503, 'BILLING_UNAVAILABLE');
+    }
+
+    let body: {
+      lineItems?: unknown;
+      successUrl?: unknown;
+      cancelUrl?: unknown;
+      mode?: unknown;
+    };
+    try {
+      body = (await req.json()) as typeof body;
+    } catch {
+      return error('Invalid JSON body', 400, 'INVALID_BODY');
+    }
+
+    const mode = body.mode === 'setup' ? 'setup' : 'payment';
+    const rawItems = Array.isArray(body.lineItems) ? body.lineItems : [];
+    const lineItems: StripeCheckoutLineItem[] = [];
+    for (const raw of rawItems) {
+      if (typeof raw !== 'object' || raw === null) continue;
+      const item = raw as Record<string, unknown>;
+      const name = typeof item['name'] === 'string' ? item['name'].trim() : '';
+      const unitAmountCents = Number(item['unitAmountCents']);
+      const quantity = Math.max(1, Math.trunc(Number(item['quantity'] ?? 1)));
+      if (!name || !Number.isFinite(unitAmountCents) || unitAmountCents < 50) {
+        continue;
+      }
+      lineItems.push({
+        name,
+        description:
+          typeof item['description'] === 'string'
+            ? item['description']
+            : undefined,
+        unitAmountCents: Math.trunc(unitAmountCents),
+        quantity,
+        currency:
+          typeof item['currency'] === 'string' ? item['currency'] : 'usd',
+      });
+    }
+
+    if (mode === 'payment' && lineItems.length === 0) {
+      return error(
+        'At least one valid line item (minimum 50 cents) is required.',
+        400,
+        'INVALID_LINE_ITEMS',
+      );
+    }
+
+    const appOrigin = (env.APP_ORIGIN ?? 'https://app.greenput.com').replace(
+      /\/+$/,
+      '',
+    );
+    const successUrl =
+      typeof body.successUrl === 'string' && body.successUrl.startsWith('http')
+        ? body.successUrl
+        : `${appOrigin}/settings?tab=billing&checkout=success`;
+    const cancelUrl =
+      typeof body.cancelUrl === 'string' && body.cancelUrl.startsWith('http')
+        ? body.cancelUrl
+        : `${appOrigin}/settings?tab=billing&checkout=canceled`;
+
+    try {
+      assertStripeTestMode(env);
+      const customerId = await ensureStripeCustomerId(env, workspaceId);
+      if (!customerId) return error('Workspace not found', 404);
+
+      const session = await createCheckoutSession(env, {
+        customerId,
+        workspaceId,
+        lineItems,
+        successUrl,
+        cancelUrl,
+        mode,
+      });
+
+      return json(
+        {
+          data: {
+            sessionId: session.id,
+            url: session.url,
+            status: session.status,
+            paymentStatus: session.payment_status,
+            testMode: true,
+            wallets: { applePay: true, googlePay: true },
+          },
+        },
+        201,
+      );
+    } catch (err) {
+      if (err instanceof StripeError) {
+        return error(err.message, err.status, err.code);
+      }
+      throw err;
+    }
+  },
+);
+
+// POST /api/billing/invoices — Create, finalize, and optionally send a Stripe Test Mode Invoice
+billingRouter.post(
+  '/invoices',
+  requireRole('admin'),
+  async (req: IRequest, env: Env) => {
+    const workspaceId = (req as unknown as { workspaceId: string }).workspaceId;
+    if (!env.STRIPE_SECRET_KEY) {
+      return error('Billing is not configured', 503, 'BILLING_UNAVAILABLE');
+    }
+
+    let body: {
+      items?: unknown;
+      description?: unknown;
+      daysUntilDue?: unknown;
+      send?: unknown;
+    };
+    try {
+      body = (await req.json()) as typeof body;
+    } catch {
+      return error('Invalid JSON body', 400, 'INVALID_BODY');
+    }
+
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+    const items: Array<{
+      description: string;
+      amountCents: number;
+      currency: string;
+    }> = [];
+    for (const raw of rawItems) {
+      if (typeof raw !== 'object' || raw === null) continue;
+      const item = raw as Record<string, unknown>;
+      const description =
+        typeof item['description'] === 'string'
+          ? item['description'].trim()
+          : '';
+      const amountCents = Math.trunc(Number(item['amountCents']));
+      if (!description || !Number.isFinite(amountCents) || amountCents < 50) {
+        continue;
+      }
+      items.push({
+        description,
+        amountCents,
+        currency:
+          typeof item['currency'] === 'string' ? item['currency'] : 'usd',
+      });
+    }
+
+    if (items.length === 0) {
+      return error(
+        'At least one invoice item (minimum 50 cents) is required.',
+        400,
+        'INVALID_INVOICE_ITEMS',
+      );
+    }
+
+    const daysUntilDue =
+      typeof body.daysUntilDue === 'number' && body.daysUntilDue >= 1
+        ? Math.min(Math.trunc(body.daysUntilDue), 90)
+        : 14;
+    const shouldSend = body.send !== false;
+
+    try {
+      assertStripeTestMode(env);
+      const customerId = await ensureStripeCustomerId(env, workspaceId);
+      if (!customerId) return error('Workspace not found', 404);
+
+      const draft = await createStripeInvoice(env, {
+        customerId,
+        workspaceId,
+        description:
+          typeof body.description === 'string' ? body.description : undefined,
+        daysUntilDue,
+        collectionMethod: 'send_invoice',
+      });
+
+      for (const item of items) {
+        await createStripeInvoiceItem(env, {
+          customerId,
+          invoiceId: draft.id,
+          amountCents: item.amountCents,
+          currency: item.currency,
+          description: item.description,
+        });
+      }
+
+      const finalized = await finalizeStripeInvoice(env, draft.id);
+      const invoice = shouldSend
+        ? await sendStripeInvoice(env, finalized.id)
+        : finalized;
+
+      const now = new Date().toISOString();
+      const id = newId();
+      await env.DB.prepare(
+        `INSERT INTO stripe_invoices (
+           id, workspace_id, stripe_invoice_id, stripe_customer_id,
+           amount_due_cents, amount_paid_cents, currency, status,
+           hosted_invoice_url, invoice_pdf, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(
+          id,
+          workspaceId,
+          invoice.id,
+          customerId,
+          invoice.amount_due,
+          invoice.amount_paid,
+          invoice.currency,
+          invoice.status,
+          invoice.hosted_invoice_url,
+          invoice.invoice_pdf,
+          now,
+          now,
+        )
+        .run();
+
+      return json(
+        {
+          data: {
+            id,
+            stripeInvoiceId: invoice.id,
+            status: invoice.status,
+            amountDueCents: invoice.amount_due,
+            amountPaidCents: invoice.amount_paid,
+            currency: invoice.currency,
+            hostedInvoiceUrl: invoice.hosted_invoice_url,
+            invoicePdf: invoice.invoice_pdf,
+            testMode: true,
+          },
+        },
+        201,
+      );
+    } catch (err) {
+      if (err instanceof StripeError) {
+        return error(err.message, err.status, err.code);
+      }
+      throw err;
+    }
+  },
+);
+
+// GET /api/billing/invoices — List workspace Stripe Test Mode invoices
+billingRouter.get('/invoices', async (req: IRequest, env: Env) => {
+  const workspaceId = (req as unknown as { workspaceId: string }).workspaceId;
+  const rows = await env.DB.prepare(
+    `SELECT id, stripe_invoice_id, amount_due_cents, amount_paid_cents,
+            currency, status, hosted_invoice_url, invoice_pdf, paid_at, created_at
+     FROM stripe_invoices
+     WHERE workspace_id = ?
+     ORDER BY created_at DESC
+     LIMIT 100`,
+  )
+    .bind(workspaceId)
+    .all<{
+      id: string;
+      stripe_invoice_id: string;
+      amount_due_cents: number;
+      amount_paid_cents: number;
+      currency: string;
+      status: string;
+      hosted_invoice_url: string | null;
+      invoice_pdf: string | null;
+      paid_at: string | null;
+      created_at: string;
+    }>();
+
+  return json({
+    data: (rows.results ?? []).map((row) => ({
+      id: row.id,
+      stripeInvoiceId: row.stripe_invoice_id,
+      amountDueCents: row.amount_due_cents,
+      amountPaidCents: row.amount_paid_cents,
+      currency: row.currency,
+      status: row.status,
+      hostedInvoiceUrl: row.hosted_invoice_url,
+      invoicePdf: row.invoice_pdf,
+      paidAt: row.paid_at,
+      createdAt: row.created_at,
+    })),
+  });
+});

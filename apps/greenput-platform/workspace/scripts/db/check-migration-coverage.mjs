@@ -75,7 +75,7 @@ function stripComments(sql) {
 
 // ── Baseline: the frozen column inventory of the live databases ──────────────
 const baseline = new Map();
-for (const line of readFileSync(BASELINE, 'utf8').split('\n')) {
+for (const line of readFileSync(BASELINE, 'utf8').split(/\r?\n/)) {
   if (!line.trim() || line.startsWith('#')) continue;
   const [table, cols] = line.split('\t');
   baseline.set(table, new Set(cols.split(',')));
@@ -84,7 +84,7 @@ if (baseline.size === 0) fail(`baseline snapshot ${BASELINE} parsed to zero tabl
 
 // ── Baseline: which columns the live databases declare NOT NULL ──────────────
 const baselineNotNull = new Map();
-for (const line of readFileSync(BASELINE_NOTNULL, 'utf8').split('\n')) {
+for (const line of readFileSync(BASELINE_NOTNULL, 'utf8').split(/\r?\n/)) {
   if (!line.trim() || line.startsWith('#')) continue;
   const [table, cols] = line.split('\t');
   baselineNotNull.set(table, new Set(cols.split(',')));

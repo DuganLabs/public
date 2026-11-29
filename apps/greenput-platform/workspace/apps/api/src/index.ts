@@ -5,6 +5,8 @@ import { applySecurityHeaders } from './middleware/security';
 import { withErrorHandler } from './middleware/error-handler';
 import { authRouter } from './routes/auth';
 import { webauthnRouter } from './routes/webauthn';
+import { oauthRouter } from './routes/oauth';
+import { commsRouter } from './routes/comms';
 import { invitationsRouter } from './routes/invitations';
 import { leadsRouter } from './routes/leads';
 import { dashboardRouter } from './routes/dashboard';
@@ -102,9 +104,16 @@ router.post('/api/auth/logout', generalRateLimit, (req: IRequest, env: Env) =>
   authRouter.fetch(req as unknown as Request, env),
 );
 
-// WebAuthn register needs auth; login is public — auth is checked inside handlers
+// WebAuthn register & credential management need auth; login is public
 router.all(
   '/api/auth/webauthn/register/*',
+  requireAuth,
+  (req: IRequest, env: Env) =>
+    webauthnRouter.fetch(req as unknown as Request, env),
+);
+router.all(
+  '/api/auth/webauthn/credentials*',
+  generalRateLimit,
   requireAuth,
   (req: IRequest, env: Env) =>
     webauthnRouter.fetch(req as unknown as Request, env),
@@ -112,12 +121,20 @@ router.all(
 router.all('/api/auth/webauthn/*', authRateLimit, (req: IRequest, env: Env) =>
   webauthnRouter.fetch(req as unknown as Request, env),
 );
-// Managing your own recovery number needs a session; recovering an account
-// obviously cannot. Same split, and the same ordering requirement, as
-// webauthn's register/* above — the authenticated prefix has to be matched
-// before the public catch-all that would otherwise swallow it.
+// Federated OAuth (Sign in with Google & Sign in with Apple)
+router.all('/api/auth/oauth/*', generalRateLimit, (req: IRequest, env: Env) =>
+  oauthRouter.fetch(req as unknown as Request, env),
+);
+// Managing your own recovery number and anti-Sybil onboarding phone verification
+// require an authenticated session; account recovery itself is public.
 router.all(
   '/api/auth/otp/recovery*',
+  otpRateLimit,
+  requireAuth,
+  (req: IRequest, env: Env) => otpRouter.fetch(req as unknown as Request, env),
+);
+router.all(
+  '/api/auth/otp/verify/*',
   otpRateLimit,
   requireAuth,
   (req: IRequest, env: Env) => otpRouter.fetch(req as unknown as Request, env),
@@ -352,6 +369,8 @@ router.all(
       return paymentsRouter.fetch(req as unknown as Request, env);
     if (url.pathname.startsWith('/api/chat'))
       return chatRouter.fetch(req as unknown as Request, env);
+    if (url.pathname.startsWith('/api/comms'))
+      return commsRouter.fetch(req as unknown as Request, env);
     if (url.pathname.startsWith('/api/notifications'))
       return notificationPreferencesRouter.fetch(
         req as unknown as Request,

@@ -1,4 +1,4 @@
-import { operatorByline } from './geo/entity.js';
+import { operatorByline, SUPPORT_EMAIL } from './geo/entity.js';
 import { GP4_SPRITE } from './gp4-sprite.js';
 
 /**
@@ -108,6 +108,7 @@ function footerHtml(route: string): string {
     <a href="/" aria-label="Greenput home"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Greenput</a>
     <p>The operating system for trade contractors.</p>
     <p>© 2026 GreenPut. ${operatorByline()}.</p>
+    <p>Support: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>
   </section>
   <nav aria-label="Footer">
     <section aria-labelledby="f-product"><h2 id="f-product">Product</h2><ul>${footerList(PRODUCT_LINKS, route)}</ul></section>

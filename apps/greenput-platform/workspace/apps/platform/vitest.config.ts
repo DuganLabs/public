@@ -61,6 +61,10 @@ export default defineConfig({
         repoRoot,
         'libs/shared/consent/src/index.ts',
       ),
+      '@greenput/shared/comms': resolve(
+        repoRoot,
+        'libs/shared/comms/src/index.ts',
+      ),
       '@basenative/fetch': resolve(
         repoRoot,
         'libs/basenative/fetch/src/index.ts',

@@ -4,22 +4,26 @@ export interface EmailPayload {
   to: string;
   subject: string;
   html: string;
+  text?: string;
 }
 
 export interface EmailResult {
   success: boolean;
   error?: string;
+  messageId?: string;
 }
 
+const SENDGRID_MAIL_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
+
 /**
- * Send an email via Cloudflare MailChannels (free for Workers).
- * Falls back to console.log when EMAIL_FROM is not configured.
+ * Send a transactional email exclusively via Twilio SendGrid v3 API.
+ * Falls back to console.log when SENDGRID_API_KEY or EMAIL_FROM is not configured.
  */
 export async function sendEmail(
   env: Env,
   payload: EmailPayload,
 ): Promise<EmailResult> {
-  if (!env.EMAIL_FROM) {
+  if (!env.EMAIL_FROM || !env.SENDGRID_API_KEY) {
     console.log(
       `[EMAIL-DEV] To: ${payload.to} | Subject: ${payload.subject}\n${payload.html}`,
     );
@@ -27,27 +31,37 @@ export async function sendEmail(
   }
 
   try {
-    const response = await fetch('https://api.mailchannels.net/tx/v1/send', {
+    const content: Array<{ type: string; value: string }> = [];
+    if (payload.text) {
+      content.push({ type: 'text/plain', value: payload.text });
+    }
+    content.push({ type: 'text/html', value: payload.html });
+
+    const response = await fetch(SENDGRID_MAIL_SEND_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${env.SENDGRID_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         personalizations: [{ to: [{ email: payload.to }] }],
-        from: { email: env.EMAIL_FROM, name: 'Greenput' },
+        from: { email: env.EMAIL_FROM, name: 'GreenPut' },
         subject: payload.subject,
-        content: [{ type: 'text/html', value: payload.html }],
+        content,
       }),
     });
 
     if (!response.ok) {
       const text = await response.text();
-      console.error('MailChannels send failed:', response.status, text);
+      console.error('SendGrid send failed:', response.status, text);
       return {
         success: false,
-        error: `MailChannels ${response.status}: ${text}`,
+        error: `SendGrid ${response.status}: ${text}`,
       };
     }
 
-    return { success: true };
+    const messageId = response.headers.get('x-message-id') ?? undefined;
+    return { success: true, ...(messageId ? { messageId } : {}) };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown email error';
     console.error('Email send error:', message);

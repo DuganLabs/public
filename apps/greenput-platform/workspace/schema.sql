@@ -281,6 +281,11 @@ CREATE TABLE IF NOT EXISTS users (
   -- outside and must never become a chat address. NULL means the teammate
   -- has not offered a number, and the fallback refuses for them.
   mobile_phone TEXT,
+  -- Anti-Sybil onboarding phone verification (Twilio Verify, migration 046).
+  -- Partial unique index enforces one unique U.S. mobile number per account.
+  verified_phone     TEXT,
+  phone_verified_at  TEXT,
+  sms_otp_consent_at TEXT,
   created_at   TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at   TEXT NOT NULL DEFAULT (datetime('now')),
   last_seen_at TEXT
@@ -293,6 +298,7 @@ CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 -- you want an authentication path to give. Partial, so the many rows with no
 -- recovery number set do not collide with each other.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_recovery_phone ON users(recovery_phone) WHERE recovery_phone IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_verified_phone ON users(verified_phone) WHERE verified_phone IS NOT NULL;
 
 -- ── WebAuthn Credentials ────────────────────────────────────────
 
@@ -305,6 +311,9 @@ CREATE TABLE IF NOT EXISTS webauthn_credentials (
   device_type      TEXT NOT NULL DEFAULT 'singleDevice',
   backed_up        INTEGER NOT NULL DEFAULT 0,
   transports       TEXT,
+  aaguid           TEXT,
+  name             TEXT,
+  last_used_at     TEXT,
   created_at       TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -1663,3 +1672,90 @@ FOR EACH ROW WHEN OLD.status = 'published' AND NEW.rates_json <> OLD.rates_json
 BEGIN
   SELECT RAISE(ABORT, 'rate_card_versions.rates_json is immutable once published');
 END;
+
+-- ── Federated OAuth identities (Google & Apple, migration 046) ──
+CREATE TABLE IF NOT EXISTS oauth_identities (
+  id               TEXT PRIMARY KEY,
+  user_id          TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider         TEXT NOT NULL CHECK(provider IN ('google','apple')),
+  provider_subject TEXT NOT NULL,
+  email            TEXT NOT NULL,
+  is_private_relay INTEGER NOT NULL DEFAULT 0,
+  created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at       TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(provider, provider_subject)
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_identities_user ON oauth_identities(user_id);
+
+-- ── Local-first comms event log, cursors, & push subscriptions (migration 046) ──
+CREATE TABLE IF NOT EXISTS comms_events (
+  id           TEXT PRIMARY KEY,
+  room_id      TEXT NOT NULL,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  seq          INTEGER NOT NULL,
+  client_id    TEXT NOT NULL,
+  sender_id    TEXT NOT NULL,
+  sender_name  TEXT NOT NULL,
+  event_type   TEXT NOT NULL DEFAULT 'message',
+  payload      TEXT NOT NULL,
+  created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(room_id, seq),
+  UNIQUE(room_id, client_id)
+);
+CREATE INDEX IF NOT EXISTS idx_comms_events_room_seq ON comms_events(room_id, seq);
+CREATE INDEX IF NOT EXISTS idx_comms_events_workspace_seq ON comms_events(workspace_id, seq);
+
+CREATE TABLE IF NOT EXISTS comms_cursors (
+  room_id              TEXT NOT NULL,
+  user_id              TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  last_acked_seq       INTEGER NOT NULL DEFAULT 0,
+  last_digest_sent_seq INTEGER NOT NULL DEFAULT 0,
+  updated_at           TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(room_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id                    TEXT PRIMARY KEY,
+  user_id               TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  workspace_id          TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  endpoint              TEXT NOT NULL UNIQUE,
+  p256dh                TEXT NOT NULL,
+  auth                  TEXT NOT NULL,
+  declarative_supported INTEGER NOT NULL DEFAULT 0,
+  created_at            TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_workspace ON push_subscriptions(workspace_id);
+
+-- ── Stripe Test Mode invoices & disputes (migration 046) ──
+CREATE TABLE IF NOT EXISTS stripe_invoices (
+  id                 TEXT PRIMARY KEY,
+  workspace_id       TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  stripe_invoice_id  TEXT NOT NULL UNIQUE,
+  stripe_customer_id TEXT NOT NULL,
+  amount_due_cents   INTEGER NOT NULL,
+  amount_paid_cents  INTEGER NOT NULL DEFAULT 0,
+  currency           TEXT NOT NULL DEFAULT 'usd',
+  status             TEXT NOT NULL,
+  hosted_invoice_url TEXT,
+  invoice_pdf        TEXT,
+  paid_at            TEXT,
+  created_at         TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at         TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_stripe_invoices_workspace ON stripe_invoices(workspace_id, created_at);
+
+CREATE TABLE IF NOT EXISTS stripe_disputes (
+  id                TEXT PRIMARY KEY,
+  workspace_id      TEXT REFERENCES workspaces(id) ON DELETE SET NULL,
+  stripe_dispute_id TEXT NOT NULL UNIQUE,
+  stripe_charge_id  TEXT NOT NULL,
+  amount_cents      INTEGER NOT NULL,
+  currency          TEXT NOT NULL DEFAULT 'usd',
+  reason            TEXT,
+  status            TEXT NOT NULL,
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_stripe_disputes_workspace ON stripe_disputes(workspace_id, created_at);

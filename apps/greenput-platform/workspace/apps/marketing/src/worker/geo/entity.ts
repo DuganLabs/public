@@ -32,21 +32,25 @@ export const CANONICAL_NAME = 'Greenput';
 
 /**
  * Legal name shown on the public site (footer, contact, privacy, terms,
- * and Organization JSON-LD legalName). Not a person's name.
+ * and Organization JSON-LD legalName). GreenPut operates as a sole
+ * proprietorship — no LLC suffix or business entity registration numbers.
  */
-export const OPERATOR_LEGAL_NAME = 'Greenput LLC';
+export const OPERATOR_LEGAL_NAME = 'GreenPut';
+
+/** Public support email displayed on landing, pricing, privacy, and terms pages. */
+export const SUPPORT_EMAIL = 'support@greenput.com';
 
 /**
  * Public mailing address of the operator. The single place one may be
  * set. Empty means the site publishes no street, city, or postal code —
- * the footer, /contact, /privacy, and /terms show the legal name and the
- * contact form. Do not put a home address in this string.
+ * the footer, /contact, /privacy, and /terms show the operator name,
+ * support email, and the contact form. Do not put a home address in this string.
  */
 export const OPERATOR_MAILING_ADDRESS = '';
 
-/** "Operated by Greenput LLC", plus the mailing address when one is set. */
+/** "Operated by GreenPut (sole proprietorship)", plus the mailing address when set. */
 export function operatorByline(): string {
-  const name = `Operated by ${OPERATOR_LEGAL_NAME}`;
+  const name = `Operated by ${OPERATOR_LEGAL_NAME} (sole proprietorship)`;
   if (!OPERATOR_MAILING_ADDRESS) return name;
   return `${name}, ${OPERATOR_MAILING_ADDRESS}`;
 }

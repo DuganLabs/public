@@ -349,14 +349,13 @@ export const featuresContext: FeaturesContext = {
       ],
     },
   ],
-  // Only vendors the code actually calls. Stripe and Twilio are real
-  // clients. Email goes out through MailChannels (libs/shared/notifications),
-  // not SendGrid. Nothing talks to Google Maps, QuickBooks, Google Business
-  // Profile, Nextdoor, or Zapier — those stay labeled coming soon.
+  // Only vendors the code actually calls. Stripe, Twilio Verify, and Twilio
+  // SendGrid are real clients. Nothing talks to Google Maps, QuickBooks,
+  // Google Business Profile, Nextdoor, or Zapier — those stay labeled coming soon.
   integrations: [
-    { name: 'Stripe', category: 'Payments' },
-    { name: 'Twilio', category: 'SMS' },
-    { name: 'MailChannels', category: 'Email' },
+    { name: 'Stripe', category: 'Checkout & Invoicing' },
+    { name: 'Twilio Verify', category: 'Phone Verification' },
+    { name: 'Twilio SendGrid', category: 'Transactional Email' },
     { name: 'Cloudflare', category: 'Hosting' },
     { name: 'QuickBooks', category: 'Accounting', badge: 'Coming soon' },
     {

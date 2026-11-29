@@ -48,6 +48,10 @@ export default defineConfig({
         __dirname,
         '../../libs/shared/consent/src/index.ts',
       ),
+      '@greenput/shared/comms': resolve(
+        __dirname,
+        '../../libs/shared/comms/src/index.ts',
+      ),
     },
   },
 });

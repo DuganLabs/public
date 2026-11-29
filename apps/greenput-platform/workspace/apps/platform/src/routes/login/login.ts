@@ -20,6 +20,7 @@
  */
 
 import { effect } from '@basenative/runtime';
+import { resolveGreenPutApiBase } from '@basenative/fetch';
 import type { AuthErrorKind } from '@basenative/auth-webauthn';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
@@ -63,6 +64,31 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     testId: 'login',
   });
 
+  const usernameHint = el(
+    'p',
+    { id: 'login-passkey-hint', 'data-bn-secondary': '' },
+    'Select a saved passkey from browser autofill or use the button below.',
+  );
+
+  const usernameInput = el('input', {
+    id: 'username',
+    name: 'username',
+    type: 'email',
+    autocomplete: 'username webauthn',
+    autofocus: true,
+    'aria-describedby': 'login-passkey-hint',
+    placeholder: 'you@company.com',
+    'data-bn-input': '',
+    'data-testid': 'login-username',
+  }) as HTMLInputElement;
+
+  const usernameField = el(
+    'label',
+    { for: 'username', 'data-bn-field': '' },
+    'Email',
+    usernameInput,
+  );
+
   const button = el(
     'button',
     {
@@ -72,6 +98,44 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
       'data-testid': 'login-passkey-button',
     },
     'Sign in with passkey',
+  );
+
+  const passkeyForm = el(
+    'form',
+    { 'data-bn-auth-actions': '', 'data-testid': 'login-passkey-form' },
+    usernameHint,
+    usernameField,
+    button,
+  );
+
+  const apiBase = resolveGreenPutApiBase();
+  const oauthNav = el(
+    'nav',
+    {
+      'aria-label': 'Federated sign-in',
+      'data-bn-auth-actions': '',
+      'data-testid': 'login-oauth-actions',
+    },
+    el(
+      'a',
+      {
+        href: `${apiBase}/api/auth/oauth/google/start`,
+        'data-bn-button': '',
+        'data-bn-variant': 'secondary',
+        'data-testid': 'login-google-button',
+      },
+      'Sign in with Google',
+    ),
+    el(
+      'a',
+      {
+        href: `${apiBase}/api/auth/oauth/apple/start`,
+        'data-bn-button': '',
+        'data-bn-variant': 'secondary',
+        'data-testid': 'login-apple-button',
+      },
+      'Sign in with Apple',
+    ),
   );
 
   const errorBanner = el('output', {
@@ -102,19 +166,14 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
       "Can't use your passkey?",
     ),
     el(
-      'span',
+      'p',
       {},
       'New to Greenput? ',
       el('a', { href: '/onboarding' }, 'Create an account'),
     ),
   );
 
-  card.append(
-    errorBanner,
-    liveStatus,
-    el('div', { 'data-bn-auth-actions': '' }, button),
-    footer,
-  );
+  card.append(errorBanner, liveStatus, passkeyForm, oauthNav, footer);
 
   const cleanups: Cleanup[] = [];
 
@@ -157,6 +216,10 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
 
   cleanups.push(
     on(button, 'click', () => {
+      void deps.auth.loginWithPasskey();
+    }),
+    on(passkeyForm, 'submit', (event) => {
+      event.preventDefault();
       void deps.auth.loginWithPasskey();
     }),
   );
