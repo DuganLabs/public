@@ -111,7 +111,7 @@ function generateToken(): string {
 export async function sendEmailVerification(
   env: Env,
   input: {
-    readonly subjectType: 'user' | 'customer';
+    readonly subjectType: 'user' | 'customer' | 'consumer';
     readonly subjectId: string;
     readonly email: string;
     readonly firstName?: string;
@@ -180,7 +180,7 @@ export async function verifyEmailToken(
   | {
       readonly ok: true;
       readonly email: string;
-      readonly subjectType: 'user' | 'customer';
+      readonly subjectType: 'user' | 'customer' | 'consumer';
     }
   | {
       readonly ok: false;
@@ -206,7 +206,7 @@ export async function verifyEmailToken(
     .bind(tokenHash)
     .first<{
       id: string;
-      subject_type: 'user' | 'customer';
+      subject_type: 'user' | 'customer' | 'consumer';
       subject_id: string;
       email: string;
       expires_at: string;
@@ -229,7 +229,12 @@ export async function verifyEmailToken(
   }
 
   const now = new Date().toISOString();
-  const table = record.subject_type === 'customer' ? 'customers' : 'users';
+  const table =
+    record.subject_type === 'customer'
+      ? 'customers'
+      : record.subject_type === 'consumer'
+        ? 'consumer_accounts'
+        : 'users';
   await env.DB.batch([
     env.DB.prepare(
       'UPDATE email_verification_tokens SET used_at = ? WHERE id = ?',

@@ -1,15 +1,19 @@
 /**
- * `/portal/login` — Consumer / Homeowner sign-in and account creation.
+ * `/portal/login` — Consumer / Homeowner sign-in and standalone account creation.
  *
- * Gives homeowners and service consumers a direct, accessible front door to
- * GreenPut without needing a contractor workspace:
- *   - Create a customer account connected to a service provider (`POST /api/portal/signup`)
- *   - Request a sign-in link for an existing customer account (`POST /api/portal/magic-link`)
- *   - Auto-verify magic-link tokens (`?token=...` -> `GET /api/portal/verify`)
+ * Consumers are first-class GreenPut users decoupled from provider workspaces:
+ *   - Sign in with Passkey (Conditional UI or explicit prompt via `@simplewebauthn/browser`),
+ *     Google OAuth (`?accountType=consumer`), Apple OAuth (`?accountType=consumer`),
+ *     or returning-customer email magic link (`POST /api/portal/magic-link`)
+ *   - Create a standalone consumer account (`POST /api/portal/signup`) — selecting an
+ *     initial service provider is optional ("Connect later") and 409 prevents
+ *     unverified reuse of existing emails
  */
 
 import { effect, signal } from '@basenative/runtime';
 import { resolveGreenPutApiBase } from '@basenative/fetch';
+import { startAuthentication } from '@simplewebauthn/browser';
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/types';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
@@ -55,6 +59,23 @@ const PORTAL_LOGIN_SHEET = defineSheet(`
   display: grid;
   gap: var(--gp-space-3);
 }
+[data-gp-portal-divider] {
+  display: flex;
+  align-items: center;
+  gap: var(--gp-space-2);
+  margin-block: var(--gp-space-3);
+  color: var(--gp-text-subtle);
+  font-size: var(--gp-text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--gp-tracking-label);
+}
+[data-gp-portal-divider]::before,
+[data-gp-portal-divider]::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--gp-rule);
+}
 [data-gp-portal-row] {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -91,7 +112,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
 
   const { root, card } = buildAuthCard({
     heading: 'Greenput Customer Portal',
-    lede: 'Message your service provider, view estimates, and track your jobs.',
+    lede: 'Connect with service providers, message live, and track jobs or estimates.',
     testId: 'portal-login',
   });
 
@@ -114,7 +135,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       'aria-selected': 'false',
       'data-testid': 'portal-tab-signin',
     },
-    'Returning customer',
+    'Sign in',
   ) as HTMLButtonElement;
 
   const tabList = el(
@@ -143,7 +164,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     hidden: true,
   });
 
-  // ── Create customer account form ───────────────────────────────
+  // ── Create standalone consumer account form ────────────────────
   const firstNameInput = el('input', {
     id: 'portal-first-name',
     name: 'firstName',
@@ -202,7 +223,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       'data-bn-variant': 'primary',
       'data-testid': 'portal-signup-submit',
     },
-    'Continue to Customer Portal',
+    'Create Customer Account',
   ) as HTMLButtonElement;
 
   const signupForm = el(
@@ -239,13 +260,75 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     el(
       'label',
       { for: 'portal-provider', 'data-bn-field': '' },
-      'Service provider',
+      'Connect with a service provider (optional)',
       providerSelect,
     ),
     signupSubmit,
   );
 
-  // ── Returning customer sign-in form ────────────────────────────
+  // ── Returning consumer sign-in (Passkey + OAuth + Magic Link) ──
+  const passkeyEmailInput = el('input', {
+    id: 'portal-passkey-email',
+    name: 'username',
+    type: 'email',
+    autocomplete: 'username webauthn',
+    placeholder: 'you@example.com',
+    'data-bn-input': '',
+    'data-testid': 'portal-passkey-username',
+  }) as HTMLInputElement;
+
+  const passkeyBtn = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'primary',
+      'data-testid': 'portal-passkey-button',
+    },
+    'Sign in with passkey',
+  ) as HTMLButtonElement;
+
+  const passkeyForm = el(
+    'form',
+    { 'data-gp-portal-form': '', 'data-testid': 'portal-passkey-form' },
+    el(
+      'label',
+      { for: 'portal-passkey-email', 'data-bn-field': '' },
+      'Email (autofills saved passkey)',
+      passkeyEmailInput,
+    ),
+    passkeyBtn,
+  );
+
+  const oauthNav = el(
+    'nav',
+    {
+      'aria-label': 'Consumer federated sign-in',
+      'data-bn-auth-actions': '',
+      'data-testid': 'portal-oauth-actions',
+    },
+    el(
+      'a',
+      {
+        href: `${apiBase}/api/auth/oauth/google/start?accountType=consumer`,
+        'data-bn-button': '',
+        'data-bn-variant': 'secondary',
+        'data-testid': 'portal-google-button',
+      },
+      'Sign in with Google',
+    ),
+    el(
+      'a',
+      {
+        href: `${apiBase}/api/auth/oauth/apple/start?accountType=consumer`,
+        'data-bn-button': '',
+        'data-bn-variant': 'secondary',
+        'data-testid': 'portal-apple-button',
+      },
+      'Sign in with Apple',
+    ),
+  );
+
   const signinEmailInput = el('input', {
     id: 'portal-signin-email',
     name: 'email',
@@ -262,26 +345,32 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     {
       type: 'submit',
       'data-bn-button': '',
-      'data-bn-variant': 'primary',
+      'data-bn-variant': 'secondary',
       'data-testid': 'portal-signin-submit',
     },
-    'Send sign-in link',
+    'Email me a sign-in link',
   ) as HTMLButtonElement;
 
   const signinForm = el(
     'form',
-    {
-      'data-gp-portal-form': '',
-      'data-testid': 'portal-signin-form',
-      hidden: true,
-    },
+    { 'data-gp-portal-form': '', 'data-testid': 'portal-signin-form' },
     el(
       'label',
       { for: 'portal-signin-email', 'data-bn-field': '' },
-      'Email address',
+      'Or sign in via email link',
       signinEmailInput,
     ),
     signinSubmit,
+  );
+
+  const signinPanel = el(
+    'div',
+    { 'data-testid': 'portal-signin-panel', hidden: true },
+    passkeyForm,
+    el('div', { 'data-gp-portal-divider': '' }, 'or continue with'),
+    oauthNav,
+    el('div', { 'data-gp-portal-divider': '' }, 'magic link'),
+    signinForm,
   );
 
   const footer = el(
@@ -299,7 +388,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     ),
   );
 
-  card.append(tabList, errorBanner, noticeBox, signupForm, signinForm, footer);
+  card.append(tabList, errorBanner, noticeBox, signupForm, signinPanel, footer);
 
   // ── Reactive bindings ──────────────────────────────────────────
   cleanups.push(
@@ -315,10 +404,10 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       );
       if (m === 'signup') {
         signupForm.removeAttribute('hidden');
-        signinForm.setAttribute('hidden', '');
+        signinPanel.setAttribute('hidden', '');
       } else {
         signupForm.setAttribute('hidden', '');
-        signinForm.removeAttribute('hidden');
+        signinPanel.removeAttribute('hidden');
       }
     }).dispose,
     effect(() => {
@@ -359,12 +448,13 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     effect(() => {
       const list = providers();
       clear(providerSelect);
-      if (list.length === 0) {
-        providerSelect.append(
-          el('option', { value: '' }, 'Default service provider'),
-        );
-        return;
-      }
+      providerSelect.append(
+        el(
+          'option',
+          { value: '' },
+          'Connect later (browse providers inside portal)',
+        ),
+      );
       for (const p of list) {
         const location = [p.city, p.state].filter(Boolean).join(', ');
         const label = [p.name, p.trade ? `(${p.trade})` : '', location]
@@ -377,6 +467,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       const loading = busy();
       signupSubmit.disabled = loading;
       signinSubmit.disabled = loading;
+      passkeyBtn.disabled = loading;
     }).dispose,
   );
 
@@ -396,6 +487,13 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       event.preventDefault();
       void handleSignup();
     }),
+    on(passkeyBtn, 'click', () => {
+      void handlePasskeyLogin();
+    }),
+    on(passkeyForm, 'submit', (event) => {
+      event.preventDefault();
+      void handlePasskeyLogin();
+    }),
     on(signinForm, 'submit', (event) => {
       event.preventDefault();
       void handleMagicLink();
@@ -413,7 +511,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
         providers.set(body.data);
       }
     } catch {
-      // Non-fatal; fallback option remains selectable
+      // Non-fatal; user can still create standalone consumer account
     }
   }
 
@@ -464,9 +562,15 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       });
       const body = (await res.json().catch(() => ({}))) as {
         data?: { roomId?: string };
-        error?: { message?: string };
+        error?: { code?: string; message?: string };
       };
       if (!res.ok) {
+        if (res.status === 409 && body.error?.code === 'DUPLICATE') {
+          errorMsg.set(
+            'An account with this email already exists. Switch to Sign in instead.',
+          );
+          return;
+        }
         errorMsg.set(
           body.error?.message ?? 'Could not create your customer account.',
         );
@@ -480,6 +584,62 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       errorMsg.set(
         'Network error. Please check your connection and try again.',
       );
+    } finally {
+      busy.set(false);
+    }
+  }
+
+  async function handlePasskeyLogin(): Promise<void> {
+    busy.set(true);
+    errorMsg.set(null);
+    noticeMsg.set(null);
+    try {
+      const optRes = await fetch(
+        `${apiBase}/api/portal/webauthn/login/options`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        },
+      );
+      if (!optRes.ok) {
+        errorMsg.set('Could not start passkey sign-in.');
+        return;
+      }
+      const optBody = (await optRes.json()) as {
+        data: PublicKeyCredentialRequestOptionsJSON;
+      };
+      const assertion = await startAuthentication({
+        optionsJSON: optBody.data,
+      });
+      const verifyRes = await fetch(
+        `${apiBase}/api/portal/webauthn/login/verify`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(assertion),
+        },
+      );
+      if (!verifyRes.ok) {
+        const errBody = (await verifyRes.json().catch(() => ({}))) as {
+          error?: { message?: string };
+        };
+        errorMsg.set(
+          errBody.error?.message ?? 'That passkey could not be verified.',
+        );
+        return;
+      }
+      await deps.router.navigate('/portal', { replace: true });
+    } catch (err) {
+      if (err instanceof Error && err.name === 'NotAllowedError') {
+        errorMsg.set(
+          'Passkey prompt was dismissed, or no saved consumer passkey was found.',
+        );
+      } else {
+        errorMsg.set('Passkey sign-in failed. Try again or use an email link.');
+      }
     } finally {
       busy.set(false);
     }

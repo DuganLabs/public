@@ -1,16 +1,20 @@
 /**
- * `/portal` & `/portal/chat/:id` — Consumer / Homeowner Portal.
+ * `/portal` & `/portal/chat/:id` — Multi-Provider Consumer / Homeowner Portal.
  *
- * Gives signed-in consumers (`gp_portal` session cookie):
- *   - Live provider <-> consumer messaging backed by `CommsSyncEngine` +
- *     `CommsRtcTransport` (WebRTC `RTCDataChannel` P2P + WebSocket signaling +
- *     IndexedDB offline outbox + monotonic `seq` delta catch-up)
- *   - Overview of their Jobs, Estimates, and Invoices with their provider
+ * Supports first-class global consumers (`consumer_accounts`) connected to zero,
+ * one, or many service providers via `consumer_provider_links`:
+ *   - Enroll a consumer Passkey (`/api/portal/webauthn/register/*`)
+ *   - Connect with additional service providers (`/api/portal/providers/:id/connect`)
+ *   - Switch across all connected provider conversations backed by live WebRTC
+ *     `RTCDataChannel` P2P + IndexedDB sync (`CommsSyncEngine`)
+ *   - View Jobs, Estimates, and Invoices across all linked providers
  */
 
 import { effect, signal } from '@basenative/runtime';
 import { resolveGreenPutApiBase } from '@basenative/fetch';
 import { greenputMark } from '@greenput/shared/design';
+import { startRegistration } from '@simplewebauthn/browser';
+import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/types';
 import {
   CommsSyncEngine,
   type CommsEngineStatus,
@@ -23,24 +27,32 @@ import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatRelativeTime } from '../../lib/format.js';
 import type { RouteView } from '../types.js';
 
-interface PortalCustomer {
+interface PortalIdentity {
   readonly id: string;
   readonly email: string;
   readonly firstName: string;
   readonly lastName: string;
+  readonly isGlobal: boolean;
 }
 
-interface PortalProvider {
+interface ConnectedProvider {
+  readonly workspaceId: string;
+  readonly name: string;
+}
+
+interface ProviderDirectoryItem {
   readonly id: string;
   readonly name: string;
   readonly trade: string;
-  readonly phone: string;
-  readonly email: string;
+  readonly city: string;
+  readonly state: string;
 }
 
 interface PortalRoom {
   readonly id: string;
   readonly name: string;
+  readonly workspaceId?: string;
+  readonly providerName?: string;
   readonly createdAt: string;
 }
 
@@ -51,6 +63,7 @@ interface PortalSummaryRow {
   readonly total?: number;
   readonly job_number?: string;
   readonly estimate_number?: string;
+  readonly providerName?: string;
 }
 
 interface DisplayMessage {
@@ -91,6 +104,7 @@ const PORTAL_HOME_SHEET = defineSheet(`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--gp-space-3);
   padding: var(--gp-space-3) var(--gp-gutter);
   background: var(--gp-surface);
@@ -107,7 +121,8 @@ const PORTAL_HOME_SHEET = defineSheet(`
 [data-gp-portal-user] {
   display: inline-flex;
   align-items: center;
-  gap: var(--gp-space-3);
+  flex-wrap: wrap;
+  gap: var(--gp-space-2);
   font-size: var(--gp-text-sm);
   color: var(--gp-text-muted);
 }
@@ -117,8 +132,8 @@ const PORTAL_HOME_SHEET = defineSheet(`
   margin-inline: auto;
   padding: var(--gp-space-5) var(--gp-gutter);
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr);
-  gap: var(--gp-space-5);
+  grid-template-columns: minmax(15rem, 19rem) minmax(0, 1.5fr) minmax(16rem, 1fr);
+  gap: var(--gp-space-4);
   align-items: start;
 }
 [data-gp-portal-card] {
@@ -158,6 +173,41 @@ const PORTAL_HOME_SHEET = defineSheet(`
   border: 1px solid var(--gp-success);
   color: var(--gp-primary-text);
   font-weight: var(--gp-weight-semibold);
+}
+[data-gp-portal-rooms] {
+  list-style: none;
+  margin: 0;
+  padding: var(--gp-space-2);
+  display: grid;
+  gap: var(--gp-space-1);
+}
+[data-gp-portal-rooms] button {
+  width: 100%;
+  text-align: start;
+  display: grid;
+  gap: 2px;
+  min-block-size: var(--gp-tap-min);
+  padding: var(--gp-space-2) var(--gp-space-3);
+  border-radius: var(--gp-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--gp-text);
+  cursor: pointer;
+}
+[data-gp-portal-rooms] button[aria-current='true'] {
+  background: var(--gp-surface-sunk);
+  border-color: var(--gp-primary);
+  color: var(--gp-primary-text);
+}
+[data-gp-portal-rooms] small {
+  color: var(--gp-text-muted);
+  font-size: var(--gp-text-xs);
+}
+[data-gp-portal-connect] {
+  display: grid;
+  gap: var(--gp-space-2);
+  padding: var(--gp-space-3) var(--gp-space-4);
+  border-top: 1px solid var(--gp-rule);
 }
 [data-gp-portal-messages] {
   min-height: 22rem;
@@ -216,7 +266,16 @@ const PORTAL_HOME_SHEET = defineSheet(`
   border-bottom: 1px solid var(--gp-rule);
 }
 [data-gp-portal-list] li:last-child { border-bottom: none; }
-@media (max-width: 56rem) {
+[data-gp-portal-notice] {
+  padding: var(--gp-space-2) var(--gp-space-3);
+  border-radius: var(--gp-radius-md);
+  border: 1px solid var(--gp-success);
+  background: var(--gp-surface-sunk);
+  color: var(--gp-text);
+  font-size: var(--gp-text-xs);
+}
+[data-gp-portal-notice][hidden] { display: none; }
+@media (max-width: 68rem) {
   [data-gp-portal-main] { grid-template-columns: 1fr; }
 }
 `);
@@ -232,8 +291,10 @@ export function renderPortalHomeRoute(
   adoptSheet(PORTAL_HOME_SHEET);
 
   const apiBase = resolveGreenPutApiBase();
-  const customer = signal<PortalCustomer | null>(null);
-  const provider = signal<PortalProvider | null>(null);
+  const identity = signal<PortalIdentity | null>(null);
+  const connectedProviders = signal<ConnectedProvider[]>([]);
+  const directoryProviders = signal<ProviderDirectoryItem[]>([]);
+  const rooms = signal<PortalRoom[]>([]);
   const activeRoom = signal<PortalRoom | null>(null);
   const messages = signal<DisplayMessage[]>([]);
   const jobs = signal<PortalSummaryRow[]>([]);
@@ -246,6 +307,7 @@ export function renderPortalHomeRoute(
     outboxCount: 0,
   });
   const errorMsg = signal<string | null>(null);
+  const headerNotice = signal<string | null>(null);
   const cleanups: Cleanup[] = [];
   let engine: CommsSyncEngine | null = null;
 
@@ -253,6 +315,23 @@ export function renderPortalHomeRoute(
   brandMark.innerHTML = greenputMark({ size: 22 });
 
   const userLabel = el('span', { 'data-testid': 'portal-user-label' }, '');
+  const headerNoticeBox = el('output', {
+    'data-gp-portal-notice': '',
+    role: 'status',
+    'aria-live': 'polite',
+    hidden: true,
+    'data-testid': 'portal-passkey-status',
+  });
+  const enrollPasskeyBtn = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+      'data-testid': 'portal-enroll-passkey',
+    },
+    'Enroll Passkey',
+  ) as HTMLButtonElement;
   const logoutBtn = el(
     'button',
     {
@@ -273,9 +352,63 @@ export function renderPortalHomeRoute(
       brandMark,
       el('span', {}, 'Greenput Customer Portal'),
     ),
-    el('div', { 'data-gp-portal-user': '' }, userLabel, logoutBtn),
+    el(
+      'div',
+      { 'data-gp-portal-user': '' },
+      userLabel,
+      headerNoticeBox,
+      enrollPasskeyBtn,
+      logoutBtn,
+    ),
   );
 
+  // ── Left Sidebar: Provider conversations & "Connect with a provider" ──
+  const roomsList = el('ul', {
+    'data-gp-portal-rooms': '',
+    'data-testid': 'portal-rooms-list',
+  });
+
+  const connectSelect = el('select', {
+    id: 'portal-connect-provider',
+    'aria-label': 'Choose a service provider to connect',
+    'data-bn-input': '',
+    'data-testid': 'portal-connect-select',
+  }) as HTMLSelectElement;
+
+  const connectBtn = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+      'data-testid': 'portal-connect-button',
+    },
+    'Connect provider',
+  ) as HTMLButtonElement;
+
+  const providersCard = el(
+    'aside',
+    { 'data-gp-portal-card': '', 'aria-label': 'Connected providers' },
+    el(
+      'div',
+      { 'data-gp-portal-card-head': '' },
+      el('h2', {}, 'Your Providers'),
+    ),
+    roomsList,
+    el(
+      'div',
+      { 'data-gp-portal-connect': '', 'data-testid': 'portal-connect-panel' },
+      el(
+        'label',
+        { for: 'portal-connect-provider', 'data-bn-field': '' },
+        'Add another service provider',
+        connectSelect,
+      ),
+      connectBtn,
+    ),
+  );
+
+  // ── Center: Live WebRTC / Offline-First Chat ───────────────────
   const chatHeading = el(
     'h1',
     { 'data-testid': 'portal-chat-heading' },
@@ -287,7 +420,7 @@ export function renderPortalHomeRoute(
       'data-gp-portal-pill': '',
       'data-testid': 'portal-transport-status',
     },
-    'Connecting…',
+    'Select a provider',
   );
   const messagesBox = el('div', {
     'data-gp-portal-messages': '',
@@ -332,6 +465,7 @@ export function renderPortalHomeRoute(
     composer,
   );
 
+  // ── Right Sidebar: Jobs, Estimates, Invoices ───────────────────
   const jobsList = el('ul', {
     'data-gp-portal-list': '',
     'data-testid': 'portal-jobs-list',
@@ -372,21 +506,51 @@ export function renderPortalHomeRoute(
     'section',
     { 'data-gp-portal-shell': '', 'data-testid': 'portal-home' },
     header,
-    el('main', { 'data-gp-portal-main': '' }, chatCard, sideColumn),
+    el(
+      'main',
+      { 'data-gp-portal-main': '' },
+      providersCard,
+      chatCard,
+      sideColumn,
+    ),
   );
+
+  function senderIdentifier(me: PortalIdentity | null): string {
+    if (!me) return '';
+    return me.isGlobal ? `consumer:${me.id}` : `customer:${me.id}`;
+  }
 
   // ── Reactive rendering ─────────────────────────────────────────
   cleanups.push(
     effect(() => {
-      const c = customer();
-      const p = provider();
-      userLabel.textContent = c ? `${c.firstName} ${c.lastName}` : '';
-      chatHeading.textContent = p
-        ? `Chat with ${p.name}`
-        : 'Messages with your provider';
+      const me = identity();
+      const room = activeRoom();
+      userLabel.textContent = me ? `${me.firstName} ${me.lastName}` : '';
+      enrollPasskeyBtn.hidden = Boolean(me && !me.isGlobal);
+      chatHeading.textContent = room?.providerName
+        ? `Chat with ${room.providerName}`
+        : room
+          ? `Chat: ${room.name}`
+          : 'Connect with a service provider to message';
+    }).dispose,
+    effect(() => {
+      const msg = headerNotice();
+      if (msg) {
+        headerNoticeBox.textContent = msg;
+        headerNoticeBox.removeAttribute('hidden');
+      } else {
+        headerNoticeBox.textContent = '';
+        headerNoticeBox.setAttribute('hidden', '');
+      }
     }).dispose,
     effect(() => {
       const st = status();
+      const room = activeRoom();
+      if (!room) {
+        transportPill.removeAttribute('data-gp-p2p');
+        transportPill.textContent = 'No provider selected';
+        return;
+      }
       const parts: string[] = [];
       if (st.p2pPeers > 0) {
         parts.push(
@@ -404,6 +568,62 @@ export function renderPortalHomeRoute(
       transportPill.textContent = parts.join(' · ');
     }).dispose,
     effect(() => {
+      const list = rooms();
+      const current = activeRoom();
+      clear(roomsList);
+      if (list.length === 0) {
+        roomsList.append(
+          el(
+            'li',
+            { 'data-bn-secondary': '' },
+            'No provider conversations yet. Add a provider below.',
+          ),
+        );
+        return;
+      }
+      for (const room of list) {
+        const btn = el(
+          'button',
+          {
+            type: 'button',
+            'aria-current': current?.id === room.id ? 'true' : 'false',
+            'data-testid': `portal-room-${room.id}`,
+          },
+          el('strong', {}, room.providerName ?? room.name),
+          el('small', {}, `Room ${room.id.slice(0, 8)}`),
+        );
+        btn.addEventListener('click', () => {
+          const me = identity();
+          if (!me || activeRoom()?.id === room.id) return;
+          messages.set([]);
+          activeRoom.set(room);
+          startComms(room, me);
+        });
+        roomsList.append(el('li', {}, btn));
+      }
+    }).dispose,
+    effect(() => {
+      const all = directoryProviders();
+      const linkedIds = new Set(connectedProviders().map((p) => p.workspaceId));
+      clear(connectSelect);
+      const available = all.filter((p) => !linkedIds.has(p.id));
+      if (available.length === 0) {
+        connectSelect.append(
+          el('option', { value: '' }, 'All listed providers connected'),
+        );
+        connectBtn.disabled = true;
+        return;
+      }
+      connectBtn.disabled = false;
+      for (const p of available) {
+        const loc = [p.city, p.state].filter(Boolean).join(', ');
+        const label = [p.name, p.trade ? `(${p.trade})` : '', loc]
+          .filter(Boolean)
+          .join(' — ');
+        connectSelect.append(el('option', { value: p.id }, label));
+      }
+    }).dispose,
+    effect(() => {
       const msg = errorMsg();
       if (msg) {
         errorBanner.textContent = msg;
@@ -415,20 +635,25 @@ export function renderPortalHomeRoute(
     }).dispose,
     effect(() => {
       const list = messages();
-      const selfId = customer() ? `customer:${customer()!.id}` : '';
+      const me = identity();
+      const selfIds = me
+        ? new Set([`consumer:${me.id}`, `customer:${me.id}`])
+        : new Set<string>();
       clear(messagesBox);
       if (list.length === 0) {
         messagesBox.append(
           el(
             'p',
             { 'data-bn-secondary': '' },
-            'No messages yet. Say hello to start a live conversation with your service provider.',
+            activeRoom()
+              ? 'No messages yet. Say hello to start a live WebRTC conversation.'
+              : 'Connect with a service provider on the left to start messaging.',
           ),
         );
         return;
       }
       for (const m of list) {
-        const own = m.senderId === selfId;
+        const own = selfIds.has(m.senderId);
         const meta = [
           formatRelativeTime(m.createdAt),
           m.viaP2p ? 'P2P' : null,
@@ -521,13 +746,13 @@ export function renderPortalHomeRoute(
     ]);
   }
 
-  function startComms(room: PortalRoom, me: PortalCustomer): void {
+  function startComms(room: PortalRoom, me: PortalIdentity): void {
     engine?.dispose();
     engine = new CommsSyncEngine({
       apiBaseUrl: apiBase,
       commsApiPrefix: '/api/portal/comms',
       roomId: room.id,
-      userId: `customer:${me.id}`,
+      userId: senderIdentifier(me),
       userName: `${me.firstName} ${me.lastName}`.trim() || me.email,
       wsUrl: portalChatSocketUrl(room.id),
       onEvents: (events) => mergeCommsEvents(events),
@@ -537,11 +762,48 @@ export function renderPortalHomeRoute(
     void engine.start();
   }
 
+  async function refreshSummaryAndRooms(me: PortalIdentity): Promise<void> {
+    const [roomsRes, jobsRes, estRes, invRes] = await Promise.all([
+      fetch(`${apiBase}/api/portal/rooms`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/portal/jobs`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/portal/estimates`, { credentials: 'include' }),
+      fetch(`${apiBase}/api/portal/invoices`, { credentials: 'include' }),
+    ]);
+
+    if (jobsRes.ok) {
+      const j = (await jobsRes.json()) as { data?: PortalSummaryRow[] };
+      jobs.set(j.data ?? []);
+    }
+    if (estRes.ok) {
+      const e = (await estRes.json()) as { data?: PortalSummaryRow[] };
+      estimates.set(e.data ?? []);
+    }
+    if (invRes.ok) {
+      const inv = (await invRes.json()) as { data?: PortalSummaryRow[] };
+      invoices.set(inv.data ?? []);
+    }
+    if (roomsRes.ok) {
+      const r = (await roomsRes.json()) as { data?: PortalRoom[] };
+      const roomList = r.data ?? [];
+      rooms.set(roomList);
+      const selected =
+        (params.id ? roomList.find((x) => x.id === params.id) : null) ??
+        activeRoom() ??
+        roomList[0] ??
+        null;
+      if (selected && activeRoom()?.id !== selected.id) {
+        activeRoom.set(selected);
+        startComms(selected, me);
+      }
+    }
+  }
+
   async function hydrate(): Promise<void> {
     try {
-      const meRes = await fetch(`${apiBase}/api/portal/me`, {
-        credentials: 'include',
-      });
+      const [meRes, dirRes] = await Promise.all([
+        fetch(`${apiBase}/api/portal/me`, { credentials: 'include' }),
+        fetch(`${apiBase}/api/portal/providers`, { credentials: 'include' }),
+      ]);
       if (meRes.status === 401) {
         await deps.router.navigate('/portal/login', { replace: true });
         return;
@@ -551,44 +813,132 @@ export function renderPortalHomeRoute(
         return;
       }
       const meBody = (await meRes.json()) as {
-        data: { customer: PortalCustomer; provider: PortalProvider };
+        data: {
+          consumer?: Omit<PortalIdentity, 'isGlobal'>;
+          providers?: ConnectedProvider[];
+          customer?: Omit<PortalIdentity, 'isGlobal'>;
+          provider?: { id: string; name: string };
+        };
       };
-      customer.set(meBody.data.customer);
-      provider.set(meBody.data.provider);
 
-      const [roomsRes, jobsRes, estRes, invRes] = await Promise.all([
-        fetch(`${apiBase}/api/portal/rooms`, { credentials: 'include' }),
-        fetch(`${apiBase}/api/portal/jobs`, { credentials: 'include' }),
-        fetch(`${apiBase}/api/portal/estimates`, { credentials: 'include' }),
-        fetch(`${apiBase}/api/portal/invoices`, { credentials: 'include' }),
-      ]);
+      const me: PortalIdentity = meBody.data.consumer
+        ? { ...meBody.data.consumer, isGlobal: true }
+        : { ...meBody.data.customer!, isGlobal: false };
+      identity.set(me);
 
-      if (jobsRes.ok) {
-        const j = (await jobsRes.json()) as { data?: PortalSummaryRow[] };
-        jobs.set(j.data ?? []);
+      if (meBody.data.providers) {
+        connectedProviders.set(meBody.data.providers);
+      } else if (meBody.data.provider) {
+        connectedProviders.set([
+          {
+            workspaceId: meBody.data.provider.id,
+            name: meBody.data.provider.name,
+          },
+        ]);
       }
-      if (estRes.ok) {
-        const e = (await estRes.json()) as { data?: PortalSummaryRow[] };
-        estimates.set(e.data ?? []);
+
+      if (dirRes.ok) {
+        const d = (await dirRes.json()) as { data?: ProviderDirectoryItem[] };
+        directoryProviders.set(d.data ?? []);
       }
-      if (invRes.ok) {
-        const inv = (await invRes.json()) as { data?: PortalSummaryRow[] };
-        invoices.set(inv.data ?? []);
-      }
-      if (roomsRes.ok) {
-        const r = (await roomsRes.json()) as { data?: PortalRoom[] };
-        const roomList = r.data ?? [];
-        const selected =
-          (params.id ? roomList.find((x) => x.id === params.id) : null) ??
-          roomList[0] ??
-          null;
-        if (selected) {
-          activeRoom.set(selected);
-          startComms(selected, meBody.data.customer);
-        }
-      }
+
+      await refreshSummaryAndRooms(me);
     } catch {
       errorMsg.set('Unable to reach GreenPut. Check your connection.');
+    }
+  }
+
+  async function connectSelectedProvider(): Promise<void> {
+    const workspaceId = connectSelect.value;
+    const me = identity();
+    if (!workspaceId || !me) return;
+    errorMsg.set(null);
+    connectBtn.disabled = true;
+    try {
+      const res = await fetch(
+        `${apiBase}/api/portal/providers/${encodeURIComponent(workspaceId)}/connect`,
+        { method: 'POST', credentials: 'include' },
+      );
+      const body = (await res.json().catch(() => ({}))) as {
+        data?: {
+          provider: { id: string; name: string };
+          roomId: string;
+        };
+        error?: { message?: string };
+      };
+      if (!res.ok || !body.data) {
+        errorMsg.set(
+          body.error?.message ?? 'Could not connect to that service provider.',
+        );
+        return;
+      }
+      connectedProviders.set([
+        ...connectedProviders.peek(),
+        {
+          workspaceId: body.data.provider.id,
+          name: body.data.provider.name,
+        },
+      ]);
+      await refreshSummaryAndRooms(me);
+      const createdRoom = rooms.peek().find((r) => r.id === body.data!.roomId);
+      if (createdRoom) {
+        messages.set([]);
+        activeRoom.set(createdRoom);
+        startComms(createdRoom, me);
+      }
+    } catch {
+      errorMsg.set('Network error while connecting to provider.');
+    } finally {
+      connectBtn.disabled = false;
+    }
+  }
+
+  async function enrollPasskey(): Promise<void> {
+    errorMsg.set(null);
+    headerNotice.set(null);
+    enrollPasskeyBtn.disabled = true;
+    try {
+      const optRes = await fetch(
+        `${apiBase}/api/portal/webauthn/register/options`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        },
+      );
+      if (!optRes.ok) {
+        errorMsg.set('Could not start passkey enrollment.');
+        return;
+      }
+      const optBody = (await optRes.json()) as {
+        data: PublicKeyCredentialCreationOptionsJSON;
+      };
+      const attestation = await startRegistration({
+        optionsJSON: optBody.data,
+      });
+      const verifyRes = await fetch(
+        `${apiBase}/api/portal/webauthn/register/verify`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(attestation),
+        },
+      );
+      if (!verifyRes.ok) {
+        errorMsg.set('Could not verify passkey registration.');
+        return;
+      }
+      headerNotice.set('Passkey saved to your account.');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'NotAllowedError') {
+        headerNotice.set('Passkey enrollment cancelled.');
+      } else {
+        errorMsg.set('Failed to enroll passkey on this device.');
+      }
+    } finally {
+      enrollPasskeyBtn.disabled = false;
     }
   }
 
@@ -596,13 +946,13 @@ export function renderPortalHomeRoute(
     on(composer, 'submit', (event) => {
       event.preventDefault();
       const text = input.value.trim();
-      const me = customer();
+      const me = identity();
       if (!text || !me || !engine) return;
       messages.set([
         ...messages.peek(),
         {
           id: crypto.randomUUID(),
-          senderId: `customer:${me.id}`,
+          senderId: senderIdentifier(me),
           senderName: `${me.firstName} ${me.lastName}`.trim(),
           content: text,
           createdAt: new Date().toISOString(),
@@ -610,6 +960,12 @@ export function renderPortalHomeRoute(
       ]);
       input.value = '';
       void engine.enqueueMessage(text);
+    }),
+    on(connectBtn, 'click', () => {
+      void connectSelectedProvider();
+    }),
+    on(enrollPasskeyBtn, 'click', () => {
+      void enrollPasskey();
     }),
     on(logoutBtn, 'click', () => {
       void (async () => {
@@ -645,8 +1001,12 @@ function renderSummaryList(
     return;
   }
   for (const row of rows) {
-    const label =
-      row.title ?? row.job_number ?? row.estimate_number ?? row.id.slice(0, 8);
+    const label = [
+      row.title ?? row.job_number ?? row.estimate_number ?? row.id.slice(0, 8),
+      row.providerName ? `(${row.providerName})` : null,
+    ]
+      .filter(Boolean)
+      .join(' ');
     const meta = [
       row.status,
       typeof row.total === 'number' ? `$${row.total.toFixed(2)}` : null,
