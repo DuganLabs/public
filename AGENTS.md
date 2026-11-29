@@ -122,8 +122,8 @@ never committed):
 
 ## Model routing
 Antigravity reads the full rules from `~/.gemini/GEMINI.global.md` on the Tower. In short:
-- **Antigravity AI Pro** owns architecture, multi-file refactors and the final diff review.
-- **`ollama-worker`** (local `qwen3-coder:30b`, free) takes scoped single-file edits, unit-test boilerplate and docstrings.
-- **`openrouter-deepseek`** (`deepseek/deepseek-v4-pro-0813`, paid per token) takes bulk refactors, log analysis and second-opinion reviews.
-- Delegated output is a draft. Apply it, re-check it, and keep the final review on AI Pro.
+- **Antigravity (AI Pro)** keeps visual review, interactive architecture and small, fast edits.
+- **`hermes_delegate`** (MCP server `hermes`) takes bulk, background, non-interactive or high-token work. Hermes runs local `qwen3-coder:30b` first and escalates to OpenRouter DeepSeek (`v4.1-flash`, then `v4-pro`). It finds files through a repo index, edits them in place and returns only a short summary: status, files with +/- counts and the test result.
+- Hermes never commits or pushes. Check its work with `git diff --stat` or the tests, not by reading whole files, then ship it through the normal PR flow.
+- On `TIMEOUT` or `FAILED`, finish the work in Antigravity. Don't retry the same call.
 - Never share Google OAuth tokens or any API key with a delegated model, and never send secrets or personal data to a cloud model.
