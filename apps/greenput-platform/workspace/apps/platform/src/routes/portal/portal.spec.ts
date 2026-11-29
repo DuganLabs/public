@@ -13,7 +13,7 @@ describe('consumer portal routes', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders consumer signup and returning-customer tabs on /portal/login', async () => {
+  it('renders standalone signup (optional Connect later provider) and Passkey + OAuth sign-in on /portal/login', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -46,10 +46,12 @@ describe('consumer portal routes', () => {
     const select = view.element.querySelector(
       '[data-testid="portal-provider-select"]',
     ) as HTMLSelectElement;
-    expect(select.options.length).toBe(1);
-    expect(select.options[0]?.textContent).toContain('GreenPut Electric');
+    expect(select.options.length).toBe(2);
+    expect(select.options[0]?.value).toBe('');
+    expect(select.options[0]?.textContent).toContain('Connect later');
+    expect(select.options[1]?.textContent).toContain('GreenPut Electric');
 
-    // Switch to returning customer tab
+    // Switch to Sign in tab and verify Passkey + Google/Apple OAuth + magic link
     (
       view.element.querySelector(
         '[data-testid="portal-tab-signin"]',
@@ -58,7 +60,7 @@ describe('consumer portal routes', () => {
     await tick();
     expect(
       view.element
-        .querySelector('[data-testid="portal-signin-form"]')
+        .querySelector('[data-testid="portal-signin-panel"]')
         ?.hasAttribute('hidden'),
     ).toBe(false);
     expect(
@@ -66,6 +68,20 @@ describe('consumer portal routes', () => {
         .querySelector('[data-testid="portal-signup-form"]')
         ?.hasAttribute('hidden'),
     ).toBe(true);
+    expect(
+      view.element.querySelector('[data-testid="portal-passkey-button"]')
+        ?.textContent,
+    ).toBe('Sign in with passkey');
+    expect(
+      view.element
+        .querySelector('[data-testid="portal-google-button"]')
+        ?.getAttribute('href'),
+    ).toContain('/api/auth/oauth/google/start?accountType=consumer');
+    expect(
+      view.element
+        .querySelector('[data-testid="portal-apple-button"]')
+        ?.getAttribute('href'),
+    ).toContain('/api/auth/oauth/apple/start?accountType=consumer');
   });
 
   it('builds portal WebSocket URLs matching the API origin or localhost host', () => {

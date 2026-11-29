@@ -28,6 +28,8 @@ interface StoredOAuthState {
   readonly nonce: string;
   readonly codeVerifier?: string;
   readonly redirectTo: string;
+  /** 'consumer' mints a gp_portal cookie and routes to /portal. */
+  readonly accountType?: 'contractor' | 'consumer';
 }
 
 interface AppleIdTokenClaims {
@@ -353,6 +355,185 @@ async function findOrCreateOAuthUser(
   };
 }
 
+// ── Consumer OAuth (global consumer_accounts) ──────────────────────────────
+
+/** Mirror customer-portal.ts's cookie rules — same name, domain, SameSite. */
+function buildPortalCookie(token: string, env: Env, maxAge: number): string {
+  const parts = [`gp_portal=${token}`, 'HttpOnly', 'Secure', 'Path=/'];
+  parts.push(`Max-Age=${maxAge}`);
+  if (env.ENVIRONMENT === 'production') {
+    parts.push('Domain=.greenput.com');
+    parts.push('SameSite=Lax');
+  } else if (env.ENVIRONMENT === 'staging') {
+    parts.push('Domain=.greenput.site');
+    parts.push('SameSite=Lax');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  return parts.join('; ');
+}
+
+interface ConsumerIdentity {
+  readonly id: string;
+  readonly email: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly isPrivateRelay: boolean;
+  readonly created: boolean;
+}
+
+/**
+ * Resolve or provision a global consumer_accounts identity for a verified
+ * Google or Apple sign-in. Keyed on immutable `(provider, provider_subject)`
+ * first so an Apple Private Relay user keeps a stable account even when Apple
+ * omits `email` on subsequent callbacks.
+ */
+async function findOrCreateConsumerIdentity(
+  env: Env,
+  input: {
+    readonly provider: 'google' | 'apple';
+    readonly subject: string;
+    readonly email: string | null;
+    readonly firstName: string;
+    readonly lastName: string;
+    readonly isPrivateRelay: boolean;
+  },
+): Promise<ConsumerIdentity> {
+  const now = new Date().toISOString();
+
+  const existingLink = await env.DB.prepare(
+    `SELECT coi.consumer_id, coi.is_private_relay, ca.email, ca.first_name, ca.last_name
+     FROM consumer_oauth_identities coi
+     JOIN consumer_accounts ca ON ca.id = coi.consumer_id
+     WHERE coi.provider = ? AND coi.provider_subject = ?`,
+  )
+    .bind(input.provider, input.subject)
+    .first<{
+      consumer_id: string;
+      is_private_relay: number;
+      email: string;
+      first_name: string;
+      last_name: string;
+    }>();
+
+  if (existingLink) {
+    await env.DB.prepare(
+      `UPDATE consumer_oauth_identities SET updated_at = ?
+       WHERE provider = ? AND provider_subject = ?`,
+    )
+      .bind(now, input.provider, input.subject)
+      .run();
+    return {
+      id: existingLink.consumer_id,
+      email: existingLink.email,
+      firstName: existingLink.first_name,
+      lastName: existingLink.last_name,
+      isPrivateRelay: existingLink.is_private_relay === 1,
+      created: false,
+    };
+  }
+
+  const normalizedEmail = input.email?.trim().toLowerCase() || '';
+  if (!normalizedEmail) {
+    throw new Error('OAuth provider did not supply an email address');
+  }
+
+  // A consumer with this email already exists — attach the OAuth identity.
+  const existingConsumer = await env.DB.prepare(
+    'SELECT id, email, first_name, last_name FROM consumer_accounts WHERE email = ?',
+  )
+    .bind(normalizedEmail)
+    .first<{
+      id: string;
+      email: string;
+      first_name: string;
+      last_name: string;
+    }>();
+
+  if (existingConsumer) {
+    await env.DB.prepare(
+      `INSERT INTO consumer_oauth_identities
+         (id, consumer_id, provider, provider_subject, email, is_private_relay, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        newId(),
+        existingConsumer.id,
+        input.provider,
+        input.subject,
+        normalizedEmail,
+        input.isPrivateRelay ? 1 : 0,
+        now,
+        now,
+      )
+      .run();
+
+    return {
+      id: existingConsumer.id,
+      email: existingConsumer.email,
+      firstName: existingConsumer.first_name,
+      lastName: existingConsumer.last_name,
+      isPrivateRelay: input.isPrivateRelay,
+      created: false,
+    };
+  }
+
+  const consumerId = newId();
+  const firstName =
+    input.firstName || normalizedEmail.split('@')[0] || 'GreenPut';
+  const lastName = input.lastName || '';
+
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO consumer_accounts (
+         id, email, first_name, last_name, email_verified_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(consumerId, normalizedEmail, firstName, lastName, now, now, now),
+    env.DB.prepare(
+      `INSERT INTO consumer_oauth_identities
+         (id, consumer_id, provider, provider_subject, email, is_private_relay, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      newId(),
+      consumerId,
+      input.provider,
+      input.subject,
+      normalizedEmail,
+      input.isPrivateRelay ? 1 : 0,
+      now,
+      now,
+    ),
+  ]);
+
+  return {
+    id: consumerId,
+    email: normalizedEmail,
+    firstName,
+    lastName,
+    isPrivateRelay: input.isPrivateRelay,
+    created: true,
+  };
+}
+
+/** Mint a gp_portal session for a global consumer and return the cookie. */
+async function createConsumerPortalSession(
+  env: Env,
+  consumer: ConsumerIdentity,
+): Promise<string> {
+  const token = newId();
+  await env.SESSIONS.put(
+    `portal:${token}`,
+    JSON.stringify({
+      consumerId: consumer.id,
+      email: consumer.email,
+      firstName: consumer.firstName,
+      lastName: consumer.lastName,
+    }),
+    { expirationTtl: 60 * 60 * 24 * 7 },
+  );
+  return buildPortalCookie(token, env, 60 * 60 * 24 * 7);
+}
+
 // ── GET /api/auth/oauth/google/start ──────────────────────────────────────
 oauthRouter.get('/google/start', async (req: IRequest, env: Env) => {
   if (!env.GOOGLE_OAUTH_CLIENT_ID) {
@@ -369,12 +550,17 @@ oauthRouter.get('/google/start', async (req: IRequest, env: Env) => {
   const codeVerifier = randomBase64Url(48);
   const codeChallenge = await sha256Base64Url(codeVerifier);
   const redirectTo = safeRedirectPath(reqUrl.searchParams.get('redirect'));
+  const accountType =
+    reqUrl.searchParams.get('accountType') === 'consumer'
+      ? 'consumer'
+      : 'contractor';
 
   const stored: StoredOAuthState = {
     provider: 'google',
     nonce,
     codeVerifier,
     redirectTo,
+    accountType,
   };
   await env.SESSIONS.put(`oauth_state:${state}`, JSON.stringify(stored), {
     expirationTtl: STATE_TTL_SECONDS,
@@ -488,6 +674,41 @@ oauthRouter.get('/google/callback', async (req: IRequest, env: Env) => {
     );
   }
 
+  if (stored.accountType === 'consumer') {
+    const consumer = await findOrCreateConsumerIdentity(env, {
+      provider: 'google',
+      subject: profile.sub,
+      email: profile.email,
+      firstName: profile.given_name ?? '',
+      lastName: profile.family_name ?? '',
+      isPrivateRelay: false,
+    });
+    const cookie = await createConsumerPortalSession(env, consumer);
+    const headers = new Headers({ 'Set-Cookie': cookie });
+
+    if (req.headers.get('accept')?.includes('application/json')) {
+      headers.set('Content-Type', 'application/json');
+      return new Response(
+        JSON.stringify({
+          data: {
+            consumer: {
+              id: consumer.id,
+              email: consumer.email,
+              firstName: consumer.firstName,
+              lastName: consumer.lastName,
+            },
+            provider: 'google',
+            created: consumer.created,
+          },
+        }),
+        { status: 200, headers },
+      );
+    }
+
+    headers.set('Location', `${resolveAppOrigin(env)}/portal`);
+    return new Response(null, { status: 302, headers });
+  }
+
   const user = await findOrCreateOAuthUser(env, {
     provider: 'google',
     subject: profile.sub,
@@ -550,11 +771,16 @@ oauthRouter.get('/apple/start', async (req: IRequest, env: Env) => {
   const state = randomBase64Url(24);
   const nonce = randomBase64Url(24);
   const redirectTo = safeRedirectPath(reqUrl.searchParams.get('redirect'));
+  const accountType =
+    reqUrl.searchParams.get('accountType') === 'consumer'
+      ? 'consumer'
+      : 'contractor';
 
   const stored: StoredOAuthState = {
     provider: 'apple',
     nonce,
     redirectTo,
+    accountType,
   };
   await env.SESSIONS.put(`oauth_state:${state}`, JSON.stringify(stored), {
     expirationTtl: STATE_TTL_SECONDS,

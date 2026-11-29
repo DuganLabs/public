@@ -12,6 +12,14 @@ import {
 import { validate } from '../middleware/validate';
 import { CustomerPortalMagicLinkSchema } from '@greenput/shared/validators';
 import { appendCommsEvent } from './comms';
+import { rpOriginRefusal } from '../lib/webauthn-origin';
+import {
+  generateRegistrationOptions,
+  verifyRegistrationResponse,
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse,
+} from '@simplewebauthn/server';
+import type { AuthenticatorTransportFuture } from '@simplewebauthn/types';
 import {
   sendEmailVerification,
   validateEmailAddress,
@@ -21,13 +29,25 @@ export const portalRouter = Router({ base: '/api/portal' });
 
 const PORTAL_SESSION_TTL = 60 * 60 * 24 * 7; // 7 days
 const MAGIC_LINK_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const CHALLENGE_TTL_SECONDS = 300; // 5 minutes
 
 interface PortalSession {
-  customerId: string;
-  workspaceId: string;
+  // Legacy provider-scoped sessions carry customerId + workspaceId.
+  customerId?: string;
+  workspaceId?: string;
+  // Global consumer sessions carry consumerId and may also carry a linked
+  // customer/workspace for a single provider.
+  consumerId?: string;
   email: string;
   firstName: string;
   lastName: string;
+}
+
+/** A provider workspace this consumer is linked to (via consumer_provider_links). */
+interface ConsumerProviderLink {
+  workspaceId: string;
+  customerId: string;
+  providerName: string;
 }
 
 function getCookieValue(cookieHeader: string, name: string): string | null {
@@ -70,6 +90,196 @@ async function requirePortalAuth(
   } catch {
     return unauthorized();
   }
+}
+
+/**
+ * WebAuthn relying-party config — identical rules to routes/webauthn.ts so a
+ * consumer passkey and a contractor passkey share one RP per hostname.
+ */
+function rpConfig(
+  env: Env,
+  requestOrigin?: string,
+): { rpID: string; rpName: string; origins: string[] } {
+  if (env.ENVIRONMENT === 'development') {
+    return {
+      rpID: 'localhost',
+      rpName: 'Greenput',
+      origins: ['http://localhost:4200'],
+    };
+  }
+
+  if (requestOrigin) {
+    const pagesMatch = requestOrigin.match(
+      /^https:\/\/[a-z0-9-]+\.(greenput-app\.pages\.dev)$/,
+    );
+    if (pagesMatch) {
+      return {
+        rpID: pagesMatch[1],
+        rpName: 'Greenput',
+        origins: [requestOrigin],
+      };
+    }
+    if (/^https:\/\/app\.greenput\.site$/.test(requestOrigin)) {
+      return {
+        rpID: 'greenput.site',
+        rpName: 'Greenput',
+        origins: [requestOrigin],
+      };
+    }
+  }
+
+  return {
+    rpID: 'greenput.com',
+    rpName: 'Greenput',
+    origins: ['https://app.greenput.com'],
+  };
+}
+
+/** All provider workspaces a global consumer is linked to, with display names. */
+async function loadConsumerLinks(
+  env: Env,
+  consumerId: string,
+): Promise<ConsumerProviderLink[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT l.workspace_id, l.customer_id, w.name AS provider_name
+     FROM consumer_provider_links l
+     JOIN workspaces w ON w.id = l.workspace_id
+     WHERE l.consumer_id = ?
+     ORDER BY l.created_at ASC`,
+  )
+    .bind(consumerId)
+    .all<{
+      workspace_id: string;
+      customer_id: string;
+      provider_name: string;
+    }>();
+
+  return (results ?? []).map((row) => ({
+    workspaceId: row.workspace_id,
+    customerId: row.customer_id,
+    providerName: row.provider_name,
+  }));
+}
+
+/** True when the session is a global consumer whose links should be honoured. */
+function isGlobalConsumer(
+  session: PortalSession,
+): session is PortalSession & { consumerId: string } {
+  return (
+    typeof session.consumerId === 'string' && session.consumerId.length > 0
+  );
+}
+
+/** Find the signed-in consumer's link (customer row) for a specific workspace. */
+async function findConsumerWorkspaceLink(
+  env: Env,
+  consumerId: string,
+  workspaceId: string,
+): Promise<{ customerId: string } | null> {
+  const row = await env.DB.prepare(
+    `SELECT customer_id FROM consumer_provider_links
+     WHERE consumer_id = ? AND workspace_id = ?
+     LIMIT 1`,
+  )
+    .bind(consumerId, workspaceId)
+    .first<{ customer_id: string }>();
+  return row ? { customerId: row.customer_id } : null;
+}
+
+/**
+ * Find or create the global consumer_accounts row for a verified email and
+ * ensure a consumer_provider_links row ties it to the given provider workspace.
+ * Returns the consumer id.
+ */
+async function ensureConsumerForVerifiedEmail(
+  env: Env,
+  input: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    workspaceId: string;
+    customerId: string;
+  },
+): Promise<string> {
+  const email = input.email.trim().toLowerCase();
+  const now = new Date().toISOString();
+
+  let consumer = await env.DB.prepare(
+    'SELECT id FROM consumer_accounts WHERE email = ? LIMIT 1',
+  )
+    .bind(email)
+    .first<{ id: string }>();
+
+  if (!consumer) {
+    const consumerId = newId();
+    await env.DB.prepare(
+      `INSERT INTO consumer_accounts (
+         id, email, first_name, last_name, email_verified_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(consumerId, email, input.firstName, input.lastName, now, now, now)
+      .run();
+    consumer = { id: consumerId };
+  }
+
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO consumer_provider_links (
+       id, consumer_id, workspace_id, customer_id, created_at
+     ) VALUES (?, ?, ?, ?, ?)`,
+  )
+    .bind(newId(), consumer.id, input.workspaceId, input.customerId, now)
+    .run();
+
+  return consumer.id;
+}
+
+/**
+ * Ensure a chat_rooms row exists for a provider workspace + CRM customer and
+ * return its id. Mirrors the direct-room creation in POST /signup.
+ */
+async function ensureProviderRoom(
+  env: Env,
+  input: {
+    workspaceId: string;
+    customerId: string;
+    firstName: string;
+    lastName: string;
+  },
+): Promise<string> {
+  const existing = await env.DB.prepare(
+    `SELECT id FROM chat_rooms
+     WHERE workspace_id = ? AND entity_type = 'customer' AND entity_id = ?
+     ORDER BY created_at ASC LIMIT 1`,
+  )
+    .bind(input.workspaceId, input.customerId)
+    .first<{ id: string }>();
+
+  if (existing) return existing.id;
+
+  const ownerRow = await env.DB.prepare(
+    `SELECT id FROM users WHERE workspace_id = ? ORDER BY created_at ASC LIMIT 1`,
+  )
+    .bind(input.workspaceId)
+    .first<{ id: string }>();
+
+  const roomId = newId();
+  const now = new Date().toISOString();
+  const roomName = `${input.firstName} ${input.lastName}`.trim();
+  await env.DB.prepare(
+    `INSERT INTO chat_rooms (id, workspace_id, name, entity_type, entity_id, created_by, created_at)
+     VALUES (?, ?, ?, 'customer', ?, ?, ?)`,
+  )
+    .bind(
+      roomId,
+      input.workspaceId,
+      roomName,
+      input.customerId,
+      ownerRow?.id ?? null,
+      now,
+    )
+    .run();
+
+  return roomId;
 }
 
 // ── POST /api/portal/magic-link ────────────────────────────────
@@ -194,9 +404,27 @@ portalRouter.get('/verify', async (req: IRequest, env: Env) => {
     .bind(new Date().toISOString(), record.id)
     .run();
 
+  // Upgrade magic-link logins to a global consumer account: find or create the
+  // consumer_accounts row for this verified email and link it to the provider
+  // workspace's CRM customer row. Best-effort — a legacy session is still
+  // minted even if the consumer tables are unavailable.
+  let consumerId: string | undefined;
+  try {
+    consumerId = await ensureConsumerForVerifiedEmail(env, {
+      email: record.email,
+      firstName: record.first_name,
+      lastName: record.last_name,
+      workspaceId: record.workspace_id,
+      customerId: record.customer_id,
+    });
+  } catch (err) {
+    console.error('[Portal] consumer upgrade on verify failed:', err);
+  }
+
   // Create portal session in KV
   const sessionToken = newId();
   const sessionData: PortalSession = {
+    ...(consumerId ? { consumerId } : {}),
     customerId: record.customer_id,
     workspaceId: record.workspace_id,
     email: record.email,
@@ -245,6 +473,47 @@ portalRouter.get(
 
     const status = url.searchParams.get('status');
 
+    if (isGlobalConsumer(session)) {
+      const statusClause = status ? 'AND j.status = ?' : '';
+      const params: unknown[] = [session.consumerId];
+      if (status) params.push(status);
+
+      const [rows, countRow] = await Promise.all([
+        env.DB.prepare(
+          `SELECT j.id, j.job_number, j.title, j.status, j.scheduled_start,
+                  j.scheduled_end, j.total, j.invoiced_at, j.paid_at,
+                  j.workspace_id, w.name AS provider_name
+           FROM jobs j
+           JOIN consumer_provider_links l
+             ON l.customer_id = j.customer_id AND l.workspace_id = j.workspace_id
+           JOIN workspaces w ON w.id = j.workspace_id
+           WHERE l.consumer_id = ? ${statusClause}
+           ORDER BY j.scheduled_start DESC
+           LIMIT ? OFFSET ?`,
+        )
+          .bind(...params, limit, offset)
+          .all(),
+        env.DB.prepare(
+          `SELECT COUNT(*) AS total
+           FROM jobs j
+           JOIN consumer_provider_links l
+             ON l.customer_id = j.customer_id AND l.workspace_id = j.workspace_id
+           WHERE l.consumer_id = ? ${statusClause}`,
+        )
+          .bind(...params)
+          .first<{ total: number }>(),
+      ]);
+
+      return json({
+        data: (rows.results ?? []).map((row) => ({
+          ...row,
+          workspaceId: row.workspace_id as string,
+          providerName: row.provider_name as string,
+        })),
+        meta: { total: countRow?.total ?? 0, page, perPage: limit },
+      });
+    }
+
     let where = 'WHERE customer_id = ? AND workspace_id = ?';
     const params: unknown[] = [session.customerId, session.workspaceId];
 
@@ -284,15 +553,32 @@ portalRouter.get(
       .portalUser;
     const jobId = req.params!['id'];
 
-    const job = await env.DB.prepare(
-      `SELECT id, job_number, title, status, street, city, state, zip,
-            scheduled_start, scheduled_end, actual_start, actual_end,
-            total, notes, invoiced_at, paid_at
-     FROM jobs
-     WHERE id = ? AND customer_id = ? AND workspace_id = ?`,
-    )
-      .bind(jobId, session.customerId, session.workspaceId)
-      .first();
+    let job;
+    if (isGlobalConsumer(session)) {
+      job = await env.DB.prepare(
+        `SELECT j.id, j.job_number, j.title, j.status, j.street, j.city, j.state, j.zip,
+                j.scheduled_start, j.scheduled_end, j.actual_start, j.actual_end,
+                j.total, j.notes, j.invoiced_at, j.paid_at,
+                j.workspace_id, w.name AS provider_name
+         FROM jobs j
+         JOIN consumer_provider_links l
+           ON l.customer_id = j.customer_id AND l.workspace_id = j.workspace_id
+         JOIN workspaces w ON w.id = j.workspace_id
+         WHERE j.id = ? AND l.consumer_id = ?`,
+      )
+        .bind(jobId, session.consumerId)
+        .first();
+    } else {
+      job = await env.DB.prepare(
+        `SELECT id, job_number, title, status, street, city, state, zip,
+              scheduled_start, scheduled_end, actual_start, actual_end,
+              total, notes, invoiced_at, paid_at
+       FROM jobs
+       WHERE id = ? AND customer_id = ? AND workspace_id = ?`,
+      )
+        .bind(jobId, session.customerId, session.workspaceId)
+        .first();
+    }
 
     if (!job) return notFound('Job');
 
@@ -321,6 +607,42 @@ portalRouter.get(
       .portalUser;
     const url = new URL(req.url);
     const { limit, offset, page } = paginate(url);
+
+    if (isGlobalConsumer(session)) {
+      const [rows, countRow] = await Promise.all([
+        env.DB.prepare(
+          `SELECT e.id, e.estimate_number, e.title, e.status, e.total, e.valid_until,
+                  e.sent_at, e.accepted_at, e.workspace_id, w.name AS provider_name
+           FROM estimates e
+           JOIN consumer_provider_links l
+             ON l.customer_id = e.customer_id AND l.workspace_id = e.workspace_id
+           JOIN workspaces w ON w.id = e.workspace_id
+           WHERE l.consumer_id = ? AND e.status IN ('sent', 'accepted', 'rejected', 'expired')
+           ORDER BY e.created_at DESC
+           LIMIT ? OFFSET ?`,
+        )
+          .bind(session.consumerId, limit, offset)
+          .all(),
+        env.DB.prepare(
+          `SELECT COUNT(*) AS total
+           FROM estimates e
+           JOIN consumer_provider_links l
+             ON l.customer_id = e.customer_id AND l.workspace_id = e.workspace_id
+           WHERE l.consumer_id = ? AND e.status IN ('sent', 'accepted', 'rejected', 'expired')`,
+        )
+          .bind(session.consumerId)
+          .first<{ total: number }>(),
+      ]);
+
+      return json({
+        data: (rows.results ?? []).map((row) => ({
+          ...row,
+          workspaceId: row.workspace_id as string,
+          providerName: row.provider_name as string,
+        })),
+        meta: { total: countRow?.total ?? 0, page, perPage: limit },
+      });
+    }
 
     const [rows, countRow] = await Promise.all([
       env.DB.prepare(
@@ -357,6 +679,42 @@ portalRouter.get(
       .portalUser;
     const url = new URL(req.url);
     const { limit, offset, page } = paginate(url);
+
+    if (isGlobalConsumer(session)) {
+      const [rows, countRow] = await Promise.all([
+        env.DB.prepare(
+          `SELECT j.id, j.job_number, j.title, j.status, j.total, j.invoiced_at, j.paid_at,
+                  j.workspace_id, w.name AS provider_name
+           FROM jobs j
+           JOIN consumer_provider_links l
+             ON l.customer_id = j.customer_id AND l.workspace_id = j.workspace_id
+           JOIN workspaces w ON w.id = j.workspace_id
+           WHERE l.consumer_id = ? AND j.status IN ('invoiced', 'paid')
+           ORDER BY j.invoiced_at DESC
+           LIMIT ? OFFSET ?`,
+        )
+          .bind(session.consumerId, limit, offset)
+          .all(),
+        env.DB.prepare(
+          `SELECT COUNT(*) AS total
+           FROM jobs j
+           JOIN consumer_provider_links l
+             ON l.customer_id = j.customer_id AND l.workspace_id = j.workspace_id
+           WHERE l.consumer_id = ? AND j.status IN ('invoiced', 'paid')`,
+        )
+          .bind(session.consumerId)
+          .first<{ total: number }>(),
+      ]);
+
+      return json({
+        data: (rows.results ?? []).map((row) => ({
+          ...row,
+          workspaceId: row.workspace_id as string,
+          providerName: row.provider_name as string,
+        })),
+        meta: { total: countRow?.total ?? 0, page, perPage: limit },
+      });
+    }
 
     const [rows, countRow] = await Promise.all([
       env.DB.prepare(
@@ -406,8 +764,9 @@ portalRouter.get('/providers', async (_req: IRequest, env: Env) => {
 });
 
 // ── POST /api/portal/signup ────────────────────────────────────
-// Create or sign in a homeowner/consumer account linked to a provider workspace
-// and ensure a direct provider<->consumer chat room exists.
+// Create a first-class global consumer account. Optionally link it to a
+// provider workspace (CRM customer row + chat room). A duplicate email is a
+// 409 — an existing account is never reused to mint an unverified session.
 portalRouter.post('/signup', async (req: IRequest, env: Env) => {
   let body: {
     firstName?: string;
@@ -427,6 +786,7 @@ portalRouter.post('/signup', async (req: IRequest, env: Env) => {
   const emailCheck = validateEmailAddress(body.email ?? '');
   const email = emailCheck.email;
   const phone = (body.phone ?? '').trim();
+  const workspaceId = (body.workspaceId ?? '').trim();
 
   if (!firstName || !lastName || !emailCheck.valid) {
     return error(
@@ -437,111 +797,140 @@ portalRouter.post('/signup', async (req: IRequest, env: Env) => {
     );
   }
 
-  const workspace = body.workspaceId
-    ? await env.DB.prepare(
-        'SELECT id, name, trade FROM workspaces WHERE id = ?',
-      )
-        .bind(body.workspaceId)
-        .first<{ id: string; name: string; trade: string }>()
-    : await env.DB.prepare(
-        'SELECT id, name, trade FROM workspaces ORDER BY created_at DESC LIMIT 1',
-      ).first<{ id: string; name: string; trade: string }>();
-
-  if (!workspace) {
-    return error(
-      'No service provider workspace is available yet.',
-      404,
-      'NO_PROVIDER_AVAILABLE',
-    );
-  }
-
-  const ownerRow = await env.DB.prepare(
-    `SELECT id FROM users WHERE workspace_id = ? ORDER BY created_at ASC LIMIT 1`,
+  // Reject an existing consumer outright — never reuse the account or an
+  // existing CRM customer row to mint a session for an unverified caller.
+  const existingConsumer = await env.DB.prepare(
+    'SELECT id FROM consumer_accounts WHERE email = ? LIMIT 1',
   )
-    .bind(workspace.id)
+    .bind(email)
     .first<{ id: string }>();
 
-  if (!ownerRow) {
+  if (existingConsumer) {
     return error(
-      'Selected provider is not ready to accept consumers yet.',
+      'An account with this email already exists. Sign in instead.',
       409,
-      'PROVIDER_NOT_READY',
+      'DUPLICATE',
     );
   }
 
-  let customer = await env.DB.prepare(
-    `SELECT id, workspace_id, first_name, last_name, email
-     FROM customers
-     WHERE workspace_id = ? AND LOWER(email) = ?
-     LIMIT 1`,
-  )
-    .bind(workspace.id, email)
-    .first<{
-      id: string;
-      workspace_id: string;
-      first_name: string;
-      last_name: string;
-      email: string;
-    }>();
-
   const now = new Date().toISOString();
-  if (!customer) {
-    const customerId = newId();
-    await env.DB.prepare(
-      `INSERT INTO customers (
-         id, workspace_id, first_name, last_name, email, phone,
-         preferred_contact, created_at, updated_at, created_by
-       ) VALUES (?, ?, ?, ?, ?, ?, 'email', ?, ?, ?)`,
-    )
-      .bind(
-        customerId,
-        workspace.id,
-        firstName,
-        lastName,
-        email,
-        phone,
-        now,
-        now,
-        ownerRow.id,
-      )
-      .run();
-
-    customer = {
-      id: customerId,
-      workspace_id: workspace.id,
-      first_name: firstName,
-      last_name: lastName,
-      email,
-    };
-  }
-
-  let room = await env.DB.prepare(
-    `SELECT id, name FROM chat_rooms
-     WHERE workspace_id = ? AND entity_type = 'customer' AND entity_id = ?
-     ORDER BY created_at ASC LIMIT 1`,
+  const consumerId = newId();
+  await env.DB.prepare(
+    `INSERT INTO consumer_accounts (
+       id, email, first_name, last_name, phone, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(workspace.id, customer.id)
-    .first<{ id: string; name: string }>();
+    .bind(consumerId, email, firstName, lastName, phone, now, now)
+    .run();
 
-  if (!room) {
-    const roomId = newId();
-    const roomName = `${customer.first_name} ${customer.last_name}`.trim();
-    await env.DB.prepare(
-      `INSERT INTO chat_rooms (id, workspace_id, name, entity_type, entity_id, created_by, created_at)
-       VALUES (?, ?, ?, 'customer', ?, ?, ?)`,
+  // Optional provider link: only when a workspaceId is supplied do we create a
+  // CRM customer row, a consumer_provider_links row, and a direct chat room.
+  let linkedProvider: { id: string; name: string; trade: string } | null = null;
+  let roomId: string | null = null;
+
+  if (workspaceId) {
+    const workspace = await env.DB.prepare(
+      'SELECT id, name, trade FROM workspaces WHERE id = ?',
     )
-      .bind(roomId, workspace.id, roomName, customer.id, ownerRow.id, now)
+      .bind(workspaceId)
+      .first<{ id: string; name: string; trade: string }>();
+
+    if (!workspace) {
+      return error(
+        'Selected service provider was not found.',
+        404,
+        'NO_PROVIDER_AVAILABLE',
+      );
+    }
+
+    const ownerRow = await env.DB.prepare(
+      `SELECT id FROM users WHERE workspace_id = ? ORDER BY created_at ASC LIMIT 1`,
+    )
+      .bind(workspace.id)
+      .first<{ id: string }>();
+
+    if (!ownerRow) {
+      return error(
+        'Selected provider is not ready to accept consumers yet.',
+        409,
+        'PROVIDER_NOT_READY',
+      );
+    }
+
+    let customer = await env.DB.prepare(
+      `SELECT id, workspace_id, first_name, last_name, email
+       FROM customers
+       WHERE workspace_id = ? AND LOWER(email) = ?
+       LIMIT 1`,
+    )
+      .bind(workspace.id, email)
+      .first<{
+        id: string;
+        workspace_id: string;
+        first_name: string;
+        last_name: string;
+        email: string;
+      }>();
+
+    if (!customer) {
+      const customerId = newId();
+      await env.DB.prepare(
+        `INSERT INTO customers (
+           id, workspace_id, first_name, last_name, email, phone,
+           preferred_contact, created_at, updated_at, created_by
+         ) VALUES (?, ?, ?, ?, ?, ?, 'email', ?, ?, ?)`,
+      )
+        .bind(
+          customerId,
+          workspace.id,
+          firstName,
+          lastName,
+          email,
+          phone,
+          now,
+          now,
+          ownerRow.id,
+        )
+        .run();
+
+      customer = {
+        id: customerId,
+        workspace_id: workspace.id,
+        first_name: firstName,
+        last_name: lastName,
+        email,
+      };
+    }
+
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO consumer_provider_links (
+         id, consumer_id, workspace_id, customer_id, created_at
+       ) VALUES (?, ?, ?, ?, ?)`,
+    )
+      .bind(newId(), consumerId, workspace.id, customer.id, now)
       .run();
-    room = { id: roomId, name: roomName };
+
+    roomId = await ensureProviderRoom(env, {
+      workspaceId: workspace.id,
+      customerId: customer.id,
+      firstName,
+      lastName,
+    });
+
+    linkedProvider = {
+      id: workspace.id,
+      name: workspace.name,
+      trade: workspace.trade,
+    };
   }
 
   const sessionToken = newId();
   const sessionData: PortalSession = {
-    customerId: customer.id,
-    workspaceId: workspace.id,
-    email: customer.email,
-    firstName: customer.first_name,
-    lastName: customer.last_name,
+    consumerId,
+    ...(linkedProvider ? { workspaceId: linkedProvider.id } : {}),
+    email,
+    firstName,
+    lastName,
   };
 
   await env.SESSIONS.put(
@@ -551,27 +940,29 @@ portalRouter.post('/signup', async (req: IRequest, env: Env) => {
   );
 
   const verification = await sendEmailVerification(env, {
-    subjectType: 'customer',
-    subjectId: customer.id,
-    email: customer.email,
-    firstName: customer.first_name,
+    subjectType: 'consumer',
+    subjectId: consumerId,
+    email,
+    firstName,
   }).catch(() => ({ sent: false }));
+
+  const providers = await loadConsumerLinks(env, consumerId);
 
   const response = json(
     {
       data: {
-        customer: {
-          id: customer.id,
-          email: customer.email,
-          firstName: customer.first_name,
-          lastName: customer.last_name,
+        consumer: {
+          id: consumerId,
+          email,
+          firstName,
+          lastName,
         },
-        provider: {
-          id: workspace.id,
-          name: workspace.name,
-          trade: workspace.trade,
-        },
-        roomId: room.id,
+        providers: providers.map((p) => ({
+          workspaceId: p.workspaceId,
+          name: p.providerName,
+        })),
+        ...(linkedProvider ? { provider: linkedProvider } : {}),
+        ...(roomId ? { roomId } : {}),
         ...('devVerifyUrl' in verification && verification.devVerifyUrl
           ? { devEmailVerifyUrl: verification.devVerifyUrl }
           : {}),
@@ -588,9 +979,164 @@ portalRouter.post('/signup', async (req: IRequest, env: Env) => {
   return new Response(response.body, { status: 201, headers });
 });
 
+// ── POST /api/portal/providers/:workspaceId/connect ────────────
+// Link the signed-in global consumer to another provider workspace: create or
+// link the CRM customer row, insert consumer_provider_links, and ensure a
+// direct chat room exists.
+portalRouter.post(
+  '/providers/:workspaceId/connect',
+  requirePortalAuth,
+  async (req: IRequest, env: Env) => {
+    const session = (req as unknown as { portalUser: PortalSession })
+      .portalUser;
+    const workspaceId = (req.params!['workspaceId'] ?? '').trim();
+
+    if (!workspaceId) {
+      return error('workspaceId is required', 400, 'MISSING_WORKSPACE');
+    }
+
+    if (!isGlobalConsumer(session)) {
+      return error(
+        'A global consumer account is required to connect providers.',
+        409,
+        'CONSUMER_REQUIRED',
+      );
+    }
+
+    const workspace = await env.DB.prepare(
+      'SELECT id, name, trade FROM workspaces WHERE id = ?',
+    )
+      .bind(workspaceId)
+      .first<{ id: string; name: string; trade: string }>();
+
+    if (!workspace) return notFound('Provider');
+
+    const ownerRow = await env.DB.prepare(
+      `SELECT id FROM users WHERE workspace_id = ? ORDER BY created_at ASC LIMIT 1`,
+    )
+      .bind(workspace.id)
+      .first<{ id: string }>();
+
+    if (!ownerRow) {
+      return error(
+        'Selected provider is not ready to accept consumers yet.',
+        409,
+        'PROVIDER_NOT_READY',
+      );
+    }
+
+    const now = new Date().toISOString();
+    const email = session.email.toLowerCase();
+
+    let customer = await env.DB.prepare(
+      `SELECT id, workspace_id, first_name, last_name, email
+       FROM customers
+       WHERE workspace_id = ? AND LOWER(email) = ?
+       LIMIT 1`,
+    )
+      .bind(workspace.id, email)
+      .first<{
+        id: string;
+        workspace_id: string;
+        first_name: string;
+        last_name: string;
+        email: string;
+      }>();
+
+    if (!customer) {
+      const customerId = newId();
+      await env.DB.prepare(
+        `INSERT INTO customers (
+           id, workspace_id, first_name, last_name, email, phone,
+           preferred_contact, created_at, updated_at, created_by
+         ) VALUES (?, ?, ?, ?, ?, '', 'email', ?, ?, ?)`,
+      )
+        .bind(
+          customerId,
+          workspace.id,
+          session.firstName,
+          session.lastName,
+          email,
+          now,
+          now,
+          ownerRow.id,
+        )
+        .run();
+
+      customer = {
+        id: customerId,
+        workspace_id: workspace.id,
+        first_name: session.firstName,
+        last_name: session.lastName,
+        email,
+      };
+    }
+
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO consumer_provider_links (
+         id, consumer_id, workspace_id, customer_id, created_at
+       ) VALUES (?, ?, ?, ?, ?)`,
+    )
+      .bind(newId(), session.consumerId, workspace.id, customer.id, now)
+      .run();
+
+    const roomId = await ensureProviderRoom(env, {
+      workspaceId: workspace.id,
+      customerId: customer.id,
+      firstName: session.firstName,
+      lastName: session.lastName,
+    });
+
+    return json({
+      data: {
+        provider: {
+          id: workspace.id,
+          name: workspace.name,
+          trade: workspace.trade,
+        },
+        roomId,
+      },
+    });
+  },
+);
+
 // ── GET /api/portal/me ─────────────────────────────────────────
 portalRouter.get('/me', requirePortalAuth, async (req: IRequest, env: Env) => {
   const session = (req as unknown as { portalUser: PortalSession }).portalUser;
+
+  if (isGlobalConsumer(session)) {
+    const consumer = await env.DB.prepare(
+      'SELECT id, email, first_name, last_name, phone FROM consumer_accounts WHERE id = ?',
+    )
+      .bind(session.consumerId)
+      .first<{
+        id: string;
+        email: string;
+        first_name: string;
+        last_name: string;
+        phone: string;
+      }>();
+
+    const providers = await loadConsumerLinks(env, session.consumerId);
+
+    return json({
+      data: {
+        consumer: {
+          id: session.consumerId,
+          email: consumer?.email ?? session.email,
+          firstName: consumer?.first_name ?? session.firstName,
+          lastName: consumer?.last_name ?? session.lastName,
+          phone: consumer?.phone ?? '',
+        },
+        providers: providers.map((p) => ({
+          workspaceId: p.workspaceId,
+          customerId: p.customerId,
+          name: p.providerName,
+        })),
+      },
+    });
+  }
+
   const provider = await env.DB.prepare(
     'SELECT id, name, trade, phone, email FROM workspaces WHERE id = ?',
   )
@@ -641,13 +1187,30 @@ async function findOwnedPortalRoom(
   env: Env,
   session: PortalSession,
   roomId: string,
-): Promise<{ id: string; name: string } | null> {
-  return env.DB.prepare(
+): Promise<{ id: string; name: string; workspaceId: string } | null> {
+  if (isGlobalConsumer(session)) {
+    const row = await env.DB.prepare(
+      `SELECT r.id, r.name, r.workspace_id FROM chat_rooms r
+       JOIN consumer_provider_links l
+         ON l.workspace_id = r.workspace_id AND l.customer_id = r.entity_id
+       WHERE r.id = ? AND r.entity_type = 'customer' AND l.consumer_id = ?`,
+    )
+      .bind(roomId, session.consumerId)
+      .first<{ id: string; name: string; workspace_id: string }>();
+    return row
+      ? { id: row.id, name: row.name, workspaceId: row.workspace_id }
+      : null;
+  }
+
+  const row = await env.DB.prepare(
     `SELECT id, name FROM chat_rooms
      WHERE id = ? AND workspace_id = ? AND entity_type = 'customer' AND entity_id = ?`,
   )
     .bind(roomId, session.workspaceId, session.customerId)
     .first<{ id: string; name: string }>();
+  return row
+    ? { id: row.id, name: row.name, workspaceId: session.workspaceId ?? '' }
+    : null;
 }
 
 portalRouter.get(
@@ -656,6 +1219,34 @@ portalRouter.get(
   async (req: IRequest, env: Env) => {
     const session = (req as unknown as { portalUser: PortalSession })
       .portalUser;
+
+    if (isGlobalConsumer(session)) {
+      const { results } = await env.DB.prepare(
+        `SELECT r.id, r.name, r.entity_type, r.entity_id, r.created_at,
+                r.workspace_id, w.name AS provider_name
+         FROM chat_rooms r
+         JOIN consumer_provider_links l
+           ON l.workspace_id = r.workspace_id AND l.customer_id = r.entity_id
+         JOIN workspaces w ON w.id = r.workspace_id
+         WHERE r.entity_type = 'customer' AND l.consumer_id = ?
+         ORDER BY r.created_at DESC`,
+      )
+        .bind(session.consumerId)
+        .all();
+
+      return json({
+        data: (results ?? []).map((r) => ({
+          id: r.id as string,
+          name: r.name as string,
+          entityType: r.entity_type as string,
+          entityId: r.entity_id as string,
+          workspaceId: r.workspace_id as string,
+          providerName: r.provider_name as string,
+          createdAt: r.created_at as string,
+        })),
+      });
+    }
+
     const { results } = await env.DB.prepare(
       `SELECT id, name, entity_type, entity_id, created_at
        FROM chat_rooms
@@ -730,8 +1321,13 @@ portalRouter.get(
 
     const url = new URL(req.url);
     url.searchParams.set('roomId', roomId);
-    url.searchParams.set('workspaceId', session.workspaceId);
-    url.searchParams.set('userId', `customer:${session.customerId}`);
+    url.searchParams.set('workspaceId', room.workspaceId);
+    url.searchParams.set(
+      'userId',
+      isGlobalConsumer(session)
+        ? `consumer:${session.consumerId}`
+        : `customer:${session.customerId}`,
+    );
     url.searchParams.set(
       'userName',
       `${session.firstName} ${session.lastName}`.trim() || session.email,
@@ -772,7 +1368,7 @@ portalRouter.get(
        ORDER BY seq ASC
        LIMIT 500`,
     )
-      .bind(session.workspaceId, roomId, after)
+      .bind(room.workspaceId, roomId, after)
       .all();
 
     const events = (results ?? []).map((row) => ({
@@ -829,9 +1425,11 @@ portalRouter.post(
 
     const { event, deduplicated } = await appendCommsEvent(env, {
       roomId,
-      workspaceId: session.workspaceId,
+      workspaceId: room.workspaceId,
       clientId,
-      senderId: `customer:${session.customerId}`,
+      senderId: isGlobalConsumer(session)
+        ? `consumer:${session.consumerId}`
+        : `customer:${session.customerId}`,
       senderName:
         `${session.firstName} ${session.lastName}`.trim() || session.email,
       eventType,
@@ -866,3 +1464,322 @@ portalRouter.post(
     return json({ data: { roomId, lastAckedSeq: seq } });
   },
 );
+
+// ── Consumer WebAuthn passkeys ─────────────────────────────────
+// Same @simplewebauthn/server flows and RP config as routes/webauthn.ts, but
+// keyed on the global consumer_accounts identity (consumer_passkeys).
+
+portalRouter.post(
+  '/webauthn/register/options',
+  requirePortalAuth,
+  async (req: IRequest, env: Env) => {
+    const session = (req as unknown as { portalUser: PortalSession })
+      .portalUser;
+    if (!isGlobalConsumer(session)) {
+      return error(
+        'A global consumer account is required to register a passkey.',
+        409,
+        'CONSUMER_REQUIRED',
+      );
+    }
+
+    const existingCreds = await env.DB.prepare(
+      'SELECT credential_id, transports FROM consumer_passkeys WHERE consumer_id = ?',
+    )
+      .bind(session.consumerId)
+      .all<{ credential_id: string; transports: string | null }>();
+
+    const excludeCredentials = (existingCreds.results ?? []).map((c) => ({
+      id: c.credential_id,
+      transports: c.transports
+        ? (JSON.parse(c.transports) as AuthenticatorTransportFuture[])
+        : undefined,
+    }));
+
+    const origin = req.headers.get('origin') ?? undefined;
+    const { rpID, rpName } = rpConfig(env, origin);
+
+    const options = await generateRegistrationOptions({
+      rpID,
+      rpName,
+      userID: new TextEncoder().encode(session.consumerId),
+      userName: session.email,
+      userDisplayName: `${session.firstName} ${session.lastName}`.trim(),
+      attestationType: 'none',
+      excludeCredentials,
+      authenticatorSelection: {
+        residentKey: 'required',
+        requireResidentKey: true,
+        userVerification: 'preferred',
+      },
+    });
+
+    await env.SESSIONS.put(
+      `challenge:portal-reg:${session.consumerId}`,
+      options.challenge,
+      { expirationTtl: CHALLENGE_TTL_SECONDS },
+    );
+
+    return json({ data: options });
+  },
+);
+
+portalRouter.post(
+  '/webauthn/register/verify',
+  requirePortalAuth,
+  async (req: IRequest, env: Env) => {
+    const session = (req as unknown as { portalUser: PortalSession })
+      .portalUser;
+    if (!isGlobalConsumer(session)) {
+      return error(
+        'A global consumer account is required to register a passkey.',
+        409,
+        'CONSUMER_REQUIRED',
+      );
+    }
+
+    const body = await req.json();
+    const expectedChallenge = await env.SESSIONS.get(
+      `challenge:portal-reg:${session.consumerId}`,
+    );
+    if (!expectedChallenge) {
+      return error('Challenge expired or not found', 400, 'CHALLENGE_EXPIRED');
+    }
+
+    const origin = req.headers.get('origin') ?? undefined;
+    const { rpID, origins } = rpConfig(env, origin);
+
+    let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+    try {
+      verification = await verifyRegistrationResponse({
+        response: body,
+        expectedChallenge,
+        expectedOrigin: origins,
+        expectedRPID: rpID,
+        requireUserPresence: true,
+        requireUserVerification: false,
+      });
+    } catch (err) {
+      const refusal = await rpOriginRefusal({
+        err,
+        body,
+        origins,
+        rpID,
+        env,
+        req: req as unknown as Request,
+        surface: 'contractor',
+      });
+      if (refusal) return refusal;
+      throw err;
+    }
+
+    if (!verification.verified || !verification.registrationInfo) {
+      return error(
+        'Registration verification failed',
+        400,
+        'VERIFICATION_FAILED',
+      );
+    }
+
+    const { credential, credentialDeviceType, credentialBackedUp, aaguid } =
+      verification.registrationInfo;
+
+    await env.DB.prepare(
+      `INSERT INTO consumer_passkeys
+         (id, consumer_id, credential_id, public_key, counter, device_type, backed_up, transports, aaguid)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        newId(),
+        session.consumerId,
+        credential.id,
+        Buffer.from(credential.publicKey).toString('base64url'),
+        credential.counter,
+        credentialDeviceType,
+        credentialBackedUp ? 1 : 0,
+        JSON.stringify(credential.transports ?? []),
+        aaguid ?? null,
+      )
+      .run();
+
+    await env.SESSIONS.delete(`challenge:portal-reg:${session.consumerId}`);
+
+    const remaining = await env.DB.prepare(
+      'SELECT credential_id FROM consumer_passkeys WHERE consumer_id = ?',
+    )
+      .bind(session.consumerId)
+      .all<{ credential_id: string }>();
+
+    return json({
+      data: {
+        verified: true,
+        credentialId: credential.id,
+        rpId: rpID,
+        userId: Buffer.from(session.consumerId, 'utf-8').toString('base64url'),
+        acceptedCredentialIds: (remaining.results ?? []).map(
+          (r) => r.credential_id,
+        ),
+      },
+    });
+  },
+);
+
+portalRouter.post(
+  '/webauthn/login/options',
+  async (req: IRequest, env: Env) => {
+    const origin = req.headers.get('origin') ?? undefined;
+    const { rpID } = rpConfig(env, origin);
+
+    const options = await generateAuthenticationOptions({
+      rpID,
+      userVerification: 'preferred',
+    });
+
+    await env.SESSIONS.put(
+      `challenge:portal-auth:${options.challenge}`,
+      'pending',
+      { expirationTtl: CHALLENGE_TTL_SECONDS },
+    );
+
+    return json({ data: options });
+  },
+);
+
+portalRouter.post('/webauthn/login/verify', async (req: IRequest, env: Env) => {
+  const body = await req.json();
+  const credentialId = body.id;
+
+  if (!credentialId) {
+    return error('Missing credential ID', 400, 'MISSING_CREDENTIAL');
+  }
+
+  const cred = await env.DB.prepare(
+    'SELECT * FROM consumer_passkeys WHERE credential_id = ?',
+  )
+    .bind(credentialId)
+    .first<{
+      id: string;
+      consumer_id: string;
+      credential_id: string;
+      public_key: string;
+      counter: number;
+      transports: string | null;
+    }>();
+
+  if (!cred) {
+    return error('Passkey credential not found', 404, 'CREDENTIAL_NOT_FOUND');
+  }
+
+  const clientData = JSON.parse(
+    Buffer.from(body.response.clientDataJSON, 'base64url').toString('utf-8'),
+  );
+  const expectedChallenge = clientData.challenge;
+
+  const challengeExists = await env.SESSIONS.get(
+    `challenge:portal-auth:${expectedChallenge}`,
+  );
+  if (!challengeExists) {
+    return error('Challenge expired or not found', 400, 'CHALLENGE_EXPIRED');
+  }
+
+  const origin = req.headers.get('origin') ?? undefined;
+  const { rpID, origins } = rpConfig(env, origin);
+
+  const publicKeyBytes = Uint8Array.from(
+    Buffer.from(cred.public_key, 'base64url'),
+  );
+
+  let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
+  try {
+    verification = await verifyAuthenticationResponse({
+      response: body,
+      expectedChallenge,
+      expectedOrigin: origins,
+      expectedRPID: rpID,
+      credential: {
+        id: cred.credential_id,
+        publicKey: publicKeyBytes,
+        counter: cred.counter,
+        transports: cred.transports ? JSON.parse(cred.transports) : undefined,
+      },
+    });
+  } catch (err) {
+    const refusal = await rpOriginRefusal({
+      err,
+      body,
+      origins,
+      rpID,
+      env,
+      req: req as unknown as Request,
+      surface: 'contractor',
+    });
+    if (refusal) return refusal;
+    throw err;
+  }
+
+  if (!verification.verified) {
+    return unauthorized();
+  }
+
+  const nowIso = new Date().toISOString();
+
+  await env.DB.prepare(
+    'UPDATE consumer_passkeys SET counter = ?, last_used_at = ? WHERE id = ?',
+  )
+    .bind(verification.authenticationInfo.newCounter, nowIso, cred.id)
+    .run();
+
+  await env.SESSIONS.delete(`challenge:portal-auth:${expectedChallenge}`);
+
+  const consumer = await env.DB.prepare(
+    'SELECT id, email, first_name, last_name FROM consumer_accounts WHERE id = ?',
+  )
+    .bind(cred.consumer_id)
+    .first<{
+      id: string;
+      email: string;
+      first_name: string;
+      last_name: string;
+    }>();
+
+  if (!consumer) return unauthorized();
+
+  await env.DB.prepare(
+    'UPDATE consumer_accounts SET last_seen_at = ? WHERE id = ?',
+  )
+    .bind(nowIso, consumer.id)
+    .run();
+
+  const sessionToken = newId();
+  const sessionData: PortalSession = {
+    consumerId: consumer.id,
+    email: consumer.email,
+    firstName: consumer.first_name,
+    lastName: consumer.last_name,
+  };
+  await env.SESSIONS.put(
+    `portal:${sessionToken}`,
+    JSON.stringify(sessionData),
+    { expirationTtl: PORTAL_SESSION_TTL },
+  );
+
+  const response = json({
+    data: {
+      consumer: {
+        id: consumer.id,
+        email: consumer.email,
+        firstName: consumer.first_name,
+        lastName: consumer.last_name,
+      },
+      rpId: rpID,
+      userId: Buffer.from(consumer.id, 'utf-8').toString('base64url'),
+    },
+  });
+
+  const headers = new Headers(response.headers);
+  headers.append(
+    'Set-Cookie',
+    buildPortalCookie(sessionToken, env, PORTAL_SESSION_TTL),
+  );
+  return new Response(response.body, { status: 200, headers });
+});
