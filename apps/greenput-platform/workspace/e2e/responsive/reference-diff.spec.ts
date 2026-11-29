@@ -99,8 +99,32 @@ async function shoot(
       new Promise<void>((resolve) => setTimeout(resolve, 1500)),
     ]);
     await document.fonts.ready;
+    // Let the compositor produce a frame at the new viewport before capture.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
   });
-  return page.screenshot({ animations: 'disabled', caret: 'hide' });
+  return captureWithRetry(page);
+}
+
+/**
+ * Chromium intermittently rejects the first Page.captureScreenshot after a
+ * viewport resize on a busy runner ("Unable to capture screenshot") before
+ * it has a frame to hand back. That is a capture-transport hiccup, not a
+ * rendering result, so retry only that error a couple of times; any other
+ * error, and a third failure, still fails the test.
+ */
+async function captureWithRetry(page: Page, attempts = 3): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await page.screenshot({ animations: 'disabled', caret: 'hide' });
+    } catch (error) {
+      const transient =
+        error instanceof Error && error.message.includes('Unable to capture screenshot');
+      if (!transient || attempt >= attempts) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+    }
+  }
 }
 
 async function diffRatio(page: Page, left: Buffer, right: Buffer): Promise<number> {
