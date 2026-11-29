@@ -59,8 +59,13 @@
       cursor: not-allowed;
     }
 
+    /* The listbox carries popover="manual" for the top-layer contract,
+       but it only exists while open (the template's @if), so it shows
+       by being rendered: undo the UA [popover] hiding and fixed inset. */
     & > ul {
+      display: block;
       position: var(--position-select-listbox, absolute);
+      inset: auto;
       inset-block-start: var(--size-full);
       inset-inline: var(--spacing-0);
       margin: var(--spacing-0);
