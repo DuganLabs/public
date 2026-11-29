@@ -119,3 +119,11 @@ never committed):
   }
 }
 ```
+
+## Model routing
+Antigravity reads the full rules from `~/.gemini/GEMINI.global.md` on the Tower. In short:
+- **Antigravity AI Pro** owns architecture, multi-file refactors and the final diff review.
+- **`ollama-worker`** (local `qwen3-coder:30b`, free) takes scoped single-file edits, unit-test boilerplate and docstrings.
+- **`openrouter-deepseek`** (`deepseek/deepseek-v4-pro-0813`, paid per token) takes bulk refactors, log analysis and second-opinion reviews.
+- Delegated output is a draft. Apply it, re-check it, and keep the final review on AI Pro.
+- Never share Google OAuth tokens or any API key with a delegated model, and never send secrets or personal data to a cloud model.
