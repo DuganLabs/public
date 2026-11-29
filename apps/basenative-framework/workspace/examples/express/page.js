@@ -134,6 +134,7 @@ export function assetSources() {
   const web = ['.css', '.js', '.mjs', '.html', '.json'];
   return [
     ...walk(join(__dirname, 'public'), web),
+    ...walk(join(__dirname, 'tokens'), web),
     ...componentStylesheets(),
     ...componentTemplates(),
     ...walk(join(__dirname, '../../packages/builder/src'), web),

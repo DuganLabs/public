@@ -1,5 +1,5 @@
 /* @basenative/icons — minimal reset to prevent icon FOUC.
    Inline this in <head> via @basenative/server's criticalCss option,
-   or link it as a stylesheet. */
-:where(svg):not([width]):not([height]) { width: 1em; height: 1em; }
+   or link it as a stylesheet. Scoped strictly to BaseNative icons so
+   arbitrary page SVGs (illustrations, charts, logos) are untouched. */
 svg[data-bn-icon], .bn-icon { width: 1em; height: 1em; }

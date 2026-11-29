@@ -26,7 +26,7 @@ test.describe('Playground', () => {
   test('the preview runs the versioned runtime', async ({ page }) => {
     await page.goto('/playground');
     const frame = page.frameLocator('#preview');
-    await expect(frame.locator('section[variant="card"] > output')).toHaveText('0');
+    await expect(frame.locator('section[data-variant="card"] > output')).toHaveText('0');
     const preview = page.frames().find((f) => new URL(f.url()).pathname === '/playground/preview');
     const urls = await preview.evaluate(() =>
       performance
@@ -42,7 +42,7 @@ test.describe('Playground', () => {
   test('the Counter example runs and its console line lands in the console', async ({ page }) => {
     await page.goto('/playground');
     const frame = page.frameLocator('#preview');
-    const card = frame.locator('section[variant="card"]');
+    const card = frame.locator('section[data-variant="card"]');
     // Interpolation rendered a value, not the raw {{ }} source.
     await expect(card.locator('> output')).toHaveText('0');
     await expect(card).not.toContainText('{{');
@@ -69,7 +69,7 @@ test.describe('Playground', () => {
     await page.goto('/playground');
     await expect(page.locator('#runStatus')).toContainText('Rendered');
     const frame = page.frameLocator('#preview');
-    await expect(frame.locator('section[variant="card"] > output')).toHaveText('0');
+    await expect(frame.locator('section[data-variant="card"] > output')).toHaveText('0');
     const previewFrame = page.frames().find((f) => f.url().endsWith('/playground/preview'));
     const frameBg = await previewFrame.evaluate(
       () => getComputedStyle(document.body).backgroundColor,
@@ -97,7 +97,7 @@ test.describe('Playground', () => {
     await page.locator('#exampleSelect').click();
     await page.locator('#exampleSelect-option-greeting').click();
     const frame = page.frameLocator('#preview');
-    await expect(frame.locator('section[variant="card"] > h2')).toHaveText('Hello, Ada Lovelace.');
+    await expect(frame.locator('section[data-variant="card"] > h2')).toHaveText('Hello, Ada Lovelace.');
   });
 
   // Warren, 2026-10-30: at 768 the three editors sat side by side at

@@ -10,6 +10,8 @@ import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
  * @param {string} [options.attrs]  Raw attribute markup appended to the <input>; not escaped
  * @returns {string}
  */
+let nextTimeId = 0;
+
 export function renderTimepicker(options = {}) {
   const {
     name,
@@ -20,7 +22,7 @@ export function renderTimepicker(options = {}) {
     step,
     required = false,
     disabled = false,
-    id = `bn-time-${name || Math.random().toString(36).slice(2)}`,
+    id = `bn-time-${name || ++nextTimeId}`,
     attrs = '',
   } = options;
 

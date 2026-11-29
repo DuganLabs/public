@@ -2,6 +2,7 @@
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
 import { createDialogBehavior } from '../internal/dialog.js';
+import { nextId } from '../ids.js';
 
 export const name = 'drawer';
 export const root = 'dialog';
@@ -16,6 +17,8 @@ export const root = 'dialog';
  * @typedef {object} DrawerProps
  * @property {string} title
  * @property {string} [body]
+ * @property {string} [bodyHtml] Rendered HTML slot for rich body content (trusted).
+ * @property {string} [childrenHtml] Alias for `bodyHtml`.
  * @property {string} [id] The dialog element's id — lets a host open
  *   it from a trigger outside the drawer.
  * @property {(open: boolean) => void} [onChange]
@@ -29,7 +32,10 @@ export function create(props) {
   if (!props.title) throw new TypeError('drawer: title is required');
 
   const title = signal(props.title);
+  const titleId = signal(props.id ? `${props.id}-title` : nextId('drawer-title'));
   const body = signal(props.body ?? '');
+  const bodyHtml = signal(props.bodyHtml ?? props.childrenHtml ?? '');
+  const hasBodyHtml = computed(() => bodyHtml() !== '');
   const closeHtml = signal(props.closeHtml ?? '');
   const footerHtml = signal(props.footerHtml ?? '');
   const variant = signal(props.variant ?? 'drawer');
@@ -37,7 +43,7 @@ export function create(props) {
   const behavior = createDialogBehavior(props);
 
   return {
-    title, body, closeHtml, footerHtml, variant, hasFooter, raw,
+    title, titleId, body, bodyHtml, hasBodyHtml, closeHtml, footerHtml, variant, hasFooter, raw,
     idAttr: behavior.idAttr, show: behavior.show, close: behavior.close,
     isOpen: behavior.isOpen, onBackdropClick: behavior.onBackdropClick, onClick: behavior.onClick, onKeydown: behavior.onKeydown,
   };

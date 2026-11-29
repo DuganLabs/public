@@ -23,4 +23,12 @@
       border-radius: var(--size-radius-pill);
     }
   }
+
+  @media (forced-colors: active) {
+    progress[data-variant="default"] {
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: CanvasText;
+    }
+  }
 }

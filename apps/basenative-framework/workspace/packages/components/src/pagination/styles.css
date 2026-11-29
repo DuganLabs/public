@@ -1,8 +1,7 @@
 @layer components {
   nav[data-variant="pagination"] {
     --content-pagination-separator: "";
-    /* bn-allow: DS009 — container-inline-size fluid gap formula */
-    --size-pagination-gap-compact-fluid: clamp(var(--spacing-4), calc((100cqi - 5 * var(--size-target-min) - var(--spacing-8)) / 2), var(--spacing-7));
+    --size-pagination-gap-compact-fluid: clamp(var(--spacing-4), calc((100cqi - 5 * var(--size-target-min) - var(--spacing-8)) / 2), var(--spacing-7)); /* bn-allow: DS009 — container-relative fluid gap uses 100cqi */
     display: block;
 
     & > ol {
@@ -110,6 +109,24 @@
        cap, so its glyph clears the pill beside it on any phone. */
     nav[data-variant="pagination"] > ol > li > a[aria-hidden]:not(:has(> svg)) {
       min-inline-size: var(--size-pagination-gap-compact-fluid);
+    }
+  }
+
+  nav[data-variant="pagination"] :is(a, button) {
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    nav[data-variant="pagination"] [aria-current="page"] {
+      border-color: Highlight;
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
     }
   }
 }

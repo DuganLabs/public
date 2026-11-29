@@ -1,5 +1,8 @@
 @layer components {
   details[data-variant="default"] {
+    --content-accordion-chevron: "";
+    --transform-accordion-chevron-closed: rotate(45deg);
+    --transform-accordion-chevron-open: rotate(225deg);
     border-block-end-width: var(--size-hairline);
     border-block-end-style: solid;
     border-block-end-color: var(--color-border-separator);
@@ -23,10 +26,51 @@
       &::-webkit-details-marker {
         display: none;
       }
+
+      &::after {
+        content: var(--content-accordion-chevron);
+        display: inline-block;
+        flex: none;
+        inline-size: var(--spacing-2);
+        block-size: var(--spacing-2);
+        border-inline-end-width: var(--size-border-thick);
+        border-inline-end-style: solid;
+        border-inline-end-color: var(--color-text-label-2);
+        border-block-end-width: var(--size-border-thick);
+        border-block-end-style: solid;
+        border-block-end-color: var(--color-text-label-2);
+        transform: var(--transform-accordion-chevron-closed);
+        transition: transform var(--motion-fade-duration) var(--motion-fade-curve);
+      }
+
+      &:hover {
+        background-color: var(--color-fill-4);
+      }
+
+      &:active {
+        background-color: var(--color-fill-3);
+      }
+
+      &:focus-visible {
+        outline-width: var(--size-border-thick);
+        outline-style: solid;
+        outline-color: var(--color-border-focus);
+        outline-offset: var(--spacing-1);
+      }
+    }
+
+    &[open] > summary::after {
+      transform: var(--transform-accordion-chevron-open);
     }
 
     & > section {
       padding-block-end: var(--spacing-3);
+      padding-inline: var(--spacing-1);
+      color: var(--color-text-label-2);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      letter-spacing: var(--font-body-tracking);
 
       & > :first-child {
         margin-block-start: var(--spacing-0);
@@ -35,16 +79,22 @@
       & > :last-child {
         margin-block-end: var(--spacing-0);
       }
-      padding-inline: var(--spacing-1);
-      color: var(--color-text-label-2);
-      font-family: var(--font-body-family);
-      font-size: var(--font-body-size);
-      line-height: var(--font-body-leading);
-      letter-spacing: var(--font-body-tracking);
     }
   }
 
   details[data-variant="default"]:last-of-type {
     border-block-end-width: var(--size-border-none);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details[data-variant="default"] > summary::after {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    details[data-variant="default"] { border-color: CanvasText; }
+    details[data-variant="default"] > summary::after { border-color: CanvasText; }
+    details[data-variant="default"] > summary:focus-visible { outline-color: Highlight; }
   }
 }

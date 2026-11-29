@@ -19,11 +19,11 @@
 @layer combobox {
   [data-bn="combobox"] {
     /* ── Theming tokens ─────────────────────────────────── */
-    --cb-bg: #ffffff;
-    --cb-fg: #111111;
-    --cb-muted-fg: #555555;
-    --cb-border: #c8c6bf;
-    --cb-border-focus: #2E5BFF;
+    --cb-bg: var(--color-background-grouped-2, #ffffff);
+    --cb-fg: var(--color-text-label, #111111);
+    --cb-muted-fg: var(--color-text-label-2, #545458);
+    --cb-border: var(--color-border-separator-opaque, #76767d);
+    --cb-border-focus: var(--color-border-focus, #8f5804);
     --cb-radius: 6px;
     --cb-input-h: 44px;
     --cb-input-px: 12px;
@@ -82,7 +82,8 @@
 
   [data-bn="cb-field"]:focus-within {
     border-color: var(--cb-border-focus);
-    box-shadow: 0 0 0 3px rgba(46, 91, 255, 0.20);
+    outline: 2px solid var(--cb-border-focus);
+    outline-offset: var(--size-border-thick, 2px);
   }
 
   [data-bn="cb-input"] {
@@ -92,7 +93,7 @@
     padding: 0 var(--cb-input-px);
     background: transparent;
     border: 0;
-    outline: 0;
+    outline: 2px solid transparent;
     color: inherit;
     font-family: inherit;
     font-size: inherit;
@@ -213,8 +214,44 @@
     position: absolute;
     width: 1px; height: 1px;
     padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0);
+    overflow: hidden; clip-path: inset(50%);
     white-space: nowrap; border: 0;
+  }
+
+  /* Dark mode palette */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) [data-bn="combobox"] {
+      --cb-bg: var(--color-background-grouped-2, #1c1c1e);
+      --cb-fg: var(--color-text-label, #ffffff);
+      --cb-muted-fg: var(--color-text-label-2, #ababB2);
+      --cb-border: var(--color-border-separator-opaque, #8e8e93);
+      --cb-border-focus: var(--color-border-focus, #ffb340);
+      --cb-listbox-bg: var(--color-background-3, #2c2c2e);
+      --cb-listbox-border: var(--color-border-separator-opaque, #8e8e93);
+      --cb-option-bg-hover: var(--color-fill-3, #3a3a3c);
+      --cb-option-bg-active: var(--color-fill-2, #48484a);
+      --cb-option-fg: var(--color-text-label, #ffffff);
+      --cb-option-hint-fg: var(--color-text-label-2, #ababB2);
+      --cb-create-fg: var(--color-success-strong, #6ee7b7);
+      --cb-create-bg: var(--color-success-fill, #0f2e22);
+    }
+  }
+
+  [data-theme="dark"] [data-bn="combobox"],
+  [data-bn="combobox"][data-theme="dark"] {
+    --cb-bg: var(--color-background-grouped-2, #1c1c1e);
+    --cb-fg: var(--color-text-label, #ffffff);
+    --cb-muted-fg: var(--color-text-label-2, #ababB2);
+    --cb-border: var(--color-border-separator-opaque, #8e8e93);
+    --cb-border-focus: var(--color-border-focus, #ffb340);
+    --cb-listbox-bg: var(--color-background-3, #2c2c2e);
+    --cb-listbox-border: var(--color-border-separator-opaque, #8e8e93);
+    --cb-option-bg-hover: var(--color-fill-3, #3a3a3c);
+    --cb-option-bg-active: var(--color-fill-2, #48484a);
+    --cb-option-fg: var(--color-text-label, #ffffff);
+    --cb-option-hint-fg: var(--color-text-label-2, #ababB2);
+    --cb-create-fg: var(--color-success-strong, #6ee7b7);
+    --cb-create-bg: var(--color-success-fill, #0f2e22);
   }
 
   /* Reduced motion: drop transitions entirely. The popup uses display:
@@ -230,12 +267,12 @@
    * the box-shadow (which Windows HC mode will strip). */
   @media (forced-colors: active) {
     [data-bn="cb-field"]:focus-within {
-      outline: 2px solid CanvasText;
+      outline: var(--size-border-thick, 2px) solid CanvasText;
       box-shadow: none;
     }
     [data-bn="cb-option"][aria-selected="true"],
     .bn-cb-option--active {
-      outline: 2px solid Highlight;
+      outline: var(--size-border-thick, 2px) solid Highlight;
       outline-offset: -2px;
     }
   }

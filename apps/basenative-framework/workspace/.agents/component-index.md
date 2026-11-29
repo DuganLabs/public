@@ -80,9 +80,8 @@ Render the admin user-management list with search and per-row role controls.
 ## `@basenative/combobox`
 
 ### `renderCombobox(options)`
-Render the combobox as an HTML string — pre-paint friendly. The static markup includes: - root <div role="com…
 `packages/combobox/src/combobox.js` · emits `<div data-bn="combobox">` + 6 more contract(s)
-- variants: none declared
+- theme: `dark`
 - use instead of: a bare <div> with your own classes, or literal <div data-bn="combobox"> markup
 
 ## `@basenative/components`
@@ -108,21 +107,18 @@ Renders `count` skeleton placeholders.
 ## `@basenative/date`
 
 ### `renderDatepicker(options)`
-Date picker using native <input type="date"> with progressive enhancement.
 `packages/date/src/datepicker.js` · emits `<div data-bn="datepicker">` + 1 more contract(s)
 - variants: none declared
 - **unstyled**: no stylesheet declares `data-bn="datepicker"`
 - use instead of: a bare <div> with your own classes, or literal <div data-bn="datepicker"> markup
 
 ### `renderDateRange(options)`
-Date range picker — two date inputs for start/end.
 `packages/date/src/daterange.js` · emits `<fieldset data-bn="daterange">` + 5 more contract(s)
 - variants: none declared
 - **unstyled**: no stylesheet declares `data-bn="daterange"`
 - use instead of: a bare <fieldset> with your own classes, or literal <fieldset data-bn="daterange"> markup
 
 ### `renderTimepicker(options)`
-Time picker using native <input type="time">.
 `packages/date/src/timepicker.js` · emits `<div data-bn="timepicker">` + 1 more contract(s)
 - variants: none declared
 - **unstyled**: no stylesheet declares `data-bn="timepicker"`
@@ -157,9 +153,8 @@ Render a maskable variant — adds the 80% safe zone Android requires by scaling
 ## `@basenative/keyboard`
 
 ### `renderKeyboard(options)`
-Render the keyboard as an HTML string. Pre-paint friendly — works in SSR, hydrates cleanly client-side.
 `packages/keyboard/src/keyboard.js` · emits `<div data-bn="keyboard">` + 3 more contract(s)
-- variants: none declared
+- kb-key.span: `1.5|2|3|4|5`
 - use instead of: a bare <div> with your own classes, or literal <div data-bn="keyboard"> markup
 
 ## `@basenative/marketplace`

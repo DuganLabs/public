@@ -198,7 +198,7 @@ describe('package surface', () => {
         typeof value.create === 'function' &&
         typeof value.name === 'string',
     );
-    assert.equal(aggregates.length, 47);
+    assert.equal(aggregates.length, 52);
   });
 
   it('exports the registry, loader and toaster factories', () => {

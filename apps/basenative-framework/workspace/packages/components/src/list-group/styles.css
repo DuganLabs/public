@@ -53,4 +53,18 @@
       padding-inline: var(--spacing-0);
     }
   }
+
+  ul[data-variant="default"] :is(a, button) {
+    &:hover { background-color: var(--color-fill-4); }
+    &:active { background-color: var(--color-fill-3); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    ul[data-variant="default"] { border-color: CanvasText; }
+  }
 }

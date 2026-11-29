@@ -4,8 +4,10 @@
     --size-toggle-knob: calc(var(--size-switch-block) - var(--spacing-1));
     --spacing-toggle-knob-inset: calc(var(--spacing-1) / 2);
     --spacing-toggle-knob-travel: calc(var(--size-switch-inline) - var(--size-switch-block));
+    --spacing-toggle-knob-travel-rtl: calc((var(--size-switch-inline) - var(--size-switch-block)) * -1);
     display: flex;
     align-items: center;
+    min-block-size: var(--size-target-min);
     gap: var(--spacing-2);
     color: var(--color-text-toggle, var(--color-text-label));
     font-family: var(--font-subheadline-family);
@@ -26,13 +28,15 @@
     position: relative;
     margin-inline: var(--spacing-0);
     padding: var(--spacing-0);
-    border-width: var(--size-border-none);
+    border-width: var(--size-border);
+    border-style: solid;
+    border-color: var(--color-border-separator-opaque);
     inline-size: var(--size-switch-inline);
     block-size: var(--size-switch-block);
     border-radius: var(--size-radius-pill);
     background-color: var(--color-fill);
     cursor: var(--cursor-toggle, pointer);
-    transition: background-color var(--motion-spring-stiff-duration) var(--motion-spring-stiff-curve);
+    transition: background-color var(--motion-spring-stiff-duration) var(--motion-spring-stiff-curve), border-color var(--motion-spring-stiff-duration) var(--motion-spring-stiff-curve);
 
     &::after {
       content: var(--content-toggle-knob);
@@ -50,18 +54,55 @@
 
     &:checked {
       background-color: var(--color-tint);
+      border-color: var(--color-tint-strong);
 
       &::after {
         translate: var(--spacing-toggle-knob-travel);
       }
+
+      &:dir(rtl)::after {
+        translate: var(--spacing-toggle-knob-travel-rtl);
+      }
+    }
+
+    &:hover {
+      border-color: var(--color-text-label-2);
+    }
+
+    &:active {
+      border-color: var(--color-text-label);
     }
 
     &:focus-visible {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
-      box-shadow: var(--shadow-focus-ring);
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonBorder;
+
+      &::after {
+        background-color: ButtonText;
+        border-width: var(--size-border);
+        border-style: solid;
+        border-color: ButtonText;
+      }
+
+      &:checked {
+        background-color: Highlight;
+        border-color: Highlight;
+
+        &::after {
+          background-color: HighlightText;
+          border-color: HighlightText;
+        }
+      }
+
+      &:focus-visible {
+        outline-color: Highlight;
+      }
     }
   }
 }

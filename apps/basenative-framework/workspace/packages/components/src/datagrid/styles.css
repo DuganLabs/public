@@ -84,4 +84,23 @@
     --color-bkg-button-hover: var(--palette-transparent);
     --color-bkg-button-active: var(--palette-transparent);
   }
+
+  table[data-variant="datagrid"] :is(button, th[tabindex], td[tabindex]) {
+    &:hover { background-color: var(--color-fill-4); }
+    &:active { background-color: var(--color-fill-3); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    table[data-variant="datagrid"] { border-color: CanvasText; }
+    table[data-variant="datagrid"] tr[aria-selected="true"] {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
 }

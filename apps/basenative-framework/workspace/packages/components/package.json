@@ -1,7 +1,7 @@
 {
   "name": "@basenative/components",
   "version": "3.3.0",
-  "description": "The BaseNative design system: 47 accessible components on real HTML elements, each a template, a token sheet and a signal view model, with design tokens and light and dark themes",
+  "description": "The BaseNative design system: 52 accessible components on real HTML elements, each a template, a token sheet and a signal view model, with design tokens and light and dark themes",
   "type": "module",
   "exports": {
     ".": {
@@ -207,6 +207,26 @@
     "./virtualizer": {
       "types": "./types/virtualizer.d.ts",
       "default": "./src/virtualizer/index.js"
+    },
+    "./spinner": {
+      "types": "./types/spinner.d.ts",
+      "default": "./src/spinner/index.js"
+    },
+    "./skeleton": {
+      "types": "./types/skeleton.d.ts",
+      "default": "./src/skeleton/index.js"
+    },
+    "./popover": {
+      "types": "./types/popover.d.ts",
+      "default": "./src/popover/index.js"
+    },
+    "./divider": {
+      "types": "./types/divider.d.ts",
+      "default": "./src/divider/index.js"
+    },
+    "./tag": {
+      "types": "./types/tag.d.ts",
+      "default": "./src/tag/index.js"
     },
     "./css": "./src/index.css",
     "./layers.css": "./src/layers.css",

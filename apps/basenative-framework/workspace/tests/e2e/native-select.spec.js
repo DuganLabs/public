@@ -56,7 +56,7 @@ test('the playground example picker is the custom select and loads the choice', 
   await trigger.click();
   await page.locator('#exampleSelect-option-greeting').click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.frameLocator('#preview').locator('section[variant="card"] > h2')).toHaveText(
+  await expect(page.frameLocator('#preview').locator('section[data-variant="card"] > h2')).toHaveText(
     'Hello, Ada Lovelace.',
   );
 });
@@ -206,7 +206,7 @@ for (const width of [320, 1280]) {
 
 test('configurator: choosing a panel updates the analysis', async ({ page }) => {
   await configurator(page);
-  const exterior = page.getByRole('button', { name: /Exterior Panel/ });
+  const exterior = page.getByRole('combobox', { name: /Exterior Panel/ });
   const before = await page.locator('[data-bn="r-total"]').textContent();
   await exterior.click();
   const options = page.getByRole('option');
@@ -222,14 +222,14 @@ test('configurator: choosing a panel updates the analysis', async ({ page }) => 
 test('configurator: a window wall choice sticks and Escape closes', async ({ page }) => {
   await configurator(page);
   await page.getByRole('button', { name: '+ Add Window' }).click();
-  const wall = page.getByRole('button', { name: /Wall/ }).first();
+  const wall = page.getByRole('combobox', { name: /Wall/ }).first();
   await expect(wall).toContainText('South');
   await wall.click();
   await page.getByRole('option', { name: 'North' }).click();
   await expect(wall).toContainText('North');
   await page.getByRole('button', { name: '+ Add Window' }).click();
-  await expect(page.getByRole('button', { name: /Wall/ })).toHaveCount(2);
-  await expect(page.getByRole('button', { name: /Wall/ }).first()).toContainText('North');
+  await expect(page.getByRole('combobox', { name: /Wall/ })).toHaveCount(2);
+  await expect(page.getByRole('combobox', { name: /Wall/ }).first()).toContainText('North');
   await wall.focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('listbox')).toHaveCount(1);

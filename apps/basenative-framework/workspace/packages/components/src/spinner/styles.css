@@ -1,0 +1,78 @@
+@layer components {
+  /* A ring spinner: the empty <output> is the box, its ::before is the
+     ring. The ring is one colour (the tint accent) over a faint track
+     drawn by the border, and a transparent quarter in the border's
+     colour leaves the arc that spins. */
+  output[data-variant="spinner"],
+  output[data-variant="inline"] {
+    --content-spinner: "";
+    --size-spinner-block: var(--spacing-6);
+    --size-spinner-inline: var(--spacing-6);
+    --transform-spinner-from: rotate(0turn);
+    --transform-spinner-to: rotate(1turn);
+    --animation-spinner: bn-spinner-rotate 0.75s linear infinite; /* bn-allow: DS009 — continuous spinner rotation cycle duration */
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--size-spinner-inline);
+    block-size: var(--size-spinner-block);
+    vertical-align: middle;
+  }
+
+  output[data-variant="spinner"]::before,
+  output[data-variant="inline"]::before {
+    content: var(--content-spinner);
+    display: block;
+    inline-size: var(--size-spinner-inline);
+    block-size: var(--size-spinner-block);
+    border-width: var(--size-border-thick);
+    border-style: solid;
+    border-color: var(--color-fill-2);
+    border-block-start-color: var(--color-tint-strong);
+    border-radius: var(--size-radius-pill);
+    animation: var(--animation-spinner);
+  }
+
+  output[data-variant="inline"] {
+    --size-spinner-block: var(--spacing-4);
+    --size-spinner-inline: var(--spacing-4);
+  }
+
+  output[data-variant="spinner"][data-size="sm"],
+  output[data-variant="inline"][data-size="sm"] {
+    --size-spinner-block: var(--spacing-4);
+    --size-spinner-inline: var(--spacing-4);
+  }
+
+  output[data-variant="spinner"][data-size="lg"],
+  output[data-variant="inline"][data-size="lg"] {
+    --size-spinner-block: var(--spacing-8);
+    --size-spinner-inline: var(--spacing-8);
+  }
+
+  @keyframes bn-spinner-rotate {
+    from {
+      transform: var(--transform-spinner-from);
+    }
+
+    to {
+      transform: var(--transform-spinner-to);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    output[data-variant="spinner"]::before,
+    output[data-variant="inline"]::before {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    output[data-variant="spinner"]::before,
+    output[data-variant="inline"]::before {
+      border-color: CanvasText;
+      border-block-start-color: Highlight;
+    }
+  }
+}

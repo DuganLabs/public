@@ -63,6 +63,11 @@ const PILOT = [
   'site-footer',
   'app-shell',
   'code-block',
+  'spinner',
+  'skeleton',
+  'popover',
+  'divider',
+  'tag',
 ];
 
 test('each pilot component directory holds exactly the three files', async () => {
@@ -184,13 +189,13 @@ test('dialog composes nested buttons and its destructive variant re-points them'
     closeHtml: close,
     footerHtml: cancel + confirm,
   });
-  assert.match(html, /<dialog data-variant="destructive" aria-label="Delete this lead\?">/);
-  assert.match(html, /<h2>Delete this lead\?<\/h2>/);
+  assert.match(html, /<dialog data-variant="destructive" aria-labelledby="bn-dialog-title-\d+">/);
+  assert.match(html, /<h2 id="bn-dialog-title-\d+">Delete this lead\?<\/h2>/);
   assert.match(html, /<button data-variant="default" type="button">Delete lead<\/button>/);
   const dialogStyles = await readFile(new URL('./dialog/styles.css', import.meta.url), 'utf8');
   assert.match(
     dialogStyles,
-    /dialog\[data-variant="destructive"\] \{\s+--color-bkg-button: var\(--color-danger\);/,
+    /dialog\[data-variant="destructive"\]\s*>\s*footer\s*>[^{]*\{\s+--color-bkg-button:\s*var\(--color-danger-solid\);/,
   );
 });
 
@@ -374,7 +379,7 @@ test('select defaults to a positioned popover — a trigger button and its listb
   assert.match(closed, /<section data-variant="select">/);
   assert.match(
     closed,
-    /<button type="button" id="trade" aria-haspopup="listbox" aria-expanded="false" aria-controls="trade-listbox">HVAC</,
+    /<button type="button" role="combobox" id="trade" aria-haspopup="listbox" aria-expanded="false" aria-controls="trade-listbox">HVAC</,
   );
   assert.doesNotMatch(closed, /role="listbox"/);
   assert.doesNotMatch(closed, /<select/);
@@ -386,7 +391,7 @@ test('select defaults to a positioned popover — a trigger button and its listb
     open: true,
     options,
   });
-  assert.match(html, /<ul role="listbox" id="trade-listbox" aria-label="Trade">/);
+  assert.match(html, /<ul role="listbox" popover="manual" id="trade-listbox" aria-label="Trade">/);
   assert.match(html, /<li role="option" id="trade-option-hvac" aria-selected="true" data-variant="active">HVAC\s*<svg aria-hidden="true" viewBox="0 0 16 16">/);
   assert.match(
     html,
@@ -745,7 +750,7 @@ test('table marks a numeric column with <data> in its heading and cells', async 
     rows: [[{ text: 'components', header: true }, '3.1']],
   });
   assert.match(html, /<th scope="col"><data>Version<\/data><\/th>/);
-  assert.match(html, /<td><b>Version<\/b><data value="3.1">3.1<\/data><\/td>/);
+  assert.match(html, /<td><b aria-hidden="true">Version<\/b><data value="3.1">3.1<\/data><\/td>/);
   assert.match(html, /<th scope="col">Package<\/th>/, 'a text column stays plain');
 });
 

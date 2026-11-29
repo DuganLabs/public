@@ -1,7 +1,6 @@
 @layer components {
   ol[data-variant="pipeline"] {
-    /* bn-allow: DS009 — pipeline column min inline width invariant */
-    --size-pipeline-column-min-inline: 16rem;
+    --size-pipeline-column-min-inline: calc(var(--spacing-4) * 16);
     display: flex;
     flex-direction: row;
     gap: var(--spacing-3);

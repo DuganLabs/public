@@ -18,7 +18,7 @@ const ALLOWED_DATA_SELECTOR = /^\[data-(variant|size|state|tone|open|selected|ac
 const LITERAL = /#|rgb\(|hsl\(|oklch\(|url\(/i;
 const RAW_UNIT = /(?:^|[\s,(])(?:-?(?:0?\.[0-9]+|[1-9][0-9]*(?:\.[0-9]+)?))(?:px|rem|em|vh|vw|svh|dvh|ch|ex|cm|mm|in|pt|pc|ms|s|deg|rad|turn)\b/i;
 const CSS_KEYWORD =
-  /^(auto|none|normal|inherit|initial|unset|revert|transparent|currentcolor|flex|inline-flex|grid|inline-grid|block|inline-block|inline|contents|table|table-row|table-cell|relative|absolute|fixed|sticky|static|hidden|visible|clip|scroll|wrap|nowrap|row|column|center|start|end|flex-start|flex-end|stretch|baseline|middle|space-between|space-around|space-evenly|pointer|default|text|not-allowed|progress|border-box|content-box|solid|dashed|dotted|bold|italic|underline|uppercase|lowercase|capitalize|break-word|anywhere|ellipsis|contain|cover|smooth|both|horizontal|vertical|pre|pre-wrap|tabular-nums|separate|collapse|inline-size|content|0|1|0\.5|100%|[0-9]+fr)$/i;
+  /^(auto|none|normal|inherit|initial|unset|revert|transparent|currentcolor|flex|inline-flex|grid|inline-grid|block|inline-block|inline|contents|table|table-row|table-cell|relative|absolute|fixed|sticky|static|hidden|visible|collapse|clip|scroll|wrap|nowrap|row|column|center|start|end|flex-start|flex-end|stretch|baseline|middle|space-between|space-around|space-evenly|pointer|default|text|not-allowed|progress|all|border-box|content-box|solid|dashed|dotted|double|bold|italic|underline|uppercase|lowercase|capitalize|break-word|anywhere|ellipsis|contain|cover|smooth|both|horizontal|vertical|pre|pre-wrap|tabular-nums|separate|thin|inline-size|content|infinite|linear|ease|ease-in|ease-out|ease-in-out|forwards|backwards|alternate|running|paused|Canvas|CanvasText|LinkText|VisitedText|ActiveText|ButtonFace|ButtonText|ButtonBorder|Field|FieldText|Highlight|HighlightText|SelectedItem|SelectedItemText|Mark|MarkText|GrayText|AccentColor|AccentColorText|0|1|0\.5|100%|[0-9]+fr)$/i;
 const CSS_COLOR_KEYWORDS =
   /^(aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen)$/i;
 
@@ -66,17 +66,17 @@ export function validateTemplate(html) {
  * @returns {void}
  */
 export function validateCss(css) {
-  const cleanCss = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const dataSelector = /\[data-([a-z0-9-]+)(?=[\s\]=~|^$*:])/gi;
-  for (const [, attr] of cleanCss.matchAll(dataSelector)) {
+  for (const [, attr] of uncommented.matchAll(dataSelector)) {
     if (!ALLOWED_DATA_SELECTOR.test(`[data-${attr}`)) {
       throw new TypeError('styles: data- selectors are not used');
     }
   }
-  if (/(^|[\s,{>+~])\.[a-z]/i.test(cleanCss)) {
+  if (/(^|[\s,{>+~])\.[a-z]/i.test(uncommented)) {
     throw new TypeError('styles: class selectors are not used; the element is the selector');
   }
-  const withoutCustomProps = cleanCss.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, '');
+  const withoutCustomProps = uncommented.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, '');
   const declarations = withoutCustomProps.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g);
   for (const [, property, rawValue] of declarations) {
     const value = rawValue.trim();

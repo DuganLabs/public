@@ -54,8 +54,21 @@
     & > label:has(> input:focus-visible) {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
+    }
+  }
+
+  fieldset[data-variant="segmented"] > label {
+    &:hover { background-color: var(--color-fill-4); }
+    &:active { background-color: var(--color-fill-3); }
+  }
+  @media (forced-colors: active) {
+    fieldset[data-variant="segmented"] { border-color: ButtonBorder; }
+    fieldset[data-variant="segmented"] > label:has(> input:checked) {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
     }
   }
 }

@@ -594,7 +594,7 @@
     }
   },
   "color-border-separator-opaque": {
-    "$value": "#38383a",
+    "$value": "#8e8e93",
     "$type": "color",
     "$extensions": {
       "com.basenative": {

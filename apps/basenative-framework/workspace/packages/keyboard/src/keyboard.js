@@ -81,9 +81,11 @@ function escapeHtml(s) {
  *   id           — root element id (auto-generated otherwise)
  *   theme        — optional theme name applied as data-theme
  */
+let nextKbId = 0;
+
 export function renderKeyboard(options = {}) {
   const layout = resolveLayout(options.layout);
-  const id = options.id || `bn-kb-${Math.random().toString(36).slice(2)}`;
+  const id = options.id || `bn-kb-${++nextKbId}`;
   const label = options.label || 'On-screen keyboard';
   const primary = options.primary || null;
   const themeAttr = options.theme ? ` data-theme="${escapeHtml(options.theme)}"` : '';
@@ -95,18 +97,30 @@ export function renderKeyboard(options = {}) {
         .map((rawKey) => {
           const key = normalizeKey(rawKey);
           const cls = keyClasses(key, primary);
-          const ariaLabel =
-            key.type === 'action'
-              ? `${key.key} key`
-              : `${key.label} key`;
+          // WCAG 2.5.3 Label in Name: when an action key shows visible text
+          // (like "ENT" or "space"), include that visible text in its accessible name.
+          let ariaLabel;
+          if (key.type === 'action') {
+            const visible = String(key.label || '').trim();
+            const hasWord = /[A-Za-z0-9]/.test(visible);
+            if (hasWord && visible.toLowerCase() !== String(key.key).toLowerCase()) {
+              ariaLabel = `${visible}, ${key.key.toLowerCase()} key`;
+            } else if (hasWord) {
+              ariaLabel = `${visible} key`;
+            } else {
+              ariaLabel = `${key.key} key`;
+            }
+          } else {
+            ariaLabel = `${key.label} key`;
+          }
           const disabledAttr = disabledAll ? ' disabled' : '';
-          const styleAttr = key.span && key.span !== 1
-            ? ` style="flex:${key.span};"`
+          const spanAttr = key.span && key.span !== 1
+            ? ` data-span="${escapeHtml(String(key.span))}"`
             : '';
           return (
             `<button type="button" data-bn="kb-key" data-bn-kb-key data-kb-type="${key.type}" data-kb-key="${escapeHtml(key.key)}"`
             + (key.variant ? ` data-kb-variant="${escapeHtml(key.variant)}"` : '')
-            + ` class="${cls}" aria-label="${escapeHtml(ariaLabel)}"${disabledAttr}${styleAttr}>`
+            + `${spanAttr} class="${cls}" aria-label="${escapeHtml(ariaLabel)}"${disabledAttr}>`
             + `<span aria-hidden="true">${escapeHtml(key.label)}</span>`
             + `</button>`
           );
@@ -117,7 +131,7 @@ export function renderKeyboard(options = {}) {
     .join('');
 
   return (
-    `<div data-bn="keyboard" id="${id}" class="bn-kb" role="region" aria-label="${escapeHtml(label)}" aria-roledescription="virtual keyboard"${themeAttr}>`
+    `<div data-bn="keyboard" id="${escapeHtml(id)}" class="bn-kb" role="region" aria-label="${escapeHtml(label)}" aria-roledescription="virtual keyboard"${themeAttr}>`
     + `<div data-bn="kb-rows" class="bn-kb-rows">${rowsHtml}</div>`
     + `</div>`
   );

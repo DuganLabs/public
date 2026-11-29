@@ -38,7 +38,7 @@
   /* One visible focus ring for everything focusable; component sheets
      that draw their own ring win on specificity. */
   :focus-visible {
-    outline: 2px solid var(--color-border-focus);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
   .visually-hidden {
@@ -170,7 +170,8 @@
     gap: var(--spacing-4);
     margin: 0;
     padding: var(--spacing-4);
-    border-block-start: var(--size-border-hairline, 1px) solid var(--color-border-separator);
+    border-block-start: var(--size-border-hairline, 1px) solid
+      var(--color-border-code-block-caption-block-end);
 
     & > small {
       color: var(--color-text-label-2);
@@ -233,8 +234,8 @@
         0px,
         calc(
           (
-              100% - var(--size-app-shell-rail-inline) - 2 * var(--spacing-6) -
-                var(--size-inline-max)
+              100% - var(--size-app-shell-rail-inline) - 2 *
+                var(--spacing-app-shell-main-padding-inline) - var(--size-inline-max)
             ) /
             2
         )
@@ -245,7 +246,7 @@
       --size-app-shell-footer-inline: calc(
         100% - var(--size-app-shell-rail-inline) - 2 * var(--site-footer-gutter)
       );
-      padding-inline: var(--spacing-6);
+      padding-inline: var(--spacing-app-shell-main-padding-inline);
     }
   }
 
@@ -990,7 +991,7 @@
   [data-greeting-output] {
     font-family: var(--font-family);
     font-stretch: var(--font-serif);
-    font-size: var(--font-title-2-size);
+    font-size: var(--font-size-xl);
   }
 
   [data-temp-output] {
@@ -1251,7 +1252,7 @@
   dialog:not([data-bn]):not([data-variant]) > header h3 {
     font-family: var(--font-family);
     font-stretch: var(--font-serif);
-    font-size: var(--font-title-2-size);
+    font-size: var(--font-size-xl);
     font-weight: var(--font-weight-normal);
   }
 
@@ -2051,8 +2052,8 @@
     inline-size: 100%;
     padding: var(--space-lg);
     background: var(--color-bkg-card);
-    border: var(--size-border) solid var(--color-border-card);
-    border-radius: var(--size-radius-container);
+    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
+    border-radius: var(--size-radius-card);
     box-shadow: var(--shadow-card);
     text-decoration: none;
     color: inherit;
@@ -2417,8 +2418,8 @@
     margin-inline: 0;
     padding: 0;
     background: var(--color-bkg-card);
-    border: var(--size-border) solid var(--color-border-card);
-    border-radius: var(--size-radius-container);
+    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
+    border-radius: var(--size-radius-card);
     box-shadow: var(--shadow-card);
     overflow: hidden;
     display: flex;
@@ -2608,8 +2609,8 @@
       padding: var(--space-md);
       border: none;
       border-radius: 0;
-      font-size: var(--font-subheadline-size);
-      line-height: var(--font-subheadline-leading);
+      font-size: var(--font-code-block-pre-size);
+      line-height: var(--font-code-block-pre-leading);
       /* Paired with the preview pane beside it: a long example must not stretch
          the row to the height of the whole file. */
       max-block-size: 22rem;
@@ -2851,7 +2852,7 @@
   dialog[data-bn='dialog'] [data-bn='dialog-title'] {
     font-family: var(--font-family);
     font-stretch: var(--font-serif);
-    font-size: var(--font-title-2-size);
+    font-size: var(--font-size-xl);
     font-weight: var(--font-weight-normal);
     color: var(--text-0);
   }
@@ -2865,7 +2866,7 @@
     background: transparent;
     border-radius: var(--radius-sm);
     color: var(--text-2);
-    font-size: var(--font-title-2-size);
+    font-size: var(--font-size-xl);
     cursor: pointer;
     line-height: 1;
   }
@@ -2929,7 +2930,7 @@
     border: none;
     background: transparent;
     color: var(--text-2);
-    font-size: var(--font-title-2-size);
+    font-size: var(--font-size-xl);
     border-radius: var(--radius-sm);
     cursor: pointer;
     line-height: 1;
@@ -3107,8 +3108,8 @@
       color: var(--text-0);
       font-family: var(--font-family);
       font-stretch: var(--font-mono);
-      font-size: var(--font-subheadline-size);
-      line-height: var(--font-subheadline-leading);
+      font-size: var(--font-code-block-pre-size);
+      line-height: var(--font-code-block-pre-leading);
       overflow-x: auto;
       flex: 1;
       /* Square inside its container, so the block reads as one surface rather
@@ -3797,8 +3798,8 @@
    --size-radius-card, --shadow-card — so no page can drift. */
   main > section {
     background: var(--color-bkg-card);
-    border: var(--size-border) solid var(--color-border-card);
-    border-radius: var(--size-radius-container);
+    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
+    border-radius: var(--size-radius-card);
     box-shadow: var(--shadow-card);
     padding: var(--spacing-5);
     margin-block-end: var(--site-section-space);
@@ -3857,8 +3858,8 @@
   }
   article {
     background: var(--color-bkg-card);
-    border: var(--size-border) solid var(--color-border-card);
-    border-radius: var(--size-radius-container);
+    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
+    border-radius: var(--size-radius-card);
     box-shadow: var(--shadow-card);
     padding: var(--spacing-5);
   }
@@ -3901,8 +3902,8 @@
   }
   ul[role='list'][data-stat-grid] > li {
     background: var(--color-bkg-card);
-    border: var(--size-border) solid var(--color-border-card);
-    border-radius: var(--size-radius-container);
+    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
+    border-radius: var(--size-radius-card);
     box-shadow: var(--shadow-card);
   }
   ul[role='list'][data-stat-grid] strong {
@@ -3968,8 +3969,8 @@
     font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
     /* One code size site-wide: the code-block component's own token, so
          a docs listing and the home counter read at the same size. */
-    font-size: var(--font-subheadline-size);
-    line-height: var(--font-subheadline-leading);
+    font-size: var(--font-code-block-pre-size);
+    line-height: var(--font-code-block-pre-leading);
     /* This sheet re-declares pre last, so the scroll guarantee is stated
      here too: a long line scrolls inside the block, it never pushes
      the block past the card edge and clips. */
@@ -4097,18 +4098,18 @@
     background: var(--color-tint);
     color: var(--site-brand-ink);
   }
-  button[data-variant='danger']:not([data-bn]) {
+  button[data-variant='danger']:not([data-bn]):not([data-variant]) {
     background: var(--site-color-error-bg);
     color: var(--site-color-error-text);
   }
-  button[data-variant='danger']:not([data-bn]):hover {
+  button[data-variant='danger']:not([data-bn]):not([data-variant]):hover {
     background: var(--site-color-error-bg);
     color: var(--site-color-error-text);
   }
   /* Kit red on the 16% wash is 4.1:1 over a dark card. This lighter red
    clears 4.5 where the wash actually sits (4.75 measured in situ). */
-  [data-theme='dark'] button[data-variant='danger']:not([data-bn]),
-  [data-theme='dark'] button[data-variant='danger']:not([data-bn]):hover {
+  [data-theme='dark'] button[data-variant='danger']:not([data-bn]):not([data-variant]),
+  [data-theme='dark'] button[data-variant='danger']:not([data-bn]):not([data-variant]):hover {
     color: var(--site-color-error-text);
   }
   a[role='button'][data-variant='outline'],
@@ -4297,7 +4298,7 @@
 
   header:has(> a[rel='home']) > a:focus-visible {
     outline: var(--size-border-thick) solid var(--color-tint);
-    outline-offset: calc(var(--spacing-1) / 2);
+    outline-offset: var(--spacing-half);
   }
 
   /* The home gallery: a bento of live components. One column on a phone,
@@ -4377,8 +4378,8 @@
 @layer states {
   main section.bn-builder[data-bn='bn-window'] {
     background: var(--color-bkg-card);
-    border: var(--size-border) solid var(--color-border-card);
-    border-radius: var(--size-radius-container);
+    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
+    border-radius: var(--size-radius-card);
     box-shadow: var(--shadow-card);
   }
 }

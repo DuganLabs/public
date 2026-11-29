@@ -68,7 +68,11 @@ function renderNode(node) {
       return `<tr>${renderNodes(node.children)}</tr>`;
     case 'table-cell': {
       const tag = node.header ? 'th' : 'td';
-      const alignAttr = node.align ? ` style="text-align:${node.align}"` : '';
+      const align =
+        node.align === 'left' || node.align === 'center' || node.align === 'right'
+          ? node.align
+          : '';
+      const alignAttr = align ? ` data-align="${align}"` : '';
       return `<${tag}${alignAttr}>${renderNodes(node.children)}</${tag}>`;
     }
     case 'text':
@@ -118,7 +122,13 @@ function escapeHtml(str) {
 
 function sanitizeUrl(url) {
   if (!url) return '';
-  const trimmed = String(url).trim();
-  if (/^(javascript|data|vbscript):/i.test(trimmed)) return '';
-  return escapeHtml(trimmed);
+  let cleaned = '';
+  for (const ch of String(url)) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x20 && code !== 0x7f) cleaned += ch;
+  }
+  cleaned = cleaned.trim();
+  const normalized = cleaned.replace(/\s+/g, '');
+  if (/^(javascript|data|vbscript):/i.test(normalized)) return '';
+  return escapeHtml(cleaned);
 }

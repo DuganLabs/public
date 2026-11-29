@@ -127,11 +127,16 @@ describe('icon reset stylesheet', () => {
     assert.ok(existsSync(join(__dirname, 'reset.css')));
   });
 
-  test('iconResetCss export is a non-empty string', async () => {
+  test('iconResetCss export is a non-empty string scoped to BaseNative icons', async () => {
     const mod = await import('./src/index.js');
     assert.equal(typeof mod.iconResetCss, 'string');
     assert.ok(mod.iconResetCss.length > 0);
     assert.ok(mod.iconResetCss.includes('1em'));
+    assert.ok(!mod.iconResetCss.includes(':where(svg)'), 'reset must not clobber arbitrary page SVGs');
+    assert.ok(mod.icons && typeof mod.icons === 'object');
+    assert.equal(Object.keys(mod.icons).length, EXPECTED_ICONS.length);
+    assert.ok(mod.getIcon('check')?.includes('<svg'));
+    assert.equal(mod.getIcon('__proto__'), undefined);
   });
 });
 

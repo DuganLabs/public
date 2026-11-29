@@ -1,10 +1,15 @@
 <template>
-  <dialog :data-variant="variant()" :id="idAttr()" :aria-label="title()" @click="onClick($event)" @keydown="onKeydown($event)">
+  <dialog :data-variant="variant()" :id="idAttr()" :aria-labelledby="titleId()" @click="onClick($event)" @keydown="onKeydown($event)">
     <header>
-      <h2>{{ title() }}</h2>
+      <h2 :id="titleId()">{{ title() }}</h2>
       {{ raw(closeHtml()) }}
     </header>
-    <p>{{ body() }}</p>
+    <template @if="hasBodyHtml()">
+      <section>{{ raw(bodyHtml()) }}</section>
+    </template>
+    <template @else>
+      <p>{{ body() }}</p>
+    </template>
     <template @if="hasFooter()">
       <footer>{{ raw(footerHtml()) }}</footer>
     </template>

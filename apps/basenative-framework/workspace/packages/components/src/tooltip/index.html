@@ -1,6 +1,6 @@
 <template>
-  <aside :data-variant="variant()">
-    {{ raw(invokerHtml()) }}
-    <p role="tooltip">{{ text() }}</p>
-  </aside>
+  <section :data-variant="variant()" :data-state="stateAttr()" @keydown="onKeydown($event)" @mouseleave="reset()" @focusout="reset()">
+    {{ raw(wiredInvokerHtml()) }}
+    <p role="tooltip" :id="tooltipId()" popover="manual">{{ text() }}</p>
+  </section>
 </template>

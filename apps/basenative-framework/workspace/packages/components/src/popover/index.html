@@ -1,0 +1,6 @@
+<template>
+  <section :data-variant="variant()">
+    {{ raw(wiredTriggerHtml()) }}
+    <article :id="popoverId()" :popover="mode()" :aria-label="label()">{{ raw(contentHtml()) }}</article>
+  </section>
+</template>

@@ -72,7 +72,7 @@
     }
   },
   "shadow-focus-ring": {
-    "$value": "0 0 0 2px var(--color-background), 0 0 0 4px var(--color-tint)",
+    "$value": "{shadow-focus}",
     "$type": "string",
     "$extensions": {
       "com.basenative": {

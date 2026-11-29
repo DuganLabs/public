@@ -47,6 +47,7 @@ export function create(props) {
   const searchHtml = signal(props.searchHtml);
   const groups = signal(props.groups ?? []);
   const query = signal('');
+  const emptyText = signal(props.emptyText ?? 'No matching commands');
   const variant = signal(props.variant ?? 'command-palette');
   const dialogId = signal(`${props.id}-dialog`);
 
@@ -61,6 +62,7 @@ export function create(props) {
       .filter((group) => group.options.length > 0);
   });
   const flatOptions = computed(() => visibleGroups().flatMap((group) => group.options));
+  const isEmpty = computed(() => flatOptions().length === 0);
 
   const activeValue = signal(props.activeValue ?? '');
   /* The active option must always be one of the visible ones: when the
@@ -131,13 +133,32 @@ export function create(props) {
     }
   }
 
+  /** @param {MouseEvent} event */
+  function onBackdropClick(event) {
+    const dialog = event.currentTarget;
+    if (!dialog || event.target !== dialog || !dialog.open) return;
+    if (typeof dialog.getBoundingClientRect === 'function') {
+      const r = dialog.getBoundingClientRect();
+      const outside =
+        event.clientX < r.left ||
+        event.clientX > r.right ||
+        event.clientY < r.top ||
+        event.clientY > r.bottom;
+      if (outside) dialog.close();
+      return;
+    }
+    dialog.close();
+  }
+
   return {
     label,
     searchHtml,
     groups,
     query,
+    emptyText,
     visibleGroups,
     flatOptions,
+    isEmpty,
     activeValue,
     activeOption,
     activeDescendant,
@@ -149,6 +170,7 @@ export function create(props) {
     setQuery,
     moveActive,
     choose,
+    onBackdropClick,
     onKeydown,
     raw,
   };

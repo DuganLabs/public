@@ -111,6 +111,27 @@
     }
   }
 
+  /* Windows High Contrast / Forced Colors Mode */
+  @media (forced-colors: active) {
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: var(--size-border-thick) solid Highlight;
+      outline-offset: var(--spacing-1);
+    }
+
+    :where(button, input, select, textarea, [role="button"], [role="combobox"], [role="switch"]) {
+      border-color: ButtonBorder;
+    }
+
+    :where([aria-current], [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) {
+      outline: var(--size-border-thick) solid Highlight;
+      outline-offset: calc(var(--size-border-thick) * -1);
+    }
+
+    :where(dialog, [popover], article[data-variant], aside[data-variant]) {
+      border: var(--size-border) solid CanvasText;
+    }
+  }
+
   /* Print */
   @media print {
     [data-bn="topbar"],

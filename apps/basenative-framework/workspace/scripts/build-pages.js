@@ -188,7 +188,6 @@ const componentCssFiles = [
   'reset.css',
   'tokens.css',
   'layout.css',
-  'components.css',
   'states.css',
 ];
 for (const file of componentCssFiles) {

@@ -10,6 +10,8 @@ import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
  * @param {string} [options.attrs]  Raw attribute markup appended to the <fieldset>; not escaped
  * @returns {string}
  */
+let nextDateRangeId = 0;
+
 export function renderDateRange(options = {}) {
   const {
     nameStart = 'start_date',
@@ -21,7 +23,7 @@ export function renderDateRange(options = {}) {
     max,
     required = false,
     disabled = false,
-    id = `bn-daterange-${Math.random().toString(36).slice(2)}`,
+    id = `bn-daterange-${++nextDateRangeId}`,
     attrs = '',
   } = options;
 

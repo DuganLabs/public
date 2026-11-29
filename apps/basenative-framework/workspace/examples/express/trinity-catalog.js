@@ -152,6 +152,24 @@ export const trinityCopy = {
     'An inline status box whose ARIA role follows its variant — status for information, alert for danger.',
     "create({ title: 'Check the form', body: '…', variant: 'danger' })",
   ),
+  spinner: C(
+    'Spinner',
+    'feedback',
+    'A busy indicator: an empty output live region whose ring is drawn by CSS, so the markup stays one semantic element.',
+    "create({ label: 'Loading leads', size: 'sm' })",
+  ),
+  skeleton: C(
+    'Skeleton',
+    'feedback',
+    'A loading placeholder: an empty, decorative figure that pulses while the real content is on its way.',
+    "create({ variant: 'skeleton-text', size: 'lg' })",
+  ),
+  divider: C(
+    'Divider',
+    'content',
+    'A native hr, horizontal or vertical, toned by variant — the one rule that separates groups.',
+    "create({ variant: 'strong' })",
+  ),
   progress: C(
     'Progress',
     'feedback',
@@ -295,6 +313,18 @@ export const trinityCopy = {
     'overlays',
     'A dialog with a search field and grouped options — the keyboard-first index of everything.',
     "create({ id: 'palette', label: 'Command palette', searchHtml, groups })",
+  ),
+  popover: C(
+    'Popover',
+    'overlays',
+    'A trigger and the floating surface it opens, on the native popover API — the browser owns placement, light dismiss, and top-layer stacking.',
+    "create({ triggerHtml, contentHtml, label: 'Lead details' })",
+  ),
+  tag: C(
+    'Tag',
+    'feedback',
+    'A dismissible chip of metadata: a data element with a value, an optional tone, and a remove button.',
+    "create({ label: 'Panel upgrade', value: 'panel', variant: 'info', removable: true })",
   ),
   tooltip: C(
     'Tooltip',
@@ -975,6 +1005,43 @@ export const trinityDemos = {
     D('Upload, 60%', r('progress', { value: 60 })),
     D('Indeterminate', r('progress', {})),
   ],
+  spinner: (r) => [
+    D(
+      'Inline and blocked sizes',
+      [
+        r('spinner', { label: 'Loading leads' }),
+        r('spinner', { label: 'Importing', size: 'sm' }),
+        r('spinner', { label: 'Running report', size: 'lg' }),
+      ].join('\n'),
+    ),
+  ],
+  skeleton: (r) => [
+    D(
+      'Text and shapes',
+      [
+        r('skeleton', { variant: 'skeleton-text' }),
+        r('skeleton', { variant: 'skeleton-text', size: 'lg' }),
+        r('skeleton', { variant: 'skeleton-circle', size: 'sm' }),
+        r('skeleton', { variant: 'skeleton-rect' }),
+      ].join('\n'),
+    ),
+  ],
+  divider: (r) => [
+    D('Default and strong', [r('divider', {}), r('divider', { variant: 'strong' })].join('\n')),
+  ],
+  tag: (r) => [
+    D(
+      'Tones and removal',
+      [
+        r('tag', { label: 'Panel upgrade', value: 'panel' }),
+        r('tag', { label: 'Scheduled', value: 'scheduled', variant: 'info' }),
+        r('tag', { label: 'Paid', value: 'paid', variant: 'success' }),
+        r('tag', { label: 'Overdue', value: 'overdue', variant: 'warning' }),
+        r('tag', { label: 'Declined', value: 'declined', variant: 'danger' }),
+        r('tag', { label: 'Archived', value: 'archived', removable: true }),
+      ].join('\n'),
+    ),
+  ],
   badge: (r) => [
     D(
       'Tones',
@@ -1378,6 +1445,18 @@ export const trinityDemos = {
       r('tooltip', {
         text: 'Delivered into the schedule',
         invokerHtml: r('button', { label: 'What counts as delivered?', variant: 'ghost' }),
+      }),
+    ),
+  ],
+  popover: (r) => [
+    D(
+      'Waiting on the permit',
+      r('popover', {
+        id: 'demo-lead-popover',
+        label: 'Lead details',
+        triggerHtml: r('button', { label: 'Lead details', variant: 'ghost' }),
+        contentHtml:
+          '<p>Garcia — panel upgrade. Quoted $2,400. Permit submitted, awaiting inspection.</p>',
       }),
     ),
   ],

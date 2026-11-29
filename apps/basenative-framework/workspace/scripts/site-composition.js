@@ -105,7 +105,7 @@ for (const rel of [
 }
 
 const sidebar = read('packages/components/src/sidebar/styles.css');
-if (sidebar.includes("variant='chips'") || sidebar.includes('variant="chips"')) {
+if (sidebar.includes("data-variant='chips'") || sidebar.includes('data-variant="chips"')) {
   problems.push('sidebar still styles a chips variant');
 }
 

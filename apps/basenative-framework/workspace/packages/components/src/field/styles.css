@@ -11,11 +11,9 @@
     --grid-template-field-inline: minmax(calc(var(--spacing-12) * 2), calc(var(--spacing-20) * 2)) minmax(0, 1fr);
     --grid-column-field-inline-control: 2;
     --size-field-drop-min-block: calc(var(--size-control) * 3);
-    /* bn-allow: DS009 — fluid viewport clamp for inline OTP/PIN inputs */
-    --spacing-field-code-gap: clamp(var(--spacing-1), 1.5vw, var(--spacing-2));
+    --spacing-field-code-gap: clamp(var(--spacing-1), 1.5vw, var(--spacing-2)); /* bn-allow: DS009 — viewport-relative fluid OTP gap uses 1.5vw */
     --size-field-code-max-inline: calc(var(--spacing-7) + var(--spacing-6));
-    /* bn-allow: DS009 — fluid 3-column OTP/PIN fallback below container floor */
-    --flex-field-code-narrow: 1 1 calc((100% - clamp(var(--spacing-1), 1.5vw, var(--spacing-2)) * 2) / 3);
+    --flex-field-code-narrow: 1 1 calc((100% - var(--spacing-field-code-gap) * 2) / 3);
     display: grid;
     gap: var(--spacing-2);
     margin-inline: var(--spacing-0);
@@ -134,19 +132,18 @@
       border-style: solid;
       border-color: var(--color-border-field-group, var(--color-border-separator-opaque));
       border-radius: var(--size-radius-control);
-      background-color: var(--color-background);
+      background-color: var(--color-background-grouped-2);
       overflow: hidden;
 
       &:hover {
-        border-color: var(--color-text-label-3);
+        border-color: var(--color-text-label-2);
       }
 
       &:has(> :is(input, textarea):focus-visible) {
         outline-width: var(--size-border-thick);
         outline-style: solid;
-        outline-color: var(--color-tint);
+        outline-color: var(--color-border-focus);
         outline-offset: var(--spacing-1);
-        box-shadow: var(--shadow-focus-ring);
       }
 
       &:has(> input:disabled) {
@@ -211,7 +208,7 @@
         &:focus-visible {
           outline-width: var(--size-border-thick);
           outline-style: solid;
-          outline-color: var(--color-tint);
+          outline-color: var(--color-border-focus);
           outline-offset: var(--spacing-field-button-outline-offset-focus);
         }
 
@@ -298,14 +295,14 @@
     }
 
     &:has(> input:hover) > label {
-      border-color: var(--color-tint);
+      border-color: var(--color-tint-strong);
       background-color: var(--color-tint-fill);
     }
 
     &:has(> input:focus-visible) > label {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
     }
   }
@@ -337,7 +334,7 @@
         border-style: solid;
         border-color: var(--color-border-input, var(--color-border-separator-opaque));
         border-radius: var(--size-radius-control);
-        background-color: var(--color-bkg-input, var(--color-background));
+        background-color: var(--color-bkg-input, var(--color-background-grouped-2));
         color: var(--color-text-label);
         font-family: var(--font-title-2-family);
         font-size: var(--font-title-2-size);
@@ -346,13 +343,13 @@
         text-align: center;
 
         &:hover {
-          border-color: var(--color-text-label-3);
+          border-color: var(--color-text-label-2);
         }
 
         &:focus-visible {
           outline-width: var(--size-border-input-outline-focus, var(--size-border-thick));
           outline-style: solid;
-          outline-color: var(--color-tint);
+          outline-color: var(--color-border-focus);
           outline-offset: var(--spacing-1);
         }
       }
@@ -367,6 +364,15 @@
         flex: var(--flex-field-code-narrow);
         max-inline-size: none;
       }
+    }
+  }
+
+  @media (forced-colors: active) {
+    section[data-variant="field"] :focus-visible,
+    section[data-variant="inline"] :focus-visible,
+    section[data-variant="drop"] :focus-visible,
+    section[data-variant="code"] :focus-visible {
+      outline-color: Highlight;
     }
   }
 }

@@ -1,5 +1,6 @@
 @layer components {
   dialog[data-variant="default"], dialog[data-variant="destructive"] {
+    --size-dialog-max-block: calc(100dvh - var(--spacing-8)); /* bn-allow: DS009 — viewport-relative max block size uses 100dvh */
     box-sizing: border-box;
     background-color: var(--color-background-2);
     color: var(--color-text-label);
@@ -11,6 +12,9 @@
     padding: var(--spacing-6);
     inline-size: var(--size-full);
     max-inline-size: var(--size-sheet-max);
+    max-block-size: var(--size-dialog-max-block);
+    overflow: auto;
+    overscroll-behavior: contain;
     margin: var(--spacing-margin-auto);
 
     &[open] {
@@ -20,6 +24,8 @@
 
     &::backdrop {
       background-color: var(--color-scrim);
+      overflow: hidden;
+      overscroll-behavior: contain;
     }
 
     & > header {
@@ -38,7 +44,7 @@
       }
     }
 
-    & > p {
+    & > p, & > section {
       color: var(--color-text-label);
       font-family: var(--font-body-family);
       font-size: var(--font-body-size);
@@ -53,10 +59,18 @@
     }
   }
 
-  dialog[data-variant="destructive"] {
-    --color-bkg-button: var(--color-danger);
-    --color-bkg-button-hover: var(--color-danger-strong);
-    --color-border-button: var(--color-danger);
+  dialog[data-variant="destructive"] > footer > :is(button[data-variant="default"]:last-of-type, button[data-variant="primary"], button[data-variant="destructive"]) {
+    --color-bkg-button: var(--color-danger-solid);
+    --color-bkg-button-hover: var(--color-danger-solid-pressed);
+    --color-bkg-button-active: var(--color-danger-solid-pressed);
+    --color-border-button: var(--color-danger-solid);
+    --color-border-button-hover: var(--color-danger-solid-pressed);
     --color-text-button: var(--color-text-on-danger);
+  }
+
+  @media (forced-colors: active) {
+    dialog[data-variant="default"], dialog[data-variant="destructive"] {
+      border-color: CanvasText;
+    }
   }
 }

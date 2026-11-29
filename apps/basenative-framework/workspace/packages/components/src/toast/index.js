@@ -16,8 +16,10 @@ export const root = 'ol';
  *
  * @typedef {object} ToastProps
  * @property {ToastItem[]} [items]
+ * @property {string} [label] Accessible name for the notification list (a labelled live list, not a region landmark: role=region is not allowed on <ol> and orphans its items).
  * @property {string} [live] The aria-live politeness of the region.
  * @property {string} [variant] A registered variant name.
+ * @property {(paused: boolean) => void} [onPauseChange]
  */
 
 const ICON_PATHS = {
@@ -30,8 +32,10 @@ const ICON_PATHS = {
 /** @param {ToastProps} props */
 export function create(props) {
   const items = signal(props.items ?? []);
+  const label = signal(props.label ?? 'Notifications');
   const live = signal(props.live ?? 'polite');
   const variant = signal(props.variant ?? 'default');
+  const paused = signal(false);
 
   // Tone is carried by shape as well as color: each tone gets its
   // own glyph, drawn in the same stroke language as the catalog's
@@ -48,6 +52,31 @@ export function create(props) {
     items.set(items().filter((entry) => entry !== item));
   };
 
+  function pause() {
+    if (!paused.peek()) {
+      paused.set(true);
+      props.onPauseChange?.(true);
+    }
+  }
+
+  function resume() {
+    if (paused.peek()) {
+      paused.set(false);
+      props.onPauseChange?.(false);
+    }
+  }
+
+  /** @param {KeyboardEvent} event */
+  function onKeydown(event) {
+    if (event.key === 'Escape') {
+      const current = items();
+      if (current.length > 0) {
+        event.preventDefault();
+        dismissItem(current[current.length - 1]);
+      }
+    }
+  }
+
   /* The item's dismiss control is caller-rendered HTML inside the
      item, so its click is delegated at the item: a click on the
      button dismisses, a click anywhere else does nothing. */
@@ -59,7 +88,7 @@ export function create(props) {
     if ((event.target)?.closest?.('button')) dismissItem(item);
   }
 
-  return { items, live, variant, iconFor, dismissItem, onItemClick, raw };
+  return { items, label, live, variant, paused, pause, resume, iconFor, dismissItem, onItemClick, onKeydown, raw };
 }
 
 /**
