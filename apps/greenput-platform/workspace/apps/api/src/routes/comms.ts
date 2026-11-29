@@ -122,7 +122,7 @@ export async function appendCommsEvent(
   const id = newId();
   const now = new Date().toISOString();
 
-  await env.DB.batch([
+  const statements = [
     env.DB.prepare(
       `INSERT INTO comms_events (id, room_id, workspace_id, seq, client_id, sender_id, sender_name, event_type, payload, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -138,15 +138,23 @@ export async function appendCommsEvent(
       input.payload,
       now,
     ),
-    // Sender has implicitly seen their own event up to nextSeq.
-    env.DB.prepare(
-      `INSERT INTO comms_cursors (room_id, user_id, last_acked_seq, last_digest_sent_seq, updated_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(room_id, user_id) DO UPDATE SET
-         last_acked_seq = MAX(comms_cursors.last_acked_seq, excluded.last_acked_seq),
-         updated_at = excluded.updated_at`,
-    ).bind(input.roomId, input.senderId, nextSeq, nextSeq, now),
-  ]);
+  ];
+
+  // Workspace staff users track unread cursors in `comms_cursors` (FK -> users.id).
+  // Consumer/homeowner senders use `customer:<id>` and skip the staff cursor table.
+  if (!input.senderId.startsWith('customer:')) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO comms_cursors (room_id, user_id, last_acked_seq, last_digest_sent_seq, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(room_id, user_id) DO UPDATE SET
+           last_acked_seq = MAX(comms_cursors.last_acked_seq, excluded.last_acked_seq),
+           updated_at = excluded.updated_at`,
+      ).bind(input.roomId, input.senderId, nextSeq, nextSeq, now),
+    );
+  }
+
+  await env.DB.batch(statements);
 
   return {
     event: {

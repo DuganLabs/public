@@ -9,6 +9,21 @@
 
 import type { CommsEvent, WsSignalFrame } from './types.js';
 
+export interface PeerMessage {
+  readonly roomId: string;
+  readonly clientId: string;
+  readonly senderId: string;
+  readonly senderName: string;
+  readonly payload: string;
+  readonly createdAt: string;
+}
+
+export interface RtcTransportStatus {
+  readonly wsConnected: boolean;
+  readonly p2pPeers: number;
+  readonly peerIds: readonly string[];
+}
+
 export interface RtcTransportOptions {
   readonly wsUrl: string;
   readonly roomId: string;
@@ -16,6 +31,7 @@ export interface RtcTransportOptions {
   readonly userName: string;
   readonly iceServers?: readonly RTCIceServer[];
   readonly onEvent: (event: CommsEvent) => void;
+  readonly onPeerMessage?: (message: PeerMessage) => void;
   readonly onPresence?: (
     participants: ReadonlyArray<{
       readonly userId: string;
@@ -23,6 +39,8 @@ export interface RtcTransportOptions {
     }>,
   ) => void;
   readonly onConnectionChange?: (connected: boolean) => void;
+  readonly onTransportChange?: (status: RtcTransportStatus) => void;
+  readonly onRawMessage?: (frame: Record<string, unknown>) => void;
   readonly createWebSocket?: (url: string) => WebSocket;
   readonly createPeerConnection?: (
     config: RTCConfiguration,
@@ -61,6 +79,27 @@ export class CommsRtcTransport {
     return count;
   }
 
+  get activePeerIds(): string[] {
+    const ids: string[] = [];
+    for (const [peerId, slot] of this.peers.entries()) {
+      if (slot.channel?.readyState === 'open') ids.push(peerId);
+    }
+    return ids;
+  }
+
+  getStatus(): RtcTransportStatus {
+    const peerIds = this.activePeerIds;
+    return {
+      wsConnected: this.connected,
+      p2pPeers: peerIds.length,
+      peerIds,
+    };
+  }
+
+  private emitTransportChange(): void {
+    this.options.onTransportChange?.(this.getStatus());
+  }
+
   connect(): void {
     if (this.disposed) return;
     if (this.ws && this.ws.readyState <= WebSocket.OPEN) return;
@@ -73,8 +112,10 @@ export class CommsRtcTransport {
     socket.onopen = () => {
       this.connected = true;
       this.options.onConnectionChange?.(true);
+      this.emitTransportChange();
       this.sendWs({
         type: 'join',
+        userId: this.options.userId,
         name: this.options.userName,
         roomId: this.options.roomId,
       });
@@ -83,11 +124,17 @@ export class CommsRtcTransport {
     socket.onclose = () => {
       this.connected = false;
       this.options.onConnectionChange?.(false);
+      this.emitTransportChange();
     };
 
     socket.onmessage = (event: MessageEvent<string>) => {
       this.handleWsMessage(event.data);
     };
+  }
+
+  /** Send a custom signaling or auxiliary JSON frame over the room WebSocket. */
+  sendCustomFrame(payload: Record<string, unknown>): boolean {
+    return this.sendWs(payload);
   }
 
   /**
@@ -198,6 +245,14 @@ export class CommsRtcTransport {
     const slot = this.peers.get(remoteUserId);
     if (slot) slot.channel = channel;
 
+    channel.onopen = () => {
+      this.emitTransportChange();
+    };
+
+    channel.onclose = () => {
+      this.emitTransportChange();
+    };
+
     channel.onmessage = (ev: MessageEvent<string>) => {
       try {
         const parsed = JSON.parse(ev.data) as {
@@ -212,24 +267,35 @@ export class CommsRtcTransport {
         };
         if (
           parsed.type === 'p2p-message' &&
-          typeof parsed.seq === 'number' &&
           parsed.roomId &&
           parsed.clientId &&
           parsed.senderId &&
           parsed.payload !== undefined
         ) {
-          this.options.onEvent({
-            id: parsed.clientId,
+          const createdAt = parsed.createdAt ?? new Date().toISOString();
+          const senderName = parsed.senderName ?? 'Peer';
+          this.options.onPeerMessage?.({
             roomId: parsed.roomId,
-            seq: parsed.seq,
             clientId: parsed.clientId,
             senderId: parsed.senderId,
-            senderName: parsed.senderName ?? 'Peer',
-            eventType: 'message',
+            senderName,
             payload: parsed.payload,
-            createdAt: parsed.createdAt ?? new Date().toISOString(),
+            createdAt,
           });
-          this.sendAck(parsed.seq);
+          if (typeof parsed.seq === 'number') {
+            this.options.onEvent({
+              id: parsed.clientId,
+              roomId: parsed.roomId,
+              seq: parsed.seq,
+              clientId: parsed.clientId,
+              senderId: parsed.senderId,
+              senderName,
+              eventType: 'message',
+              payload: parsed.payload,
+              createdAt,
+            });
+            this.sendAck(parsed.seq);
+          }
         }
       } catch {
         // Ignore malformed peer frames
@@ -245,6 +311,8 @@ export class CommsRtcTransport {
       return;
     }
 
+    this.options.onRawMessage?.(frame as Record<string, unknown>);
+
     switch (frame.type) {
       case 'event': {
         const ev = (frame as Extract<WsSignalFrame, { type: 'event' }>).event;
@@ -258,6 +326,12 @@ export class CommsRtcTransport {
         const list = (frame as Extract<WsSignalFrame, { type: 'presence' }>)
           .participants;
         this.options.onPresence?.(list);
+        const activeIds = new Set(list.map((p) => p.userId));
+        for (const existingPeerId of [...this.peers.keys()]) {
+          if (!activeIds.has(existingPeerId)) {
+            this.closePeer(existingPeerId);
+          }
+        }
         // Deterministic initiator rule: lexicographically smaller userId initiates
         // WebRTC DataChannel upgrade to avoid glare.
         for (const peer of list) {
@@ -268,6 +342,7 @@ export class CommsRtcTransport {
             void this.upgradePeer(peer.userId);
           }
         }
+        this.emitTransportChange();
         break;
       }
       case 'rtc-offer': {
@@ -358,6 +433,7 @@ export class CommsRtcTransport {
       // ignore
     }
     this.peers.delete(remoteUserId);
+    this.emitTransportChange();
   }
 
   dispose(): void {

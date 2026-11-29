@@ -169,7 +169,17 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
       'p',
       {},
       'New to Greenput? ',
-      el('a', { href: '/onboarding' }, 'Create an account'),
+      el('a', { href: '/onboarding' }, 'Create a provider account'),
+    ),
+    el(
+      'p',
+      {},
+      'Homeowner or customer? ',
+      el(
+        'a',
+        { href: '/portal/login', 'data-testid': 'login-consumer-link' },
+        'Customer sign-in & portal',
+      ),
     ),
   );
 

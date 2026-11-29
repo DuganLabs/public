@@ -303,7 +303,14 @@ export class ChatRoom {
   ): Promise<void> {
     const roomId = participant.roomId ?? (msg.roomId as string | undefined);
     const seq = typeof msg.seq === 'number' ? Math.trunc(msg.seq) : 0;
-    if (!roomId || !participant.userId || seq <= 0) return;
+    if (
+      !roomId ||
+      !participant.userId ||
+      participant.userId.startsWith('customer:') ||
+      seq <= 0
+    ) {
+      return;
+    }
 
     const now = new Date().toISOString();
     try {
