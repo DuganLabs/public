@@ -181,7 +181,7 @@ const SHEET = defineSheet(`
   color: inherit;
 }
 [data-bn-need-item]:last-child { border-block-end: none; }
-[data-bn-need-item]:hover { background: var(--gp-ink-25); }
+[data-bn-need-item]:hover { background: var(--gp-surface-sunk); }
 [data-bn-need-count] {
   font-size: var(--gp-text-xl);
   font-weight: var(--gp-weight-black);

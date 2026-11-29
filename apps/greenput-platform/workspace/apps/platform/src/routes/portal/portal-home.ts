@@ -164,9 +164,10 @@ const PORTAL_HOME_SHEET = defineSheet(`
   gap: var(--gp-space-1);
   padding: 2px var(--gp-space-2);
   border-radius: var(--gp-radius-full);
-  background: var(--gp-null-bg);
+  background: var(--gp-surface-sunk);
+  border: 1px solid var(--gp-rule);
   font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
+  color: var(--gp-text);
 }
 [data-gp-portal-pill][data-gp-p2p] {
   background: var(--gp-surface-sunk);

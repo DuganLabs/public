@@ -349,6 +349,8 @@ export const GP_TOKENS_CSS = `:root {
        elevated surface one step above it. */
     --gp-bg: var(--bn-plat-color-backgrounds-secondary);
     --gp-surface: var(--bn-plat-color-backgrounds-tertiary);
+    --gp-null-bg: var(--bn-plat-color-fills-tertiary);
+    --gp-null-ink: var(--gp-ink-200);
     --gp-glass-fill: color-mix(in srgb, var(--gp-surface) 88%, transparent);
     --gp-glass-edge: color-mix(in srgb, white 18%, transparent);
     --gp-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);
@@ -359,6 +361,8 @@ export const GP_TOKENS_CSS = `:root {
 :root[data-theme="dark"] {
   --gp-bg: var(--bn-plat-color-backgrounds-secondary);
   --gp-surface: var(--bn-plat-color-backgrounds-tertiary);
+  --gp-null-bg: var(--bn-plat-color-fills-tertiary);
+  --gp-null-ink: var(--gp-ink-200);
   --gp-glass-fill: color-mix(in srgb, var(--gp-surface) 88%, transparent);
   --gp-glass-edge: color-mix(in srgb, white 18%, transparent);
   --gp-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);

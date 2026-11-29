@@ -339,7 +339,7 @@ select[data-bn-input] { cursor: pointer; }
   vertical-align: middle;
 }
 [data-bn-table-wrap] tbody tr:last-child td { border-block-end: none; }
-[data-bn-table-wrap] tbody tr:hover td { background: var(--gp-ink-25); }
+[data-bn-table-wrap] tbody tr:hover td { background: var(--gp-surface-sunk); }
 /* An sr-only cell label is position:absolute; without a containing block on
    the scroller it escapes the horizontal scroll region and drags the whole
    document sideways on a phone. */

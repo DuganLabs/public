@@ -101,8 +101,15 @@ const CHAT_SHEET = defineSheet(`
 [data-bn-chat] {
   display: grid;
   grid-template-rows: auto 1fr auto;
-  height: calc(100dvh - var(--gp-shell-h));
+  /* Clear the mobile sticky header and fixed-feeling bottom thumb bar. */
+  height: calc(100dvh - var(--gp-shell-h) - 3.25rem - 1px - env(safe-area-inset-bottom, 0px));
+  min-height: 18rem;
   background: var(--gp-surface);
+}
+@media (min-width: 64rem) {
+  [data-bn-chat] {
+    height: 100dvh;
+  }
 }
 [data-bn-chat-header] {
   display: flex;
@@ -186,7 +193,7 @@ const CHAT_SHEET = defineSheet(`
   display: grid;
   grid-template-rows: auto 1fr auto;
   border-inline-start: 1px solid var(--gp-rule);
-  background: var(--gp-ink-25);
+  background: var(--gp-surface-sunk);
 }
 [data-bn-call-area] {
   padding: var(--gp-space-3);
@@ -258,7 +265,9 @@ const CHAT_SHEET = defineSheet(`
   gap: var(--gp-space-1);
   padding: 2px var(--gp-space-2);
   border-radius: var(--gp-radius-full);
-  background: var(--gp-null-bg);
+  background: var(--gp-surface-sunk);
+  color: var(--gp-text);
+  border: 1px solid var(--gp-rule);
   font-size: var(--gp-text-xs);
 }
 [data-bn-transport-pill][data-bn-p2p] {

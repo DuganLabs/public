@@ -60,7 +60,7 @@ export const COSTING_SHEET = defineSheet(`
   padding: var(--gp-space-2);
   border: 1px solid var(--gp-rule);
   border-radius: var(--gp-radius-md);
-  background: var(--gp-ink-25);
+  background: var(--gp-surface-sunk);
 }
 [data-bn-costing-row][data-type='labor'] { border-inline-start: 3px solid var(--gp-info); }
 [data-bn-costing-row][data-type='material'] { border-inline-start: 3px solid var(--gp-success); }

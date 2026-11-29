@@ -208,11 +208,16 @@ export function renderChatListRoute(deps: PlatformDeps): RouteView {
       label: 'Unread',
       value: (room) => {
         const n = unreadByRoom().get(room.id) ?? 0;
-        return n > 0 ? `${n} new` : '';
+        return n > 0 ? `${n} new` : '0';
       },
       cell: (room, td) => {
         const n = unreadByRoom().get(room.id) ?? 0;
-        fill(td, n > 0 ? el('span', { 'data-bn-unread': '' }, `${n} new`) : '');
+        fill(
+          td,
+          n > 0
+            ? el('span', { 'data-bn-unread': '' }, `${n} new`)
+            : el('span', { 'data-bn-secondary': '' }, '0'),
+        );
       },
     },
     {
