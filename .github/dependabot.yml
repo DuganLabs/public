@@ -10,6 +10,10 @@ updates:
     commit-message:
       prefix: "deps"
       include: "scope"
+    # BaseNative majors land through the v4 migration work, not Dependabot bumps.
+    ignore:
+      - dependency-name: "@basenative/*"
+        update-types: ["version-update:semver-major"]
     groups:
       basenative:
         patterns: ["@basenative/*"]
