@@ -35,3 +35,4 @@ A contributor is any **commit author** of a CI pipeline execution, bots included
 - Nobody pushes to `main`. A repository ruleset requires a pull request and a passing `verify` check; force pushes and deleting `main` are blocked, with no bypass.
 - Flow for every change: branch, pull request, all checks green, merge. Agents merge only their own PRs (branch inside this repo, author `warrendugan`); fork and outside-contributor PRs are never merged by agents.
 - Docs-only PRs (paths `ci.yml` ignores) get their `verify` from `.github/workflows/docs-verify.yml`. Keep its path list identical to `ci.yml`'s `paths-ignore`.
+
