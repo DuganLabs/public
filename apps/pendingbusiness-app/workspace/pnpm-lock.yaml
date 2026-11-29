@@ -27,20 +27,20 @@ importers:
   apps/site:
     dependencies:
       '@basenative/auth-webauthn':
-        specifier: ^1.0.3
-        version: 1.0.3(@basenative/auth@0.3.0)(@simplewebauthn/server@11.0.0)
+        specifier: ^1.1.2
+        version: 1.1.2(@simplewebauthn/server@11.0.0)
       '@basenative/components':
-        specifier: ^0.11.0
-        version: 0.11.0
+        specifier: ^0.11.1
+        version: 0.11.1
       '@basenative/favicon':
-        specifier: ^1.0.2
-        version: 1.0.2
+        specifier: ^1.0.4
+        version: 1.0.4
       '@basenative/router':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.2
+        version: 0.5.2
       '@basenative/runtime':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: ^0.6.4
+        version: 0.6.4
       '@pendingbusiness/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -60,14 +60,14 @@ importers:
   worker:
     dependencies:
       '@basenative/auth-webauthn':
-        specifier: ^1.0.3
-        version: 1.0.3(@basenative/auth@0.3.0)(@simplewebauthn/server@11.0.0)
+        specifier: ^1.1.2
+        version: 1.1.2(@simplewebauthn/server@11.0.0)
       '@basenative/middleware':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.4.1
+        version: 0.4.1
       '@basenative/router':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.2
+        version: 0.5.2
       '@pendingbusiness/core':
         specifier: workspace:*
         version: link:../packages/core
@@ -87,36 +87,29 @@ packages:
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
 
-  '@basenative/auth-webauthn@1.0.3':
-    resolution: {integrity: sha512-udO/optEWRD+zVrkS/hlNP4OTE4LPNldG0ZJR1XyenMLWmfDls+KSy5tXw8llVr3XBxJBQB9gm5K7DW0KQ9Jgg==, tarball: https://npm.pkg.github.com/download/@basenative/auth-webauthn/1.0.3/0ed16ef70a859e03bcef6a7653a08d97b0a6bced}
+  '@basenative/auth-webauthn@1.1.2':
+    resolution: {integrity: sha512-rFtZSXBNBdH9JZKPj6oAEkxQL2mT6DLWOtkyBt3JGR7lfuG34je8HKoCNCG86W7ebeGH5AGaHuWvbywE61fKkw==}
     peerDependencies:
-      '@basenative/auth': 0.3.0
       '@simplewebauthn/server': ^11.0.0 || ^12.0.0 || ^13.0.0 || ^14.0.0
 
-  '@basenative/auth@0.3.0':
-    resolution: {integrity: sha512-ki7LMspAYC9epFWUVz/3e72lFP2SvYZ0AEREgghu1LG+DOlHXUCwwLIgYWxiuKhv3bYCcev2XroaQEUooaGdFw==, tarball: https://npm.pkg.github.com/download/@basenative/auth/0.3.0/c635c0214797c2604887e960e1d8fd68ff81f565}
+  '@basenative/components@0.11.1':
+    resolution: {integrity: sha512-rdY7oIUmtLTa68/hG7aog4kav0f6DV/ps1hlYfOAw9FEFLT4asGOGTGA5nILA04y9EaRKQ9rA1bVBIgFVQ2zkw==}
 
-  '@basenative/components@0.11.0':
-    resolution: {integrity: sha512-l1gC8Wn4N89MDiagHldrYo1DCJ4oysx7ua05zF+JttQFgT6WKdHHYLwDNMdf25y2pCrfnIi7NN/F846cu5KkmQ==, tarball: https://npm.pkg.github.com/download/@basenative/components/0.11.0/fb780c62e1c8359cbc40454569cc425c0bc494be}
-
-  '@basenative/favicon@1.0.2':
-    resolution: {integrity: sha512-qjLUuxrO5wVNh6cGc2pzWmcy5/FHqut2DocSEnIL/KaqK21eBdXzlX2jmJFLvRCYxGiYyWeI+mQskMNdWeWfww==, tarball: https://npm.pkg.github.com/download/@basenative/favicon/1.0.2/ea0b2573ab7c8bf6f9dc8547031cf74444752ffe}
+  '@basenative/favicon@1.0.4':
+    resolution: {integrity: sha512-bokyiFqnWg0Id/RHRfqoUIyXPbAfUruzLCufU75EOlBU6HLHxGWfhVKKQxAGyybhzkI7Mdlznry1jpABjErraQ==}
     hasBin: true
 
-  '@basenative/forms@1.0.4':
-    resolution: {integrity: sha512-s2/4lZ2sPIZv8rl4PFRgL/W2u1qTXSo1reAR4B5yTRVRJcT8kIn1nk6nZHVXd04mVDtBTwPkGY/l4KecuWhwGw==, tarball: https://npm.pkg.github.com/download/@basenative/forms/1.0.4/ad48cfa7b368ebed617393a8de0c3059974a56ca}
+  '@basenative/forms@1.0.5':
+    resolution: {integrity: sha512-CmsQM8NV4P+w+gjuczhQKWx2h7bqnjpquS8Do/UIdHH+OTPFCYn+N447zqJ488lTVPH4yILxoig0d10LQCIAKA==}
 
-  '@basenative/middleware@0.4.0':
-    resolution: {integrity: sha512-zw0Zpa4XRrHoTn+9TV61pkd+1qerFH7t7ngfcISSrOtslXc6Egcs0HSYeyo86vcqmMfs9JpZun1YxcjaBROltQ==, tarball: https://npm.pkg.github.com/download/@basenative/middleware/0.4.0/05bf1a6d040269487101841d4739bf47dc787185}
+  '@basenative/middleware@0.4.1':
+    resolution: {integrity: sha512-N2HfeKMyomWEKf4KemW+QWSzLeF+crv/HuYZkD5hhmZhsMVG+G4YMS1Ik2oBEWVbMNMQHIg/j4rowVEwDQrFtA==}
 
-  '@basenative/router@0.5.0':
-    resolution: {integrity: sha512-1IuZ8rCCYUc5Mum78Mzz7H8fyZRr1HRGmlu+HbYRnQwUOQ8DvyEzGUy7ph/M7LnVfh0DS6Km7H6cZzE6314zHw==, tarball: https://npm.pkg.github.com/download/@basenative/router/0.5.0/53b003794e8e6f799ffa95b3d9fd5cb25a3806be}
+  '@basenative/router@0.5.2':
+    resolution: {integrity: sha512-DZFh/EQlu4Mx8IwfmNsqvTXUQ9gczn6+gogkUhsCjj37VDQWfg7vowUaOcHJSFjL3yurNHZaw+vcz49W9xEUVQ==}
 
-  '@basenative/runtime@0.6.2':
-    resolution: {integrity: sha512-xyo9vSuydYEMZApbdZft5E9QN7lbyTd0bezCEwFRYfIQtW5+ul9h/q0YjS7ilq+wsyDWv0+UY31rEBEEZ01/0g==, tarball: https://npm.pkg.github.com/download/@basenative/runtime/0.6.2/e0d2b7d0420f1e5df97d4fcca644762e5bdce174}
-
-  '@basenative/runtime@0.6.3':
-    resolution: {integrity: sha512-1d7+0oIrOv7a32C7x5IUyyn2ZqOtGwUH2gIhpNxJGaAWlRt69hTN6Vp7wy9IZOjKS9BRutDzLrHoWiSJkJqV0Q==, tarball: https://npm.pkg.github.com/download/@basenative/runtime/0.6.3/def8e73b102334bfa8c7e8b5972e06ebb57d120f}
+  '@basenative/runtime@0.6.4':
+    resolution: {integrity: sha512-Kv0Lh4sz3T8NqozXIRA4I9JinSaC5PnejtoRc5rDhNeKoAMyyhd5Bkc52D8amPM/FOHDlEQCreUc12G09CrE1w==}
 
   '@cloudflare/kv-asset-handler@0.4.2':
     resolution: {integrity: sha512-SIOD2DxrRRwQ+jgzlXCqoEFiKOFqaPjhnNTGKXSRLvp1HiOvapLaFG2kEr9dYQTYe8rKrd9uvDUzmAITeNyaHQ==}
@@ -1031,8 +1024,8 @@ packages:
   '@simplewebauthn/browser@11.0.0':
     resolution: {integrity: sha512-KEGCStrl08QC2I561BzxqGiwoknblP6O1YW7jApdXLPtIqZ+vgJYAv8ssLCdm1wD8HGAHd49CJLkUF8X70x/pg==}
 
-  '@simplewebauthn/browser@13.3.0':
-    resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
+  '@simplewebauthn/browser@14.0.0':
+    resolution: {integrity: sha512-1odWVqeEBTl7lJ9zMKLEsmTlnyrDO5iRcTvfMKKk1WThUnp/i8JJdffdj2icP+tty159s4PgwE3BiMoEW9NFow==}
 
   '@simplewebauthn/server@11.0.0':
     resolution: {integrity: sha512-zu8dxKcPiRUNSN2kmrnNOzNbRI8VaR/rL4ENCHUfC6PEE7SAAdIql9g5GBOd/wOVZolIsaZz3ccFxuGoVP0iaw==}
@@ -1972,37 +1965,32 @@ snapshots:
       '@csstools/css-tokenizer': 3.0.4
       lru-cache: 10.4.3
 
-  '@basenative/auth-webauthn@1.0.3(@basenative/auth@0.3.0)(@simplewebauthn/server@11.0.0)':
+  '@basenative/auth-webauthn@1.1.2(@simplewebauthn/server@11.0.0)':
     dependencies:
-      '@basenative/auth': 0.3.0
       '@simplewebauthn/server': 11.0.0
     optionalDependencies:
-      '@simplewebauthn/browser': 13.3.0
+      '@simplewebauthn/browser': 14.0.0
 
-  '@basenative/auth@0.3.0': {}
-
-  '@basenative/components@0.11.0':
+  '@basenative/components@0.11.1':
     dependencies:
-      '@basenative/forms': 1.0.4
-      '@basenative/runtime': 0.6.3
+      '@basenative/forms': 1.0.5
+      '@basenative/runtime': 0.6.4
 
-  '@basenative/favicon@1.0.2':
+  '@basenative/favicon@1.0.4':
     optionalDependencies:
       '@resvg/resvg-wasm': 2.6.2
 
-  '@basenative/forms@1.0.4':
+  '@basenative/forms@1.0.5':
     dependencies:
-      '@basenative/runtime': 0.6.3
+      '@basenative/runtime': 0.6.4
 
-  '@basenative/middleware@0.4.0': {}
+  '@basenative/middleware@0.4.1': {}
 
-  '@basenative/router@0.5.0':
+  '@basenative/router@0.5.2':
     dependencies:
-      '@basenative/runtime': 0.6.2
+      '@basenative/runtime': 0.6.4
 
-  '@basenative/runtime@0.6.2': {}
-
-  '@basenative/runtime@0.6.3': {}
+  '@basenative/runtime@0.6.4': {}
 
   '@cloudflare/kv-asset-handler@0.4.2': {}
 
@@ -2567,7 +2555,7 @@ snapshots:
     dependencies:
       '@simplewebauthn/types': 11.0.0
 
-  '@simplewebauthn/browser@13.3.0':
+  '@simplewebauthn/browser@14.0.0':
     optional: true
 
   '@simplewebauthn/server@11.0.0':

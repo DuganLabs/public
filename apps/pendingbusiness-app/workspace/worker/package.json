@@ -12,9 +12,9 @@
     "lint": "prettier --check ."
   },
   "dependencies": {
-    "@basenative/auth-webauthn": "^1.0.3",
-    "@basenative/middleware": "^0.4.0",
-    "@basenative/router": "^0.5.0",
+    "@basenative/auth-webauthn": "^1.1.2",
+    "@basenative/middleware": "^0.4.1",
+    "@basenative/router": "^0.5.2",
     "@pendingbusiness/core": "workspace:*",
     "@simplewebauthn/server": "^11.0.0"
   },
