@@ -28,7 +28,9 @@ test.describe('Specimens — one deploy, one version', () => {
         .map((e) => new URL(e.name))
         .filter(
           (u) =>
-            u.pathname === '/basenative.js' || /^\/bn-css\/[^/]+\/index\.html$/.test(u.pathname),
+            u.pathname === '/basenative.js' ||
+            // Templates load as /bn-css/<name>/ since mesh t25 (no index.html 308).
+            /^\/bn-css\/[^/]+\/(index\.html)?$/.test(u.pathname),
         )
         .map((u) => u.pathname + u.search),
     );
