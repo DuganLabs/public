@@ -11,8 +11,9 @@ The repo also holds the shared coming-soon kit (`libs/coming-soon`), the lead st
   staging -> production
 - **Infra:** [infra/cloudflare](infra/cloudflare) (Access, Turnstile, D1)
 
-Packages for BaseNative are published from the separate public
-[BaseNative](https://github.com/DuganLabs/basenative) repository; only its website lives here.
+BaseNative's source lives here too, in [apps/basenative-framework](apps/basenative-framework);
+its packages are published to npm under [`@basenative`](https://www.npmjs.com/org/basenative).
+The website is `apps/basenative`.
 
 This repository is public. It contains no secrets and no personal data.
 Found a security issue? Use GitHub's private vulnerability reporting on this repo.
