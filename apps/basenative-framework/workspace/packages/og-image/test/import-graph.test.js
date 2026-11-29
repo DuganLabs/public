@@ -181,7 +181,7 @@ describe("the Node fallback graph", () => {
       readFileSync(f, "utf8").includes('from "node:fs/promises"'),
     );
     assert.deepEqual(
-      fsUsers.map((f) => f.split("/").pop()),
+      fsUsers.map((f) => f.split(/[\\/]/).pop()),
       ["wasm.node.js"],
       "exactly one file in the package may touch a filesystem",
     );

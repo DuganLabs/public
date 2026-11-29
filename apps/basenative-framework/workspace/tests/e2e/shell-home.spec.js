@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test';
 
 /**
  * Shared shell gates, reconciled to the Holy Trinity shell. The phone
- * chrome is the catalog app bar (body > nav[variant="app-bar"]): one
+ * chrome is the catalog app bar (body > nav[data-variant="app-bar"]): one
  * edge-to-edge material bar on the bottom edge, not the old floating
  * capsule; the desktop chrome is the sidebar rail (body >
- * aside[variant="sidebar"]). The hero is the catalog hero
- * (figure[variant="stacked"]), grouped lists are list-groups
- * (ul[variant="default"]) whose rows lead with a small tone marker, and
+ * aside[data-variant="sidebar"]). The hero is the catalog hero
+ * (figure[data-variant="stacked"]), grouped lists are list-groups
+ * (ul[data-variant="default"]) whose rows lead with a small tone marker, and
  * the footer is the catalog site-footer at body level. The gates measure
  * the same things they always did — clearance, measure, type scale,
  * materials, surfaces — against that markup.
@@ -59,7 +59,7 @@ test.describe('home shell', () => {
       await open(page, 320, theme);
       for (const where of ['top', 'middle', 'bottom']) {
         const result = await page.evaluate((place) => {
-          const bar = document.querySelector('body > nav[variant="app-bar"]');
+          const bar = document.querySelector('body > nav[data-variant="app-bar"]');
           const scroller = document.scrollingElement;
           document.documentElement.style.scrollBehavior = 'auto';
           const max = scroller.scrollHeight - scroller.clientHeight;
@@ -105,12 +105,12 @@ test.describe('home shell', () => {
       const box = await page.evaluate(() => {
         // Home has no page article since the design tightening: the
         // grouped list is the widest surface in the reading column.
-        const column = document.querySelector('main ul[variant]');
+        const column = document.querySelector('main ul[data-variant]');
         const main = document.querySelector('main');
         const a = column.getBoundingClientRect();
         const m = main.getBoundingClientRect();
         const h1 = getComputedStyle(document.querySelector('h1'));
-        const hero = document.querySelector('main figure[variant]');
+        const hero = document.querySelector('main figure[data-variant]');
         const nav = hero.querySelector('nav').getBoundingClientRect();
         const hr = hero.getBoundingClientRect();
         const pad =
@@ -141,7 +141,7 @@ test.describe('home shell', () => {
     test(`type scale (${theme})`, async ({ page }) => {
       await open(page, 320, theme);
       const phone = await page.evaluate(() => {
-        const row = document.querySelector('main ul[variant] li');
+        const row = document.querySelector('main ul[data-variant] li');
         return {
           body: parseFloat(getComputedStyle(document.body).fontSize),
           h1: parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),
@@ -154,7 +154,7 @@ test.describe('home shell', () => {
 
       await page.setViewportSize({ width: 1280, height: 900 });
       const desk = await page.evaluate(() => {
-        const row = document.querySelector('main ul[variant] li');
+        const row = document.querySelector('main ul[data-variant] li');
         const text = row.querySelector('p');
         return {
           body: parseFloat(getComputedStyle(document.body).fontSize),
@@ -180,9 +180,9 @@ test.describe('home shell', () => {
     test(`glass lives in the chrome (${theme})`, async ({ page }) => {
       await open(page, 390, theme);
       const glass = await page.evaluate(() => {
-        const bar = document.querySelector('body > nav[variant="app-bar"]');
-        const list = document.querySelector('main ul[variant]');
-        const hero = document.querySelector('main figure[variant]');
+        const bar = document.querySelector('body > nav[data-variant="app-bar"]');
+        const list = document.querySelector('main ul[data-variant]');
+        const hero = document.querySelector('main figure[data-variant]');
         const barStyle = getComputedStyle(bar);
         return {
           barBlur: barStyle.backdropFilter,
@@ -220,7 +220,7 @@ test.describe('home shell', () => {
     test(`grouped footer (${theme})`, async ({ page }) => {
       await open(page, 1280, theme);
       const foot = await page.evaluate(() => {
-        const footer = document.querySelector('body > footer[variant="default"]');
+        const footer = document.querySelector('body > footer[data-variant="default"]');
         const link = footer.querySelector('a');
         const style = getComputedStyle(footer);
         const groups = [...footer.querySelectorAll('nav')].map((nav) =>
@@ -258,8 +258,8 @@ test.describe('home shell', () => {
     test(`list rows at phone width (${theme})`, async ({ page }) => {
       await open(page, 320, theme);
       const rows = await page.evaluate(() =>
-        [...document.querySelectorAll('main ul[variant] > li')].map((row) => ({
-          marker: Boolean(row.querySelector('small[variant]')),
+        [...document.querySelectorAll('main ul[data-variant] > li')].map((row) => ({
+          marker: Boolean(row.querySelector('small[data-variant]')),
           lead: Boolean(row.querySelector('strong')),
           height: row.getBoundingClientRect().height,
         })),
@@ -278,7 +278,7 @@ test.describe('home shell', () => {
     test(`phone hero actions stay proportional (${theme})`, async ({ page }) => {
       await open(page, 320, theme);
       const actions = await page.evaluate(() =>
-        [...document.querySelectorAll('main figure[variant] nav a[variant]')].map((action) => {
+        [...document.querySelectorAll('main figure[data-variant] nav a[data-variant]')].map((action) => {
           const rect = action.getBoundingClientRect();
           return { height: rect.height, width: rect.width };
         }),
@@ -295,9 +295,9 @@ test.describe('home shell', () => {
     test(`desktop hero actions keep their size (${theme})`, async ({ page }) => {
       await open(page, 1280, theme);
       const actions = await page.evaluate(() => {
-        const nav = document.querySelector('main figure[variant] nav');
+        const nav = document.querySelector('main figure[data-variant] nav');
         const navBox = nav.getBoundingClientRect();
-        return [...nav.querySelectorAll('a[variant]')].map((action) => {
+        return [...nav.querySelectorAll('a[data-variant]')].map((action) => {
           const rect = action.getBoundingClientRect();
           const style = getComputedStyle(action);
           return {
@@ -323,8 +323,8 @@ test.describe('home shell', () => {
     test(`list rows at desktop width (${theme})`, async ({ page }) => {
       await open(page, 1280, theme);
       const rows = await page.evaluate(() =>
-        [...document.querySelectorAll('main ul[variant] > li')].map((row) => ({
-          marker: Boolean(row.querySelector('small[variant]')),
+        [...document.querySelectorAll('main ul[data-variant] > li')].map((row) => ({
+          marker: Boolean(row.querySelector('small[data-variant]')),
           lead: Boolean(row.querySelector('strong')),
           height: row.getBoundingClientRect().height,
         })),
@@ -344,7 +344,7 @@ test.describe('home shell', () => {
       test(`app bar labels do not overlap at ${width} (${theme})`, async ({ page }) => {
         await open(page, width, theme);
         const labels = await page.evaluate(() => {
-          const bar = document.querySelector('body > nav[variant="app-bar"]');
+          const bar = document.querySelector('body > nav[data-variant="app-bar"]');
           const barRect = bar.getBoundingClientRect();
           return [...bar.querySelectorAll(':scope > ul > li')].map((li) => {
             const cell = li.querySelector('a, button');
@@ -416,11 +416,11 @@ test.describe('home shell', () => {
           // transparent inside it, so the figure is what must read.
           pre: read(
             document.querySelector(
-              'body[data-active="home"] main figure[variant="code"]:not([data-bn-hero-demo] *)',
+              'body[data-active="home"] main figure[data-variant="code"]:not([data-bn-hero-demo] *)',
             ),
           ),
-          list: read(document.querySelector('main ul[variant]')),
-          hero: read(document.querySelector('main figure[variant]')),
+          list: read(document.querySelector('main ul[data-variant]')),
+          hero: read(document.querySelector('main figure[data-variant]')),
         };
       });
       // The pre-trinity version of this gate compared the code card's
@@ -496,8 +496,8 @@ test.describe('home shell', () => {
     test(`secondary hero action meets AA (${theme})`, async ({ page }) => {
       await open(page, 1280, theme);
       const action = await page.evaluate(() => {
-        const hero = document.querySelector('main figure[variant]');
-        const secondary = hero.querySelector('nav a[variant="default"]');
+        const hero = document.querySelector('main figure[data-variant]');
+        const secondary = hero.querySelector('nav a[data-variant="default"]');
         const style = getComputedStyle(secondary);
         return {
           color: style.color,
@@ -512,16 +512,16 @@ test.describe('home shell', () => {
     test(`more menu stays closed until opened (${theme})`, async ({ page }) => {
       await open(page, 390, theme);
       const closed = await page.evaluate(() => {
-        const menu = document.querySelector('nav[variant="app-bar"] menu[popover]');
+        const menu = document.querySelector('nav[data-variant="app-bar"] menu[popover]');
         const style = getComputedStyle(menu);
         return { open: menu.matches(':popover-open'), display: style.display };
       });
       expect(closed.open).toBe(false);
       expect(closed.display).toBe('none');
-      await page.locator('nav[variant="app-bar"] button[popovertarget]').click();
+      await page.locator('nav[data-variant="app-bar"] button[popovertarget]').click();
       const placed = await page.evaluate(() => {
-        const menu = document.querySelector('nav[variant="app-bar"] menu[popover]');
-        const bar = document.querySelector('body > nav[variant="app-bar"]');
+        const menu = document.querySelector('nav[data-variant="app-bar"] menu[popover]');
+        const bar = document.querySelector('body > nav[data-variant="app-bar"]');
         const menuBox = menu.getBoundingClientRect();
         const barBox = bar.getBoundingClientRect();
         return {
@@ -541,18 +541,18 @@ test.describe('home shell', () => {
       expect(placed.barRight - placed.menuRight).toBeGreaterThanOrEqual(-4);
       expect(placed.menuLeft).toBeGreaterThan(placed.barLeft + placed.barWidth * 0.35);
       await page.keyboard.press('Escape');
-      await expect(page.locator('nav[variant="app-bar"] menu[popover]')).toBeHidden();
+      await expect(page.locator('nav[data-variant="app-bar"] menu[popover]')).toBeHidden();
     });
 
     test(`phone app bar is a single edge-to-edge surface (${theme})`, async ({ page }) => {
       await open(page, 390, theme);
       const bar = await page.evaluate(() => {
-        const tab = document.querySelector('body > nav[variant="app-bar"]');
+        const tab = document.querySelector('body > nav[data-variant="app-bar"]');
         const main = document.querySelector('main');
         const style = getComputedStyle(tab);
         const rect = tab.getBoundingClientRect();
         window.scrollTo(0, document.scrollingElement.scrollHeight);
-        const footer = document.querySelector('body > footer[variant="default"]');
+        const footer = document.querySelector('body > footer[data-variant="default"]');
         const lastLink = [...footer.querySelectorAll('a')].pop();
         return {
           left: rect.left,
@@ -597,7 +597,7 @@ test.describe('home shell', () => {
           return alpha > 0.04 || bordered;
         }
         const hits = [];
-        const selector = '[data-bn], figure[variant], ul[variant]';
+        const selector = '[data-bn], figure[data-variant], ul[data-variant]';
         for (const el of document.querySelectorAll(selector)) {
           const parent = el.parentElement?.closest(selector);
           if (!parent || !paints(el) || !paints(parent)) continue;
@@ -611,7 +611,7 @@ test.describe('home shell', () => {
             Math.abs(a.bottom - b.bottom) < 4;
           if (same)
             hits.push(
-              `${el.getAttribute('data-bn') || `${el.tagName}[variant]`} in ${parent.getAttribute('data-bn') || parent.tagName}`,
+              `${el.getAttribute('data-bn') || `${el.tagName}[data-variant]`} in ${parent.getAttribute('data-bn') || parent.tagName}`,
             );
         }
         return hits.slice(0, 8);

@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
 // 4 Next".)
 
 const WIDTHS = [320, 393, 768, 1280];
-const NAV = '[data-bn-component-preview] nav[variant="pagination"]';
+const NAV = '[data-bn-component-preview] nav[data-variant="pagination"]';
 
 for (const width of WIDTHS) {
   test.describe(`pagination @${width}`, () => {

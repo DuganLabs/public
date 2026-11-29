@@ -1,4 +1,4 @@
-// ../../packages/runtime/src/devtools-hooks.js
+// packages/runtime/src/devtools-hooks.js
 var devtoolsHooks = {
   trackSignal() {
   },
@@ -8,7 +8,7 @@ var devtoolsHooks = {
   }
 };
 
-// ../../packages/runtime/src/signals.js
+// packages/runtime/src/signals.js
 var currentEffect = null;
 var batchDepth = 0;
 var pendingComputed = /* @__PURE__ */ new Set();
@@ -144,7 +144,7 @@ function effect(fn) {
   return createEffect(fn, false);
 }
 
-// ../../packages/runtime/src/shared/expression.js
+// packages/runtime/src/shared/expression.js
 var SCOPE_SLOT = /* @__PURE__ */ Symbol.for("basenative.scopeSlot");
 var EXPRESSION_CACHE = /* @__PURE__ */ new Map();
 var UNSAFE_PROPERTIES = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
@@ -781,7 +781,7 @@ function evaluateExpression(source, ctx = {}, options = {}) {
   }
 }
 
-// ../../packages/runtime/src/shared/escape.js
+// packages/runtime/src/shared/escape.js
 var RAW = /* @__PURE__ */ Symbol.for("basenative.raw");
 function raw(value) {
   return { [RAW]: true, value: String(value ?? "") };
@@ -840,7 +840,7 @@ function findInterpolations(text) {
   return out;
 }
 
-// ../../packages/runtime/src/evaluate.js
+// packages/runtime/src/evaluate.js
 function evaluate(expr, ctx, options) {
   return evaluateExpression(expr, ctx, options);
 }
@@ -868,7 +868,7 @@ function interpolate(text, ctx, options) {
   );
 }
 
-// ../../packages/runtime/src/dom-lifecycle.js
+// packages/runtime/src/dom-lifecycle.js
 var CLEANUPS = /* @__PURE__ */ Symbol("basenative.cleanups");
 function registerCleanup(node, cleanup) {
   if (!node || typeof cleanup !== "function") return cleanup;
@@ -905,7 +905,7 @@ function removeNodeRange(start, end) {
   }
 }
 
-// ../../packages/runtime/src/scope.js
+// packages/runtime/src/scope.js
 function createScopeSlot(initial) {
   const state = signal(initial);
   return {
@@ -947,7 +947,7 @@ function updateLoopContext(slots, itemName, item, index, length) {
   slots.$odd.set(index % 2 !== 0);
 }
 
-// ../../packages/runtime/src/shared/directives.js
+// packages/runtime/src/shared/directives.js
 var registry = /* @__PURE__ */ new Map();
 function registerDirective(name48, config = {}) {
   if (typeof name48 !== "string" || name48 === "") {
@@ -975,7 +975,7 @@ function listDirectives() {
   return [...registry.keys()];
 }
 
-// ../../packages/runtime/src/bind.js
+// packages/runtime/src/bind.js
 function syncFormControlProperty(node, attrName, result) {
   if (attrName === "value" && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.tagName === "SELECT")) {
     const value = result === false || result == null ? "" : String(result);
@@ -1085,7 +1085,7 @@ function bindNode(node, ctx, options) {
   return processed;
 }
 
-// ../../packages/runtime/src/diagnostics.js
+// packages/runtime/src/diagnostics.js
 function logDiagnostic(diagnostic) {
   const method = diagnostic.level === "error" ? "error" : "warn";
   console[method]?.(`[BaseNative:${diagnostic.code}] ${diagnostic.message}`, diagnostic);
@@ -1122,7 +1122,7 @@ function reportHydrationMismatch(options, message, detail = {}) {
   }
 }
 
-// ../../packages/runtime/src/hydrate.js
+// packages/runtime/src/hydrate.js
 function insertAfterAnchor(anchor, nodes) {
   let ref = anchor;
   for (const node of nodes) {
@@ -1513,7 +1513,7 @@ function hydrate(root48, ctx, options = {}) {
   };
 }
 
-// ../../packages/runtime/src/features.js
+// packages/runtime/src/features.js
 function cssSupports(target, rule) {
   return Boolean(target?.CSS?.supports?.(rule));
 }
@@ -1532,7 +1532,7 @@ function supportsFeature(name48, target = globalThis) {
 }
 var browserFeatures = /* @__PURE__ */ detectBrowserFeatures();
 
-// ../../packages/runtime/src/error-boundary.js
+// packages/runtime/src/error-boundary.js
 function createErrorBoundary(options = {}) {
   let lastError = null;
   let hasError = false;
@@ -1602,7 +1602,7 @@ function escapeComment(str) {
   return String(str).replace(/--/g, "- -");
 }
 
-// ../../packages/runtime/src/plugins.js
+// packages/runtime/src/plugins.js
 var VALID_HOOKS = [
   "beforeRender",
   "afterRender",
@@ -1681,7 +1681,7 @@ function createPluginRegistry() {
   return { register, runHook, getDirective: getDirective2, getPlugins };
 }
 
-// ../../packages/runtime/src/lazy.js
+// packages/runtime/src/lazy.js
 function createLazyHydrator(options = {}) {
   const { rootMargin = "0px", threshold = 0 } = options;
   const pending = /* @__PURE__ */ new Map();
@@ -1793,7 +1793,7 @@ function hydrateOnMedia(hydrateFn, query) {
   return cleanup;
 }
 
-// ../../packages/runtime/src/vitals.js
+// packages/runtime/src/vitals.js
 function createObserver(type, callback) {
   if (typeof PerformanceObserver === "undefined") return null;
   try {
@@ -1899,7 +1899,7 @@ function createVitalsReporter(options = {}) {
   };
 }
 
-// ../../packages/runtime/src/debug.js
+// packages/runtime/src/debug.js
 var _debugEnabled = false;
 var _label = "";
 var _logger = typeof console !== "undefined" ? console : null;
@@ -2008,7 +2008,7 @@ function debugDeps(s, name48 = "signal") {
   log("info", `deps:${name48} current value:`, value);
 }
 
-// ../../packages/components/src/accordion/index.js
+// packages/components/src/accordion/index.js
 var name = "accordion";
 var root = "details";
 function create(props) {
@@ -2026,7 +2026,7 @@ var template = new URL("./index.html", import.meta.url);
 var styles = new URL("./styles.css", import.meta.url);
 var accordion = { name, root, create, registerVariants, template, styles };
 
-// ../../packages/components/src/alert/index.js
+// packages/components/src/alert/index.js
 var name2 = "alert";
 var root2 = "aside";
 function create2(props) {
@@ -2054,7 +2054,7 @@ var template2 = new URL("./index.html", import.meta.url);
 var styles2 = new URL("./styles.css", import.meta.url);
 var alert = { name: name2, root: root2, create: create2, registerVariants: registerVariants2, template: template2, styles: styles2 };
 
-// ../../packages/components/src/app-bar/index.js
+// packages/components/src/app-bar/index.js
 var name3 = "app-bar";
 var root3 = "nav";
 var MORE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
@@ -2100,7 +2100,7 @@ var template3 = new URL("./index.html", import.meta.url);
 var styles3 = new URL("./styles.css", import.meta.url);
 var appBar = { name: name3, root: root3, create: create3, registerVariants: registerVariants3, template: template3, styles: styles3 };
 
-// ../../packages/components/src/app-shell/index.js
+// packages/components/src/app-shell/index.js
 var name4 = "app-shell";
 var root4 = "main";
 function create4(props) {
@@ -2112,7 +2112,8 @@ function create4(props) {
   const contentHtml = signal(props.contentHtml);
   const variant = signal(props.variant ?? "default");
   const mainId = signal(props.mainId ?? false);
-  return { sidebarHtml, appBarHtml, contentHtml, variant, mainId, raw };
+  const headerHtml = signal(props.headerHtml ?? "");
+  return { sidebarHtml, appBarHtml, contentHtml, variant, mainId, headerHtml, raw };
 }
 function registerVariants4(registry3) {
   registry3.registerVariant("app-shell", "default");
@@ -2121,7 +2122,7 @@ var template4 = new URL("./index.html", import.meta.url);
 var styles4 = new URL("./styles.css", import.meta.url);
 var appShell = { name: name4, root: root4, create: create4, registerVariants: registerVariants4, template: template4, styles: styles4 };
 
-// ../../packages/components/src/avatar/index.js
+// packages/components/src/avatar/index.js
 var name5 = "avatar";
 var root5 = "figure";
 function create5(props) {
@@ -2140,7 +2141,7 @@ var template5 = new URL("./index.html", import.meta.url);
 var styles5 = new URL("./styles.css", import.meta.url);
 var avatar = { name: name5, root: root5, create: create5, registerVariants: registerVariants5, template: template5, styles: styles5 };
 
-// ../../packages/components/src/badge/index.js
+// packages/components/src/badge/index.js
 var name6 = "badge";
 var root6 = "small";
 function create6(props) {
@@ -2160,7 +2161,7 @@ var template6 = new URL("./index.html", import.meta.url);
 var styles6 = new URL("./styles.css", import.meta.url);
 var badge = { name: name6, root: root6, create: create6, registerVariants: registerVariants6, template: template6, styles: styles6 };
 
-// ../../packages/components/src/breadcrumb/index.js
+// packages/components/src/breadcrumb/index.js
 var name7 = "breadcrumb";
 var root7 = "nav";
 function create7(props) {
@@ -2179,7 +2180,7 @@ var template7 = new URL("./index.html", import.meta.url);
 var styles7 = new URL("./styles.css", import.meta.url);
 var breadcrumb = { name: name7, root: root7, create: create7, registerVariants: registerVariants7, template: template7, styles: styles7 };
 
-// ../../packages/components/src/button/index.js
+// packages/components/src/button/index.js
 var name8 = "button";
 var root8 = "button";
 function create8(props) {
@@ -2210,7 +2211,7 @@ var template8 = new URL("./index.html", import.meta.url);
 var styles8 = new URL("./styles.css", import.meta.url);
 var button = { name: name8, root: root8, create: create8, registerVariants: registerVariants8, template: template8, styles: styles8 };
 
-// ../../packages/components/src/calendar/index.js
+// packages/components/src/calendar/index.js
 var name9 = "calendar";
 var root9 = "section";
 var MONTH_NAMES = [
@@ -2238,10 +2239,42 @@ function create9(props) {
   const nextHtml = signal(props.nextHtml ?? "");
   const bodyHtml = signal(props.bodyHtml ?? "");
   const todayIso = props.today ?? iso((/* @__PURE__ */ new Date()).getFullYear(), (/* @__PURE__ */ new Date()).getMonth() + 1, (/* @__PURE__ */ new Date()).getDate());
-  const title = computed(() => `${MONTH_NAMES[props.month - 1]} ${props.year}`);
+  const year = signal(props.year);
+  const month = signal(props.month);
+  const prevLabel = signal(props.prevLabel ?? "Previous");
+  const nextLabel = signal(props.nextLabel ?? "Next");
+  const navVariant = signal("ghost");
+  const tableVariant = signal("default");
+  const weekdays = signal(WEEKDAYS);
+  const title = computed(() => `${MONTH_NAMES[month() - 1]} ${year()}`);
   const isMonth = computed(() => variant() === "month");
+  const hasBody = computed(() => bodyHtml() !== "");
+  const hasPrev = computed(() => prevHtml() !== "");
+  const hasNext = computed(() => nextHtml() !== "");
+  const shifted = (delta) => {
+    const index = year() * 12 + (month() - 1) + delta;
+    return { year: Math.floor(index / 12), month: index % 12 + 1 };
+  };
+  const prevName = computed(() => {
+    const p = shifted(-1);
+    return `${prevLabel()} month, ${MONTH_NAMES[p.month - 1]} ${p.year}`;
+  });
+  const nextName = computed(() => {
+    const n = shifted(1);
+    return `${nextLabel()} month, ${MONTH_NAMES[n.month - 1]} ${n.year}`;
+  });
+  function page(delta) {
+    const to = shifted(delta);
+    year.set(to.year);
+    month.set(to.month);
+    props.onMonthChange?.({ year: to.year, month: to.month });
+  }
+  const prev = () => page(-1);
+  const next = () => page(1);
   const weeks = computed(() => {
-    const first = new Date(Date.UTC(props.year, props.month - 1, 1));
+    const y = year();
+    const mo = month();
+    const first = new Date(Date.UTC(y, mo - 1, 1));
     const start = new Date(first);
     start.setUTCDate(1 - first.getUTCDay());
     const grid = [];
@@ -2250,12 +2283,17 @@ function create9(props) {
       const week = [];
       for (let d = 0; d < 7; d += 1) {
         const date = iso(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, cursor.getUTCDate());
+        const isToday = date === todayIso;
+        const isSelected = date === props.selected;
         week.push({
           date,
           day: cursor.getUTCDate(),
-          inMonth: cursor.getUTCMonth() === props.month - 1,
-          isToday: date === todayIso,
-          isSelected: date === props.selected
+          inMonth: cursor.getUTCMonth() === mo - 1,
+          isToday,
+          isSelected,
+          /* The table's aria-current values: today is the date, the
+             selection is true; neither omits the attribute. */
+          current: isToday ? "date" : isSelected ? "true" : null
         });
         cursor.setUTCDate(cursor.getUTCDate() + 1);
       }
@@ -2300,10 +2338,39 @@ function create9(props) {
     });
     const [y, m, d] = target.date.split("-").map(Number);
     const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-    status.set(`Moved ${event.title} to ${weekday}, ${MONTH_NAMES[m - 1]} ${d} at ${moved.timeLabel}.`);
+    status.set(
+      `Moved ${event.title} to ${weekday}, ${MONTH_NAMES[m - 1]} ${d} at ${moved.timeLabel}.`
+    );
     return true;
   }
-  return { title, prevHtml, nextHtml, bodyHtml, variant, isMonth, weeks, days, events, status, moveEvent, raw };
+  return {
+    title,
+    year,
+    month,
+    prevHtml,
+    nextHtml,
+    bodyHtml,
+    variant,
+    isMonth,
+    hasBody,
+    hasPrev,
+    hasNext,
+    prevLabel,
+    nextLabel,
+    prevName,
+    nextName,
+    navVariant,
+    tableVariant,
+    weekdays,
+    weeks,
+    days,
+    events,
+    status,
+    prev,
+    next,
+    moveEvent,
+    raw
+  };
 }
 function registerVariants9(registry3) {
   registry3.registerVariant("calendar", "month");
@@ -2313,7 +2380,7 @@ var template9 = new URL("./index.html", import.meta.url);
 var styles9 = new URL("./styles.css", import.meta.url);
 var calendar = { name: name9, root: root9, create: create9, registerVariants: registerVariants9, template: template9, styles: styles9 };
 
-// ../../packages/components/src/card/index.js
+// packages/components/src/card/index.js
 var name10 = "card";
 var root10 = "article";
 function create10(props) {
@@ -2333,7 +2400,7 @@ var template10 = new URL("./index.html", import.meta.url);
 var styles10 = new URL("./styles.css", import.meta.url);
 var card = { name: name10, root: root10, create: create10, registerVariants: registerVariants10, template: template10, styles: styles10 };
 
-// ../../packages/components/src/checkbox/index.js
+// packages/components/src/checkbox/index.js
 var name11 = "checkbox";
 var root11 = "input";
 function create11(props) {
@@ -2355,7 +2422,7 @@ var template11 = new URL("./index.html", import.meta.url);
 var styles11 = new URL("./styles.css", import.meta.url);
 var checkbox = { name: name11, root: root11, create: create11, registerVariants: registerVariants11, template: template11, styles: styles11 };
 
-// ../../packages/components/src/choice-group/index.js
+// packages/components/src/choice-group/index.js
 var name12 = "choice-group";
 var root12 = "fieldset";
 function create12(props) {
@@ -2400,7 +2467,7 @@ var template12 = new URL("./index.html", import.meta.url);
 var styles12 = new URL("./styles.css", import.meta.url);
 var choiceGroup = { name: name12, root: root12, create: create12, registerVariants: registerVariants12, template: template12, styles: styles12 };
 
-// ../../packages/components/src/code-block/index.js
+// packages/components/src/code-block/index.js
 var name13 = "code-block";
 var root13 = "figure";
 function create13(props) {
@@ -2419,7 +2486,7 @@ var template13 = new URL("./index.html", import.meta.url);
 var styles13 = new URL("./styles.css", import.meta.url);
 var codeBlock = { name: name13, root: root13, create: create13, registerVariants: registerVariants13, template: template13, styles: styles13 };
 
-// ../../packages/components/src/combobox/index.js
+// packages/components/src/combobox/index.js
 var name14 = "combobox";
 var root14 = "section";
 function create14(props) {
@@ -2440,10 +2507,11 @@ function create14(props) {
     if (q === "") return options();
     return options().filter((option) => option.label.toLowerCase().includes(q));
   });
+  const expanded = computed(() => open() && visibleOptions().length > 0);
   const activeOption = computed(() => visibleOptions().find((option) => option.value === activeValue()) ?? null);
   const activeDescendant = computed(() => {
     const active = activeOption();
-    return open() && active ? optionId(active) : "";
+    return expanded() && active ? optionId(active) : "";
   });
   const isActive = (option) => option.value === activeValue() ? "true" : "false";
   const select2 = (option) => {
@@ -2527,6 +2595,7 @@ function create14(props) {
     query,
     visibleOptions,
     open,
+    expanded,
     activeValue,
     activeOption,
     activeDescendant,
@@ -2551,7 +2620,7 @@ var template14 = new URL("./index.html", import.meta.url);
 var styles14 = new URL("./styles.css", import.meta.url);
 var combobox = { name: name14, root: root14, create: create14, registerVariants: registerVariants14, template: template14, styles: styles14 };
 
-// ../../packages/components/src/command-palette/index.js
+// packages/components/src/command-palette/index.js
 var name15 = "command-palette";
 var root15 = "dialog";
 function create15(props) {
@@ -2655,7 +2724,7 @@ var template15 = new URL("./index.html", import.meta.url);
 var styles15 = new URL("./styles.css", import.meta.url);
 var commandPalette = { name: name15, root: root15, create: create15, registerVariants: registerVariants15, template: template15, styles: styles15 };
 
-// ../../packages/components/src/datagrid/index.js
+// packages/components/src/datagrid/index.js
 var name16 = "datagrid";
 var root16 = "table";
 function cellText(html) {
@@ -2822,7 +2891,7 @@ var template16 = new URL("./index.html", import.meta.url);
 var styles16 = new URL("./styles.css", import.meta.url);
 var datagrid = { name: name16, root: root16, create: create16, registerVariants: registerVariants16, template: template16, styles: styles16 };
 
-// ../../packages/components/src/internal/dialog.js
+// packages/components/src/internal/dialog.js
 function createDialogBehavior(props) {
   const idAttr = () => props.id ?? false;
   function resolveDialog(from) {
@@ -2873,7 +2942,7 @@ function createDialogBehavior(props) {
   return { idAttr, show, close, isOpen, onBackdropClick, onClick, onKeydown };
 }
 
-// ../../packages/components/src/dialog/index.js
+// packages/components/src/dialog/index.js
 var name17 = "dialog";
 var root17 = "dialog";
 function create17(props) {
@@ -2908,7 +2977,7 @@ var template17 = new URL("./index.html", import.meta.url);
 var styles17 = new URL("./styles.css", import.meta.url);
 var dialog = { name: name17, root: root17, create: create17, registerVariants: registerVariants17, template: template17, styles: styles17 };
 
-// ../../packages/components/src/drawer/index.js
+// packages/components/src/drawer/index.js
 var name18 = "drawer";
 var root18 = "dialog";
 function create18(props) {
@@ -2944,7 +3013,7 @@ var template18 = new URL("./index.html", import.meta.url);
 var styles18 = new URL("./styles.css", import.meta.url);
 var drawer = { name: name18, root: root18, create: create18, registerVariants: registerVariants18, template: template18, styles: styles18 };
 
-// ../../packages/components/src/dropdown-menu/index.js
+// packages/components/src/dropdown-menu/index.js
 var name19 = "dropdown-menu";
 var root19 = "menu";
 function create19(props) {
@@ -2995,7 +3064,7 @@ var template19 = new URL("./index.html", import.meta.url);
 var styles19 = new URL("./styles.css", import.meta.url);
 var dropdownMenu = { name: name19, root: root19, create: create19, registerVariants: registerVariants19, template: template19, styles: styles19 };
 
-// ../../packages/components/src/empty-state/index.js
+// packages/components/src/empty-state/index.js
 var name20 = "empty-state";
 var root20 = "article";
 function create20(props) {
@@ -3017,7 +3086,7 @@ var template20 = new URL("./index.html", import.meta.url);
 var styles20 = new URL("./styles.css", import.meta.url);
 var emptyState = { name: name20, root: root20, create: create20, registerVariants: registerVariants20, template: template20, styles: styles20 };
 
-// ../../packages/components/src/field/index.js
+// packages/components/src/field/index.js
 var name21 = "field";
 var root21 = "section";
 function create21(props) {
@@ -3029,22 +3098,425 @@ function create21(props) {
   const variant = signal(!props.variant || props.variant === "default" ? "field" : props.variant);
   const hint = signal(props.hint ?? "");
   const error = signal(props.error ?? "");
+  const success = signal(props.success ?? "");
+  const value = signal(props.value ?? "");
+  const prefix = signal(props.prefix ?? "");
+  const suffix = signal(props.suffix ?? "");
+  const leadingHtml = signal(props.leadingHtml ?? "");
+  const trailingHtml = signal(props.trailingHtml ?? "");
+  const maxlength = signal(props.maxlength ?? 0);
+  const length = signal(props.length ?? 6);
+  const name48 = signal(props.name ?? null);
+  const requiredMark = signal(props.requiredMark ?? "*");
+  const requiredText = signal(props.requiredText ?? "required");
+  const optionalText = signal(props.optionalText ?? "Optional");
+  const revealLabel = signal(props.revealLabel ?? "Show");
+  const clearLabel = signal(props.clearLabel ?? "Clear");
+  const filesText = signal(props.filesText ?? "No files selected");
+  const decreaseGlyph = signal("\u2212");
+  const increaseGlyph = signal("+");
+  const isCode = computed(() => variant() === "code");
+  const isDrop = computed(() => variant() === "drop");
+  const isRequired = computed(() => props.required === true);
+  const isOptional = computed(() => !isRequired() && props.optional === true);
   const hasError = computed(() => error() !== "");
-  const showHint = computed(() => !hasError() && hint() !== "");
-  return { label, controlId, controlHtml, variant, hint, error, hasError, showHint, raw };
+  const hasHint = computed(() => hint() !== "");
+  const showHint = computed(() => !hasError() && hasHint());
+  const showSuccess = computed(() => !hasError() && success() !== "");
+  const hasPrefix = computed(() => prefix() !== "");
+  const hasSuffix = computed(() => suffix() !== "");
+  const hasReveal = computed(() => props.reveal === true);
+  const hasClear = computed(() => props.clearable === true);
+  const hasStepper = computed(() => props.stepper === true);
+  const hasCount = computed(() => maxlength() > 0);
+  const hasGroup = computed(
+    () => isCode() || hasPrefix() || hasSuffix() || leadingHtml() !== "" || trailingHtml() !== "" || hasReveal() || hasClear() || hasStepper()
+  );
+  const isEmpty = computed(() => value() === "");
+  const groupRole = computed(() => isCode() ? null : "none");
+  const labelId = computed(() => isCode() ? `${controlId()}-label` : null);
+  const hintId = computed(() => `${controlId()}-hint`);
+  const errorId = computed(() => `${controlId()}-error`);
+  const successId = computed(() => `${controlId()}-success`);
+  const countId = computed(() => `${controlId()}-count`);
+  const filesId = computed(() => `${controlId()}-files`);
+  const prefixId = computed(() => `${controlId()}-prefix`);
+  const suffixId = computed(() => `${controlId()}-suffix`);
+  const countText = computed(() => `${value().length} / ${maxlength()}`);
+  const revealName = computed(() => `${revealLabel()} ${label().toLowerCase()}`);
+  const clearName = computed(() => `${clearLabel()} ${label().toLowerCase()}`);
+  const decreaseName = computed(() => `Decrease ${label().toLowerCase()}`);
+  const increaseName = computed(() => `Increase ${label().toLowerCase()}`);
+  const digits = computed(
+    () => Array.from({ length: length() }, (_, i) => ({
+      id: i === 0 ? controlId() : `${controlId()}-${i + 1}`,
+      /* The first box takes the field's label; the rest say where they are. */
+      name: i === 0 ? null : `Digit ${i + 1} of ${length()}`,
+      autocomplete: i === 0 ? "one-time-code" : "off",
+      value: value()[i] ?? ""
+    }))
+  );
+  return {
+    label,
+    controlId,
+    controlHtml,
+    variant,
+    hint,
+    error,
+    success,
+    value,
+    prefix,
+    suffix,
+    leadingHtml,
+    trailingHtml,
+    name: name48,
+    requiredMark,
+    requiredText,
+    optionalText,
+    revealLabel,
+    clearLabel,
+    filesText,
+    decreaseGlyph,
+    increaseGlyph,
+    isCode,
+    isDrop,
+    isRequired,
+    isOptional,
+    hasError,
+    hasHint,
+    showHint,
+    showSuccess,
+    hasPrefix,
+    hasSuffix,
+    hasReveal,
+    hasClear,
+    hasStepper,
+    hasCount,
+    hasGroup,
+    isEmpty,
+    groupRole,
+    labelId,
+    hintId,
+    errorId,
+    successId,
+    countId,
+    filesId,
+    prefixId,
+    suffixId,
+    countText,
+    revealName,
+    clearName,
+    decreaseName,
+    increaseName,
+    digits,
+    raw
+  };
 }
 function registerVariants21(registry3) {
   registry3.registerVariant("field", "field");
+  registry3.registerVariant("field", "inline");
+  registry3.registerVariant("field", "drop");
+  registry3.registerVariant("field", "code");
+}
+var FIELD = 'section:is([data-variant="field"], [data-variant="inline"], [data-variant="drop"], [data-variant="code"])';
+var CONTROL = "input, textarea, select";
+var CODE = 'section[data-variant="code"]';
+var bound = /* @__PURE__ */ new WeakSet();
+var uid = 0;
+function controlOf(target) {
+  if (!(target instanceof Element) || !target.matches(CONTROL)) return null;
+  const field2 = target.closest(FIELD);
+  if (!field2 || field2.matches(CODE)) return null;
+  return (
+    /** @type {HTMLInputElement} */
+    target
+  );
+}
+function hintOf(field2) {
+  return field2.querySelector(':scope > small:not([id$="-count"])');
+}
+function idFor(control) {
+  if (!control.id) control.id = `bn-field-${++uid}`;
+  return control.id;
+}
+function describe(control) {
+  const field2 = (
+    /** @type {Element} */
+    control.closest(FIELD)
+  );
+  const ids = [];
+  for (const note of field2.querySelectorAll(
+    ":scope > fieldset > small, :scope > :is(output, small)"
+  )) {
+    if (
+      /** @type {HTMLElement} */
+      note.hidden
+    ) continue;
+    if (!note.id) note.id = `${idFor(control)}-${note.localName === "output" ? "error" : "hint"}`;
+    ids.push(note.id);
+  }
+  if (ids.length) control.setAttribute("aria-describedby", ids.join(" "));
+  else control.removeAttribute("aria-describedby");
+}
+function reportField(control) {
+  const field2 = control.closest(FIELD);
+  if (!field2) return true;
+  const valid = control.validity.valid;
+  let error = field2.querySelector(':scope > output[id$="-error"]');
+  const success = (
+    /** @type {HTMLElement | null} */
+    field2.querySelector(':scope > output[id$="-success"]')
+  );
+  const hint = hintOf(field2);
+  if (success) success.hidden = !valid;
+  if (valid) {
+    control.removeAttribute("aria-invalid");
+    error?.remove();
+    if (hint) hint.hidden = false;
+  } else {
+    control.setAttribute("aria-invalid", "true");
+    if (!error) {
+      error = document.createElement("output");
+      error.id = `${idFor(control)}-error`;
+      error.setAttribute("for", idFor(control));
+      field2.insertBefore(error, hint ?? field2.querySelector(":scope > small") ?? null);
+    }
+    error.textContent = control.validity.patternMismatch && control.title || control.validationMessage;
+    if (hint) hint.hidden = true;
+  }
+  describe(control);
+  return valid;
+}
+function sync(control) {
+  const field2 = control.closest(FIELD);
+  if (!field2) return;
+  const count = field2.querySelector(':scope > small[id$="-count"]');
+  if (count) {
+    const max = control.maxLength > 0 ? control.maxLength : Number(count.textContent?.split("/")[1]);
+    count.textContent = `${control.value.length} / ${max}`;
+  }
+  const clear = (
+    /** @type {HTMLButtonElement | null} */
+    field2.querySelector(':scope > fieldset > button[value="clear"]')
+  );
+  if (clear) clear.hidden = control.value === "";
+  const down = (
+    /** @type {HTMLButtonElement | null} */
+    field2.querySelector(':scope > fieldset > button[value="down"]')
+  );
+  const up = (
+    /** @type {HTMLButtonElement | null} */
+    field2.querySelector(':scope > fieldset > button[value="up"]')
+  );
+  if (down || up) {
+    const n = control.valueAsNumber;
+    if (down) down.disabled = control.disabled || control.min !== "" && n <= Number(control.min);
+    if (up) up.disabled = control.disabled || control.max !== "" && n >= Number(control.max);
+  }
+  const files = field2.querySelector(':scope > output[id$="-files"]');
+  if (files && control.type === "file" && control.files?.length) {
+    files.textContent = [...control.files].map((f) => f.name).join(", ");
+  }
+  if (control.localName === "textarea" && typeof CSS !== "undefined" && !CSS.supports("field-sizing", "content")) {
+    control.style.blockSize = "auto";
+    control.style.blockSize = `${control.scrollHeight + control.offsetHeight - control.clientHeight}px`;
+  }
+}
+function emit(control) {
+  control.dispatchEvent(new Event("input", { bubbles: true }));
+  control.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function codeBoxes(field2) {
+  return (
+    /** @type {HTMLInputElement[]} */
+    [
+      ...field2.querySelectorAll(':scope > fieldset > input:not([type="hidden"])')
+    ]
+  );
+}
+function codeJoin(field2) {
+  const hidden = (
+    /** @type {HTMLInputElement | null} */
+    field2.querySelector(':scope > fieldset > input[type="hidden"]')
+  );
+  const code = codeBoxes(field2).map((box) => box.value).join("");
+  if (hidden && hidden.value !== code) {
+    hidden.value = code;
+    hidden.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+}
+function codeInput(box) {
+  const field2 = (
+    /** @type {Element} */
+    box.closest(CODE)
+  );
+  const boxes = codeBoxes(field2);
+  const digits = box.value.replace(/\D/g, "");
+  let at = boxes.indexOf(box);
+  if (digits === "") box.value = "";
+  for (const digit of digits) {
+    if (at >= boxes.length) break;
+    boxes[at].value = digit;
+    at += 1;
+  }
+  if (digits !== "") boxes[Math.min(at, boxes.length - 1)].focus();
+  codeJoin(field2);
+}
+function bindFieldValidation(root48 = document) {
+  if (bound.has(root48)) return;
+  bound.add(root48);
+  const dirty = /* @__PURE__ */ new WeakSet();
+  const touched = /* @__PURE__ */ new WeakSet();
+  for (const control of root48.querySelectorAll(
+    `${FIELD} > :is(${CONTROL}), ${FIELD} > fieldset > :is(${CONTROL})`
+  )) {
+    if (!controlOf(control)) continue;
+    describe(
+      /** @type {HTMLInputElement} */
+      control
+    );
+    sync(
+      /** @type {HTMLInputElement} */
+      control
+    );
+    if (control.getAttribute("aria-invalid") === "true") touched.add(control);
+  }
+  for (const form2 of root48.querySelectorAll("form")) {
+    if (form2.querySelector(FIELD)) form2.noValidate = true;
+  }
+  root48.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLInputElement && target.closest(CODE) && target.type !== "hidden") {
+      codeInput(target);
+      return;
+    }
+    const control = controlOf(target);
+    if (!control) return;
+    dirty.add(control);
+    sync(control);
+    if (touched.has(control)) reportField(control);
+  });
+  root48.addEventListener("change", (event) => {
+    const control = controlOf(event.target);
+    if (!control) return;
+    sync(control);
+    if (touched.has(control)) reportField(control);
+  });
+  root48.addEventListener("click", (event) => {
+    const button2 = event.target instanceof Element ? event.target.closest("button[value][aria-controls]") : null;
+    if (!button2 || !button2.closest(FIELD)) return;
+    const control = (
+      /** @type {HTMLInputElement | null} */
+      button2.closest(FIELD)?.querySelector(`#${CSS.escape(button2.getAttribute("aria-controls") ?? "")}`) ?? null
+    );
+    if (!control) return;
+    const action = (
+      /** @type {HTMLButtonElement} */
+      button2.value
+    );
+    if (action === "reveal") {
+      const shown = button2.getAttribute("aria-pressed") === "true";
+      control.type = shown ? "password" : "text";
+      button2.setAttribute("aria-pressed", String(!shown));
+    } else if (action === "clear") {
+      control.value = "";
+      emit(control);
+      control.focus();
+    } else if (action === "up" || action === "down") {
+      try {
+        if (action === "up") control.stepUp();
+        else control.stepDown();
+      } catch {
+        return;
+      }
+      dirty.add(control);
+      emit(control);
+    }
+  });
+  root48.addEventListener("keydown", (event) => {
+    const box = event.target;
+    if (!(box instanceof HTMLInputElement) || !box.closest(CODE)) return;
+    const key = (
+      /** @type {KeyboardEvent} */
+      event.key
+    );
+    const boxes = codeBoxes(
+      /** @type {Element} */
+      box.closest(CODE)
+    );
+    const at = boxes.indexOf(box);
+    if (key === "Backspace" && box.value === "" && at > 0) {
+      event.preventDefault();
+      boxes[at - 1].value = "";
+      boxes[at - 1].focus();
+      codeJoin(
+        /** @type {Element} */
+        box.closest(CODE)
+      );
+    } else if (key === "ArrowLeft" && at > 0) {
+      event.preventDefault();
+      boxes[at - 1].focus();
+    } else if (key === "ArrowRight" && at < boxes.length - 1) {
+      event.preventDefault();
+      boxes[at + 1].focus();
+    }
+  });
+  root48.addEventListener(
+    "focusin",
+    (event) => {
+      const box = event.target;
+      if (box instanceof HTMLInputElement && box.closest(CODE)) box.select();
+    },
+    true
+  );
+  root48.addEventListener(
+    "focusout",
+    (event) => {
+      const control = controlOf(event.target);
+      if (!control || !dirty.has(control)) return;
+      touched.add(control);
+      reportField(control);
+    },
+    true
+  );
+  root48.addEventListener(
+    "invalid",
+    (event) => {
+      const control = controlOf(event.target);
+      if (!control) return;
+      event.preventDefault();
+      touched.add(control);
+      reportField(control);
+    },
+    true
+  );
+  root48.addEventListener(
+    "submit",
+    (event) => {
+      const form2 = event.target;
+      if (!(form2 instanceof HTMLFormElement) || !form2.querySelector(FIELD)) return;
+      if (form2.checkValidity()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const first = (
+        /** @type {HTMLElement | null} */
+        form2.querySelector(`${FIELD} :is(${CONTROL}):invalid`)
+      );
+      first?.focus();
+    },
+    true
+  );
 }
 var template21 = new URL("./index.html", import.meta.url);
 var styles21 = new URL("./styles.css", import.meta.url);
 var field = { name: name21, root: root21, create: create21, registerVariants: registerVariants21, template: template21, styles: styles21 };
 
-// ../../packages/components/src/form/index.js
+// packages/components/src/form/index.js
 var name22 = "form";
 var root22 = "form";
 function create22(props) {
-  if (!props.fieldsHtml) throw new TypeError("form: fieldsHtml is required \u2014 render the fields into it");
+  if (!props.fieldsHtml)
+    throw new TypeError("form: fieldsHtml is required \u2014 render the fields into it");
   const formName = signal(props.name ?? "");
   const heading = signal(props.heading ?? "");
   const fieldsHtml = signal(props.fieldsHtml);
@@ -3055,12 +3527,29 @@ function create22(props) {
   const hasHeading = computed(() => heading() !== "");
   const hasSummary = computed(() => summaryHtml() !== "");
   const hasActions = computed(() => actionsHtml() !== "");
+  const statusMessage = signal(props.statusMessage ?? "");
+  const hasStatus = computed(() => submitted() && statusMessage() !== "");
   function submit(event) {
     event?.preventDefault?.();
     submitted.set(true);
     props.onSubmit?.({ name: formName() });
   }
-  return { formName, heading, fieldsHtml, summaryHtml, actionsHtml, variant, submitted, hasHeading, hasSummary, hasActions, submit, raw };
+  return {
+    formName,
+    heading,
+    fieldsHtml,
+    summaryHtml,
+    actionsHtml,
+    variant,
+    submitted,
+    statusMessage,
+    hasHeading,
+    hasSummary,
+    hasActions,
+    hasStatus,
+    submit,
+    raw
+  };
 }
 function registerVariants22(registry3) {
   registry3.registerVariant("form", "default");
@@ -3069,7 +3558,7 @@ var template22 = new URL("./index.html", import.meta.url);
 var styles22 = new URL("./styles.css", import.meta.url);
 var form = { name: name22, root: root22, create: create22, registerVariants: registerVariants22, template: template22, styles: styles22 };
 
-// ../../packages/components/src/hero/index.js
+// packages/components/src/hero/index.js
 var name23 = "hero";
 var root23 = "figure";
 function create23(props) {
@@ -3125,7 +3614,7 @@ var template23 = new URL("./index.html", import.meta.url);
 var styles23 = new URL("./styles.css", import.meta.url);
 var hero = { name: name23, root: root23, create: create23, registerVariants: registerVariants23, template: template23, styles: styles23 };
 
-// ../../packages/components/src/input/index.js
+// packages/components/src/input/index.js
 var name24 = "input";
 var root24 = "input";
 function create24(props = {}) {
@@ -3135,19 +3624,60 @@ function create24(props = {}) {
   const type = signal(props.type ?? "text");
   const disabled = signal(props.disabled ?? false);
   const isInvalid = signal(props.invalid ?? false);
+  const attr = (v) => signal(v ?? null);
+  const name48 = attr(props.name);
+  const placeholder = attr(props.placeholder);
+  const autocomplete = attr(props.autocomplete);
+  const inputmode = attr(props.inputmode);
+  const required = signal(props.required ?? false);
+  const readonly = signal(props.readonly ?? false);
+  const pattern = attr(props.pattern);
+  const min = attr(props.min);
+  const max = attr(props.max);
+  const step = attr(props.step);
+  const minlength = attr(props.minlength);
+  const maxlength = attr(props.maxlength);
+  const title = attr(props.title);
+  const accept = attr(props.accept);
+  const multiple = signal(props.multiple ?? false);
   function update(event) {
     value.set(event.target.value);
   }
-  return { value, controlId, variant, type, disabled, isInvalid, update };
+  return {
+    value,
+    controlId,
+    variant,
+    type,
+    disabled,
+    isInvalid,
+    name: name48,
+    placeholder,
+    autocomplete,
+    inputmode,
+    required,
+    readonly,
+    pattern,
+    min,
+    max,
+    step,
+    minlength,
+    maxlength,
+    title,
+    accept,
+    multiple,
+    update
+  };
 }
 function registerVariants24(registry3) {
   registry3.registerVariant("input", "default");
+  registry3.registerVariant("input", "sm");
+  registry3.registerVariant("input", "lg");
 }
 var template24 = new URL("./index.html", import.meta.url);
 var styles24 = new URL("./styles.css", import.meta.url);
 var input = { name: name24, root: root24, create: create24, registerVariants: registerVariants24, template: template24, styles: styles24 };
 
-// ../../packages/components/src/list-group/index.js
+// packages/components/src/list-group/index.js
 var name25 = "list-group";
 var root25 = "ul";
 function create25(props) {
@@ -3163,7 +3693,7 @@ var template25 = new URL("./index.html", import.meta.url);
 var styles25 = new URL("./styles.css", import.meta.url);
 var listGroup = { name: name25, root: root25, create: create25, registerVariants: registerVariants25, template: template25, styles: styles25 };
 
-// ../../packages/components/src/multiselect/index.js
+// packages/components/src/multiselect/index.js
 var name26 = "multiselect";
 var root26 = "section";
 function create26(props) {
@@ -3186,13 +3716,18 @@ function create26(props) {
     if (q === "") return options();
     return options().filter((option) => option.label.toLowerCase().includes(q));
   });
+  const expanded = computed(() => open() && visibleOptions().length > 0);
   const activeOption = computed(() => visibleOptions().find((option) => option.value === activeValue()) ?? null);
   const activeDescendant = computed(() => {
     const active = activeOption();
-    return open() && active ? optionId(active) : "";
+    return expanded() && active ? optionId(active) : "";
   });
   const isSelected = (option) => selected().some((item) => item.value === option.value) ? "true" : "false";
   const isActive = (option) => option.value === activeValue() ? "true" : "false";
+  const activeVariant = (option) => expanded() && option.value === activeValue() ? "active" : null;
+  const activate = (option) => {
+    activeValue.set(option.value);
+  };
   const toggle2 = (option) => {
     const current = selected();
     const next = current.some((item) => item.value === option.value) ? current.filter((item) => item.value !== option.value) : [...current, { value: option.value, label: option.label, dismissHtml: option.dismissHtml ?? "" }];
@@ -3202,7 +3737,10 @@ function create26(props) {
   const addValue = (value) => {
     const option = options().find((item) => item.value === value);
     if (!option || selected().some((item) => item.value === value)) return false;
-    selected.set([...selected(), { value: option.value, label: option.label, dismissHtml: "" }]);
+    selected.set([...selected(), { value: option.value, label: option.label, dismissHtml: (
+      /** @type {{ dismissHtml?: string }} */
+      option.dismissHtml ?? ""
+    ) }]);
     return true;
   };
   const removeValue = (value) => {
@@ -3300,6 +3838,7 @@ function create26(props) {
     visibleOptions,
     selected,
     open,
+    expanded,
     activeValue,
     activeOption,
     activeDescendant,
@@ -3309,6 +3848,8 @@ function create26(props) {
     hasSelected,
     isSelected,
     isActive,
+    activeVariant,
+    activate,
     toggle: toggle2,
     addValue,
     removeValue,
@@ -3328,7 +3869,7 @@ var template26 = new URL("./index.html", import.meta.url);
 var styles26 = new URL("./styles.css", import.meta.url);
 var multiselect = { name: name26, root: root26, create: create26, registerVariants: registerVariants26, template: template26, styles: styles26 };
 
-// ../../packages/components/src/pagination/index.js
+// packages/components/src/pagination/index.js
 var name27 = "pagination";
 var root27 = "nav";
 function create27(props) {
@@ -3341,36 +3882,53 @@ function create27(props) {
   const items = computed(() => {
     const total = pages();
     const current = page();
-    const numbers = /* @__PURE__ */ new Set([1, total, current - 1, current, current + 1]);
-    const list = [{
-      label: props.prevLabel ?? "Previous",
-      page: current > 1 ? current - 1 : null,
+    const wide = /* @__PURE__ */ new Set([1, total, current - 1, current, current + 1]);
+    for (let n = 2; n < total; n += 1) if (wide.has(n - 1) && wide.has(n + 1)) wide.add(n);
+    const narrow = /* @__PURE__ */ new Set([1, total, current]);
+    const stepItem = (label2, to, step) => ({
+      label: label2,
+      page: to,
       current: false,
-      href: current > 1 ? hrefFor(current - 1) : ""
-    }];
-    let elided = false;
+      href: to ? hrefFor(to) : null,
+      only: null,
+      step,
+      hidden: to ? null : "true"
+    });
+    const gap = (only) => ({
+      label: "\u2026",
+      page: null,
+      current: false,
+      href: null,
+      only,
+      step: null,
+      hidden: "true"
+    });
+    const list = [
+      stepItem(props.prevLabel ?? "Previous", current > 1 ? current - 1 : null, "previous")
+    ];
+    let elidedWide = false;
+    let elidedNarrow = false;
     for (let n = 1; n <= total; n += 1) {
-      if (!numbers.has(n)) {
-        if (!elided) {
-          list.push({ label: "\u2026", page: null, current: false, href: "" });
-          elided = true;
-        }
-        continue;
-      }
-      elided = false;
+      const inWide = wide.has(n);
+      const inNarrow = narrow.has(n);
+      const gapWide = !inWide && !elidedWide;
+      const gapNarrow = !inNarrow && !elidedNarrow;
+      if (gapWide || gapNarrow)
+        list.push(gap(gapWide && gapNarrow ? null : gapWide ? "wide" : "narrow"));
+      elidedWide = !inWide;
+      elidedNarrow = !inNarrow;
+      if (!inWide) continue;
       list.push({
         label: String(n),
         page: n === current ? null : n,
         current: n === current,
-        href: n === current ? "" : hrefFor(n)
+        href: n === current ? null : hrefFor(n),
+        only: inNarrow ? null : "wide",
+        step: null,
+        hidden: null
       });
     }
-    list.push({
-      label: props.nextLabel ?? "Next",
-      page: current < total ? current + 1 : null,
-      current: false,
-      href: current < total ? hrefFor(current + 1) : ""
-    });
+    list.push(stepItem(props.nextLabel ?? "Next", current < total ? current + 1 : null, "next"));
     return list;
   });
   return { items, label, variant };
@@ -3382,7 +3940,7 @@ var template27 = new URL("./index.html", import.meta.url);
 var styles27 = new URL("./styles.css", import.meta.url);
 var pagination = { name: name27, root: root27, create: create27, registerVariants: registerVariants27, template: template27, styles: styles27 };
 
-// ../../packages/components/src/pipeline/index.js
+// packages/components/src/pipeline/index.js
 var name28 = "pipeline";
 var root28 = "ol";
 function create28(props) {
@@ -3410,7 +3968,7 @@ var template28 = new URL("./index.html", import.meta.url);
 var styles28 = new URL("./styles.css", import.meta.url);
 var pipeline = { name: name28, root: root28, create: create28, registerVariants: registerVariants28, template: template28, styles: styles28 };
 
-// ../../packages/components/src/progress/index.js
+// packages/components/src/progress/index.js
 var name29 = "progress";
 var root29 = "progress";
 function create29(props = {}) {
@@ -3427,7 +3985,7 @@ var template29 = new URL("./index.html", import.meta.url);
 var styles29 = new URL("./styles.css", import.meta.url);
 var progress = { name: name29, root: root29, create: create29, registerVariants: registerVariants29, template: template29, styles: styles29 };
 
-// ../../packages/components/src/radio/index.js
+// packages/components/src/radio/index.js
 var name30 = "radio";
 var root30 = "fieldset";
 function create30(props) {
@@ -3457,7 +4015,7 @@ var template30 = new URL("./index.html", import.meta.url);
 var styles30 = new URL("./styles.css", import.meta.url);
 var radio = { name: name30, root: root30, create: create30, registerVariants: registerVariants30, template: template30, styles: styles30 };
 
-// ../../packages/components/src/rating/index.js
+// packages/components/src/rating/index.js
 var name31 = "rating";
 var root31 = "fieldset";
 function create31(props) {
@@ -3503,7 +4061,7 @@ var template31 = new URL("./index.html", import.meta.url);
 var styles31 = new URL("./styles.css", import.meta.url);
 var rating = { name: name31, root: root31, create: create31, registerVariants: registerVariants31, template: template31, styles: styles31 };
 
-// ../../packages/components/src/search-field/index.js
+// packages/components/src/search-field/index.js
 var name32 = "search-field";
 var root32 = "search";
 function create32(props) {
@@ -3514,6 +4072,7 @@ function create32(props) {
   const groupName = signal(props.name ?? "");
   const value = signal(props.value ?? "");
   const clearLabel = signal(props.clearLabel ?? "Clear");
+  const placeholder = signal(props.placeholder || false);
   const submitHtml = signal(props.submitHtml ?? "");
   const inputVariant = signal("default");
   const variant = signal(props.variant ?? "default");
@@ -3535,7 +4094,7 @@ function create32(props) {
     event.preventDefault?.();
     submit();
   }
-  return { label, controlId, groupName, value, clearLabel, submitHtml, inputVariant, variant, hasValue, hasSubmit, update, clear, submit, keydown, raw };
+  return { label, controlId, groupName, value, clearLabel, placeholder, submitHtml, inputVariant, variant, hasValue, hasSubmit, update, clear, submit, keydown, raw };
 }
 function registerVariants32(registry3) {
   registry3.registerVariant("search-field", "default");
@@ -3544,7 +4103,7 @@ var template32 = new URL("./index.html", import.meta.url);
 var styles32 = new URL("./styles.css", import.meta.url);
 var searchField = { name: name32, root: root32, create: create32, registerVariants: registerVariants32, template: template32, styles: styles32 };
 
-// ../../packages/components/src/segmented-control/index.js
+// packages/components/src/segmented-control/index.js
 var name33 = "segmented-control";
 var root33 = "fieldset";
 function create33(props) {
@@ -3582,7 +4141,7 @@ var template33 = new URL("./index.html", import.meta.url);
 var styles33 = new URL("./styles.css", import.meta.url);
 var segmentedControl = { name: name33, root: root33, create: create33, registerVariants: registerVariants33, template: template33, styles: styles33 };
 
-// ../../packages/components/src/select/index.js
+// packages/components/src/select/index.js
 var name34 = "select";
 var root34 = "section";
 function create34(props) {
@@ -3597,6 +4156,13 @@ function create34(props) {
   const label = signal(props.label ?? "");
   const variant = signal(props.variant ?? "select");
   const disabled = signal(props.disabled ?? false);
+  const activeValue = signal(open() ? value() : "");
+  function nameAttr() {
+    return fieldName() === "" ? null : fieldName();
+  }
+  function hasHiddenField() {
+    return isPopover() && fieldName() !== "";
+  }
   function isNative() {
     return variant() === "native";
   }
@@ -3621,11 +4187,48 @@ function create34(props) {
   function expandedAttr() {
     return open() ? "true" : "false";
   }
+  function setOpen(next) {
+    if (next) activeValue.set(value());
+    open.set(next);
+  }
   function toggle2() {
-    open.set(!open());
+    setOpen(!open());
   }
   function close() {
-    open.set(false);
+    setOpen(false);
+  }
+  function isActive(option) {
+    return open() && option.value === activeValue();
+  }
+  function activeVariant(option) {
+    return isActive(option) ? "active" : null;
+  }
+  function activeDescendant() {
+    if (!open()) return null;
+    const active = options().find((option) => option.value === activeValue());
+    return active && optionId(active) !== "" ? optionId(active) : null;
+  }
+  function activate(option) {
+    activeValue.set(option.value);
+  }
+  function activateIndex(index) {
+    const list = options();
+    activeValue.set(list[Math.max(0, Math.min(list.length - 1, index))].value);
+  }
+  function activeIndex() {
+    return options().findIndex((option) => option.value === activeValue());
+  }
+  function typeAhead(char) {
+    const list = options();
+    const start = activeIndex();
+    for (let step = 1; step <= list.length; step += 1) {
+      const option = list[(start + step) % list.length];
+      if (option.label.toLowerCase().startsWith(char.toLowerCase())) {
+        activeValue.set(option.value);
+        return true;
+      }
+    }
+    return false;
   }
   function choose(option) {
     value.set(option.value);
@@ -3641,9 +4244,43 @@ function create34(props) {
       open.set(false);
       return;
     }
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !open()) {
-      event.preventDefault?.();
-      open.set(true);
+    if (!open()) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault?.();
+        setOpen(true);
+      }
+      return;
+    }
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault?.();
+        activateIndex(activeIndex() + 1);
+        return;
+      case "ArrowUp":
+        event.preventDefault?.();
+        activateIndex(activeIndex() - 1);
+        return;
+      case "Home":
+        event.preventDefault?.();
+        activateIndex(0);
+        return;
+      case "End":
+        event.preventDefault?.();
+        activateIndex(options().length - 1);
+        return;
+      case "Enter":
+      case " ": {
+        event.preventDefault?.();
+        const active = options().find((option) => option.value === activeValue());
+        if (active) choose(active);
+        else close();
+        return;
+      }
+      case "Tab":
+        close();
+        return;
+      default:
+        if (event.key.length === 1 && typeAhead(event.key)) event.preventDefault?.();
     }
   }
   return {
@@ -3655,11 +4292,18 @@ function create34(props) {
     label,
     variant,
     disabled,
+    nameAttr,
+    hasHiddenField,
+    activeValue,
     isNative,
     isPopover,
     isSelected,
     selectedAttr,
     selectedLabel,
+    isActive,
+    activeVariant,
+    activeDescendant,
+    activate,
     listboxId,
     optionId,
     expandedAttr,
@@ -3678,7 +4322,7 @@ var template34 = new URL("./index.html", import.meta.url);
 var styles34 = new URL("./styles.css", import.meta.url);
 var select = { name: name34, root: root34, create: create34, registerVariants: registerVariants34, template: template34, styles: styles34 };
 
-// ../../packages/components/src/sidebar/index.js
+// packages/components/src/sidebar/index.js
 var name35 = "sidebar";
 var root35 = "aside";
 function create35(props) {
@@ -3702,7 +4346,8 @@ function create35(props) {
   const label = signal(props.label ?? "Sidebar");
   const variant = signal(props.variant ?? "sidebar");
   const landmark = signal(props.variant === "subnav" ? "region" : "complementary");
-  return { sections, label, variant, landmark, raw };
+  const headerHtml = signal(props.headerHtml ?? "");
+  return { sections, label, variant, landmark, headerHtml, raw };
 }
 function registerVariants35(registry3) {
   registry3.registerVariant("sidebar", "sidebar");
@@ -3712,7 +4357,7 @@ var template35 = new URL("./index.html", import.meta.url);
 var styles35 = new URL("./styles.css", import.meta.url);
 var sidebar = { name: name35, root: root35, create: create35, registerVariants: registerVariants35, template: template35, styles: styles35 };
 
-// ../../packages/components/src/site-footer/index.js
+// packages/components/src/site-footer/index.js
 var name36 = "site-footer";
 var root36 = "footer";
 function create36(props) {
@@ -3734,7 +4379,7 @@ var template36 = new URL("./index.html", import.meta.url);
 var styles36 = new URL("./styles.css", import.meta.url);
 var siteFooter = { name: name36, root: root36, create: create36, registerVariants: registerVariants36, template: template36, styles: styles36 };
 
-// ../../packages/components/src/stepper/index.js
+// packages/components/src/stepper/index.js
 var name37 = "stepper";
 var root37 = "ol";
 function create37(props) {
@@ -3784,15 +4429,17 @@ var template37 = new URL("./index.html", import.meta.url);
 var styles37 = new URL("./styles.css", import.meta.url);
 var stepper = { name: name37, root: root37, create: create37, registerVariants: registerVariants37, template: template37, styles: styles37 };
 
-// ../../packages/components/src/table/index.js
+// packages/components/src/table/index.js
 var name38 = "table";
 var root38 = "table";
 function create38(props) {
   if (!Array.isArray(props.columns)) throw new TypeError("table: columns is required");
   if (!Array.isArray(props.rows)) throw new TypeError("table: rows is required");
-  const columns = signal(props.columns);
+  const numeric = new Set(Array.isArray(props.numeric) ? props.numeric : []);
+  const columns = signal(props.columns.map((text, i) => ({ text, numeric: numeric.has(i) })));
   const rows = signal(props.rows.map((row) => row.map((cell, i) => {
-    const normalized = typeof cell === "string" ? { text: cell } : cell;
+    const base = typeof cell === "string" ? { text: cell } : cell;
+    const normalized = numeric.has(i) && !base.contentHtml ? { ...base, numeric: true } : base;
     if (normalized.header) return normalized;
     const label = props.columns[i];
     return typeof label === "string" && label !== "" ? { ...normalized, label } : normalized;
@@ -3810,7 +4457,7 @@ var template38 = new URL("./index.html", import.meta.url);
 var styles38 = new URL("./styles.css", import.meta.url);
 var table = { name: name38, root: root38, create: create38, registerVariants: registerVariants38, template: template38, styles: styles38 };
 
-// ../../packages/components/src/tabs/index.js
+// packages/components/src/tabs/index.js
 var name39 = "tabs";
 var root39 = "section";
 function create39(props) {
@@ -3914,7 +4561,7 @@ var template39 = new URL("./index.html", import.meta.url);
 var styles39 = new URL("./styles.css", import.meta.url);
 var tabs = { name: name39, root: root39, create: create39, registerVariants: registerVariants39, template: template39, styles: styles39 };
 
-// ../../packages/components/src/textarea/index.js
+// packages/components/src/textarea/index.js
 var name40 = "textarea";
 var root40 = "textarea";
 function create40(props = {}) {
@@ -3925,10 +4572,29 @@ function create40(props = {}) {
   const variant = signal(props.variant ?? "default");
   const disabled = signal(props.disabled ?? false);
   const isInvalid = signal(props.invalid ?? false);
+  const name48 = signal(props.name ?? null);
+  const required = signal(props.required ?? false);
+  const readonly = signal(props.readonly ?? false);
+  const minlength = signal(props.minlength ?? null);
+  const maxlength = signal(props.maxlength ?? null);
   function update(event) {
     value.set(event.target.value);
   }
-  return { value, controlId, rows, placeholder, variant, disabled, isInvalid, update };
+  return {
+    value,
+    controlId,
+    rows,
+    placeholder,
+    variant,
+    disabled,
+    isInvalid,
+    name: name48,
+    required,
+    readonly,
+    minlength,
+    maxlength,
+    update
+  };
 }
 function registerVariants40(registry3) {
   registry3.registerVariant("textarea", "default");
@@ -3937,7 +4603,7 @@ var template40 = new URL("./index.html", import.meta.url);
 var styles40 = new URL("./styles.css", import.meta.url);
 var textarea = { name: name40, root: root40, create: create40, registerVariants: registerVariants40, template: template40, styles: styles40 };
 
-// ../../packages/components/src/theme-toggle/index.js
+// packages/components/src/theme-toggle/index.js
 var name41 = "theme-toggle";
 var root41 = "fieldset";
 var THEME_MODES = [
@@ -3968,14 +4634,14 @@ var template41 = new URL("./index.html", import.meta.url);
 var styles41 = new URL("./styles.css", import.meta.url);
 var themeToggle = { name: name41, root: root41, create: create41, registerVariants: registerVariants41, template: template41, styles: styles41 };
 
-// ../../packages/components/src/ids.js
+// packages/components/src/ids.js
 var counter = 0;
 function nextId(prefix) {
   counter += 1;
   return `bn-${prefix}-${counter}`;
 }
 
-// ../../packages/components/src/toast/index.js
+// packages/components/src/toast/index.js
 var name42 = "toast";
 var root42 = "ol";
 var ICON_PATHS = {
@@ -4030,7 +4696,7 @@ var template42 = new URL("./index.html", import.meta.url);
 var styles42 = new URL("./styles.css", import.meta.url);
 var toast = { name: name42, root: root42, create: create42, registerVariants: registerVariants42, template: template42, styles: styles42 };
 
-// ../../packages/components/src/toggle/index.js
+// packages/components/src/toggle/index.js
 var name43 = "toggle";
 var root43 = "input";
 function create43(props) {
@@ -4052,7 +4718,7 @@ var template43 = new URL("./index.html", import.meta.url);
 var styles43 = new URL("./styles.css", import.meta.url);
 var toggle = { name: name43, root: root43, create: create43, registerVariants: registerVariants43, template: template43, styles: styles43 };
 
-// ../../packages/components/src/toolbar/index.js
+// packages/components/src/toolbar/index.js
 var name44 = "toolbar";
 var root44 = "section";
 function create44(props) {
@@ -4093,7 +4759,7 @@ var template44 = new URL("./index.html", import.meta.url);
 var styles44 = new URL("./styles.css", import.meta.url);
 var toolbar = { name: name44, root: root44, create: create44, registerVariants: registerVariants44, template: template44, styles: styles44 };
 
-// ../../packages/components/src/tooltip/index.js
+// packages/components/src/tooltip/index.js
 var name45 = "tooltip";
 var root45 = "aside";
 function create45(props) {
@@ -4111,17 +4777,18 @@ var template45 = new URL("./index.html", import.meta.url);
 var styles45 = new URL("./styles.css", import.meta.url);
 var tooltip = { name: name45, root: root45, create: create45, registerVariants: registerVariants45, template: template45, styles: styles45 };
 
-// ../../packages/components/src/tree/index.js
+// packages/components/src/tree/index.js
 var name46 = "tree";
 var root46 = "ul";
 function create46(props) {
   if (!Array.isArray(props.items)) throw new TypeError("tree: items is required");
   const items = signal(props.items);
   const variant = signal(props.variant ?? "tree");
-  const role = computed(() => variant());
+  const role = computed(() => props.nested ? "group" : variant());
   const idOf = (item) => item.id ?? item.label;
   const selectedId = signal(props.selectedId ?? null);
-  const focusedId = signal(props.selectedId ?? (props.items[0] ? idOf(props.items[0]) : null));
+  const firstId = props.nested ? null : props.items[0] ? idOf(props.items[0]) : null;
+  const focusedId = signal(props.selectedId ?? firstId);
   const expandedState = (item) => item.expanded ? "true" : "false";
   const selectedAttr = (item) => selectedId() === idOf(item) ? "true" : "false";
   const tabIndex = (item) => focusedId() === idOf(item) ? 0 : -1;
@@ -4174,7 +4841,77 @@ function create46(props) {
   }
   function onFocusin(event) {
     const model = modelFromEvent(event);
-    if (model) focusedId.set(idOf(model));
+    const list = (
+      /** @type {Element | null} */
+      event.currentTarget
+    );
+    const nested = model ? null : innerItem(event);
+    if (!model && !nested) return;
+    for (const other of list?.querySelectorAll?.('[role="group"] [role="treeitem"]') ?? []) {
+      other.setAttribute("tabindex", other === nested ? "0" : "-1");
+    }
+    focusedId.set(model ? idOf(model) : null);
+  }
+  function innerItem(event) {
+    if (event.defaultPrevented) return null;
+    const item = event.target?.closest?.('[role="treeitem"]');
+    const list = (
+      /** @type {Element | null} */
+      event.currentTarget
+    );
+    if (!item || item.parentElement === list || !list?.contains?.(item)) return null;
+    return item;
+  }
+  function selectInner(item, event) {
+    markInner(event, item);
+    selectedId.set(null);
+    focusedId.set(null);
+    props.onSelect?.(item.getAttribute("id") ?? item.textContent.trim());
+  }
+  function markInner(event, item) {
+    const list = (
+      /** @type {Element | null} */
+      event.currentTarget
+    );
+    for (const other of list?.querySelectorAll?.('[role="group"] [role="treeitem"]') ?? []) {
+      other.setAttribute("aria-selected", other === item ? "true" : "false");
+    }
+  }
+  function innerKeydown(event, item) {
+    const siblings = item.parentElement;
+    let focusEl = null;
+    switch (event.key) {
+      case "ArrowDown":
+        focusEl = item.nextElementSibling;
+        break;
+      case "ArrowUp":
+        focusEl = item.previousElementSibling;
+        break;
+      case "Home":
+        focusEl = siblings.firstElementChild;
+        break;
+      case "End":
+        focusEl = siblings.lastElementChild;
+        break;
+      case "ArrowRight":
+        if (item.getAttribute("aria-expanded") === "true") focusEl = item.querySelector('[role="group"] [role="treeitem"]');
+        break;
+      case "ArrowLeft":
+        focusEl = siblings.closest('[role="treeitem"]');
+        break;
+      case "Enter":
+      case " ":
+        if (event.target?.closest?.("button")) return;
+        event.preventDefault();
+        selectInner(item, event);
+        return;
+      default:
+        return;
+    }
+    if (focusEl) {
+      event.preventDefault();
+      focusEl.focus();
+    }
   }
   function refocusItem(event, index, toButton) {
     const list = event.currentTarget;
@@ -4185,8 +4922,17 @@ function create46(props) {
   function onClick(event) {
     const item = ownItem(event);
     const model = modelFromEvent(event);
-    if (!model || !item) return;
-    if (event.target?.closest?.("button")) {
+    if (!model || !item) {
+      const inner = innerItem(event);
+      if (inner && !event.target?.closest?.("button")) selectInner(inner, event);
+      return;
+    }
+    const target = (
+      /** @type {Element | null} */
+      event.target
+    );
+    const chevron = target?.closest?.("svg");
+    if (target?.closest?.("button") || chevron && chevron.parentElement === item) {
       if (model.childrenHtml) {
         const index = [...item.parentElement.children].indexOf(item);
         toggle2(model);
@@ -4194,11 +4940,16 @@ function create46(props) {
       }
       return;
     }
+    markInner(event, null);
     select2(model);
   }
   function onKeydown(event) {
     const item = ownItem(event);
-    if (!item) return;
+    if (!item) {
+      const inner = innerItem(event);
+      if (inner) innerKeydown(event, inner);
+      return;
+    }
     const list = items();
     const index = [...item.parentElement.children].indexOf(item);
     const model = list[index];
@@ -4237,6 +4988,7 @@ function create46(props) {
       case " ":
         if (event.target?.closest?.("button")) return;
         event.preventDefault();
+        markInner(event, null);
         select2(model);
         return;
       default:
@@ -4275,7 +5027,7 @@ var template46 = new URL("./index.html", import.meta.url);
 var styles46 = new URL("./styles.css", import.meta.url);
 var tree = { name: name46, root: root46, create: create46, registerVariants: registerVariants46, template: template46, styles: styles46 };
 
-// ../../packages/components/src/virtualizer/index.js
+// packages/components/src/virtualizer/index.js
 var name47 = "virtualizer";
 var root47 = "ol";
 function create47(props) {
@@ -4343,8 +5095,22 @@ var template47 = new URL("./index.html", import.meta.url);
 var styles47 = new URL("./styles.css", import.meta.url);
 var virtualizer = { name: name47, root: root47, create: create47, registerVariants: registerVariants47, template: template47, styles: styles47 };
 
-// ../../packages/components/src/registry.js
-var LITERAL = /[0-9#]|rgb\(|hsl\(|url\(/;
+// packages/components/src/registry.js
+var ALLOWED_DATA_ATTR = /^:?data-(variant|size|state|tone|open|selected|active|label|align|slot)\b/i;
+var ALLOWED_DATA_SELECTOR = /^\[data-(variant|size|state|tone|open|selected|active|label|align|slot)\b/i;
+var LITERAL = /#|rgb\(|hsl\(|oklch\(|url\(/i;
+var RAW_UNIT = /(?:^|[\s,(])(?:-?(?:0?\.[0-9]+|[1-9][0-9]*(?:\.[0-9]+)?))(?:px|rem|em|vh|vw|svh|dvh|ch|ex|cm|mm|in|pt|pc|ms|s|deg|rad|turn)\b/i;
+var CSS_KEYWORD = /^(auto|none|normal|inherit|initial|unset|revert|transparent|currentcolor|flex|inline-flex|grid|inline-grid|block|inline-block|inline|contents|table|table-row|table-cell|relative|absolute|fixed|sticky|static|hidden|visible|clip|scroll|wrap|nowrap|row|column|center|start|end|flex-start|flex-end|stretch|baseline|middle|space-between|space-around|space-evenly|pointer|default|text|not-allowed|progress|border-box|content-box|solid|dashed|dotted|bold|italic|underline|uppercase|lowercase|capitalize|break-word|anywhere|ellipsis|contain|cover|smooth|both|horizontal|vertical|pre|pre-wrap|tabular-nums|separate|collapse|inline-size|content|0|1|0\.5|100%|[0-9]+fr)$/i;
+var CSS_COLOR_KEYWORDS = /^(aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen)$/i;
+function stripVarCalls(value) {
+  let prev;
+  let cur = value;
+  do {
+    prev = cur;
+    cur = cur.replace(/var\(\s*--[a-z0-9-_]+(?:\s*,\s*([^()]*))?\)/gi, (_, fb) => fb ? ` ${fb} ` : " ").replace(/(?:calc|min|max|clamp|env)\(([^()]*)\)/gi, (_, inner) => ` ${inner} `);
+  } while (cur !== prev);
+  return cur;
+}
 function validateTemplate(html) {
   if (/<\/?(div|span)\b/i.test(html)) {
     throw new TypeError("template: div and span are not semantic elements");
@@ -4352,8 +5118,11 @@ function validateTemplate(html) {
   if (/\sclass\s*=/i.test(html)) {
     throw new TypeError("template: class attributes are not used; the element is the selector");
   }
-  if (/\sdata-/i.test(html)) {
-    throw new TypeError("template: data- attributes are not used; state lives in the view model");
+  const dataAttr = /\s:?data-([a-z0-9-]+)(?=[\s=/>])/gi;
+  for (const [full] of html.matchAll(dataAttr)) {
+    if (!ALLOWED_DATA_ATTR.test(full.trim())) {
+      throw new TypeError("template: data- attributes are not used; state lives in the view model");
+    }
   }
   const text = html.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]+>/g, "").trim();
   if (text !== "") {
@@ -4361,8 +5130,11 @@ function validateTemplate(html) {
   }
 }
 function validateCss(css) {
-  if (/\[data-/i.test(css)) {
-    throw new TypeError("styles: data- selectors are not used");
+  const dataSelector = /\[data-([a-z0-9-]+)(?=[\s\]=~|^$*:])/gi;
+  for (const [, attr] of css.matchAll(dataSelector)) {
+    if (!ALLOWED_DATA_SELECTOR.test(`[data-${attr}`)) {
+      throw new TypeError("styles: data- selectors are not used");
+    }
   }
   if (/(^|[\s,{>+~])\.[a-z]/i.test(css)) {
     throw new TypeError("styles: class selectors are not used; the element is the selector");
@@ -4371,14 +5143,26 @@ function validateCss(css) {
   const declarations = withoutCustomProps.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g);
   for (const [, property, rawValue] of declarations) {
     const value = rawValue.trim();
-    if (!/var\(--/.test(value)) {
-      throw new TypeError(`styles: "${property}: ${value}" is not token-only \u2014 every value comes from a global custom property`);
+    if (LITERAL.test(value) || RAW_UNIT.test(value)) {
+      throw new TypeError(
+        `styles: "${property}: ${value}" is not token-only \u2014 every design value comes from a global custom property`
+      );
     }
-    const rest = value.replace(/var\(--[a-z0-9-_]+\)/g, "").replace(/[,\s]+/g, " ").trim();
-    const restTokens = rest === "" ? [] : rest.split(" ");
-    const bad = restTokens.find((token) => !/^[a-z-]+$/.test(token));
-    if (LITERAL.test(rest) || bad) {
-      throw new TypeError(`styles: "${property}: ${value}" is not token-only \u2014 every value comes from a global custom property`);
+    const stripped = stripVarCalls(value).replace(/\s+[+\-*/]\s+/g, " ").replace(/[,\s+*/()]+/g, " ").trim();
+    const tokens = stripped === "" ? [] : stripped.split(" ");
+    for (const token of tokens) {
+      if (CSS_COLOR_KEYWORDS.test(token)) {
+        throw new TypeError(
+          `styles: "${property}: ${value}" is not token-only \u2014 every design value comes from a global custom property`
+        );
+      }
+      const isTransitionProp = (property === "transition" || property === "transition-property") && /^[a-z-]+$/.test(token);
+      const isSafeAreaEnv = /^safe-area-inset-(top|right|bottom|left)$/i.test(token);
+      if (!CSS_KEYWORD.test(token) && !isTransitionProp && !isSafeAreaEnv) {
+        throw new TypeError(
+          `styles: "${property}: ${value}" is not token-only \u2014 every design value comes from a global custom property`
+        );
+      }
     }
   }
 }
@@ -4409,7 +5193,7 @@ function createRegistry() {
     const root48 = components.get(component).root;
     for (const [otherName, otherDef] of components) {
       if (otherName !== component && otherDef.root === root48 && variants.get(otherName)?.has(name48)) {
-        throw new TypeError(`registerVariant: "${root48}[variant=\\"${name48}\\"]" is already registered by "${otherName}" \u2014 the registration tag must identify one component`);
+        throw new TypeError(`registerVariant: "${root48}[data-variant=\\"${name48}\\"]" is already registered by "${otherName}" \u2014 the registration tag must identify one component`);
       }
     }
     variants.get(component).add(name48);
@@ -4446,6 +5230,7 @@ export {
   avatar,
   badge,
   batch,
+  bindFieldValidation,
   bindSpacerCounts,
   breadcrumb,
   browserFeatures,
@@ -4510,6 +5295,7 @@ export {
   registerDirective,
   registerPlugin,
   renderWithBoundary,
+  reportField,
   reportHydrationMismatch,
   searchField,
   segmentedControl,

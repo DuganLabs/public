@@ -968,7 +968,7 @@ export const trinityDemos = {
       dismissHtml,
     };
     live?.({ name: 'alert', props: info });
-    live?.({ name: 'alert', props: danger, selector: 'aside[variant="danger"]' });
+    live?.({ name: 'alert', props: danger, selector: 'aside[data-variant="danger"]' });
     return [D('Tones', [r('alert', info), r('alert', danger)].join('\n'))];
   },
   progress: (r) => [
@@ -1162,7 +1162,7 @@ export const trinityDemos = {
   },
   calendar: (r, _vm, live) => {
     const props = { year: 2026, month: 10, today: '2026-10-24', selected: '2026-10-26' };
-    live?.({ name: 'calendar', props, selector: 'section[variant="month"]' });
+    live?.({ name: 'calendar', props, selector: 'section[data-variant="month"]' });
     return [
       D(
         'October 2026',
@@ -1304,7 +1304,7 @@ export const trinityDemos = {
     live?.({
       name: 'dialog',
       props: destructive,
-      selector: 'dialog[variant="destructive"]',
+      selector: 'dialog[data-variant="destructive"]',
     });
     return [
       D('Archive', withTrigger('demo-archive-dialog', 'Archive this job', r('dialog', archive))),

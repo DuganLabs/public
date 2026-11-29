@@ -13,7 +13,7 @@ const bareNativeSelects = (page) =>
     [...document.querySelectorAll('select')]
       .filter(
         (el) =>
-          !(el.getAttribute('variant') === 'native' && el.closest('section[variant="native"]')),
+          !(el.getAttribute('data-variant') === 'native' && el.closest('section[data-variant="native"]')),
       )
       .map((el) => el.id || el.name || el.outerHTML.slice(0, 80)),
   );
@@ -30,7 +30,7 @@ test('the native variant appears only where a page opts into it', async ({ page 
   const opted = [];
   for (const route of ROUTES) {
     await page.goto(route);
-    if ((await page.locator('section[variant="native"] > select').count()) > 0) opted.push(route);
+    if ((await page.locator('section[data-variant="native"] > select').count()) > 0) opted.push(route);
   }
   // The select page documents the opt-in; nowhere else uses it.
   expect(opted).toEqual(['/components/select/']);
@@ -39,7 +39,7 @@ test('the native variant appears only where a page opts into it', async ({ page 
 test('the home bento plan picker is the custom select and chooses', async ({ page }) => {
   await page.goto('/');
   await page.locator('html[data-bn-specimens-mounted]').waitFor({ state: 'attached' });
-  const trigger = page.locator('section[variant="select"] > button#home-plan');
+  const trigger = page.locator('section[data-variant="select"] > button#home-plan');
   await expect(trigger).toHaveText('Pro');
   await trigger.click();
   await page.locator('#home-plan-option-team').click();
@@ -52,7 +52,7 @@ test('the playground example picker is the custom select and loads the choice', 
 }) => {
   await page.goto('/playground');
   await page.locator('html[data-bn-specimens-mounted]').waitFor({ state: 'attached' });
-  const trigger = page.locator('section[variant="select"] > button#exampleSelect');
+  const trigger = page.locator('section[data-variant="select"] > button#exampleSelect');
   await trigger.click();
   await page.locator('#exampleSelect-option-greeting').click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -69,7 +69,7 @@ test('the Builder inspector edits an enum prop with the custom select', async ({
     .click();
   const stack = page.locator('bn-builder-canvas [data-bn-type="stack"]').first();
   await stack.click({ position: { x: 8, y: 8 } });
-  const trigger = page.locator('bn-builder-inspector section[variant="select"] > button');
+  const trigger = page.locator('bn-builder-inspector section[data-variant="select"] > button');
   await expect(trigger).toHaveText('column');
   expect(await bareNativeSelects(page)).toEqual([]);
   await trigger.click();
@@ -144,7 +144,7 @@ for (const width of [320, 1280]) {
     await page.getByRole('button', { name: '+ Add Window' }).click();
     await expect(page.locator('[data-bn="window-entry"]')).toHaveCount(1);
     expect(await bareNativeSelects(page)).toEqual([]);
-    const triggers = page.locator('section[variant="select"] > button[aria-haspopup="listbox"]');
+    const triggers = page.locator('section[data-variant="select"] > button[aria-haspopup="listbox"]');
     await expect(triggers).toHaveCount(5);
     for (const trigger of await triggers.all()) {
       const box = await trigger.boundingBox();

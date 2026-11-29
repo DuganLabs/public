@@ -48,7 +48,7 @@ test('a long line on a phone scrolls its pre sideways, and the Copy header stays
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/components/code-block/');
   const result = await page.evaluate(() => {
-    const pre = [...document.querySelectorAll('main figure[variant="code"] > pre')].find(
+    const pre = [...document.querySelectorAll('main figure[data-variant="code"] > pre')].find(
       (p) => p.offsetParent && p.scrollWidth > p.clientWidth + 1,
     );
     if (!pre) return null;

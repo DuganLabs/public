@@ -13,7 +13,7 @@ const ready = (fn) =>
     : fn();
 
 ready(() => {
-  for (const widget of document.querySelectorAll('section[variant="tabs"]')) {
+  for (const widget of document.querySelectorAll('section[data-variant="tabs"]')) {
     const tabs = [...widget.querySelectorAll('[role="tab"]')];
     const panels = [...widget.querySelectorAll('[role="tabpanel"]')];
     if (!tabs.length) continue;

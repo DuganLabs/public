@@ -97,6 +97,36 @@ function docsTokenLadderCss() {
  * Collapses five blocking CSS requests and all inline <style> blocks into one
  * cached, strict-CSP-safe stylesheet.
  */
+/**
+ * Compile examples/express/tokens/{site,playground,dark}.json into a CSS @layer
+ * tokens sheet for the docs site & playground (/site.css).
+ */
+export function siteTokensCss() {
+  const dir = join(__dirname, 'tokens');
+  const readJson = (name) => JSON.parse(readFileSync(join(dir, name), 'utf8'));
+  const toCssValue = (raw) =>
+    String(raw).replace(/\{([a-z0-9.-]+)\}/gi, (_, ref) => `var(--${ref.replaceAll('.', '-')})`);
+  const collectDecls = (tree, prefix = [], out = []) => {
+    for (const [k, v] of Object.entries(tree)) {
+      if (v !== null && typeof v === 'object' && '$value' in v) {
+        out.push(`--${[...prefix, k].join('-')}: ${toCssValue(v.$value)};`);
+      } else if (v !== null && typeof v === 'object') {
+        collectDecls(v, [...prefix, k], out);
+      }
+    }
+    return out;
+  };
+  const baseLines = [...collectDecls(readJson('site.json')), ...collectDecls(readJson('playground.json'))];
+  const darkLines = collectDecls(readJson('dark.json'));
+  return [
+    '@layer tokens {',
+    `  :root {\n${baseLines.map((l) => `    ${l}`).join('\n')}\n  }`,
+    `  @media (prefers-color-scheme: dark) {\n    :root:not([data-theme="light"]) {\n${darkLines.map((l) => `      ${l}`).join('\n')}\n    }\n  }`,
+    `  :root[data-theme="dark"] {\n${darkLines.map((l) => `    ${l}`).join('\n')}\n  }`,
+    '}',
+  ].join('\n');
+}
+
 export function siteBundleCss() {
   if (cachedBundleCss) return cachedBundleCss;
   const layers = readFileSync(join(componentsDir, 'layers.css'), 'utf8');
@@ -107,7 +137,16 @@ export function siteBundleCss() {
   );
   const siteStyles = readFileSync(join(__dirname, 'public/styles.css'), 'utf8');
   cachedBundleCss = minifyStylesheet(
-    [layers, reset, rawSiteCss, fonts, siteStyles, SKIP_AND_SR_CSS, docsTokenLadderCss()].join('\n'),
+    [
+      layers,
+      reset,
+      rawSiteCss,
+      siteTokensCss(),
+      fonts,
+      siteStyles,
+      SKIP_AND_SR_CSS,
+      docsTokenLadderCss(),
+    ].join('\n'),
   );
   return cachedBundleCss;
 }

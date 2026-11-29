@@ -89,10 +89,10 @@ test.describe('Table — narrow-width contract', () => {
 
       const geometry = await page.evaluate(() => {
         const container = document.querySelector('body > section');
-        const thead = document.querySelector('table[variant="default"] thead');
-        const cells = [...document.querySelectorAll('table[variant="default"] tbody td')];
+        const thead = document.querySelector('table[data-variant="default"] thead');
+        const cells = [...document.querySelectorAll('table[data-variant="default"] tbody td')];
         const firstRowCells = [
-          ...document.querySelectorAll('table[variant="default"] tbody tr:first-child td'),
+          ...document.querySelectorAll('table[data-variant="default"] tbody tr:first-child td'),
         ];
         return {
           containerClient: container.clientWidth,
@@ -128,9 +128,9 @@ test.describe('Table — narrow-width contract', () => {
     await renderComponent(page, `<section>${proseTable()}</section>`);
 
     const geometry = await page.evaluate(() => {
-      const thead = document.querySelector('table[variant="default"] thead');
+      const thead = document.querySelector('table[data-variant="default"] thead');
       const firstRowCells = [
-        ...document.querySelectorAll('table[variant="default"] tbody tr:first-child td'),
+        ...document.querySelectorAll('table[data-variant="default"] tbody tr:first-child td'),
       ];
       return {
         theadHeight: thead.getBoundingClientRect().height,
@@ -165,15 +165,15 @@ test.describe('Table — narrow-width contract', () => {
     }).html;
     await renderComponent(page, `<section>${table}</section>`);
     await page.addStyleTag({
-      content: '@layer components { table[variant="default"] th[scope="row"] { white-space: nowrap; } }',
+      content: '@layer components { table[data-variant="default"] th[scope="row"] { white-space: nowrap; } }',
     });
 
     const geometry = await page.evaluate(() => {
       const container = document.querySelector('body > section');
-      const heading = document.querySelector('table[variant="default"] tbody th');
+      const heading = document.querySelector('table[data-variant="default"] tbody th');
       const cells = [
         ...document.querySelectorAll(
-          'table[variant="default"] tbody th, table[variant="default"] tbody td',
+          'table[data-variant="default"] tbody th, table[data-variant="default"] tbody td',
         ),
       ].map((c) => {
         const box = c.getBoundingClientRect();
@@ -224,7 +224,7 @@ test.describe('App nav — bar geometry', () => {
     await renderComponent(page, appBarHtml());
 
     const geometry = await page.evaluate(() => {
-      const nav = document.querySelector('nav[variant="app-bar"]');
+      const nav = document.querySelector('nav[data-variant="app-bar"]');
       const navBox = nav.getBoundingClientRect();
       const cells = [...nav.querySelectorAll(':scope > ul > li')]
         .filter((li) => li.getClientRects().length)
@@ -251,7 +251,7 @@ test.describe('App nav — bar geometry', () => {
     // Equal cells must not be bought with ellipsized labels: the whole
     // standard label set fits its cell at this width.
     const ellipsized = await page.evaluate(() =>
-      [...document.querySelectorAll('nav[variant="app-bar"] > ul > li > a')]
+      [...document.querySelectorAll('nav[data-variant="app-bar"] > ul > li > a')]
         .filter((el) => el.getClientRects().length)
         .filter((el) => el.scrollWidth > el.clientWidth + 1)
         .map((el) => el.textContent),
@@ -269,7 +269,7 @@ test.describe('App nav — bar geometry', () => {
     await renderComponent(page, appBarHtml());
 
     const labels = await page.evaluate(() =>
-      [...document.querySelectorAll('nav[variant="app-bar"] > ul > li')].map((li) => {
+      [...document.querySelectorAll('nav[data-variant="app-bar"] > ul > li')].map((li) => {
         const cell = li.querySelector('a, button');
         const range = document.createRange();
         range.selectNodeContents(cell);
@@ -311,8 +311,8 @@ test.describe('App nav — bar geometry', () => {
     await renderComponent(page, shell);
 
     const geometry = await page.evaluate(() => {
-      const bar = document.querySelector('nav[variant="app-bar"]');
-      const rail = document.querySelector('aside[variant="sidebar"]');
+      const bar = document.querySelector('nav[data-variant="app-bar"]');
+      const rail = document.querySelector('aside[data-variant="sidebar"]');
       const railBox = rail.getBoundingClientRect();
       const visibleItems = [...rail.querySelectorAll('a')].filter(
         (a) => a.getClientRects().length,
@@ -338,7 +338,7 @@ test.describe('App nav — bar geometry', () => {
  * renderer's contract; these prove the consumers that were actually
  * broken. Since the Holy Trinity migration the site's content tables are
  * the catalog table (examples/express composes them with renderTrinity):
- * semantic <table variant="…"> with no container wrapper — at narrow
+ * semantic <table data-variant="…"> with no container wrapper — at narrow
  * widths the header row steps out of the visual flow, each row's first
  * cell becomes its label line, and every data cell carries its column
  * heading as a visible key line. The gates below assert that contract:
@@ -347,7 +347,7 @@ test.describe('App nav — bar geometry', () => {
 test.describe('Site tables — the contract on real pages', () => {
   async function tableGeometry(page) {
     return page.evaluate(() =>
-      [...document.querySelectorAll('table[variant]')].map((t) => {
+      [...document.querySelectorAll('table[data-variant]')].map((t) => {
         const rows = [...t.querySelectorAll('tbody tr')].map((tr) => {
           const cells = [...tr.querySelectorAll('th, td')];
           return {
@@ -425,7 +425,7 @@ test.describe('Site tables — the contract on real pages', () => {
     await page.goto('/components/table');
     const geometry = await page.evaluate(() =>
       [...document.querySelectorAll('table')].map((t) => ({
-        variant: t.getAttribute('variant'),
+        variant: t.getAttribute('data-variant'),
         width: t.getBoundingClientRect().width,
         theadHeight: t.querySelector('thead')?.getBoundingClientRect().height ?? null,
         rowHeights: [...t.querySelectorAll('tbody tr')].map(

@@ -113,7 +113,7 @@ test.describe('Specimens — select', () => {
     page,
   }) => {
     await mounted(page, '/components/select');
-    const root = page.locator(`${PREVIEW} section[variant="select"]`);
+    const root = page.locator(`${PREVIEW} section[data-variant="select"]`);
     const button = root.locator('button');
     await expect(button).toHaveText(/HVAC/);
 
@@ -158,7 +158,7 @@ test.describe('Specimens — dialog family', () => {
   test('Escape dismisses the staged dialog on /components/dialog', async ({ page }) => {
     await mounted(page, '/components/dialog');
     await page.getByRole('button', { name: 'Archive this job' }).click();
-    const dialog = page.locator(`${PREVIEW} dialog[variant="default"]`);
+    const dialog = page.locator(`${PREVIEW} dialog[data-variant="default"]`);
     await expect(dialog).toHaveJSProperty('open', true);
     await dialog.locator('header button').focus();
     await page.keyboard.press('Escape');
@@ -291,7 +291,7 @@ test.describe('Specimens — datagrid', () => {
 test.describe('Specimens — toolbar', () => {
   test('More toggles the overflow menu; Escape inside the bar closes it', async ({ page }) => {
     await mounted(page, '/components/toolbar');
-    const bar = page.locator(`${PREVIEW} section[variant="toolbar"]`);
+    const bar = page.locator(`${PREVIEW} section[data-variant="toolbar"]`);
     await expect(bar.locator('menu li')).toHaveCount(2);
     const more = bar.locator('button[aria-expanded]');
     await more.click();
@@ -365,7 +365,7 @@ test.describe('Specimens — virtualizer and form', () => {
 
   test('submitting the form specimen stays on the page', async ({ page }) => {
     await mounted(page, '/components/form');
-    await page.locator(`${PREVIEW} form button[variant="primary"]`).click();
+    await page.locator(`${PREVIEW} form button[data-variant="primary"]`).click();
     await page.waitForTimeout(250);
     expect(page.url()).toContain('/components/form');
   });
@@ -509,7 +509,7 @@ test.describe('Specimens — select keyboard and checkmark', () => {
     page,
   }) => {
     await mounted(page, '/components/select');
-    const root = page.locator(`${PREVIEW} section[variant="select"]`);
+    const root = page.locator(`${PREVIEW} section[data-variant="select"]`);
     const button = root.locator('button');
     const rows = root.locator('ul[role="listbox"] li');
     const checkVisible = () =>
@@ -600,7 +600,7 @@ test.describe('Specimens — coarse-pointer option rows', () => {
   // On touch, every listbox row is at least the 44px target.
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 800 } });
   for (const [route, open] of [
-    ['/components/select', `${PREVIEW} section[variant="select"] > button`],
+    ['/components/select', `${PREVIEW} section[data-variant="select"] > button`],
     ['/components/multiselect', `${PREVIEW} section > input`],
   ]) {
     test(`${route} rows are ≥44px under a coarse pointer`, async ({ page }) => {

@@ -40,7 +40,7 @@ test.describe('Enterprise Example', () => {
     test(`${path} renders its components as markup, not escaped text`, async ({ page }) => {
       await page.goto(`http://localhost:3001${path}`);
       await expect(page.locator('main')).not.toContainText(/<\/?(section|button|table|span)\b/);
-      expect(await page.locator('main [variant]').count()).toBeGreaterThan(0);
+      expect(await page.locator('main [data-variant]').count()).toBeGreaterThan(0);
     });
 
     // Unstyled controls (index.css carries no component sheets), a 36px
@@ -53,7 +53,7 @@ test.describe('Enterprise Example', () => {
       const report = await page.evaluate(() => {
         const small = [];
         for (const el of document.querySelectorAll(
-          'nav a, main a[variant], button, input:not([type="hidden"]), [role="option"]',
+          'nav a, main a[data-variant], button, input:not([type="hidden"]), [role="option"]',
         )) {
           const box = el.getBoundingClientRect();
           if (box.width && box.height < 44)
@@ -88,7 +88,7 @@ test.describe('Component demos', () => {
   }) => {
     await page.goto('/components/dialog');
     await page.getByRole('button', { name: 'Archive this job' }).click();
-    const dialog = page.locator('dialog[variant="default"]');
+    const dialog = page.locator('dialog[data-variant="default"]');
     await expect(dialog).toHaveJSProperty('open', true);
     await dialog.locator('header button').click();
     await expect(dialog).toHaveJSProperty('open', false);

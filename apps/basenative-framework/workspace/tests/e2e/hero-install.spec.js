@@ -10,8 +10,8 @@ for (const width of [320, 393, 1024, 1280, 1440]) {
       await page.goto('/');
       await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
       const m = await page.evaluate(() => {
-        const hero = document.querySelector('main figure[variant="hero"], main > figure');
-        const blocks = [...document.querySelectorAll('main figure[variant="code"]')];
+        const hero = document.querySelector('main figure[data-variant="hero"], main > figure');
+        const blocks = [...document.querySelectorAll('main figure[data-variant="code"]')];
         const install = blocks.find((f) => f.querySelector('pre')?.textContent.trim() === 'npm install @basenative/runtime');
         if (!install) return { found: false };
         const r = install.getBoundingClientRect();

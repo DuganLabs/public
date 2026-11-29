@@ -7,14 +7,14 @@ import { renderNodeToElement } from './dom-render.js';
 const doc = new Window().document;
 
 describe('renderNodeToElement — canvas markup carries the component contract', () => {
-  test('a button node renders with a bare variant, not data-bn or data-variant', () => {
+  test('a button node renders with data-variant, not data-bn or bare variant', () => {
     const palette = defaultPalette();
     const node = { id: 'n1', type: 'button', props: { ...palette.get('button').defaults } };
     const el = renderNodeToElement(doc, node, palette);
     assert.equal(el.tagName, 'BUTTON');
-    assert.equal(el.getAttribute('variant'), 'primary');
+    assert.equal(el.getAttribute('data-variant'), 'primary');
     assert.equal(el.hasAttribute('data-bn'), false);
-    assert.equal(el.hasAttribute('data-variant'), false);
+    assert.equal(el.hasAttribute('variant'), false);
     assert.equal(el.hasAttribute('data-size'), false);
     assert.equal(el.hasAttribute('size'), false);
     assert.equal(el.getAttribute('type'), 'button');
@@ -40,7 +40,7 @@ describe('renderNodeToElement — canvas markup carries the component contract',
     const node = { id: 'n5', type: 'hero', props: { ...palette.get('hero').defaults } };
     const el = renderNodeToElement(doc, node, palette);
     assert.equal(el.tagName, 'FIGURE');
-    assert.equal(el.getAttribute('variant'), 'stacked');
+    assert.equal(el.getAttribute('data-variant'), 'stacked');
     assert.equal(el.hasAttribute('data-bn'), false);
     const caption = el.querySelector('figcaption');
     assert.ok(caption, 'hero renders its figcaption');
@@ -54,7 +54,7 @@ describe('renderNodeToElement — canvas markup carries the component contract',
     assert.equal(el.tagName, 'LABEL');
     assert.equal(el.hasAttribute('checked'), false);
     const input = el.querySelector('input');
-    assert.equal(input.getAttribute('variant'), 'checkbox');
+    assert.equal(input.getAttribute('data-variant'), 'checkbox');
     assert.equal(input.getAttribute('type'), 'checkbox');
     assert.equal(input.getAttribute('checked'), 'true');
     assert.match(el.textContent, /Agree/);
@@ -72,6 +72,6 @@ describe('renderNodeToElement — canvas markup carries the component contract',
     const node = { id: 'n7', type: 'window', props: { ...palette.get('window').defaults } };
     const el = renderNodeToElement(doc, node, palette);
     assert.equal(el.getAttribute('data-bn'), 'bn-window');
-    assert.equal(el.hasAttribute('variant'), false);
+    assert.equal(el.hasAttribute('data-variant'), false);
   });
 });

@@ -30,7 +30,7 @@
       sheet = new CSSStyleSheet();
       document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
     }
-    var id = menu.id ? '#' + CSS.escape(menu.id) : 'nav[variant="app-bar"] > menu';
+    var id = menu.id ? '#' + CSS.escape(menu.id) : 'nav[data-variant="app-bar"] > menu';
     var ua = navigator.userAgent;
     var webkit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
     var rule = webkit
@@ -61,7 +61,7 @@
   );
 
   window.addEventListener('resize', function () {
-    var open = document.querySelector('nav[variant="app-bar"] > menu:popover-open');
+    var open = document.querySelector('nav[data-variant="app-bar"] > menu:popover-open');
     if (open) align(open);
   });
 })();

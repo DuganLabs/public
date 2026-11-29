@@ -14,7 +14,7 @@ for (const width of [393, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(route);
       const gap = await page.evaluate(() => {
-        const f = document.querySelector('main[variant="default"] > figure[variant="stacked"]');
+        const f = document.querySelector('main[data-variant="default"] > figure[data-variant="stacked"]');
         return Math.round(f.nextElementSibling.getBoundingClientRect().top - f.getBoundingClientRect().bottom);
       });
       if (TOOLS.includes(route)) expect(gap).toBe(width >= 1024 ? 40 : 32);

@@ -1,4 +1,4 @@
-// ../../packages/runtime/src/devtools-hooks.js
+// packages/runtime/src/devtools-hooks.js
 var devtoolsHooks = {
   trackSignal() {
   },
@@ -8,7 +8,7 @@ var devtoolsHooks = {
   }
 };
 
-// ../../packages/runtime/src/signals.js
+// packages/runtime/src/signals.js
 var currentEffect = null;
 var batchDepth = 0;
 var pendingComputed = /* @__PURE__ */ new Set();
@@ -137,7 +137,7 @@ function effect(fn) {
   return createEffect(fn, false);
 }
 
-// ../../packages/builder/src/state.js
+// packages/builder/src/state.js
 var idCounter = 0;
 function nextId() {
   idCounter += 1;
@@ -449,7 +449,7 @@ function createBuilderState(options = {}) {
   };
 }
 
-// ../../packages/builder/src/escape.js
+// packages/builder/src/escape.js
 function escapeHtml(value) {
   const s = value == null ? "" : String(value);
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -462,7 +462,7 @@ function isValidIdentifier(name) {
   return typeof name === "string" && JS_IDENT.test(name);
 }
 
-// ../../packages/builder/src/palette.js
+// packages/builder/src/palette.js
 function createPalette() {
   const map = /* @__PURE__ */ new Map();
   function register(spec) {
@@ -613,7 +613,7 @@ function registerOrganisms(palette) {
     ],
     defaults: { text: "Edit", "aria-label": "Toolbar" },
     preview(props) {
-      return `<button variant="default" type="button">${text(props, "Edit")}</button><button variant="ghost" type="button">Share</button>`;
+      return `<button data-variant="default" type="button">${text(props, "Edit")}</button><button data-variant="ghost" type="button">Share</button>`;
     }
   });
   palette.register({
@@ -695,7 +695,7 @@ function registerOrganisms(palette) {
     props: [{ name: "text", kind: "string", label: "Submit" }],
     defaults: { text: "Save" },
     preview(props) {
-      return `<section variant="field"><label for="builder-form-name">Name</label><input variant="default" id="builder-form-name" type="text" value=""></section><footer><button variant="primary" type="submit">${text(props, "Save")}</button></footer>`;
+      return `<section data-variant="field"><label for="builder-form-name">Name</label><input data-variant="default" id="builder-form-name" type="text" value=""></section><footer><button data-variant="primary" type="submit">${text(props, "Save")}</button></footer>`;
     }
   });
   palette.register({
@@ -726,7 +726,7 @@ function registerOrganisms(palette) {
     props: [{ name: "text", kind: "string", label: "Label" }],
     defaults: { text: "Search" },
     preview(props) {
-      return `<label for="builder-search">${text(props, "Search")}</label><input variant="default" id="builder-search" type="search" name="builder-search" value="">`;
+      return `<label for="builder-search">${text(props, "Search")}</label><input data-variant="default" id="builder-search" type="search" name="builder-search" value="">`;
     }
   });
   palette.register({
@@ -910,7 +910,7 @@ function defaultPalette() {
     ],
     defaults: { text: "Label" },
     preview(props) {
-      return `<input variant="checkbox" type="checkbox"${props?.checked ? ' checked="true"' : ""}> ${escapeHtml(props?.text || "Label")}`;
+      return `<input data-variant="checkbox" type="checkbox"${props?.checked ? ' checked="true"' : ""}> ${escapeHtml(props?.text || "Label")}`;
     }
   });
   palette.register({
@@ -991,7 +991,7 @@ function defaultPalette() {
   return palette;
 }
 
-// ../../packages/builder/src/codegen.js
+// packages/builder/src/codegen.js
 var VOID_ELEMENTS = /* @__PURE__ */ new Set([
   "area",
   "base",
@@ -1088,7 +1088,7 @@ function renderNode(node, palette, depth, indent) {
     attrs += renderAttr("role", def.role);
   }
   if (def && def.catalog && def.variant) {
-    attrs += renderAttr("variant", def.variant);
+    attrs += renderAttr("data-variant", def.variant);
   }
   if (def && def.bn && node.props["data-bn"] == null) {
     attrs += renderAttr("data-bn", def.bn);
@@ -1101,7 +1101,7 @@ function renderNode(node, palette, depth, indent) {
     if (skipAttrs.has(key)) continue;
     if (node.bindings && node.bindings[key]) continue;
     const value = node.props[key];
-    if (def && def.dataProps && def.dataProps.includes(key)) {
+    if (def && (def.dataProps?.includes(key) || def.catalog && def.variantProps?.includes(key))) {
       attrs += renderAttr(`data-${attrName(key)}`, value);
     } else if (BOOL_ATTRS.has(key)) {
       if (value) attrs += ` ${attrName(key)}`;
@@ -1197,7 +1197,7 @@ function generateBaseNative(state, options = {}) {
   ].filter(Boolean).join("\n");
 }
 
-// ../../packages/builder/src/tree-view.js
+// packages/builder/src/tree-view.js
 var CHEVRON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var NO_COLLAPSED = /* @__PURE__ */ new Set();
 function renderRow(node, depth, selectedId, hoverId, collapsed) {
@@ -1246,7 +1246,7 @@ ${items}
 </ul>`;
 }
 
-// ../../packages/builder/src/inspector.js
+// packages/builder/src/inspector.js
 function renderField(nodeId, prop, value, binding, options = {}) {
   const id = `bn-prop-${nodeId}-${prop.name}`;
   const label = escapeHtml(prop.label || prop.name);
@@ -1296,7 +1296,7 @@ function renderInspector(state, palette, options = {}) {
   return `<div class="bn-inspector" aria-label="Property inspector">${heading}<form class="bn-inspector__form" data-bn-inspector-form="${escapeHtml(node.id)}">${fields}</form>` + actions + `</div>`;
 }
 
-// ../../packages/builder/src/palette-element.js
+// packages/builder/src/palette-element.js
 var TAG = "bn-builder-palette";
 function categoryLabel(cat) {
   const name = String(cat);
@@ -1381,7 +1381,7 @@ if (typeof customElements !== "undefined" && !customElements.get(TAG)) {
   customElements.define(TAG, BnBuilderPalette);
 }
 
-// ../../packages/builder/src/dom-render.js
+// packages/builder/src/dom-render.js
 var VOID_ELEMENTS2 = /* @__PURE__ */ new Set([
   "area",
   "base",
@@ -1417,7 +1417,7 @@ function renderNodeToElement(doc, node, palette) {
     el.setAttribute("role", def.role);
   }
   if (def?.catalog && def?.variant) {
-    el.setAttribute("variant", def.variant);
+    el.setAttribute("data-variant", def.variant);
   }
   if (def?.bn && node.props["data-bn"] == null) {
     el.setAttribute("data-bn", def.bn);
@@ -1430,7 +1430,7 @@ function renderNodeToElement(doc, node, palette) {
     if (skipAttrs.has(key)) continue;
     const value = node.props[key];
     if (value === false || value == null) continue;
-    const name = def?.dataProps?.includes(key) ? `data-${attrName2(key)}` : key;
+    const name = def?.dataProps?.includes(key) || def?.catalog && def?.variantProps?.includes(key) ? `data-${attrName2(key)}` : key;
     if (value === true) el.setAttribute(name, "");
     else el.setAttribute(name, String(value));
   }
@@ -1456,7 +1456,7 @@ function renderEmptyPlaceholder(doc, message) {
   return el;
 }
 
-// ../../packages/builder/src/canvas-element.js
+// packages/builder/src/canvas-element.js
 var CANVAS_TAG = "bn-builder-canvas";
 var BnBuilderCanvas = class extends HTMLElement {
   constructor() {
@@ -1643,7 +1643,7 @@ if (typeof customElements !== "undefined" && !customElements.get(CANVAS_TAG)) {
   customElements.define(CANVAS_TAG, BnBuilderCanvas);
 }
 
-// ../../packages/builder/src/tree-element.js
+// packages/builder/src/tree-element.js
 var TAG2 = "bn-builder-tree";
 var BnBuilderTree = class extends HTMLElement {
   constructor() {
@@ -1737,7 +1737,7 @@ if (typeof customElements !== "undefined" && !customElements.get(TAG2)) {
   customElements.define(TAG2, BnBuilderTree);
 }
 
-// ../../packages/builder/src/inspector-element.js
+// packages/builder/src/inspector-element.js
 var TAG3 = "bn-builder-inspector";
 function coerce(prop, raw) {
   if (prop.kind === "number") {
@@ -1870,7 +1870,7 @@ if (typeof customElements !== "undefined" && !customElements.get(TAG3)) {
   customElements.define(TAG3, BnBuilderInspector);
 }
 
-// ../../packages/builder/src/builder-element.js
+// packages/builder/src/builder-element.js
 var TAG4 = "bn-builder";
 var LAYOUT_HTML = `
 <section class="bn-builder" data-bn="bn-window">
@@ -2051,7 +2051,7 @@ if (typeof customElements !== "undefined") {
   if (!customElements.get(TAG4)) customElements.define(TAG4, BnBuilder);
 }
 
-// public/highlight-engine.js
+// examples/express/public/highlight-engine.js
 var COMMENT_OPEN = "<!--";
 function escHtml(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -2204,7 +2204,7 @@ function hlCSS(src) {
   });
 }
 
-// builder-entry.js
+// examples/express/builder-entry.js
 if (typeof window !== "undefined") window.__BnBuilder = BnBuilder;
 var ready = (fn) => document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn, { once: true }) : fn();
 var assetVersion = new URL(import.meta.url).searchParams.get("v");

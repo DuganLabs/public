@@ -10,7 +10,7 @@
  * is marked even when its top can't reach the line.
  */
 (function () {
-  var nav = document.querySelector('aside[variant="subnav"]');
+  var nav = document.querySelector('aside[data-variant="subnav"]');
   if (!nav) return;
   var row = nav.querySelector('ul');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
