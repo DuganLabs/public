@@ -57,6 +57,15 @@ if [[ "$kind" == "worker" ]]; then
       fi
     done <<< "$secret_names"
   fi
+  # Coming-soon passkey login (libs/coming-soon) answers 503 "not configured" without these.
+  # Say so in the run instead of shipping a silently broken /login.
+  if [[ -f "apps/${app}/content.json" ]]; then
+    for sname in OWNER_EMAILS OWNER_AUTH_SECRET; do
+      if [[ -z "${!sname:-}" ]]; then
+        echo "::warning::${app} (${stage}): ${sname} is not set in the deploy environment; /login passkey auth will answer 503 until it exists in Doppler duganlabs/repository"
+      fi
+    done
+  fi
 elif [[ "$kind" == "pages" ]]; then
   project=$(j "pagesProject.${stage}")
   branch=$([[ "$stage" == production ]] && echo main || echo staging)
