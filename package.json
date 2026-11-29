@@ -1,5 +1,6 @@
 {
   "name": "duganlabs",
+  "license": "Apache-2.0",
   "packageManager": "pnpm@10.18.3",
   "private": true,
   "description": "DuganLabs monorepo: every domain as apps/<domain>, shared libs, standards, and the control plane.",

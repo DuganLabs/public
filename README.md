@@ -15,5 +15,7 @@ BaseNative's source lives here too, in [apps/basenative-framework](apps/basenati
 its packages are published to npm under [`@basenative`](https://www.npmjs.com/org/basenative).
 The website is `apps/basenative`.
 
+Licensed under [Apache-2.0](LICENSE) (see [ADR 0003](docs/adr/0003-licensing.md)).
+
 This repository is public. It contains no secrets and no personal data.
 Found a security issue? Use GitHub's private vulnerability reporting on this repo.
