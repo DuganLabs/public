@@ -3,9 +3,9 @@
  * credentials configuration + bank linking.
  *
  * BaseNative-flavored: the credentials state, account list, and status
- * lines all live in signals. Plaid Link drop-in is loaded via the existing
- * cdn.plaid.com script tag in settings.html — that integration is
- * unchanged because the per-vertical Plaid logic is locked-in.
+ * lines all live in signals. The Plaid Link drop-in (cdn.plaid.com) is
+ * loaded lazily, only when "Connect a bank" is pressed (A-005.1) — no
+ * third-party script runs on a plain visit to settings.
  *
  * TODO (per CLAUDE.md backlog): once `@basenative/integrations/plaid`
  * lands upstream, swap the `window.Plaid.create` call for the BN
@@ -54,6 +54,28 @@ declare global {
   interface Window {
     Plaid?: { create: (config: PlaidConfig) => PlaidHandler };
   }
+}
+
+export const PLAID_LINK_SRC = 'https://cdn.plaid.com/link/v2/stable/link-initialize.js';
+
+let plaidLoad: Promise<void> | null = null;
+
+/** Inject Plaid's Link script once, on first use. Rejects if it fails to load. */
+export function loadPlaidLink(): Promise<void> {
+  if (window.Plaid) return Promise.resolve();
+  plaidLoad ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = PLAID_LINK_SRC;
+    script.async = true;
+    script.addEventListener('load', () => resolve());
+    script.addEventListener('error', () => {
+      plaidLoad = null;
+      script.remove();
+      reject(new Error('Plaid Link script did not load.'));
+    });
+    document.head.append(script);
+  });
+  return plaidLoad;
 }
 
 interface AccountRow {
@@ -275,6 +297,12 @@ async function openPlaidLink(): Promise<void> {
     return;
   }
   const { linkToken } = (await res.json()) as { linkToken: string };
+  setConnectStatus('Loading Plaid Link…');
+  try {
+    await loadPlaidLink();
+  } catch {
+    /* reported just below */
+  }
   if (!window.Plaid) {
     setConnectStatus('Plaid Link script did not load.', 'error');
     return;

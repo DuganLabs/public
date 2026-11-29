@@ -86,9 +86,24 @@ export function figure(
   if (opts.note) html += `<span data-fig-note>${escapeText(opts.note)}</span>`;
   if (typeof opts.bar === 'number') {
     const v = Math.min(1, Math.max(0, opts.bar)).toFixed(4);
-    html += `<span data-bar style="--v:${v}" aria-hidden="true"></span>`;
+    // The fraction rides on `data-v`; `applyBars` moves it into `--v` through
+    // the CSSOM after render. An inline `style="--v:…"` attribute is blocked
+    // by the CSP (`style-src 'self'`, no 'unsafe-inline'), which left every
+    // bar at zero width in production (A-005.1).
+    html += `<span data-bar data-v="${v}" aria-hidden="true"></span>`;
   }
   return `${html}</span>`;
+}
+
+/**
+ * Copy each `[data-bar][data-v]` fraction under `root` into the element's
+ * `--v` custom property via `style.setProperty` — CSSOM writes are not
+ * subject to CSP `style-src`, unlike inline `style` attributes.
+ */
+export function applyBars(root: ParentNode): void {
+  for (const bar of root.querySelectorAll<HTMLElement>('[data-bar][data-v]')) {
+    bar.style.setProperty('--v', bar.dataset['v'] ?? '0');
+  }
 }
 
 /** The row's name, with an optional second line of qualifier. */
@@ -248,6 +263,7 @@ export function bindTable<T>(
   effect(() => {
     const state = source();
     el.innerHTML = renderBody(view, state);
+    applyBars(el);
     finishTable(el, view, state);
     if (state.status === 'error' && state.retry) {
       el.querySelector('[data-retry]')?.addEventListener('click', () => state.retry?.());

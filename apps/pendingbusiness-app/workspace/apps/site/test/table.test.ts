@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { signal } from '@basenative/runtime';
 import {
+  applyBars,
   bindTable,
   figure,
   identity,
@@ -242,7 +243,19 @@ describe('row emphasis', () => {
 describe('cell helpers', () => {
   it('figure hides its bar from assistive tech — the number is the value', () => {
     expect(figure('$1', { bar: 0.25 })).toContain('aria-hidden="true"');
-    expect(figure('$1', { bar: 0.25 })).toContain('--v:0.2500');
+    expect(figure('$1', { bar: 0.25 })).toContain('data-v="0.2500"');
+  });
+
+  it('figure never emits an inline style attribute (blocked by the CSP)', () => {
+    expect(figure('$1', { bar: 0.25 })).not.toMatch(/style=/);
+  });
+
+  it('applyBars moves data-v into --v through the CSSOM', () => {
+    const host = document.createElement('div');
+    host.innerHTML = figure('$1', { bar: 0.25 }) + figure('$2', { bar: 2 });
+    applyBars(host);
+    const bars = [...host.querySelectorAll<HTMLElement>('[data-bar]')];
+    expect(bars.map(b => b.style.getPropertyValue('--v'))).toEqual(['0.2500', '1.0000']);
   });
 
   it('a tone is only ever a second channel on top of the rendered text', () => {

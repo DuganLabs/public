@@ -43,6 +43,25 @@ export function bindAttr(
   });
 }
 
+/**
+ * Bind a signal/computed to a CSS custom property through the CSSOM
+ * (`style.setProperty`). Use this, never `bindAttr(…, 'style', …)`: the CSP's
+ * `style-src` has no 'unsafe-inline', so a `style` attribute is ignored.
+ */
+export function bindStyleVar(
+  idOrEl: string | Element | null,
+  prop: `--${string}`,
+  source: ReadableSignal<string | null | undefined>,
+): void {
+  const el = resolve(idOrEl);
+  if (!(el instanceof HTMLElement || el instanceof SVGElement)) return;
+  effect(() => {
+    const v = read(source);
+    if (v == null) el.style.removeProperty(prop);
+    else el.style.setProperty(prop, v);
+  });
+}
+
 /** Toggle the `hidden` HTML attribute. */
 export function bindHidden(idOrEl: string | Element | null, source: ReadableSignal<boolean>): void {
   const el = resolve(idOrEl);
