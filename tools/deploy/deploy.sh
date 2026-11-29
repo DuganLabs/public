@@ -66,6 +66,27 @@ if [[ "$kind" == "worker" ]]; then
       fi
     done
   fi
+
+  # Coming-soon owner login smoke check. Until 2026-11-29 the deploy synced only
+  # OWNER_EMAILS (OWNER_AUTH_SECRET was never a GitHub secret), so every site's
+  # /login answered "Passkey auth is not configured" (503) and nothing noticed.
+  # A 503 from login options now fails a production deploy and warns on staging.
+  if [[ -f "apps/${app}/content.json" && "$dry" != "--dry-run" && "$url" == https://* ]]; then
+    code=""
+    for _ in 1 2 3; do
+      code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
+        -H 'content-type: application/json' --data '{}' "${url%/}/api/auth/login/options" || true)
+      [[ "$code" == "200" ]] && break
+      sleep 5
+    done
+    if [[ "$code" == "503" ]]; then
+      msg="${app} ${stage}: owner passkey login not configured (login options 503). Set OWNER_AUTH_SECRET and OWNER_EMAILS (Doppler duganlabs/repository -> GitHub) and redeploy."
+      if [[ "$stage" == production ]]; then echo "::error::${msg}"; exit 1; fi
+      echo "::warning::${msg}"
+    else
+      echo "owner login options ${url%/}/api/auth/login/options -> HTTP ${code}"
+    fi
+  fi
 elif [[ "$kind" == "pages" ]]; then
   project=$(j "pagesProject.${stage}")
   branch=$([[ "$stage" == production ]] && echo main || echo staging)
