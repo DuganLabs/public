@@ -48,8 +48,8 @@
     "@simplewebauthn/server": "^14.0.1"
   },
   "devDependencies": {
-    "@basenative/eslint-config": "^2.3.0",
-    "@basenative/tsconfig": "^2.3.0",
+    "@basenative/eslint-config": "^3.3.0",
+    "@basenative/tsconfig": "^3.3.0",
     "@cloudflare/workers-types": "^5.20260911.1",
     "eslint": "^10.10.0",
     "typescript": "^7.0.2",
