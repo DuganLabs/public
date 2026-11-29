@@ -126,7 +126,7 @@ function renderNode(node, palette, depth, indent) {
     if (skipAttrs.has(key)) continue;
     if (node.bindings && node.bindings[key]) continue;
     const value = node.props[key];
-    if (def && (def.dataProps?.includes(key) || (def.catalog && def.variantProps?.includes(key)))) {
+    if ((def && def.dataProps && def.dataProps.includes(key)) || (def && def.variantProps && def.variantProps.includes(key))) {
       attrs += renderAttr(`data-${attrName(key)}`, value);
     } else if (BOOL_ATTRS.has(key)) {
       if (value) attrs += ` ${attrName(key)}`;

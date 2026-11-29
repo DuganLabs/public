@@ -4,7 +4,7 @@
     --spacing-multiselect-chip-remove-margin-inline-start: calc(var(--spacing-3) * -1);
     --spacing-multiselect-chip-remove-margin-inline-end: calc(var(--spacing-2) * -1);
     --content-multiselect-chip-remove-bar: "";
-    --size-multiselect-chip-remove-bar-block: calc(var(--spacing-3) / 8);
+    --size-multiselect-chip-remove-bar-block: calc(var(--size-1px) * 1.5);
     --transform-multiselect-chip-remove-bar-start: rotate(45deg);
     --transform-multiselect-chip-remove-bar-end: rotate(-45deg);
     --size-multiselect-listbox-max-block: calc(var(--size-control) * 6);
@@ -145,5 +145,20 @@
         min-block-size: var(--size-target-min);
       }
     }
+  }
+
+  section[data-variant="multiselect"] :is(button, li[role="option"]) {
+    &:hover { background-color: var(--color-fill-3); }
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    section[data-variant="multiselect"] { border-color: ButtonBorder; }
+    section[data-variant="multiselect"] :focus-visible { outline-color: Highlight; }
   }
 }

@@ -67,4 +67,10 @@
     --color-border-card: var(--palette-transparent);
     --shadow-card: var(--shadow-float);
   }
+
+  @media (forced-colors: active) {
+    article[data-variant="default"], article[data-variant="floating"] {
+      border-color: CanvasText;
+    }
+  }
 }

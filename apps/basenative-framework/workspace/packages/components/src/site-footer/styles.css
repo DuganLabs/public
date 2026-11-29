@@ -67,4 +67,17 @@
       letter-spacing: var(--font-footnote-tracking);
     }
   }
+
+  footer[data-variant="default"] a {
+    &:active { color: var(--color-text-label); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    footer[data-variant="default"] a:focus-visible { outline-color: Highlight; }
+  }
 }

@@ -55,9 +55,11 @@
     --color-fill-3: rgb(118 118 128 / 0.12);
     --color-fill-4: rgb(116 116 128 / 0.08);
     --color-border-separator: rgb(60 60 67 / 0.29);
-    --color-border-separator-opaque: #c6c6c8;
+    --color-border-separator-opaque: #76767d;
     --color-tint: #e8920a;
     --color-tint-strong: #8f5804;
+    --color-tint-hover: #d48206;
+    --color-tint-pressed: #bd7305;
     --color-text-on-tint: #0c0b09;
     --color-danger-strong: #c80013;
     --color-danger-solid: #c80013;
@@ -183,7 +185,6 @@
     --shadow-none: none;
     --shadow-float: 0 12px 32px rgb(0 0 0 / 0.12);
     --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.08);
-    --shadow-focus-ring: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-tint);
     --motion-fast: 150ms ease;
     --motion-base: 200ms ease;
     --motion-slow: 300ms ease;
@@ -231,7 +232,7 @@
     --color-text-muted: var(--color-text-label-2);
     --color-border: var(--color-border-separator);
     --color-border-strong: var(--color-border-separator-opaque);
-    --color-border-focus: var(--color-tint);
+    --color-border-focus: var(--color-tint-strong);
     --color-text-calendar-event: var(--color-tint-strong);
     --color-danger: var(--palette-system-red);
     --color-success: var(--palette-system-green);
@@ -268,6 +269,7 @@
     --size-radius-control: var(--size-radius-md);
     --size-radius-container: var(--size-radius-xl);
     --size-radius-sheet: var(--size-radius-2xl);
+    --shadow-focus-ring: var(--shadow-focus);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -306,7 +308,7 @@
       --color-fill-3: rgb(118 118 128 / 0.24);
       --color-fill-4: rgb(118 118 128 / 0.18);
       --color-border-separator: rgb(84 84 88 / 0.6);
-      --color-border-separator-opaque: #38383a;
+      --color-border-separator-opaque: #8e8e93;
       --color-tint-strong: #ffb340;
       --color-danger-strong: #ff6961;
       --color-danger-solid: #d70015;
@@ -382,7 +384,7 @@
     --color-fill-3: rgb(118 118 128 / 0.24);
     --color-fill-4: rgb(118 118 128 / 0.18);
     --color-border-separator: rgb(84 84 88 / 0.6);
-    --color-border-separator-opaque: #38383a;
+    --color-border-separator-opaque: #8e8e93;
     --color-tint-strong: #ffb340;
     --color-danger-strong: #ff6961;
     --color-danger-solid: #d70015;

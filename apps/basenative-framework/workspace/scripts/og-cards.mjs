@@ -59,7 +59,7 @@ for (const card of OG_CARDS) {
   article > p { margin: 20px 0 0; font-size: 24px; line-height: 1.35; color: var(--color-text-label-2); text-wrap: pretty; }
   footer { margin-block-start: 32px; font-size: 22px; font-weight: 600; color: var(--color-text-label-2); }
   aside { min-inline-size: 0; }
-  aside figure[variant='code'] { margin: 0; box-shadow: var(--shadow-float); }
+  aside figure[data-variant='code'] { margin: 0; box-shadow: var(--shadow-float); }
   aside figcaption { font-size: 15px !important; }
   aside pre { font-size: 16.5px !important; line-height: 1.6 !important; overflow: hidden !important; }
 </style>

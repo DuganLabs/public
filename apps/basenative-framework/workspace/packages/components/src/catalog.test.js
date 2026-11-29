@@ -271,25 +271,34 @@ test('drawer is an edge-anchored dialog with the dialog skeleton', async () => {
     body: 'Panel upgrade, quoted.',
     closeHtml: close,
   });
-  assert.match(html, /<dialog data-variant="drawer" aria-label="Lead details">/);
-  assert.match(html, /<h2>Lead details<\/h2>/);
+  assert.match(html, /<dialog data-variant="drawer" aria-labelledby="bn-drawer-title-\d+">/);
+  assert.match(html, /<h2 id="bn-drawer-title-\d+">Lead details<\/h2>/);
   assert.match(html, /<p>Panel upgrade, quoted\.<\/p>/);
+  const slotted = renderComponent(registry, render, 'drawer', {
+    id: 'job-drawer',
+    title: 'Job details',
+    bodyHtml: '<article><p>Rich slot content</p></article>',
+  }).html;
+  assert.match(slotted, /<dialog data-variant="drawer" id="job-drawer" aria-labelledby="job-drawer-title">/);
+  assert.match(slotted, /<section><article><p>Rich slot content<\/p><\/article><\/section>/);
 });
 
 test('dropdown-menu renders actions, links, and separators', async () => {
   const registry = await loadRegistry();
   const { html } = renderComponent(registry, render, 'dropdown-menu', {
+    id: 'lead-actions',
     label: 'Lead actions',
     items: [
       { label: 'Open', href: '/leads/1' },
       { label: 'Call' },
       { separator: true },
-      { label: 'Archive' },
+      { label: 'Delete', destructive: true },
     ],
   });
-  assert.match(html, /<menu data-variant="default" aria-label="Lead actions">/);
+  assert.match(html, /<menu data-variant="default" role="menu" id="lead-actions" popover="auto" aria-label="Lead actions">/);
   assert.match(html, /<a role="menuitem" href="\/leads\/1" aria-disabled="false">Open<\/a>/);
   assert.match(html, /<button type="button" role="menuitem" aria-disabled="false">Call<\/button>/);
+  assert.match(html, /<button type="button" role="menuitem" data-tone="danger" aria-disabled="false">Delete<\/button>/);
   assert.match(html, /<li role="none"><hr><\/li>/);
 });
 
@@ -335,12 +344,19 @@ test('tooltip pairs a rendered invoker with its note', async () => {
     label: 'More info',
     variant: 'ghost',
   }).html;
-  const { html } = renderComponent(registry, render, 'tooltip', {
+  const { html, viewModel } = renderComponent(registry, render, 'tooltip', {
+    id: 'tip-schedule',
     text: 'Delivered into the schedule',
     invokerHtml: invoker,
   });
-  assert.match(html, /<aside data-variant="default">/);
-  assert.match(html, /<p role="tooltip">Delivered into the schedule<\/p>/);
+  assert.match(html, /<section data-variant="tooltip">/);
+  assert.doesNotMatch(html, /<aside/);
+  assert.match(html, /aria-describedby="tip-schedule"/);
+  assert.match(html, /<p role="tooltip" id="tip-schedule" popover="manual">Delivered into the schedule<\/p>/);
+  viewModel.onKeydown({ key: 'Escape' });
+  assert.equal(viewModel.stateAttr(), 'dismissed');
+  viewModel.reset();
+  assert.equal(viewModel.stateAttr(), false);
 });
 
 test('toast lists toned items in a live region and the toaster queues them', async () => {
@@ -349,15 +365,21 @@ test('toast lists toned items in a live region and the toaster queues them', asy
     label: 'Dismiss',
     variant: 'ghost',
   }).html;
-  const { html } = renderComponent(registry, render, 'toast', {
+  const { html, viewModel } = renderComponent(registry, render, 'toast', {
     items: [
       { message: 'Lead delivered', tone: 'success', dismissHtml: dismiss },
       { message: 'Payment failed', tone: 'danger', dismissHtml: dismiss },
     ],
   });
-  assert.match(html, /<ol data-variant="default" aria-live="polite">/);
+  assert.match(html, /<ol data-variant="default" popover="manual" role="region" aria-label="Notifications" aria-live="polite">/);
   assert.match(html, /<li data-variant="success"><svg[^>]*>.*Lead delivered/);
   assert.match(html, /<li data-variant="danger"><svg[^>]*>.*Payment failed/);
+  viewModel.pause();
+  assert.equal(viewModel.paused(), true);
+  viewModel.resume();
+  assert.equal(viewModel.paused(), false);
+  viewModel.onKeydown({ key: 'Escape', preventDefault() {} });
+  assert.equal(viewModel.items().length, 1);
   const { createToaster } = await import('./toast/index.js');
   const toaster = createToaster();
   const first = toaster.push({ message: 'One' });
@@ -385,12 +407,11 @@ test('table renders semantic structure with row headers and a caption', async ()
   assert.match(html, /<table data-variant="striped">/);
   assert.match(html, /<caption>Delivered leads<\/caption>/);
   assert.match(html, /<th scope="col">Service<\/th>/);
-  // Every data cell carries its column heading as a key (shown when the
-  // table restacks narrow); the row header is the row's own label line
-  // and carries none.
+  // Every data cell carries its column heading as an aria-hidden key (shown
+  // visually when the table restacks narrow, hidden from double-announcement).
   assert.match(
     html,
-    /<th scope="row">Garcia<\/th>\s*<td><b>Service<\/b>Panel upgrade<\/td>\s*<td><b>Fee<\/b>\$85<\/td>/,
+    /<th scope="row">Garcia<\/th>\s*<td><b aria-hidden="true">Service<\/b>Panel upgrade<\/td>\s*<td><b aria-hidden="true">Fee<\/b>\$85<\/td>/,
   );
 });
 
@@ -414,7 +435,7 @@ test('datagrid nests sort buttons and selection checkboxes in the table skeleton
     ],
     rows: [{ cells: ['Garcia', '$85'], selectHtml: box }],
   });
-  assert.match(html, /<table data-variant="datagrid">/);
+  assert.match(html, /<table data-variant="datagrid" role="grid">/);
   assert.match(
     html,
     /<th scope="col" aria-sort="ascending" tabindex="-1">\s*<button data-variant="ghost" type="button">Lead<\/button>\s*<svg/,
@@ -600,8 +621,8 @@ test('table cells carry aria-current and de-emphasis for the calendar compositio
       ],
     ],
   });
-  assert.match(html, /<td><b>Sun<\/b><small>27<\/small><\/td>/);
-  assert.match(html, /<td aria-current="date"><b>Mon<\/b>28<\/td>/);
+  assert.match(html, /<td><b aria-hidden="true">Sun<\/b><small>27<\/small><\/td>/);
+  assert.match(html, /<td aria-current="date"><b aria-hidden="true">Mon<\/b>28<\/td>/);
 });
 
 test('form composes heading, summary, fields, and actions, and owns the submit moment', async () => {
@@ -1130,4 +1151,62 @@ test('code-block drops the header bar when it has neither caption nor actions', 
   // The figure element's other addresses stay the avatar's.
   assert.deepEqual(registry.listVariants('code-block'), ['code']);
   assert.ok(registry.listVariants('avatar').includes('default'));
+});
+
+test('spinner renders an accessible status output with size and variant', async () => {
+  const registry = await loadRegistry();
+  const { html } = renderComponent(registry, render, 'spinner', {
+    label: 'Saving changes',
+    size: 'lg',
+  });
+  assert.match(html, /<output data-variant="spinner" data-size="lg" role="status" aria-label="Saving changes"><\/output>/);
+  const inline = renderComponent(registry, render, 'spinner', { variant: 'inline', size: 'sm' }).html;
+  assert.match(inline, /<output data-variant="inline" data-size="sm" role="status" aria-label="Loading"><\/output>/);
+});
+
+test('skeleton renders decorative loading placeholders across shape variants', async () => {
+  const registry = await loadRegistry();
+  const text = renderComponent(registry, render, 'skeleton', { variant: 'skeleton-text', size: 'sm' }).html;
+  assert.match(text, /<figure data-variant="skeleton-text" data-size="sm" aria-hidden="true"><\/figure>/);
+  const circle = renderComponent(registry, render, 'skeleton', { variant: 'skeleton-circle', size: 'lg' }).html;
+  assert.match(circle, /<figure data-variant="skeleton-circle" data-size="lg" aria-hidden="true"><\/figure>/);
+});
+
+test('popover wires popovertarget onto its trigger and renders a native popover surface', async () => {
+  const registry = await loadRegistry();
+  const trigger = renderComponent(registry, render, 'button', { label: 'Details', variant: 'ghost' }).html;
+  const { html } = renderComponent(registry, render, 'popover', {
+    id: 'job-popover',
+    label: 'Job details',
+    triggerHtml: trigger,
+    contentHtml: '<p>Licensed crew assigned.</p>',
+  });
+  assert.match(html, /<section data-variant="popover">/);
+  assert.match(html, /popovertarget="job-popover"/);
+  assert.match(html, /<article id="job-popover" popover="auto" aria-label="Job details"><p>Licensed crew assigned\.<\/p><\/article>/);
+});
+
+test('divider renders horizontal and vertical semantic separators', async () => {
+  const registry = await loadRegistry();
+  const h = renderComponent(registry, render, 'divider', {}).html;
+  assert.match(h, /<hr data-variant="default">/);
+  assert.doesNotMatch(h, /aria-orientation/);
+  const v = renderComponent(registry, render, 'divider', { variant: 'vertical' }).html;
+  assert.match(v, /<hr data-variant="vertical" aria-orientation="vertical">/);
+});
+
+test('tag renders a toned chip with optional dismiss action', async () => {
+  const registry = await loadRegistry();
+  const removed = [];
+  const { html, viewModel } = renderComponent(registry, render, 'tag', {
+    label: 'Verified',
+    value: 'verified',
+    variant: 'success',
+    removable: true,
+    onRemove: (v) => removed.push(v),
+  });
+  assert.match(html, /<data data-variant="success" value="verified">Verified/);
+  assert.match(html, /<button type="button" aria-label="Remove Verified">×<\/button>/);
+  viewModel.remove();
+  assert.deepEqual(removed, ['verified']);
 });

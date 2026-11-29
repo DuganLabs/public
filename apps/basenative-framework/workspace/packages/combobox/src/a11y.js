@@ -24,13 +24,18 @@ export function applyAriaAttributes(rootEl, options = {}) {
   const listbox = rootEl.querySelector('[data-bn="cb-listbox"]');
   if (!input || !listbox) return;
 
-  // Root: container for the combo widget
-  rootEl.setAttribute('role', 'combobox');
-  rootEl.setAttribute('aria-haspopup', 'listbox');
-  rootEl.setAttribute('aria-expanded', options.expanded ? 'true' : 'false');
+  // ARIA 1.2 combobox pattern: role="combobox" belongs ONLY on the <input>
+  // (never nested on the wrapper container).
+  if (typeof rootEl.removeAttribute === 'function') {
+    rootEl.removeAttribute('role');
+    rootEl.removeAttribute('aria-haspopup');
+    rootEl.removeAttribute('aria-expanded');
+    rootEl.removeAttribute('aria-owns');
+  }
 
   // Input: editable single-line, autocomplete=list per APG
   input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-haspopup', 'listbox');
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-expanded', options.expanded ? 'true' : 'false');
   input.setAttribute('aria-controls', listbox.id);

@@ -13,7 +13,7 @@
     padding: 0;
     margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
   }
@@ -26,15 +26,16 @@
     padding: var(--spacing-2) var(--spacing-4);
     background: var(--color-surface);
     color: var(--color-text);
-    border: var(--size-border) solid var(--color-border);
+    border: var(--size-border) solid var(--color-border-separator-opaque);
     border-radius: var(--size-radius-legacy-md);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     text-decoration: none;
   }
+  .skip-link:focus-visible,
   .skip-link:focus {
     top: var(--spacing-4);
-    outline: none;
-    box-shadow: var(--shadow-focus);
+    outline: var(--size-border-thick) solid var(--color-border-focus);
+    outline-offset: var(--spacing-1);
   }
 }

@@ -81,11 +81,12 @@ describe('fuzzyFilter', () => {
 
 // ── renderCombobox SSR shape ───────────────────────────────
 describe('renderCombobox', () => {
-  it('returns markup with role=combobox + aria-expanded', () => {
+  it('returns markup with single non-nested role=combobox on input + aria-expanded', () => {
     const html = renderCombobox({ id: 'cb1', options: ['A', 'B'] });
-    assert.ok(html.includes('role="combobox"'));
+    assert.equal((html.match(/role="combobox"/g) || []).length, 1, 'only input carries role="combobox"');
     assert.ok(html.includes('aria-expanded="false"'));
     assert.ok(html.includes('aria-haspopup="listbox"'));
+    assert.ok(html.includes('list="cb1-datalist"'), 'input is wired to fallback datalist');
   });
 
   it('emits an input wired to a listbox via aria-controls', () => {
@@ -306,7 +307,7 @@ describe('hydrateCombobox — open / filter / commit', () => {
     input._fire('focus', { target: input });
 
     assert.ok(!listbox.hasAttribute('hidden'));
-    assert.equal(root.getAttribute('aria-expanded'), 'true');
+    assert.equal(root.getAttribute('aria-expanded'), null);
     assert.equal(input.getAttribute('aria-expanded'), 'true');
     const visible = handle._getVisible();
     assert.equal(visible.length, 3);
@@ -514,12 +515,13 @@ describe('hydrateCombobox — create flow', () => {
 });
 
 describe('hydrateCombobox — ARIA wiring on hydrate', () => {
-  it('sets role + haspopup + expanded on root and input', () => {
+  it('sets role + haspopup + expanded strictly on input (no nested role=combobox on root)', () => {
     const { root, input } = buildRoot();
     const handle = hydrateCombobox(root, { options: ['A'] });
-    assert.equal(root.getAttribute('role'), 'combobox');
-    assert.equal(root.getAttribute('aria-haspopup'), 'listbox');
-    assert.equal(root.getAttribute('aria-expanded'), 'false');
+    assert.equal(root.getAttribute('role'), null);
+    assert.equal(input.getAttribute('role'), 'combobox');
+    assert.equal(input.getAttribute('aria-haspopup'), 'listbox');
+    assert.equal(input.getAttribute('aria-expanded'), 'false');
     assert.equal(input.getAttribute('aria-autocomplete'), 'list');
     assert.equal(input.getAttribute('aria-controls'), 'cb1-listbox');
     handle.destroy();

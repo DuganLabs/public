@@ -54,6 +54,8 @@ html:root:not([data-theme="light"]) {
   /* Brand tint & primary */
   --color-tint: var(--color-bkg-theme-primary);
   --color-tint-strong: var(--color-text-theme-slot-primary);
+  --color-tint-hover: var(--color-bkg-theme-primary-hover);
+  --color-tint-pressed: var(--color-bkg-theme-primary-hover);
   --color-tint-fill: var(--color-bkg-theme-slot-primary);
   --color-text-on-tint: var(--color-text-theme-on-primary);
 

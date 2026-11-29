@@ -10,6 +10,8 @@
     inset-block-end: var(--spacing-0);
     inset-inline: var(--spacing-0);
     background-color: var(--material-regular-tint);
+    /* Safari only honours the prefixed property; both carry the token. */
+    -webkit-backdrop-filter: var(--backdrop-filter-app-bar);
     backdrop-filter: var(--backdrop-filter-app-bar);
     border-block-start-width: var(--size-hairline);
     border-block-start-style: solid;
@@ -134,6 +136,24 @@
   @media (min-width: 23.5rem) {
     nav[data-variant='app-bar'] > ul > li {
       flex-basis: 0;
+    }
+  }
+
+  nav[data-variant="app-bar"] :is(a, button) {
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    nav[data-variant="app-bar"] { border-color: CanvasText; }
+    nav[data-variant="app-bar"] [aria-current="page"] {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
     }
   }
 }

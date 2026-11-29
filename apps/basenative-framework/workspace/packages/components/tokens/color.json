@@ -108,7 +108,7 @@
     }
   },
   "color-border-focus": {
-    "$value": "{color-tint}",
+    "$value": "{color-tint-strong}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -432,7 +432,7 @@
     }
   },
   "color-border-separator-opaque": {
-    "$value": "#c6c6c8",
+    "$value": "#76767d",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -479,6 +479,42 @@
           "variant": null,
           "subitem": "strong",
           "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-tint-hover": {
+    "$value": "#d48206",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": null,
+          "item": "tint",
+          "variant": null,
+          "subitem": null,
+          "state": "hover",
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-tint-pressed": {
+    "$value": "#bd7305",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": null,
+          "item": "tint",
+          "variant": null,
+          "subitem": null,
+          "state": "pressed",
           "context": null
         },
         "system": "trinity"

@@ -10,6 +10,8 @@ export declare const AA_NONTEXT: 3;
 /**
  * Parse a colour literal (`#rgb`, `#rrggbb`, `rgb(r g b / a)`, `rgba(r, g, b, a)`),
  * compositing translucent colours over `overBg` (`#rgb` or `#rrggbb`) when alpha < 1.
+ *
+ * @returns uppercase `#RRGGBB`, or null if not a supported colour literal
  */
 export declare function parseCssColor(raw: string, overBg?: string): string | null;
 

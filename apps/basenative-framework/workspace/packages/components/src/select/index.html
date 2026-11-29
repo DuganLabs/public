@@ -9,9 +9,9 @@
     </template>
     <template @if="isPopover()">
       <template @if="hasHiddenField()"><input type="hidden" :name="nameAttr()" :value="value()"></template>
-      <button type="button" :id="controlId()" :disabled="disabled()" aria-haspopup="listbox" :aria-expanded="expandedAttr()" :aria-controls="listboxId()" :aria-activedescendant="activeDescendant()" @click="toggle()">{{ selectedLabel() }}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      <button type="button" role="combobox" :id="controlId()" :disabled="disabled()" aria-haspopup="listbox" :aria-expanded="expandedAttr()" :aria-controls="listboxId()" :aria-activedescendant="activeDescendant()" @click="toggle()">{{ selectedLabel() }}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
       <template @if="open()">
-        <ul role="listbox" :id="listboxId()" :aria-label="label()">
+        <ul role="listbox" popover="manual" :id="listboxId()" :aria-label="label()">
           <template @for="option of options(); track option.value">
             <li role="option" :id="optionId(option)" :aria-selected="selectedAttr(option)" :data-variant="activeVariant(option)" @pointermove="activate(option)" @click="choose(option)">{{ option.label }}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></li>
           </template>

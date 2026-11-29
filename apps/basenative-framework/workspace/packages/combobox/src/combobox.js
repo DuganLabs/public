@@ -94,9 +94,12 @@ function exactLabelMatch(options, query) {
  *
  * Because the listbox is hidden initially, no JS == a plain text input.
  */
+let nextCbId = 0;
+
 export function renderCombobox(options = {}) {
-  const id = options.id || `bn-cb-${Math.random().toString(36).slice(2)}`;
+  const id = escapeHtml(options.id || `bn-cb-${++nextCbId}`);
   const listId = `${id}-listbox`;
+  const datalistId = `${id}-datalist`;
   const liveId = `${id}-live`;
   const name = options.name || '';
   const label = options.label || '';
@@ -123,18 +126,20 @@ export function renderCombobox(options = {}) {
   // Visible-shadow listbox is empty in SSR; hydrate() fills it. Including
   // it here (with hidden) keeps DOM identity stable so hydration is
   // strictly additive (no client-side rebuild).
+  // ARIA 1.2 combobox pattern: role="combobox" lives ONLY on the <input>
+  // (never nested on the wrapper <div>).
   return (
     `<div data-bn="combobox" id="${id}" class="bn-cb"${themeAttr}`
-    + ` role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-owns="${listId}"`
     + ` data-allow-create="${allowCreate ? 'true' : 'false'}">`
     + labelHtml
     + `<div data-bn="cb-field" class="bn-cb-field">`
     + `<input data-bn="cb-input" id="${id}-input" class="bn-cb-input"`
     + ` type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"`
+    + ` list="${datalistId}"`
     + (name ? ` name="${escapeHtml(name)}"` : '')
     + ` value="${escapeHtml(value)}"`
     + (placeholder ? ` placeholder="${escapeHtml(placeholder)}"` : '')
-    + ` role="combobox" aria-autocomplete="list" aria-expanded="false"`
+    + ` role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded="false"`
     + ` aria-controls="${listId}"`
     + describedBy
     + `>`
@@ -148,7 +153,7 @@ export function renderCombobox(options = {}) {
     + `></ul>`
     // Hidden datalist as no-JS fallback so the bare <input> typeahead
     // still works without our JS.
-    + `<datalist id="${id}-datalist">${datalistOptions}</datalist>`
+    + `<datalist id="${datalistId}">${datalistOptions}</datalist>`
     // Visually-hidden live region for SR announcements.
     + `<span data-bn="cb-live" id="${liveId}" class="bn-cb-live" aria-live="polite" aria-atomic="true"></span>`
     + `</div>`
@@ -186,6 +191,9 @@ export function hydrateCombobox(rootEl, options = {}) {
   }
 
   applyAriaAttributes(rootEl, { label: options.label, expanded: false });
+  // Once hydrated with the ARIA listbox, detach the no-JS <datalist> so the
+  // browser does not show a duplicate native popup over the custom listbox.
+  if (typeof input.removeAttribute === 'function') input.removeAttribute('list');
 
   const cleanups = [];
   let allOptions = (options.options || []).map(normalizeOption).filter(Boolean);
@@ -274,7 +282,6 @@ export function hydrateCombobox(rootEl, options = {}) {
   function setOpen(next) {
     if (next === isOpen) return;
     isOpen = next;
-    rootEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     input.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     if (isOpen) {
       listbox.removeAttribute('hidden');

@@ -39,4 +39,18 @@
       z-index: var(--layer-overlay);
     }
   }
+
+  section[data-variant="toolbar"] :is(button, a) {
+    &:hover { background-color: var(--color-fill-3); }
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    section[data-variant="toolbar"] { border-color: CanvasText; }
+  }
 }

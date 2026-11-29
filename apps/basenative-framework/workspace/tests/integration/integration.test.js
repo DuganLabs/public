@@ -922,6 +922,7 @@ describe('the site bundle ships every component aggregate the package exports', 
       'commandPalette',
       'datagrid',
       'dialog',
+      'divider',
       'drawer',
       'dropdownMenu',
       'emptyState',
@@ -933,6 +934,7 @@ describe('the site bundle ships every component aggregate the package exports', 
       'multiselect',
       'pagination',
       'pipeline',
+      'popover',
       'progress',
       'radio',
       'rating',
@@ -941,9 +943,12 @@ describe('the site bundle ships every component aggregate the package exports', 
       'select',
       'sidebar',
       'siteFooter',
+      'skeleton',
+      'spinner',
       'stepper',
       'table',
       'tabs',
+      'tag',
       'textarea',
       'themeToggle',
       'toast',
@@ -1312,8 +1317,8 @@ describe('the contents navs have a working scrollspy', () => {
     assert.ok(!sidebar.includes("aside[data-variant='chips']"), 'the chips variant is gone');
     assert.ok(sidebar.includes("[aria-pressed='true']"), 'pressed items share the current fill');
     assert.ok(
-      sidebar.includes('--color-tint'),
-      'the current item uses the semantic tint token',
+      sidebar.includes('background-color: var(--color-tint)'),
+      'the current item uses the sidebar tint fill token',
     );
   });
 
@@ -1509,7 +1514,7 @@ describe('rendered surfaces leave their spacing to the container', () => {
     );
     assert.match(css, /\[data-bn-component-preview\] \{\s*& > output \{[^}]*\bmargin:\s*0\b/);
   });
-  it('catalog fieldsets carry a data-variant, so the site’s bare-fieldset spacing cannot reach them', () => {
+  it('catalog fieldsets carry a variant, so the site’s bare-fieldset spacing cannot reach them', () => {
     for (const slug of ['choice-group', 'radio']) {
       const html = renderComponentPage(slug);
       const sets = html.match(/<fieldset[^>]*>/g) || [];
@@ -1526,11 +1531,7 @@ describe('every custom property the site sheet reads is defined', () => {
       /\/\*[\s\S]*?\*\//g,
       '',
     );
-    const sources = [
-      site,
-      siteTokensCss(),
-      ...componentStylesheets().map((f) => readFileSync(f, 'utf8')),
-    ];
+    const sources = [site, siteTokensCss(), ...componentStylesheets().map((f) => readFileSync(f, 'utf8'))];
     const defined = new Set(
       sources.flatMap((s) => [...s.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])),
     );
@@ -1553,7 +1554,7 @@ describe('form specimens share one field measure', () => {
 
   it('defines --measure-field and caps every form specimen root at it', () => {
     const sheet = css();
-    // --measure-field now lives in the site's own tokens (examples/express/tokens/site.json).
+    // The site token lives in examples/express/tokens/site.json (compiled via siteTokensCss).
     assert.match(siteTokensCss(), /--measure-field:\s*28rem;/);
     const at = sheet.indexOf('max-inline-size: var(--measure-field)');
     assert.ok(at > 0, 'a preview rule reads --measure-field');
@@ -1717,7 +1718,7 @@ describe('buttons in a row are spaced by the row, once', () => {
   });
 
   it('hero actions that wrap keep the 16px block rhythm', () => {
-    assert.match(read('src/hero/styles.css'), /gap:\s*var\(--spacing-4\);/);
+    assert.match(read('src/hero/styles.css'), /& > nav \{[\s\S]*?gap: var\(--spacing-4\);/);
   });
 });
 

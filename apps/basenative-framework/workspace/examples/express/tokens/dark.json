@@ -289,97 +289,22 @@
   },
   "color-bkg-error": {
     "$value": "rgb(220 38 38 / 0.12)",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "error",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "trinity",
-        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
-      }
-    }
+    "$type": "color"
   },
   "color-bkg-success": {
     "$value": "rgb(22 163 74 / 0.12)",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "success",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "trinity",
-        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
-      }
-    }
+    "$type": "color"
   },
   "color-surface-inverse": {
-    "$value": "{palette-gray-50}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "surface",
-          "item": "inverse",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "trinity",
-        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
-      }
-    }
+    "$value": "var(--palette-gray-50)",
+    "$type": "color"
   },
   "color-surface-raised": {
-    "$value": "{palette-gray-900}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "surface",
-          "item": "raised",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "trinity",
-        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
-      }
-    }
+    "$value": "var(--palette-gray-900)",
+    "$type": "color"
   },
   "color-text-inverse": {
-    "$value": "{palette-gray-900}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "inverse",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "trinity",
-        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
-      }
-    }
+    "$value": "var(--palette-gray-900)",
+    "$type": "color"
   }
 }

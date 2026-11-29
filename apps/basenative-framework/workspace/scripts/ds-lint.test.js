@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { rawLiterals, RULES } from './ds-lint.js';
 
 test('DS009 finds raw colours, lengths and durations', () => {
@@ -30,7 +31,7 @@ test('the token sheet is the one file DS009 exempts, and it is never baselined',
 });
 
 test('the docs-site stylesheets are in the lint scope', () => {
-  const out = execFileSync(process.execPath, [new URL('./ds-lint.js', import.meta.url).pathname], {
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL('./ds-lint.js', import.meta.url))], {
     encoding: 'utf8',
   });
   assert.match(out, /design-system lint passed/);

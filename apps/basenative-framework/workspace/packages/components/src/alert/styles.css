@@ -67,4 +67,12 @@
     align-self: start;
     margin-block-start: var(--spacing-alert-dismiss-margin-block-start);
   }
+
+  @media (forced-colors: active) {
+    aside[data-variant="info"], aside[data-variant="success"], aside[data-variant="warning"], aside[data-variant="danger"] {
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: CanvasText;
+    }
+  }
 }

@@ -37,7 +37,7 @@
     & > label:has(> input:focus-visible) {
       outline-width: var(--size-border-thick);
       outline-style: solid;
-      outline-color: var(--color-tint);
+      outline-color: var(--color-border-focus);
       outline-offset: var(--spacing-1);
     }
   }
@@ -83,5 +83,9 @@
 
   fieldset[data-variant="rating"]:has(> label:nth-of-type(5):hover) > label:nth-of-type(-n+5) {
     color: var(--color-warning);
+  }
+
+  @media (forced-colors: active) {
+    fieldset[data-variant="rating"] :focus-visible { outline-color: Highlight; }
   }
 }

@@ -1,9 +1,13 @@
 @layer components {
   dialog[data-variant="drawer"] {
+    --size-drawer-max-block: 100dvh; /* bn-allow: DS009 — viewport-relative drawer height uses 100dvh */
     box-sizing: border-box;
     inline-size: var(--size-full);
     max-inline-size: var(--size-drawer-max);
     block-size: var(--size-full);
+    max-block-size: var(--size-drawer-max-block);
+    overflow: auto;
+    overscroll-behavior: contain;
     margin-block: var(--spacing-0);
     margin-inline-start: var(--spacing-margin-auto);
     margin-inline-end: var(--spacing-0);
@@ -17,6 +21,8 @@
 
     &::backdrop {
       background-color: var(--color-scrim);
+      overflow: hidden;
+      overscroll-behavior: contain;
     }
 
     & > header {
@@ -35,7 +41,7 @@
       }
     }
 
-    & > p {
+    & > p, & > section {
       font-family: var(--font-body-family);
       font-size: var(--font-body-size);
       line-height: var(--font-body-leading);
@@ -48,6 +54,12 @@
       justify-content: flex-end;
       gap: var(--spacing-2);
       margin-block-start: var(--spacing-4);
+    }
+  }
+
+  @media (forced-colors: active) {
+    dialog[data-variant="drawer"] {
+      border-color: CanvasText;
     }
   }
 }

@@ -122,13 +122,19 @@
     cursor: not-allowed;
   }
 
-  /* Wider keys (action / span > 1) */
+  /* Wider keys (action / span > 1) — CSP-safe, no inline style= */
   .bn-kb-key--wide,
   .bn-kb-key--action {
     max-width: none;
     font-size: 13px;
     letter-spacing: 1px;
   }
+  .bn-kb-key--wide,
+  [data-bn="kb-key"][data-span="1.5"] { flex: 1.5; }
+  [data-bn="kb-key"][data-span="2"] { flex: 2; }
+  [data-bn="kb-key"][data-span="3"] { flex: 3; }
+  [data-bn="kb-key"][data-span="4"] { flex: 4; }
+  [data-bn="kb-key"][data-span="5"] { flex: 5; }
 
   /* Variants */
   .bn-kb-key--enter.bn-kb-key--primary,
@@ -166,6 +172,17 @@
     }
     [data-bn="kb-key"]:active:not(:disabled) {
       transform: none;
+    }
+  }
+
+  /* High-contrast / Forced Colors mode */
+  @media (forced-colors: active) {
+    [data-bn="kb-key"] {
+      border-color: ButtonBorder;
+    }
+    [data-bn="kb-key"]:focus-visible {
+      outline: var(--size-border-thick, 2px) solid Highlight;
+      outline-offset: var(--size-border-thick, 2px);
     }
   }
 

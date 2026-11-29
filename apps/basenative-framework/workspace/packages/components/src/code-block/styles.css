@@ -65,7 +65,7 @@
       &:focus-visible {
         outline-width: var(--size-border-thick);
         outline-style: solid;
-        outline-color: var(--color-tint);
+        outline-color: var(--color-border-focus);
         outline-offset: var(--spacing-code-block-pre-outline-offset-focus);
       }
     }
@@ -153,5 +153,10 @@
   code small {
     color: var(--color-text-syntax-token-state);
     font-weight: var(--font-weight-semibold);
+  }
+
+  @media (forced-colors: active) {
+    figure[data-variant="code"] { border-color: CanvasText; }
+    figure[data-variant="code"] :focus-visible { outline-color: Highlight; }
   }
 }

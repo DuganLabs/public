@@ -67,4 +67,23 @@
       }
     }
   }
+
+  dialog[data-variant="command-palette"] li[role="option"] {
+    &:hover { background-color: var(--color-fill-3); }
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+  @media (forced-colors: active) {
+    dialog[data-variant="command-palette"] { border-color: CanvasText; }
+    dialog[data-variant="command-palette"] li[aria-selected="true"] {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
 }

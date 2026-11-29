@@ -66,6 +66,7 @@
     line-height: var(--bn-content-leading, 22px);
     overflow: hidden;
     box-shadow: var(--bn-elev-2, 0 8px 24px rgba(0, 0, 0, 0.16));
+    -webkit-backdrop-filter: saturate(var(--bn-glass-saturate, 180%)) blur(var(--bn-glass-blur, 30px));
     backdrop-filter: saturate(var(--bn-glass-saturate, 180%)) blur(var(--bn-glass-blur, 30px));
   }
 

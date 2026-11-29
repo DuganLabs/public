@@ -35,6 +35,14 @@
       &:hover {
         background-color: var(--color-fill-2);
       }
+
+      &[data-tone="danger"] {
+        color: var(--color-danger-strong);
+
+        &:hover {
+          background-color: var(--color-danger-fill);
+        }
+      }
     }
 
     & > li > hr {
@@ -45,5 +53,20 @@
       margin-block: var(--spacing-1);
       margin-inline: var(--spacing-3);
     }
+  }
+
+  menu[data-variant="default"] :is(button, a) {
+    &:active { background-color: var(--color-fill-2); }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-border-focus);
+      outline-offset: var(--spacing-1);
+    }
+  }
+
+  @media (forced-colors: active) {
+    menu[data-variant="default"] { border-color: CanvasText; }
+    menu[data-variant="default"] :is(button, a):focus-visible { outline-color: Highlight; }
   }
 }

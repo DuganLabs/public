@@ -76,6 +76,7 @@
       inset-block-end: var(--spacing-4);
       inset-inline: var(--spacing-4);
       background-color: var(--material-regular-tint);
+      -webkit-backdrop-filter: var(--backdrop-filter-hero-overlay-caption);
       backdrop-filter: var(--backdrop-filter-hero-overlay-caption);
       border-radius: var(--size-radius-container);
       padding-block: var(--spacing-5);

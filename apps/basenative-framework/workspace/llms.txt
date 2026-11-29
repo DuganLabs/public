@@ -15,7 +15,7 @@ Model cheat sheet (syntax, the traps, a copy-paste counter): [docs/llm/START.md]
 - `@basenative/claude-config` v3.3.0 — Bundled Claude Code subagents, skills, slash commands, hooks, and settings for DuganLabs / BaseNati… → docs/api/claude-config.md
 - `@basenative/cli` v3.3.0 — bn CLI: create, deploy, doctor, and from-jsx (React drafts to BaseNative templates) → docs/api/cli.md
 - `@basenative/combobox` v3.3.0 — Accessible combobox primitive — typeahead input that filters an existing list and lets the user cre… → docs/api/combobox.md
-- `@basenative/components` v3.3.0 — The BaseNative design system: 47 accessible components on real HTML elements, each a template, a to… → docs/api/components.md
+- `@basenative/components` v3.3.0 — The BaseNative design system: 52 accessible components on real HTML elements, each a template, a to… → docs/api/components.md
 - `@basenative/config` v3.3.0 — Type-safe environment configuration loading and validation → docs/api/config.md
 - `@basenative/date` v3.3.0 — Date utilities, timezone handling, relative time formatting, and date ranges → docs/api/date.md
 - `@basenative/db` v3.3.0 — Query builder with SQLite, PostgreSQL, and Cloudflare D1 adapters → docs/api/db.md

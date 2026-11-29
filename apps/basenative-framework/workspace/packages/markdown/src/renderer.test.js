@@ -79,12 +79,20 @@ test('render table', () => {
   assert(html.includes('<tbody><tr><td>a</td><td>b</td></tr></tbody>'));
 });
 
-test('render table alignment as inline style', () => {
+test('render table alignment as CSP-safe data-align attribute (no inline style)', () => {
   const ast = parse('| L | C | R |\n| :--- | :---: | ---: |\n| a | b | c |');
   const html = render(ast);
-  assert(html.includes('style="text-align:left"'));
-  assert(html.includes('style="text-align:center"'));
-  assert(html.includes('style="text-align:right"'));
+  assert(html.includes('data-align="left"'));
+  assert(html.includes('data-align="center"'));
+  assert(html.includes('data-align="right"'));
+  assert(!html.includes('style='));
+});
+
+test('XSS: block control-character and whitespace obfuscated javascript:/data: URLs', () => {
+  assert(!render(parse('[click](java\tscript:alert(1))')).includes('javascript:'));
+  assert(!render(parse('[click](\u0000javascript:alert(1))')).includes('javascript:'));
+  assert(!render(parse('[click](\u0001\u0002vbscript:msgbox(1))')).includes('vbscript:'));
+  assert(!render(parse('[click](da\u0009ta:text/html,<script>alert(1)</script>)')).includes('data:'));
 });
 
 test('XSS: escape HTML in table cells', () => {
