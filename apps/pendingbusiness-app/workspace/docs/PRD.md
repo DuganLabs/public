@@ -38,7 +38,7 @@ Inherit from BaseNative defaults unless explicitly overridden.
 ### Target
 - **Auth**: stay on `@basenative/auth-webauthn`. Once stable, expose passkey management (rename, revoke per credential) on `/account.html`.
 - **Lint/TS**: `@basenative/eslint-config` + `@basenative/tsconfig`.
-- **Deploy**: the monorepo workflow `.github/workflows/pendingbusiness-app.yml` (manual `workflow_dispatch`); the deploy job runs in the `production` environment), secrets from Doppler. The `DuganLabs/.github` reusable workflows were retired on 2026-11-28.
+- **Deploy**: the monorepo workflow `.github/workflows/pendingbusiness-app.yml` (manual `workflow_dispatch`; the deploy job runs in the `production` environment), secrets from Doppler. The `DuganLabs/.github` reusable workflows were retired on 2026-11-28.
 - **Wrangler**: `@basenative/wrangler-preset` (pinned version).
 
 ## 8. Milestones
