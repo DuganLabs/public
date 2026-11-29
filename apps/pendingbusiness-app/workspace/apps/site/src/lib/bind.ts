@@ -44,9 +44,11 @@ export function bindAttr(
 }
 
 /**
- * Bind a signal/computed to a CSS custom property through the CSSOM
- * (`style.setProperty`). Use this, never `bindAttr(…, 'style', …)`: the CSP's
- * `style-src` has no 'unsafe-inline', so a `style` attribute is ignored.
+ * Bind a signal/computed to a CSS custom property by writing the matching
+ * `data-*` attribute (`--v` → `data-v`). styles.css reads it with typed
+ * `attr()`. Never style.setProperty or bindAttr(..., 'style', ...): the
+ * baseline CSP sets `style-src-attr 'none'`, which blocks CSSOM writes
+ * and style attributes alike.
  */
 export function bindStyleVar(
   idOrEl: string | Element | null,
@@ -55,10 +57,11 @@ export function bindStyleVar(
 ): void {
   const el = resolve(idOrEl);
   if (!(el instanceof HTMLElement || el instanceof SVGElement)) return;
+  const attr = `data-${prop.slice(2)}`;
   effect(() => {
     const v = read(source);
-    if (v == null) el.style.removeProperty(prop);
-    else el.style.setProperty(prop, v);
+    if (v == null) el.removeAttribute(attr);
+    else el.setAttribute(attr, v);
   });
 }
 

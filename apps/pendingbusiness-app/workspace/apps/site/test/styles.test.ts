@@ -304,6 +304,17 @@ describe('numeric and table craft', () => {
     expect(source).toMatch(/\[data-bar\] \{[^}]*background: transparent/);
   });
 
+  it('sizes bars, meters, and col widths from data attributes via typed attr(), not var(--v) or CSSOM', () => {
+    // style-src-attr 'none' blocks element.style / style="…". These rules are
+    // what actually paints the fill after A-005.1's setProperty path failed.
+    expect(source).toMatch(/attr\(data-v type\(<number>\), 0\)/);
+    expect(source).toMatch(/col\[data-width\][^}]*attr\(data-width type\(<length-percentage>\)\)/);
+    expect(source).toMatch(
+      /\[data-bn='skeleton'\][^}]*attr\(data-width type\(<length-percentage>\)/,
+    );
+    expect(source).not.toMatch(/inline-size: calc\(var\(--v/);
+  });
+
   it('keeps the bar out of the accessibility tree in every renderer path', () => {
     // The value lives in the figure beside it; see lib/table.ts figure().
     expect(source).toMatch(/\[data-bar\]/);
