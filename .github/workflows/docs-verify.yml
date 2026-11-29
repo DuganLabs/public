@@ -1,0 +1,65 @@
+# Docs-only PRs: report the required `verify` check that CI (ci.yml) skips via paths-ignore.
+#
+# main's ruleset requires a check named `verify`. ci.yml ignores docs-only PRs, so without this
+# workflow a docs-only PR waits forever. This workflow triggers on exactly the paths ci.yml ignores,
+# and its pass job is named `verify` ONLY when every changed file is in that ignored set. On a PR that
+# also touches code, ci.yml's real `verify` runs and this job renames itself `docs-only-gate (n/a)`,
+# so it can never stand in for the real check. Keep both path lists identical to ci.yml's paths-ignore.
+name: Docs-only verify
+
+on:
+  pull_request:
+    paths: ['*.md', 'docs/**', 'standards/**', '.github/*.md', '.vscode/**', 'LICENSE']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: docs-only-classify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.c.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: c
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Same globs as ci.yml paths-ignore (GitHub `*` does not cross `/`).
+          is_doc() {
+            case "$1" in
+              docs/*|standards/*|.vscode/*|LICENSE) return 0 ;;
+              .github/*/*) return 1 ;;
+              .github/*.md) return 0 ;;
+              */*) return 1 ;;
+              *.md) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          docs_only=true; n=0
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue; n=$((n+1))
+            if ! is_doc "$f"; then docs_only=false; echo "code path: $f"; fi
+          done < <(git diff --no-renames --name-only "$BASE...$HEAD")
+          [ "$n" -eq 0 ] && docs_only=false
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "Changed files: $n, docs-only: $docs_only" >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    needs: classify
+    # Named `verify` only for docs-only PRs; otherwise a distinct name so it cannot satisfy the required check.
+    name: ${{ needs.classify.outputs.docs_only == 'true' && 'verify' || 'docs-only-gate (n/a)' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "docs-only=${{ needs.classify.outputs.docs_only }}; nothing to build or test."

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "version": "1.0.0",
+  "license": "Apache-2.0",
   "dependencies": {
     "@basenative/router": "2.3.2",
     "@basenative/runtime": "2.3.2",

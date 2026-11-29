@@ -1,5 +1,6 @@
 {
   "name": "duganlabs",
+  "license": "Apache-2.0",
   "packageManager": "pnpm@10.18.3",
   "private": true,
   "description": "DuganLabs monorepo: every domain as apps/<domain>, shared libs, standards, and the control plane.",
@@ -14,7 +15,7 @@
     "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c apps/leads/wrangler.toml --persist-to .wrangler/state"
   },
   "devDependencies": {
-    "nx": "23.3.0",
+    "nx": "24.0.7",
     "wrangler": "^4.151.0"
   },
   "pnpm": {
