@@ -106,7 +106,8 @@ jobs:
         run: |
           pnpm install --frozen-lockfile --filter @duganlabs/audit...
           pnpm --filter @duganlabs/audit exec playwright install --with-deps chromium
-          npm install --no-save axe-core
+          # Outside the pnpm tree: npm cannot read pnpm's node_modules (catalog: specs).
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/axe" axe-core
 
       - name: Run Lighthouse (mobile & desktop) + axe-core against local dist/site
         working-directory: .
@@ -141,7 +142,7 @@ jobs:
             import { chromium } from "playwright";
             import { createRequire } from "node:module";
             import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-            const require = createRequire(import.meta.url);
+            const require = createRequire(`${process.env.RUNNER_TEMP}/axe/`);
             const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
             const browser = await chromium.launch({ headless: true });
             const page = await browser.newPage();
