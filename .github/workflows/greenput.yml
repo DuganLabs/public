@@ -793,7 +793,7 @@ jobs:
       # Worker on the next deploy with no GitHub secret to mirror it into.
       # DOPPLER_TOKEN is a read-only service token scoped to that one config.
       - name: Install Doppler CLI
-        uses: dopplerhq/cli-action@v3
+        uses: dopplerhq/cli-action@v4
 
       - name: Run additive D1 migrations
         run: ../../scripts/db/migrate.sh greenput --remote
