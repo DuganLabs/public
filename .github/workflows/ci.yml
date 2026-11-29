@@ -177,7 +177,7 @@ jobs:
           name: dist-${{ github.sha }}
           path: dist/apps/
       - name: Install Doppler CLI
-        uses: dopplerhq/cli-action@v3
+        uses: dopplerhq/cli-action@v4
       - run: |
           if [[ -n "${DOPPLER_TOKEN:-}" ]]; then
             doppler run -- bash tools/deploy/deploy.sh "$APP" staging
@@ -216,7 +216,7 @@ jobs:
           name: dist-${{ github.sha }}
           path: dist/apps/
       - name: Install Doppler CLI
-        uses: dopplerhq/cli-action@v3
+        uses: dopplerhq/cli-action@v4
       - run: |
           if [[ -n "${DOPPLER_TOKEN:-}" ]]; then
             doppler run -- bash tools/deploy/deploy.sh "$APP" production
