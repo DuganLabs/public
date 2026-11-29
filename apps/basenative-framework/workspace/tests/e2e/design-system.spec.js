@@ -179,6 +179,10 @@ async function visiblePopovers(page) {
   return page.evaluate(() =>
     [...document.querySelectorAll('[popover]')]
       .filter((el) => {
+        // A specimen preview stages its overlay in flow on purpose (the
+        // [data-bn-component-preview] staging rules): that is the
+        // component on show, not a popover left open over the page.
+        if (el.closest('[data-bn-component-preview]')) return false;
         const style = getComputedStyle(el);
         if (style.display === 'none' || style.visibility === 'hidden') return false;
         const rect = el.getBoundingClientRect();

@@ -371,7 +371,7 @@ test('toast lists toned items in a live region and the toaster queues them', asy
       { message: 'Payment failed', tone: 'danger', dismissHtml: dismiss },
     ],
   });
-  assert.match(html, /<ol data-variant="default" popover="manual" role="region" aria-label="Notifications" aria-live="polite">/);
+  assert.match(html, /<ol data-variant="default" popover="manual" aria-label="Notifications" aria-live="polite">/);
   assert.match(html, /<li data-variant="success"><svg[^>]*>.*Lead delivered/);
   assert.match(html, /<li data-variant="danger"><svg[^>]*>.*Payment failed/);
   viewModel.pause();
