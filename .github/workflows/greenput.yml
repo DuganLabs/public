@@ -36,10 +36,10 @@ on:
       - '!**/*.md'
       - '!**/docs/**'
 
+# Least privilege (2026-11-28): read-only by default; only the deploy jobs get deployments: write.
+# Nothing in this workflow comments on PRs, so pull-requests: write was dropped.
 permissions:
   contents: read
-  pull-requests: write
-  deployments: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -692,6 +692,9 @@ jobs:
     needs: [lint, unit-tests, contract-tests, build, worker-plan, schema-drift]
     if: github.ref == 'refs/heads/main'
     environment: staging
+    permissions:
+      contents: read
+      deployments: write
     steps:
       - uses: actions/checkout@v7
 
@@ -789,6 +792,9 @@ jobs:
     needs: [deploy-staging]
     if: github.ref == 'refs/heads/main'
     environment: production
+    permissions:
+      contents: read
+      deployments: write
     steps:
       - uses: actions/checkout@v7
 
@@ -813,7 +819,7 @@ jobs:
       # Worker on the next deploy with no GitHub secret to mirror it into.
       # DOPPLER_TOKEN is a read-only service token scoped to that one config.
       - name: Install Doppler CLI
-        uses: dopplerhq/cli-action@v3
+        uses: dopplerhq/cli-action@v4
 
       - name: Run additive D1 migrations
         run: ../../scripts/db/migrate.sh greenput --remote
@@ -1124,6 +1130,9 @@ jobs:
     needs: [deploy-worker]
     if: github.ref == 'refs/heads/main'
     environment: production
+    permissions:
+      contents: read
+      deployments: write
     steps:
       - uses: actions/checkout@v7
 
