@@ -928,6 +928,10 @@
     color: var(--color-text-inverse-tertiary);
     margin-block-start: var(--space-reset-zero);
   }
+  main > section:first-child > header > p a {
+    color: var(--color-text-inverse);
+    text-decoration-line: underline;
+  }
   main > section:first-child > header > menu {
     margin-block-end: var(--space-scale-32);
   }
@@ -1355,6 +1359,10 @@
   }
   main > section:last-child:has(> header:only-child) > header > p {
     color: var(--color-text-inverse-secondary);
+  }
+  main > section:last-child:has(> header:only-child) > header > p a {
+    color: var(--color-text-inverse);
+    text-decoration-line: underline;
   }
   main > section:last-child:has(> header:only-child) menu {
     justify-content: center;
