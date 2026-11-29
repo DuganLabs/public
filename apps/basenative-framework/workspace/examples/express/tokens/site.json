@@ -3346,5 +3346,518 @@
         "system": "trinity"
       }
     }
+  },
+  "border-style-solid": {
+    "$value": "solid",
+    "$type": "string",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "border",
+          "type": "style",
+          "item": "solid",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "border-style-card": {
+    "$value": "{border-style-solid}",
+    "$type": "string",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "border",
+          "type": "style",
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-card": {
+    "$value": "{color-background-grouped-2}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-dialog": {
+    "$value": "{color-background-2}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "dialog",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-dialog-backdrop": {
+    "$value": "{color-scrim}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "dialog-backdrop",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-border-dialog": {
+    "$value": "{color-border-separator}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "border",
+          "item": "dialog",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-error": {
+    "$value": "#fef2f2",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "error",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-success": {
+    "$value": "#f0fdf4",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "success",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-select-native": {
+    "$value": "{color-background}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "select-native",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-table-head": {
+    "$value": "{color-fill-3}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "table-head",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-table-row-striped": {
+    "$value": "{color-fill-4}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "table-row-striped",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-border-control": {
+    "$value": "{palette-gray-500}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "border",
+          "item": "control",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-surface-control": {
+    "$value": "{color-surface}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "surface",
+          "item": "control",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-surface-inverse": {
+    "$value": "{palette-gray-900}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "surface",
+          "item": "inverse",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-surface-raised": {
+    "$value": "{palette-white}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "surface",
+          "item": "raised",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-text-inverse": {
+    "$value": "{palette-white}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "inverse",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "font-size-3xl": {
+    "$value": "1.875rem",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "font",
+          "type": "size",
+          "item": "3xl",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-sm": {
+    "$value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+    "$type": "shadow",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "shadow",
+          "type": null,
+          "item": "sm",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-lg": {
+    "$value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    "$type": "shadow",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "shadow",
+          "type": null,
+          "item": "lg",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-modal": {
+    "$value": "{shadow-lg}",
+    "$type": "shadow",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "shadow",
+          "type": null,
+          "item": "modal",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "size-border-card": {
+    "$value": "{size-border}",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "size",
+          "type": "border",
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "size-radius-card": {
+    "$value": "{size-radius-container}",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "size",
+          "type": "radius",
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-border-card": {
+    "$value": "{color-border-separator}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "border",
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-card": {
+    "$value": "{shadow-raised}",
+    "$type": "shadow",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "shadow",
+          "type": null,
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-app-bar-menu-backdrop": {
+    "$value": "rgb(0 0 0 / 0.4)",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "app-bar-menu-backdrop",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "size-app-shell-rail-inline": {
+    "$value": "calc({spacing-8} * 6)",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "size",
+          "type": "app",
+          "item": "shell-rail-inline",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "spacing-app-shell-stack-gap": {
+    "$value": "{spacing-4}",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "spacing",
+          "type": "app",
+          "item": "shell-stack-gap",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
   }
 }

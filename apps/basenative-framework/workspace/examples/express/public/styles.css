@@ -1,4 +1,14 @@
+/* The site's own component-level rules sit in the `components.site`
+   sub-layer: rules placed directly in `components` (the catalog's
+   Trinity sheets) outrank every sub-layer of it, so a catalog component
+   keeps its own styling over a broad site rule of equal or higher
+   specificity, as it did when the catalog sheets were unlayered. The
+   site's state rules sit in `components.site-states`, above its own
+   component rules but still under the catalog, the same order the site
+   had before A-006. A rule that must beat a sheet placed directly in
+   `components` goes in the top-level `states` layer (see the end). */
 @layer reset, tokens, layout, components, states;
+@layer components.site, components.site-states;
 
 @layer reset {
   /* An anchor jump lands below the sticky page nav. */
@@ -10,7 +20,7 @@
 
   /* Below 64rem a searchable bar stacks the search over the links. */
   @media (max-width: 63.9375rem) {
-    :root:has(aside[variant='subnav'] > header) {
+    :root:has(aside[data-variant='subnav'] > header) {
       --size-page-nav-block: calc(var(--size-target-min) * 2 + var(--spacing-2) * 4);
     }
   }
@@ -28,7 +38,7 @@
   /* One visible focus ring for everything focusable; component sheets
      that draw their own ring win on specificity. */
   :focus-visible {
-    outline: 2px solid var(--color-focus-ring);
+    outline: 2px solid var(--color-border-focus);
     outline-offset: 2px;
   }
   .visually-hidden {
@@ -96,7 +106,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   /* Every control the site renders is at least a 44px target. The
      components floor their own; this zero-specificity floor catches the
      site's demo and tool controls in one place, so a bespoke button or
@@ -123,13 +133,13 @@
      wide column; its hero and page nav head that column, so the title
      and the nav start on the tool's edge. */
   main:has(> section:is([aria-label='Playground workspace'], #visual-builder))
-    > :is(figure[variant], aside[variant='subnav'], footer) {
+    > :is(figure[data-variant], aside[data-variant='subnav'], footer) {
     max-inline-size: var(--size-inline-wide, 92rem);
   }
 
   /* The home hero is the display headline: the fluid display size,
      56 to 64px on a desktop and never under 36px on a phone. */
-  main > figure[variant='stacked']:has([data-bn-hero-demo]) {
+  main > figure[data-variant='stacked']:has([data-bn-hero-demo]) {
     --font-hero-title-size: var(--font-display-size);
     --font-hero-title-leading: var(--font-display-leading);
     --font-hero-title-tracking: var(--font-display-tracking);
@@ -138,7 +148,7 @@
   /* One content column: the page's heroes are transparent, so their
        text starts on the column edge — the same edge the grouped lists,
        code cards and section headings start on. */
-  main > figure[variant='stacked'] {
+  main > figure[data-variant='stacked'] {
     --spacing-hero-padding-inline: 0;
   }
 
@@ -160,8 +170,7 @@
     gap: var(--spacing-4);
     margin: 0;
     padding: var(--spacing-4);
-    border-block-start: var(--size-border-hairline, 1px) solid
-      var(--color-border-code-block-caption-block-end);
+    border-block-start: var(--size-border-hairline, 1px) solid var(--color-border-separator);
 
     & > small {
       color: var(--color-text-label-2);
@@ -173,14 +182,14 @@
   /* Stacked (under 64rem) the demo card sits in the caption's own
        grid, so the gap is the only space above it: the stack token,
        not a margin on top of the gap. */
-  main > figure[variant='stacked']:has([data-bn-hero-demo]) > figcaption {
+  main > figure[data-variant='stacked']:has([data-bn-hero-demo]) > figcaption {
     --spacing-hero-caption-gap: var(--spacing-4);
   }
 
   /* Desktop: copy left, demo right, the copy centred on the demo. The
      copy reads eyebrow, title, lede, install command, then actions. */
   @media (min-width: 64rem) {
-    main > figure[variant='stacked']:has([data-bn-hero-demo]) > figcaption {
+    main > figure[data-variant='stacked']:has([data-bn-hero-demo]) > figcaption {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
       grid-template-rows: 1fr repeat(5, auto) 1fr;
       column-gap: var(--spacing-8);
@@ -197,7 +206,7 @@
       & > :is(h1, h2) + p {
         grid-row: 4;
       }
-      & > figure[variant='code'] {
+      & > figure[data-variant='code'] {
         grid-row: 5;
       }
       & > nav {
@@ -219,13 +228,13 @@
        rail, the same centred max inline size main's children take.
        Percentages here resolve against the body, as main's do. */
   @media (min-width: 48rem) {
-    body > footer[variant='default'] {
+    body > footer[data-variant='default'] {
       --site-footer-gutter: max(
         0px,
         calc(
           (
-              100% - var(--size-app-shell-rail-inline) - 2 *
-                var(--spacing-app-shell-main-padding-inline) - var(--size-inline-max)
+              100% - var(--size-app-shell-rail-inline) - 2 * var(--spacing-6) -
+                var(--size-inline-max)
             ) /
             2
         )
@@ -236,7 +245,7 @@
       --size-app-shell-footer-inline: calc(
         100% - var(--size-app-shell-rail-inline) - 2 * var(--site-footer-gutter)
       );
-      padding-inline: var(--spacing-app-shell-main-padding-inline);
+      padding-inline: var(--spacing-6);
     }
   }
 
@@ -337,7 +346,7 @@
      this treatment from the rule above; as a <section> (the element
      axe allows a tabpanel role on) it declares the container half
      itself. The paint half stays the figure's own. */
-  section[variant='tabs'] > section[role='tabpanel'] {
+  section[data-variant='tabs'] > section[role='tabpanel'] {
     container-type: inline-size;
     container-name: card;
   }
@@ -466,7 +475,7 @@
   }
 
   /* -- Buttons -- */
-  button:not([data-bn]):not([variant]),
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']),
   a[role='button'] {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
@@ -488,23 +497,23 @@
       color var(--duration-fast),
       box-shadow var(--duration-med);
   }
-  button:not([data-bn]):not([variant]):hover,
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover,
   a[role='button']:hover {
     background: var(--accent-dim);
     border-color: var(--accent);
     color: var(--surface-0);
     box-shadow: var(--shadow-btn);
   }
-  button:not([data-bn]):not([variant]):focus-visible,
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):focus-visible,
   a[role='button']:focus-visible {
     outline: var(--border-inline-width) solid var(--accent);
     outline-offset: var(--border-inline-width);
   }
-  button:not([data-bn]):not([variant])[data-variant='danger'] {
+  button:not([data-bn])[data-variant='danger'] {
     border-color: var(--site-color-error-text);
     color: var(--site-color-error-text);
   }
-  button:not([data-bn]):not([variant])[data-variant='danger']:hover {
+  button:not([data-bn])[data-variant='danger']:hover {
     background: var(--danger);
     color: var(--surface-0);
   }
@@ -521,24 +530,29 @@
   }
 
   /* -- Icons in buttons -- */
-  button:not([data-bn]):not([variant]) > img[src*='/icons/'] {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) > img[src*='/icons/'] {
     inline-size: 1em;
     block-size: 1em;
     vertical-align: middle;
     filter: brightness(0);
   }
-  [data-theme='dark'] button:not([data-bn]):not([variant]) > img[src*='/icons/'] {
+  [data-theme='dark']
+    button:not([data-bn]):is(:not([data-variant]), [data-variant='danger'])
+    > img[src*='/icons/'] {
     filter: brightness(0) invert(1);
   }
-  button:not([data-bn]):not([variant]):hover > img[src*='/icons/'] {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover
+    > img[src*='/icons/'] {
     filter: brightness(0) invert(1);
   }
-  [data-theme='dark'] button:not([data-bn]):not([variant]):hover > img[src*='/icons/'] {
+  [data-theme='dark']
+    button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover
+    > img[src*='/icons/'] {
     filter: brightness(0);
   }
 
   /* -- Inputs -- */
-  input[type='text']:not([data-bn]):not([variant]) {
+  input[type='text']:not([data-bn]):not([data-variant]) {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
     font-size: var(--font-size-base);
@@ -552,16 +566,16 @@
       border-color var(--duration-med),
       box-shadow var(--duration-med);
   }
-  input[type='text']:not([data-bn]):not([variant]):focus {
+  input[type='text']:not([data-bn]):not([data-variant]):focus {
     border-color: var(--accent);
     box-shadow: var(--shadow-input), var(--shadow-btn);
   }
-  input[type='text']:not([data-bn]):not([variant])::placeholder {
+  input[type='text']:not([data-bn]):not([data-variant])::placeholder {
     color: var(--text-2);
   }
 
   /* -- Textarea -- */
-  textarea:not([data-bn]):not([variant]) {
+  textarea:not([data-bn]):not([data-variant]) {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
     font-size: var(--font-size-base);
@@ -579,16 +593,16 @@
       border-color var(--duration-med),
       box-shadow var(--duration-med);
   }
-  textarea:not([data-bn]):not([variant]):focus {
+  textarea:not([data-bn]):not([data-variant]):focus {
     border-color: var(--accent);
     box-shadow: var(--shadow-input), var(--shadow-btn);
   }
-  textarea:not([data-bn]):not([variant])::placeholder {
+  textarea:not([data-bn]):not([data-variant])::placeholder {
     color: var(--text-2);
   }
 
   /* -- Checkbox -- */
-  input[type='checkbox']:not([data-bn]):not([variant]) {
+  input[type='checkbox']:not([data-bn]):not([data-variant]) {
     appearance: none;
     inline-size: var(--control-size);
     block-size: var(--control-size);
@@ -605,11 +619,11 @@
       border-color var(--duration-fast),
       box-shadow var(--duration-fast);
   }
-  input[type='checkbox']:not([data-bn]):not([variant]):checked {
+  input[type='checkbox']:not([data-bn]):not([data-variant]):checked {
     background: var(--control-checked-bg);
     border-color: var(--control-checked-border);
   }
-  input[type='checkbox']:not([data-bn]):not([variant]):checked::after {
+  input[type='checkbox']:not([data-bn]):not([data-variant]):checked::after {
     content: '';
     position: absolute;
     inset-block-start: 0.125rem;
@@ -620,13 +634,13 @@
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
   }
-  input[type='checkbox']:not([data-bn]):not([variant]):focus-visible {
+  input[type='checkbox']:not([data-bn]):not([data-variant]):focus-visible {
     outline: var(--border-inline-width) solid var(--accent);
     outline-offset: var(--border-inline-width);
   }
 
   /* -- Radio -- */
-  input[type='radio']:not([data-bn]):not([variant]) {
+  input[type='radio']:not([data-bn]):not([data-variant]) {
     appearance: none;
     inline-size: var(--control-size);
     block-size: var(--control-size);
@@ -642,10 +656,10 @@
       background var(--duration-fast),
       border-color var(--duration-fast);
   }
-  input[type='radio']:not([data-bn]):not([variant]):checked {
+  input[type='radio']:not([data-bn]):not([data-variant]):checked {
     border-color: var(--control-checked-border);
   }
-  input[type='radio']:not([data-bn]):not([variant]):checked::after {
+  input[type='radio']:not([data-bn]):not([data-variant]):checked::after {
     content: '';
     position: absolute;
     inset-block-start: 50%;
@@ -656,7 +670,7 @@
     border-radius: 50%;
     transform: translate(-50%, -50%);
   }
-  input[type='radio']:not([data-bn]):not([variant]):focus-visible {
+  input[type='radio']:not([data-bn]):not([data-variant]):focus-visible {
     outline: var(--border-inline-width) solid var(--accent);
     outline-offset: var(--border-inline-width);
   }
@@ -722,7 +736,7 @@
   }
 
   /* -- Select (base-select) -- */
-  select:not([data-bn]):not([variant]) {
+  select:not([data-bn]):not([data-variant]) {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
     font-size: var(--font-size-base);
@@ -743,18 +757,18 @@
       border-color var(--duration-med),
       box-shadow var(--duration-med);
   }
-  select:not([data-bn]):not([variant]):focus {
+  select:not([data-bn]):not([data-variant]):focus {
     border-color: var(--accent);
     box-shadow: var(--shadow-input), var(--shadow-btn);
   }
 
   @supports (appearance: base-select) {
-    select:not([data-bn]):not([variant]),
-    select:not([data-bn]):not([variant])::picker(select) {
+    select:not([data-bn]):not([data-variant]),
+    select:not([data-bn]):not([data-variant])::picker(select) {
       appearance: base-select;
     }
 
-    select:not([data-bn]):not([variant]) {
+    select:not([data-bn]):not([data-variant]) {
       padding-inline-end: var(--space-md);
       background-image: none;
       display: flex;
@@ -762,16 +776,16 @@
       justify-content: space-between;
     }
 
-    select:not([data-bn]):not([variant])::picker-icon {
+    select:not([data-bn]):not([data-variant])::picker-icon {
       content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' width='10' height='7'%3E%3Cpath d='M1.5 1.5l4.5 4.5 4.5-4.5' stroke='%23e8a44a' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       margin-inline-start: auto;
       transition: rotate var(--duration-fast);
     }
-    select:not([data-bn]):not([variant]):open::picker-icon {
+    select:not([data-bn]):not([data-variant]):open::picker-icon {
       rotate: 180deg;
     }
 
-    select:not([data-bn]):not([variant])::picker(select) {
+    select:not([data-bn]):not([data-variant])::picker(select) {
       background: var(--popover-bg);
       border: var(--border-width) solid var(--popover-border);
       border-radius: var(--popover-radius);
@@ -786,13 +800,13 @@
     }
 
     @starting-style {
-      select:not([data-bn]):not([variant])::picker(select) {
+      select:not([data-bn]):not([data-variant])::picker(select) {
         opacity: 0;
         scale: 0.96;
       }
     }
 
-    select:not([data-bn]):not([variant]) option {
+    select:not([data-bn]):not([data-variant]) option {
       font-family: var(--font-family);
       font-stretch: var(--font-mono);
       font-size: var(--font-size-base);
@@ -801,20 +815,20 @@
       color: var(--text-0);
       transition: background var(--duration-fast);
     }
-    select:not([data-bn]):not([variant]) option:hover {
+    select:not([data-bn]):not([data-variant]) option:hover {
       background: var(--select-option-hover);
     }
-    select:not([data-bn]):not([variant]) option:checked {
+    select:not([data-bn]):not([data-variant]) option:checked {
       color: var(--color-tint-strong);
       font-weight: var(--font-weight-semibold);
     }
 
-    select:not([data-bn]):not([variant]) option::checkmark {
+    select:not([data-bn]):not([data-variant]) option::checkmark {
       color: var(--color-tint-strong);
       margin-inline-end: var(--space-sm);
     }
 
-    select:not([data-bn]):not([variant]) optgroup {
+    select:not([data-bn]):not([data-variant]) optgroup {
       font-family: var(--font-family);
       font-stretch: var(--font-mono);
       font-size: var(--font-size-xs);
@@ -824,7 +838,7 @@
   }
 
   /* -- Progress -- */
-  progress:not([data-bn]):not([variant]) {
+  progress:not([data-bn]):not([data-variant]) {
     appearance: none;
     inline-size: 100%;
     block-size: var(--track-height);
@@ -833,16 +847,16 @@
     overflow: hidden;
     background: var(--track-bg);
   }
-  progress:not([data-bn]):not([variant])::-webkit-progress-bar {
+  progress:not([data-bn]):not([data-variant])::-webkit-progress-bar {
     background: var(--track-bg);
     border-radius: var(--radius-pill);
   }
-  progress:not([data-bn]):not([variant])::-webkit-progress-value {
+  progress:not([data-bn]):not([data-variant])::-webkit-progress-value {
     background: var(--track-fill);
     border-radius: var(--radius-pill);
     transition: inline-size var(--duration-med);
   }
-  progress:not([data-bn]):not([variant])::-moz-progress-bar {
+  progress:not([data-bn]):not([data-variant])::-moz-progress-bar {
     background: var(--track-fill);
     border-radius: var(--radius-pill);
   }
@@ -923,7 +937,7 @@
   }
 
   /* -- Labels -- */
-  label:not([data-bn]):not([variant]) {
+  label:not([data-bn]):not([data-variant]) {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
@@ -976,7 +990,7 @@
   [data-greeting-output] {
     font-family: var(--font-family);
     font-stretch: var(--font-serif);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-title-2-size);
   }
 
   [data-temp-output] {
@@ -996,14 +1010,14 @@
      a component fieldset (radio, choice group, theme toggle, rating)
      owns its box and legend, and a bare `legend` rule here once
      indented every component legend 8px off its options. */
-  fieldset:not([variant]) {
+  fieldset:not([data-variant]) {
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     padding: var(--space-lg);
     margin-block-end: var(--space-md);
   }
 
-  fieldset:not([variant]) > legend {
+  fieldset:not([data-variant]) > legend {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
     font-size: var(--font-size-xs);
@@ -1011,13 +1025,13 @@
     padding-inline: var(--space-sm);
   }
 
-  fieldset:not([variant]) > label + label {
+  fieldset:not([data-variant]) > label + label {
     margin-block-start: var(--space-md);
   }
 
   /* -- Inline label (for checkbox/radio rows) -- */
-  label:not([data-bn]):not([variant]):has(input[type='checkbox']),
-  label:not([data-bn]):not([variant]):has(input[type='radio']) {
+  label:not([data-bn]):not([data-variant]):has(input[type='checkbox']),
+  label:not([data-bn]):not([data-variant]):has(input[type='radio']) {
     flex-direction: row;
     align-items: center;
     /* The 44px target is the row's; the control keeps its own size. */
@@ -1041,19 +1055,19 @@
   }
 
   /* -- Table (express pages only, not data-bn components) -- */
-  table:not([data-bn]):not([variant]) {
+  table:not([data-bn]):not([data-variant]) {
     inline-size: 100%;
     border-collapse: collapse;
     font-size: var(--font-size-base);
   }
 
-  table:not([data-bn]):not([variant]) thead {
+  table:not([data-bn]):not([data-variant]) thead {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
   }
 
-  table:not([data-bn]):not([variant]) th {
+  table:not([data-bn]):not([data-variant]) th {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
     font-size: var(--font-size-xs);
@@ -1065,19 +1079,19 @@
     border-block-end: var(--border-width) solid var(--border-accent);
   }
 
-  table:not([data-bn]):not([variant]) td {
+  table:not([data-bn]):not([data-variant]) td {
     padding: var(--space-sm) var(--space-md);
     border-block-end: var(--border-width) solid var(--border);
     color: var(--text-1);
   }
 
-  table:not([data-bn]):not([variant]) tbody tr:nth-child(even) {
+  table:not([data-bn]):not([data-variant]) tbody tr:nth-child(even) {
     background: var(--table-stripe);
   }
-  table:not([data-bn]):not([variant]) tbody tr {
+  table:not([data-bn]):not([data-variant]) tbody tr {
     transition: background var(--duration-fast);
   }
-  table:not([data-bn]):not([variant]) tbody tr:hover {
+  table:not([data-bn]):not([data-variant]) tbody tr:hover {
     background: var(--surface-2);
   }
 
@@ -1135,14 +1149,14 @@
   }
 
   /* -- Details / Summary -- */
-  details:not([data-bn]):not([variant]):not([variant]) {
+  details:not([data-bn]):not([data-variant]):not([data-variant]) {
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     margin-block-end: var(--space-sm);
     interpolate-size: allow-keywords;
   }
 
-  details:not([data-bn]):not([variant]):not([variant]) > summary {
+  details:not([data-bn]):not([data-variant]):not([data-variant]) > summary {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
     font-size: var(--font-size-sm);
@@ -1159,35 +1173,35 @@
       color var(--duration-fast);
     border-radius: var(--radius-md);
   }
-  details:not([data-bn]):not([variant]):not([variant]) > summary:hover {
+  details:not([data-bn]):not([data-variant]):not([data-variant]) > summary:hover {
     background: var(--surface-2);
     color: var(--color-tint-strong);
   }
-  details:not([data-bn]):not([variant]):not([variant]) > summary::-webkit-details-marker {
+  details:not([data-bn]):not([data-variant]):not([data-variant]) > summary::-webkit-details-marker {
     display: none;
   }
 
-  details:not([data-bn]):not([variant]):not([variant]) > summary::before {
+  details:not([data-bn]):not([data-variant]):not([data-variant]) > summary::before {
     content: '▸';
     color: var(--details-marker);
     font-size: 0.85em;
     transition: rotate var(--duration-fast);
   }
-  details:not([data-bn]):not([variant]):not([variant])[open] > summary::before {
+  details:not([data-bn]):not([data-variant]):not([data-variant])[open] > summary::before {
     rotate: 90deg;
   }
-  details:not([data-bn]):not([variant]):not([variant])[open] > summary {
+  details:not([data-bn]):not([data-variant]):not([data-variant])[open] > summary {
     margin-block-end: 0;
   }
 
-  details:not([data-bn]):not([variant]):not([variant]) > :not(summary) {
+  details:not([data-bn]):not([data-variant]):not([data-variant]) > :not(summary) {
     padding: var(--space-sm) var(--space-md) var(--space-md);
     color: var(--text-1);
     font-size: var(--font-size-base);
   }
 
   /* -- Dialog -- */
-  dialog:not([data-bn]):not([variant]) {
+  dialog:not([data-bn]):not([data-variant]) {
     margin: auto;
     background: var(--dialog-bg);
     color: var(--text-0);
@@ -1204,7 +1218,7 @@
     transition-behavior: allow-discrete;
   }
 
-  dialog:not([data-bn]):not([variant])::backdrop {
+  dialog:not([data-bn]):not([data-variant])::backdrop {
     background: var(--dialog-backdrop);
     transition:
       opacity var(--duration-med),
@@ -1213,35 +1227,35 @@
     transition-behavior: allow-discrete;
   }
 
-  dialog:not([data-bn]):not([variant])[open] {
+  dialog:not([data-bn]):not([data-variant])[open] {
     opacity: 1;
     scale: 1;
   }
 
   @starting-style {
-    dialog:not([data-bn]):not([variant])[open] {
+    dialog:not([data-bn]):not([data-variant])[open] {
       opacity: 0;
       scale: 0.95;
     }
-    dialog:not([data-bn]):not([variant])[open]::backdrop {
+    dialog:not([data-bn]):not([data-variant])[open]::backdrop {
       opacity: 0;
     }
   }
 
-  dialog:not([data-bn]):not([variant]) > header {
+  dialog:not([data-bn]):not([data-variant]) > header {
     margin-block-end: var(--space-md);
     padding-block-end: var(--space-md);
     border-block-end: var(--border-width) solid var(--border);
   }
 
-  dialog:not([data-bn]):not([variant]) > header h3 {
+  dialog:not([data-bn]):not([data-variant]) > header h3 {
     font-family: var(--font-family);
     font-stretch: var(--font-serif);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-title-2-size);
     font-weight: var(--font-weight-normal);
   }
 
-  dialog:not([data-bn]):not([variant]) > footer {
+  dialog:not([data-bn]):not([data-variant]) > footer {
     margin-block-start: var(--space-lg);
     display: flex;
     justify-content: flex-end;
@@ -1252,7 +1266,7 @@
   }
 
   /* -- Popover -- */
-  [popover]:not([data-bn]):not([variant]) {
+  [popover]:not([data-bn]):not([data-variant]) {
     margin: 0;
     padding: var(--space-md);
     background: var(--popover-bg);
@@ -1271,12 +1285,12 @@
     scale: 1;
   }
 
-  [popover]:not([data-bn]):not([variant])::backdrop {
+  [popover]:not([data-bn]):not([data-variant])::backdrop {
     background: transparent;
   }
 
   @starting-style {
-    [popover]:not([data-bn]):not([variant]):popover-open {
+    [popover]:not([data-bn]):not([data-variant]):popover-open {
       opacity: 0;
       scale: 0.96;
     }
@@ -1669,7 +1683,7 @@
   }
 }
 
-@layer states {
+@layer components.site-states {
   /* -- Container queries for view encapsulation -- */
 
   /* Stat grid: adapt columns to container width, not viewport */
@@ -1692,7 +1706,7 @@
       align-items: start;
     }
 
-    pre:not(figure[variant='code'] > pre) {
+    pre:not(figure[data-variant='code'] > pre) {
       font-size: var(--font-size-xs);
       padding: var(--space-md);
     }
@@ -1727,7 +1741,7 @@
     fieldset {
       padding: var(--space-md);
     }
-    fieldset:not([variant]) > label + label {
+    fieldset:not([data-variant]) > label + label {
       margin-block-start: var(--space-sm);
     }
   }
@@ -2037,8 +2051,8 @@
     inline-size: 100%;
     padding: var(--space-lg);
     background: var(--color-bkg-card);
-    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
-    border-radius: var(--size-radius-card);
+    border: var(--size-border) solid var(--color-border-card);
+    border-radius: var(--size-radius-container);
     box-shadow: var(--shadow-card);
     text-decoration: none;
     color: inherit;
@@ -2123,7 +2137,6 @@
 
   /* -- Axioms list on /components -- */
   [data-bn-component-philosophy] {
-    margin-block-start: var(--site-section-space, 12px);
     padding-block: var(--site-section-space, 12px);
     border-block-start: var(--border-width) solid var(--border);
 
@@ -2203,7 +2216,7 @@
     }
   }
 
-  figure[variant='stacked']:has(> figcaption > dl) {
+  figure[data-variant='stacked']:has(> figcaption > dl) {
     --color-bkg-hero: transparent;
     --size-border-hero: 0;
     --spacing-hero-padding-block: 0;
@@ -2225,7 +2238,7 @@
      transparent, borderless, no inline padding of its own, so its
      text takes the article's text line. Direct children only —
      heroes staged inside component previews keep their card. */
-  main > article > figure[variant] {
+  main > article > figure[data-variant] {
     --color-bkg-hero: transparent;
     --size-border-hero: 0;
     --spacing-hero-padding-inline: 0;
@@ -2236,7 +2249,7 @@
      (the grouped-list pattern) instead of three airy grid cells that ate
      a third of the first screen; the grid returns when there is room
      for the columns to sit side by side. */
-  figure[variant='stacked'] > figcaption > dl {
+  figure[data-variant='stacked'] > figcaption > dl {
     display: flex;
     flex-direction: column;
     padding-block: var(--space-sm);
@@ -2404,8 +2417,8 @@
     margin-inline: 0;
     padding: 0;
     background: var(--color-bkg-card);
-    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
-    border-radius: var(--size-radius-card);
+    border: var(--size-border) solid var(--color-border-card);
+    border-radius: var(--size-radius-container);
     box-shadow: var(--shadow-card);
     overflow: hidden;
     display: flex;
@@ -2474,11 +2487,11 @@
       &:has(> section > [role='combobox']),
       &:has(
         > :is(
-          section[variant='field'],
-          section[variant='inline'],
-          section[variant='drop'],
-          section[variant='code'],
-          section[variant='multiselect'],
+          section[data-variant='field'],
+          section[data-variant='inline'],
+          section[data-variant='drop'],
+          section[data-variant='code'],
+          section[data-variant='multiselect'],
           search,
           form,
           input:not([type='checkbox'], [type='radio'], [type='range'])
@@ -2542,16 +2555,16 @@
            them the card, the empty state and the choice group still
            shrink-wrapped to their longest word (a 42px card, a 32px
            empty state) while their legacy-named siblings filled. */
-        article[variant='default'],
-        article[variant='floating'],
-        article[variant='empty-state'],
-        fieldset[variant='choice-group'],
-        section[variant='month'],
-        section[variant='schedule'],
-        section[variant='tabs'],
-        ul[variant='default'],
-        nav[variant='breadcrumb'],
-        nav[variant='pagination']
+        article[data-variant='default'],
+        article[data-variant='floating'],
+        article[data-variant='empty-state'],
+        fieldset[data-variant='choice-group'],
+        section[data-variant='month'],
+        section[data-variant='schedule'],
+        section[data-variant='tabs'],
+        ul[data-variant='default'],
+        nav[data-variant='breadcrumb'],
+        nav[data-variant='pagination']
       ) {
       flex: 1 1 100%;
       min-inline-size: 0;
@@ -2574,11 +2587,11 @@
     &
       > output
       > :where(
-        section[variant='field'],
-        section[variant='inline'],
-        section[variant='drop'],
-        section[variant='code'],
-        section[variant='multiselect'],
+        section[data-variant='field'],
+        section[data-variant='inline'],
+        section[data-variant='drop'],
+        section[data-variant='code'],
+        section[data-variant='multiselect'],
         section:has(> [role='combobox']),
         search,
         form,
@@ -2595,8 +2608,8 @@
       padding: var(--space-md);
       border: none;
       border-radius: 0;
-      font-size: var(--font-code-block-pre-size);
-      line-height: var(--font-code-block-pre-leading);
+      font-size: var(--font-subheadline-size);
+      line-height: var(--font-subheadline-leading);
       /* Paired with the preview pane beside it: a long example must not stretch
          the row to the height of the whole file. */
       max-block-size: 22rem;
@@ -2667,7 +2680,6 @@
     align-items: center;
     gap: var(--space-md);
     padding-block: var(--space-xl);
-    margin-block-start: var(--space-xl);
     border-block-start: var(--border-width) solid var(--border);
 
     & a {
@@ -2839,7 +2851,7 @@
   dialog[data-bn='dialog'] [data-bn='dialog-title'] {
     font-family: var(--font-family);
     font-stretch: var(--font-serif);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-title-2-size);
     font-weight: var(--font-weight-normal);
     color: var(--text-0);
   }
@@ -2853,7 +2865,7 @@
     background: transparent;
     border-radius: var(--radius-sm);
     color: var(--text-2);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-title-2-size);
     cursor: pointer;
     line-height: 1;
   }
@@ -2917,7 +2929,7 @@
     border: none;
     background: transparent;
     color: var(--text-2);
-    font-size: var(--font-size-xl);
+    font-size: var(--font-title-2-size);
     border-radius: var(--radius-sm);
     cursor: pointer;
     line-height: 1;
@@ -3053,7 +3065,7 @@
  * Uses @scope, :has(), container queries, color-mix(), nesting
  * ============================================================================ */
 
-@layer states {
+@layer components.site-states {
   /* Disclosure chevron. Was the text character "⌄" rotated 180deg — a glyph
      whose ink sits low in its em box, so the rotation visibly threw it off the
      text baseline, and whose shape changed with whatever font resolved. A path
@@ -3074,7 +3086,7 @@
      scrolling past every line of the code to reach the control that would have
      saved you reading it. Pinned to the top-right corner of the block it is
      always where the eye already is. */
-  figure:has(> pre):not([variant='code']) {
+  figure:has(> pre):not([data-variant='code']) {
     /* One size for the button and the strip reserved for it. The strip
        used to assume a 28px button while the button grew to 48 with the
        site's control padding, so the first line ran under it. */
@@ -3095,8 +3107,8 @@
       color: var(--text-0);
       font-family: var(--font-family);
       font-stretch: var(--font-mono);
-      font-size: var(--font-code-block-pre-size);
-      line-height: var(--font-code-block-pre-leading);
+      font-size: var(--font-subheadline-size);
+      line-height: var(--font-subheadline-leading);
       overflow-x: auto;
       flex: 1;
       /* Square inside its container, so the block reads as one surface rather
@@ -3344,7 +3356,9 @@
 
   /* -- Component detail: related components --------------------------------- */
   [data-bn-component-related] {
-    margin-block: var(--site-section-space, 12px);
+    /* The app shell owns the gap above every main-level section; this
+       only spaces the pager below. */
+    margin-block-end: var(--site-section-space, 12px);
     padding-block-start: var(--site-section-space, 12px);
     border-block-start: var(--border-width) solid var(--border);
 
@@ -3364,7 +3378,7 @@
   }
 }
 
-@layer states {
+@layer components.site-states {
   /* -- @scope: per-section card host styling -------------------------------- */
   @scope ([data-bn-component-grid]) {
     :scope > li:has(a:focus-visible) {
@@ -3374,7 +3388,7 @@
 }
 
 /* -- /compare ------------------------------------------------------------- */
-@layer components {
+@layer components.site {
   /* Verdict colouring. The tables are the catalog table now; the verdict
      rides a span in the cell content — the same app-level device as the
      verdict cards' [data-compare-card] hooks below — because tone is this
@@ -3525,7 +3539,7 @@
     margin-block-start: var(--space-sm);
   }
 
-  [data-compare-counter] > section[variant='tabs'] {
+  [data-compare-counter] > section[data-variant='tabs'] {
     margin-block-start: var(--space-md);
   }
 
@@ -3589,7 +3603,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   [data-bn-design-system] {
     display: grid;
     gap: var(--space-2xl);
@@ -3681,7 +3695,7 @@
 
 /* Folded from ios.css — the load-bearing type, grouped surfaces, and glass.
    Token values live in packages/components/tokens. */
-@layer components {
+@layer components.site {
   /* ── Base ─────────────────────────────────────────────────────────── */
   html {
     background: var(--color-background-grouped);
@@ -3783,8 +3797,8 @@
    --size-radius-card, --shadow-card — so no page can drift. */
   main > section {
     background: var(--color-bkg-card);
-    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
-    border-radius: var(--size-radius-card);
+    border: var(--size-border) solid var(--color-border-card);
+    border-radius: var(--size-radius-container);
     box-shadow: var(--shadow-card);
     padding: var(--spacing-5);
     margin-block-end: var(--site-section-space);
@@ -3826,7 +3840,7 @@
   /* The same holds for a section whose surface is its list or its card
    grid: the list-group and the component cards are the cards, so the
    section is a heading zone whose heading sits on the card text line. */
-  main > section:has(> ul, > figure[variant='code'], > [data-bn-component-grid]) {
+  main > section:has(> ul, > figure[data-variant='code'], > [data-bn-component-grid]) {
     background: transparent;
     border: none;
     box-shadow: none;
@@ -3841,18 +3855,10 @@
     padding: 0;
     max-inline-size: var(--size-inline-wide, 92rem);
   }
-  /* The builder's window frame is a card on this site too; its own
-     glass recipe stays the package default for other hosts. */
-  main section.bn-builder[data-bn='bn-window'] {
-    background: var(--color-bkg-card);
-    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
-    border-radius: var(--size-radius-card);
-    box-shadow: var(--shadow-card);
-  }
   article {
     background: var(--color-bkg-card);
-    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
-    border-radius: var(--size-radius-card);
+    border: var(--size-border) solid var(--color-border-card);
+    border-radius: var(--size-radius-container);
     box-shadow: var(--shadow-card);
     padding: var(--spacing-5);
   }
@@ -3895,8 +3901,8 @@
   }
   ul[role='list'][data-stat-grid] > li {
     background: var(--color-bkg-card);
-    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
-    border-radius: var(--size-radius-card);
+    border: var(--size-border) solid var(--color-border-card);
+    border-radius: var(--size-radius-container);
     box-shadow: var(--shadow-card);
   }
   ul[role='list'][data-stat-grid] strong {
@@ -3962,8 +3968,8 @@
     font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
     /* One code size site-wide: the code-block component's own token, so
          a docs listing and the home counter read at the same size. */
-    font-size: var(--font-code-block-pre-size);
-    line-height: var(--font-code-block-pre-leading);
+    font-size: var(--font-subheadline-size);
+    line-height: var(--font-subheadline-leading);
     /* This sheet re-declares pre last, so the scroll guarantee is stated
      here too: a long line scrolls inside the block, it never pushes
      the block past the card edge and clips. */
@@ -4026,7 +4032,7 @@
   }
 
   /* ── Tables: grouped rows under a caption-style header ────────────── */
-  table:not([data-bn]):not([variant]) th {
+  table:not([data-bn]):not([data-variant]) th {
     font-family: var(--font-caption-1-family);
     font-size: var(--font-caption-1-size);
     line-height: var(--font-caption-1-leading);
@@ -4034,8 +4040,8 @@
     font-weight: 600;
     color: var(--color-text-label-2);
   }
-  table:not([data-bn]):not([variant]) th,
-  table:not([data-bn]):not([variant]) td {
+  table:not([data-bn]):not([data-variant]) th,
+  table:not([data-bn]):not([data-variant]) td {
     border-color: var(--color-border-separator);
     padding: var(--spacing-3);
   }
@@ -4050,7 +4056,7 @@
    an input in a controls row. Plain content buttons sit in the
    neutral fill; toggles fill when pressed; destructive actions take
    the red tint. */
-  button:not([data-bn]):not([variant]) {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4062,12 +4068,13 @@
     border-radius: var(--radius-pill);
     padding: var(--spacing-3) var(--spacing-5);
   }
-  button:not([data-bn]):not([variant]):hover {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
     background: var(--color-fill-2);
     color: var(--color-text-label);
   }
   a[role='button'],
-  nav[data-controls]:has(> input) > button:not([data-bn]):not([variant]) {
+  nav[data-controls]:has(> input)
+    > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4080,37 +4087,38 @@
     padding: var(--spacing-3) var(--spacing-5);
   }
   a[role='button']:hover,
-  nav[data-controls]:has(> input) > button:not([data-bn]):not([variant]):hover {
+  nav[data-controls]:has(> input)
+    > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
     background: var(--color-tint);
     color: var(--site-brand-ink);
     opacity: 0.85;
   }
-  button[aria-pressed='true']:not([data-bn]):not([variant]) {
+  button[aria-pressed='true']:not([data-bn]):not([data-variant]) {
     background: var(--color-tint);
     color: var(--site-brand-ink);
   }
-  button[data-variant='danger']:not([data-bn]):not([variant]) {
+  button[data-variant='danger']:not([data-bn]) {
     background: var(--site-color-error-bg);
     color: var(--site-color-error-text);
   }
-  button[data-variant='danger']:not([data-bn]):not([variant]):hover {
+  button[data-variant='danger']:not([data-bn]):hover {
     background: var(--site-color-error-bg);
     color: var(--site-color-error-text);
   }
   /* Kit red on the 16% wash is 4.1:1 over a dark card. This lighter red
    clears 4.5 where the wash actually sits (4.75 measured in situ). */
-  [data-theme='dark'] button[data-variant='danger']:not([data-bn]):not([variant]),
-  [data-theme='dark'] button[data-variant='danger']:not([data-bn]):not([variant]):hover {
+  [data-theme='dark'] button[data-variant='danger']:not([data-bn]),
+  [data-theme='dark'] button[data-variant='danger']:not([data-bn]):hover {
     color: var(--site-color-error-text);
   }
   a[role='button'][data-variant='outline'],
-  button:not([data-bn]):not([variant])[data-variant='outline'] {
+  button:not([data-bn])[data-variant='outline'] {
     background: var(--accent-dim);
     color: var(--color-tint-strong);
     border: none;
   }
   a[role='button'][data-variant='outline']:hover,
-  button:not([data-bn]):not([variant])[data-variant='outline']:hover {
+  button:not([data-bn])[data-variant='outline']:hover {
     background: var(--accent-dim);
     color: var(--color-tint-strong);
     opacity: 1;
@@ -4158,7 +4166,9 @@
   }
   main
     a:where(
-      :not([data-bn]):not([variant]):not([role='button']):not([data-bn-cta]):not(aside[variant] a)
+      :not([data-bn]):not([data-variant]):not([role='button']):not([data-bn-cta]):not(
+          aside[data-variant] a
+        )
     ) {
     color: var(--color-tint-strong);
   }
@@ -4171,9 +4181,9 @@
   }
 
   /* Text controls sit in the tertiary grouped surface, borderless. */
-  input:not([data-bn]):not([variant]),
-  textarea:not([data-bn]):not([variant]),
-  select:not([data-bn]):not([variant]) {
+  input:not([data-bn]):not([data-variant]),
+  textarea:not([data-bn]):not([data-variant]),
+  select:not([data-bn]):not([data-variant]) {
     background: var(--color-background-grouped-3);
     color: var(--color-text-label);
     border: 1px solid transparent;
@@ -4239,7 +4249,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   /* The masthead (the rail's top and the phone top bar). The brand link
      is the mark and the wordmark; the GitHub link is a 44px icon target
      whose glyph sits at its centre. */
@@ -4287,7 +4297,7 @@
 
   header:has(> a[rel='home']) > a:focus-visible {
     outline: var(--size-border-thick) solid var(--color-tint);
-    outline-offset: var(--spacing-half);
+    outline-offset: calc(var(--spacing-1) / 2);
   }
 
   /* The home gallery: a bento of live components. One column on a phone,
@@ -4357,5 +4367,18 @@
         grid-column: span 2;
       }
     }
+  }
+}
+
+/* The builder's window frame is a card on this site too; its own glass
+   recipe stays the package default for other hosts. In `states` because
+   @basenative/builder's sheet sits directly in `components`, which
+   outranks this site's `components.site` sub-layer. */
+@layer states {
+  main section.bn-builder[data-bn='bn-window'] {
+    background: var(--color-bkg-card);
+    border: var(--size-border) solid var(--color-border-card);
+    border-radius: var(--size-radius-container);
+    box-shadow: var(--shadow-card);
   }
 }

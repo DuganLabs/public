@@ -1,5 +1,5 @@
 <template>
-  <dialog :id="dialogId()" :variant="variant()" :aria-label="label()" @keydown="onKeydown($event)">
+  <dialog :id="dialogId()" :data-variant="variant()" :aria-label="label()" @keydown="onKeydown($event)">
     {{ raw(searchHtml()) }}
     <ul role="listbox" :aria-label="label()">
       <template @for="group of visibleGroups()">

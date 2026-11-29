@@ -1,158 +1,162 @@
-section[variant="select"] {
-  position: var(--position-select);
-  display: var(--display-select);
+@layer components {
+  section[data-variant="select"] {
+    --transform-select-chevron-open: rotate(180deg);
+    --size-select-listbox-max-block: calc(var(--size-control) * 6);
+    position: relative;
+    display: block;
 
-  & > button {
-    box-sizing: var(--box-sizing-select-trigger);
-    display: var(--display-select-trigger);
-    align-items: var(--align-select-trigger);
-    justify-content: var(--justify-select-trigger);
-    text-align: var(--text-align-select-trigger);
-    gap: var(--spacing-select-trigger-gap);
-    inline-size: var(--size-select-trigger-inline);
-    block-size: var(--size-select-trigger-block);
-    padding-block: var(--spacing-select-trigger-padding-block);
-    padding-inline: var(--spacing-select-trigger-padding-inline);
-    background-color: var(--color-bkg-select-trigger);
-    color: var(--color-text-select-trigger);
-    border-width: var(--size-border-select-trigger);
-    border-style: var(--border-style-select-trigger);
-    border-color: var(--color-border-select-trigger);
-    border-radius: var(--size-radius-select-trigger);
-    font-family: var(--font-select-trigger-family);
-    font-size: var(--font-select-trigger-size);
-    font-weight: var(--font-select-trigger-weight);
-    line-height: var(--font-select-trigger-leading);
-    letter-spacing: var(--font-select-trigger-tracking);
-    cursor: var(--cursor-select-trigger);
-    transition: border-color var(--motion-select-duration) var(--motion-select-curve), box-shadow var(--motion-select-duration) var(--motion-select-curve);
-  }
+    & > button {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: start;
+      gap: var(--spacing-2);
+      inline-size: var(--size-full);
+      block-size: var(--size-control);
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-3);
+      background-color: var(--color-background);
+      color: var(--color-text-label);
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: var(--color-border-separator-opaque);
+      border-radius: var(--size-radius-control);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      font-weight: var(--font-body-weight);
+      line-height: var(--font-body-leading);
+      letter-spacing: var(--font-body-tracking);
+      cursor: pointer;
+      transition: border-color var(--motion-fade-duration) var(--motion-fade-curve), box-shadow var(--motion-fade-duration) var(--motion-fade-curve);
+    }
 
-  & > button > svg {
-    inline-size: var(--size-select-chevron-inline);
-    block-size: var(--size-select-chevron-block);
-    color: var(--color-text-select-chevron);
-    margin-inline-start: var(--spacing-select-chevron-margin-inline-start);
-    transition: transform var(--motion-select-duration) var(--motion-select-curve);
-  }
+    & > button > svg {
+      inline-size: var(--spacing-5);
+      block-size: var(--spacing-5);
+      color: var(--color-text-label-3);
+      margin-inline-start: var(--spacing-margin-auto);
+      transition: transform var(--motion-fade-duration) var(--motion-fade-curve);
+    }
 
-  & > button[aria-expanded="true"] > svg {
-    transform: var(--transform-select-chevron-open);
-  }
+    & > button[aria-expanded="true"] > svg {
+      transform: var(--transform-select-chevron-open);
+    }
 
-  & > button:hover {
-    border-color: var(--color-border-select-trigger-hover);
-  }
+    & > button:hover {
+      border-color: var(--color-text-label-3);
+    }
 
-  & > button:focus-visible {
-    outline-width: var(--size-border-select-trigger-outline-focus);
-    outline-style: var(--border-style-select-trigger-outline-focus);
-    outline-color: var(--color-border-select-trigger-outline-focus);
-    outline-offset: var(--spacing-select-trigger-outline-offset-focus);
-    box-shadow: var(--shadow-select-trigger-focus);
-  }
+    & > button:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-tint);
+      outline-offset: var(--spacing-1);
+      box-shadow: var(--shadow-focus-ring);
+    }
 
-  & > button:disabled {
-    color: var(--color-text-select-trigger-disabled);
-    cursor: var(--cursor-select-trigger-disabled);
-  }
+    & > button:disabled {
+      color: var(--color-text-label-3);
+      cursor: not-allowed;
+    }
 
-  & > ul {
-    position: var(--position-select-listbox);
-    inset-block-start: var(--spacing-select-listbox-inset-block-start);
-    inset-inline: var(--spacing-select-listbox-inset-inline);
-    margin: var(--spacing-select-listbox-margin);
-    margin-block-start: var(--spacing-select-listbox-margin-block-start);
-    z-index: var(--layer-select-listbox);
-    list-style: var(--list-style-select-listbox);
-    padding: var(--spacing-select-listbox-padding);
-    background-color: var(--color-bkg-select-listbox);
-    border-width: var(--size-border-select-listbox);
-    border-style: var(--border-style-select-listbox);
-    border-color: var(--color-border-select-listbox);
-    border-radius: var(--size-radius-select-listbox);
-    box-shadow: var(--shadow-select-listbox);
-    max-block-size: var(--size-select-listbox-max-block);
-    overflow: var(--overflow-select-listbox);
-  }
+    & > ul {
+      position: var(--position-select-listbox, absolute);
+      inset-block-start: var(--size-full);
+      inset-inline: var(--spacing-0);
+      margin: var(--spacing-0);
+      margin-block-start: var(--spacing-1);
+      z-index: var(--layer-overlay);
+      list-style: none;
+      padding: var(--spacing-1);
+      background-color: var(--color-background-3);
+      border-width: var(--size-hairline);
+      border-style: solid;
+      border-color: var(--color-border-separator);
+      border-radius: var(--size-radius-container);
+      box-shadow: var(--shadow-float);
+      max-block-size: var(--size-select-listbox-max-block);
+      overflow: auto;
+    }
 
-  /* An option is its label and a trailing checkmark. The check marks
-     the chosen value (Apple's menu idiom), and the fill marks only the
-     active row the keyboard or pointer is on, so the two never read as
-     one state. */
-  & > ul > li {
-    display: var(--display-select-option);
-    align-items: var(--align-select-option);
-    justify-content: var(--justify-select-option);
-    gap: var(--spacing-select-option-gap);
-    min-block-size: var(--size-select-option-min-block);
-    padding-block: var(--spacing-select-option-padding-block);
-    padding-inline: var(--spacing-select-option-padding-inline);
-    border-radius: var(--size-radius-select-option);
-    color: var(--color-text-select-option);
-    font-family: var(--font-select-option-family);
-    font-size: var(--font-select-option-size);
-    line-height: var(--font-select-option-leading);
-    letter-spacing: var(--font-select-option-tracking);
-    cursor: var(--cursor-select-option);
-  }
-
-  & > ul > li > svg {
-    flex: var(--flex-select-option-check);
-    inline-size: var(--size-select-option-check);
-    block-size: var(--size-select-option-check);
-    color: var(--color-text-select-option-check);
-    visibility: var(--visibility-select-option-check);
-  }
-
-  & > ul > li[aria-selected="true"] > svg {
-    visibility: var(--visibility-select-option-check-selected);
-  }
-
-  & > ul > li[variant="active"] {
-    background-color: var(--color-bkg-select-option-active);
-  }
-
-  /* A touch-first pointer gets the 44px platform target per row. */
-  @media (pointer: coarse) {
+    /* An option is its label and a trailing checkmark. The check marks
+       the chosen value (Apple's menu idiom), and the fill marks only the
+       active row the keyboard or pointer is on, so the two never read as
+       one state. */
     & > ul > li {
-      min-block-size: var(--size-select-option-min-block-coarse);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-3);
+      min-block-size: var(--size-control);
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-3);
+      border-radius: var(--size-radius-md);
+      color: var(--color-text-label);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      letter-spacing: var(--font-body-tracking);
+      cursor: pointer;
+    }
+
+    & > ul > li > svg {
+      flex: none;
+      inline-size: var(--spacing-5);
+      block-size: var(--spacing-5);
+      color: var(--color-tint-strong);
+      visibility: hidden;
+    }
+
+    & > ul > li[aria-selected="true"] > svg {
+      visibility: visible;
+    }
+
+    & > ul > li[data-variant="active"] {
+      background-color: var(--color-fill-2);
+    }
+
+    /* A touch-first pointer gets the 44px platform target per row. */
+    @media (pointer: coarse) {
+      & > ul > li {
+        min-block-size: var(--size-target-min);
+      }
     }
   }
-}
 
-section[variant="native"] {
+  section[data-variant="native"] {
 
-  & > select {
-    box-sizing: var(--box-sizing-select-native);
-    display: var(--display-select-native);
-    inline-size: var(--size-select-native-inline);
-    block-size: var(--size-select-native-block);
-    padding-block: var(--spacing-select-native-padding-block);
-    padding-inline: var(--spacing-select-native-padding-inline);
-    background-color: var(--color-bkg-select-native);
-    color: var(--color-text-select-native);
-    border-width: var(--size-border-select-native);
-    border-style: var(--border-style-select-native);
-    border-color: var(--color-border-select-native);
-    border-radius: var(--size-radius-select-native);
-    font-family: var(--font-select-native-family);
-    font-size: var(--font-select-native-size);
-    font-weight: var(--font-select-native-weight);
-    line-height: var(--font-select-native-leading);
-    cursor: var(--cursor-select-native);
-    transition: border-color var(--motion-select-duration) var(--motion-select-curve), box-shadow var(--motion-select-duration) var(--motion-select-curve);
-  }
+    & > select {
+      box-sizing: border-box;
+      display: block;
+      inline-size: var(--size-full);
+      block-size: var(--size-control);
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-3);
+      background-color: var(--color-background);
+      color: var(--color-text-label);
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: var(--color-border-separator-opaque);
+      border-radius: var(--size-radius-control);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      font-weight: var(--font-body-weight);
+      line-height: var(--font-body-leading);
+      cursor: pointer;
+      transition: border-color var(--motion-fade-duration) var(--motion-fade-curve), box-shadow var(--motion-fade-duration) var(--motion-fade-curve);
+    }
 
-  & > select:hover {
-    border-color: var(--color-border-select-native-hover);
-  }
+    & > select:hover {
+      border-color: var(--color-text-label-3);
+    }
 
-  & > select:focus-visible {
-    outline-width: var(--size-border-select-native-outline-focus);
-    outline-style: var(--border-style-select-native-outline-focus);
-    outline-color: var(--color-border-select-native-outline-focus);
-    outline-offset: var(--spacing-select-native-outline-offset-focus);
-    box-shadow: var(--shadow-select-native-focus);
+    & > select:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-tint);
+      outline-offset: var(--spacing-1);
+      box-shadow: var(--shadow-focus-ring);
+    }
   }
 }

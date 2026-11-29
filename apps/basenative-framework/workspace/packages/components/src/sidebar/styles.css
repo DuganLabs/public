@@ -1,177 +1,186 @@
-aside[variant='sidebar'],
-aside[variant='subnav'] {
-  inline-size: var(--size-sidebar-inline);
-  background-color: var(--color-bkg-sidebar);
-  border-inline-end-width: var(--size-border-sidebar-inline-end);
-  border-inline-end-style: var(--border-style-sidebar-inline-end);
-  border-inline-end-color: var(--color-border-sidebar-inline-end);
-  padding-block: var(--spacing-sidebar-padding-block);
-  padding-inline: var(--spacing-sidebar-padding-inline);
-  overflow-y: var(--overflow-sidebar-y);
+@layer components {
+  aside[data-variant='sidebar'],
+  aside[data-variant='subnav'] {
+    --size-sidebar-inline: calc(var(--spacing-8) * 6);
+    --inset-sidebar-subnav-block-start: calc(var(--spacing-safe-top) + var(--spacing-2));
+    --backdrop-filter-sidebar-subnav: blur(var(--material-regular-blur)) saturate(var(--material-regular-saturate));
+    --flex-sidebar-subnav-nav: 1 1 0%;
+    --scroll-snap-type-sidebar-subnav-list: x proximity;
+    --mask-sidebar-subnav-list: linear-gradient(to right, transparent, black var(--spacing-2), black calc(100% - var(--spacing-5)), transparent);
+    --size-sidebar-subnav-header-inline-wide: calc(var(--spacing-8) * 7);
+    inline-size: var(--size-sidebar-inline);
+    background-color: var(--color-background);
+    border-inline-end-width: var(--size-hairline);
+    border-inline-end-style: solid;
+    border-inline-end-color: var(--color-border-separator);
+    padding-block: var(--spacing-5);
+    padding-inline: var(--spacing-3);
+    overflow-y: auto;
 
-  /* The masthead. The brand starts the rail and its actions sit at the
-     rail's end, one row above the first group. */
-  & > header {
-    display: var(--display-sidebar-header);
-    align-items: var(--align-sidebar-header);
-    justify-content: var(--justify-sidebar-header);
-    gap: var(--spacing-sidebar-header-gap);
-    min-block-size: var(--size-target-min);
-    margin-block-end: var(--spacing-sidebar-header-margin-block-end);
-  }
+    /* The masthead. The brand starts the rail and its actions sit at the
+       rail's end, one row above the first group. */
+    & > header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-2);
+      min-block-size: var(--size-target-min);
+      margin-block-end: var(--spacing-6);
+    }
 
-  & > nav {
-    display: var(--display-sidebar-nav);
-    gap: var(--spacing-sidebar-nav-gap);
+    & > nav {
+      display: grid;
+      gap: var(--spacing-6);
 
-    & > section {
-      display: var(--display-sidebar-section);
-      gap: var(--spacing-sidebar-section-gap);
+      & > section {
+        display: grid;
+        gap: var(--spacing-2);
 
-      & > p {
-        color: var(--color-text-sidebar-heading);
-        font-family: var(--font-sidebar-heading-family);
-        font-size: var(--font-sidebar-heading-size);
-        font-weight: var(--font-sidebar-heading-weight);
-        line-height: var(--font-sidebar-heading-leading);
-        letter-spacing: var(--font-sidebar-heading-tracking);
-        margin: var(--spacing-sidebar-heading-margin);
-        padding-inline: var(--spacing-sidebar-heading-padding-inline);
-      }
+        & > p {
+          color: var(--color-text-label-2);
+          font-family: var(--font-caption-1-family);
+          font-size: var(--font-caption-1-size);
+          font-weight: var(--font-weight-semibold);
+          line-height: var(--font-caption-1-leading);
+          letter-spacing: var(--font-caption-1-tracking);
+          margin: var(--spacing-0);
+          padding-inline: var(--spacing-3);
+        }
 
-      & > ul {
-        display: var(--display-sidebar-list);
-        gap: var(--spacing-sidebar-list-gap);
-        list-style: var(--list-style-sidebar-list);
-        margin: var(--spacing-sidebar-list-margin);
-        padding: var(--spacing-sidebar-list-padding);
+        & > ul {
+          display: grid;
+          gap: var(--spacing-1);
+          list-style: none;
+          margin: var(--spacing-0);
+          padding: var(--spacing-0);
 
-        & > li > a,
-        & > li > button {
-          display: var(--display-sidebar-link);
-          min-block-size: var(--size-target-min);
-          align-items: var(--align-sidebar-link);
-          gap: var(--spacing-sidebar-link-gap);
-          padding-block: var(--spacing-sidebar-link-padding-block);
-          padding-inline: var(--spacing-sidebar-link-padding-inline);
-          border-radius: var(--size-radius-sidebar-link);
-          border-width: var(--size-border-none);
-          background-color: var(--palette-transparent);
-          color: var(--color-text-sidebar-link);
-          font-family: var(--font-sidebar-link-family);
-          font-size: var(--font-sidebar-link-size);
-          font-weight: var(--font-sidebar-link-weight);
-          line-height: var(--font-sidebar-link-leading);
-          letter-spacing: var(--font-sidebar-link-tracking);
-          text-decoration: var(--text-decoration-sidebar-link);
-          white-space: var(--white-space-nowrap);
-          cursor: var(--cursor-pointer);
+          & > li > a,
+          & > li > button {
+            display: flex;
+            min-block-size: var(--size-target-min);
+            align-items: center;
+            gap: var(--spacing-2);
+            padding-block: var(--spacing-3);
+            padding-inline: var(--spacing-3);
+            border-radius: var(--size-radius-control);
+            border-width: var(--size-border-none);
+            background-color: var(--palette-transparent);
+            color: var(--color-text-label-2);
+            font-family: var(--font-subheadline-family);
+            font-size: var(--font-subheadline-size);
+            font-weight: var(--font-subheadline-weight);
+            line-height: var(--font-subheadline-leading);
+            letter-spacing: var(--font-subheadline-tracking);
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
 
-          &:hover {
-            background-color: var(--color-bkg-sidebar-link-hover);
-            color: var(--color-text-sidebar-link-hover);
-          }
+            &:hover {
+              background-color: var(--color-fill-3);
+              color: var(--color-text-label);
+            }
 
-          &[aria-current='page'],
-          &[aria-current='true'],
-          &[aria-pressed='true'] {
-            background-color: var(--color-bkg-sidebar-link-current);
-            color: var(--color-text-sidebar-link-current);
-            font-weight: var(--font-sidebar-link-weight-current);
-          }
+            &[aria-current='page'],
+            &[aria-current='true'],
+            &[aria-pressed='true'] {
+              background-color: var(--color-tint);
+              color: var(--color-text-on-tint);
+              font-weight: var(--font-weight-semibold);
+            }
 
-          &[aria-current='page']:hover,
-          &[aria-current='true']:hover,
-          &[aria-pressed='true']:hover {
-            background-color: var(--color-bkg-sidebar-link-current);
-            color: var(--color-text-sidebar-link-current);
-          }
+            &[aria-current='page']:hover,
+            &[aria-current='true']:hover,
+            &[aria-pressed='true']:hover {
+              background-color: var(--color-tint);
+              color: var(--color-text-on-tint);
+            }
 
-          & > svg {
-            inline-size: var(--size-sidebar-icon-inline);
-            block-size: var(--size-sidebar-icon-block);
-            flex: var(--flex-sidebar-icon);
+            & > svg {
+              inline-size: var(--spacing-5);
+              block-size: var(--spacing-5);
+              flex: none;
+            }
           }
         }
       }
     }
   }
-}
 
-/* In-page subnav: the page's own nav, one pattern on every page. The
-   same sidebar, laid out in the content column as a sticky bar that
-   pins under the top safe area at every width, phone included. Its
-   links are ONE row that scrolls sideways: it never wraps into a
-   block that eats the screen, the scrollbar is hidden, the trailing
-   edge fades to say there is more, and the scrollspy keeps the
-   current link scrolled into view. A host may pass a header (a
-   search field and its status) that pins with the row. */
-aside[variant='subnav'] {
-  position: var(--position-sidebar-subnav);
-  inset-block-start: var(--inset-sidebar-subnav-block-start);
-  z-index: var(--layer-sidebar-subnav);
-  inline-size: var(--size-full);
-  background-color: var(--color-bkg-sidebar-subnav);
-  backdrop-filter: var(--backdrop-filter-sidebar-subnav);
-  border-width: var(--size-border-sidebar-subnav);
-  border-style: var(--border-style-sidebar-subnav);
-  border-color: var(--color-border-sidebar-subnav);
-  border-radius: var(--size-radius-sidebar-subnav);
-  padding-block: var(--spacing-sidebar-subnav-padding-block);
-  padding-inline: var(--spacing-sidebar-subnav-padding-inline);
-  overflow-y: var(--overflow-y-sidebar-subnav);
-  display: var(--display-sidebar-subnav);
-  flex-direction: var(--flex-direction-sidebar-subnav);
+  /* In-page subnav: the page's own nav, one pattern on every page. The
+     same sidebar, laid out in the content column as a sticky bar that
+     pins under the top safe area at every width, phone included. Its
+     links are ONE row that scrolls sideways: it never wraps into a
+     block that eats the screen, the scrollbar is hidden, the trailing
+     edge fades to say there is more, and the scrollspy keeps the
+     current link scrolled into view. A host may pass a header (a
+     search field and its status) that pins with the row. */
+  aside[data-variant='subnav'] {
+    position: sticky;
+    inset-block-start: var(--inset-sidebar-subnav-block-start);
+    z-index: var(--layer-chrome);
+    inline-size: var(--size-full);
+    background-color: var(--material-regular-tint);
+    backdrop-filter: var(--backdrop-filter-sidebar-subnav);
+    border-width: var(--size-hairline);
+    border-style: solid;
+    border-color: var(--color-border-separator);
+    border-radius: var(--size-radius-container);
+    padding-block: var(--spacing-2);
+    padding-inline: var(--spacing-0);
+    overflow-y: visible;
+    display: flex;
+    flex-direction: column;
 
-  & > nav {
-    flex: var(--flex-sidebar-subnav-nav);
-    min-inline-size: var(--size-sidebar-subnav-nav-inline-min);
-  }
-
-  & > header {
-    display: var(--display-sidebar-subnav-header);
-    gap: var(--spacing-sidebar-subnav-header-gap);
-    padding-inline: var(--spacing-sidebar-subnav-header-padding-inline);
-    margin-block-end: var(--spacing-sidebar-subnav-header-margin-block-end);
-
-    & > search {
-      inline-size: var(--size-sidebar-subnav-search-inline);
+    & > nav {
+      flex: var(--flex-sidebar-subnav-nav);
+      min-inline-size: 0;
     }
-  }
-
-  & > nav > section > ul {
-    display: var(--display-flex);
-    flex-direction: var(--flex-direction-row);
-    flex-wrap: var(--flex-wrap-sidebar-subnav-list);
-    gap: var(--spacing-sidebar-subnav-list-gap);
-    padding-inline: var(--spacing-sidebar-subnav-list-padding-inline);
-    scroll-padding-inline: var(--spacing-sidebar-subnav-list-padding-inline);
-    overflow-x: var(--overflow-x-sidebar-subnav-list);
-    overscroll-behavior-inline: var(--overscroll-behavior-sidebar-subnav-list);
-    scrollbar-width: var(--scrollbar-width-sidebar-subnav-list);
-    scroll-snap-type: var(--scroll-snap-type-sidebar-subnav-list);
-    mask-image: var(--mask-sidebar-subnav-list);
-
-    & > li {
-      flex: var(--flex-none);
-      scroll-snap-align: var(--scroll-snap-align-sidebar-subnav-link);
-    }
-  }
-}
-
-/* Wide: ONE row. The links scroll in the leading part of the bar and
-   the search field holds the trailing end, so the pinned bar costs one
-   44px row of the screen, not two. */
-@media (min-width: 64rem) {
-  aside[variant='subnav'] {
-    flex-direction: var(--flex-direction-sidebar-subnav-wide);
-    align-items: var(--align-sidebar-subnav-wide);
 
     & > header {
-      order: var(--order-sidebar-subnav-header-wide);
-      inline-size: var(--size-sidebar-subnav-header-inline-wide);
-      flex: var(--flex-none);
-      margin-block-end: var(--spacing-sidebar-subnav-header-margin-block-end-wide);
+      display: grid;
+      gap: var(--spacing-2);
+      padding-inline: var(--spacing-2);
+      margin-block-end: var(--spacing-2);
+
+      & > search {
+        inline-size: var(--size-full);
+      }
+    }
+
+    & > nav > section > ul {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: var(--spacing-1);
+      padding-inline: var(--spacing-2);
+      scroll-padding-inline: var(--spacing-2);
+      overflow-x: auto;
+      overscroll-behavior-inline: contain;
+      scrollbar-width: none;
+      scroll-snap-type: var(--scroll-snap-type-sidebar-subnav-list);
+      mask-image: var(--mask-sidebar-subnav-list);
+
+      & > li {
+        flex: none;
+        scroll-snap-align: start;
+      }
+    }
+  }
+
+  /* Wide: ONE row. The links scroll in the leading part of the bar and
+     the search field holds the trailing end, so the pinned bar costs one
+     44px row of the screen, not two. */
+  @media (min-width: 64rem) {
+    aside[data-variant='subnav'] {
+      flex-direction: row;
+      align-items: center;
+
+      & > header {
+        order: 1;
+        inline-size: var(--size-sidebar-subnav-header-inline-wide);
+        flex: none;
+        margin-block-end: 0;
+      }
     }
   }
 }

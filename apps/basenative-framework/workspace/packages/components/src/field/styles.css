@@ -1,358 +1,372 @@
-/* A field nests whole controls (a select or combobox is a section), so
-   its root is flow content. A <p> root was split by the parser at the
-   first block control. */
-section[variant="field"], section[variant="inline"], section[variant="drop"], section[variant="code"] {
-  display: var(--display-field);
-  gap: var(--spacing-field-gap);
-  margin-inline: var(--spacing-field-margin);
-  align-items: var(--align-field);
+@layer components {
+  /* A field nests whole controls (a select or combobox is a section), so
+     its root is flow content. A <p> root was split by the parser at the
+     first block control. */
+  section[data-variant="field"], section[data-variant="inline"], section[data-variant="drop"], section[data-variant="code"] {
+    --grid-template-field-count: minmax(0, 1fr) auto;
+    --grid-column-field-full: 1 / -1;
+    --grid-column-field-end: 2;
+    --flex-field-group-control: 1 1 0;
+    --spacing-field-button-outline-offset-focus: calc(var(--size-border-thick) * -1);
+    --grid-template-field-inline: minmax(calc(var(--spacing-12) * 2), calc(var(--spacing-20) * 2)) minmax(0, 1fr);
+    --grid-column-field-inline-control: 2;
+    --size-field-drop-min-block: calc(var(--size-control) * 3);
+    /* bn-allow: DS009 — fluid viewport clamp for inline OTP/PIN inputs */
+    --spacing-field-code-gap: clamp(var(--spacing-1), 1.5vw, var(--spacing-2));
+    --size-field-code-max-inline: calc(var(--spacing-7) + var(--spacing-6));
+    /* bn-allow: DS009 — fluid 3-column OTP/PIN fallback below container floor */
+    --flex-field-code-narrow: 1 1 calc((100% - clamp(var(--spacing-1), 1.5vw, var(--spacing-2)) * 2) / 3);
+    display: grid;
+    gap: var(--spacing-2);
+    margin-inline: var(--spacing-0);
+    align-items: stretch;
 
-  & > label {
-    display: var(--display-field-label);
-    color: var(--color-text-field-label);
-    font-size: var(--font-field-label-size);
-    font-weight: var(--font-field-label-weight);
-    line-height: var(--font-field-label-leading);
+    & > label {
+      display: block;
+      color: var(--color-text-label);
+      font-size: var(--font-subheadline-size);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--font-subheadline-leading);
 
-    /* The required mark is visual (the control's `required` is what a
-       screen reader announces); the optional word is read. */
-    & > abbr {
-      color: var(--color-text-field-required);
-      font-family: var(--font-field-message-family);
-      font-size: var(--font-field-label-size);
-      font-stretch: var(--font-stretch-field-message);
-      letter-spacing: var(--font-field-mark-tracking);
-      text-decoration: var(--text-decoration-field-required);
-      margin-inline-start: var(--spacing-field-mark-gap);
+      /* The required mark is visual (the control's `required` is what a
+         screen reader announces); the optional word is read. */
+      & > abbr {
+        color: var(--color-danger-strong);
+        font-family: var(--font-footnote-family);
+        font-size: var(--font-subheadline-size);
+        font-stretch: normal;
+        letter-spacing: normal;
+        text-decoration: none;
+        margin-inline-start: var(--spacing-1);
+      }
+
+      & > small {
+        color: var(--color-text-label-2);
+        font-size: var(--font-footnote-size);
+        font-weight: var(--font-weight-regular);
+        margin-inline-start: var(--spacing-2);
+      }
     }
 
     & > small {
-      color: var(--color-text-field-optional);
-      font-size: var(--font-field-hint-size);
-      font-weight: var(--font-field-optional-weight);
-      margin-inline-start: var(--spacing-field-optional-gap);
-    }
-  }
-
-  & > small {
-    color: var(--color-text-field-hint);
-    font-size: var(--font-field-hint-size);
-    line-height: var(--font-field-hint-leading);
-  }
-
-  &:has(> :is(input, textarea)[aria-invalid="true"]) {
-    --color-border-input: var(--color-border-input-invalid);
-  }
-
-  &:has(> textarea[aria-invalid="true"]) {
-    --color-border-textarea: var(--color-border-textarea-invalid);
-  }
-
-  &:has(> fieldset > :is(input, textarea)[aria-invalid="true"]) {
-    --color-border-field-group: var(--color-border-input-invalid);
-  }
-
-  &:has(> output[id$="-success"]:not([hidden])) {
-    --color-border-input: var(--color-border-field-success);
-    --color-border-textarea: var(--color-border-field-success);
-    --color-border-field-group: var(--color-border-field-success);
-  }
-
-  /* The error is the field's <output> (a status: it announces as it
-     changes) and replaces the hint, which is [hidden] while it shows. */
-  /* A page's own output, fieldset and abbr rules (a docs site sets
-     margins and a mono face on them) must not reach the field's parts. */
-  & > output {
-    color: var(--color-text-field-error);
-    display: var(--display-field-message);
-    margin-block: var(--spacing-field-message-margin);
-    font-family: var(--font-field-message-family);
-    font-stretch: var(--font-stretch-field-message);
-    font-size: var(--font-field-error-size);
-    line-height: var(--font-field-error-leading);
-  }
-
-  & > output[id$="-success"] {
-    color: var(--color-text-field-success);
-  }
-
-  & > output[id$="-files"] {
-    color: var(--color-text-field-files);
-  }
-
-  /* A live count shares the hint's row, flush to the end. */
-  &:has(> small[id$="-count"]) {
-    grid-template-columns: var(--grid-template-field-count);
-
-    & > * {
-      grid-column: var(--grid-column-field-full);
+      color: var(--color-text-label-2);
+      font-size: var(--font-footnote-size);
+      line-height: var(--font-footnote-leading);
     }
 
-    & > :is(small, output) {
-      grid-column: var(--grid-column-field-start);
+    &:has(> :is(input, textarea)[aria-invalid="true"]) {
+      --color-border-input: var(--color-danger);
     }
 
-    & > small[id$="-count"] {
-      grid-column: var(--grid-column-field-end);
-      justify-self: var(--justify-self-field-count);
-      color: var(--color-text-field-count);
-      font-variant-numeric: var(--font-variant-numeric-field-count);
-    }
-  }
-}
-
-/* The affix group: one bordered box holding the control with its
-   prefix or suffix text, an icon, a caller's button, or the built-in
-   Show, Clear and stepper buttons. The control inside gives up its own
-   border and ring to the group. It is a fieldset (role none) because
-   a rendered control can be block content, which a <p> cannot hold. */
-section[variant="field"], section[variant="inline"] {
-  & > fieldset {
-    box-sizing: var(--box-sizing-field-group);
-    display: var(--display-field-group);
-    align-items: var(--align-field-group);
-    min-block-size: var(--size-field-group-min-block);
-    min-inline-size: var(--size-field-group-control-min-inline);
-    margin-inline: var(--spacing-field-group-margin);
-    margin-block: var(--spacing-field-group-margin);
-    padding: var(--spacing-field-group-padding);
-    border-width: var(--size-border-field-group);
-    border-style: var(--border-style-field-group);
-    border-color: var(--color-border-field-group);
-    border-radius: var(--size-radius-field-group);
-    background-color: var(--color-bkg-field-group);
-    overflow: var(--overflow-field-group);
-
-    &:hover {
-      border-color: var(--color-border-field-group-hover);
+    &:has(> textarea[aria-invalid="true"]) {
+      --color-border-textarea: var(--color-danger);
     }
 
-    &:has(> :is(input, textarea):focus-visible) {
-      outline-width: var(--size-border-field-group-outline-focus);
-      outline-style: var(--border-style-field-group-outline-focus);
-      outline-color: var(--color-border-field-group-outline-focus);
-      outline-offset: var(--spacing-field-group-outline-offset-focus);
-      box-shadow: var(--shadow-field-group-focus);
+    &:has(> fieldset > :is(input, textarea)[aria-invalid="true"]) {
+      --color-border-field-group: var(--color-danger);
     }
 
-    &:has(> input:disabled) {
-      background-color: var(--color-bkg-input-disabled);
+    &:has(> output[id$="-success"]:not([hidden])) {
+      --color-border-input: var(--color-success-strong);
+      --color-border-textarea: var(--color-success-strong);
+      --color-border-field-group: var(--color-success-strong);
     }
 
-    & > :is(input, textarea) {
-      --size-input-block: var(--size-auto);
-      --size-border-input: var(--size-border-none);
-      --color-bkg-input: var(--palette-transparent);
-      --size-border-input-outline-focus: var(--size-border-none);
-      --shadow-input-focus: var(--shadow-none);
-      flex: var(--flex-field-group-control);
-      min-inline-size: var(--size-field-group-control-min-inline);
+    /* The error is the field's <output> (a status: it announces as it
+       changes) and replaces the hint, which is [hidden] while it shows. */
+    /* A page's own output, fieldset and abbr rules (a docs site sets
+       margins and a mono face on them) must not reach the field's parts. */
+    & > output {
+      color: var(--color-danger-strong);
+      display: block;
+      margin-block: var(--spacing-0);
+      font-family: var(--font-footnote-family);
+      font-stretch: normal;
+      font-size: var(--font-footnote-size);
+      line-height: var(--font-footnote-leading);
     }
 
-    & > small {
-      display: var(--display-field-affix);
-      align-items: var(--align-field-affix);
-      flex: var(--flex-field-affix);
-      padding-inline-start: var(--spacing-field-affix-padding-inline);
-      color: var(--color-text-field-affix);
-      font-size: var(--font-field-affix-size);
-      line-height: var(--font-field-affix-leading);
-      white-space: var(--white-space-field-affix);
+    & > output[id$="-success"] {
+      color: var(--color-success-strong);
     }
 
-    & > input + small {
-      padding-inline-start: var(--spacing-0);
-      padding-inline-end: var(--spacing-field-affix-padding-inline);
+    & > output[id$="-files"] {
+      color: var(--color-text-label-2);
     }
 
-    & > small + input {
-      padding-inline-start: var(--spacing-1);
-    }
+    /* A live count shares the hint's row, flush to the end. */
+    &:has(> small[id$="-count"]) {
+      grid-template-columns: var(--grid-template-field-count);
 
-    /* Built-in buttons carry no variant: Show, Clear, − and +. */
-    & > button:not([variant]) {
-      appearance: var(--appearance-field-button);
-      display: var(--display-field-button);
-      align-items: var(--align-field-button);
-      justify-content: var(--justify-field-button);
-      flex: var(--flex-field-button);
-      min-inline-size: var(--size-field-button-min-inline);
-      padding-inline: var(--spacing-field-button-padding-inline);
-      border-width: var(--size-border-field-button);
-      background-color: var(--color-bkg-field-button);
-      color: var(--color-text-field-button);
-      font-family: var(--font-field-button-family);
-      font-size: var(--font-field-button-size);
-      font-weight: var(--font-field-button-weight);
-      cursor: var(--cursor-field-button);
-
-      &:hover {
-        background-color: var(--color-bkg-field-button-hover);
+      & > * {
+        grid-column: var(--grid-column-field-full);
       }
 
-      &:active, &[aria-pressed="true"] {
-        background-color: var(--color-bkg-field-button-active);
+      & > :is(small, output) {
+        grid-column: 1;
       }
 
-      &:focus-visible {
-        outline-width: var(--size-border-field-group-outline-focus);
-        outline-style: var(--border-style-field-group-outline-focus);
-        outline-color: var(--color-border-field-group-outline-focus);
-        outline-offset: var(--spacing-field-button-outline-offset-focus);
-      }
-
-      &:disabled {
-        color: var(--color-text-field-button-disabled);
-        background-color: var(--color-bkg-field-button);
-        cursor: var(--cursor-field-button-disabled);
-      }
-
-      &[hidden] {
-        display: var(--display-field-none);
-      }
-
-      &:is([value="up"], [value="down"]) {
-        font-size: var(--font-field-button-step-size);
+      & > small[id$="-count"] {
+        grid-column: var(--grid-column-field-end);
+        justify-self: end;
+        color: var(--color-text-label-2);
+        font-variant-numeric: tabular-nums;
       }
     }
-
-    /* A caller's own button keeps its variant and joins the box edge. */
-    & > :is(button, a)[variant] {
-      --size-radius-button: var(--size-radius-none);
-      --size-button-block: var(--size-auto);
-      flex: var(--flex-field-button);
-    }
-  }
-}
-
-/* Label beside the control where there is room, stacked below that. */
-section[variant="inline"] {
-  grid-template-columns: var(--grid-template-field-inline);
-  column-gap: var(--spacing-field-inline-gap);
-
-  & > label {
-    grid-row: var(--grid-row-field-first);
-    grid-column: var(--grid-column-field-start);
-    align-self: var(--align-field-inline-label);
   }
 
-  & > :not(label) {
-    grid-column: var(--grid-column-field-inline-control);
-  }
-
-  @media (width < 36rem) {
-    grid-template-columns: var(--grid-template-field-count);
-
-    & > label, & > :not(label) {
-      grid-row: var(--grid-row-field-auto);
-      grid-column: var(--grid-column-field-full);
-    }
-  }
-}
-
-/* A drop zone: the label is the zone and the file input lies over it,
-   transparent, so a click opens the picker and a dropped file lands on
-   the input natively. The chosen names show in the files output. */
-section[variant="drop"] {
-  & > label, & > input {
-    grid-row: var(--grid-row-field-first);
-    grid-column: var(--grid-column-field-start);
-  }
-
-  & > label {
-    display: var(--display-field-drop);
-    align-content: var(--align-field-drop);
-    justify-items: var(--justify-field-drop);
-    min-block-size: var(--size-field-drop-min-block);
-    padding: var(--spacing-field-drop-padding);
-    border-width: var(--size-border-field-drop);
-    border-style: var(--border-style-field-drop);
-    border-color: var(--color-border-field-drop);
-    border-radius: var(--size-radius-field-drop);
-    background-color: var(--color-bkg-field-drop);
-    color: var(--color-text-field-drop);
-    font-size: var(--font-field-drop-size);
-    font-weight: var(--font-field-drop-weight);
-    text-align: var(--text-align-field-drop);
-  }
-
-  & > input {
-    --size-input-block: var(--size-field-drop-input);
-    z-index: var(--layer-field-drop-input);
-    opacity: var(--opacity-field-drop-input);
-    cursor: var(--cursor-field-drop);
-  }
-
-  &:has(> input:hover) > label {
-    border-color: var(--color-border-field-drop-hover);
-    background-color: var(--color-bkg-field-drop-hover);
-  }
-
-  &:has(> input:focus-visible) > label {
-    outline-width: var(--size-border-field-group-outline-focus);
-    outline-style: var(--border-style-field-group-outline-focus);
-    outline-color: var(--color-border-field-group-outline-focus);
-    outline-offset: var(--spacing-field-group-outline-offset-focus);
-  }
-}
-
-/* One-time code: one box per digit. Six 44px boxes need 18rem, so a
-   narrower field breaks them into rows of three rather than shrink a
-   box below the tap target. */
-section[variant="code"] {
-  container-type: var(--container-type-field-code);
-  inline-size: var(--size-field-code-inline);
-
-  & > fieldset {
-    display: var(--display-field-group);
-    gap: var(--spacing-field-code-gap);
-    min-inline-size: var(--size-field-group-control-min-inline);
-    padding: var(--spacing-field-group-padding);
-    border-width: var(--size-border-none);
-    margin-inline: var(--spacing-field-group-margin);
-    margin-block: var(--spacing-field-group-margin);
-
-    & > input {
-      box-sizing: var(--box-sizing-input);
-      flex: var(--flex-field-group-control);
-      min-inline-size: var(--size-field-group-control-min-inline);
-      max-inline-size: var(--size-field-code-max-inline);
-      block-size: var(--size-field-code-block);
+  /* The affix group: one bordered box holding the control with its
+     prefix or suffix text, an icon, a caller's button, or the built-in
+     Show, Clear and stepper buttons. The control inside gives up its own
+     border and ring to the group. It is a fieldset (role none) because
+     a rendered control can be block content, which a <p> cannot hold. */
+  section[data-variant="field"], section[data-variant="inline"] {
+    & > fieldset {
+      box-sizing: border-box;
+      display: flex;
+      align-items: stretch;
+      min-block-size: var(--size-control);
+      min-inline-size: var(--size-border-none);
+      margin-inline: var(--spacing-0);
+      margin-block: var(--spacing-0);
       padding: var(--spacing-0);
-      border-width: var(--size-border-input);
-      border-style: var(--border-style-input);
-      border-color: var(--color-border-input);
-      border-radius: var(--size-radius-input);
-      background-color: var(--color-bkg-input);
-      color: var(--color-text-input);
-      font-family: var(--font-field-code-family);
-      font-size: var(--font-field-code-size);
-      font-weight: var(--font-field-code-weight);
-      font-variant-numeric: var(--font-variant-numeric-input);
-      text-align: var(--text-align-field-code);
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: var(--color-border-field-group, var(--color-border-separator-opaque));
+      border-radius: var(--size-radius-control);
+      background-color: var(--color-background);
+      overflow: hidden;
 
       &:hover {
-        border-color: var(--color-border-input-hover);
+        border-color: var(--color-text-label-3);
       }
 
-      &:focus-visible {
-        outline-width: var(--size-border-input-outline-focus);
-        outline-style: var(--border-style-input-outline-focus);
-        outline-color: var(--color-border-input-outline-focus);
-        outline-offset: var(--spacing-input-outline-offset-focus);
+      &:has(> :is(input, textarea):focus-visible) {
+        outline-width: var(--size-border-thick);
+        outline-style: solid;
+        outline-color: var(--color-tint);
+        outline-offset: var(--spacing-1);
+        box-shadow: var(--shadow-focus-ring);
+      }
+
+      &:has(> input:disabled) {
+        background-color: var(--color-fill-4);
+      }
+
+      & > :is(input, textarea) {
+        --size-input-block: var(--size-auto);
+        --size-border-input: var(--size-border-none);
+        --color-bkg-input: var(--palette-transparent);
+        --size-border-input-outline-focus: var(--size-border-none);
+        --shadow-input-focus: var(--shadow-none);
+        flex: var(--flex-field-group-control);
+        min-inline-size: var(--size-border-none);
+      }
+
+      & > small {
+        display: flex;
+        align-items: center;
+        flex: none;
+        padding-inline-start: var(--spacing-3);
+        color: var(--color-text-label-2);
+        font-size: var(--font-body-size);
+        line-height: var(--font-body-leading);
+        white-space: nowrap;
+      }
+
+      & > input + small {
+        padding-inline-start: var(--spacing-0);
+        padding-inline-end: var(--spacing-3);
+      }
+
+      & > small + input {
+        padding-inline-start: var(--spacing-1);
+      }
+
+      /* Built-in buttons carry no variant: Show, Clear, − and +. */
+      & > button:not([data-variant]) {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        min-inline-size: var(--size-control);
+        padding-inline: var(--spacing-3);
+        border-width: var(--size-border-none);
+        background-color: var(--palette-transparent);
+        color: var(--color-tint-strong);
+        font-family: var(--font-callout-family);
+        font-size: var(--font-callout-size);
+        font-weight: var(--font-weight-semibold);
+        cursor: pointer;
+
+        &:hover {
+          background-color: var(--color-fill-4);
+        }
+
+        &:active, &[aria-pressed="true"] {
+          background-color: var(--color-fill-3);
+        }
+
+        &:focus-visible {
+          outline-width: var(--size-border-thick);
+          outline-style: solid;
+          outline-color: var(--color-tint);
+          outline-offset: var(--spacing-field-button-outline-offset-focus);
+        }
+
+        &:disabled {
+          color: var(--color-text-label-3);
+          background-color: var(--palette-transparent);
+          cursor: not-allowed;
+        }
+
+        &[hidden] {
+          display: none;
+        }
+
+        &:is([value="up"], [value="down"]) {
+          font-size: var(--font-title-3-size);
+        }
+      }
+
+      /* A caller's own button keeps its variant and joins the box edge. */
+      & > :is(button, a)[data-variant] {
+        --size-radius-button: var(--size-radius-none);
+        --size-button-block: var(--size-auto);
+        flex: none;
       }
     }
   }
-}
 
-@container (max-width: 18rem) {
-  section[variant="code"] > fieldset:has(> input:nth-of-type(6):not([type="hidden"])) {
-    flex-wrap: var(--flex-wrap-field-code-narrow);
+  /* Label beside the control where there is room, stacked below that. */
+  section[data-variant="inline"] {
+    grid-template-columns: var(--grid-template-field-inline);
+    column-gap: var(--spacing-4);
+
+    & > label {
+      grid-row: 1;
+      grid-column: 1;
+      align-self: center;
+    }
+
+    & > :not(label) {
+      grid-column: var(--grid-column-field-inline-control);
+    }
+
+    @media (width < 36rem) {
+      grid-template-columns: var(--grid-template-field-count);
+
+      & > label, & > :not(label) {
+        grid-row: auto;
+        grid-column: var(--grid-column-field-full);
+      }
+    }
+  }
+
+  /* A drop zone: the label is the zone and the file input lies over it,
+     transparent, so a click opens the picker and a dropped file lands on
+     the input natively. The chosen names show in the files output. */
+  section[data-variant="drop"] {
+    & > label, & > input {
+      grid-row: 1;
+      grid-column: 1;
+    }
+
+    & > label {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      min-block-size: var(--size-field-drop-min-block);
+      padding: var(--spacing-5);
+      border-width: var(--size-border-thick);
+      border-style: dashed;
+      border-color: var(--color-border-separator-opaque);
+      border-radius: var(--size-radius-xl);
+      background-color: var(--color-fill-4);
+      color: var(--color-tint-strong);
+      font-size: var(--font-callout-size);
+      font-weight: var(--font-weight-semibold);
+      text-align: center;
+    }
 
     & > input {
-      flex: var(--flex-field-code-narrow);
-      max-inline-size: var(--size-field-code-narrow-max-inline);
+      --size-input-block: var(--size-auto);
+      z-index: var(--layer-raised);
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    &:has(> input:hover) > label {
+      border-color: var(--color-tint);
+      background-color: var(--color-tint-fill);
+    }
+
+    &:has(> input:focus-visible) > label {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-tint);
+      outline-offset: var(--spacing-1);
+    }
+  }
+
+  /* One-time code: one box per digit. Six 44px boxes need 18rem, so a
+     narrower field breaks them into rows of three rather than shrink a
+     box below the tap target. */
+  section[data-variant="code"] {
+    container-type: inline-size;
+    inline-size: var(--size-full);
+
+    & > fieldset {
+      display: flex;
+      gap: var(--spacing-field-code-gap);
+      min-inline-size: var(--size-border-none);
+      padding: var(--spacing-0);
+      border-width: var(--size-border-none);
+      margin-inline: var(--spacing-0);
+      margin-block: var(--spacing-0);
+
+      & > input {
+        box-sizing: border-box;
+        flex: var(--flex-field-group-control);
+        min-inline-size: var(--size-border-none);
+        max-inline-size: var(--size-field-code-max-inline);
+        block-size: var(--size-control-lg);
+        padding: var(--spacing-0);
+        border-width: var(--size-border-input, var(--size-border));
+        border-style: solid;
+        border-color: var(--color-border-input, var(--color-border-separator-opaque));
+        border-radius: var(--size-radius-control);
+        background-color: var(--color-bkg-input, var(--color-background));
+        color: var(--color-text-label);
+        font-family: var(--font-title-2-family);
+        font-size: var(--font-title-2-size);
+        font-weight: var(--font-weight-semibold);
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+
+        &:hover {
+          border-color: var(--color-text-label-3);
+        }
+
+        &:focus-visible {
+          outline-width: var(--size-border-input-outline-focus, var(--size-border-thick));
+          outline-style: solid;
+          outline-color: var(--color-tint);
+          outline-offset: var(--spacing-1);
+        }
+      }
+    }
+  }
+
+  @container (max-width: 18rem) {
+    section[data-variant="code"] > fieldset:has(> input:nth-of-type(6):not([type="hidden"])) {
+      flex-wrap: wrap;
+
+      & > input {
+        flex: var(--flex-field-code-narrow);
+        max-inline-size: none;
+      }
     }
   }
 }
-

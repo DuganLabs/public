@@ -1,5 +1,5 @@
 <template>
-  <article :variant="variant()">
+  <article :data-variant="variant()">
     <template @if="hasMedia()">
       {{ raw(mediaHtml()) }}
     </template>

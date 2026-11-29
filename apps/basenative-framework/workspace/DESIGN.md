@@ -34,26 +34,24 @@ copy on public pages.
 ## Tokens
 
 Token names follow the category-first CTI+ shape (`--{category}-{type}-{item}-{variant}-{state}`),
-and **no new prefixes** (`--bn-*` is retired). The sheet declares 2,396
+and **no new prefixes** (`--bn-*` is retired). The sheet declares 261
 distinct custom properties. They are emitted in three blocks:
 
-1. **The system** (unlayered `:root`), Apple-style roles (`"system": "trinity"` in the JSON).
+1. **The system** (in `@layer tokens` `:root`), Apple-style roles (`"system": "trinity"` in the JSON).
 2. **Dark**. `@media (prefers-color-scheme: dark)` and `:root[data-theme="dark"]`
-   override the colour roles and shadows (87 declarations each). `:root[data-theme="light"]` pins light.
-3. **Legacy** (`@layer tokens`), the pre-trinity scale (`"system": "legacy"`).
-   It is kept for compatibility, and new work should prefer the system names.
+   override the colour roles and shadows. `:root[data-theme="light"]` pins light.
+3. **Reduced motion**. `@media (prefers-reduced-motion: reduce)` collapses all motion durations.
 
-| Group (prefix)                                              | Count | Role                                             |
-| ----------------------------------------------------------- | ----: | ------------------------------------------------ |
-| `--font-*`                                                  |   443 | type ramp, families, weights, per-component type |
-| `--spacing-*`                                               |   383 | scale and per-component insets                   |
-| `--color-*`                                                 |   381 | semantic colour roles (light + dark)             |
-| `--size-*`                                                  |   291 | targets, controls, radii, borders                |
-| `--palette-*`                                               |    62 | raw palette, read by roles only                  |
-| `--shadow-*`                                                |    34 | elevation and focus                              |
-| `--motion-*`                                                |    30 | durations and curves                             |
-| `--site-*`                                                  |    72 | docs-site tokens (`tokens/site.json`)            |
-| keyword groups (`--display-*`, `--position-*`, `--flex-*`…) |  ~700 | layout keywords components read, and the rest    |
+| Group (prefix) | Count | Role                                     |
+| -------------- | ----: | ---------------------------------------- |
+| `--font-*`     |    73 | type ramp, families, weights             |
+| `--spacing-*`  |    18 | 4px spacing scale and safe-area gutters  |
+| `--color-*`    |    54 | semantic colour roles (light + dark)     |
+| `--size-*`     |    38 | targets, controls, radii, borders        |
+| `--palette-*`  |    35 | raw palette, read by roles only          |
+| `--shadow-*`   |     5 | elevation and focus                      |
+| `--motion-*`   |    11 | durations and curves                     |
+| `--site-*`     |     0 | moved to `examples/express/tokens/`      |
 
 Recount with
 `rg -o '^\s*--[a-z0-9-]+:' packages/components/src/tokens.css | tr -d ' :' | sort -u`.
@@ -155,8 +153,8 @@ each component.
 
 - Use the native element first: `<button>`, `<dialog>`, `<details>`, `popover`,
   `<input>`, `<select>`. ARIA only fills gaps.
-- Variants are attributes (`variant="…"`, `size="…"`) declared by the
-  component sheet. Site CSS never paints a `[variant=…]` selector. Fix the
+- Variants are attributes (`data-variant="…"`, `size="…"`) declared by the
+  component sheet. Site CSS never paints a `[data-variant=…]` selector. Fix the
   component or the token instead.
 - Fix things at the shared component or token level, not per page.
 - Every finding gets a fail-before test and a `docs/conformance.md` row.

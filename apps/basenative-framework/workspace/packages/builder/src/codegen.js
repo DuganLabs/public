@@ -107,12 +107,12 @@ function renderNode(node, palette, depth, indent) {
   }
 
   // Two addressing contracts, declared per def. Catalog components are
-  // styled by element + variant selectors in the trinity sheet, so their
-  // root carries variant="…" and no data-bn. The legacy kit's CSS is keyed
+  // styled by element + data-variant selectors in the trinity sheet, so their
+  // root carries data-variant="…" and no data-bn. The legacy kit's CSS is keyed
   // on data-bn="<token>" plus data-<prop> for the props a component
   // serialises that way, so an export without them is unstyled there.
   if (def && def.catalog && def.variant) {
-    attrs += renderAttr('variant', def.variant);
+    attrs += renderAttr('data-variant', def.variant);
   }
   if (def && def.bn && node.props['data-bn'] == null) {
     attrs += renderAttr('data-bn', def.bn);
@@ -126,7 +126,7 @@ function renderNode(node, palette, depth, indent) {
     if (skipAttrs.has(key)) continue;
     if (node.bindings && node.bindings[key]) continue;
     const value = node.props[key];
-    if (def && def.dataProps && def.dataProps.includes(key)) {
+    if (def && (def.dataProps?.includes(key) || (def.catalog && def.variantProps?.includes(key)))) {
       attrs += renderAttr(`data-${attrName(key)}`, value);
     } else if (BOOL_ATTRS.has(key)) {
       if (value) attrs += ` ${attrName(key)}`;

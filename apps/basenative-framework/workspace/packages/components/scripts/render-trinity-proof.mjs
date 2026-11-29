@@ -476,7 +476,7 @@ ${css}
   main > section > article { background: var(--color-background-grouped-2); border: 1px solid var(--color-border-separator); border-radius: .75rem; padding: 1.25rem; display: grid; gap: 1rem; }
   dialog { position: static; }
   main [hidden] { display: none !important; }
-  article:has(> details[variant="default"]) { row-gap: var(--spacing-0); }
+  article:has(> details[data-variant="default"]) { row-gap: var(--spacing-0); }
   pre { background: #111827; color: #f3f4f6; padding: 1rem; border-radius: .5rem; overflow-x: auto; font-size: .78rem; line-height: 1.5;
     --color-syntax-keyword: #c792ea; --color-syntax-string: #c3e88d; --color-syntax-function: #82aaff; --color-syntax-number: #f78c6c; --color-syntax-comment: #7a98a5; --color-syntax-tag: #f07178; --color-syntax-attr: #ffcb6b; --color-syntax-variable: #89ddff; }
   .kw { color: var(--color-syntax-keyword); }
@@ -493,7 +493,7 @@ ${css}
   p.toast-triggers { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
   section:has(#email) article, section:has(#trade) article { --color-bkg-input: var(--color-fill-3); --color-bkg-textarea: var(--color-fill-3); --color-bkg-select-native: var(--color-fill-3); --color-bkg-select-trigger: var(--color-fill-3); }
   article.drawer-stage { position: relative; block-size: 26rem; border: var(--size-hairline) solid var(--color-border-separator); border-radius: var(--size-radius-container); overflow: hidden; }
-  article.drawer-stage > dialog[variant="drawer"] { position: absolute; inset-block: 0; inset-inline-end: 0; }
+  article.drawer-stage > dialog[data-variant="drawer"] { position: absolute; inset-block: 0; inset-inline-end: 0; }
 </style>
 </head>
 <body>
@@ -781,7 +781,7 @@ ${css}
   });
 
   // Alert dismissals: the button removes its alert.
-  document.querySelectorAll('aside[variant="info"] > button, aside[variant="success"] > button, aside[variant="warning"] > button, aside[variant="danger"] > button').forEach((button) => {
+  document.querySelectorAll('aside[data-variant="info"] > button, aside[data-variant="success"] > button, aside[data-variant="warning"] > button, aside[data-variant="danger"] > button').forEach((button) => {
     button.addEventListener('click', () => button.closest('aside').remove());
   });
 
@@ -907,7 +907,7 @@ ${css}
   }
 
   // ---- Search field: submit reports the query, clear reports itself.
-  const search = document.querySelector('search[variant="default"]');
+  const search = document.querySelector('search[data-variant="default"]');
   if (search) {
     const input = search.querySelector('input');
     const clearButton = [...search.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Clear');
@@ -936,9 +936,9 @@ ${css}
   // ---- Dialogs and the drawer: their buttons close them, and a
   // reopen button appears in their place.
   const closables = [
-    { dialog: document.querySelector('dialog[variant="default"]'), reopen: document.querySelector('#reopen-archive') },
-    { dialog: document.querySelector('dialog[variant="destructive"]'), reopen: document.querySelector('#reopen-delete') },
-    { dialog: document.querySelector('dialog[variant="drawer"]'), reopen: document.querySelector('#reopen-drawer') },
+    { dialog: document.querySelector('dialog[data-variant="default"]'), reopen: document.querySelector('#reopen-archive') },
+    { dialog: document.querySelector('dialog[data-variant="destructive"]'), reopen: document.querySelector('#reopen-delete') },
+    { dialog: document.querySelector('dialog[data-variant="drawer"]'), reopen: document.querySelector('#reopen-drawer') },
   ];
   closables.forEach(({ dialog, reopen }) => {
     if (!dialog) return;
@@ -1019,7 +1019,7 @@ ${css}
   // ---- Multiselect: closed until the field is used; typing
   // filters, clicking an option toggles its chip and the list stays
   // open, Escape and an outside click close.
-  const multi = document.querySelector('section[variant="multiselect"]');
+  const multi = document.querySelector('section[data-variant="multiselect"]');
   if (multi) {
     const multiInput = multi.querySelector('input');
     const multiList = multi.querySelector('ul[role="listbox"]');
@@ -1089,7 +1089,7 @@ ${css}
   // ---- Datagrid: select-all and the row boxes keep each other
   // true (some selected reads indeterminate), and the sort button
   // sorts, flipping aria-sort as it goes.
-  const grid = document.querySelector('table[variant="datagrid"]');
+  const grid = document.querySelector('table[data-variant="datagrid"]');
   if (grid) {
     const headBox = grid.querySelector('thead input[type="checkbox"]');
     const rowBoxes = [...grid.querySelectorAll('tbody input[type="checkbox"]')];
@@ -1135,7 +1135,7 @@ ${css}
   }
 
   // ---- Pagination: clicking a page number moves the current mark.
-  const pager = document.querySelector('nav[variant="pagination"]');
+  const pager = document.querySelector('nav[data-variant="pagination"]');
   if (pager) {
     pager.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', (event) => {
@@ -1154,7 +1154,7 @@ ${css}
   }
 
   // ---- Stepper: Back and Continue move the current step.
-  const stepper = document.querySelector('ol[variant="stepper"]');
+  const stepper = document.querySelector('ol[data-variant="stepper"]');
   if (stepper) {
     const items = [...stepper.querySelectorAll('li')];
     const back = document.querySelector('#step-back');
@@ -1182,10 +1182,10 @@ ${css}
   }
 
   // ---- Segmented control: switches the calendar between its views.
-  const calView = document.querySelector('fieldset[variant="segmented-control"]');
+  const calView = document.querySelector('fieldset[data-variant="segmented-control"]');
   if (calView) {
-    const month = document.querySelector('section[variant="month"]');
-    const schedule = document.querySelector('section[variant="schedule"]');
+    const month = document.querySelector('section[data-variant="month"]');
+    const schedule = document.querySelector('section[data-variant="schedule"]');
     const applyView = (value) => {
       if (month) month.hidden = value !== 'month';
       if (schedule) schedule.hidden = value !== 'schedule';
@@ -1197,7 +1197,7 @@ ${css}
   }
 
   // ---- Tabs: clicking a tab selects it and shows its panel.
-  document.querySelectorAll('section[variant="tabs"]').forEach((tabsRoot) => {
+  document.querySelectorAll('section[data-variant="tabs"]').forEach((tabsRoot) => {
     const tabButtons = [...tabsRoot.querySelectorAll('button[role="tab"]')];
     tabButtons.forEach((button) => {
       button.addEventListener('click', () => {
@@ -1212,7 +1212,7 @@ ${css}
 
   // ---- Toolbar: More opens and closes the overflow menu, and
   // choosing an item closes it.
-  const toolbar = document.querySelector('section[variant="toolbar"]');
+  const toolbar = document.querySelector('section[data-variant="toolbar"]');
   if (toolbar) {
     const more = [...toolbar.querySelectorAll('button')].find((b) => b.textContent.trim() === 'More');
     const menu = toolbar.querySelector('menu');

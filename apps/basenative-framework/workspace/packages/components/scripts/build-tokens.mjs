@@ -3,18 +3,13 @@
  *
  * The token system lives in tokens/ as DTCG-format JSON ($value/$type, with
  * the CTI+ taxonomy in $extensions). Style Dictionary renders it into the
- * single CSS custom-properties sheet the components consume. The generated
- * file is committed; tokens-drift.test.js proves regeneration is
- * byte-identical.
- *
- * Layout of the generated sheet (mirrors the hand-written sheets it
- * replaces): unlayered trinity tokens first (:root, dark modes, forced
- * light, reduced motion), then the legacy token set inside @layer tokens
- * (base, density blocks, dark modes).
+ * single layered CSS custom-properties sheet (`@layer tokens`) the components
+ * consume. The generated file is committed; tokens-drift.test.js proves
+ * regeneration is byte-identical and stays under the 15 KB minified budget.
  *
  * Run: node scripts/build-tokens.mjs
  */
-import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import StyleDictionary from 'style-dictionary';
@@ -34,11 +29,7 @@ const BASE_FILES = [
   'material.json',
   'layer.json',
   'number.json',
-  'keyword.json',
-  'site.json',
-  'playground.json',
 ];
-const DENSITIES = ['compact', 'default', 'spacious'];
 
 const isLeaf = (n) => n !== null && typeof n === 'object' && '$value' in n;
 
@@ -58,16 +49,13 @@ function leafPaths(tree, prefix = [], out = new Map()) {
   return out;
 }
 
-const systemOf = (leaf) => leaf?.$extensions?.['com.basenative']?.system;
-const pathsWhere = (leafMap, pred) =>
-  new Set([...leafMap.entries()].filter(([, leaf]) => pred(leaf)).map(([p]) => p));
-
 async function loadJson(rel) {
   return JSON.parse(await readFile(join(TOKENS_DIR, rel), 'utf8'));
 }
 
 /** Render one section's declaration lines (no selector wrapper). */
 async function renderSection(tokens, pathSet) {
+  if (pathSet.size === 0) return [];
   const sd = new StyleDictionary({
     tokens,
     platforms: {
@@ -91,6 +79,7 @@ async function renderSection(tokens, pathSet) {
     .replace(/^:root\s*\{\n?/, '')
     .replace(/\}\s*$/, '')
     .trim();
+  if (!inner) return [];
   return inner.split('\n').map((line) => line.replace(/^ {2}/, ''));
 }
 
@@ -104,57 +93,20 @@ const block = (selector, lines, depth) => {
 export async function buildTokensCss() {
   const base = {};
   for (const f of BASE_FILES) mergeInto(base, await loadJson(f));
-  const compFiles = (await readdir(join(TOKENS_DIR, 'components')))
-    .filter((f) => f.endsWith('.json'))
-    .sort();
-  for (const f of compFiles) mergeInto(base, await loadJson(join('components', f)));
 
   const dark = await loadJson('modes/dark.json');
   const reduced = await loadJson('modes/reduced-motion.json');
-  const densities = {};
-  for (const d of DENSITIES) densities[d] = await loadJson(`density/${d}.json`);
 
   const baseLeaves = leafPaths(base);
   const darkLeaves = leafPaths(dark);
   const withOverrides = (over) => mergeInto(structuredClone(base), over);
 
-  // Density tokens live only in their density blocks (as in the old sheet);
-  // the default-density block also targets :root, carrying the base value.
-  const densityPaths = new Set();
-  for (const tree of Object.values(densities)) {
-    for (const p of leafPaths(tree).keys()) densityPaths.add(p);
-  }
-  const legacyBasePaths = pathsWhere(baseLeaves, (l) => systemOf(l) === 'legacy');
-  for (const p of densityPaths) legacyBasePaths.delete(p);
-
-  const trinityBase = await renderSection(
-    base,
-    pathsWhere(baseLeaves, (l) => systemOf(l) === 'trinity'),
-  );
-  const legacyBase = await renderSection(base, legacyBasePaths);
-  const trinityDark = await renderSection(
-    withOverrides(dark),
-    pathsWhere(darkLeaves, (l) => systemOf(l) === 'trinity'),
-  );
-  const legacyDark = await renderSection(
-    withOverrides(dark),
-    pathsWhere(darkLeaves, (l) => systemOf(l) === 'legacy'),
-  );
-  const forcedLight = await renderSection(
-    base,
-    pathsWhere(darkLeaves, (l) => systemOf(l) === 'trinity'),
-  );
+  const baseLines = await renderSection(base, new Set(baseLeaves.keys()));
+  const darkLines = await renderSection(withOverrides(dark), new Set(darkLeaves.keys()));
   const reducedLines = await renderSection(
     withOverrides(reduced),
     new Set(leafPaths(reduced).keys()),
   );
-  const densityLines = {};
-  for (const d of DENSITIES) {
-    densityLines[d] = await renderSection(
-      withOverrides(densities[d]),
-      new Set(leafPaths(densities[d]).keys()),
-    );
-  }
 
   const parts = [
     `/**
@@ -164,36 +116,22 @@ export async function buildTokensCss() {
  * Names follow the CTI+ taxonomy (Category–Type–Item–Variant–Subitem–State):
  * category first, no prefixes, parts addressed as multi-word items.
  */`,
-    block(':root', trinityBase, 0),
-    '',
-    '@media (prefers-color-scheme: dark) {',
-    block(':root:not([data-theme="light"])', ['color-scheme: dark;', ...trinityDark], 1),
-    '}',
-    '',
-    block(':root[data-theme="dark"]', ['color-scheme: dark;', ...trinityDark], 0),
-    '',
-    '@media (prefers-color-scheme: dark) {',
-    block(':root[data-theme="light"]', ['color-scheme: light;', ...forcedLight], 1),
-    '}',
-    '',
-    '@media (prefers-reduced-motion: reduce) {',
-    block(':root', reducedLines, 1),
-    '}',
-    '',
     '@layer tokens {',
-    block(':root', legacyBase, 1),
-    '',
-    block('[data-density="compact"]', densityLines.compact, 1),
-    '',
-    block(':root, [data-density="default"]', densityLines.default, 1),
-    '',
-    block('[data-density="spacious"]', densityLines.spacious, 1),
+    block(':root', baseLines, 1),
     '',
     '  @media (prefers-color-scheme: dark) {',
-    block(':root:not([data-theme="light"])', legacyDark, 2),
+    block(':root:not([data-theme="light"])', ['color-scheme: dark;', ...darkLines], 2),
     '  }',
     '',
-    block('[data-theme="dark"]', legacyDark, 1),
+    block(':root[data-theme="dark"]', ['color-scheme: dark;', ...darkLines], 1),
+    '',
+    '  @media (prefers-color-scheme: dark) {',
+    block(':root[data-theme="light"]', ['color-scheme: light;'], 2),
+    '  }',
+    '',
+    '  @media (prefers-reduced-motion: reduce) {',
+    block(':root', reducedLines, 2),
+    '  }',
     '}',
   ];
   return (

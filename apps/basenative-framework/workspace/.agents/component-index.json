@@ -1,18 +1,19 @@
 {
   "$schema": "https://basenative.dev/schemas/component-index.json",
   "generatedBy": "scripts/llms-txt.js (scripts/component-index.js)",
-  "generatedOn": "2026-11-02",
+  "generatedOn": "2026-11-29",
   "contract": "Generated from source. Never hand-edit: `node scripts/llms-txt.js --check` fails CI when this file disagrees with packages/*/src. `variants` is the set of values a stylesheet actually declares a rule for, so a value outside it renders unstyled rather than erroring.",
   "counts": {
     "components": 34,
     "renderFunctions": 28,
     "customElements": 6,
-    "styledContracts": 240,
-    "componentsWithVariants": 2
+    "styledContracts": 38,
+    "componentsWithVariants": 0
   },
   "stylesheets": [
     "packages/builder/src/builder.css",
     "packages/combobox/src/styles.css",
+    "packages/components/dist/trinity.css",
     "packages/components/src/accordion/styles.css",
     "packages/components/src/alert/styles.css",
     "packages/components/src/app-bar/styles.css",
@@ -28,7 +29,6 @@
     "packages/components/src/code-block/styles.css",
     "packages/components/src/combobox/styles.css",
     "packages/components/src/command-palette/styles.css",
-    "packages/components/src/components.css",
     "packages/components/src/datagrid/styles.css",
     "packages/components/src/dialog/styles.css",
     "packages/components/src/drawer/styles.css",
@@ -504,77 +504,7 @@
           "row-span"
         ]
       },
-      "variants": {
-        "layout-cell.col-span": {
-          "contract": "layout-cell",
-          "values": [
-            "1",
-            "10",
-            "11",
-            "12",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9"
-          ],
-          "openPatterns": [],
-          "matchesAnyValue": false,
-          "declaredIn": [
-            "packages/components/src/components.css"
-          ],
-          "emittedByRenderer": true
-        },
-        "layout-cell.row-span": {
-          "contract": "layout-cell",
-          "values": [
-            "1",
-            "10",
-            "11",
-            "12",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9"
-          ],
-          "openPatterns": [],
-          "matchesAnyValue": false,
-          "declaredIn": [
-            "packages/components/src/components.css"
-          ],
-          "emittedByRenderer": true
-        },
-        "columns": {
-          "contract": "layout-grid",
-          "values": [
-            "1",
-            "10",
-            "11",
-            "12",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9"
-          ],
-          "openPatterns": [],
-          "matchesAnyValue": false,
-          "declaredIn": [
-            "packages/components/src/components.css"
-          ],
-          "emittedByRenderer": true
-        }
-      },
+      "variants": {},
       "inertAxes": [],
       "styled": true,
       "useInsteadOf": "a bare <div> with your own classes, or literal <div data-bn=\"layout-grid\"> markup"
@@ -600,22 +530,9 @@
           "variant"
         ]
       },
-      "variants": {
-        "variant": {
-          "contract": "skeleton",
-          "values": [
-            "circle"
-          ],
-          "openPatterns": [],
-          "matchesAnyValue": false,
-          "declaredIn": [
-            "packages/components/src/components.css"
-          ],
-          "emittedByRenderer": true
-        }
-      },
+      "variants": {},
       "inertAxes": [],
-      "styled": true,
+      "styled": false,
       "useInsteadOf": "a bare <div> with your own classes, or literal <div data-bn=\"skeleton\"> markup"
     },
     {

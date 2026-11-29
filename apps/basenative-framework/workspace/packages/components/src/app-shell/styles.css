@@ -1,13 +1,29 @@
-/* A fixed toast stack clears the phone's bottom app bar; on the rail
-   layout the bar is gone and the stack returns to the corner. */
-body:has(> nav[variant="app-bar"]) {
-  --spacing-toast-inset-block-end: var(--spacing-app-shell-toast-inset-block-end);
-}
+@layer components {
+  body:has(> main[data-variant="default"]),
+  main[data-variant="default"] {
+    --spacing-app-shell-main-padding-block-end: calc(var(--spacing-8) * 3);
+    --spacing-app-shell-stack-gap: var(--spacing-4);
+    --spacing-app-shell-section-gap: var(--spacing-12);
+    --spacing-app-shell-header-padding-block-start: max(var(--spacing-2), env(safe-area-inset-top));
+    --spacing-app-shell-footer-padding-block-end: calc(var(--spacing-8) * 3);
+    --spacing-app-shell-section-gap-rail: var(--spacing-20);
+    --size-app-shell-rail-inline: calc(var(--spacing-8) * 6);
+    --size-app-shell-main-inline: calc(100% - calc(var(--spacing-8) * 6));
+    --size-app-shell-footer-inline-start-default: calc(var(--spacing-8) * 6);
+    --size-app-shell-footer-inline-default: calc(100% - calc(var(--spacing-8) * 6));
+  }
 
-main[variant="default"] {
-  padding-block-start: var(--spacing-app-shell-main-padding-block-start);
-  padding-block-end: var(--spacing-app-shell-main-padding-block-end);
-  padding-inline: var(--spacing-app-shell-main-padding-inline);
+  /* A fixed toast stack clears the phone's bottom app bar; on the rail
+     layout the bar is gone and the stack returns to the corner. */
+  body:has(> nav[data-variant="app-bar"]) {
+    --spacing-toast-inset-block-end: calc(var(--spacing-8) * 2 + var(--spacing-4) + var(--spacing-safe-bottom));
+  }
+
+  main[data-variant="default"] {
+    padding-block-start: var(--spacing-6);
+    padding-block-end: var(--spacing-app-shell-main-padding-block-end);
+    padding-inline: var(--spacing-6);
+  }
 }
 
 /* Vertical rhythm. The shell owns the space between the page's
@@ -23,117 +39,119 @@ main[variant="default"] {
    spaced by its own gap, not shifted down by the stack. The stack is
    the default flow, so it sits in the layout layer: a host sheet that
    lays a section out as a grid resets it from any later layer, and a
-   section gap (unlayered) always beats it. */
+   section gap (in @layer components) always beats @layer layout. */
 @layer layout {
-  main[variant="default"] :is(section, article, aside):not(:where([variant])) > * + :is(figure, table, pre, details, article, section, form, dl, iframe, :is(ul, ol):where([variant])) {
+  main[data-variant="default"] :is(section, article, aside):not(:where([data-variant])) > * + :is(figure, table, pre, details, article, section, form, dl, iframe, :is(ul, ol):where([data-variant])) {
     margin-block-start: var(--spacing-app-shell-stack-gap);
   }
 }
 
-main[variant="default"] > * + :is(section, article, aside, form, nav, search),
-main[variant="default"] > :is(section, article, aside, form, nav, search) + *,
-main[variant="default"] > article > * + :is(section, aside),
-main[variant="default"] > article > :is(section, aside) + * {
-  margin-block-start: var(--spacing-app-shell-section-gap);
-}
+@layer components {
+  main[data-variant="default"] > * + :is(section, article, aside, form, nav, search),
+  main[data-variant="default"] > :is(section, article, aside, form, nav, search) + *,
+  main[data-variant="default"] > article > * + :is(section, aside),
+  main[data-variant="default"] > article > :is(section, aside) + * {
+    margin-block-start: var(--spacing-app-shell-section-gap);
+  }
 
-/* A page header (a stacked hero with a title and lede, no actions)
-   introduces what follows, so it sits closer to it than one section
-   sits to the next. With the full section gap, a tool page opened on
-   80px of nothing between its lede and the tool. */
-main[variant="default"] > figure[variant="stacked"]:not(:has(> figcaption > nav)) + * {
-  margin-block-start: var(--spacing-app-shell-header-gap);
-}
+  /* A page header (a stacked hero with a title and lede, no actions)
+     introduces what follows, so it sits closer to it than one section
+     sits to the next. With the full section gap, a tool page opened on
+     80px of nothing between its lede and the tool. */
+  main[data-variant="default"] > figure[data-variant="stacked"]:not(:has(> figcaption > nav)) + * {
+    margin-block-start: var(--spacing-7);
+  }
 
-/* The phone masthead. Where the rail is hidden it is the page's top
-   bar, the brand at the start and its actions at the end; past the
-   phone the rail carries its own and this one is hidden. */
-body > header {
-  display: var(--display-app-shell-header);
-  align-items: var(--align-app-shell-header);
-  justify-content: var(--justify-app-shell-header);
-  min-block-size: var(--size-target-min);
-  padding-block-start: var(--spacing-app-shell-header-padding-block-start);
-  padding-inline: var(--spacing-app-shell-header-padding-inline);
-}
-
-body > header + aside + main[variant="default"] {
-  padding-block-start: var(--spacing-app-shell-main-padding-block-start-header);
-}
-
-@media (min-width: 48rem) {
+  /* The phone masthead. Where the rail is hidden it is the page's top
+     bar, the brand at the start and its actions at the end; past the
+     phone the rail carries its own and this one is hidden. */
   body > header {
-    display: var(--display-app-shell-chrome-hidden);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--size-target-min);
+    padding-block-start: var(--spacing-app-shell-header-padding-block-start);
+    padding-inline: var(--spacing-4);
   }
 
-  body > header + aside + main[variant="default"] {
-    padding-block-start: var(--spacing-app-shell-main-padding-block-start);
-  }
-}
-
-@media (max-width: 47.9375rem) {
-  body > aside[variant="sidebar"] {
-    display: var(--display-app-shell-chrome-hidden);
+  body > header + aside + main[data-variant="default"] {
+    padding-block-start: var(--spacing-2);
   }
 
-  /* The designed phone gutter (Warren, 2026-10-20) — the desktop 24px
-     page gutter stacked on card padding leaves a mostly-void column on
-     a phone, so the inline padding steps down to 16px at phone widths.
-     The desktop rhythm is untouched. */
-  body > main[variant="default"] {
-    padding-inline: var(--spacing-app-shell-main-padding-inline-phone);
+  @media (min-width: 48rem) {
+    body > header {
+      display: none;
+    }
+
+    body > header + aside + main[data-variant="default"] {
+      padding-block-start: var(--spacing-6);
+    }
   }
 
-  body > footer[variant="default"] {
-    padding-block-end: var(--spacing-app-shell-footer-padding-block-end);
-  }
-}
+  @media (max-width: 47.9375rem) {
+    body > aside[data-variant="sidebar"] {
+      display: none;
+    }
 
-@media (min-width: 48rem) {
-  body > aside[variant="sidebar"] {
-    position: var(--position-app-shell-rail);
-    inset-block-start: var(--inset-app-shell-rail-block-start);
-    inset-inline-start: var(--inset-app-shell-rail-inline-start);
-    block-size: var(--size-app-shell-rail-block);
-  }
+    /* The designed phone gutter (Warren, 2026-10-20) — the desktop 24px
+       page gutter stacked on card padding leaves a mostly-void column on
+       a phone, so the inline padding steps down to 16px at phone widths.
+       The desktop rhythm is untouched. */
+    body > main[data-variant="default"] {
+      padding-inline: var(--spacing-4);
+    }
 
-  /* The rail is fixed, so the main column's inline size is what
-     remains of the viewport beside it. A host sheet's 100% inline
-     size resolves against the full viewport width and pushes the
-     column — and everything in it — past the right edge at tablet
-     widths. The shell owns the layout between its parts, so the
-     deduction lives here. A host max-inline-size still caps it. */
-  main[variant="default"] > * + :is(section, article, aside, form, nav, search),
-  main[variant="default"] > :is(section, article, aside, form, nav, search) + *,
-  main[variant="default"] > article > * + :is(section, aside),
-  main[variant="default"] > article > :is(section, aside) + * {
-    margin-block-start: var(--spacing-app-shell-section-gap-rail);
+    body > footer[data-variant="default"] {
+      padding-block-end: var(--spacing-app-shell-footer-padding-block-end);
+    }
   }
 
-  main[variant="default"] > figure[variant="stacked"]:not(:has(> figcaption > nav)) + * {
-    margin-block-start: var(--spacing-app-shell-header-gap-rail);
-  }
+  @media (min-width: 48rem) {
+    body > aside[data-variant="sidebar"] {
+      position: fixed;
+      inset-block-start: var(--spacing-0);
+      inset-inline-start: var(--spacing-0);
+      block-size: var(--size-full);
+    }
 
-  body > main[variant="default"] {
-    margin-inline-start: var(--size-app-shell-rail-inline);
-    inline-size: var(--size-app-shell-main-inline);
-    padding-block-end: var(--spacing-app-shell-main-padding-block-end-rail);
-  }
+    /* The rail is fixed, so the main column's inline size is what
+       remains of the viewport beside it. A host sheet's 100% inline
+       size resolves against the full viewport width and pushes the
+       column — and everything in it — past the right edge at tablet
+       widths. The shell owns the layout between its parts, so the
+       deduction lives here. A host max-inline-size still caps it. */
+    main[data-variant="default"] > * + :is(section, article, aside, form, nav, search),
+    main[data-variant="default"] > :is(section, article, aside, form, nav, search) + *,
+    main[data-variant="default"] > article > * + :is(section, aside),
+    main[data-variant="default"] > article > :is(section, aside) + * {
+      margin-block-start: var(--spacing-app-shell-section-gap-rail);
+    }
 
-  /* The footer sits beside the fixed rail too; without the same
-     deduction its first column was painted under the rail. A host
-     can redefine both sizes on the footer to start it on its own
-     content column. */
-  body > footer[variant="default"] {
-    margin-inline-start: var(--size-app-shell-footer-inline-start);
-    inline-size: var(--size-app-shell-footer-inline);
-  }
+    main[data-variant="default"] > figure[data-variant="stacked"]:not(:has(> figcaption > nav)) + * {
+      margin-block-start: var(--spacing-8);
+    }
 
-  body > nav[variant="app-bar"] {
-    display: var(--display-app-shell-chrome-hidden);
-  }
+    body > main[data-variant="default"] {
+      margin-inline-start: var(--size-app-shell-rail-inline);
+      inline-size: var(--size-app-shell-main-inline);
+      padding-block-end: var(--spacing-6);
+    }
 
-  body:has(> nav[variant="app-bar"]) {
-    --spacing-toast-inset-block-end: var(--spacing-app-shell-toast-inset-block-end-rail);
+    /* The footer sits beside the fixed rail too; without the same
+       deduction its first column was painted under the rail. A host
+       can redefine both sizes on the footer to start it on its own
+       content column. */
+    body > footer[data-variant="default"] {
+      margin-inline-start: var(--size-app-shell-footer-inline-start, var(--size-app-shell-footer-inline-start-default));
+      inline-size: var(--size-app-shell-footer-inline, var(--size-app-shell-footer-inline-default));
+    }
+
+    body > nav[data-variant="app-bar"] {
+      display: none;
+    }
+
+    body:has(> nav[data-variant="app-bar"]) {
+      --spacing-toast-inset-block-end: calc(var(--spacing-4) + var(--spacing-safe-bottom));
+    }
   }
 }

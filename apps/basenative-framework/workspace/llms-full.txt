@@ -575,7 +575,8 @@ Source: `packages/components/src` · Docs: `docs/api/components.md`
 - `./css` → `./src/index.css` (non-JS resource export)
 - `./layers.css` → `./src/layers.css` (non-JS resource export)
 - `./tokens.css` → `./src/tokens.css` (non-JS resource export)
-- `./components.css` → `./src/components.css` (non-JS resource export)
+- `./trinity.css` → `./dist/trinity.css` (non-JS resource export)
+- `./*/styles.css` → `./src/*/styles.css` (non-JS resource export)
 - `./layout.css` → `./src/layout.css` (non-JS resource export)
 - `./reset.css` → `./src/reset.css` (non-JS resource export)
 - `./states.css` → `./src/states.css` (non-JS resource export)
@@ -1221,13 +1222,14 @@ packages/components/src/registry.js · `import { validateTemplate } from '@basen
 #### `validateCss(css)` (function)
 packages/components/src/registry.js · `import { validateCss } from '@basenative/components';`
 
-#### `loadRegistry()` (async function)
+#### `loadRegistry()` (function)
+Register the whole catalog, synchronously.
 packages/components/src/loader.js · `import { loadRegistry } from '@basenative/components';`
 
 #### `renderComponent(registry, renderFn, name, props)` (function)
 packages/components/src/loader.js · `import { renderComponent } from '@basenative/components';`
 
-#### `assembleStyles(registry, usedNames)` (async function)
+#### `assembleStyles(registry, usedNames)` (function)
 The CSS a page needs: the token sheet, then each used component's styles. Variant rules ride inside each component's own styles.css (a generated block at the end), so there is no separate variants sheet to assemble.
 packages/components/src/loader.js · `import { assembleStyles } from '@basenative/components';`
 
@@ -4130,20 +4132,24 @@ packages/theme/src/bridge.js · `import { bridgeToCti } from '@basenative/theme'
 Compares the bridge against the CSS a version of `@basenative/components` actually ships.
 packages/theme/src/bridge.js · `import { validateBridge } from '@basenative/theme';`
 
+#### `parseCssColor(raw, overBg)` (function)
+Parse a colour literal (`#rgb`, `#rrggbb`, `rgb(r g b / a)`, `rgba(r, g, b, a)`), compositing translucent colours over `overBg` (`#rgb` or `#rrggbb`) when alpha < 1.
+packages/theme/src/contrast.js · `import { parseCssColor } from '@basenative/theme';`
+
 #### `parseCustomProperties(css)` (function)
 Extracts `--name: value` declarations from a CSS text block.
 packages/theme/src/contrast.js · `import { parseCustomProperties } from '@basenative/theme';`
 
-#### `resolveColor(name, props, seen = new Set())` (function)
-Follows `var(--a)` chains until a literal `#rrggbb` is reached. Throws on a dangling reference, a cycle, or a non-hex terminal, so a typo in the token layer is a test failure rather than a silently-transparent colour in production.
+#### `resolveColor(name, props, seen = new Set(), overBg = undefined)` (function)
+Follows `var(--a)` chains until a colour literal (`#rrggbb`, `#rgb`, or `rgb(...)` / `rgba(...)` composited over `overBg`) is reached.
 packages/theme/src/contrast.js · `import { resolveColor } from '@basenative/theme';`
 
 #### `relativeLuminance(hex)` (function)
-WCAG relative luminance of a `#rrggbb` colour.
+WCAG relative luminance of a `#rrggbb` or `#rgb` colour.
 packages/theme/src/contrast.js · `import { relativeLuminance } from '@basenative/theme';`
 
 #### `contrastRatio(foreground, background)` (function)
-WCAG contrast ratio between two `#rrggbb` colours, 1 to 21. Order-independent.
+WCAG contrast ratio between two colours (`#rrggbb`, `#rgb`, or opaque `rgb(...)`; translucent foreground `rgb(r g b / a)` is composited over `background`), 1 to 21.
 packages/theme/src/contrast.js · `import { contrastRatio } from '@basenative/theme';`
 
 #### `AA_TEXT` (const)
@@ -4493,7 +4499,7 @@ Everything below is a real, mechanically-detected gap between source/package.jso
 - `@basenative/realtime`: `RtcDataChannelTransport` is exported (packages/realtime/src/rtc-transport.js) but not mentioned in docs/api/realtime.md.
 - `@basenative/realtime`: `LocalFirstSyncEngine` is exported (packages/realtime/src/sync-engine.js) but not mentioned in docs/api/realtime.md.
 - `@basenative/realtime`: `DRAIN_OUTBOX_SYNC_TAG` is exported (packages/realtime/src/sync-engine.js) but not mentioned in docs/api/realtime.md.
-- `@basenative/theme` — no docs/api/theme.md; API below is extracted directly from source signatures/JSDoc only (42 exports).
+- `@basenative/theme` — no docs/api/theme.md; API below is extracted directly from source signatures/JSDoc only (43 exports).
 - `@basenative/validate`: `spanAt` is exported (packages/validate/src/scan.js) but not mentioned in docs/api/validate.md.
 - `@basenative/validate`: `scanTags` is exported (packages/validate/src/scan.js) but not mentioned in docs/api/validate.md.
 - `@basenative/validate`: `scanInterpolations` is exported (packages/validate/src/scan.js) but not mentioned in docs/api/validate.md.

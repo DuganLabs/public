@@ -1,66 +1,69 @@
-dialog[variant="command-palette"] {
-  --color-bkg-input: var(--color-fill-3);
-  box-sizing: var(--box-sizing-command-palette);
-  inline-size: var(--size-command-palette-inline);
-  max-inline-size: var(--size-command-palette-max-inline);
-  margin-block-start: var(--spacing-command-palette-margin-block-start);
-  padding: var(--spacing-command-palette-padding);
-  background-color: var(--color-bkg-command-palette);
-  color: var(--color-text-command-palette);
-  border-width: var(--size-border-command-palette);
-  border-radius: var(--size-radius-command-palette);
-  box-shadow: var(--shadow-command-palette);
-  overflow: var(--overflow-command-palette);
+@layer components {
+  dialog[data-variant="command-palette"] {
+    --size-command-palette-list-max-block: calc(var(--spacing-20) * 4);
+    --color-bkg-input: var(--color-fill-3);
+    box-sizing: border-box;
+    inline-size: var(--size-full);
+    max-inline-size: var(--size-palette-max);
+    margin-block-start: var(--spacing-8);
+    padding: var(--spacing-0);
+    background-color: var(--color-background);
+    color: var(--color-text-label);
+    border-width: var(--size-border-none);
+    border-radius: var(--size-radius-sheet);
+    box-shadow: var(--shadow-float);
+    overflow: hidden;
 
-  &::backdrop {
-    background-color: var(--color-bkg-command-palette-backdrop);
-  }
-
-  & > search, & > form, & > p {
-    padding: var(--spacing-command-palette-search-padding);
-    border-block-end-width: var(--size-border-command-palette-search-block-end);
-    border-block-end-style: var(--border-style-command-palette-search-block-end);
-    border-block-end-color: var(--color-border-command-palette-search-block-end);
-  }
-
-  & > ul {
-    list-style: var(--list-style-command-palette-list);
-    margin: var(--spacing-command-palette-list-margin);
-    padding: var(--spacing-command-palette-list-padding);
-    max-block-size: var(--size-command-palette-list-max-block);
-    overflow: var(--overflow-command-palette-list);
-
-    & h3 {
-      margin: var(--spacing-command-palette-group-heading-margin);
-      padding-block: var(--spacing-command-palette-group-heading-padding-block);
-      padding-inline: var(--spacing-command-palette-group-heading-padding-inline);
-      color: var(--color-text-command-palette-group-heading);
-      font-family: var(--font-command-palette-group-heading-family);
-      font-size: var(--font-command-palette-group-heading-size);
-      font-weight: var(--font-command-palette-group-heading-weight);
-      line-height: var(--font-command-palette-group-heading-leading);
-      letter-spacing: var(--font-command-palette-group-heading-tracking);
+    &::backdrop {
+      background-color: var(--color-scrim);
     }
 
-    & ul {
-      list-style: var(--list-style-command-palette-list);
-      margin: var(--spacing-command-palette-list-margin);
-      padding: var(--spacing-command-palette-list-padding);
+    & > search, & > form, & > p {
+      padding: var(--spacing-3);
+      border-block-end-width: var(--size-hairline);
+      border-block-end-style: solid;
+      border-block-end-color: var(--color-border-separator);
     }
 
-    & li[role="option"] {
-      padding-block: var(--spacing-command-palette-option-padding-block);
-      padding-inline: var(--spacing-command-palette-option-padding-inline);
-      border-radius: var(--size-radius-command-palette-option);
-      color: var(--color-text-command-palette-option);
-      cursor: var(--cursor-command-palette-option);
-      font-family: var(--font-command-palette-option-family);
-      font-size: var(--font-command-palette-option-size);
-      line-height: var(--font-command-palette-option-leading);
-      letter-spacing: var(--font-command-palette-option-tracking);
+    & > ul {
+      list-style: none;
+      margin: var(--spacing-0);
+      padding: var(--spacing-2);
+      max-block-size: var(--size-command-palette-list-max-block);
+      overflow: auto;
 
-      &[aria-selected="true"] {
-        background-color: var(--color-bkg-command-palette-option-selected);
+      & h3 {
+        margin: var(--spacing-0);
+        padding-block: var(--spacing-2);
+        padding-inline: var(--spacing-3);
+        color: var(--color-text-label-3);
+        font-family: var(--font-caption-1-family);
+        font-size: var(--font-caption-1-size);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--font-caption-1-leading);
+        letter-spacing: var(--font-caption-1-tracking);
+      }
+
+      & ul {
+        list-style: none;
+        margin: var(--spacing-0);
+        padding: var(--spacing-2);
+      }
+
+      & li[role="option"] {
+        padding-block: var(--spacing-2);
+        padding-inline: var(--spacing-3);
+        border-radius: var(--size-radius-md);
+        color: var(--color-text-label);
+        cursor: pointer;
+        font-family: var(--font-body-family);
+        font-size: var(--font-body-size);
+        line-height: var(--font-body-leading);
+        letter-spacing: var(--font-body-tracking);
+
+        &[aria-selected="true"] {
+          background-color: var(--color-fill-2);
+        }
       }
     }
   }

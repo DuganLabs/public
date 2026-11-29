@@ -80,7 +80,7 @@ test.describe('Field variants — behaviour', () => {
 
   test('a pasted code spreads across the boxes into the hidden value', async ({ page }) => {
     await mounted(page, '/components/field');
-    const field = page.locator(`${PREVIEW} section[variant="code"]`);
+    const field = page.locator(`${PREVIEW} section[data-variant="code"]`);
     const boxes = field.locator('fieldset > input:not([type="hidden"])');
     await expect(boxes).toHaveCount(6);
     await boxes.first().fill('482913');
@@ -117,7 +117,7 @@ test.describe('Field variants — measure', () => {
       await page.setViewportSize({ width, height: 900 });
       await mounted(page, '/components/field');
       const targets = page.locator(
-        `${PREVIEW} section[variant] > fieldset > button:visible, ${PREVIEW} section[variant="code"] > fieldset > input:not([type="hidden"])`,
+        `${PREVIEW} section[data-variant] > fieldset > button:visible, ${PREVIEW} section[data-variant="code"] > fieldset > input:not([type="hidden"])`,
       );
       expect(await targets.count()).toBeGreaterThan(10);
       for (const t of await targets.all()) {

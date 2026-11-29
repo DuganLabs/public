@@ -1,38 +1,40 @@
-/* A badge is a single-line status chip — its label never wraps inside
-   the pill, even when a table cell squeezes it. The cell widens or the
-   table reflows instead. */
-small[variant="default"], small[variant="info"], small[variant="success"], small[variant="warning"], small[variant="danger"] {
-  display: var(--display-badge);
-  align-items: var(--align-badge);
-  white-space: var(--white-space-badge);
-  background-color: var(--color-bkg-badge);
-  color: var(--color-text-badge);
-  padding-block: var(--spacing-badge-padding-block);
-  padding-inline: var(--spacing-badge-padding-inline);
-  border-radius: var(--size-radius-badge);
-  font-family: var(--font-badge-family);
-  font-size: var(--font-badge-size);
-  font-weight: var(--font-badge-weight);
-  line-height: var(--font-badge-leading);
-  letter-spacing: var(--font-badge-tracking);
-}
+@layer components {
+  /* A badge is a single-line status chip — its label never wraps inside
+     the pill, even when a table cell squeezes it. The cell widens or the
+     table reflows instead. */
+  small[data-variant="default"], small[data-variant="info"], small[data-variant="success"], small[data-variant="warning"], small[data-variant="danger"] {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    background-color: var(--color-bkg-badge, var(--color-fill-2));
+    color: var(--color-text-badge, var(--color-text-label-2));
+    padding-block: var(--spacing-1);
+    padding-inline: var(--spacing-2);
+    border-radius: var(--size-radius-pill);
+    font-family: var(--font-caption-1-family);
+    font-size: var(--font-caption-1-size);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--font-caption-1-leading);
+    letter-spacing: var(--font-caption-1-tracking);
+  }
 
-small[variant="danger"] {
-  --color-bkg-badge: var(--color-danger-fill);
-  --color-text-badge: var(--color-danger-strong);
-}
+  small[data-variant="danger"] {
+    --color-bkg-badge: var(--color-danger-fill);
+    --color-text-badge: var(--color-danger-strong);
+  }
 
-small[variant="info"] {
-  --color-bkg-badge: var(--color-tint-fill);
-  --color-text-badge: var(--color-tint-strong);
-}
+  small[data-variant="info"] {
+    --color-bkg-badge: var(--color-tint-fill);
+    --color-text-badge: var(--color-tint-strong);
+  }
 
-small[variant="success"] {
-  --color-bkg-badge: var(--color-success-fill);
-  --color-text-badge: var(--color-success-strong);
-}
+  small[data-variant="success"] {
+    --color-bkg-badge: var(--color-success-fill);
+    --color-text-badge: var(--color-success-strong);
+  }
 
-small[variant="warning"] {
-  --color-bkg-badge: var(--color-warning-fill);
-  --color-text-badge: var(--color-warning-strong);
+  small[data-variant="warning"] {
+    --color-bkg-badge: var(--color-warning-fill);
+    --color-text-badge: var(--color-warning-strong);
+  }
 }

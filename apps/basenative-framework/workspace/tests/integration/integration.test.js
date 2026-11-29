@@ -49,6 +49,7 @@ import {
   renderTrinity,
   renderTrinityVm,
   siteBundleCss,
+  siteTokensCss,
   trinityChromeCss,
   trinityComponentInfo,
 } from '../../examples/express/trinity.js';
@@ -417,7 +418,7 @@ describe('the capability guard reads prose, not just numbers', () => {
   it('/playground gives the console its own area, outside the editor tabs', () => {
     const route = siteRoutes.find((r) => r.path === '/playground');
     const html = renderRoute(route, { tasks: [], hasApi: false });
-    const tabs = html.match(/<section variant="tabs"[\s\S]*?<section [^>]*aria-label="Result">/);
+    const tabs = html.match(/<section data-variant="tabs"[\s\S]*?<section [^>]*aria-label="Result">/);
     assert.ok(tabs, '/playground renders its editor tabs before the result');
     assert.doesNotMatch(tabs[0], /aria-label="Console"/, 'the console sits inside an editor tab');
     assert.match(html, /<section class="console-region" [^>]*aria-label="Console">/);
@@ -503,11 +504,11 @@ describe('every published route is reachable from the navigation', () => {
       if (route.internal) continue;
       const html = renderRoute(route, { tasks: [], hasApi: false });
       assert.ok(
-        html.includes('<aside variant="sidebar"'),
+        html.includes('<aside data-variant="sidebar"'),
         `${route.path} renders without the sidebar`,
       );
       assert.ok(
-        html.includes('<nav variant="app-bar"'),
+        html.includes('<nav data-variant="app-bar"'),
         `${route.path} renders without the app bar`,
       );
       assert.ok(
@@ -522,15 +523,14 @@ describe('every published route is reachable from the navigation', () => {
     assert.ok(html.includes('href="/site.css?v='), 'rendered page links versioned /site.css');
     assert.doesNotMatch(html, /<style\b/i, 'strict CSP forbids inline <style> blocks');
     const bundle = siteBundleCss();
-    assert.ok(bundle.includes('aside[variant=sidebar]'), 'sidebar rules are bundled');
-    assert.ok(bundle.includes('nav[variant=app-bar]'), 'app bar rules are bundled');
+    assert.ok(bundle.includes('aside[data-variant=sidebar]'), 'sidebar rules are bundled');
+    assert.ok(bundle.includes('nav[data-variant=app-bar]'), 'app bar rules are bundled');
     assert.ok(bundle.includes('[data-bn-skip-link]'), 'skip link rules are bundled');
     assert.ok(bundle.includes('[data-bn-visually-hidden]'), 'visually-hidden rules are bundled');
-    assert.ok(
-      readFileSync(repo('packages/components/src/tokens.css'), 'utf8').includes(
-        '--position-app-bar: var(--position-fixed)',
-      ),
-      'the bar positioning token is in the generated sheet',
+    assert.match(
+      readFileSync(repo('packages/components/src/app-bar/styles.css'), 'utf8'),
+      /position: var\(--position-app-bar, fixed\);/,
+      'the bar is fixed by default after keyword token retirement, and a host can still stage it in flow',
     );
   });
 
@@ -551,8 +551,8 @@ describe('every published route is reachable from the navigation', () => {
       [],
       `shell CSS references tokens it does not define: ${missing.join(', ')}`,
     );
-    assert.ok(style.includes('main[variant='), 'the shell layout rules are included');
-    assert.ok(style.includes('aside[variant='), 'the sidebar rules are included');
+    assert.ok(style.includes('main[data-variant='), 'the shell layout rules are included');
+    assert.ok(style.includes('aside[data-variant='), 'the sidebar rules are included');
   });
 
   it('enforces a strict CSP without unsafe-inline on site routes and marks 404 noindex', () => {
@@ -581,9 +581,9 @@ describe('every published route is reachable from the navigation', () => {
     assert.match(html, /BN_EFFECT_LOOP/);
     assert.equal(html.includes('style='), false);
     // The hero's actions are the catalog's link-form buttons.
-    assert.match(html, /<a variant="primary" href="\/docs">/);
+    assert.match(html, /<a data-variant="primary" href="\/docs">/);
     // Home's lists are the catalog's list-group.
-    assert.match(html, /<ul variant="default">/);
+    assert.match(html, /<ul data-variant="default">/);
   });
 
   it('a route with no nav entry is marked internal, and an internal route has no nav entry', () => {
@@ -1115,16 +1115,16 @@ describe('home shows a live component gallery', () => {
   });
   it('holds real elements, not images', () => {
     for (const re of [
-      /<button[^>]*variant="primary"/,
+      /<button[^>]*data-variant="primary"/,
       /<input[^>]*type="email"/,
       // The custom select is the default everywhere, the bento too.
-      /<section variant="select">\s*<button[^>]*aria-haspopup="listbox"/,
+      /<section data-variant="select">\s*<button[^>]*aria-haspopup="listbox"/,
       /type="radio"/,
       /role="switch"|type="checkbox"/,
       /<table/,
       /role="tablist"/,
       /<dialog[^>]*open/,
-      /<ol[^>]*variant="default"/,
+      /<ol[^>]*data-variant="default"/,
       /<progress/,
     ]) {
       assert.match(gallery, re, String(re));
@@ -1162,11 +1162,11 @@ describe('every page carries the masthead', () => {
 describe('site footer is rendered from the nav model', () => {
   const html = renderRoute(siteRoutes[0], { tasks: [], hasApi: false });
   // The site footer, not a component's footer staged in the home gallery.
-  const start = html.indexOf('<footer variant="default">');
+  const start = html.indexOf('<footer data-variant="default">');
   const footer = html.slice(start, html.indexOf('</footer>', start));
 
   it('carries the trinity site-footer contract', () => {
-    assert.match(footer, /<footer variant="default">/);
+    assert.match(footer, /<footer data-variant="default">/);
   });
 
   it('names its first landmark Project, not BaseNative', () => {
@@ -1205,7 +1205,7 @@ describe('the contents navs have a working scrollspy', () => {
   it('/docs: every contents link resolves to a section on the page', () => {
     const route = siteRoutes.find((r) => r.path === '/docs');
     const html = renderRoute(route, { tasks: [], hasApi: false });
-    const ids = tocLinks(html, 'variant="subnav"');
+    const ids = tocLinks(html, 'data-variant="subnav"');
     assert.ok(ids.length >= 4, `expected the /docs contents list, got ${ids.length} links`);
     for (const id of ids) {
       assert.ok(html.includes(`id="${id}"`), `/docs contents link #${id} has no target section`);
@@ -1217,7 +1217,7 @@ describe('the contents navs have a working scrollspy', () => {
   it('/components: every category in the page nav maps to a section on the page', () => {
     const route = siteRoutes.find((r) => r.path === '/components');
     const html = renderRoute(route, { tasks: [], hasApi: false });
-    const ids = tocLinks(html, 'variant="subnav"').filter((id) => id.startsWith('cat-'));
+    const ids = tocLinks(html, 'data-variant="subnav"').filter((id) => id.startsWith('cat-'));
     assert.ok(ids.length >= 3, `expected the /components category links, got ${ids.length}`);
     for (const id of ids) {
       assert.ok(html.includes(`id="${id}"`), `/components nav link #${id} has no target section`);
@@ -1294,8 +1294,8 @@ describe('the contents navs have a working scrollspy', () => {
     const src = readFileSync(repo('examples/express/public/scrollspy.js'), 'utf8');
     assert.match(src, /addEventListener\('scroll', onScroll, \{ passive: true \}\)/);
     assert.ok(src.includes('window.innerHeight / 2'), 'scrollspy should read the centre line');
-    assert.ok(src.includes('aside[variant="subnav"]'), 'scrollspy should cover the one subnav');
-    assert.ok(!src.includes('aside[variant="chips"]'), 'scrollspy should not keep a second nav');
+    assert.ok(src.includes('aside[data-variant="subnav"]'), 'scrollspy should cover the one subnav');
+    assert.ok(!src.includes('aside[data-variant="chips"]'), 'scrollspy should not keep a second nav');
     assert.ok(
       src.includes("setAttribute('aria-current', 'true')"),
       'scrollspy should set aria-current',
@@ -1308,12 +1308,12 @@ describe('the contents navs have a working scrollspy', () => {
 
   it('the current TOC link takes the sidebar current treatment', () => {
     const sidebar = readFileSync(repo('packages/components/src/sidebar/styles.css'), 'utf8');
-    assert.ok(sidebar.includes("aside[variant='subnav']"), 'subnav variant is styled');
-    assert.ok(!sidebar.includes("aside[variant='chips']"), 'the chips variant is gone');
+    assert.ok(sidebar.includes("aside[data-variant='subnav']"), 'subnav variant is styled');
+    assert.ok(!sidebar.includes("aside[data-variant='chips']"), 'the chips variant is gone');
     assert.ok(sidebar.includes("[aria-pressed='true']"), 'pressed items share the current fill');
     assert.ok(
-      sidebar.includes('--color-bkg-sidebar-link-current'),
-      'the current item uses the sidebar fill token',
+      sidebar.includes('--color-tint'),
+      'the current item uses the semantic tint token',
     );
   });
 
@@ -1509,12 +1509,12 @@ describe('rendered surfaces leave their spacing to the container', () => {
     );
     assert.match(css, /\[data-bn-component-preview\] \{\s*& > output \{[^}]*\bmargin:\s*0\b/);
   });
-  it('catalog fieldsets carry a variant, so the site’s bare-fieldset spacing cannot reach them', () => {
+  it('catalog fieldsets carry a data-variant, so the site’s bare-fieldset spacing cannot reach them', () => {
     for (const slug of ['choice-group', 'radio']) {
       const html = renderComponentPage(slug);
       const sets = html.match(/<fieldset[^>]*>/g) || [];
       assert.ok(sets.length, `${slug} renders a fieldset`);
-      for (const f of sets) assert.match(f, /\svariant="/, `${slug}: ${f}`);
+      for (const f of sets) assert.match(f, /\sdata-variant="/, `${slug}: ${f}`);
     }
     assert.doesNotMatch(css, /(^|[\s,}])fieldset > label \+ label/m);
   });
@@ -1526,7 +1526,11 @@ describe('every custom property the site sheet reads is defined', () => {
       /\/\*[\s\S]*?\*\//g,
       '',
     );
-    const sources = [site, ...componentStylesheets().map((f) => readFileSync(f, 'utf8'))];
+    const sources = [
+      site,
+      siteTokensCss(),
+      ...componentStylesheets().map((f) => readFileSync(f, 'utf8')),
+    ];
     const defined = new Set(
       sources.flatMap((s) => [...s.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])),
     );
@@ -1549,15 +1553,14 @@ describe('form specimens share one field measure', () => {
 
   it('defines --measure-field and caps every form specimen root at it', () => {
     const sheet = css();
-    // The token lives in the one token sheet; the site CSS reads it.
-    const tokens = readFileSync(repo('packages/components/src/tokens.css'), 'utf8');
-    assert.match(tokens, /--measure-field:\s*28rem;/);
+    // --measure-field now lives in the site's own tokens (examples/express/tokens/site.json).
+    assert.match(siteTokensCss(), /--measure-field:\s*28rem;/);
     const at = sheet.indexOf('max-inline-size: var(--measure-field)');
     assert.ok(at > 0, 'a preview rule reads --measure-field');
     const rule = sheet.slice(sheet.lastIndexOf('> output', at), at);
     for (const root of [
-      "section[variant='field']",
-      "section[variant='multiselect']",
+      "section[data-variant='field']",
+      "section[data-variant='multiselect']",
       "section:has(> [role='combobox'])",
       'search',
       'form',
@@ -1656,7 +1659,7 @@ describe('code blocks render one element per source line', () => {
     assert.doesNotMatch(site + block, /pre-wrap/, 'no code surface wraps');
     assert.match(
       block,
-      /pre,\s*figure\[variant='code'\] > pre \{\s*white-space: var\(--white-space-code-block-pre\);\s*overflow-wrap: var\(--overflow-wrap-code-block-pre\);\s*overflow: var\(--overflow-code-block-pre\);/,
+      /pre,\s*figure\[data-variant='code'\] > pre \{\s*white-space: pre;\s*overflow-wrap: normal;\s*overflow: auto;/,
     );
   });
 });
@@ -1714,7 +1717,7 @@ describe('buttons in a row are spaced by the row, once', () => {
   });
 
   it('hero actions that wrap keep the 16px block rhythm', () => {
-    assert.match(read('src/tokens.css'), /--spacing-hero-actions-gap: var\(--spacing-4\);/);
+    assert.match(read('src/hero/styles.css'), /gap:\s*var\(--spacing-4\);/);
   });
 });
 

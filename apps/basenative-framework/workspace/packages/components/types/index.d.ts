@@ -55,14 +55,15 @@ export function createRegistry(): Registry;
 export const registry: Registry;
 export function validateTemplate(html: string): void;
 export function validateCss(css: string): void;
-export function loadRegistry(): Promise<Registry>;
+export function loadRegistry(): Registry;
 export function renderComponent(
   registry: Registry,
   renderFn: (template: string, context: object) => string,
   name: string,
   props: object,
 ): { html: string; viewModel: unknown };
-export function assembleStyles(registry: Registry, usedNames: string[]): Promise<string>;
+/** The token sheet plus each used component's styles, synchronously. */
+export function assembleStyles(registry: Registry, usedNames: string[]): string;
 
 // ---------------------------------------------------------------- components
 

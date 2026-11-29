@@ -211,7 +211,8 @@
     "./css": "./src/index.css",
     "./layers.css": "./src/layers.css",
     "./tokens.css": "./src/tokens.css",
-    "./components.css": "./src/components.css",
+    "./trinity.css": "./dist/trinity.css",
+    "./*/styles.css": "./src/*/styles.css",
     "./layout.css": "./src/layout.css",
     "./reset.css": "./src/reset.css",
     "./states.css": "./src/states.css"
@@ -222,6 +223,7 @@
     "@basenative/runtime": "workspace:*"
   },
   "files": [
+    "dist",
     "src",
     "types",
     "tokens",
@@ -229,7 +231,10 @@
     "!**/*.test.mjs"
   ],
   "scripts": {
-    "build:tokens": "node scripts/build-tokens.mjs"
+    "build:tokens": "node scripts/build-tokens.mjs",
+    "build:trinity-css": "node scripts/build-trinity-css.mjs",
+    "build:catalog": "node scripts/build-catalog.mjs",
+    "build": "node scripts/build-tokens.mjs && node scripts/build-trinity-css.mjs && node scripts/build-catalog.mjs"
   },
   "sideEffects": [
     "**/*.css"

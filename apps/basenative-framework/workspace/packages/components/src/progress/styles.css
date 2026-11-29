@@ -1,25 +1,26 @@
-progress[variant="default"] {
-  appearance: var(--appearance-progress);
-  display: var(--display-progress);
-  inline-size: var(--size-progress-inline);
-  block-size: var(--size-progress-block);
-  border-width: var(--size-border-progress);
-  border-radius: var(--size-radius-progress);
-  background-color: var(--color-bkg-progress);
+@layer components {
+  progress[data-variant="default"] {
+    appearance: none;
+    display: block;
+    inline-size: var(--size-full);
+    block-size: var(--spacing-2);
+    border-width: var(--size-border-none);
+    border-radius: var(--size-radius-pill);
+    background-color: var(--color-fill-3);
 
-  &::-webkit-progress-bar {
-    background-color: var(--color-bkg-progress);
-    border-radius: var(--size-radius-progress);
-  }
+    &::-webkit-progress-bar {
+      background-color: var(--color-fill-3);
+      border-radius: var(--size-radius-pill);
+    }
 
-  &::-webkit-progress-value {
-    background-color: var(--color-bkg-progress-bar);
-    border-radius: var(--size-radius-progress-bar);
-  }
+    &::-webkit-progress-value {
+      background-color: var(--color-tint);
+      border-radius: var(--size-radius-pill);
+    }
 
-  &::-moz-progress-bar {
-    background-color: var(--color-bkg-progress-bar);
-    border-radius: var(--size-radius-progress-bar);
+    &::-moz-progress-bar {
+      background-color: var(--color-tint);
+      border-radius: var(--size-radius-pill);
+    }
   }
 }
-

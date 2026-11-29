@@ -84,7 +84,9 @@ export function auditPairings(themeCss, pairings) {
   return pairings.map((raw) => {
     const { label, fg, bg, min } = normalise(raw);
     try {
-      const ratio = contrastRatio(resolveColor(fg, props), resolveColor(bg, props));
+      const bgHex = resolveColor(bg, props);
+      const fgHex = resolveColor(fg, props, new Set(), bgHex);
+      const ratio = contrastRatio(fgHex, bgHex);
       return { label, fg, bg, min, ratio, pass: ratio >= min };
     } catch (err) {
       return { label, fg, bg, min, ratio: 0, pass: false, error: /** @type {Error} */ (err).message };

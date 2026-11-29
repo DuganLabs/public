@@ -66,24 +66,12 @@ const entries = (props) => Object.entries(props).map(([name, value]) => ({ name,
 const family = (props, prefix, pred) =>
   entries(props).filter((e) => e.name.startsWith(prefix) && (!pred || pred(e.name)));
 
-const ROLE_HEADS = [
-  '--label',
-  '--background',
-  '--fill',
-  '--separator',
-  '--tint',
-  '--danger',
-  '--success',
-  '--warning',
-  '--on-',
-  '--scrim',
-  '--shadow',
-  '--focus-ring',
-];
+// A-006 names every role `--color-<facet>-<role>` (text, background, fill,
+// border, tint, status) plus the `--shadow-*` elevations. Syntax colors are
+// code-block styling, not roles a component consumes, so they stay out.
 const isRole = (name) =>
-  ROLE_HEADS.some(
-    (head) => name === head || name.startsWith(`${head}-`) || name.startsWith(head),
-  ) && !name.startsWith('--system');
+  (name.startsWith('--color-') && !name.startsWith('--color-text-syntax-')) ||
+  name.startsWith('--shadow-');
 
 function tokenTable(caption, rows) {
   return raw(

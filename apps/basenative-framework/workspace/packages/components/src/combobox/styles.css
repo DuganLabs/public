@@ -1,69 +1,75 @@
-section[variant="default"] {
-  --color-bkg-input: var(--color-fill-3);
-  position: var(--position-combobox);
-  display: var(--display-combobox);
+@layer components {
+  section[data-variant="default"] {
+    --spacing-combobox-input-padding-inline-end: calc(var(--spacing-3) * 2 + var(--spacing-5));
+    --spacing-combobox-chevron-inset-block-start: calc((var(--size-control) - var(--spacing-5)) / 2);
+    --transform-combobox-chevron-open: rotate(180deg);
+    --size-combobox-listbox-max-block: calc(var(--size-control) * 6);
+    --color-bkg-input: var(--color-fill-3);
+    position: relative;
+    display: block;
 
-  /* The chevron says "this field opens a list", the way the select's
-     trigger does. It sits in the field's end padding, centred on the
-     field's own height (an open list staged in flow grows the section) and lets the
-     pointer through, so a tap on it lands on the input and opens. */
-  & > input {
-    padding-inline-end: var(--spacing-combobox-input-padding-inline-end);
+    /* The chevron says "this field opens a list", the way the select's
+       trigger does. It sits in the field's end padding, centred on the
+       field's own height (an open list staged in flow grows the section) and lets the
+       pointer through, so a tap on it lands on the input and opens. */
+    & > input {
+      padding-inline-end: var(--spacing-combobox-input-padding-inline-end);
 
-    /* The chevron is the field's one end control: the engine's search
-       clear button would sit beside it, off-system. Escape clears. */
-    &::-webkit-search-cancel-button {
-      display: var(--display-combobox-search-cancel);
+      /* The chevron is the field's one end control: the engine's search
+         clear button would sit beside it, off-system. Escape clears. */
+      &::-webkit-search-cancel-button {
+        display: none;
+      }
     }
-  }
 
-  & > svg {
-    position: var(--position-combobox-chevron);
-    inset-block-start: var(--spacing-combobox-chevron-inset-block-start);
-    inset-inline-end: var(--spacing-combobox-chevron-inset-inline-end);
-    inline-size: var(--size-combobox-chevron-inline);
-    block-size: var(--size-combobox-chevron-block);
-    color: var(--color-text-combobox-chevron);
-    pointer-events: var(--pointer-events-combobox-chevron);
-    transition: transform var(--motion-combobox-duration) var(--motion-combobox-curve);
-  }
+    & > svg {
+      position: absolute;
+      inset-block-start: var(--spacing-combobox-chevron-inset-block-start);
+      inset-inline-end: var(--spacing-3);
+      inline-size: var(--spacing-5);
+      block-size: var(--spacing-5);
+      color: var(--color-text-label-3);
+      pointer-events: none;
+      transition: transform var(--motion-fade-duration) var(--motion-fade-curve);
+    }
 
-  & > input[aria-expanded="true"] ~ svg {
-    transform: var(--transform-combobox-chevron-open);
-  }
+    & > input[aria-expanded="true"] ~ svg {
+      transform: var(--transform-combobox-chevron-open);
+    }
 
-  & > ul {
-    position: var(--position-combobox-listbox);
-    inset-block-start: var(--spacing-combobox-listbox-inset-block-start);
-    inset-inline: var(--spacing-combobox-listbox-inset-inline);
-    z-index: var(--layer-combobox-listbox);
-    list-style: var(--list-style-combobox-listbox);
-    margin: var(--spacing-combobox-listbox-margin);
-    margin-block-start: var(--spacing-combobox-listbox-margin-block-start);
-    padding: var(--spacing-combobox-listbox-padding);
-    background-color: var(--color-bkg-combobox-listbox);
-    border-width: var(--size-border-combobox-listbox);
-    border-style: var(--border-style-combobox-listbox);
-    border-color: var(--color-border-combobox-listbox);
-    border-radius: var(--size-radius-combobox-listbox);
-    box-shadow: var(--shadow-combobox-listbox);
-    max-block-size: var(--size-combobox-listbox-max-block);
-    overflow: var(--overflow-combobox-listbox);
-  }
+    & > ul {
+      position: var(--position-combobox-listbox, absolute);
+      inset-block-start: var(--size-full);
+      inset-inline: var(--spacing-0);
+      z-index: var(--layer-overlay);
+      list-style: none;
+      margin: var(--spacing-0);
+      margin-block-start: var(--spacing-1);
+      padding: var(--spacing-1);
+      background-color: var(--color-background-3);
+      border-width: var(--size-hairline);
+      border-style: solid;
+      border-color: var(--color-border-separator);
+      border-radius: var(--size-radius-container);
+      box-shadow: var(--shadow-float);
+      max-block-size: var(--size-combobox-listbox-max-block);
+      overflow: auto;
+    }
 
-  & > ul > li {
-    padding-block: var(--spacing-combobox-option-padding-block);
-    padding-inline: var(--spacing-combobox-option-padding-inline);
-    border-radius: var(--size-radius-combobox-option);
-    color: var(--color-text-combobox-option);
-    font-family: var(--font-combobox-option-family);
-    font-size: var(--font-combobox-option-size);
-    line-height: var(--font-combobox-option-leading);
-    letter-spacing: var(--font-combobox-option-tracking);
-    cursor: var(--cursor-combobox-option);
-  }
+    & > ul > li {
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-3);
+      border-radius: var(--size-radius-md);
+      color: var(--color-text-label);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      letter-spacing: var(--font-body-tracking);
+      cursor: pointer;
+    }
 
-  & > ul > li[aria-selected="true"] {
-    background-color: var(--color-bkg-combobox-option-selected);
+    & > ul > li[aria-selected="true"] {
+      background-color: var(--color-fill-2);
+    }
   }
 }

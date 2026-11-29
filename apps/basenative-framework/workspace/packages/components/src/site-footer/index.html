@@ -1,5 +1,5 @@
 <template>
-  <footer :variant="variant()">
+  <footer :data-variant="variant()">
     <template @for="group of groups()">
       <nav :aria-label="groupLabel(group)">
         <template @if="group.label">

@@ -1,5 +1,5 @@
 <template>
-  <figure :variant="variant()">
+  <figure :data-variant="variant()">
     <template @if="hasImage()">
       <img :src="src()" :alt="alt()" />
     </template>

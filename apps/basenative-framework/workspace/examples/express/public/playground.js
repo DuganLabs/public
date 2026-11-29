@@ -261,7 +261,7 @@ window.addEventListener('resize', () => {
    this supplies the APG behaviour on the client, the same way
    compare.js activates renderTabs() output. Wide screens show all
    three panels and hide the tab list (see playground.css). */
-const tabsRoot = document.querySelector('section[variant="tabs"]');
+const tabsRoot = document.querySelector('section[data-variant="tabs"]');
 const tabButtons = [...tabsRoot.querySelectorAll('[role="tab"]')];
 const tabPanels = [...tabsRoot.querySelectorAll('[role="tabpanel"]')];
 
@@ -449,14 +449,14 @@ document.addEventListener('bn-choose', (event) => {
   if (ex) loadExample(ex);
 });
 
-const toolbarEl = document.querySelector('section[variant="toolbar"]');
-toolbarEl.querySelector('button[variant="default"]').addEventListener('click', () => {
+const toolbarEl = document.querySelector('section[data-variant="toolbar"]');
+toolbarEl.querySelector('button[data-variant="default"]').addEventListener('click', () => {
   loadExample(currentExample);
 });
-toolbarEl.querySelector('button[variant="primary"]').addEventListener('click', () => {
+toolbarEl.querySelector('button[data-variant="primary"]').addEventListener('click', () => {
   run();
 });
-document.querySelector('.console-head button[variant="ghost"]').addEventListener('click', () => {
+document.querySelector('.console-head button[data-variant="ghost"]').addEventListener('click', () => {
   clearConsole();
 });
 

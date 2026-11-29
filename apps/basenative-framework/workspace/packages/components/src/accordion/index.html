@@ -1,5 +1,5 @@
 <template>
-  <details :variant="variant()" :open="open()">
+  <details :data-variant="variant()" :open="open()">
     <summary>{{ summary() }}</summary>
     <section>{{ raw(bodyHtml()) }}</section>
   </details>

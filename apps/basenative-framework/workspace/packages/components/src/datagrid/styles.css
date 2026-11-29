@@ -1,84 +1,87 @@
-table[variant="datagrid"] {
-  inline-size: var(--size-datagrid-inline);
-  border-collapse: var(--border-collapse-datagrid);
-  border-spacing: var(--spacing-datagrid-border-spacing);
+@layer components {
+  table[data-variant="datagrid"] {
+    --transform-datagrid-sort-icon-ascending: rotate(180deg);
+    inline-size: var(--size-full);
+    border-collapse: separate;
+    border-spacing: var(--spacing-0);
 
-  & > caption {
-    text-align: var(--text-align-datagrid-caption);
-    padding-block-end: var(--spacing-datagrid-caption-padding-block-end);
-    color: var(--color-text-datagrid-caption);
-    font-family: var(--font-datagrid-caption-family);
-    font-size: var(--font-datagrid-caption-size);
-    line-height: var(--font-datagrid-caption-leading);
-    letter-spacing: var(--font-datagrid-caption-tracking);
+    & > caption {
+      text-align: start;
+      padding-block-end: var(--spacing-2);
+      color: var(--color-text-label-2);
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      line-height: var(--font-subheadline-leading);
+      letter-spacing: var(--font-subheadline-tracking);
+    }
+
+    & th, & td {
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-3);
+      border-block-end-width: var(--size-hairline);
+      border-block-end-style: solid;
+      border-block-end-color: var(--color-border-separator);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      letter-spacing: var(--font-body-tracking);
+      color: var(--color-text-label);
+      text-align: start;
+      vertical-align: middle;
+    }
+
+    & > thead th {
+      background-color: var(--color-fill-3);
+      color: var(--color-text-label-2);
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      font-weight: var(--font-weight-semibold);
+      line-height: var(--font-subheadline-leading);
+      letter-spacing: var(--font-subheadline-tracking);
+    }
+
+    & > tbody th {
+      font-weight: var(--font-weight-semibold);
+    }
   }
 
-  & th, & td {
-    padding-block: var(--spacing-datagrid-cell-padding-block);
-    padding-inline: var(--spacing-datagrid-cell-padding-inline);
-    border-block-end-width: var(--size-border-datagrid-cell-block-end);
-    border-block-end-style: var(--border-style-datagrid-cell-block-end);
-    border-block-end-color: var(--color-border-datagrid-cell-block-end);
-    font-family: var(--font-datagrid-cell-family);
-    font-size: var(--font-datagrid-cell-size);
-    line-height: var(--font-datagrid-cell-leading);
-    letter-spacing: var(--font-datagrid-cell-tracking);
-    color: var(--color-text-datagrid-cell);
-    text-align: var(--text-align-datagrid-cell);
-    vertical-align: var(--vertical-align-datagrid-cell);
+  /* The sorted header looks like every other header: the chevron, not a
+     fill, marks the sort. The label and the chevron hold one line, the
+     chevron inline after the label and centred on it. */
+  table[data-variant="datagrid"] > thead th[aria-sort] {
+    white-space: nowrap;
+
+    & > svg {
+      display: inline-block;
+      inline-size: var(--spacing-3);
+      block-size: var(--spacing-3);
+      color: var(--color-text-label-3);
+      margin-inline-start: var(--spacing-1);
+      vertical-align: middle;
+      pointer-events: none;
+      transition: transform var(--motion-fade-duration) var(--motion-fade-curve);
+    }
   }
 
-  & > thead th {
-    background-color: var(--color-bkg-datagrid-head);
-    color: var(--color-text-datagrid-head);
-    font-family: var(--font-datagrid-head-family);
-    font-size: var(--font-datagrid-head-size);
-    font-weight: var(--font-datagrid-head-weight);
-    line-height: var(--font-datagrid-head-leading);
-    letter-spacing: var(--font-datagrid-head-tracking);
+  table[data-variant="datagrid"] > thead th[aria-sort="ascending"] > svg {
+    transform: var(--transform-datagrid-sort-icon-ascending);
   }
 
-  & > tbody th {
-    font-weight: var(--font-datagrid-row-header-weight);
+  /* A header hosting a sort button lets the button's label sit on the
+     cell's own padding edge, like every other header's text, and the
+     cell owns the surface — the button paints no pill of its own here,
+     so its hover and active fills stay transparent and never stack
+     over the header's fills. The button is the full 44px row, so the
+     cell drops its block padding instead of adding to it. */
+  table[data-variant="datagrid"] > thead th:has(> button) {
+    --spacing-button-padding-block: var(--spacing-0);
+    --spacing-button-padding-inline: var(--spacing-0);
+    --size-button-block: var(--size-target-min);
+    padding-block: var(--spacing-0);
   }
-}
 
-/* The sorted header looks like every other header: the chevron, not a
-   fill, marks the sort. The label and the chevron hold one line, the
-   chevron inline after the label and centred on it. */
-table[variant="datagrid"] > thead th[aria-sort] {
-  white-space: var(--white-space-datagrid-sort-head);
-
-  & > svg {
-    display: var(--display-datagrid-sort-icon);
-    inline-size: var(--size-datagrid-sort-icon-inline);
-    block-size: var(--size-datagrid-sort-icon-block);
-    color: var(--color-text-datagrid-sort-icon);
-    margin-inline-start: var(--spacing-datagrid-sort-icon-margin-inline-start);
-    vertical-align: var(--vertical-align-datagrid-sort-icon);
-    pointer-events: var(--pointer-events-datagrid-sort-icon);
-    transition: transform var(--motion-datagrid-duration) var(--motion-datagrid-curve);
+  table[data-variant="datagrid"] > thead th > button {
+    --color-bkg-button-hover: var(--palette-transparent);
+    --color-bkg-button-active: var(--palette-transparent);
   }
-}
-
-table[variant="datagrid"] > thead th[aria-sort="ascending"] > svg {
-  transform: var(--transform-datagrid-sort-icon-ascending);
-}
-
-/* A header hosting a sort button lets the button's label sit on the
-   cell's own padding edge, like every other header's text, and the
-   cell owns the surface — the button paints no pill of its own here,
-   so its hover and active fills stay transparent and never stack
-   over the header's fills. The button is the full 44px row, so the
-   cell drops its block padding instead of adding to it. */
-table[variant="datagrid"] > thead th:has(> button) {
-  --spacing-button-padding-block: var(--spacing-0);
-  --spacing-button-padding-inline: var(--spacing-0);
-  --size-button-block: var(--size-target-min);
-  padding-block: var(--spacing-0);
-}
-
-table[variant="datagrid"] > thead th > button {
-  --color-bkg-button-hover: var(--palette-transparent);
-  --color-bkg-button-active: var(--palette-transparent);
 }

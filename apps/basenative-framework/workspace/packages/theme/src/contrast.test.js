@@ -33,9 +33,27 @@ describe('relativeLuminance', () => {
     assert.ok(Math.abs(g - 0.7152) < 1e-9);
   });
 
-  test('refuses anything that is not #rrggbb', () => {
-    assert.throws(() => relativeLuminance('red'), /expects #rrggbb/);
-    assert.throws(() => relativeLuminance('#fff'), /expects #rrggbb/);
+  test('expands 3-digit hex and refuses non-hex strings', () => {
+    assert.equal(relativeLuminance('#fff'), 1);
+    assert.equal(relativeLuminance('#000'), 0);
+    assert.throws(() => relativeLuminance('red'), /expects #rrggbb or #rgb/);
+  });
+});
+
+describe('contrastRatio with 3-digit hex and translucent rgb()', () => {
+  test('supports 3-digit hex and opaque rgb()', () => {
+    assert.equal(contrastRatio('#000', '#fff'), 21);
+    assert.equal(contrastRatio('rgb(0 0 0)', 'rgb(255 255 255)'), 21);
+    assert.equal(contrastRatio('rgba(0, 0, 0, 1)', '#ffffff'), 21);
+  });
+
+  test('composites translucent rgb(r g b / a) foreground over background', () => {
+    // 50% black over white = #808080 (~3.95:1 on white)
+    const ratio = contrastRatio('rgb(0 0 0 / 0.5)', '#ffffff');
+    assert.ok(ratio > 3.9 && ratio < 4.05, `expected ~3.95:1, got ${ratio.toFixed(2)}`);
+    // Translucent light tint over dark ground
+    const darkRatio = contrastRatio('rgb(255 255 255 / 0.75)', '#000000');
+    assert.ok(darkRatio > 11, `expected >11:1 on black, got ${darkRatio.toFixed(2)}`);
   });
 });
 
@@ -112,5 +130,17 @@ describe('resolveColor', () => {
   test('takes a var() fallback only when the name is undeclared', () => {
     assert.equal(resolveColor('--fallback', props), '#ABCDEF');
     assert.throws(() => resolveColor('--bad-fallback', props), /Unknown custom property --nope/);
+  });
+
+  test('resolves 3-digit hex and rgb(r g b / a) composited over a background', () => {
+    const ext = parseCustomProperties(`:root {
+      --short: #09c;
+      --opaque-rgb: rgb(15 23 42);
+      --translucent: rgb(0 0 0 / 0.5);
+    }`);
+    assert.equal(resolveColor('--short', ext), '#0099CC');
+    assert.equal(resolveColor('--opaque-rgb', ext), '#0F172A');
+    assert.equal(resolveColor('--translucent', ext, new Set(), '#ffffff'), '#808080');
+    assert.throws(() => resolveColor('--translucent', ext), /requires a background colour/);
   });
 });

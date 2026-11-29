@@ -1,5 +1,5 @@
 <template>
-  <ul :variant="variant()">
+  <ul :data-variant="variant()">
     <template @for="item of items()">
       <li>
         <template @if="item.contentHtml">

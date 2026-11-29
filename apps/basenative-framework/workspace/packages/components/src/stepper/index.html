@@ -1,8 +1,8 @@
 <template>
-  <ol :variant="variant()">
+  <ol :data-variant="variant()">
     <template @for="step of steps()">
       <template @if="isCurrent(step)">
-        <li :variant="stateFor(step)" aria-current="step">
+        <li :data-variant="stateFor(step)" aria-current="step">
           <strong>{{ stepNumber(step) }}</strong>
           {{ step.label }}
           <template @if="step.detail">
@@ -11,7 +11,7 @@
         </li>
       </template>
       <template @else>
-        <li :variant="stateFor(step)">
+        <li :data-variant="stateFor(step)">
           <strong>{{ stepNumber(step) }}</strong>
           {{ step.label }}
           <template @if="step.detail">

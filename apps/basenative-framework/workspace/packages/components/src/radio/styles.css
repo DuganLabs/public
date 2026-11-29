@@ -1,40 +1,41 @@
-fieldset[variant="default"] {
-  display: var(--display-radio);
-  gap: var(--spacing-radio-gap);
-  margin-inline: var(--spacing-radio-margin);
-  padding: var(--spacing-radio-padding);
-  border-width: var(--size-border-radio);
+@layer components {
+  fieldset[data-variant="default"] {
+    display: grid;
+    gap: var(--spacing-0);
+    margin-inline: var(--spacing-0);
+    padding: var(--spacing-0);
+    border-width: var(--size-border-none);
 
-  & > legend {
-    color: var(--color-text-radio-legend);
-    font-family: var(--font-radio-legend-family);
-    font-size: var(--font-radio-legend-size);
-    font-weight: var(--font-radio-legend-weight);
-    line-height: var(--font-radio-legend-leading);
-    margin-block-end: var(--spacing-radio-legend-margin-block-end);
-    /* The legend's text starts on the options' edge, so the UA's legend
-       padding (or any host rule) must not indent it. */
-    padding-inline: var(--spacing-radio-legend-padding-inline);
-  }
+    & > legend {
+      color: var(--color-text-label);
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--font-subheadline-leading);
+      margin-block-end: var(--spacing-2);
+      /* The legend's text starts on the options' edge, so the UA's legend
+         padding (or any host rule) must not indent it. */
+      padding-inline: var(--spacing-0);
+    }
 
-  & > label {
-    display: var(--display-radio-option);
-    align-items: var(--align-radio-option);
-    gap: var(--spacing-radio-option-gap);
-    color: var(--color-text-radio-option);
-    font-family: var(--font-radio-option-family);
-    font-size: var(--font-radio-option-size);
-    line-height: var(--font-radio-option-leading);
-    cursor: var(--cursor-radio-option);
-    /* The 44px target is the option row's, and the ring keeps its own size. */
-    min-block-size: var(--size-radio-option-min-block);
+    & > label {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-2);
+      color: var(--color-text-label);
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      line-height: var(--font-subheadline-leading);
+      cursor: pointer;
+      /* The 44px target is the option row's, and the ring keeps its own size. */
+      min-block-size: var(--size-target-min);
 
-    & > input {
-      inline-size: var(--size-radio-control);
-      block-size: var(--size-radio-control);
-      accent-color: var(--color-accent-radio-control);
-      margin: var(--spacing-radio-control-margin);
+      & > input {
+        inline-size: var(--spacing-5);
+        block-size: var(--spacing-5);
+        accent-color: var(--color-tint);
+        margin: var(--spacing-0);
+      }
     }
   }
 }
-

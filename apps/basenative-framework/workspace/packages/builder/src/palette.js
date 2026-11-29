@@ -176,7 +176,7 @@ function registerOrganisms(palette) {
     ],
     defaults: { text: 'Edit', 'aria-label': 'Toolbar' },
     preview(props) {
-      return `<button variant="default" type="button">${text(props, 'Edit')}</button><button variant="ghost" type="button">Share</button>`;
+      return `<button data-variant="default" type="button">${text(props, 'Edit')}</button><button data-variant="ghost" type="button">Share</button>`;
     },
   });
 
@@ -264,7 +264,7 @@ function registerOrganisms(palette) {
     props: [{ name: 'text', kind: 'string', label: 'Submit' }],
     defaults: { text: 'Save' },
     preview(props) {
-      return `<section variant="field"><label for="builder-form-name">Name</label><input variant="default" id="builder-form-name" type="text" value=""></section><footer><button variant="primary" type="submit">${text(props, 'Save')}</button></footer>`;
+      return `<section data-variant="field"><label for="builder-form-name">Name</label><input data-variant="default" id="builder-form-name" type="text" value=""></section><footer><button data-variant="primary" type="submit">${text(props, 'Save')}</button></footer>`;
     },
   });
 
@@ -297,7 +297,7 @@ function registerOrganisms(palette) {
     props: [{ name: 'text', kind: 'string', label: 'Label' }],
     defaults: { text: 'Search' },
     preview(props) {
-      return `<label for="builder-search">${text(props, 'Search')}</label><input variant="default" id="builder-search" type="search" name="builder-search" value="">`;
+      return `<label for="builder-search">${text(props, 'Search')}</label><input data-variant="default" id="builder-search" type="search" name="builder-search" value="">`;
     },
   });
 
@@ -493,7 +493,7 @@ export function defaultPalette() {
     ],
     defaults: { text: 'Label' },
     preview(props) {
-      return `<input variant="checkbox" type="checkbox"${props?.checked ? ' checked="true"' : ''}> ${escapeHtml(props?.text || 'Label')}`;
+      return `<input data-variant="checkbox" type="checkbox"${props?.checked ? ' checked="true"' : ''}> ${escapeHtml(props?.text || 'Label')}`;
     },
   });
 

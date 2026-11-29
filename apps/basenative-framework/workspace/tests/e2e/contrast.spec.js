@@ -30,7 +30,7 @@ test('the audit reads colours after animations settle', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const del = page.locator('button[variant="destructive"]', { hasText: 'Delete' }).first();
+  const del = page.locator('button[data-variant="destructive"]', { hasText: 'Delete' }).first();
   // A pale fill fading to the destructive red, as when the button paints
   // before its stylesheet lands. Mid-fade the audit would flag it.
   await del.evaluate((el) => {
@@ -68,7 +68,7 @@ test('destructive button text is at least 4.8:1 at rest', async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await settle(page);
     const ratio = await page
-      .locator('button[variant="destructive"]', { hasText: 'Delete' })
+      .locator('button[data-variant="destructive"]', { hasText: 'Delete' })
       .first()
       .evaluate((el) => {
         const rgb = (c) =>

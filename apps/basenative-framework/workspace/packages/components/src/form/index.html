@@ -1,5 +1,5 @@
 <template>
-  <form :variant="variant()" @submit="submit($event)">
+  <form :data-variant="variant()" @submit="submit($event)">
     <template @if="hasHeading()">
       <h3>{{ heading() }}</h3>
     </template>

@@ -32,7 +32,7 @@ export const root = 'section';
  * @property {{ value: string, label: string, dismissHtml: string }[]} [selected]
  * @property {boolean} [open]
  * @property {(event: { values: string[] }) => void} [onChange]
- * @property {string} [variant] A registered variant name.
+ * @property {string} [data-variant] A registered variant name.
  */
 
 /** @param {MultiselectProps} props */
@@ -77,7 +77,7 @@ export function create(props) {
   );
   const isActive = (/** @type {MultiselectOption} */ option) => (option.value === activeValue() ? 'true' : 'false');
   /* The row the keyboard or pointer is on, for the template's
-     active-row fill (variant="active"): present only while the popup shows it. */
+     active-row fill (data-variant="active"): present only while the popup shows it. */
   const activeVariant = (/** @type {MultiselectOption} */ option) => (
     expanded() && option.value === activeValue() ? 'active' : null
   );

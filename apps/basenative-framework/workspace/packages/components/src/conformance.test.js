@@ -11,10 +11,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = dirname(fileURLToPath(import.meta.url));
-const read = (p) => readFileSync(join(SRC, p), 'utf8');
+const read = (p) => readFileSync(join(SRC, p), 'utf8').replace(/\r\n/g, '\n');
 const tokens = read('tokens.css');
+const allTokenSources = tokens + '\n' + read('app-shell/styles.css');
 const px = (name) => {
-  const m = tokens.match(new RegExp(`--${name}:\\s*([^;]+);`));
+  const m = allTokenSources.match(new RegExp(`--${name}:\\s*([^;]+);`));
   assert.ok(m, `token --${name} is defined`);
   const v = m[1].trim();
   const ref = v.match(/^var\(--([\w-]+)\)$/);
@@ -39,7 +40,7 @@ const rules = (css) => {
 
 describe('conformance — the stack primitive (component pages stacked cards with no gap)', () => {
   const shell = rules(read('app-shell/styles.css'));
-  const stack = shell.find((r) => r.body.includes('--spacing-app-shell-stack-gap'));
+  const stack = shell.find((r) => /margin-block-start:\s*var\(--spacing-app-shell-stack-gap\)/.test(r.body));
 
   it('the shell declares one stack rule on the stack gap token', () => {
     assert.ok(stack, 'app-shell has a rule on --spacing-app-shell-stack-gap');
@@ -62,13 +63,13 @@ describe('conformance — the stack primitive (component pages stacked cards wit
     }
     assert.doesNotMatch(
       stack.selector,
-      /figure\[variant\]|table\[variant\]/,
+      /figure\[data-variant\]|table\[data-variant\]/,
       'a surface is stacked whatever its variant; a plain figure or table is not exempt',
     );
   });
 
   it('the stack leaves the inside of a component to the component', () => {
-    assert.match(stack.selector, /:not\(:where\(\[variant\]\)\)/);
+    assert.match(stack.selector, /:not\(:where\(\[data-variant\]\)\)/);
   });
 
   it('the stack gap is at least 16px', () => {
@@ -93,7 +94,7 @@ describe('conformance — the stack primitive (component pages stacked cards wit
     );
     assert.match(
       section.selector,
-      /main\[variant="default"\] > article > \* \+ :is\(section, aside\)/,
+      /main\[data-variant="default"\] > article > \* \+ :is\(section, aside\)/,
     );
   });
 
@@ -131,36 +132,24 @@ describe('conformance — the stack primitive (component pages stacked cards wit
   });
 });
 
-/* A token's final keyword, following var() references. */
-const keyword = (name) => {
-  const m = tokens.match(new RegExp(`--${name}:\\s*([^;]+);`));
-  assert.ok(m, `token --${name} is defined`);
-  const ref = m[1].trim().match(/^var\(--([\w-]+)\)$/);
-  return ref ? keyword(ref[1]) : m[1].trim();
-};
-
 describe('conformance — table text (the /ai "From" column broke mid-word)', () => {
-  const table = rules(read('table/styles.css'));
+  const tableCss = read('table/styles.css');
+  const table = rules(tableCss);
 
   it('a column cell wraps between words; code wraps at its marked parts', () => {
     // A restacked cell spans the container, so anywhere there only splits
     // a token longer than the whole line; in a column it shrank the
     // column below its longest word.
-    assert.equal(keyword('overflow-wrap-table-cell'), 'break-word');
+    assert.match(tableCss, /overflow-wrap:\s*break-word/);
     const code = table.find((r) => /& td code/.test(r.selector));
     assert.ok(code, 'table styles code inside a cell');
-    assert.match(code.body, /overflow-wrap:\s*var\(--overflow-wrap-table-cell-code\)/);
-    // Code wraps break-word, not anywhere: anywhere let a column shrink
-    // below an identifier part, so on CI's wider mono @basenative/hmr broke
-    // mid-name. The <wbr> at each part sets the column's min-content.
-    assert.equal(keyword('overflow-wrap-table-cell-code'), 'break-word');
+    assert.match(code.body, /overflow-wrap:\s*break-word/);
   });
 
   it('a column heading holds one line', () => {
     const head = table.find((r) => r.selector === '& > thead th');
     assert.ok(head, 'table styles its column headings');
-    assert.match(head.body, /white-space:\s*var\(--white-space-table-head\)/);
-    assert.equal(keyword('white-space-table-head'), 'nowrap');
+    assert.match(head.body, /white-space:\s*nowrap/);
   });
 });
 
@@ -180,7 +169,7 @@ const block = (css, selector) => {
 
 describe('conformance — the datagrid sort header (chevron under the label, a fill on the sorted column)', () => {
   const css = read('datagrid/styles.css');
-  const head = block(css, 'table[variant="datagrid"] > thead th[aria-sort]');
+  const head = block(css, 'table[data-variant="datagrid"] > thead th[aria-sort]');
 
   it('the sorted header paints no fill of its own; the chevron marks the sort', () => {
     assert.ok(head, 'datagrid styles the sort header');
@@ -189,13 +178,11 @@ describe('conformance — the datagrid sort header (chevron under the label, a f
   });
 
   it('the chevron is inline after the label, on one line with it', () => {
-    assert.match(head, /white-space:\s*var\(--white-space-datagrid-sort-head\)/);
-    assert.equal(keyword('white-space-datagrid-sort-head'), 'nowrap');
+    assert.match(head, /white-space:\s*nowrap/);
     const icon = block(head, '  & > svg') ?? block(head, '& > svg');
     assert.ok(icon, 'datagrid styles the sort chevron');
-    assert.match(icon, /display:\s*var\(--display-datagrid-sort-icon\)/);
-    assert.match(keyword('display-datagrid-sort-icon'), /^inline/);
-    assert.equal(keyword('vertical-align-datagrid-sort-icon'), 'middle');
+    assert.match(icon, /display:\s*inline/);
+    assert.match(icon, /vertical-align:\s*middle/);
   });
 });
 
@@ -269,8 +256,8 @@ describe('conformance — fields hold block controls (a <p> root split the selec
 
   it('the field stylesheet keys on its flow root', () => {
     const css = read('field/styles.css');
-    assert.match(css, /^section\[variant="field"\][,\s]*(section\[variant="[a-z]+"\][,\s]*)*\{/m);
-    assert.doesNotMatch(css, /^p\[variant=/m);
+    assert.match(css, /^\s*section\[data-variant="field"\][,\s]*(section\[data-variant="[a-z]+"\][,\s]*)*\{/m);
+    assert.doesNotMatch(css, /^\s*p\[data-variant=/m);
   });
 });
 
@@ -280,13 +267,13 @@ describe('conformance — the catalog select owns its chevron (the site sheet pu
     'utf8',
   );
   it("the native select carries a variant, so the site's bare-select rules skip it", () => {
-    assert.match(read('select/index.html'), /<select variant="native"/);
+    assert.match(read('select/index.html'), /<select data-variant="native"/);
     const selectors = rules(site)
       .map((r) => r.selector)
       .filter((sel) => /(^|[\s,])select:not\(\[data-bn\]/.test(sel));
     assert.ok(selectors.length > 0, 'the site styles bare selects');
     for (const sel of selectors)
-      assert.match(sel, /:not\(\[variant\]\)/, `${sel} must skip a catalog select`);
+      assert.match(sel, /:not\(\[data-variant\]\)/, `${sel} must skip a catalog select`);
   });
 });
 
@@ -326,45 +313,45 @@ describe('conformance — surfaces own their spacing (a 16px band under every pr
     return m[1];
   };
   it('the hero caption is spaced by its gap alone', () => {
-    assert.equal(px('spacing-hero-actions-margin-block-start'), 0);
+    assert.match(read('hero/styles.css'), /margin-block-start:\s*var\(--spacing-0\)/);
   });
   it('the preview tray carries no outward margin into its figure', () => {
     assert.match(block(/& > output \{([^}]*)\}/), /\bmargin:\s*0\b/);
   });
   it('items in the hero caption grid carry no block margin', () => {
     assert.doesNotMatch(
-      block(/figure\[variant='stacked'\] > figcaption > dl \{([^}]*)\}/),
+      block(/figure\[data-variant='stacked'\] > figcaption > dl \{([^}]*)\}/),
       /margin-block/,
     );
     assert.doesNotMatch(block(/\[data-bn-hero-demo\] \{([^}]*)\}/), /margin-block/);
   });
   it('the site spaces only its own bare fieldsets, not catalog ones', () => {
     for (const m of site.matchAll(/([^{}]*)label \+ label\s*\{/g))
-      assert.match(m[1], /fieldset:not\(\[variant\]\) > $/, `unscoped: ${m[1].trim()}`);
+      assert.match(m[1], /fieldset:not\(\[data-variant\]\) > $/, `unscoped: ${m[1].trim()}`);
   });
 });
 
 describe('conformance — check controls keep their size; the row is the 44px target', () => {
   const sheet = (name) => readFileSync(new URL(`./${name}/styles.css`, import.meta.url), 'utf8');
   it('the checkbox label holds the touch minimum', () => {
-    assert.ok(px('size-checkbox-min-block') >= 44);
-    assert.match(sheet('checkbox'), /min-block-size:\s*var\(--size-checkbox-min-block\)/);
+    assert.ok(px('size-target-min') >= 44);
+    assert.match(sheet('checkbox'), /min-block-size:\s*var\(--size-target-min\)/);
   });
   it('each radio option row holds the touch minimum', () => {
-    assert.ok(px('size-radio-option-min-block') >= 44);
-    assert.match(sheet('radio'), /min-block-size:\s*var\(--size-radio-option-min-block\)/);
+    assert.ok(px('size-target-min') >= 44);
+    assert.match(sheet('radio'), /min-block-size:\s*var\(--size-target-min\)/);
   });
 });
 
 describe('conformance — nothing paints over text or the tab bar', () => {
   const sheet = (name) => readFileSync(new URL(`./${name}/styles.css`, import.meta.url), 'utf8');
   it('the alert dismiss control takes a grid column, not an overlay', () => {
-    assert.match(tokens, /--position-alert-dismiss:\s*var\(--position-static\)/);
+    assert.match(sheet('alert'), /position:\s*static/);
     assert.match(sheet('alert'), /grid-column:\s*var\(--grid-column-alert-dismiss\)/);
     assert.doesNotMatch(sheet('alert'), /inset-inline-end/);
   });
   it('the fixed app bar sits on the chrome layer, above raised content', () => {
-    assert.match(sheet('app-bar'), /z-index:\s*var\(--layer-app-bar\)/);
+    assert.match(sheet('app-bar'), /z-index:\s*var\(--layer-chrome\)/);
     const layer = (n) => Number(tokens.match(new RegExp(`--layer-${n}:\\s*(\\d+);`))?.[1]);
     assert.ok(layer('chrome') > layer('raised'), 'chrome above raised');
   });
@@ -408,7 +395,7 @@ describe('conformance — tint and status text hold AA in light mode', () => {
   it('the ghost button and the info badge paint text in the strong tint, never the fill tint', () => {
     assert.match(
       sheet('button'),
-      /variant="ghost"\][^}]*--color-text-button: var\(--color-tint-strong\)/s,
+      /data-variant="ghost"\][^}]*--color-text-button: var\(--color-tint-strong\)/s,
     );
     assert.doesNotMatch(sheet('badge'), /--color-text-badge: var\(--color-tint\);/);
   });
@@ -432,20 +419,19 @@ describe('conformance — every control is a 44px target (pagination, breadcrumb
     for (const [name, re] of Object.entries(cases)) assert.match(sheet(name), re, name);
   });
   it('app-bar items are never narrower than a target, at any width', () => {
-    assert.match(tokens, /--size-app-bar-item-min-inline: var\(--size-target-min\);/);
+    assert.match(sheet('app-bar'), /min-inline-size:\s*var\(--size-target-min\);/);
   });
   it('tree toggles are targets and a leaf row is as tall as one, its text on the toggle label edge', () => {
     const tree = sheet('tree');
     assert.match(tree, /--size-button-block: var\(--size-target-min\);/);
     assert.match(
       tree,
-      /--spacing-tree-leaf-padding-inline-start: calc\(var\(--spacing-tree-item-padding-inline\) \+ var\(--size-tree-chevron\) \+ var\(--spacing-tree-branch-column-gap\) \+ var\(--spacing-button-padding-inline\) \+ var\(--size-border-button\)\);/,
+      /--spacing-tree-leaf-padding-inline-start: calc\(var\(--spacing-1\) \+ var\(--spacing-4\) \+ var\(--spacing-1\) \+ var\(--spacing-button-padding-inline\) \+ var\(--size-border\)\);/,
     );
   });
   it('a narrow pagination keeps one row: far pages step out in a container query', () => {
     const p = sheet('pagination');
     assert.match(p, /@container \(max-width: 28rem\)/);
-    assert.match(p, /display: var\(--display-pagination-item-compact\)/);
-    assert.match(tokens, /--display-pagination-item-compact: var\(--display-none\);/);
+    assert.match(p, /display: none;/);
   });
 });

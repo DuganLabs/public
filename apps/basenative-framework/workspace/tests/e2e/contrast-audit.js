@@ -47,8 +47,8 @@ export function contrastAudit() {
   };
   const describe = (el) => {
     const id = el.id ? `#${el.id}` : '';
-    const v = el.getAttribute('variant');
-    return `${el.tagName.toLowerCase()}${id}${v ? `[variant=${v}]` : ''}`;
+    const v = el.getAttribute('data-variant');
+    return `${el.tagName.toLowerCase()}${id}${v ? `[data-variant=${v}]` : ''}`;
   };
   const out = [];
   for (const el of document.querySelectorAll(

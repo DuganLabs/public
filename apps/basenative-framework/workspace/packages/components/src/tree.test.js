@@ -34,9 +34,9 @@ describe('tree — rendered structure', () => {
       { label: 'Gamma (leaf)' },
     ]);
     assert.equal(count(html, 'role="tree"'), 1, 'one tree; a nested list is a group, not a second tree');
-    assert.equal(count(html, '<ul variant="tree" role="group">'), 2, 'each branch has one group list');
+    assert.equal(count(html, '<ul data-variant="tree" role="group">'), 2, 'each branch has one group list');
     assert.doesNotMatch(html, /<ul role="group">|<ul role="group" hidden>/, 'no wrapper list around a list');
-    assert.match(html, /Alpha\s*<ul variant="tree" role="group">\s*<li role="treeitem"/, 'the group sits straight in its treeitem');
+    assert.match(html, /Alpha\s*<ul data-variant="tree" role="group">\s*<li role="treeitem"/, 'the group sits straight in its treeitem');
     assert.equal(count(html, 'role="treeitem"'), 6, 'every composed item renders');
     assert.equal(count(html, 'tabindex="0"'), 1, 'the whole tree is one tab stop');
     assert.match(html, /<li role="treeitem" aria-expanded="true" aria-selected="false" tabindex="0">/);
@@ -44,12 +44,10 @@ describe('tree — rendered structure', () => {
     assert.match(html, /<li role="treeitem" aria-selected="false" tabindex="-1">Gamma \(leaf\)<\/li>/);
   });
 
-  it('a collapsed branch hides its group through a token', async () => {
+  it('a collapsed branch hides its group', async () => {
     const { readFile } = await import('node:fs/promises');
     const css = await readFile(new URL('./tree/styles.css', import.meta.url), 'utf8');
-    const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
-    assert.match(css, /& > li\[aria-expanded="false"\] > ul \{\s*display: var\(--display-tree-group-collapsed\);/);
-    assert.match(tokens, /--display-tree-group-collapsed: none;/);
+    assert.match(css, /& > li\[aria-expanded="false"\] > ul \{\s*display: none;/);
   });
 
   it('focus entering a nested list takes the tab stop from the list above it', () => {

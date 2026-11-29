@@ -79,7 +79,7 @@ const toolbarHtml = component('toolbar', {
     component('button', { label: 'Reset' }) +
     component('button', { label: 'Run', variant: 'primary' }) +
     `<kbd aria-hidden="true">Ctrl/⌘ + Enter</kbd>`,
-}).replace('<section variant="toolbar"', '<section variant="toolbar" data-bn-live-host');
+}).replace('<section data-variant="toolbar"', '<section data-variant="toolbar" data-bn-live-host');
 
 const editorsHtml = component('tabs', {
   id: 'editors',

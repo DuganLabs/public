@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
 // region) announces the month and each button names where it goes.
 
 const PREVIEW = '[data-bn-component-preview]';
-const MONTH = `${PREVIEW} section[variant="month"]`;
+const MONTH = `${PREVIEW} section[data-variant="month"]`;
 
 async function mounted(page, path) {
   await page.goto(path);

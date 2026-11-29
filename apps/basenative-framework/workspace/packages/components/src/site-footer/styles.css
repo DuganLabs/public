@@ -1,68 +1,70 @@
-footer[variant='default'] {
-  display: var(--display-site-footer);
-  text-align: var(--text-align-site-footer);
-  flex-wrap: var(--flex-wrap-site-footer);
-  align-items: var(--align-start);
-  gap: var(--spacing-site-footer-gap);
-  border-block-start-width: var(--size-border-site-footer-block-start);
-  border-block-start-style: var(--border-style-site-footer-block-start);
-  border-block-start-color: var(--color-border-site-footer-block-start);
-  padding-block: var(--spacing-site-footer-padding-block);
-  padding-inline: var(--spacing-site-footer-padding-inline);
+@layer components {
+  footer[data-variant='default'] {
+    display: flex;
+    text-align: start;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--spacing-8);
+    border-block-start-width: var(--size-hairline);
+    border-block-start-style: solid;
+    border-block-start-color: var(--color-border-separator);
+    padding-block: var(--spacing-8);
+    padding-inline: var(--spacing-6);
 
-  & > nav {
-    display: var(--display-site-footer-column);
-    align-content: var(--align-start);
-    gap: var(--spacing-site-footer-column-gap);
+    & > nav {
+      display: grid;
+      align-content: start;
+      gap: var(--spacing-3);
 
-    & > p {
-      color: var(--color-text-site-footer-heading);
-      font-family: var(--font-site-footer-heading-family);
-      font-size: var(--font-site-footer-heading-size);
-      font-weight: var(--font-site-footer-heading-weight);
-      line-height: var(--font-site-footer-heading-leading);
-      letter-spacing: var(--font-site-footer-heading-tracking);
-      margin: var(--spacing-site-footer-heading-margin);
-    }
+      & > p {
+        color: var(--color-text-label);
+        font-family: var(--font-subheadline-family);
+        font-size: var(--font-subheadline-size);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--font-subheadline-leading);
+        letter-spacing: var(--font-subheadline-tracking);
+        margin: var(--spacing-0);
+      }
 
-    & > ul {
-      display: var(--display-site-footer-list);
-      align-content: var(--align-start);
-      gap: var(--spacing-site-footer-list-gap);
-      list-style: var(--list-style-site-footer-list);
-      margin: var(--spacing-site-footer-list-margin);
-      padding: var(--spacing-site-footer-list-padding);
+      & > ul {
+        display: grid;
+        align-content: start;
+        gap: var(--spacing-0);
+        list-style: none;
+        margin: var(--spacing-0);
+        padding: var(--spacing-0);
 
-      /* Inline links ignore min-block-size; as inline-flex rows the
-         44px target is real in both axes, so a two-letter link is as
-         easy to hit as a long one, and every column's rows share one
-         rhythm. */
-      & > li > a {
-        display: var(--display-inline-flex);
-        align-items: var(--align-center);
-        min-block-size: var(--size-target-min);
-        min-inline-size: var(--size-target-min);
-        color: var(--color-text-site-footer-link);
-        font-family: var(--font-site-footer-link-family);
-        font-size: var(--font-site-footer-link-size);
-        font-weight: var(--font-site-footer-link-weight);
-        line-height: var(--font-site-footer-link-leading);
-        letter-spacing: var(--font-site-footer-link-tracking);
-        text-decoration: var(--text-decoration-site-footer-link);
+        /* Inline links ignore min-block-size; as inline-flex rows the
+           44px target is real in both axes, so a two-letter link is as
+           easy to hit as a long one, and every column's rows share one
+           rhythm. */
+        & > li > a {
+          display: inline-flex;
+          align-items: center;
+          min-block-size: var(--size-target-min);
+          min-inline-size: var(--size-target-min);
+          color: var(--color-text-label-2);
+          font-family: var(--font-callout-family);
+          font-size: var(--font-callout-size);
+          font-weight: var(--font-callout-weight);
+          line-height: var(--font-callout-leading);
+          letter-spacing: var(--font-callout-tracking);
+          text-decoration: none;
 
-        &:hover {
-          color: var(--color-text-site-footer-link-hover);
+          &:hover {
+            color: var(--color-text-label);
+          }
         }
       }
     }
-  }
 
-  & > p {
-    flex-basis: var(--flex-basis-site-footer-note);
-    color: var(--color-text-site-footer-note);
-    font-family: var(--font-site-footer-note-family);
-    font-size: var(--font-site-footer-note-size);
-    line-height: var(--font-site-footer-note-leading);
-    letter-spacing: var(--font-site-footer-note-tracking);
+    & > p {
+      flex-basis: var(--size-full);
+      color: var(--color-text-label-3);
+      font-family: var(--font-footnote-family);
+      font-size: var(--font-footnote-size);
+      line-height: var(--font-footnote-leading);
+      letter-spacing: var(--font-footnote-tracking);
+    }
   }
 }
