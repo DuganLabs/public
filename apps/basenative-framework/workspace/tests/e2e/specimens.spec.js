@@ -522,8 +522,8 @@ test.describe('Specimens — select keyboard and checkmark', () => {
     expect(await checkVisible()).toEqual([false, false, true]);
     await page.keyboard.press('ArrowUp');
     await expect(button).toHaveAttribute('aria-activedescendant', 'demo-trade-option-plumbing');
-    await expect(rows.nth(1)).toHaveAttribute('variant', 'active');
-    await expect(rows.nth(2)).not.toHaveAttribute('variant', 'active');
+    await expect(rows.nth(1)).toHaveAttribute('data-variant', 'active');
+    await expect(rows.nth(2)).not.toHaveAttribute('data-variant', 'active');
     await page.keyboard.press('Home');
     await expect(button).toHaveAttribute('aria-activedescendant', /electrical/);
     await page.keyboard.press('p');

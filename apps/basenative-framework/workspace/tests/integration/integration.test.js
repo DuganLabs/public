@@ -527,11 +527,10 @@ describe('every published route is reachable from the navigation', () => {
     assert.ok(bundle.includes('nav[data-variant=app-bar]'), 'app bar rules are bundled');
     assert.ok(bundle.includes('[data-bn-skip-link]'), 'skip link rules are bundled');
     assert.ok(bundle.includes('[data-bn-visually-hidden]'), 'visually-hidden rules are bundled');
-    assert.ok(
-      readFileSync(repo('packages/components/src/app-bar/styles.css'), 'utf8').includes(
-        'position: fixed;',
-      ),
-      'the bar keeps fixed positioning directly after keyword token retirement',
+    assert.match(
+      readFileSync(repo('packages/components/src/app-bar/styles.css'), 'utf8'),
+      /position: var\(--position-app-bar, fixed\);/,
+      'the bar is fixed by default after keyword token retirement, and a host can still stage it in flow',
     );
   });
 

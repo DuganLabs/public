@@ -87,7 +87,7 @@
     }
 
     & > ul[role="listbox"] {
-      position: absolute;
+      position: var(--position-multiselect-listbox, absolute);
       inset-block-start: var(--size-full);
       inset-inline: var(--spacing-0);
       z-index: var(--layer-overlay);

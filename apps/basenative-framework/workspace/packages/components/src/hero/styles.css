@@ -13,7 +13,7 @@
 
     & > figcaption {
       display: grid;
-      gap: var(--spacing-3);
+      gap: var(--spacing-hero-caption-gap, var(--spacing-3));
 
       & > p:first-child {
         color: var(--color-text-label-2);
@@ -27,12 +27,12 @@
 
       & > h1, & > h2 {
         color: var(--color-text-label);
-        font-family: var(--font-title-1-family);
-        font-size: var(--font-large-title-size);
+        font-family: var(--font-hero-title-family, var(--font-title-1-family));
+        font-size: var(--font-hero-title-size, var(--font-large-title-size));
         font-weight: var(--font-weight-bold);
-        line-height: var(--font-large-title-leading);
-        letter-spacing: var(--font-large-title-tracking);
-        margin: var(--spacing-0);
+        line-height: var(--font-hero-title-leading, var(--font-large-title-leading));
+        letter-spacing: var(--font-hero-title-tracking, var(--font-large-title-tracking));
+        margin: var(--spacing-hero-title-margin, var(--spacing-0));
       }
 
       & > :is(h1, h2) ~ p {
@@ -56,13 +56,13 @@
   }
 
   figure[data-variant="stacked"] {
-    background-color: var(--palette-transparent);
-    border-width: var(--size-border-none);
+    background-color: var(--color-bkg-hero, var(--palette-transparent));
+    border-width: var(--size-border-hero, var(--size-border-none));
     border-style: solid;
     border-color: var(--color-border-separator);
     border-radius: var(--size-radius-sheet);
-    padding-block: var(--spacing-2);
-    padding-inline: var(--spacing-5);
+    padding-block: var(--spacing-hero-padding-block, var(--spacing-2));
+    padding-inline: var(--spacing-hero-padding-inline, var(--spacing-5));
   }
 
   figure[data-variant="overlay"] {
@@ -84,13 +84,13 @@
   }
 
   figure[data-variant="split"] {
-    background-color: var(--palette-transparent);
-    border-width: var(--size-border-none);
+    background-color: var(--color-bkg-hero, var(--palette-transparent));
+    border-width: var(--size-border-hero, var(--size-border-none));
     border-style: solid;
     border-color: var(--color-border-separator);
     border-radius: var(--size-radius-sheet);
-    padding-block: var(--spacing-2);
-    padding-inline: var(--spacing-5);
+    padding-block: var(--spacing-hero-padding-block, var(--spacing-2));
+    padding-inline: var(--spacing-hero-padding-inline, var(--spacing-5));
     grid-template-columns: var(--grid-template-hero-split-columns, 1fr 1fr);
     align-items: center;
 

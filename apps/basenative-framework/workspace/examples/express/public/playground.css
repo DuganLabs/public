@@ -374,7 +374,7 @@ section[aria-label='Result'] > article > header output.bad {
 footer[aria-label='Quick syntax'] {
   border-top: 1px solid var(--color-border-playground);
   padding: 10px 0 14px;
-  margin-top: 16px;
+  /* No margin-top: the app shell's section gap spaces it from the editor. */
 }
 footer[aria-label='Quick syntax'] p {
   margin: 0;

@@ -1,4 +1,11 @@
+/* The site's own component-level rules sit in the `components.site`
+   sub-layer: rules placed directly in `components` (the catalog's
+   Trinity sheets) outrank every sub-layer of it, so a catalog component
+   keeps its own styling over a broad site rule of equal or higher
+   specificity, as it did when the catalog sheets were unlayered. Site
+   `states` rules still beat both, per the layer contract. */
 @layer reset, tokens, layout, components, states;
+@layer components.site;
 
 @layer reset {
   /* An anchor jump lands below the sticky page nav. */
@@ -96,7 +103,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   /* Every control the site renders is at least a 44px target. The
      components floor their own; this zero-specificity floor catches the
      site's demo and tool controls in one place, so a bespoke button or
@@ -2123,7 +2130,6 @@
 
   /* -- Axioms list on /components -- */
   [data-bn-component-philosophy] {
-    margin-block-start: var(--site-section-space, 12px);
     padding-block: var(--site-section-space, 12px);
     border-block-start: var(--border-width) solid var(--border);
 
@@ -2667,7 +2673,6 @@
     align-items: center;
     gap: var(--space-md);
     padding-block: var(--space-xl);
-    margin-block-start: var(--space-xl);
     border-block-start: var(--border-width) solid var(--border);
 
     & a {
@@ -3344,7 +3349,9 @@
 
   /* -- Component detail: related components --------------------------------- */
   [data-bn-component-related] {
-    margin-block: var(--site-section-space, 12px);
+    /* The app shell owns the gap above every main-level section; this
+       only spaces the pager below. */
+    margin-block-end: var(--site-section-space, 12px);
     padding-block-start: var(--site-section-space, 12px);
     border-block-start: var(--border-width) solid var(--border);
 
@@ -3374,7 +3381,7 @@
 }
 
 /* -- /compare ------------------------------------------------------------- */
-@layer components {
+@layer components.site {
   /* Verdict colouring. The tables are the catalog table now; the verdict
      rides a span in the cell content — the same app-level device as the
      verdict cards' [data-compare-card] hooks below — because tone is this
@@ -3589,7 +3596,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   [data-bn-design-system] {
     display: grid;
     gap: var(--space-2xl);
@@ -3681,7 +3688,7 @@
 
 /* Folded from ios.css — the load-bearing type, grouped surfaces, and glass.
    Token values live in packages/components/tokens. */
-@layer components {
+@layer components.site {
   /* ── Base ─────────────────────────────────────────────────────────── */
   html {
     background: var(--color-background-grouped);
@@ -3840,14 +3847,6 @@
     box-shadow: none;
     padding: 0;
     max-inline-size: var(--size-inline-wide, 92rem);
-  }
-  /* The builder's window frame is a card on this site too; its own
-     glass recipe stays the package default for other hosts. */
-  main section.bn-builder[data-bn='bn-window'] {
-    background: var(--color-bkg-card);
-    border: var(--size-border) solid var(--color-border-card);
-    border-radius: var(--size-radius-container);
-    box-shadow: var(--shadow-card);
   }
   article {
     background: var(--color-bkg-card);
@@ -4239,7 +4238,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   /* The masthead (the rail's top and the phone top bar). The brand link
      is the mark and the wordmark; the GitHub link is a 44px icon target
      whose glyph sits at its centre. */
@@ -4357,5 +4356,18 @@
         grid-column: span 2;
       }
     }
+  }
+}
+
+/* The builder's window frame is a card on this site too; its own glass
+   recipe stays the package default for other hosts. In `states` because
+   @basenative/builder's sheet sits directly in `components`, which
+   outranks this site's `components.site` sub-layer. */
+@layer states {
+  main section.bn-builder[data-bn='bn-window'] {
+    background: var(--color-bkg-card);
+    border: var(--size-border) solid var(--color-border-card);
+    border-radius: var(--size-radius-container);
+    box-shadow: var(--shadow-card);
   }
 }

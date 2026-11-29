@@ -5,7 +5,7 @@
     --inset-app-bar-menu-block-end: calc(var(--spacing-8) * 2 + var(--spacing-6));
     --color-bkg-app-bar-menu-backdrop: var(--color-scrim);
     /* Fixed chrome stacks above raised page content (a choice-group card's control sits at the raised layer and painted over the bar). */
-    position: fixed;
+    position: var(--position-app-bar, fixed);
     z-index: var(--layer-chrome);
     inset-block-end: var(--spacing-0);
     inset-inline: var(--spacing-0);
@@ -67,7 +67,7 @@
     }
 
     & > menu {
-      position: fixed;
+      position: var(--position-app-bar-menu, fixed);
       inset-block-start: auto;
       inset-inline-start: auto;
       inset-block-end: var(--inset-app-bar-menu-block-end);

@@ -8,7 +8,23 @@ Allowed variants below are read out of the stylesheets that declare them, not ou
 
 Machine form, including the `data-bn` → component reverse index: `.agents/component-index.json`.
 
-## `(unattributed)`
+## `@basenative/admin`
+
+### `renderAdminQueueList({ items, approveLabel, rejectLabel, emptyLabel, actionHandler })`
+Render the moderation queue list.
+`packages/admin/src/components.js` · emits `<ul data-bn="admin-queue-list">`
+- variants: none declared
+- **unstyled**: no stylesheet declares `data-bn="admin-queue-list"`
+- use instead of: a bare <ul> with your own classes, or literal <ul data-bn="admin-queue-list"> markup
+
+### `renderAdminUserList({ users, results, query, currentHandle, roles, labels, actionHandler, …+1 })`
+Render the admin user-management list with search and per-row role controls.
+`packages/admin/src/components.js` · emits `<div data-bn="admin-user-list">`
+- variants: none declared
+- **unstyled**: no stylesheet declares `data-bn="admin-user-list"`
+- use instead of: a bare <div> with your own classes, or literal <div data-bn="admin-user-list"> markup
+
+## `@basenative/builder`
 
 ### `<bn-builder></bn-builder>`
 `packages/builder/src/builder-element.js`
@@ -38,29 +54,6 @@ Machine form, including the `data-bn` → component reverse index: `.agents/comp
 - variants: none declared
 - registered more than once: `packages/builder/src/builder-element.js`, `packages/builder/src/tree-element.js`
 - use instead of: a hand-rolled <div> reimplementation of <bn-builder-tree>
-
-### `<bn-canvas></bn-canvas>`
-`packages/visual-builder/src/bn-canvas.js` · emits `<div>`
-- variants: none declared
-- use instead of: a hand-rolled <div> reimplementation of <bn-canvas>
-
-## `@basenative/admin`
-
-### `renderAdminQueueList({ items, approveLabel, rejectLabel, emptyLabel, actionHandler })`
-Render the moderation queue list.
-`packages/admin/src/components.js` · emits `<ul data-bn="admin-queue-list">`
-- variants: none declared
-- **unstyled**: no stylesheet declares `data-bn="admin-queue-list"`
-- use instead of: a bare <ul> with your own classes, or literal <ul data-bn="admin-queue-list"> markup
-
-### `renderAdminUserList({ users, results, query, currentHandle, roles, labels, actionHandler, …+1 })`
-Render the admin user-management list with search and per-row role controls.
-`packages/admin/src/components.js` · emits `<div data-bn="admin-user-list">`
-- variants: none declared
-- **unstyled**: no stylesheet declares `data-bn="admin-user-list"`
-- use instead of: a bare <div> with your own classes, or literal <div data-bn="admin-user-list"> markup
-
-## `@basenative/builder`
 
 ### `renderInspector(state, palette, options)`
 `packages/builder/src/inspector.js` · emits `<button data-bn="bn-inspector-action">`
@@ -230,6 +223,11 @@ Renders one icon from a set as an `<svg>` string.
 - use instead of: a bare <svg> with your own classes
 
 ## `@basenative/visual-builder`
+
+### `<bn-canvas></bn-canvas>`
+`packages/visual-builder/src/bn-canvas.js` · emits `<div>`
+- variants: none declared
+- use instead of: a hand-rolled <div> reimplementation of <bn-canvas>
 
 ### `renderCanvas(canvas, componentMap)`
 renderCanvas(canvas, componentMap) - Renders canvas nodes to HTML
