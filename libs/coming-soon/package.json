@@ -1,6 +1,7 @@
 {
   "name": "@duganlabs/coming-soon",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "The one standard landing for every DuganLabs domain: coming-soon page, lead form, private login, leads view.",

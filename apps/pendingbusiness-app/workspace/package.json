@@ -1,5 +1,6 @@
 {
   "name": "pendingbusiness",
+  "license": "Apache-2.0",
   "private": true,
   "description": "Sovereign financial OS — float capture, last-responsible-moment payments, deterministic cash routing.",
   "scripts": {
