@@ -348,3 +348,37 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   assert.equal(logoutRes.status, 302);
   assert.match(logoutRes.headers.get('set-cookie'), /Max-Age=0/);
 });
+
+test('passkey routes name the missing config (never values) when a deployment lacks it', async () => {
+  const site = createSite(base);
+  const post = (path, body = {}) =>
+    new Request(`https://demo.com${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  // Only OWNER_EMAILS deployed (the 2026-11-29 production state): login options must say what is missing.
+  const r = await site.fetch(post('/api/auth/login/options'), { LEADS: fakeLeads(), OWNER_EMAILS: 'owner@example.com' });
+  assert.equal(r.status, 503);
+  const j = await r.json();
+  assert.equal(j.ok, false);
+  assert.deepEqual(j.missing, ['OWNER_AUTH_SECRET']);
+  assert.match(j.message, /^Passkey auth is not configured on this deployment \(missing: OWNER_AUTH_SECRET\)\.$/);
+
+  const none = await (await site.fetch(post('/api/auth/login/options'), {})).json();
+  assert.deepEqual(none.missing, ['LEADS (service binding)', 'OWNER_AUTH_SECRET', 'OWNER_EMAILS']);
+
+  // Registration does not need OWNER_EMAILS to report config state, only the binding and secret.
+  const reg = await site.fetch(post('/api/auth/register/options', { email: 'owner@example.com' }), { LEADS: fakeLeads() });
+  assert.equal(reg.status, 503);
+  assert.deepEqual((await reg.json()).missing, ['OWNER_AUTH_SECRET']);
+
+  // Fully configured: a real challenge comes back.
+  const ok = await site.fetch(post('/api/auth/login/options'), {
+    LEADS: { fetch: async (u) => new Response(JSON.stringify(String(u).endsWith('/auth/passkeys') ? { passkeys: [] } : { ok: true })) },
+    OWNER_EMAILS: 'owner@example.com',
+    OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test',
+  });
+  assert.equal(ok.status, 200);
+  const oj = await ok.json();
+  assert.equal(oj.ok, true);
+  assert.equal(oj.rpId, 'demo.com');
+  assert.ok(typeof oj.challenge === 'string' && oj.challenge.length >= 16);
+});
