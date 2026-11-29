@@ -7,7 +7,7 @@ on:
   workflow_call:
     secrets:
       NPM_TOKEN:
-        description: Token for GitHub Packages (@basenative/*). Falls back to github.token.
+        description: Legacy, optional. Only for callers whose own .npmrc still points a scope at GitHub Packages; @basenative/* installs from public npm.
         required: false
     inputs:
       build-command:
@@ -50,8 +50,6 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          registry-url: https://npm.pkg.github.com
-          scope: "@basenative"
           node-version: ${{ inputs.node-version }}
           cache: ${{ inputs.package-manager }}
 

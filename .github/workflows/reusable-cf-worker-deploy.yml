@@ -77,9 +77,10 @@ on:
       NPM_TOKEN:
         required: false
         description: |
-          Optional. PAT or fine-grained token with `read:packages` scope, used
-          to install scoped packages from GitHub Packages (e.g. `@basenative/*`).
-          When provided, an auth line is appended to ~/.npmrc before install.
+          Legacy, optional. PAT with `read:packages`, only for callers whose own
+          .npmrc still points a scope at GitHub Packages. @basenative/* is on
+          public npm and needs no token. When provided, an auth line is
+          appended to ~/.npmrc before install.
 
 jobs:
   deploy:
@@ -115,7 +116,7 @@ jobs:
       - name: Install Doppler CLI
         uses: dopplerhq/cli-action@v3
 
-      - name: Auth to GitHub Packages
+      - name: Auth to GitHub Packages (legacy; skipped without NPM_TOKEN)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
