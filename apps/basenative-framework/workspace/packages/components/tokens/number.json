@@ -1,40 +1,4 @@
 {
-  "number-calendar-cols": {
-    "$value": "7",
-    "$type": "number",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "number",
-          "type": null,
-          "item": "calendar",
-          "variant": null,
-          "subitem": "cols",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "number-calendar-hours": {
-    "$value": "12",
-    "$type": "number",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "number",
-          "type": null,
-          "item": "calendar",
-          "variant": null,
-          "subitem": "hours",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
   "number-virtualizer-viewport-rows": {
     "$value": "8",
     "$type": "number",

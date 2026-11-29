@@ -106,26 +106,26 @@ test('button renders a semantic button carrying its registration tag', async () 
     label: 'Save changes',
     variant: 'primary',
   });
-  assert.match(html, /<button variant="primary" type="button">Save changes<\/button>/);
-  assert.doesNotMatch(html, /class=|data-/);
+  assert.match(html, /<button data-variant="primary" type="button">Save changes<\/button>/);
+  assert.doesNotMatch(html, /class=|data-(?!variant=)/);
   const disabled = renderComponent(registry, render, 'button', {
     label: 'Working',
     disabled: true,
   }).html;
   assert.match(disabled, /disabled/);
-  assert.match(disabled, /variant="default"/);
+  assert.match(disabled, /data-variant="default"/);
 });
 
 test('component styles never select a bare element — vanilla elements stay untouched', async () => {
   const registry = await loadRegistry();
   for (const name of PILOT) {
     const { styles, root } = registry.getComponent(name);
-    assert.match(styles, new RegExp(`${root}\\[variant`), name);
+    assert.match(styles, new RegExp(`${root}\\[data-variant`), name);
     assert.doesNotMatch(styles, new RegExp(`(^|\\n)${root} \\{`), name);
   }
   const css = await assembleStyles(registry, PILOT);
-  assert.match(css, /--color-bkg-button: var\(--color-fill-2\);/);
-  assert.match(css, /button\[variant="ghost"\]/);
+  assert.match(css, /background-color: var\(--color-bkg-button, var\(--color-fill-2\)\);/);
+  assert.match(css, /button\[data-variant="ghost"\]/);
 });
 
 test('field composes a labelled input and swaps hint for error', async () => {
@@ -138,7 +138,7 @@ test('field composes a labelled input and swaps hint for error', async () => {
     hint: 'We only email about your jobs.',
   }).html;
   assert.match(ok, /<label for="email">Email<\/label>/);
-  assert.match(ok, /<input variant="default" id="email"/);
+  assert.match(ok, /<input data-variant="default" id="email"/);
   assert.match(ok, /We only email about your jobs\./);
   const badInput = renderComponent(registry, render, 'input', {
     id: 'email2',
@@ -177,13 +177,13 @@ test('dialog composes nested buttons and its destructive variant re-points them'
     closeHtml: close,
     footerHtml: cancel + confirm,
   });
-  assert.match(html, /<dialog variant="destructive" aria-label="Delete this lead\?">/);
+  assert.match(html, /<dialog data-variant="destructive" aria-label="Delete this lead\?">/);
   assert.match(html, /<h2>Delete this lead\?<\/h2>/);
-  assert.match(html, /<button variant="default" type="button">Delete lead<\/button>/);
+  assert.match(html, /<button data-variant="default" type="button">Delete lead<\/button>/);
   const dialogStyles = await readFile(new URL('./dialog/styles.css', import.meta.url), 'utf8');
   assert.match(
     dialogStyles,
-    /dialog\[variant="destructive"\] \{\n {2}--color-bkg-button: var\(--color-danger\);/,
+    /dialog\[data-variant="destructive"\] \{\s+--color-bkg-button: var\(--color-danger\);/,
   );
 });
 
@@ -211,30 +211,26 @@ test('the token system carries the Apple foundation, extended for the catalog', 
   }
 });
 
-test('component tokens live in the DTCG source and the generated token sheet — never in styles.css', async () => {
+test('component stylesheets define no :root blocks, wrap in @layer components, and use global tokens cleanly', async () => {
   const tokensCss = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
+  const trinityCss = await readFile(new URL('../dist/trinity.css', import.meta.url), 'utf8');
   const registry = await loadRegistry();
   for (const name of PILOT) {
     const { styles } = registry.getComponent(name);
     assert.doesNotMatch(
       styles,
-      /^:root \{/m,
-      `${name}: styles.css defines no tokens; they live in tokens/components/${name}.json`,
+      /^\s*:root \{/m,
+      `${name}: styles.css must not define :root tokens; global tokens live in tokens/`,
     );
-    const source = JSON.parse(
-      await readFile(new URL(`../tokens/components/${name}.json`, import.meta.url), 'utf8'),
+    assert.match(
+      styles,
+      /^@layer components \{/m,
+      `${name}: styles.css must wrap component rules in @layer components`,
     );
-    const names = Object.keys(source);
-    assert.ok(names.length > 0, `${name}: the DTCG source declares no tokens for it`);
-    for (const tokenName of names) {
-      assert.ok(
-        tokensCss.includes(`--${tokenName}:`),
-        `generated tokens.css is missing --${tokenName}`,
-      );
-    }
   }
-  assert.match(tokensCss, /\n {2}--color-text-field-label:/);
-  assert.match(tokensCss, /\n {2}--color-bkg-dialog-backdrop:/);
+  assert.match(tokensCss, /@layer tokens \{/);
+  assert.match(tokensCss, /--color-scrim:/);
+  assert.match(trinityCss, /^@layer components\{/);
 });
 
 test('every token name follows the CTI+ grammar — category first, no prefixes, no underscores', async () => {
@@ -252,7 +248,7 @@ test('every token name follows the CTI+ grammar — category first, no prefixes,
     }
   };
   await collect(new URL('../tokens/', import.meta.url));
-  assert.ok(leaves.size > 1000, 'the DTCG source should carry the whole token system');
+  assert.ok(leaves.size > 150, 'the DTCG source should carry the core token system');
   for (const [name, taxonomy] of leaves) {
     assert.ok(!name.includes('_'), `--${name}: underscores are not part of the taxonomy`);
     assert.ok(!name.startsWith('bn-'), `--${name}: no domain prefix`);
@@ -278,20 +274,20 @@ test('every token name follows the CTI+ grammar — category first, no prefixes,
   }
 });
 
-test('component selectors name their registered variants exactly — never bare [variant] presence', async () => {
+test('component selectors name their registered variants exactly — never bare [data-variant] presence', async () => {
   const registry = await loadRegistry();
   for (const name of PILOT) {
     const { root } = registry.getComponent(name);
     const styles = await readFile(new URL(`${name}/styles.css`, import.meta.url), 'utf8');
     assert.doesNotMatch(
       styles,
-      new RegExp(`${root}\\[variant\\]`),
-      `${name}: bare [variant] presence selector would claim every component sharing the <${root}> element`,
+      new RegExp(`${root}\\[data-variant\\]`),
+      `${name}: bare [data-variant] presence selector would claim every component sharing the <${root}> element`,
     );
     for (const variant of registry.listVariants(name)) {
       assert.match(
         styles,
-        new RegExp(`${root}\\[variant=["']${variant}["']\\]`),
+        new RegExp(`${root}\\[data-variant=["']${variant}["']\\]`),
         `${name}: styles must cover registered variant "${variant}"`,
       );
     }
@@ -314,11 +310,11 @@ test('badge renders a small carrying its tone variant', async () => {
     label: 'Paid',
     variant: 'success',
   });
-  assert.match(html, /<small variant="success">Paid<\/small>/);
+  assert.match(html, /<small data-variant="success">Paid<\/small>/);
   const badgeCss = await readFile(new URL('badge/styles.css', import.meta.url), 'utf8');
   assert.match(
     badgeCss,
-    /small\[variant="danger"\] \{\n {2}--color-bkg-badge: var\(--color-danger-fill\);/,
+    /small\[data-variant="danger"\] \{\s+--color-bkg-badge: var\(--color-danger-fill\);/,
   );
 });
 
@@ -328,13 +324,13 @@ test('checkbox and toggle register distinct tags on the shared input element', a
     label: 'Licensed & insured',
     checked: true,
   }).html;
-  assert.match(box, /<input variant="checkbox" type="checkbox" checked/);
+  assert.match(box, /<input data-variant="checkbox" type="checkbox" checked/);
   assert.match(box, /Licensed &amp; insured/);
   const sw = renderComponent(registry, render, 'toggle', {
     label: 'Auto-book',
     checked: true,
   }).html;
-  assert.match(sw, /<input variant="switch" type="checkbox" role="switch" checked/);
+  assert.match(sw, /<input data-variant="switch" type="checkbox" role="switch" checked/);
 });
 
 test('radio renders a fieldset of options with the selected one checked', async () => {
@@ -349,7 +345,7 @@ test('radio renders a fieldset of options with the selected one checked', async 
       { value: 'eve', label: 'Evening' },
     ],
   });
-  assert.match(html, /<fieldset variant="default">/);
+  assert.match(html, /<fieldset data-variant="default">/);
   assert.match(html, /<legend>Arrival window<\/legend>/);
   assert.equal((html.match(/<label>/g) ?? []).length, 3);
   assert.match(html, /<input type="radio" name="window" value="pm" checked="true">/);
@@ -368,7 +364,7 @@ test('select defaults to a positioned popover — a trigger button and its listb
     label: 'Trade',
     options,
   }).html;
-  assert.match(closed, /<section variant="select">/);
+  assert.match(closed, /<section data-variant="select">/);
   assert.match(
     closed,
     /<button type="button" id="trade" aria-haspopup="listbox" aria-expanded="false" aria-controls="trade-listbox">HVAC</,
@@ -384,7 +380,7 @@ test('select defaults to a positioned popover — a trigger button and its listb
     options,
   });
   assert.match(html, /<ul role="listbox" id="trade-listbox" aria-label="Trade">/);
-  assert.match(html, /<li role="option" id="trade-option-hvac" aria-selected="true" variant="active">HVAC\s*<svg aria-hidden="true" viewBox="0 0 16 16">/);
+  assert.match(html, /<li role="option" id="trade-option-hvac" aria-selected="true" data-variant="active">HVAC\s*<svg aria-hidden="true" viewBox="0 0 16 16">/);
   assert.match(
     html,
     /<li role="option" id="trade-option-electrical" aria-selected="false">Electrical\s*<svg aria-hidden="true"/,
@@ -417,8 +413,8 @@ test('select native variant renders the platform element and its options', async
       { value: 'hvac', label: 'HVAC' },
     ],
   });
-  assert.match(html, /<section variant="native">/);
-  assert.match(html, /<select variant="native" id="trade"/);
+  assert.match(html, /<section data-variant="native">/);
+  assert.match(html, /<select data-variant="native" id="trade"/);
   assert.match(html, /<option value="hvac" selected="true">HVAC<\/option>/);
   assert.match(html, /<option value="electrical">Electrical<\/option>/);
   assert.doesNotMatch(html, /aria-haspopup/);
@@ -447,7 +443,7 @@ test('select takes part in a form: a named select submits its value in both vari
     variant: 'native',
     options,
   }).html;
-  assert.match(native, /<select variant="native" id="trade" name="trade"/);
+  assert.match(native, /<select data-variant="native" id="trade" name="trade"/);
   assert.doesNotMatch(native, /type="hidden"/);
 
   const unnamed = renderComponent(registry, render, 'select', { id: 'trade', options }).html;
@@ -463,7 +459,7 @@ test('textarea renders its value as content so SSR shows it before hydration', a
   });
   assert.match(
     html,
-    /<textarea variant="default" id="notes" rows="3"[^>]*>Gate code 4211\.<\/textarea>/,
+    /<textarea data-variant="default" id="notes" rows="3"[^>]*>Gate code 4211\.<\/textarea>/,
   );
 });
 
@@ -473,21 +469,21 @@ test('alert picks its ARIA role from the variant', async () => {
     title: 'Heads up',
     body: 'Two crews are out today.',
   }).html;
-  assert.match(info, /<aside variant="info" role="status">/);
+  assert.match(info, /<aside data-variant="info" role="status">/);
   const danger = renderComponent(registry, render, 'alert', {
     title: 'Payment failed',
     body: 'Card declined.',
     variant: 'danger',
   }).html;
-  assert.match(danger, /<aside variant="danger" role="alert">/);
+  assert.match(danger, /<aside data-variant="danger" role="alert">/);
 });
 
 test('progress renders a value, or no value when indeterminate', async () => {
   const registry = await loadRegistry();
   const bar = renderComponent(registry, render, 'progress', { value: 60 }).html;
-  assert.match(bar, /<progress variant="default" value="60" max="100"><\/progress>/);
+  assert.match(bar, /<progress data-variant="default" value="60" max="100"><\/progress>/);
   const spin = renderComponent(registry, render, 'progress', {}).html;
-  assert.match(spin, /<progress variant="default" max="100"><\/progress>/);
+  assert.match(spin, /<progress data-variant="default" max="100"><\/progress>/);
   assert.doesNotMatch(spin, /value=/);
 });
 
@@ -502,7 +498,7 @@ test('table renders an HTML cell raw and a text cell escaped', async () => {
     rows: [[{ text: 'A < b', header: true }, { contentHtml: badge }]],
   });
   assert.ok(html.includes('A &lt; b'), 'text cells stay escaped');
-  assert.ok(html.includes('<small variant="success">Fixed</small>'), 'HTML cells render as markup');
+  assert.ok(html.includes('<small data-variant="success">Fixed</small>'), 'HTML cells render as markup');
 });
 
 test('card composes a footer of buttons', async () => {
@@ -516,9 +512,9 @@ test('card composes a footer of buttons', async () => {
     body: '200A service, permit pulled.',
     footerHtml: open,
   });
-  assert.match(html, /<article variant="default">/);
+  assert.match(html, /<article data-variant="default">/);
   assert.match(html, /<h3>Panel upgrade<\/h3>/);
-  assert.match(html, /<button variant="primary" type="button">Open job<\/button>/);
+  assert.match(html, /<button data-variant="primary" type="button">Open job<\/button>/);
 });
 
 test('choice-group runs choose-one over the card substrate', async () => {
@@ -536,28 +532,25 @@ test('choice-group runs choose-one over the card substrate', async () => {
       },
     ],
   });
-  assert.match(html, /<fieldset variant="choice-group">/);
+  assert.match(html, /<fieldset data-variant="choice-group">/);
   assert.match(html, /<legend>Pick a plan<\/legend>/);
-  assert.equal((html.match(/<article variant="default">/g) ?? []).length, 2);
+  assert.equal((html.match(/<article data-variant="default">/g) ?? []).length, 2);
   assert.match(html, /<input type="radio" name="plan" value="schedule" checked="true">/);
   // The substrate owns its selected look: the rule lives in card's sheet, not the group's.
   const cardStyles = await readFile(new URL('card/styles.css', import.meta.url), 'utf8');
   assert.match(
     cardStyles,
-    /label:has\(> input:checked\) > article\[variant="default"\][^{]*\{\s+--color-border-card: var\(--color-tint\);/,
+    /label:has\(> input:checked\) > article\[data-variant="default"\][^{]*\{\s+--color-border-card: var\(--color-tint\);/,
   );
   const groupStyles = await readFile(new URL('choice-group/styles.css', import.meta.url), 'utf8');
   assert.doesNotMatch(groupStyles, /--card-/);
   // The notch: the group positions the control inside the substrate's corner…
-  assert.match(groupStyles, /position: var\(--position-choice-group-control\);/);
-  assert.match(
-    groupStyles,
-    /inset-inline-start: var\(--spacing-choice-group-control-inset-inline-start\);/,
-  );
+  assert.match(groupStyles, /position: absolute;/);
+  assert.match(groupStyles, /inset-inline-start: var\(--spacing-5\);/);
   // …and the substrate reserves it, in the substrate's own sheet.
   assert.match(
     cardStyles,
-    /label:has\(> input\) > article\[variant="default"\][^{]*\{\s+--spacing-card-padding-inline-start:/,
+    /label:has\(> input\) > article\[data-variant="default"\][^{]*\{\s+--spacing-card-padding-inline-start:/,
   );
 });
 
@@ -603,16 +596,16 @@ test('hero renders a figure whose figcaption carries eyebrow, title, lede and ac
     eyebrow: 'Compare',
     title: 'How it compares',
     lede: 'An honest look.',
-    actionsHtml: '<button variant="primary" type="button">Try it</button>',
+    actionsHtml: '<button data-variant="primary" type="button">Try it</button>',
   });
-  assert.match(html, /<figure variant="stacked">/);
+  assert.match(html, /<figure data-variant="stacked">/);
   assert.match(html, /<figcaption>/);
   assert.match(html, /<p>Compare<\/p>/);
   assert.match(html, /<h1>\s*How it compares\s*<\/h1>/);
   assert.match(html, /<p>An honest look\.<\/p>/);
   assert.match(html, /<nav aria-label="Primary">/);
   assert.doesNotMatch(html, /<img/);
-  assert.doesNotMatch(html, /class=|data-/);
+  assert.doesNotMatch(html, /class=|data-(?!variant=)/);
 });
 
 test('hero overlay renders its media and an h2 when asked', async () => {
@@ -624,7 +617,7 @@ test('hero overlay renders its media and an h2 when asked', async () => {
     mediaSrc: '/hero.jpg',
     mediaAlt: 'A boat at dawn',
   });
-  assert.match(html, /<figure variant="overlay">/);
+  assert.match(html, /<figure data-variant="overlay">/);
   assert.match(html, /<img src="\/hero\.jpg" alt="A boat at dawn">/);
   assert.match(html, /<h2>\s*On the water\s*<\/h2>/);
 });
@@ -644,13 +637,13 @@ test('sidebar renders grouped destinations with the current one marked', async (
       { items: [{ label: 'Docs', href: '/docs' }] },
     ],
   });
-  assert.match(html, /<aside variant="sidebar" role="complementary" aria-label="Site">/);
+  assert.match(html, /<aside data-variant="sidebar" role="complementary" aria-label="Site">/);
   assert.match(html, /<nav aria-label="Site">/);
   assert.match(html, /<p>Start<\/p>/);
   assert.doesNotMatch(html, /<h[1-6]>/);
   assert.match(html, /<a href="\/compare" aria-current="page">\s*Compare\s*<\/a>/);
   assert.doesNotMatch(html, /<a href="\/" aria-current/);
-  assert.doesNotMatch(html, /class=|data-/);
+  assert.doesNotMatch(html, /class=|data-(?!variant=)/);
 });
 
 test('app-bar rides the first destinations and overflows the rest behind More', async () => {
@@ -661,7 +654,7 @@ test('app-bar rides the first destinations and overflows the rest behind More', 
   }));
   items[5].current = true;
   const { html } = renderComponent(registry, render, 'app-bar', { items, barLimit: 4 });
-  assert.match(html, /<nav variant="app-bar" aria-label="Primary">/);
+  assert.match(html, /<nav data-variant="app-bar" aria-label="Primary">/);
   assert.match(
     html,
     /<button type="button" id="app-bar-more-btn" popovertarget="app-bar-more" aria-haspopup="menu" aria-current="page">/,
@@ -671,7 +664,7 @@ test('app-bar rides the first destinations and overflows the rest behind More', 
     /<menu id="app-bar-more" popover="auto" anchor="app-bar-more-btn" aria-label="More">/,
   );
   assert.match(html, /<a href="\/tasks" aria-current="page">Tasks<\/a>/);
-  assert.doesNotMatch(html, /class=|data-/);
+  assert.doesNotMatch(html, /class=|data-(?!variant=)/);
 });
 
 test('site-footer renders its groups as nav columns', async () => {
@@ -689,24 +682,24 @@ test('site-footer renders its groups as nav columns', async () => {
     ],
     noteHtml: '<p>Built with BaseNative.</p>',
   });
-  assert.match(html, /<footer variant="default">/);
+  assert.match(html, /<footer data-variant="default">/);
   assert.match(html, /<nav aria-label="Product">/);
   assert.match(html, /<p>Product<\/p>/);
   assert.match(html, /<a href="\/roadmap">Roadmap<\/a>/);
   assert.match(html, /<p>Built with BaseNative\.<\/p>/);
-  assert.doesNotMatch(html, /class=|data-/);
+  assert.doesNotMatch(html, /class=|data-(?!variant=)/);
 });
 
 test('app-shell composes sidebar, main and app bar around the content', async () => {
   const registry = await loadRegistry();
   const { html } = renderComponent(registry, render, 'app-shell', {
-    sidebarHtml: '<aside variant="sidebar"><nav aria-label="Sidebar"></nav></aside>',
-    appBarHtml: '<nav variant="app-bar" aria-label="Primary"></nav>',
+    sidebarHtml: '<aside data-variant="sidebar"><nav aria-label="Sidebar"></nav></aside>',
+    appBarHtml: '<nav data-variant="app-bar" aria-label="Primary"></nav>',
     contentHtml: '<p>Body</p>',
   });
-  assert.match(html, /<main variant="default">\s*<p>Body<\/p>\s*<\/main>/);
+  assert.match(html, /<main data-variant="default">\s*<p>Body<\/p>\s*<\/main>/);
   assert.ok(html.indexOf('<aside') < html.indexOf('<main'), 'sidebar precedes main');
-  assert.ok(html.indexOf('</main>') < html.indexOf('variant="app-bar"'), 'app bar follows main');
+  assert.ok(html.indexOf('</main>') < html.indexOf('data-variant="app-bar"'), 'app bar follows main');
 });
 
 test('button with an href renders a link carrying the variant', async () => {
@@ -716,14 +709,14 @@ test('button with an href renders a link carrying the variant', async () => {
     variant: 'primary',
     href: '/docs',
   });
-  assert.match(html, /<a variant="primary" href="\/docs">Read the docs<\/a>/);
+  assert.match(html, /<a data-variant="primary" href="\/docs">Read the docs<\/a>/);
   assert.doesNotMatch(html, /<button/);
   const off = renderComponent(registry, render, 'button', {
     label: 'Later',
     href: '/later',
     disabled: true,
   }).html;
-  assert.match(off, /<a variant="default" aria-disabled="true">Later<\/a>/);
+  assert.match(off, /<a data-variant="default" aria-disabled="true">Later<\/a>/);
   assert.doesNotMatch(off, /href=/);
 });
 
@@ -755,4 +748,53 @@ test('toast wraps the message so the dismiss action sits at the trailing edge', 
     items: [{ message: 'Changes saved', tone: 'success', dismissHtml: '<button>Dismiss</button>' }],
   });
   assert.match(html, /<p>Changes saved<\/p><button>Dismiss<\/button><\/li>/);
+});
+
+test('runtime is Workers-safe: zero node: imports, synchronous loader, neutral bundle succeeds', async () => {
+  const { buildSync } = await import('esbuild');
+  const { buildCatalog, CATALOG_PATH } = await import('../scripts/build-catalog.mjs');
+  const runtimeFiles = [
+    new URL('./loader.js', import.meta.url),
+    new URL('./registry.js', import.meta.url),
+    new URL('./index.js', import.meta.url),
+    new URL('./generated/catalog.js', import.meta.url),
+    ...PILOT.map((name) => new URL(`./${name}/index.js`, import.meta.url)),
+  ];
+  for (const url of runtimeFiles) {
+    const code = await readFile(url, 'utf8');
+    assert.doesNotMatch(
+      code,
+      /from\s+['"]node:|import\s*\(\s*['"]node:/,
+      `${url.pathname} must not import Node built-ins at runtime`,
+    );
+  }
+  // loadRegistry() and assembleStyles() run synchronously (no Promises).
+  const syncReg = loadRegistry();
+  assert.equal(typeof syncReg.then, 'undefined');
+  assert.equal(syncReg.listComponents().length, PILOT.length);
+  const syncCss = assembleStyles(syncReg, ['button']);
+  assert.equal(typeof syncCss, 'string');
+  assert.match(syncCss, /@layer tokens/);
+  assert.match(syncCss, /@layer components/);
+  // Bundles cleanly for workerd / neutral runtimes with zero Node built-ins.
+  const bundle = buildSync({
+    entryPoints: [new URL('./loader.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')],
+    bundle: true,
+    format: 'esm',
+    platform: 'neutral',
+    write: false,
+    external: ['@basenative/runtime', '@basenative/forms'],
+  });
+  assert.equal(bundle.errors.length, 0);
+  assert.ok(bundle.outputFiles[0].text.length > 0);
+  // Pre-compiled catalog is in sync with source files.
+  const [{ source }, onDisk] = await Promise.all([
+    buildCatalog({ write: false }),
+    readFile(CATALOG_PATH, 'utf8'),
+  ]);
+  assert.equal(
+    onDisk.replace(/\r\n/g, '\n'),
+    source,
+    'src/generated/catalog.js is stale: run node scripts/build-catalog.mjs',
+  );
 });

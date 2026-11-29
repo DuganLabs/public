@@ -1,39 +1,42 @@
-ol[variant="pipeline"] {
-  display: var(--display-pipeline);
-  flex-direction: var(--flex-direction-pipeline);
-  gap: var(--spacing-pipeline-gap);
-  list-style: var(--list-style-pipeline);
-  margin-inline: var(--spacing-pipeline-margin);
-  padding: var(--spacing-pipeline-padding);
-  overflow-x: var(--overflow-x-pipeline);
+@layer components {
+  ol[data-variant="pipeline"] {
+    --size-pipeline-column-min-inline: 16rem;
+    display: flex;
+    flex-direction: row;
+    gap: var(--spacing-3);
+    list-style: none;
+    margin-inline: var(--spacing-0);
+    padding: var(--spacing-0);
+    overflow-x: auto;
 
-  & > li {
-    min-inline-size: var(--size-pipeline-column-min-inline);
-    flex-grow: var(--flex-grow-pipeline-column);
-    background-color: var(--color-bkg-pipeline-column);
-    border-radius: var(--size-radius-pipeline-column);
-    padding: var(--spacing-pipeline-column-padding);
-    display: var(--display-pipeline-column);
-    flex-direction: var(--flex-direction-pipeline-column);
-    gap: var(--spacing-pipeline-column-gap);
+    & > li {
+      min-inline-size: var(--size-pipeline-column-min-inline);
+      flex-grow: 1;
+      background-color: var(--color-background-grouped);
+      border-radius: var(--size-radius-container);
+      padding: var(--spacing-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-3);
 
-    & > h3 {
-      margin: var(--spacing-pipeline-title-margin);
-      color: var(--color-text-pipeline-title);
-      font-family: var(--font-pipeline-title-family);
-      font-size: var(--font-pipeline-title-size);
-      font-weight: var(--font-pipeline-title-weight);
-      line-height: var(--font-pipeline-title-leading);
-      letter-spacing: var(--font-pipeline-title-tracking);
-    }
+      & > h3 {
+        margin: var(--spacing-0);
+        color: var(--color-text-label-2);
+        font-family: var(--font-headline-family);
+        font-size: var(--font-headline-size);
+        font-weight: var(--font-headline-weight);
+        line-height: var(--font-headline-leading);
+        letter-spacing: var(--font-headline-tracking);
+      }
 
-    & > ol {
-      list-style: var(--list-style-pipeline-cards);
-      margin: var(--spacing-pipeline-cards-margin);
-      padding: var(--spacing-pipeline-cards-padding);
-      display: var(--display-pipeline-cards);
-      flex-direction: var(--flex-direction-pipeline-cards);
-      gap: var(--spacing-pipeline-cards-gap);
+      & > ol {
+        list-style: none;
+        margin: var(--spacing-0);
+        padding: var(--spacing-0);
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-2);
+      }
     }
   }
 }

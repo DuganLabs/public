@@ -1,64 +1,70 @@
-aside[variant="info"], aside[variant="success"], aside[variant="warning"], aside[variant="danger"] {
-  display: var(--display-alert);
-  gap: var(--spacing-alert-gap);
-  position: var(--position-alert);
-  padding-block: var(--spacing-alert-padding-block);
-  padding-inline-start: var(--spacing-alert-padding-inline);
-  padding-inline-end: var(--spacing-alert-padding-inline-end);
-  background-color: var(--color-bkg-alert);
-  border-radius: var(--size-radius-alert);
+@layer components {
+  aside[data-variant="info"], aside[data-variant="success"], aside[data-variant="warning"], aside[data-variant="danger"] {
+    --grid-template-alert-dismissible-columns: minmax(0, 1fr) auto;
+    --grid-column-alert-dismiss: 2;
+    --grid-row-alert-dismiss: 1 / span 2;
+    --spacing-alert-dismiss-margin-block-start: calc(var(--spacing-2) - var(--spacing-3));
+    display: grid;
+    gap: var(--spacing-1);
+    position: relative;
+    padding-block: var(--spacing-3);
+    padding-inline-start: var(--spacing-4);
+    padding-inline-end: var(--spacing-alert-padding-inline-end, var(--spacing-4));
+    background-color: var(--color-bkg-alert, var(--color-tint-fill));
+    border-radius: var(--size-radius-container);
 
-  & > h3 {
-    color: var(--color-text-alert-title);
-    font-family: var(--font-alert-title-family);
-    font-size: var(--font-alert-title-size);
-    font-weight: var(--font-alert-title-weight);
-    line-height: var(--font-alert-title-leading);
-    margin: var(--spacing-alert-title-margin);
+    & > h3 {
+      color: var(--color-text-alert-title, var(--color-tint-strong));
+      font-family: var(--font-headline-family);
+      font-size: var(--font-headline-size);
+      font-weight: var(--font-headline-weight);
+      line-height: var(--font-headline-leading);
+      margin: var(--spacing-0);
+    }
+
+    & > p {
+      color: var(--color-text-label);
+      font-family: var(--font-callout-family);
+      font-size: var(--font-callout-size);
+      line-height: var(--font-callout-leading);
+      margin: var(--spacing-0);
+    }
   }
 
-  & > p {
-    color: var(--color-text-alert-body);
-    font-family: var(--font-alert-body-family);
-    font-size: var(--font-alert-body-size);
-    line-height: var(--font-alert-body-leading);
-    margin: var(--spacing-alert-body-margin);
+  aside[data-variant="danger"] {
+    --color-bkg-alert: var(--color-danger-fill);
+    --color-text-alert-title: var(--color-danger-strong);
   }
-}
 
-aside[variant="danger"] {
-  --color-bkg-alert: var(--color-danger-fill);
-  --color-text-alert-title: var(--color-danger-strong);
-}
-
-aside[variant="success"] {
-  --color-bkg-alert: var(--color-success-fill);
-  --color-text-alert-title: var(--color-success-strong);
-}
-
-aside[variant="warning"] {
-  --color-bkg-alert: var(--color-warning-fill);
-  --color-text-alert-title: var(--color-warning-strong);
-}
-
-aside[variant="info"]:has(> button), aside[variant="success"]:has(> button), aside[variant="warning"]:has(> button), aside[variant="danger"]:has(> button) {
-  /* The dismiss control is caller-rendered and any width, so it takes a
-     column of its own instead of a padding reserve sized for an icon. A
-     text button used to sit over the first line of the body. */
-  --spacing-alert-padding-inline-end: var(--spacing-alert-padding-inline-end-dismissible);
-  grid-template-columns: var(--grid-template-alert-dismissible-columns);
-  column-gap: var(--spacing-alert-dismiss-column-gap);
-
-  & > h3,
-  & > p {
-    grid-column: var(--grid-column-alert-text);
+  aside[data-variant="success"] {
+    --color-bkg-alert: var(--color-success-fill);
+    --color-text-alert-title: var(--color-success-strong);
   }
-}
 
-aside[variant="info"] > button, aside[variant="success"] > button, aside[variant="warning"] > button, aside[variant="danger"] > button {
-  position: var(--position-alert-dismiss);
-  grid-column: var(--grid-column-alert-dismiss);
-  grid-row: var(--grid-row-alert-dismiss);
-  align-self: var(--align-alert-dismiss);
-  margin-block-start: var(--spacing-alert-dismiss-margin-block-start);
+  aside[data-variant="warning"] {
+    --color-bkg-alert: var(--color-warning-fill);
+    --color-text-alert-title: var(--color-warning-strong);
+  }
+
+  aside[data-variant="info"]:has(> button), aside[data-variant="success"]:has(> button), aside[data-variant="warning"]:has(> button), aside[data-variant="danger"]:has(> button) {
+    /* The dismiss control is caller-rendered and any width, so it takes a
+       column of its own instead of a padding reserve sized for an icon. A
+       text button used to sit over the first line of the body. */
+    --spacing-alert-padding-inline-end: var(--spacing-2);
+    grid-template-columns: var(--grid-template-alert-dismissible-columns);
+    column-gap: var(--spacing-3);
+
+    & > h3,
+    & > p {
+      grid-column: 1;
+    }
+  }
+
+  aside[data-variant="info"] > button, aside[data-variant="success"] > button, aside[data-variant="warning"] > button, aside[data-variant="danger"] > button {
+    position: static;
+    grid-column: var(--grid-column-alert-dismiss);
+    grid-row: var(--grid-row-alert-dismiss);
+    align-self: start;
+    margin-block-start: var(--spacing-alert-dismiss-margin-block-start);
+  }
 }

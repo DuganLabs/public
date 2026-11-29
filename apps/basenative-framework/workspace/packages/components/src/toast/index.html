@@ -1,7 +1,7 @@
 <template>
-  <ol :variant="variant()" :aria-live="live()">
+  <ol :data-variant="variant()" :aria-live="live()">
     <template @for="item of items()">
-      <li :variant="item.tone" @click="onItemClick($event, item)">{{ raw(iconFor(item)) }}<p>{{ item.message }}</p>{{ raw(item.dismissHtml) }}</li>
+      <li :data-variant="item.tone" @click="onItemClick($event, item)">{{ raw(iconFor(item)) }}<p>{{ item.message }}</p>{{ raw(item.dismissHtml) }}</li>
     </template>
   </ol>
 </template>

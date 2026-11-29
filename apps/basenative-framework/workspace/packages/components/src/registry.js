@@ -9,7 +9,31 @@
    tags. Consumers may register additional variant names at startup and
    style them from their own sheets. */
 
-const LITERAL = /[0-9#]|rgb\(|hsl\(|url\(/;
+/* The one data- vocabulary a template or sheet may name: the spec-valid
+   registration attributes (plain or `:`-bound). Anything else under
+   data- stays refused, so arbitrary data- attributes never sneak in. */
+const ALLOWED_DATA_ATTR = /^:?data-(variant|size|state|tone|open|selected|active|label|align|slot)\b/i;
+const ALLOWED_DATA_SELECTOR = /^\[data-(variant|size|state|tone|open|selected|active|label|align|slot)\b/i;
+
+const LITERAL = /#|rgb\(|hsl\(|oklch\(|url\(/i;
+const RAW_UNIT = /(?:^|[\s,(])(?:-?(?:0?\.[0-9]+|[1-9][0-9]*(?:\.[0-9]+)?))(?:px|rem|em|vh|vw|svh|dvh|ch|ex|cm|mm|in|pt|pc|ms|s|deg|rad|turn)\b/i;
+const CSS_KEYWORD =
+  /^(auto|none|normal|inherit|initial|unset|revert|transparent|currentcolor|flex|inline-flex|grid|inline-grid|block|inline-block|inline|contents|table|table-row|table-cell|relative|absolute|fixed|sticky|static|hidden|visible|clip|scroll|wrap|nowrap|row|column|center|start|end|flex-start|flex-end|stretch|baseline|middle|space-between|space-around|space-evenly|pointer|default|text|not-allowed|progress|border-box|content-box|solid|dashed|dotted|bold|italic|underline|uppercase|lowercase|capitalize|break-word|anywhere|ellipsis|contain|cover|smooth|both|horizontal|vertical|pre|pre-wrap|tabular-nums|separate|collapse|inline-size|content|0|1|0\.5|100%|[0-9]+fr)$/i;
+const CSS_COLOR_KEYWORDS =
+  /^(aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen)$/i;
+
+/** Strip nested `var(--name)` / `var(--name, fallback)` and `calc(...)` / `max(...)` / `min(...)` / `clamp(...)` / `env(...)` wrappers. */
+function stripVarCalls(value) {
+  let prev;
+  let cur = value;
+  do {
+    prev = cur;
+    cur = cur
+      .replace(/var\(\s*--[a-z0-9-_]+(?:\s*,\s*([^()]*))?\)/gi, (_, fb) => (fb ? ` ${fb} ` : ' '))
+      .replace(/(?:calc|min|max|clamp|env)\(([^()]*)\)/gi, (_, inner) => ` ${inner} `);
+  } while (cur !== prev);
+  return cur;
+}
 
 /**
  * @param {string} html
@@ -22,8 +46,11 @@ export function validateTemplate(html) {
   if (/\sclass\s*=/i.test(html)) {
     throw new TypeError('template: class attributes are not used; the element is the selector');
   }
-  if (/\s:?data-/i.test(html)) {
-    throw new TypeError('template: data- attributes are not used; state lives in the view model');
+  const dataAttr = /\s:?data-([a-z0-9-]+)(?=[\s=/>])/gi;
+  for (const [full] of html.matchAll(dataAttr)) {
+    if (!ALLOWED_DATA_ATTR.test(full.trim())) {
+      throw new TypeError('template: data- attributes are not used; state lives in the view model');
+    }
   }
   const text = html
     .replace(/\{\{[\s\S]*?\}\}/g, '')
@@ -39,8 +66,11 @@ export function validateTemplate(html) {
  * @returns {void}
  */
 export function validateCss(css) {
-  if (/\[data-/i.test(css)) {
-    throw new TypeError('styles: data- selectors are not used');
+  const dataSelector = /\[data-([a-z0-9-]+)(?=[\s\]=~|^$*:])/gi;
+  for (const [, attr] of css.matchAll(dataSelector)) {
+    if (!ALLOWED_DATA_SELECTOR.test(`[data-${attr}`)) {
+      throw new TypeError('styles: data- selectors are not used');
+    }
   }
   if (/(^|[\s,{>+~])\.[a-z]/i.test(css)) {
     throw new TypeError('styles: class selectors are not used; the element is the selector');
@@ -49,14 +79,32 @@ export function validateCss(css) {
   const declarations = withoutCustomProps.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g);
   for (const [, property, rawValue] of declarations) {
     const value = rawValue.trim();
-    if (!/var\(--/.test(value)) {
-      throw new TypeError(`styles: "${property}: ${value}" is not token-only — every value comes from a global custom property`);
+    if (LITERAL.test(value) || RAW_UNIT.test(value)) {
+      throw new TypeError(
+        `styles: "${property}: ${value}" is not token-only — every design value comes from a global custom property`,
+      );
     }
-    const rest = value.replace(/var\(--[a-z0-9-_]+\)/g, '').replace(/[,\s]+/g, ' ').trim();
-    const restTokens = rest === '' ? [] : rest.split(' ');
-    const bad = restTokens.find((token) => !/^[a-z-]+$/.test(token));
-    if (LITERAL.test(rest) || bad) {
-      throw new TypeError(`styles: "${property}: ${value}" is not token-only — every value comes from a global custom property`);
+    const stripped = stripVarCalls(value)
+      .replace(/\s+[+\-*/]\s+/g, ' ')
+      .replace(/[,\s+*/()]+/g, ' ')
+      .trim();
+    const tokens = stripped === '' ? [] : stripped.split(' ');
+    for (const token of tokens) {
+      if (CSS_COLOR_KEYWORDS.test(token)) {
+        throw new TypeError(
+          `styles: "${property}: ${value}" is not token-only — every design value comes from a global custom property`,
+        );
+      }
+      // Allow standard CSS keywords, safe-area env() names, and CSS property names inside transition lists
+      const isTransitionProp =
+        (property === 'transition' || property === 'transition-property') &&
+        /^[a-z-]+$/.test(token);
+      const isSafeAreaEnv = /^safe-area-inset-(top|right|bottom|left)$/i.test(token);
+      if (!CSS_KEYWORD.test(token) && !isTransitionProp && !isSafeAreaEnv) {
+        throw new TypeError(
+          `styles: "${property}: ${value}" is not token-only — every design value comes from a global custom property`,
+        );
+      }
     }
   }
 }
@@ -96,7 +144,7 @@ export function createRegistry() {
     const root = components.get(component).root;
     for (const [otherName, otherDef] of components) {
       if (otherName !== component && otherDef.root === root && variants.get(otherName)?.has(name)) {
-        throw new TypeError(`registerVariant: "${root}[variant=\\"${name}\\"]" is already registered by "${otherName}" — the registration tag must identify one component`);
+        throw new TypeError(`registerVariant: "${root}[data-variant=\\"${name}\\"]" is already registered by "${otherName}" — the registration tag must identify one component`);
       }
     }
     variants.get(component).add(name);

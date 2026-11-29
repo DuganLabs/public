@@ -1,47 +1,49 @@
-menu[variant="default"] {
-  min-inline-size: var(--size-dropdown-menu-min-inline);
-  list-style: var(--list-style-dropdown-menu);
-  margin-inline: var(--spacing-dropdown-menu-margin);
-  padding: var(--spacing-dropdown-menu-padding);
-  background-color: var(--color-bkg-dropdown-menu);
-  border-width: var(--size-border-dropdown-menu);
-  border-style: var(--border-style-dropdown-menu);
-  border-color: var(--color-border-dropdown-menu);
-  border-radius: var(--size-radius-dropdown-menu);
-  box-shadow: var(--shadow-dropdown-menu);
+@layer components {
+  menu[data-variant="default"] {
+    min-inline-size: var(--size-menu-min);
+    list-style: none;
+    margin-inline: var(--spacing-0);
+    padding: var(--spacing-1);
+    background-color: var(--color-background-3);
+    border-width: var(--size-hairline);
+    border-style: solid;
+    border-color: var(--color-border-separator);
+    border-radius: var(--size-radius-container);
+    box-shadow: var(--shadow-float);
 
-  & > li > a, & > li > button {
-    display: var(--display-dropdown-menu-item);
-    align-items: var(--align-dropdown-menu-item);
-    gap: var(--spacing-dropdown-menu-item-gap);
-    inline-size: var(--size-dropdown-menu-item-inline);
-    min-block-size: var(--size-target-min);
-    padding-block: var(--spacing-dropdown-menu-item-padding-block);
-    padding-inline: var(--spacing-dropdown-menu-item-padding-inline);
-    background-color: var(--color-bkg-dropdown-menu-item);
-    border-width: var(--size-border-dropdown-menu-item);
-    border-radius: var(--size-radius-dropdown-menu-item);
-    color: var(--color-text-dropdown-menu-item);
-    text-decoration: var(--text-decoration-dropdown-menu-item);
-    text-align: var(--text-align-dropdown-menu-item);
-    cursor: var(--cursor-dropdown-menu-item);
-    font-family: var(--font-dropdown-menu-item-family);
-    font-size: var(--font-dropdown-menu-item-size);
-    line-height: var(--font-dropdown-menu-item-leading);
-    letter-spacing: var(--font-dropdown-menu-item-tracking);
-    box-sizing: var(--box-sizing-border);
+    & > li > a, & > li > button {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-2);
+      inline-size: var(--size-full);
+      min-block-size: var(--size-target-min);
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-3);
+      background-color: var(--palette-transparent);
+      border-width: var(--size-border-none);
+      border-radius: var(--size-radius-md);
+      color: var(--color-text-label);
+      text-decoration: none;
+      text-align: start;
+      cursor: pointer;
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      letter-spacing: var(--font-body-tracking);
+      box-sizing: border-box;
 
-    &:hover {
-      background-color: var(--color-bkg-dropdown-menu-item-hover);
+      &:hover {
+        background-color: var(--color-fill-2);
+      }
     }
-  }
 
-  & > li > hr {
-    border-width: var(--size-border-dropdown-menu-separator);
-    border-block-start-width: var(--size-border-dropdown-menu-separator-block-start);
-    border-block-start-style: var(--border-style-dropdown-menu-separator-block-start);
-    border-block-start-color: var(--color-border-dropdown-menu-separator-block-start);
-    margin-block: var(--spacing-dropdown-menu-separator-margin-block);
-    margin-inline: var(--spacing-dropdown-menu-separator-margin-inline);
+    & > li > hr {
+      border-width: var(--size-border-none);
+      border-block-start-width: var(--size-hairline);
+      border-block-start-style: solid;
+      border-block-start-color: var(--color-border-separator);
+      margin-block: var(--spacing-1);
+      margin-inline: var(--spacing-3);
+    }
   }
 }

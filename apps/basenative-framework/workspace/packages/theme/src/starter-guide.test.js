@@ -28,7 +28,7 @@ const COMPONENTS_TOKENS = fileURLToPath(
 
 /** The fenced ```js block that defines the starter. */
 function starterSource() {
-  const md = readFileSync(README, 'utf8');
+  const md = readFileSync(README, 'utf8').replace(/\r\n/g, '\n');
   const blocks = [...md.matchAll(/```js\n([\s\S]*?)```/g)].map((m) => m[1]);
   const hit = blocks.filter((b) => b.includes('export const theme = defineTheme('));
   assert.equal(

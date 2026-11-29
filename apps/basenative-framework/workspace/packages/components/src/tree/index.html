@@ -1,5 +1,5 @@
 <template>
-  <ul :variant="variant()" :role="role()" @keydown="onKeydown($event)" @focusin="onFocusin($event)" @click="onClick($event)">
+  <ul :data-variant="variant()" :role="role()" @keydown="onKeydown($event)" @focusin="onFocusin($event)" @click="onClick($event)">
     <template @for="item of items()">
       <template @if="item.childrenHtml">
         <li role="treeitem" :aria-expanded="expandedState(item)" :aria-selected="selectedAttr(item)" :tabindex="tabIndex(item)">

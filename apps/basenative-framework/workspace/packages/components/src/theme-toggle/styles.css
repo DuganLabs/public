@@ -1,59 +1,61 @@
-fieldset[variant="theme-toggle"] {
-  display: var(--display-theme-toggle);
-  inline-size: var(--size-theme-toggle-inline);
-  flex-direction: var(--flex-direction-theme-toggle);
-  gap: var(--spacing-theme-toggle-gap);
-  margin-inline: var(--spacing-theme-toggle-margin);
-  padding: var(--spacing-theme-toggle-padding);
-  border-width: var(--size-border-theme-toggle);
-  background-color: var(--color-bkg-theme-toggle);
-  border-radius: var(--size-radius-theme-toggle);
+@layer components {
+  fieldset[data-variant="theme-toggle"] {
+    display: inline-flex;
+    inline-size: var(--size-max-content);
+    flex-direction: row;
+    gap: var(--spacing-1);
+    margin-inline: var(--spacing-0);
+    padding: var(--spacing-1);
+    border-width: var(--size-border-none);
+    background-color: var(--color-fill-2);
+    border-radius: var(--size-radius-pill);
 
-  & > legend {
-    position: var(--position-theme-toggle-legend);
-    inline-size: var(--size-theme-toggle-legend-inline);
-    block-size: var(--size-theme-toggle-legend-block);
-    overflow: var(--overflow-theme-toggle-legend);
-  }
-
-  & > label {
-    display: var(--display-theme-toggle-option);
-    align-items: var(--align-theme-toggle-option);
-    padding-block: var(--spacing-theme-toggle-option-padding-block);
-    padding-inline: var(--spacing-theme-toggle-option-padding-inline);
-    background-color: var(--color-bkg-theme-toggle-option);
-    border-radius: var(--size-radius-theme-toggle-option);
-    color: var(--color-text-theme-toggle-option);
-    font-family: var(--font-theme-toggle-option-family);
-    font-size: var(--font-theme-toggle-option-size);
-    font-weight: var(--font-theme-toggle-option-weight);
-    line-height: var(--font-theme-toggle-option-leading);
-    letter-spacing: var(--font-theme-toggle-option-tracking);
-    cursor: var(--cursor-theme-toggle-option);
-
-    & > input {
-      position: var(--position-theme-toggle-control);
-      opacity: var(--opacity-theme-toggle-control);
-      inline-size: var(--size-theme-toggle-control-inline);
-      block-size: var(--size-theme-toggle-control-block);
+    & > legend {
+      position: absolute;
+      inline-size: var(--size-1px);
+      block-size: var(--size-1px);
+      overflow: hidden;
     }
-  }
 
-  /* The label is the segment (a button inside it would swallow the
-     label's activation and strand the radio), and it declares its
-     own selected appearance through the option tokens — the choice
-     contract, with the substrate internal to this composite. */
-  & > label:has(> input:checked) {
-    background-color: var(--color-bkg-theme-toggle-option-checked);
-    box-shadow: var(--shadow-theme-toggle-option-checked);
-    color: var(--color-text-theme-toggle-option-checked);
-    font-weight: var(--font-theme-toggle-option-weight-checked);
-  }
+    & > label {
+      display: inline-flex;
+      align-items: center;
+      padding-block: var(--spacing-1);
+      padding-inline: var(--spacing-3);
+      background-color: var(--palette-transparent);
+      border-radius: var(--size-radius-pill);
+      color: var(--color-text-label-2);
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--font-subheadline-leading);
+      letter-spacing: var(--font-subheadline-tracking);
+      cursor: pointer;
 
-  & > label:has(> input:focus-visible) {
-    outline-width: var(--size-border-theme-toggle-option-outline-focus);
-    outline-style: var(--border-style-theme-toggle-option-outline-focus);
-    outline-color: var(--color-border-theme-toggle-option-outline-focus);
-    outline-offset: var(--spacing-theme-toggle-option-outline-offset-focus);
+      & > input {
+        position: absolute;
+        opacity: 0;
+        inline-size: var(--size-1px);
+        block-size: var(--size-1px);
+      }
+    }
+
+    /* The label is the segment (a button inside it would swallow the
+       label's activation and strand the radio), and it declares its
+       own selected appearance through the option tokens — the choice
+       contract, with the substrate internal to this composite. */
+    & > label:has(> input:checked) {
+      background-color: var(--color-background);
+      box-shadow: var(--shadow-raised);
+      color: var(--color-text-label);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    & > label:has(> input:focus-visible) {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-tint);
+      outline-offset: var(--spacing-1);
+    }
   }
 }

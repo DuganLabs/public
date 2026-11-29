@@ -1,51 +1,53 @@
-dialog[variant="drawer"] {
-  box-sizing: var(--box-sizing-drawer);
-  inline-size: var(--size-drawer-inline);
-  max-inline-size: var(--size-drawer-max-inline);
-  block-size: var(--size-drawer-block);
-  margin-block: var(--spacing-drawer-margin-block);
-  margin-inline-start: var(--spacing-drawer-margin-inline-start);
-  margin-inline-end: var(--spacing-drawer-margin-inline-end);
-  padding: var(--spacing-drawer-padding);
-  background-color: var(--color-bkg-drawer);
-  color: var(--color-text-drawer);
-  border-width: var(--size-border-drawer);
-  border-start-start-radius: var(--size-radius-drawer-start-start);
-  border-end-start-radius: var(--size-radius-drawer-end-start);
-  box-shadow: var(--shadow-drawer);
+@layer components {
+  dialog[data-variant="drawer"] {
+    box-sizing: border-box;
+    inline-size: var(--size-full);
+    max-inline-size: var(--size-drawer-max);
+    block-size: var(--size-full);
+    margin-block: var(--spacing-0);
+    margin-inline-start: var(--spacing-margin-auto);
+    margin-inline-end: var(--spacing-0);
+    padding: var(--spacing-5);
+    background-color: var(--color-background);
+    color: var(--color-text-label);
+    border-width: var(--size-border-none);
+    border-start-start-radius: var(--size-radius-sheet);
+    border-end-start-radius: var(--size-radius-sheet);
+    box-shadow: var(--shadow-float);
 
-  &::backdrop {
-    background-color: var(--color-bkg-drawer-backdrop);
-  }
-
-  & > header {
-    display: var(--display-drawer-header);
-    align-items: var(--align-drawer-header);
-    justify-content: var(--justify-drawer-header);
-    gap: var(--spacing-drawer-header-gap);
-
-    & > h2 {
-      margin: var(--spacing-drawer-title-margin);
-      font-family: var(--font-drawer-title-family);
-      font-size: var(--font-drawer-title-size);
-      font-weight: var(--font-drawer-title-weight);
-      line-height: var(--font-drawer-title-leading);
-      letter-spacing: var(--font-drawer-title-tracking);
+    &::backdrop {
+      background-color: var(--color-scrim);
     }
-  }
 
-  & > p {
-    font-family: var(--font-drawer-body-family);
-    font-size: var(--font-drawer-body-size);
-    line-height: var(--font-drawer-body-leading);
-    letter-spacing: var(--font-drawer-body-tracking);
-    color: var(--color-text-drawer-body);
-  }
+    & > header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-3);
 
-  & > footer {
-    display: var(--display-drawer-footer);
-    justify-content: var(--justify-drawer-footer);
-    gap: var(--spacing-drawer-footer-gap);
-    margin-block-start: var(--spacing-drawer-footer-margin-block-start);
+      & > h2 {
+        margin: var(--spacing-0);
+        font-family: var(--font-title-3-family);
+        font-size: var(--font-title-3-size);
+        font-weight: var(--font-title-3-weight);
+        line-height: var(--font-title-3-leading);
+        letter-spacing: var(--font-title-3-tracking);
+      }
+    }
+
+    & > p {
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      letter-spacing: var(--font-body-tracking);
+      color: var(--color-text-label-2);
+    }
+
+    & > footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--spacing-2);
+      margin-block-start: var(--spacing-4);
+    }
   }
 }

@@ -1,79 +1,80 @@
-/* Three sizes share one rule. `sm` keeps the 44px target and 16px
-   type (smaller type makes iOS zoom the page on focus); `lg` is a
-   52px control with title type for hero forms. */
-input[variant="sm"] {
-  --font-input-size: var(--font-input-size-sm);
-  --font-input-leading: var(--font-input-leading-sm);
+@layer components {
+  /* Three sizes share one rule. `sm` keeps the 44px target and 16px
+     type (smaller type makes iOS zoom the page on focus); `lg` is a
+     52px control with title type for hero forms. */
+  input[data-variant="sm"] {
+    --font-input-size: var(--font-callout-size);
+    --font-input-leading: var(--font-callout-leading);
+  }
+
+  input[data-variant="lg"] {
+    --size-input-block: var(--size-control-lg);
+    --font-input-size: var(--font-title-3-size);
+    --font-input-leading: var(--font-title-3-leading);
+    --spacing-input-padding-inline: var(--spacing-4);
+  }
+
+  input[data-variant="default"], input[data-variant="sm"], input[data-variant="lg"] {
+    box-sizing: border-box;
+    display: block;
+    inline-size: var(--size-full);
+    block-size: var(--size-input-block, var(--size-control));
+    padding-block: var(--spacing-2);
+    padding-inline: var(--spacing-input-padding-inline, var(--spacing-3));
+    background-color: var(--color-bkg-input, var(--color-background));
+    color: var(--color-text-label);
+    border-width: var(--size-border-input, var(--size-border));
+    border-style: solid;
+    border-color: var(--color-border-input, var(--color-border-separator-opaque));
+    border-radius: var(--size-radius-control);
+    font-family: var(--font-body-family);
+    font-size: var(--font-input-size, var(--font-body-size));
+    font-weight: var(--font-body-weight);
+    line-height: var(--font-input-leading, var(--font-body-leading));
+    letter-spacing: var(--font-body-tracking);
+    cursor: text;
+    transition: border-color var(--motion-fade-duration) var(--motion-fade-curve), box-shadow var(--motion-fade-duration) var(--motion-fade-curve);
+
+    &:hover {
+      border-color: var(--color-text-label-3);
+    }
+
+    &:focus-visible {
+      outline-width: var(--size-border-input-outline-focus, var(--size-border-thick));
+      outline-style: solid;
+      outline-color: var(--color-tint);
+      outline-offset: var(--spacing-1);
+      box-shadow: var(--shadow-input-focus, var(--shadow-focus-ring));
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
+
+    &::placeholder {
+      color: var(--color-text-label-placeholder);
+    }
+
+    &[readonly] {
+      background-color: var(--color-background-2);
+      border-color: var(--color-fill-3);
+    }
+
+    &:disabled {
+      color: var(--color-text-label-3);
+      background-color: var(--color-fill-4);
+      border-color: var(--color-fill-3);
+      cursor: not-allowed;
+    }
+
+    &[type="number"], &[type="tel"] {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* WebKit centres a date or time value; a field's text starts on the
+       label's edge. */
+    &::-webkit-date-and-time-value {
+      text-align: start;
+    }
+  }
 }
-
-input[variant="lg"] {
-  --size-input-block: var(--size-input-block-lg);
-  --font-input-size: var(--font-input-size-lg);
-  --font-input-leading: var(--font-input-leading-lg);
-  --spacing-input-padding-inline: var(--spacing-input-padding-inline-lg);
-}
-
-input[variant="default"], input[variant="sm"], input[variant="lg"] {
-  box-sizing: var(--box-sizing-input);
-  display: var(--display-input);
-  inline-size: var(--size-input-inline);
-  block-size: var(--size-input-block);
-  padding-block: var(--spacing-input-padding-block);
-  padding-inline: var(--spacing-input-padding-inline);
-  background-color: var(--color-bkg-input);
-  color: var(--color-text-input);
-  border-width: var(--size-border-input);
-  border-style: var(--border-style-input);
-  border-color: var(--color-border-input);
-  border-radius: var(--size-radius-input);
-  font-family: var(--font-input-family);
-  font-size: var(--font-input-size);
-  font-weight: var(--font-input-weight);
-  line-height: var(--font-input-leading);
-  letter-spacing: var(--font-input-tracking);
-  cursor: var(--cursor-input);
-  transition: border-color var(--motion-input-duration) var(--motion-input-curve), box-shadow var(--motion-input-duration) var(--motion-input-curve);
-
-  &:hover {
-    border-color: var(--color-border-input-hover);
-  }
-
-  &:focus-visible {
-    outline-width: var(--size-border-input-outline-focus);
-    outline-style: var(--border-style-input-outline-focus);
-    outline-color: var(--color-border-input-outline-focus);
-    outline-offset: var(--spacing-input-outline-offset-focus);
-    box-shadow: var(--shadow-input-focus);
-  }
-
-  &[aria-invalid="true"] {
-    border-color: var(--color-border-input-invalid);
-  }
-
-  &::placeholder {
-    color: var(--color-text-input-placeholder);
-  }
-
-  &[readonly] {
-    background-color: var(--color-bkg-input-readonly);
-    border-color: var(--color-border-input-readonly);
-  }
-
-  &:disabled {
-    color: var(--color-text-input-disabled);
-    background-color: var(--color-bkg-input-disabled);
-    border-color: var(--color-border-input-disabled);
-    cursor: var(--cursor-input-disabled);
-  }
-
-  &[type="number"], &[type="tel"] {
-    font-variant-numeric: var(--font-variant-numeric-input);
-  }
-
-  /* WebKit centres a date or time value; a field's text starts on the
-     label's edge. */
-  &::-webkit-date-and-time-value {
-    text-align: var(--text-align-input-date);
-  }
-}
-

@@ -207,7 +207,9 @@ describe('defineTheme', () => {
 });
 
 describe('the geometry defaults track @basenative/components', () => {
-  const upstream = parseCustomProperties(readFileSync(COMPONENTS_TOKENS, 'utf8'));
+  const fullTokens = readFileSync(COMPONENTS_TOKENS, 'utf8');
+  const lightTokens = fullTokens.slice(0, fullTokens.indexOf('@media (prefers-color-scheme: dark)'));
+  const upstream = parseCustomProperties(lightTokens);
 
   // A default that silently drifts from the package it is bridging to would
   // re-style every property on a components release. These pin it.

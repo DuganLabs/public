@@ -1,62 +1,64 @@
-ol[variant="stepper"] {
-  display: var(--display-stepper);
-  flex-direction: var(--flex-direction-stepper);
-  gap: var(--spacing-stepper-gap);
-  list-style: var(--list-style-stepper);
-  margin-inline: var(--spacing-stepper-margin);
-  padding: var(--spacing-stepper-padding);
+@layer components {
+  ol[data-variant="stepper"] {
+    display: flex;
+    flex-direction: row;
+    gap: var(--spacing-4);
+    list-style: none;
+    margin-inline: var(--spacing-0);
+    padding: var(--spacing-0);
 
-  & > li {
-    display: var(--display-stepper-item);
-    flex-direction: var(--flex-direction-stepper-item);
-    flex-grow: var(--flex-grow-stepper-item);
-    gap: var(--spacing-stepper-item-gap);
-    padding-block-start: var(--spacing-stepper-item-padding-block-start);
-    border-block-start-width: var(--size-border-stepper-item-block-start);
-    border-block-start-style: var(--border-style-stepper-item-block-start);
-    border-block-start-color: var(--color-border-stepper-item-block-start);
-    color: var(--color-text-stepper-item);
-    font-family: var(--font-stepper-item-family);
-    font-size: var(--font-stepper-item-size);
-    font-weight: var(--font-stepper-item-weight);
-    line-height: var(--font-stepper-item-leading);
-    letter-spacing: var(--font-stepper-item-tracking);
+    & > li {
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      gap: var(--spacing-1);
+      padding-block-start: var(--spacing-3);
+      border-block-start-width: var(--size-border-thick);
+      border-block-start-style: solid;
+      border-block-start-color: var(--color-border-stepper-item-block-start, var(--color-border-separator));
+      color: var(--color-text-stepper-item, var(--color-text-label-2));
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      font-weight: var(--font-stepper-item-weight, var(--font-weight-regular));
+      line-height: var(--font-subheadline-leading);
+      letter-spacing: var(--font-subheadline-tracking);
+    }
+
+    & > li > strong {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: var(--spacing-6);
+      block-size: var(--spacing-6);
+      border-radius: var(--size-radius-pill);
+      background-color: var(--color-bkg-stepper-disc, var(--color-fill-2));
+      color: var(--color-text-stepper-disc, var(--color-text-label-2));
+      font-weight: var(--font-weight-semibold);
+    }
+
+    & > li > small {
+      color: var(--color-text-label-3);
+      font-family: var(--font-caption-1-family);
+      font-size: var(--font-caption-1-size);
+      line-height: var(--font-caption-1-leading);
+      letter-spacing: var(--font-caption-1-tracking);
+    }
   }
 
-  & > li > strong {
-    display: var(--display-stepper-disc);
-    align-items: var(--align-stepper-disc);
-    justify-content: var(--justify-stepper-disc);
-    inline-size: var(--size-stepper-disc-inline);
-    block-size: var(--size-stepper-disc-block);
-    border-radius: var(--size-radius-stepper-disc);
-    background-color: var(--color-bkg-stepper-disc);
-    color: var(--color-text-stepper-disc);
-    font-weight: var(--font-stepper-disc-weight);
+  /* Step states are item-level variants — the item re-points its own
+     rail, disc, and label tokens per state. */
+  ol[data-variant="stepper"] > li[data-variant="complete"] {
+    --color-border-stepper-item-block-start: var(--color-tint);
+    --color-text-stepper-item: var(--color-text-label);
+    --color-bkg-stepper-disc: var(--color-tint);
+    --color-text-stepper-disc: var(--color-text-on-tint);
   }
 
-  & > li > small {
-    color: var(--color-text-stepper-detail);
-    font-family: var(--font-stepper-detail-family);
-    font-size: var(--font-stepper-detail-size);
-    line-height: var(--font-stepper-detail-leading);
-    letter-spacing: var(--font-stepper-detail-tracking);
+  ol[data-variant="stepper"] > li[data-variant="current"] {
+    --color-border-stepper-item-block-start: var(--color-tint);
+    --color-text-stepper-item: var(--color-text-label);
+    --font-stepper-item-weight: var(--font-weight-semibold);
+    --color-bkg-stepper-disc: var(--color-tint-fill);
+    --color-text-stepper-disc: var(--color-tint-strong);
   }
-}
-
-/* Step states are item-level variants — the item re-points its own
-   rail, disc, and label tokens per state. */
-ol[variant="stepper"] > li[variant="complete"] {
-  --color-border-stepper-item-block-start: var(--color-tint);
-  --color-text-stepper-item: var(--color-text-label);
-  --color-bkg-stepper-disc: var(--color-tint);
-  --color-text-stepper-disc: var(--color-text-on-tint);
-}
-
-ol[variant="stepper"] > li[variant="current"] {
-  --color-border-stepper-item-block-start: var(--color-tint);
-  --color-text-stepper-item: var(--color-text-label);
-  --font-stepper-item-weight: var(--font-weight-semibold);
-  --color-bkg-stepper-disc: var(--color-tint-fill);
-  --color-text-stepper-disc: var(--color-tint-strong);
 }

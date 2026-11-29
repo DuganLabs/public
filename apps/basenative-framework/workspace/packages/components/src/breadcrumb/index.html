@@ -1,5 +1,5 @@
 <template>
-  <nav :variant="variant()" :aria-label="label()">
+  <nav :data-variant="variant()" :aria-label="label()">
     <ol>
       <template @for="item of items()">
         <li>

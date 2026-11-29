@@ -1,8 +1,8 @@
 <template>
-  <nav :variant="variant()" :aria-label="label()">
+  <nav :data-variant="variant()" :aria-label="label()">
     <ol>
       <template @for="item of items()">
-        <li :variant="item.only">
+        <li :data-variant="item.only">
           <template @if="item.current">
             <a aria-current="page">{{ item.label }}</a>
           </template>

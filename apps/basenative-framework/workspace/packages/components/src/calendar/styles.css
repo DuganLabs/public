@@ -1,101 +1,103 @@
-section[variant="month"], section[variant="schedule"] {
-  display: var(--display-calendar);
-  flex-direction: var(--flex-direction-calendar);
-  gap: var(--spacing-calendar-gap);
+@layer components {
+  section[data-variant="month"], section[data-variant="schedule"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-3);
 
-  & > header {
-    display: var(--display-calendar-header);
-    align-items: var(--align-calendar-header);
-    gap: var(--spacing-calendar-header-gap);
+    & > header {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-2);
 
-    & > h2 {
-      margin: var(--spacing-calendar-title-margin);
-      flex-grow: var(--flex-grow-calendar-title);
-      font-family: var(--font-calendar-title-family);
-      font-size: var(--font-calendar-title-size);
-      font-weight: var(--font-calendar-title-weight);
-      line-height: var(--font-calendar-title-leading);
-      letter-spacing: var(--font-calendar-title-tracking);
-    }
-  }
-
-  & > ol {
-    list-style: var(--list-style-calendar-days);
-    margin: var(--spacing-calendar-days-margin);
-    padding: var(--spacing-calendar-days-padding);
-
-    & > li {
-      padding-block: var(--spacing-calendar-day-padding-block);
-      border-block-start-width: var(--size-border-calendar-day-block-start);
-      border-block-start-style: var(--border-style-calendar-day-block-start);
-      border-block-start-color: var(--color-border-calendar-day-block-start);
-
-      & > time {
-        color: var(--color-text-calendar-day-label);
-        font-family: var(--font-calendar-day-label-family);
-        font-size: var(--font-calendar-day-label-size);
-        font-weight: var(--font-calendar-day-label-weight);
-        line-height: var(--font-calendar-day-label-leading);
-        letter-spacing: var(--font-calendar-day-label-tracking);
+      & > h2 {
+        margin: var(--spacing-0);
+        flex-grow: 1;
+        font-family: var(--font-title-3-family);
+        font-size: var(--font-title-3-size);
+        font-weight: var(--font-title-3-weight);
+        line-height: var(--font-title-3-leading);
+        letter-spacing: var(--font-title-3-tracking);
       }
+    }
 
-      & > ul {
-        list-style: var(--list-style-calendar-events);
-        margin: var(--spacing-calendar-events-margin);
-        padding: var(--spacing-calendar-events-padding);
+    & > ol {
+      list-style: none;
+      margin: var(--spacing-0);
+      padding: var(--spacing-0);
 
-        & article {
-          display: var(--display-calendar-event);
-          align-items: var(--align-calendar-event);
-          gap: var(--spacing-calendar-event-gap);
-          padding-block-start: var(--spacing-calendar-event-padding-block-start);
+      & > li {
+        padding-block: var(--spacing-3);
+        border-block-start-width: var(--size-hairline);
+        border-block-start-style: solid;
+        border-block-start-color: var(--color-border-separator);
 
-          & > h3 {
-            margin: var(--spacing-calendar-event-title-margin);
-            font-family: var(--font-calendar-event-title-family);
-            font-size: var(--font-calendar-event-title-size);
-            font-weight: var(--font-calendar-event-title-weight);
-            line-height: var(--font-calendar-event-title-leading);
-            letter-spacing: var(--font-calendar-event-title-tracking);
-          }
+        & > time {
+          color: var(--color-text-label-2);
+          font-family: var(--font-headline-family);
+          font-size: var(--font-headline-size);
+          font-weight: var(--font-headline-weight);
+          line-height: var(--font-headline-leading);
+          letter-spacing: var(--font-headline-tracking);
+        }
 
-          & > time {
-            margin-inline-start: var(--spacing-calendar-event-time-margin-inline-start);
-            color: var(--color-text-calendar-event-time);
-            font-family: var(--font-calendar-event-time-family);
-            font-size: var(--font-calendar-event-time-size);
-            line-height: var(--font-calendar-event-time-leading);
-            letter-spacing: var(--font-calendar-event-time-tracking);
+        & > ul {
+          list-style: none;
+          margin: var(--spacing-0);
+          padding: var(--spacing-0);
+
+          & article {
+            display: flex;
+            align-items: baseline;
+            gap: var(--spacing-3);
+            padding-block-start: var(--spacing-2);
+
+            & > h3 {
+              margin: var(--spacing-0);
+              font-family: var(--font-body-family);
+              font-size: var(--font-body-size);
+              font-weight: var(--font-weight-semibold);
+              line-height: var(--font-body-leading);
+              letter-spacing: var(--font-body-tracking);
+            }
+
+            & > time {
+              margin-inline-start: var(--spacing-margin-auto);
+              color: var(--color-text-label-3);
+              font-family: var(--font-subheadline-family);
+              font-size: var(--font-subheadline-size);
+              line-height: var(--font-subheadline-leading);
+              letter-spacing: var(--font-subheadline-tracking);
+            }
           }
         }
       }
     }
   }
-}
 
-/* In month mode the composed table becomes a calendar grid — the
-   composition channel: the calendar re-points the table's tokens in
-   its own scope (centered cells, taller rows, a full grid) and the
-   table's own aria-current rules mark today and the selection. */
-section[variant="month"] {
-  --text-align-table-cell: var(--text-align-center);
-  --spacing-table-cell-padding-block: var(--spacing-3);
-  /* Seven columns must fit the calendar's own width at any embed:
-     at the table's default inline padding the grid's min-content
-     outgrows narrow frames (a 308px specimen frame clipped the
-     Saturday column), so the month grid takes the padding down to
-     the first step — the day numbers and weekday names carry the
-     columns from there. */
-  --spacing-table-cell-padding-inline: var(--spacing-1);
-  --size-border-table-cell-inline-end: var(--size-hairline);
-  /* A month grid is not a data table — it keeps its rows at every
-     width, so the calendar opts the composed table out of the
-     narrow restack through the table's own tokens. */
-  --position-table-head-restack: var(--position-static);
-  --size-table-head-inline-restack: var(--size-full);
-  --size-table-head-block-restack: var(--size-max-content);
-  --display-table-row-restack: var(--display-table-row);
-  --display-table-cell-restack: var(--display-table-cell);
-  --display-table-cell-key-restack: var(--display-none);
-  --size-border-table-cell-block-end-restack: var(--size-hairline);
+  /* In month mode the composed table becomes a calendar grid — the
+     composition channel: the calendar re-points the table's tokens in
+     its own scope (centered cells, taller rows, a full grid) and the
+     table's own aria-current rules mark today and the selection. */
+  section[data-variant="month"] {
+    --text-align-table-cell: center;
+    --spacing-table-cell-padding-block: var(--spacing-3);
+    /* Seven columns must fit the calendar's own width at any embed:
+       at the table's default inline padding the grid's min-content
+       outgrows narrow frames (a 308px specimen frame clipped the
+       Saturday column), so the month grid takes the padding down to
+       the first step — the day numbers and weekday names carry the
+       columns from there. */
+    --spacing-table-cell-padding-inline: var(--spacing-1);
+    --size-border-table-cell-inline-end: var(--size-hairline);
+    /* A month grid is not a data table — it keeps its rows at every
+       width, so the calendar opts the composed table out of the
+       narrow restack through the table's own tokens. */
+    --position-table-head-restack: static;
+    --size-table-head-inline-restack: var(--size-full);
+    --size-table-head-block-restack: var(--size-max-content);
+    --display-table-row-restack: table-row;
+    --display-table-cell-restack: table-cell;
+    --display-table-cell-key-restack: none;
+    --size-border-table-cell-block-end-restack: var(--size-hairline);
+  }
 }

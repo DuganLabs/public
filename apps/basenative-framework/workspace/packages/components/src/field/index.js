@@ -12,7 +12,7 @@ export const root = 'section';
  *   For the `code` variant it is the id of the first digit box.
  * @property {string} [controlHtml] Rendered HTML of the nested control
  *   (trusted: produced by renderComponent). Required except for `code`.
- * @property {string} [variant] `field` (stacked label, the default),
+ * @property {string} [data-variant] `field` (stacked label, the default),
  *   `inline` (label beside the control on wide screens), `drop` (a file
  *   drop zone around a file input) or `code` (one-time code boxes).
  *   `default` is the former name of `field` and still selects it.
@@ -207,9 +207,9 @@ export function registerVariants(registry) {
  */
 
 const FIELD =
-  'section:is([variant="field"], [variant="inline"], [variant="drop"], [variant="code"])';
+  'section:is([data-variant="field"], [data-variant="inline"], [data-variant="drop"], [data-variant="code"])';
 const CONTROL = 'input, textarea, select';
-const CODE = 'section[variant="code"]';
+const CODE = 'section[data-variant="code"]';
 const bound = new WeakSet();
 let uid = 0;
 

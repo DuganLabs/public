@@ -179,24 +179,6 @@
       }
     }
   },
-  "spacing-16": {
-    "$value": "4rem",
-    "$type": "dimension",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "spacing",
-          "type": null,
-          "item": "16",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
   "spacing-20": {
     "$value": "5rem",
     "$type": "dimension",
@@ -208,78 +190,6 @@
           "item": "20",
           "variant": null,
           "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "spacing-half": {
-    "$value": "0.125rem",
-    "$type": "dimension",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "spacing",
-          "type": null,
-          "item": "half",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "spacing-toggle-knob-inset-legacy": {
-    "$value": "0.1875rem",
-    "$type": "dimension",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "spacing",
-          "type": null,
-          "item": "toggle",
-          "variant": "knob",
-          "subitem": "inset-legacy",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "spacing-component-x": {
-    "$value": "{spacing-3}",
-    "$type": "dimension",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "spacing",
-          "type": null,
-          "item": "component",
-          "variant": null,
-          "subitem": "x",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "spacing-component-y": {
-    "$value": "{spacing-2}",
-    "$type": "dimension",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "spacing",
-          "type": null,
-          "item": "component",
-          "variant": null,
-          "subitem": "y",
           "state": null,
           "context": null
         },

@@ -1,5 +1,5 @@
 <template>
-  <fieldset :variant="variant()">
+  <fieldset :data-variant="variant()">
     <legend>{{ legend() }}</legend>
     <template @for="option of options(); track option.value">
       <label>

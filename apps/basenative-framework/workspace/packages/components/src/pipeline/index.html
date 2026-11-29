@@ -1,5 +1,5 @@
 <template>
-  <ol :variant="variant()">
+  <ol :data-variant="variant()">
     <template @for="column of columns()">
       <li>
         <h3>{{ column.title }}</h3>
