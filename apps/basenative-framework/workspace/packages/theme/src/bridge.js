@@ -339,6 +339,18 @@ export const UPSTREAM_OWNED = Object.freeze({
     'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
   '--spacing-hero-padding-inline':
     'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--color-bkg-list-group':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-list-group-item-family':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-list-group-item-leading':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-list-group-item-size':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-list-group-item-padding-block':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-list-group-item-padding-inline':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
   '--spacing-hero-title-margin':
     'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
 });

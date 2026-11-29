@@ -2,10 +2,13 @@
    sub-layer: rules placed directly in `components` (the catalog's
    Trinity sheets) outrank every sub-layer of it, so a catalog component
    keeps its own styling over a broad site rule of equal or higher
-   specificity, as it did when the catalog sheets were unlayered. Site
-   `states` rules still beat both, per the layer contract. */
+   specificity, as it did when the catalog sheets were unlayered. The
+   site's state rules sit in `components.site-states`, above its own
+   component rules but still under the catalog, the same order the site
+   had before A-006. A rule that must beat a sheet placed directly in
+   `components` goes in the top-level `states` layer (see the end). */
 @layer reset, tokens, layout, components, states;
-@layer components.site;
+@layer components.site, components.site-states;
 
 @layer reset {
   /* An anchor jump lands below the sticky page nav. */
@@ -167,8 +170,7 @@
     gap: var(--spacing-4);
     margin: 0;
     padding: var(--spacing-4);
-    border-block-start: var(--size-border-hairline, 1px) solid
-      var(--color-border-separator);
+    border-block-start: var(--size-border-hairline, 1px) solid var(--color-border-separator);
 
     & > small {
       color: var(--color-text-label-2);
@@ -231,8 +233,8 @@
         0px,
         calc(
           (
-              100% - var(--size-app-shell-rail-inline) - 2 *
-                var(--spacing-6) - var(--size-inline-max)
+              100% - var(--size-app-shell-rail-inline) - 2 * var(--spacing-6) -
+                var(--size-inline-max)
             ) /
             2
         )
@@ -473,7 +475,7 @@
   }
 
   /* -- Buttons -- */
-  button:not([data-bn]):not([data-variant]),
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']),
   a[role='button'] {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
@@ -495,14 +497,14 @@
       color var(--duration-fast),
       box-shadow var(--duration-med);
   }
-  button:not([data-bn]):not([data-variant]):hover,
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover,
   a[role='button']:hover {
     background: var(--accent-dim);
     border-color: var(--accent);
     color: var(--surface-0);
     box-shadow: var(--shadow-btn);
   }
-  button:not([data-bn]):not([data-variant]):focus-visible,
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):focus-visible,
   a[role='button']:focus-visible {
     outline: var(--border-inline-width) solid var(--accent);
     outline-offset: var(--border-inline-width);
@@ -528,19 +530,24 @@
   }
 
   /* -- Icons in buttons -- */
-  button:not([data-bn]):not([data-variant]) > img[src*='/icons/'] {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) > img[src*='/icons/'] {
     inline-size: 1em;
     block-size: 1em;
     vertical-align: middle;
     filter: brightness(0);
   }
-  [data-theme='dark'] button:not([data-bn]):not([data-variant]) > img[src*='/icons/'] {
+  [data-theme='dark']
+    button:not([data-bn]):is(:not([data-variant]), [data-variant='danger'])
+    > img[src*='/icons/'] {
     filter: brightness(0) invert(1);
   }
-  button:not([data-bn]):not([data-variant]):hover > img[src*='/icons/'] {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover
+    > img[src*='/icons/'] {
     filter: brightness(0) invert(1);
   }
-  [data-theme='dark'] button:not([data-bn]):not([data-variant]):hover > img[src*='/icons/'] {
+  [data-theme='dark']
+    button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover
+    > img[src*='/icons/'] {
     filter: brightness(0);
   }
 
@@ -1676,7 +1683,7 @@
   }
 }
 
-@layer states {
+@layer components.site-states {
   /* -- Container queries for view encapsulation -- */
 
   /* Stat grid: adapt columns to container width, not viewport */
@@ -3058,7 +3065,7 @@
  * Uses @scope, :has(), container queries, color-mix(), nesting
  * ============================================================================ */
 
-@layer states {
+@layer components.site-states {
   /* Disclosure chevron. Was the text character "⌄" rotated 180deg — a glyph
      whose ink sits low in its em box, so the rotation visibly threw it off the
      text baseline, and whose shape changed with whatever font resolved. A path
@@ -3371,7 +3378,7 @@
   }
 }
 
-@layer states {
+@layer components.site-states {
   /* -- @scope: per-section card host styling -------------------------------- */
   @scope ([data-bn-component-grid]) {
     :scope > li:has(a:focus-visible) {
@@ -4049,7 +4056,7 @@
    an input in a controls row. Plain content buttons sit in the
    neutral fill; toggles fill when pressed; destructive actions take
    the red tint. */
-  button:not([data-bn]):not([data-variant]) {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4061,12 +4068,13 @@
     border-radius: var(--radius-pill);
     padding: var(--spacing-3) var(--spacing-5);
   }
-  button:not([data-bn]):not([data-variant]):hover {
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
     background: var(--color-fill-2);
     color: var(--color-text-label);
   }
   a[role='button'],
-  nav[data-controls]:has(> input) > button:not([data-bn]):not([data-variant]) {
+  nav[data-controls]:has(> input)
+    > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4079,7 +4087,8 @@
     padding: var(--spacing-3) var(--spacing-5);
   }
   a[role='button']:hover,
-  nav[data-controls]:has(> input) > button:not([data-bn]):not([data-variant]):hover {
+  nav[data-controls]:has(> input)
+    > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
     background: var(--color-tint);
     color: var(--site-brand-ink);
     opacity: 0.85;
@@ -4157,7 +4166,9 @@
   }
   main
     a:where(
-      :not([data-bn]):not([data-variant]):not([role='button']):not([data-bn-cta]):not(aside[data-variant] a)
+      :not([data-bn]):not([data-variant]):not([role='button']):not([data-bn-cta]):not(
+          aside[data-variant] a
+        )
     ) {
     color: var(--color-tint-strong);
   }

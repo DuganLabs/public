@@ -3764,5 +3764,100 @@
         "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
       }
     }
+  },
+  "color-border-card": {
+    "$value": "{color-border-separator}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "border",
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-card": {
+    "$value": "{shadow-raised}",
+    "$type": "shadow",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "shadow",
+          "type": null,
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-app-bar-menu-backdrop": {
+    "$value": "rgb(0 0 0 / 0.4)",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "app-bar-menu-backdrop",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "size-app-shell-rail-inline": {
+    "$value": "calc({spacing-8} * 6)",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "size",
+          "type": "app",
+          "item": "shell-rail-inline",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "spacing-app-shell-stack-gap": {
+    "$value": "{spacing-4}",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "spacing",
+          "type": "app",
+          "item": "shell-stack-gap",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
   }
 }
