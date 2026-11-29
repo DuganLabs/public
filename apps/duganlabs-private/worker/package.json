@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@basenative/markdown": "^2.3.0",
+    "@basenative/markdown": "^2.4.0",
     "itty-router": "^5"
   },
   "devDependencies": {
