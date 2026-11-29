@@ -6,6 +6,12 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:3000',
     headless: true,
+    // The docs server ships a strict CSP (style-src 'self', mesh t25). Tests
+    // inject their own <style> (snapshot font pin, caret/clear-button masks,
+    // wide-mono letter-spacing) and the browser blocked every one of them, so
+    // 56 E2E cases failed on the test harness, not the product. Bypass CSP in
+    // the test browser only; production headers are unchanged.
+    bypassCSP: true,
   },
   webServer: [
     {
