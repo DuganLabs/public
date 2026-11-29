@@ -39,7 +39,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -50,11 +49,6 @@ jobs:
           node-version: '${{ env.NODE_VERSION }}'
           cache: pnpm
           cache-dependency-path: apps/pendingbusiness-app/workspace/pnpm-lock.yaml
-
-      - name: Auth to GitHub Packages
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
-        run: echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -177,7 +171,6 @@ jobs:
     environment: production
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -188,11 +181,6 @@ jobs:
           node-version: '${{ env.NODE_VERSION }}'
           cache: pnpm
           cache-dependency-path: apps/pendingbusiness-app/workspace/pnpm-lock.yaml
-
-      - name: Auth to GitHub Packages
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
-        run: echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
 
       - name: Install
         run: pnpm install --frozen-lockfile

@@ -17,14 +17,10 @@ import {
   loginVerifyHandler,
   meHandler,
   logoutHandler,
-} from '@basenative/auth-webauthn/handlers';
-import {
-  seedRoles,
-  parseHandleList,
   type AdapterFactory,
   type CFHandler,
-  type UserRecord,
-} from '@basenative/auth-webauthn';
+} from '@basenative/auth-webauthn/handlers';
+import { seedRoles, parseHandleList, type UserRecord } from '@basenative/auth-webauthn';
 import type { Env } from '../env.js';
 import { getAdapter } from '../auth/adapter.js';
 import {
