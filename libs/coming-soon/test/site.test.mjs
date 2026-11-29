@@ -199,3 +199,152 @@ test('accent/ink pairs meet WCAG AA in every app theme', async () => {
     }
   }
 });
+
+test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, and /logout work without Cloudflare Access', async () => {
+  const { b64urlEncode } = await import('../src/webauthn.js');
+  const challenges = new Map();
+  const passkeys = [];
+  const authLeads = {
+    fetch: async (url, init = {}) => {
+      const u = new URL(String(url));
+      if (u.pathname === '/auth/challenge') {
+        const b = JSON.parse(init.body);
+        challenges.set(b.challenge, b);
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      if (u.pathname === '/auth/challenge/consume') {
+        const b = JSON.parse(init.body);
+        const rec = challenges.get(b.challenge);
+        if (!rec || rec.purpose !== b.purpose || rec.rpId !== b.rpId) return new Response(JSON.stringify({ error: 'not-found' }), { status: 404 });
+        challenges.delete(b.challenge);
+        return new Response(JSON.stringify({ ok: true, email: rec.email ?? null }));
+      }
+      if (u.pathname === '/auth/passkeys' && init.method === 'POST') {
+        const b = JSON.parse(init.body);
+        passkeys.push({
+          credential_id: b.credentialId,
+          email: b.email,
+          public_key_spki: b.publicKeySpki,
+          alg: b.alg,
+          counter: b.counter,
+        });
+        return new Response(JSON.stringify({ ok: true }), { status: 201 });
+      }
+      if (u.pathname === '/auth/passkeys') {
+        return new Response(JSON.stringify({ passkeys }));
+      }
+      if (u.pathname === '/auth/passkeys/counter') {
+        const b = JSON.parse(init.body);
+        const pk = passkeys.find((p) => p.credential_id === b.credentialId);
+        if (pk) pk.counter = b.counter;
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      return new Response(JSON.stringify({ leads: [], stats: { total: 0, last7: 0, last1: 0, sources: 0 }, sourceList: [] }));
+    },
+  };
+
+  const env = {
+    LEADS: authLeads,
+    OWNER_EMAILS: 'owner@example.com',
+    OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test',
+    OWNER_SETUP_TOKEN: 'local-test-setup-token',
+  };
+  const site = createSite(base);
+
+  // /login renders Passkey form (not Cloudflare Access)
+  const loginPage = await site.fetch(new Request('https://demo.com/login'), env);
+  assert.equal(loginPage.status, 200);
+  const loginHtml = await loginPage.text();
+  assert.match(loginHtml, /autocomplete="username webauthn"/);
+  assert.match(loginHtml, /Secured by DuganLabs Passkeys/);
+
+  // Generate a real ECDSA P-256 keypair to simulate an authenticator
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const spki = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey));
+
+  // 1. Register passkey using setup token
+  const regOptRes = await site.fetch(
+    new Request('https://demo.com/api/auth/register/options', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'owner@example.com', setupToken: 'local-test-setup-token' }),
+    }),
+    env,
+  );
+  assert.equal(regOptRes.status, 200);
+  const regOpt = await regOptRes.json();
+  const regClientData = b64urlEncode(new TextEncoder().encode(JSON.stringify({
+    type: 'webauthn.create',
+    challenge: regOpt.challenge,
+    origin: 'https://demo.com',
+  })));
+  const regVerifyRes = await site.fetch(
+    new Request('https://demo.com/api/auth/register/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        credentialId: 'cred-owner-1',
+        email: 'owner@example.com',
+        setupToken: 'local-test-setup-token',
+        challenge: regOpt.challenge,
+        clientDataJSON: regClientData,
+        publicKeySpki: b64urlEncode(spki),
+        alg: -7,
+      }),
+    }),
+    env,
+  );
+  assert.equal(regVerifyRes.status, 201);
+  assert.equal(passkeys.length, 1);
+
+  // 2. Sign in with that registered passkey via real ECDSA-P256 WebAuthn assertion
+  const loginOptRes = await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
+  assert.equal(loginOptRes.status, 200);
+  const loginOpt = await loginOptRes.json();
+
+  const clientDataBytes = new TextEncoder().encode(JSON.stringify({
+    type: 'webauthn.get',
+    challenge: loginOpt.challenge,
+    origin: 'https://demo.com',
+  }));
+  const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('demo.com')));
+  const authData = new Uint8Array(37);
+  authData.set(rpHash, 0);
+  authData[32] = 0x05; // UP + UV
+  new DataView(authData.buffer).setUint32(33, 1, false);
+  const clientHash = new Uint8Array(await crypto.subtle.digest('SHA-256', clientDataBytes));
+  const signedPayload = new Uint8Array(authData.length + clientHash.length);
+  signedPayload.set(authData, 0);
+  signedPayload.set(clientHash, authData.length);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, signedPayload));
+
+  const loginVerifyRes = await site.fetch(
+    new Request('https://demo.com/api/auth/login/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        credentialId: 'cred-owner-1',
+        challenge: loginOpt.challenge,
+        clientDataJSON: b64urlEncode(clientDataBytes),
+        authenticatorData: b64urlEncode(authData),
+        signature: b64urlEncode(sig),
+      }),
+    }),
+    env,
+  );
+  assert.equal(loginVerifyRes.status, 200);
+  const sessionCookie = loginVerifyRes.headers.get('set-cookie').split(';')[0];
+  assert.match(sessionCookie, /^dl_owner_session=/);
+
+  // 3. Access /app/ using the signed Passkey session cookie (zero Cloudflare Access config!)
+  const appRes = await site.fetch(new Request('https://demo.com/app/', { headers: { cookie: sessionCookie } }), env);
+  assert.equal(appRes.status, 200);
+  const appHtml = await appRes.text();
+  assert.match(appHtml, /owner@example\.com/);
+  assert.match(appHtml, /href="\/logout"/);
+
+  // 4. Logout clears the cookie
+  const logoutRes = await site.fetch(new Request('https://demo.com/logout', { headers: { cookie: sessionCookie } }), env);
+  assert.equal(logoutRes.status, 302);
+  assert.match(logoutRes.headers.get('set-cookie'), /Max-Age=0/);
+});

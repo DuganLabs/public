@@ -1,10 +1,20 @@
-// Private area guard. Production: Cloudflare Access sits in front of
-// /app/* (infra/cloudflare/access.tf) and signs every request it lets
-// through. We still verify that JWT here (defense in depth: a route or
-// Access-policy mistake must not open the leads view), and we check the
-// email against OWNER_EMAILS. Missing config fails closed.
+// Private area guard.
+//
+// Primary auth: self-hosted DuganLabs WebAuthn Passkeys issuing an HMAC-SHA256
+// signed `dl_owner_session` HttpOnly cookie verified against `OWNER_AUTH_SECRET`
+// and `OWNER_EMAILS` (no Cloudflare Access dependency required).
+//
+// Optional defense-in-depth: if Cloudflare Access (`ACCESS_TEAM_DOMAIN` +
+// `ACCESS_AUD`) is also configured on a deployment, a valid CF Access JWT for
+// an allowlisted owner email is still accepted. Missing config fails closed.
+import { OWNER_SESSION_COOKIE, verifyOwnerSession } from './webauthn.js';
+
 const enc = new TextEncoder();
-const b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+const b64url = (s) =>
+  Uint8Array.from(
+    atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')),
+    (c) => c.charCodeAt(0),
+  );
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 let jwksCache = { at: 0, keys: null, team: '' };
@@ -36,20 +46,67 @@ export async function verifyAccessJwt(token, { team, aud, now = Date.now(), fetc
   return payload;
 }
 
-/** Returns { email } or { deny: reason }. */
+function getCookie(cookieHeader, name) {
+  const match = new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(cookieHeader);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+export function allowedOwners(env) {
+  return String(env.OWNER_EMAILS ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** Returns { email, method } or { deny: reason }. */
 export async function requireOwner(request, env) {
   const url = new URL(request.url);
-  const owners = String(env.OWNER_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const owners = allowedOwners(env);
   // Local development only: wrangler dev on localhost with DEV_ACCESS_EMAIL
   // in .dev.vars. Never honoured on a real hostname.
-  if (LOCAL.has(url.hostname) && env.DEV_ACCESS_EMAIL) return { email: env.DEV_ACCESS_EMAIL, dev: true };
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || !owners.length) return { deny: 'not-configured' };
+  if (LOCAL.has(url.hostname) && env.DEV_ACCESS_EMAIL) {
+    return { email: env.DEV_ACCESS_EMAIL, dev: true, method: 'dev' };
+  }
+
+  const hasPasskeyAuth = Boolean(env.OWNER_AUTH_SECRET && owners.length);
+  const hasAccessAuth = Boolean(env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD && owners.length);
+  if (!hasPasskeyAuth && !hasAccessAuth) return { deny: 'not-configured' };
+
   const cookie = request.headers.get('cookie') ?? '';
-  const token = request.headers.get('cf-access-jwt-assertion') ?? /(?:^|;\s*)CF_Authorization=([^;]+)/.exec(cookie)?.[1];
-  if (!token) return { deny: 'no-token' };
-  let claims = null;
-  try { claims = await verifyAccessJwt(token, { team: env.ACCESS_TEAM_DOMAIN, aud: env.ACCESS_AUD }); } catch { claims = null; }
-  if (!claims?.email) return { deny: 'bad-token' };
-  if (!owners.includes(String(claims.email).toLowerCase())) return { deny: 'not-owner' };
-  return { email: claims.email };
+
+  // 1. Primary: self-hosted DuganLabs Passkey session cookie (`dl_owner_session`).
+  if (hasPasskeyAuth) {
+    const sessionToken = getCookie(cookie, OWNER_SESSION_COOKIE);
+    if (sessionToken) {
+      const claims = await verifyOwnerSession(sessionToken, env.OWNER_AUTH_SECRET);
+      if (claims?.email && owners.includes(claims.email.toLowerCase())) {
+        return { email: claims.email, method: 'passkey' };
+      }
+      if (!hasAccessAuth) return { deny: 'bad-token' };
+    }
+  }
+
+  // 2. Optional fallback: Cloudflare Access JWT when configured.
+  if (hasAccessAuth) {
+    const token =
+      request.headers.get('cf-access-jwt-assertion') ??
+      getCookie(cookie, 'CF_Authorization');
+    if (token) {
+      let claims = null;
+      try {
+        claims = await verifyAccessJwt(token, {
+          team: env.ACCESS_TEAM_DOMAIN,
+          aud: env.ACCESS_AUD,
+        });
+      } catch {
+        claims = null;
+      }
+      if (claims?.email && owners.includes(String(claims.email).toLowerCase())) {
+        return { email: claims.email, method: 'access' };
+      }
+      return { deny: claims?.email ? 'not-owner' : 'bad-token' };
+    }
+  }
+
+  return { deny: 'no-token' };
 }

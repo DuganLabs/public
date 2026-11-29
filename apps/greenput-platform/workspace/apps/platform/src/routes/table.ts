@@ -8,6 +8,7 @@ export type RouteName =
   | 'portal-login'
   | 'portal-home'
   | 'portal-chat'
+  | 'verify-email'
   | 'recover'
   | 'accept-invite'
   | 'onboarding'
@@ -67,6 +68,11 @@ export const ROUTE_TABLE: readonly PlatformRoute[] = [
     path: '/portal',
     name: 'portal-home',
     meta: { bareLayout: true, title: 'Customer Portal' },
+  },
+  {
+    path: '/verify-email',
+    name: 'verify-email',
+    meta: { bareLayout: true, title: 'Verify Email' },
   },
   {
     // The way back in when the passkey is gone. Public by necessity: a locked

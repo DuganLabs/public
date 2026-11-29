@@ -168,9 +168,20 @@ function attemptsKey(key: string): string {
  * un-brick instructions pointed at a channel whose only reader was
  * `wrangler tail`. Every one of those sentences was false in production.
  */
-function smsConfigured(env: Env): boolean {
+function twilioVerifyConfigured(env: Env): boolean {
   return Boolean(
-    env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM_NUMBER,
+    env.TWILIO_VERIFY_SERVICE_SID &&
+    ((env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET) ||
+      (env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN)),
+  );
+}
+
+function smsConfigured(env: Env): boolean {
+  return (
+    twilioVerifyConfigured(env) ||
+    Boolean(
+      env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM_NUMBER,
+    )
   );
 }
 
@@ -180,6 +191,15 @@ async function sendSms(
   code: string,
   context: string,
 ): Promise<Response | null> {
+  if (twilioVerifyConfigured(env)) {
+    const result = await startTwilioVerification(env, phone);
+    if (!result.ok) {
+      console.error('Twilio Verify SMS failed:', result.error);
+      return error('Failed to send verification code', 500, 'SMS_FAILED');
+    }
+    return null;
+  }
+
   if (!smsConfigured(env)) {
     // No Twilio configured. The code goes to the Worker tail instead of a
     // handset — which is what makes this path usable in development, and the
@@ -335,7 +355,11 @@ otpRouter.post(
       );
     }
 
-    const outcome = await consumeCode(env, codeKey('signin', phone), body.code);
+    const outcome = twilioVerifyConfigured(env)
+      ? (await checkTwilioVerification(env, phone, body.code)).approved
+        ? 'ok'
+        : 'invalid'
+      : await consumeCode(env, codeKey('signin', phone), body.code);
     if (outcome === 'locked') {
       return error(
         'Too many incorrect codes. Request a new one.',
@@ -536,11 +560,15 @@ otpRouter.post(
       );
     }
 
-    const outcome = await consumeCode(
-      env,
-      codeKey('enroll', `${session.id}:${phone}`),
-      body.code,
-    );
+    const outcome = twilioVerifyConfigured(env)
+      ? (await checkTwilioVerification(env, phone, body.code)).approved
+        ? 'ok'
+        : 'invalid'
+      : await consumeCode(
+          env,
+          codeKey('enroll', `${session.id}:${phone}`),
+          body.code,
+        );
     if (outcome === 'locked') {
       return error(
         'Too many incorrect codes. Request a new one.',

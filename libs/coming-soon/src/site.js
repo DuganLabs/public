@@ -1,6 +1,15 @@
 import { assertContent } from './content.js';
 import { landing, login, privacy, message, leadsView, hub, monogram, ERRORS } from './render.js';
-import { requireOwner } from './access.js';
+import { allowedOwners, requireOwner } from './access.js';
+import {
+  b64urlEncode,
+  buildOwnerSessionCookie,
+  randomChallenge,
+  signOwnerSession,
+  timingSafeEqual,
+  verifyWebAuthnAssertion,
+  verifyWebAuthnRegistration,
+} from './webauthn.js';
 import { esc } from './escape.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
@@ -15,10 +24,12 @@ function baseSecurityHeaders() {
   };
 }
 
-function htmlHeaders(nonce, { allowTurnstile = false, extra = {} } = {}) {
+function htmlHeaders(nonce, { allowTurnstile = false, allowScript = false, extra = {} } = {}) {
   const scriptSrc = allowTurnstile
     ? `script-src 'nonce-${nonce}' https://challenges.cloudflare.com`
-    : "script-src 'none'";
+    : allowScript
+      ? `script-src 'nonce-${nonce}'`
+      : "script-src 'none'";
   const frameSrc = allowTurnstile
     ? 'frame-src https://challenges.cloudflare.com'
     : "frame-src 'none'";
@@ -155,10 +166,10 @@ async function handleRequest(c, request, env) {
   const method = request.method;
   const isRead = method === 'GET' || method === 'HEAD';
   const nonce = nonceOf();
-  const page = (body, status = 200, { allowTurnstile = false, cache = 'private, no-cache', extra = {} } = {}) =>
+  const page = (body, status = 200, { allowTurnstile = false, allowScript = false, cache = 'private, no-cache', extra = {} } = {}) =>
     new Response(body, {
       status,
-      headers: htmlHeaders(nonce, { allowTurnstile, extra: { 'cache-control': cache, ...extra } }),
+      headers: htmlHeaders(nonce, { allowTurnstile, allowScript, extra: { 'cache-control': cache, ...extra } }),
     });
 
   if (isRead && path === '/healthz') return json({ ok: true, app: c.source });
@@ -212,7 +223,30 @@ async function handleRequest(c, request, env) {
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
     return submitLead(c, request, env);
   }
-  if (isRead && path === '/login') return page(login(c, { nonce }));
+  if (isRead && path === '/login') return page(login(c, { nonce }), 200, { allowScript: true });
+  if ((isRead || method === 'POST') && (path === '/logout' || path === '/api/auth/logout')) {
+    const secure = url.protocol === 'https:';
+    const clearCookie = buildOwnerSessionCookie('', { secure, maxAge: 0 });
+    if (path === '/api/auth/logout') {
+      const res = json({ ok: true });
+      const headers = new Headers(res.headers);
+      headers.append('set-cookie', clearCookie);
+      return new Response(res.body, { status: 200, headers });
+    }
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: '/login',
+        'set-cookie': clearCookie,
+        'cache-control': 'no-store',
+        ...baseSecurityHeaders(),
+      },
+    });
+  }
+  if (method === 'POST' && path === '/api/auth/login/options') return authLoginOptions(url, env);
+  if (method === 'POST' && path === '/api/auth/login/verify') return authLoginVerify(url, request, env);
+  if (method === 'POST' && path === '/api/auth/register/options') return authRegisterOptions(c, url, request, env);
+  if (method === 'POST' && path === '/api/auth/register/verify') return authRegisterVerify(url, request, env);
   if (isRead && path === '/privacy') return page(privacy(c, { nonce }));
 
   if (path === '/app' || path.startsWith('/app/')) {
@@ -290,4 +324,166 @@ async function submitLead(c, request, env) {
   if (r.ok) return done(true);
   const { error } = await r.json().catch(() => ({ error: 'server' }));
   return done(false, ['verify', 'rate', 'email', 'consent'].includes(error) ? error : 'server');
+}
+
+async function authLoginOptions(url, env) {
+  if (!env.LEADS || !env.OWNER_AUTH_SECRET || allowedOwners(env).length === 0) {
+    return json({ ok: false, message: 'Passkey auth is not configured on this deployment.' }, 503);
+  }
+  const rpId = url.hostname;
+  const challenge = randomChallenge();
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const [chRes, pkRes] = await Promise.all([
+    env.LEADS.fetch('https://leads.internal/auth/challenge', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ challenge, purpose: 'login', rpId, expiresAt }),
+    }),
+    env.LEADS.fetch('https://leads.internal/auth/passkeys'),
+  ]);
+  if (!chRes.ok || !pkRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
+  const { passkeys = [] } = await pkRes.json();
+  return json({
+    ok: true,
+    challenge,
+    rpId,
+    allowCredentials: passkeys.map((p) => ({ id: p.credential_id, type: 'public-key' })),
+  });
+}
+
+async function authLoginVerify(url, request, env) {
+  const owners = allowedOwners(env);
+  if (!env.LEADS || !env.OWNER_AUTH_SECRET || owners.length === 0) {
+    return json({ ok: false, message: 'Passkey auth is not configured.' }, 503);
+  }
+  const body = await request.json().catch(() => null);
+  if (!body?.credentialId || !body?.challenge || !body?.clientDataJSON || !body?.authenticatorData || !body?.signature) {
+    return json({ ok: false, message: 'Missing passkey assertion fields.' }, 400);
+  }
+  const rpId = url.hostname;
+  const consumeRes = await env.LEADS.fetch('https://leads.internal/auth/challenge/consume', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ challenge: body.challenge, purpose: 'login', rpId }),
+  });
+  if (!consumeRes.ok) return json({ ok: false, message: 'Challenge expired or invalid.' }, 401);
+
+  const pkRes = await env.LEADS.fetch('https://leads.internal/auth/passkeys');
+  if (!pkRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
+  const { passkeys = [] } = await pkRes.json();
+  const match = passkeys.find((p) => p.credential_id === body.credentialId);
+  if (!match || !owners.includes(String(match.email).toLowerCase())) {
+    return json({ ok: false, message: 'Passkey not recognised.' }, 401);
+  }
+
+  const verified = await verifyWebAuthnAssertion({
+    clientDataJSON: body.clientDataJSON,
+    authenticatorData: body.authenticatorData,
+    signature: body.signature,
+    publicKeySpki: match.public_key_spki,
+    expectedChallenge: body.challenge,
+    expectedOrigin: url.origin,
+    expectedRpId: rpId,
+    previousCounter: Number(match.counter ?? 0),
+  });
+  if (!verified.ok) return json({ ok: false, message: 'Passkey signature verification failed.' }, 401);
+
+  await env.LEADS.fetch('https://leads.internal/auth/passkeys/counter', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ credentialId: match.credential_id, counter: verified.counter }),
+  });
+
+  const token = await signOwnerSession(match.email, env.OWNER_AUTH_SECRET);
+  const res = json({ ok: true, email: match.email, redirect: '/app/' });
+  const headers = new Headers(res.headers);
+  headers.append('set-cookie', buildOwnerSessionCookie(token, { secure: url.protocol === 'https:' }));
+  return new Response(res.body, { status: 200, headers });
+}
+
+async function authorizeRegistration(request, env, email, setupToken) {
+  const owners = allowedOwners(env);
+  const normalized = String(email ?? '').trim().toLowerCase();
+  if (!normalized || !owners.includes(normalized)) return { ok: false, message: 'Email is not an allowlisted owner.' };
+  const existingOwner = await requireOwner(request, env);
+  if (!existingOwner.deny) return { ok: true, email: normalized };
+  if (env.OWNER_SETUP_TOKEN && setupToken && (await timingSafeEqual(setupToken, env.OWNER_SETUP_TOKEN))) {
+    return { ok: true, email: normalized };
+  }
+  return { ok: false, message: 'Valid owner session or setup token required.' };
+}
+
+async function authRegisterOptions(c, url, request, env) {
+  if (!env.LEADS || !env.OWNER_AUTH_SECRET) {
+    return json({ ok: false, message: 'Passkey auth is not configured.' }, 503);
+  }
+  const body = await request.json().catch(() => null);
+  const gate = await authorizeRegistration(request, env, body?.email, body?.setupToken);
+  if (!gate.ok) return json({ ok: false, message: gate.message }, 403);
+
+  const rpId = url.hostname;
+  const challenge = randomChallenge();
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const chRes = await env.LEADS.fetch('https://leads.internal/auth/challenge', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ challenge, purpose: 'register', email: gate.email, rpId, expiresAt }),
+  });
+  if (!chRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
+  return json({
+    ok: true,
+    challenge,
+    rpId,
+    rpName: c.name,
+    userId: b64urlEncode(new TextEncoder().encode(gate.email)),
+  });
+}
+
+async function authRegisterVerify(url, request, env) {
+  if (!env.LEADS || !env.OWNER_AUTH_SECRET) {
+    return json({ ok: false, message: 'Passkey auth is not configured.' }, 503);
+  }
+  const body = await request.json().catch(() => null);
+  const gate = await authorizeRegistration(request, env, body?.email, body?.setupToken);
+  if (!gate.ok) return json({ ok: false, message: gate.message }, 403);
+  if (!body?.credentialId || !body?.challenge || !body?.clientDataJSON || !body?.publicKeySpki) {
+    return json({ ok: false, message: 'Missing passkey registration fields.' }, 400);
+  }
+
+  const rpId = url.hostname;
+  const consumeRes = await env.LEADS.fetch('https://leads.internal/auth/challenge/consume', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ challenge: body.challenge, purpose: 'register', rpId }),
+  });
+  if (!consumeRes.ok) return json({ ok: false, message: 'Challenge expired or invalid.' }, 401);
+
+  const verified = await verifyWebAuthnRegistration({
+    clientDataJSON: body.clientDataJSON,
+    publicKeySpki: body.publicKeySpki,
+    alg: body.alg ?? -7,
+    expectedChallenge: body.challenge,
+    expectedOrigin: url.origin,
+  });
+  if (!verified.ok) return json({ ok: false, message: 'Passkey registration check failed.' }, 400);
+
+  const saveRes = await env.LEADS.fetch('https://leads.internal/auth/passkeys', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      credentialId: body.credentialId,
+      email: gate.email,
+      publicKeySpki: body.publicKeySpki,
+      alg: body.alg ?? -7,
+      counter: 0,
+      label: body.label ?? 'Owner passkey',
+    }),
+  });
+  if (!saveRes.ok) return json({ ok: false, message: 'Could not save passkey.' }, 502);
+
+  const token = await signOwnerSession(gate.email, env.OWNER_AUTH_SECRET);
+  const res = json({ ok: true, email: gate.email, redirect: '/app/' }, 201);
+  const headers = new Headers(res.headers);
+  headers.append('set-cookie', buildOwnerSessionCookie(token, { secure: url.protocol === 'https:' }));
+  return new Response(res.body, { status: 201, headers });
 }

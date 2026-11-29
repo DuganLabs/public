@@ -23,8 +23,8 @@ id = "2ff81a1e263a42d69cfa92584eedfa65"
 # DB role is below 'admin' is upgraded on successful auth. Keep it minimal.
 [vars]
 RP_NAME = "TABS"
-RP_ID = "t4bs.com"
-RP_ORIGIN = "https://t4bs.com"
-PUBLIC_ORIGIN = "https://t4bs.com"
+RP_ID = "private.t4bs.com"
+RP_ORIGIN = "https://private.t4bs.com"
+PUBLIC_ORIGIN = "https://private.t4bs.com"
 ADMIN_HANDLES = "wmd"
 SESSION_TTL_DAYS = "30"

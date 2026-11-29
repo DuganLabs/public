@@ -286,6 +286,8 @@ CREATE TABLE IF NOT EXISTS users (
   verified_phone     TEXT,
   phone_verified_at  TEXT,
   sms_otp_consent_at TEXT,
+  -- Transactional email verification (SendGrid, migration 047).
+  email_verified_at  TEXT,
   created_at   TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at   TEXT NOT NULL DEFAULT (datetime('now')),
   last_seen_at TEXT
@@ -387,6 +389,7 @@ CREATE TABLE IF NOT EXISTS customers (
   total_job_value      REAL NOT NULL DEFAULT 0,
   job_count            INTEGER NOT NULL DEFAULT 0,
   stripe_customer_id   TEXT,
+  email_verified_at    TEXT,
   created_at           TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at           TEXT NOT NULL DEFAULT (datetime('now')),
   created_by           TEXT NOT NULL REFERENCES users(id)
@@ -1759,3 +1762,16 @@ CREATE TABLE IF NOT EXISTS stripe_disputes (
   updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_stripe_disputes_workspace ON stripe_disputes(workspace_id, created_at);
+
+-- ── Email verification tokens (SendGrid, migration 047) ──
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  id           TEXT PRIMARY KEY,
+  subject_type TEXT NOT NULL CHECK(subject_type IN ('user','customer')),
+  subject_id   TEXT NOT NULL,
+  email        TEXT NOT NULL,
+  token_hash   TEXT NOT NULL UNIQUE,
+  expires_at   TEXT NOT NULL,
+  used_at      TEXT,
+  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_email_verification_tokens_subject ON email_verification_tokens(subject_type, subject_id);

@@ -64,6 +64,7 @@ import { renderChatRoute } from '../routes/chat/chat.js';
 import { renderChatListRoute } from '../routes/chat/chat-list.js';
 import { renderPortalLoginRoute } from '../routes/portal/portal-login.js';
 import { renderPortalHomeRoute } from '../routes/portal/portal-home.js';
+import { renderVerifyEmailRoute } from '../routes/verify-email/verify-email.js';
 import { renderNotFoundRoute } from '../routes/not-found/not-found.js';
 import type { RouteRender, RouteView } from '../routes/types.js';
 import type { PlatformDeps as Deps } from '../deps.js';
@@ -406,6 +407,7 @@ const ROUTE_RENDERERS: Partial<Record<RouteName, RouteRender>> = {
   login: renderLoginRoute,
   'portal-login': renderPortalLoginRoute,
   'portal-home': (deps) => renderPortalHomeRoute(deps),
+  'verify-email': renderVerifyEmailRoute,
   recover: renderRecoverRoute,
   onboarding: renderOnboardingRoute,
   dashboard: renderDashboardRoute,

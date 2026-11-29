@@ -12,6 +12,10 @@ import {
 import { validate } from '../middleware/validate';
 import { CustomerPortalMagicLinkSchema } from '@greenput/shared/validators';
 import { appendCommsEvent } from './comms';
+import {
+  sendEmailVerification,
+  validateEmailAddress,
+} from '../lib/email-validation';
 
 export const portalRouter = Router({ base: '/api/portal' });
 
@@ -420,12 +424,14 @@ portalRouter.post('/signup', async (req: IRequest, env: Env) => {
 
   const firstName = (body.firstName ?? '').trim();
   const lastName = (body.lastName ?? '').trim();
-  const email = (body.email ?? '').trim().toLowerCase();
+  const emailCheck = validateEmailAddress(body.email ?? '');
+  const email = emailCheck.email;
   const phone = (body.phone ?? '').trim();
 
-  if (!firstName || !lastName || !email || !email.includes('@')) {
+  if (!firstName || !lastName || !emailCheck.valid) {
     return error(
-      'First name, last name, and a valid email address are required.',
+      emailCheck.reason ??
+        'First name, last name, and a valid email address are required.',
       400,
       'INVALID_SIGNUP',
     );
@@ -544,6 +550,13 @@ portalRouter.post('/signup', async (req: IRequest, env: Env) => {
     { expirationTtl: PORTAL_SESSION_TTL },
   );
 
+  const verification = await sendEmailVerification(env, {
+    subjectType: 'customer',
+    subjectId: customer.id,
+    email: customer.email,
+    firstName: customer.first_name,
+  }).catch(() => ({ sent: false }));
+
   const response = json(
     {
       data: {
@@ -559,6 +572,9 @@ portalRouter.post('/signup', async (req: IRequest, env: Env) => {
           trade: workspace.trade,
         },
         roomId: room.id,
+        ...('devVerifyUrl' in verification && verification.devVerifyUrl
+          ? { devEmailVerifyUrl: verification.devVerifyUrl }
+          : {}),
       },
     },
     201,

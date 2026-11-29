@@ -10,8 +10,7 @@
     },
     "production": {
       "env": null,
-      "url": "https://t4bs.com",
-      "blocked": "kept running: the t4bs game stays public at t4bs.com for its players (repo DuganLabs/t4bs, not archived). Do not deploy coming-soon here unless Warren retires the game."
+      "url": "https://t4bs.com"
     }
   },
   "lighthouse": [

@@ -16,6 +16,11 @@ import { DEFAULT_BRAND_PRIMARY_COLOR } from '@greenput/shared/models';
 import { toE164, workspaceSlugCandidates } from '@greenput/shared/utils';
 import { brandAssetUrls, generatedIdentityFor } from '@greenput/shared/design';
 import { GRANDFATHERED_LEAD_FEE_USD } from '../lib/lead-rate-card';
+import {
+  sendEmailVerification,
+  validateEmailAddress,
+  verifyEmailToken,
+} from '../lib/email-validation';
 
 export const authRouter = Router({ base: '/api/auth' });
 
@@ -84,6 +89,37 @@ authRouter.get('/me', async (req: IRequest, env: Env) => {
   return json({ data: { user } });
 });
 
+// GET /api/auth/email/verify?token=... — Verify email address token (users & customers)
+authRouter.get('/email/verify', async (req: IRequest, env: Env) => {
+  const url = new URL(req.url);
+  const token = url.searchParams.get('token') ?? '';
+  const result = await verifyEmailToken(env, token);
+  if (!result.ok) {
+    return error(result.message, 400, result.code);
+  }
+  return json({
+    data: {
+      verified: true,
+      email: result.email,
+      subjectType: result.subjectType,
+    },
+  });
+});
+
+// POST /api/auth/email/send-verification — Resend email verification link via SendGrid
+authRouter.post('/email/send-verification', async (req: IRequest, env: Env) => {
+  const user = (req as any).user as
+    { id: string; email: string; firstName?: string } | undefined;
+  if (!user) return unauthorized();
+  const result = await sendEmailVerification(env, {
+    subjectType: 'user',
+    subjectId: user.id,
+    email: user.email,
+    firstName: user.firstName,
+  });
+  return json({ data: result });
+});
+
 // POST /api/auth/register — Create workspace + owner account
 authRouter.post(
   '/register',
@@ -108,11 +144,20 @@ authRouter.post(
       logoUrl?: string;
     };
 
+    const emailCheck = validateEmailAddress(body.email);
+    if (!emailCheck.valid) {
+      return error(
+        emailCheck.reason ?? 'Please enter a valid email address.',
+        400,
+        'INVALID_EMAIL',
+      );
+    }
+
     // Check if email is already taken
     const existingUser = await env.DB.prepare(
       'SELECT id FROM users WHERE email = ?',
     )
-      .bind(body.email.toLowerCase().trim())
+      .bind(emailCheck.email)
       .first();
 
     if (existingUser) {
@@ -368,6 +413,16 @@ authRouter.post(
       role: 'owner',
       firstName: body.firstName,
       lastName: body.lastName,
+    });
+
+    // Fire-and-forget transactional email verification via Twilio SendGrid
+    await sendEmailVerification(env, {
+      subjectType: 'user',
+      subjectId: userId,
+      email: body.email.toLowerCase().trim(),
+      firstName: body.firstName,
+    }).catch((err) => {
+      console.warn('[EmailVerify] Deferred verification send failed:', err);
     });
 
     const response = json(
