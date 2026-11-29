@@ -38,8 +38,8 @@ importers:
   apps/duganlabs-private/worker:
     dependencies:
       '@basenative/markdown':
-        specifier: ^2.3.0
-        version: 2.3.0
+        specifier: ^3.3.0
+        version: 3.3.0
       itty-router:
         specifier: ^5
         version: 5.0.24
@@ -111,8 +111,8 @@ importers:
 
 packages:
 
-  '@basenative/markdown@2.3.0':
-    resolution: {integrity: sha512-m+vT8z3FAkYYiGiIXbhrz/xGVjWxATHmLD9Muhzap6REMPCIgxLjHCBGIyFvSj6YsJLTACA8WRYpBhj7lx6OAQ==}
+  '@basenative/markdown@3.3.0':
+    resolution: {integrity: sha512-8OfRA0dWdQeSchM1C4fRd8J+QZs4wC3jAx86pPIfQzq2j0xa9wifR+H69pA1SMGZ3vOZdBuZ3rmzO0jGvsoSfA==}
 
   '@clack/core@1.4.3':
     resolution: {integrity: sha512-/kr3UWNtdJfxZtPgDqUOmG2pvwlmcLGheex5yiZKdwbzZJxhV+HMNR9QNmyY5cGwTNV6LrR7Jtp+KjhUAP1qBQ==}
@@ -1728,7 +1728,7 @@ packages:
 
 snapshots:
 
-  '@basenative/markdown@2.3.0': {}
+  '@basenative/markdown@3.3.0': {}
 
   '@clack/core@1.4.3':
     dependencies:
