@@ -1,68 +1,70 @@
-article[variant="default"], article[variant="floating"] {
-  display: var(--display-card);
-  gap: var(--spacing-card-gap);
-  background-color: var(--color-bkg-card);
-  border-width: var(--size-border-card);
-  border-style: var(--border-style-card);
-  border-color: var(--color-border-card);
-  border-radius: var(--size-radius-card);
-  box-shadow: var(--shadow-card);
-  padding: var(--spacing-card-padding);
-  padding-inline-start: var(--spacing-card-padding-inline-start);
+@layer components {
+  article[data-variant="default"], article[data-variant="floating"] {
+    display: grid;
+    gap: var(--spacing-3);
+    background-color: var(--color-bkg-card, var(--color-background-grouped-2));
+    border-width: var(--size-border);
+    border-style: solid;
+    border-color: var(--color-border-card, var(--color-border-separator));
+    border-radius: var(--size-radius-container);
+    box-shadow: var(--shadow-card, var(--shadow-raised));
+    padding: var(--spacing-5);
+    padding-inline-start: var(--spacing-card-padding-inline-start, var(--spacing-5));
 
-  & > header > h3 {
-    color: var(--color-text-card-title);
-    font-family: var(--font-card-title-family);
-    font-size: var(--font-card-title-size);
-    font-weight: var(--font-card-title-weight);
-    line-height: var(--font-card-title-leading);
-    margin: var(--spacing-card-title-margin);
+    & > header > h3 {
+      color: var(--color-text-label);
+      font-family: var(--font-title-3-family);
+      font-size: var(--font-title-3-size);
+      font-weight: var(--font-weight-semibold);
+      line-height: var(--font-title-3-leading);
+      margin: var(--spacing-0);
+    }
+
+    & > p {
+      color: var(--color-text-label-2);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      margin: var(--spacing-0);
+    }
+
+    & > footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--spacing-2);
+    }
   }
 
-  & > p {
-    color: var(--color-text-card-body);
-    font-family: var(--font-card-body-family);
-    font-size: var(--font-card-body-size);
-    line-height: var(--font-card-body-leading);
-    margin: var(--spacing-card-body-margin);
+  /* Choice-substrate contract: a card inside a choice label shows selection
+     by re-pointing its own tokens — the group supplies the checked input,
+     the substrate owns how selection looks. It also reserves the notch:
+     the group's control sits inside the card's top-inline corner, so a
+     choice card widens its inline-start padding by the notch geometry —
+     the control's own size token plus a space-3 gap — and the title
+     clears it. The reservation names the control token itself rather
+     than the spacing step it currently equals, so it follows the
+     token if the control is ever resized. */
+  label:has(> input) > article[data-variant="default"], label:has(> input) > article[data-variant="floating"] {
+    --spacing-card-padding-inline-start: calc(var(--spacing-5) + var(--spacing-5) + var(--spacing-3));
   }
 
-  & > footer {
-    display: var(--display-card-footer);
-    justify-content: var(--justify-card-footer);
-    gap: var(--spacing-card-footer-gap);
+  label:hover > article[data-variant="default"], label:hover > article[data-variant="floating"] {
+    --color-border-card: var(--color-text-label-3);
   }
-}
 
-/* Choice-substrate contract: a card inside a choice label shows selection
-   by re-pointing its own tokens — the group supplies the checked input,
-   the substrate owns how selection looks. It also reserves the notch:
-   the group's control sits inside the card's top-inline corner, so a
-   choice card widens its inline-start padding by the notch geometry —
-   the control's own size token plus a space-3 gap — and the title
-   clears it. The reservation names the control token itself rather
-   than the spacing step it currently equals, so it follows the
-   token if the control is ever resized. */
-label:has(> input) > article[variant="default"], label:has(> input) > article[variant="floating"] {
-  --spacing-card-padding-inline-start: calc(var(--spacing-card-padding) + var(--size-choice-group-control) + var(--spacing-3));
-}
+  label:has(> input:checked) > article[data-variant="default"], label:has(> input:checked) > article[data-variant="floating"] {
+    --color-border-card: var(--color-tint);
+    --color-bkg-card: var(--color-tint-fill);
+    --shadow-card: var(--shadow-focus-ring);
+  }
 
-label:hover > article[variant="default"], label:hover > article[variant="floating"] {
-  --color-border-card: var(--color-text-label-3);
-}
+  label:has(> input:focus-visible) > article[data-variant="default"], label:has(> input:focus-visible) > article[data-variant="floating"] {
+    --shadow-card: var(--shadow-focus-ring);
+  }
 
-label:has(> input:checked) > article[variant="default"], label:has(> input:checked) > article[variant="floating"] {
-  --color-border-card: var(--color-tint);
-  --color-bkg-card: var(--color-tint-fill);
-  --shadow-card: var(--shadow-focus-ring);
-}
-
-label:has(> input:focus-visible) > article[variant="default"], label:has(> input:focus-visible) > article[variant="floating"] {
-  --shadow-card: var(--shadow-focus-ring);
-}
-
-article[variant="floating"] {
-  --color-bkg-card: var(--color-background-3);
-  --color-border-card: var(--palette-transparent);
-  --shadow-card: var(--shadow-float);
+  article[data-variant="floating"] {
+    --color-bkg-card: var(--color-background-3);
+    --color-border-card: var(--palette-transparent);
+    --shadow-card: var(--shadow-float);
+  }
 }

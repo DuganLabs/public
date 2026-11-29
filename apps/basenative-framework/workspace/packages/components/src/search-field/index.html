@@ -1,7 +1,7 @@
 <template>
-  <search :variant="variant()">
+  <search :data-variant="variant()">
     <label :for="controlId()">{{ label() }}</label>
-    <input :variant="inputVariant()" :id="controlId()" type="search" :name="groupName()" :value="value()" :placeholder="placeholder()" @input="update($event)" @keydown="keydown($event)">
+    <input :data-variant="inputVariant()" :id="controlId()" type="search" :name="groupName()" :value="value()" :placeholder="placeholder()" @input="update($event)" @keydown="keydown($event)">
     <template @if="hasValue()">
       <button type="button" @click="clear()">{{ clearLabel() }}</button>
     </template>

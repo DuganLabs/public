@@ -1,143 +1,157 @@
-figure[variant='code'] {
-  display: var(--display-code-block);
-  margin-inline: var(--spacing-code-block-margin);
-  background-color: var(--color-bkg-code-block);
-  border-width: var(--size-border-code-block);
-  border-style: var(--border-style-code-block);
-  border-color: var(--color-border-code-block);
-  border-radius: var(--size-radius-code-block);
-  overflow: var(--overflow-code-block);
+@layer components {
+  figure[data-variant='code'] {
+    --spacing-code-block-pre-outline-offset-focus: calc(-1 * var(--size-border-thick));
+    display: block;
+    margin-inline: var(--spacing-0);
+    background-color: var(--color-background-grouped-2);
+    border-width: var(--size-border-none);
+    border-style: solid;
+    border-color: var(--color-border-separator);
+    border-radius: var(--size-radius-container);
+    overflow: hidden;
 
-  & > figcaption {
-    display: var(--display-code-block-caption);
-    align-items: var(--align-code-block-caption);
-    gap: var(--spacing-code-block-caption-gap);
-    padding-block: var(--spacing-code-block-caption-padding-block);
-    padding-inline: var(--spacing-code-block-caption-padding-inline);
-    background-color: var(--color-bkg-code-block-caption);
-    color: var(--color-text-code-block-caption);
-    font-family: var(--font-code-block-caption-family);
-    font-size: var(--font-code-block-caption-size);
-    font-weight: var(--font-code-block-caption-weight);
-    line-height: var(--font-code-block-caption-leading);
-    letter-spacing: var(--font-code-block-caption-tracking);
-    border-block-end-width: var(--size-border-code-block-caption-block-end);
-    border-block-end-style: var(--border-style-code-block-caption-block-end);
-    border-block-end-color: var(--color-border-code-block-caption-block-end);
-  }
-
-  /* A caption that carries an action, a copy button, is the button's
-     height and no taller, and the action sits at the bar's far end. */
-  & > figcaption:has(> button) {
-    padding-block: var(--spacing-code-block-caption-action-padding-block);
-    padding-inline-end: var(--spacing-code-block-caption-action-padding-inline-end);
-  }
-
-  & > figcaption > button:first-of-type {
-    margin-inline-start: var(--spacing-code-block-caption-action-start);
-  }
-
-  /* The figure is the one surface: the pre paints nothing of its own,
-     so no page-level pre treatment can draw a second box inside it. */
-  & > pre {
-    margin: var(--spacing-code-block-pre-margin);
-    background-color: var(--color-bkg-code-block-pre);
-    border-width: var(--size-border-code-block-pre);
-    border-radius: var(--size-radius-code-block-pre);
-    padding-block: var(--spacing-code-block-pre-padding-block);
-    padding-inline: var(--spacing-code-block-pre-padding-inline);
-    overflow: var(--overflow-code-block-pre);
-    white-space: var(--white-space-code-block-pre);
-    color: var(--color-text-code-block-pre);
-    font-family: var(--font-code-block-pre-family);
-    font-size: var(--font-code-block-pre-size);
-    font-weight: var(--font-code-block-pre-weight);
-    line-height: var(--font-code-block-pre-leading);
-
-    & > code {
-      font-family: var(--font-code-block-code-family);
+    & > figcaption {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-2);
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-4);
+      background-color: var(--color-fill-3);
+      color: var(--color-text-label-2);
+      font-family: var(--font-footnote-family);
+      font-size: var(--font-footnote-size);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--font-footnote-leading);
+      letter-spacing: var(--font-footnote-tracking);
+      border-block-end-width: var(--size-hairline);
+      border-block-end-style: solid;
+      border-block-end-color: var(--color-border-separator);
     }
 
-    /* A long line scrolls the pre, so it is a scrollable region and
-       takes keyboard focus; the ring sits inside the clipped card. */
-    &:focus-visible {
-      outline-width: var(--size-border-code-block-pre-outline-focus);
-      outline-style: var(--border-style-code-block-pre-outline-focus);
-      outline-color: var(--color-border-code-block-pre-outline-focus);
-      outline-offset: var(--spacing-code-block-pre-outline-offset-focus);
+    /* A caption that carries an action, a copy button, is the button's
+       height and no taller, and the action sits at the bar's far end. */
+    & > figcaption:has(> button) {
+      padding-block: var(--spacing-0);
+      padding-inline-end: var(--spacing-1);
+    }
+
+    & > figcaption > button:first-of-type {
+      margin-inline-start: var(--spacing-margin-auto);
+    }
+
+    /* The figure is the one surface: the pre paints nothing of its own,
+       so no page-level pre treatment can draw a second box inside it. */
+    & > pre {
+      margin: var(--spacing-0);
+      background-color: var(--palette-transparent);
+      border-width: var(--size-border-none);
+      border-radius: var(--size-radius-none);
+      padding-block: var(--spacing-3);
+      padding-inline: var(--spacing-4);
+      overflow: auto;
+      white-space: pre;
+      color: var(--color-text-label);
+      font-family: var(--font-family-mono);
+      font-size: var(--font-subheadline-size);
+      font-weight: var(--font-weight-regular);
+      line-height: var(--font-subheadline-leading);
+
+      & > code {
+        font-family: var(--font-family-mono);
+      }
+
+      /* A long line scrolls the pre, so it is a scrollable region and
+         takes keyboard focus; the ring sits inside the clipped card. */
+      &:focus-visible {
+        outline-width: var(--size-border-thick);
+        outline-style: solid;
+        outline-color: var(--color-tint);
+        outline-offset: var(--spacing-code-block-pre-outline-offset-focus);
+      }
     }
   }
-}
 
-/* Code never wraps. Each source line stays one line, at every width,
-   so its shape reads as written; a line longer than the card scrolls
-   the pre sideways inside the card, and the page itself never widens.
-   The same holds for a bare reading <pre> outside the card (docs,
-   source listings), so every code surface behaves one way. An
-   inherited overflow-wrap from running text is reset, so a long token
-   is never broken either. */
-pre,
-figure[variant='code'] > pre {
-  white-space: var(--white-space-code-block-pre);
-  overflow-wrap: var(--overflow-wrap-code-block-pre);
-  overflow: var(--overflow-code-block-pre);
-}
+  /* Code never wraps. Each source line stays one line, at every width,
+     so its shape reads as written; a line longer than the card scrolls
+     the pre sideways inside the card, and the page itself never widens.
+     The same holds for a bare reading <pre> outside the card (docs,
+     source listings), so every code surface behaves one way. An
+     inherited overflow-wrap from running text is reset, so a long token
+     is never broken either. */
+  pre,
+  figure[data-variant='code'] > pre {
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow: auto;
+  }
 
-/* One highlight vocabulary for every code sample, including the
-   playground editor overlay. The engine maps each token to one element;
-   these colours are the only styling of that vocabulary. */
-pre i,
-code i {
-  color: var(--color-text-syntax-comment);
-}
-pre strong,
-code strong {
-  color: var(--color-text-syntax-tag);
-  font-weight: var(--font-weight-semibold);
-}
-pre abbr,
-code abbr {
-  color: var(--color-text-syntax-attr);
-  text-decoration: var(--text-decoration-none);
-}
-pre dfn,
-code dfn {
-  color: var(--color-text-syntax-directive);
-  font-weight: var(--font-weight-semibold);
-}
-pre samp,
-code samp {
-  color: var(--color-text-syntax-binding);
-  font-weight: var(--font-weight-semibold);
-}
-pre mark,
-code mark {
-  color: var(--color-text-syntax-string);
-  background-color: var(--palette-transparent);
-}
-pre b,
-code b {
-  color: var(--color-text-syntax-keyword);
-  font-weight: var(--font-weight-semibold);
-}
-pre em,
-code em {
-  color: var(--color-text-syntax-function);
-}
-pre data,
-code data {
-  color: var(--color-text-syntax-number);
-}
-pre kbd,
-code kbd {
-  color: var(--color-text-syntax-interpolation);
-}
-pre cite,
-code cite {
-  color: var(--color-text-syntax-token-item);
-}
-pre small,
-code small {
-  color: var(--color-text-syntax-token-state);
-  font-weight: var(--font-weight-semibold);
+  /* One highlight vocabulary for every code sample, including the
+     playground editor overlay. The engine maps each token to one element;
+     these colours are the only styling of that vocabulary. */
+  pre i,
+  code i {
+    color: var(--color-text-syntax-comment);
+  }
+
+  pre strong,
+  code strong {
+    color: var(--color-text-syntax-tag);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  pre abbr,
+  code abbr {
+    color: var(--color-text-syntax-attr);
+    text-decoration: none;
+  }
+
+  pre dfn,
+  code dfn {
+    color: var(--color-text-syntax-directive);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  pre samp,
+  code samp {
+    color: var(--color-text-syntax-binding);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  pre mark,
+  code mark {
+    color: var(--color-text-syntax-string);
+    background-color: var(--palette-transparent);
+  }
+
+  pre b,
+  code b {
+    color: var(--color-text-syntax-keyword);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  pre em,
+  code em {
+    color: var(--color-text-syntax-function);
+  }
+
+  pre data,
+  code data {
+    color: var(--color-text-syntax-number);
+  }
+
+  pre kbd,
+  code kbd {
+    color: var(--color-text-syntax-interpolation);
+  }
+
+  pre cite,
+  code cite {
+    color: var(--color-text-syntax-token-item);
+  }
+
+  pre small,
+  code small {
+    color: var(--color-text-syntax-token-state);
+    font-weight: var(--font-weight-semibold);
+  }
 }

@@ -1,39 +1,42 @@
-section[variant="toolbar"] {
-  display: var(--display-toolbar);
-  flex-direction: var(--flex-direction-toolbar);
-  align-items: var(--align-toolbar);
-  gap: var(--spacing-toolbar-gap);
-  position: var(--position-toolbar);
-  padding-block: var(--spacing-toolbar-padding-block);
-  padding-inline: var(--spacing-toolbar-padding-inline);
-  background-color: var(--color-bkg-toolbar);
-  border-width: var(--size-border-toolbar);
-  border-style: var(--border-style-toolbar);
-  border-color: var(--color-border-toolbar);
-  border-radius: var(--size-radius-toolbar);
+@layer components {
+  section[data-variant="toolbar"] {
+    --spacing-toolbar-menu-inset-block-start: calc(var(--size-control) + var(--spacing-3));
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-2);
+    position: relative;
+    padding-block: var(--spacing-2);
+    padding-inline: var(--spacing-2);
+    background-color: var(--color-background-grouped-2);
+    border-width: var(--size-hairline);
+    border-style: solid;
+    border-color: var(--color-border-separator);
+    border-radius: var(--size-radius-container);
 
-  & > button:not([variant]) {
-    background-color: var(--color-bkg-toolbar-more);
-    border-width: var(--size-border-toolbar-more);
-    border-radius: var(--size-radius-toolbar-more);
-    color: var(--color-text-toolbar-more);
-    cursor: var(--cursor-toolbar-more);
-    margin-inline-start: var(--spacing-toolbar-more-margin-inline-start);
-    padding-block: var(--spacing-toolbar-more-padding-block);
-    padding-inline: var(--spacing-toolbar-more-padding-inline);
-    font-family: var(--font-toolbar-more-family);
-    font-size: var(--font-toolbar-more-size);
-    font-weight: var(--font-toolbar-more-weight);
-    line-height: var(--font-toolbar-more-leading);
-    letter-spacing: var(--font-toolbar-more-tracking);
-  }
+    & > button:not([data-variant]) {
+      background-color: var(--palette-transparent);
+      border-width: var(--size-border-none);
+      border-radius: var(--size-radius-control);
+      color: var(--color-tint-strong);
+      cursor: pointer;
+      margin-inline-start: var(--spacing-margin-auto);
+      padding-block: var(--spacing-2);
+      padding-inline: var(--spacing-3);
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--font-subheadline-leading);
+      letter-spacing: var(--font-subheadline-tracking);
+    }
 
-  /* The overflow menu is a child the bar only places — its own
-     sheet dresses it. */
-  & > menu {
-    position: var(--position-toolbar-menu);
-    inset-block-start: var(--spacing-toolbar-menu-inset-block-start);
-    inset-inline-end: var(--spacing-toolbar-menu-inset-inline-end);
-    z-index: var(--layer-toolbar-menu);
+    /* The overflow menu is a child the bar only places — its own
+       sheet dresses it. */
+    & > menu {
+      position: absolute;
+      inset-block-start: var(--spacing-toolbar-menu-inset-block-start);
+      inset-inline-end: var(--spacing-2);
+      z-index: var(--layer-overlay);
+    }
   }
 }

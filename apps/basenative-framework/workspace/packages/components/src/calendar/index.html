@@ -1,5 +1,5 @@
 <template>
-  <section :variant="variant()" :aria-label="title()">
+  <section :data-variant="variant()" :aria-label="title()">
     <header>
       <h2 aria-live="polite">{{ title() }}</h2>
       <template @if="isMonth()">
@@ -7,13 +7,13 @@
           {{ raw(prevHtml()) }}
         </template>
         <template @else>
-          <button type="button" :variant="navVariant()" :aria-label="prevName()" @click="prev()">{{ prevLabel() }}</button>
+          <button type="button" :data-variant="navVariant()" :aria-label="prevName()" @click="prev()">{{ prevLabel() }}</button>
         </template>
         <template @if="hasNext()">
           {{ raw(nextHtml()) }}
         </template>
         <template @else>
-          <button type="button" :variant="navVariant()" :aria-label="nextName()" @click="next()">{{ nextLabel() }}</button>
+          <button type="button" :data-variant="navVariant()" :aria-label="nextName()" @click="next()">{{ nextLabel() }}</button>
         </template>
       </template>
     </header>
@@ -22,7 +22,7 @@
         {{ raw(bodyHtml()) }}
       </template>
       <template @else>
-        <table :variant="tableVariant()">
+        <table :data-variant="tableVariant()">
           <thead>
             <tr>
               <template @for="weekday of weekdays()">

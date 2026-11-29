@@ -1,26 +1,27 @@
-label:has(> input[variant="checkbox"]) {
-  display: var(--display-checkbox);
-  align-items: var(--align-checkbox);
-  gap: var(--spacing-checkbox-gap);
-  color: var(--color-text-checkbox);
-  font-family: var(--font-checkbox-family);
-  font-size: var(--font-checkbox-size);
-  line-height: var(--font-checkbox-leading);
-  cursor: var(--cursor-checkbox);
-  /* The 44px target is the label's, and the box keeps its own size. */
-  min-block-size: var(--size-checkbox-min-block);
+@layer components {
+  label:has(> input[data-variant="checkbox"]) {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    color: var(--color-text-checkbox, var(--color-text-label));
+    font-family: var(--font-subheadline-family);
+    font-size: var(--font-subheadline-size);
+    line-height: var(--font-subheadline-leading);
+    cursor: var(--cursor-checkbox, pointer);
+    /* The 44px target is the label's, and the box keeps its own size. */
+    min-block-size: var(--size-target-min);
 
-  &:has(> input:disabled) {
-    --color-text-checkbox: var(--color-text-label-3);
-    --cursor-checkbox: var(--cursor-not-allowed);
+    &:has(> input:disabled) {
+      --color-text-checkbox: var(--color-text-label-3);
+      --cursor-checkbox: not-allowed;
+    }
+  }
+
+  input[data-variant="checkbox"] {
+    inline-size: var(--spacing-5);
+    block-size: var(--spacing-5);
+    accent-color: var(--color-tint);
+    margin-inline: var(--spacing-0);
+    cursor: var(--cursor-checkbox, pointer);
   }
 }
-
-input[variant="checkbox"] {
-  inline-size: var(--size-checkbox);
-  block-size: var(--size-checkbox);
-  accent-color: var(--color-accent-checkbox);
-  margin-inline: var(--spacing-checkbox-margin);
-  cursor: var(--cursor-checkbox);
-}
-

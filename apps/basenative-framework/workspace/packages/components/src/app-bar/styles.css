@@ -1,133 +1,139 @@
-nav[variant='app-bar'] {
-  /* Fixed chrome stacks above raised page content (a choice-group card's control sits at the raised layer and painted over the bar). */
-  position: var(--position-app-bar);
-  z-index: var(--layer-app-bar);
-  inset-block-end: var(--inset-app-bar-block-end);
-  inset-inline: var(--inset-app-bar-inline);
-  background-color: var(--color-bkg-app-bar);
-  backdrop-filter: var(--backdrop-filter-app-bar);
-  border-block-start-width: var(--size-border-app-bar-block-start);
-  border-block-start-style: var(--border-style-app-bar-block-start);
-  border-block-start-color: var(--color-border-app-bar-block-start);
-  padding-block-start: var(--spacing-app-bar-padding-block-start);
-  padding-block-end: var(--spacing-app-bar-padding-block-end);
-  padding-inline: var(--spacing-app-bar-padding-inline);
+@layer components {
+  nav[data-variant='app-bar'] {
+    --backdrop-filter-app-bar: blur(var(--material-regular-blur)) saturate(var(--material-regular-saturate));
+    --spacing-app-bar-padding-block-end: calc(var(--spacing-2) + var(--spacing-safe-bottom));
+    --inset-app-bar-menu-block-end: calc(var(--spacing-8) * 2 + var(--spacing-6));
+    --color-bkg-app-bar-menu-backdrop: rgb(0 0 0 / 0.4);
+    /* Fixed chrome stacks above raised page content (a choice-group card's control sits at the raised layer and painted over the bar). */
+    position: fixed;
+    z-index: var(--layer-chrome);
+    inset-block-end: var(--spacing-0);
+    inset-inline: var(--spacing-0);
+    background-color: var(--material-regular-tint);
+    backdrop-filter: var(--backdrop-filter-app-bar);
+    border-block-start-width: var(--size-hairline);
+    border-block-start-style: solid;
+    border-block-start-color: var(--color-border-separator);
+    padding-block-start: var(--spacing-2);
+    padding-block-end: var(--spacing-app-bar-padding-block-end);
+    padding-inline: var(--spacing-2);
 
-  & > ul {
-    display: var(--display-app-bar-list);
-    gap: var(--spacing-app-bar-list-gap);
-    list-style: var(--list-style-app-bar-list);
-    margin: var(--spacing-app-bar-list-margin);
-    padding: var(--spacing-app-bar-list-padding);
+    & > ul {
+      display: flex;
+      gap: var(--spacing-1);
+      list-style: none;
+      margin: var(--spacing-0);
+      padding: var(--spacing-0);
 
-    & > li {
-      flex-grow: var(--flex-grow-app-bar-item);
-      min-inline-size: var(--size-app-bar-item-min-inline);
+      & > li {
+        flex-grow: 1;
+        min-inline-size: var(--size-target-min);
 
-      & > a,
-      & > button {
-        display: var(--display-app-bar-tab);
-        flex-direction: var(--flex-direction-app-bar-tab);
-        align-items: var(--align-app-bar-tab);
-        justify-content: var(--justify-center);
-        gap: var(--spacing-app-bar-tab-gap);
-        /* A text-only tab has no icon to give it height, so the tab
-           floors at the 44px target and centres its label. */
+        & > a,
+        & > button {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: var(--spacing-1);
+          /* A text-only tab has no icon to give it height, so the tab
+             floors at the 44px target and centres its label. */
+          min-block-size: var(--size-target-min);
+          inline-size: var(--size-full);
+          padding-block: var(--spacing-1);
+          padding-inline: var(--spacing-1);
+          border-width: var(--size-border-none);
+          border-radius: var(--size-radius-control);
+          background-color: var(--palette-transparent);
+          color: var(--color-text-label);
+          font-family: var(--font-caption-2-family);
+          font-size: var(--font-caption-2-size);
+          font-weight: var(--font-caption-2-weight);
+          line-height: var(--font-caption-2-leading);
+          letter-spacing: var(--font-caption-2-tracking);
+          text-decoration: none;
+
+          &[aria-current='page'] {
+            color: var(--color-tint-strong);
+            font-weight: var(--font-weight-semibold);
+          }
+
+          & > svg {
+            inline-size: var(--spacing-5);
+            block-size: var(--spacing-5);
+          }
+        }
+      }
+    }
+
+    & > menu {
+      position: fixed;
+      inset-block-start: auto;
+      inset-inline-start: auto;
+      inset-block-end: var(--inset-app-bar-menu-block-end);
+      inset-inline-end: var(--spacing-3);
+      margin: var(--spacing-0);
+
+      &::backdrop {
+        background-color: var(--color-bkg-app-bar-menu-backdrop);
+      }
+      min-inline-size: var(--size-menu-min);
+      gap: var(--spacing-1);
+      /* Rows pack at the start of the box — the menu sizes to its
+         content and its items never distribute across a taller box. */
+      align-content: start;
+      list-style: none;
+      background-color: var(--color-background-3);
+      border-width: var(--size-border);
+      border-style: solid;
+      border-color: var(--color-border-separator);
+      border-radius: var(--size-radius-container);
+      padding: var(--spacing-2);
+      box-shadow: var(--shadow-float);
+
+      &:popover-open {
+        display: grid;
+      }
+
+      & > li > a,
+      & > li > button {
         min-block-size: var(--size-target-min);
-        inline-size: var(--size-app-bar-tab-inline);
-        padding-block: var(--spacing-app-bar-tab-padding-block);
-        padding-inline: var(--spacing-app-bar-tab-padding-inline);
-        border-width: var(--size-border-app-bar-tab);
-        border-radius: var(--size-radius-app-bar-tab);
-        background-color: var(--color-bkg-app-bar-tab);
-        color: var(--color-text-app-bar-tab);
-        font-family: var(--font-app-bar-tab-family);
-        font-size: var(--font-app-bar-tab-size);
-        font-weight: var(--font-app-bar-tab-weight);
-        line-height: var(--font-app-bar-tab-leading);
-        letter-spacing: var(--font-app-bar-tab-tracking);
-        text-decoration: var(--text-decoration-app-bar-tab);
+        /* The label sits on the row's vertical centre, the same space
+           above it as below, however tall the 44px row is against the
+           line box. It stays aligned to the start of the row. */
+        display: flex;
+        align-items: center;
+        padding-block: var(--spacing-2);
+        padding-inline: var(--spacing-3);
+        border-radius: var(--size-radius-control);
+        color: var(--color-text-label);
+        font-family: var(--font-subheadline-family);
+        font-size: var(--font-subheadline-size);
+        font-weight: var(--font-subheadline-weight);
+        line-height: var(--font-subheadline-leading);
+        letter-spacing: var(--font-subheadline-tracking);
+        text-decoration: none;
+
+        &:hover {
+          background-color: var(--color-fill-3);
+        }
 
         &[aria-current='page'] {
-          color: var(--color-text-app-bar-tab-current);
-          font-weight: var(--font-app-bar-tab-weight-current);
-        }
-
-        & > svg {
-          inline-size: var(--size-app-bar-icon-inline);
-          block-size: var(--size-app-bar-icon-block);
+          color: var(--color-tint-strong);
         }
       }
     }
   }
 
-  & > menu {
-    position: var(--position-app-bar-menu);
-    inset-block-start: var(--inset-app-bar-menu-block-start);
-    inset-inline-start: var(--inset-app-bar-menu-inline-start);
-    inset-block-end: var(--inset-app-bar-menu-block-end);
-    inset-inline-end: var(--inset-app-bar-menu-inline-end);
-    margin: var(--spacing-app-bar-menu-margin);
-
-    &::backdrop {
-      background-color: var(--color-bkg-app-bar-menu-backdrop);
+  /* Equal cells where the bar can afford them: a zero basis makes
+     flex-grow distribute the bar evenly. Below this width an equal share
+     is narrower than the widest standard label ("Components"), so cells
+     size to their labels instead — the long label keeps its cell and
+     the short labels compress, but never below the 44px target floor
+     every item carries, and no label's text bleeds across a cell edge. */
+  @media (min-width: 23.5rem) {
+    nav[data-variant='app-bar'] > ul > li {
+      flex-basis: 0;
     }
-    min-inline-size: var(--size-app-bar-menu-min-inline);
-    gap: var(--spacing-app-bar-menu-gap);
-    /* Rows pack at the start of the box — the menu sizes to its
-       content and its items never distribute across a taller box. */
-    align-content: var(--align-app-bar-menu-content);
-    list-style: var(--list-style-app-bar-menu);
-    background-color: var(--color-bkg-app-bar-menu);
-    border-width: var(--size-border-app-bar-menu);
-    border-style: var(--border-style-app-bar-menu);
-    border-color: var(--color-border-app-bar-menu);
-    border-radius: var(--size-radius-app-bar-menu);
-    padding: var(--spacing-app-bar-menu-padding);
-    box-shadow: var(--shadow-app-bar-menu);
-
-    &:popover-open {
-      display: var(--display-app-bar-menu);
-    }
-
-    & > li > a,
-    & > li > button {
-      min-block-size: var(--size-target-min);
-      /* The label sits on the row's vertical centre, the same space
-         above it as below, however tall the 44px row is against the
-         line box. It stays aligned to the start of the row. */
-      display: var(--display-app-bar-menu-link);
-      align-items: var(--align-app-bar-menu-link);
-      padding-block: var(--spacing-app-bar-menu-link-padding-block);
-      padding-inline: var(--spacing-app-bar-menu-link-padding-inline);
-      border-radius: var(--size-radius-app-bar-menu-link);
-      color: var(--color-text-app-bar-menu-link);
-      font-family: var(--font-app-bar-menu-link-family);
-      font-size: var(--font-app-bar-menu-link-size);
-      font-weight: var(--font-app-bar-menu-link-weight);
-      line-height: var(--font-app-bar-menu-link-leading);
-      letter-spacing: var(--font-app-bar-menu-link-tracking);
-      text-decoration: var(--text-decoration-app-bar-menu-link);
-
-      &:hover {
-        background-color: var(--color-bkg-app-bar-menu-link-hover);
-      }
-
-      &[aria-current='page'] {
-        color: var(--color-text-app-bar-menu-link-current);
-      }
-    }
-  }
-}
-
-/* Equal cells where the bar can afford them: a zero basis makes
-   flex-grow distribute the bar evenly. Below this width an equal share
-   is narrower than the widest standard label ("Components"), so cells
-   size to their labels instead — the long label keeps its cell and
-   the short labels compress, but never below the 44px target floor
-   every item carries, and no label's text bleeds across a cell edge. */
-@media (min-width: 23.5rem) {
-  nav[variant='app-bar'] > ul > li {
-    flex-basis: var(--flex-basis-app-bar-item);
   }
 }

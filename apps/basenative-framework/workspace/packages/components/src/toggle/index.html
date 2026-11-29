@@ -1,6 +1,6 @@
 <template>
   <label>
-    <input :variant="variant()" type="checkbox" role="switch" :checked="checked()" :disabled="disabled()" @change="toggle($event)">
+    <input :data-variant="variant()" type="checkbox" role="switch" :checked="checked()" :disabled="disabled()" @change="toggle($event)">
     {{ label() }}
   </label>
 </template>

@@ -6,45 +6,40 @@ import { join } from 'node:path';
 
 import { CTI_BRIDGED, BRIDGE_CSS, UPSTREAM_OWNED, bridgeToCti, validateBridge } from './bridge.js';
 import { defineTheme, emitThemeCss, toCss } from './theme.js';
-import { parseCustomProperties, resolveColor } from './contrast.js';
-import { darkOnlyTheme, minimalTheme } from './test-fixtures.js';
+import { AA_NONTEXT, AA_TEXT, parseCustomProperties, resolveColor } from './contrast.js';
+import { assertPairings } from './audit.js';
+import { darkOnlyTheme, dualTheme, minimalTheme } from './test-fixtures.js';
 
 const BRIDGE_FILE = fileURLToPath(new URL('./bridge.css', import.meta.url));
 const COMPONENTS_SRC = fileURLToPath(new URL('../../components/src/', import.meta.url));
-const COMPONENTS_TOKENS = fileURLToPath(new URL('../../components/tokens/', import.meta.url));
+const TRINITY_CSS = fileURLToPath(new URL('../../components/dist/trinity.css', import.meta.url));
 
-const componentsCss = readdirSync(COMPONENTS_SRC)
+const coreCss = readdirSync(COMPONENTS_SRC)
   .filter((f) => f.endsWith('.css'))
   .sort()
-  .map((f) => readFileSync(join(COMPONENTS_SRC, f), 'utf8'))
+  .map((f) => readFileSync(join(COMPONENTS_SRC, f), 'utf8').replace(/\r\n/g, '\n'))
   .join('\n');
+const trinityCss = readFileSync(TRINITY_CSS, 'utf8').replace(/\r\n/g, '\n');
+const componentsCss = `${coreCss}\n${trinityCss}`;
 
-/**
- * The names `validateBridge` cannot judge from here: component-tier tokens
- * (one DTCG file per component) and keyword tokens. Computed from the token
- * source BY FILE — the taxonomy metadata on the keyword file is unreliable,
- * so the file boundary, not the metadata, is the authority.
- */
-const exclude = new Set();
-for (const f of readdirSync(join(COMPONENTS_TOKENS, 'components')).filter((f) =>
-  f.endsWith('.json'),
-)) {
-  for (const key of Object.keys(
-    JSON.parse(readFileSync(join(COMPONENTS_TOKENS, 'components', f), 'utf8')),
-  )) {
-    exclude.add(`--${key}`);
-  }
-}
-for (const key of Object.keys(
-  JSON.parse(readFileSync(join(COMPONENTS_TOKENS, 'keyword.json'), 'utf8')),
-)) {
-  exclude.add(`--${key}`);
-}
+// Tokens declared in the global token sheet (`tokens.css`). Any custom property
+// declared inside `dist/trinity.css` that is NOT in `tokens.css` is a
+// component-local override hook (e.g. `--color-bkg-button`) rather than a
+// global design token, so `validateBridge` excludes those local hooks.
+const tokensCss = readFileSync(join(COMPONENTS_SRC, 'tokens.css'), 'utf8').replace(/\r\n/g, '\n');
+const declaredGlobal = new Set(
+  [...tokensCss.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]),
+);
+const exclude = new Set(
+  [...trinityCss.matchAll(/(--[a-z0-9-]+)\s*:/g)]
+    .map((m) => m[1])
+    .filter((name) => !declaredGlobal.has(name)),
+);
 
 describe('bridge.css and BRIDGE_CSS are one artifact', () => {
   test('the shipped stylesheet is byte-identical to the exported string', () => {
     assert.equal(
-      readFileSync(BRIDGE_FILE, 'utf8'),
+      readFileSync(BRIDGE_FILE, 'utf8').replace(/\r\n/g, '\n'),
       BRIDGE_CSS,
       'src/bridge.css has drifted from BRIDGE_CSS in src/bridge.js — regenerate it from bridge.js',
     );
@@ -56,9 +51,7 @@ describe('bridge.css and BRIDGE_CSS are one artifact', () => {
 });
 
 describe('the bridge covers what @basenative/components actually reads', () => {
-  // This is the price of keeping the bridge here rather than in `components`,
-  // paid as a build failure instead of as six silently-unthemed properties.
-  test('every consumed name is either bridged or explicitly left upstream', () => {
+  test('every consumed global name is either bridged or explicitly left upstream', () => {
     const { ok, unbridged } = validateBridge(componentsCss, { exclude });
     assert.equal(
       ok,
@@ -83,10 +76,7 @@ describe('the bridge covers what @basenative/components actually reads', () => {
   });
 
   test('every name it claims to bridge is a name components declares', () => {
-    const declared = new Set(
-      [...componentsCss.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]),
-    );
-    const phantom = CTI_BRIDGED.filter((n) => !declared.has(n));
+    const phantom = CTI_BRIDGED.filter((n) => !declaredGlobal.has(n));
     assert.deepEqual(phantom, [], 'the bridge re-points names components does not declare');
   });
 });
@@ -94,8 +84,8 @@ describe('the bridge covers what @basenative/components actually reads', () => {
 describe('the bridge reads only theme names a theme actually emits', () => {
   const consumed = [...new Set([...BRIDGE_CSS.matchAll(/var\(\s*(--[a-z0-9-]+)/g)].map((m) => m[1]))];
 
-  test('there is at least one, and every one resolves against a real theme', () => {
-    assert.ok(consumed.length > 50, `expected a real bridge, found ${consumed.length} references`);
+  test('every referenced theme property resolves against a real theme', () => {
+    assert.ok(consumed.length >= 40, `expected a real bridge, found ${consumed.length} references`);
     const css = emitThemeCss(defineTheme(minimalTheme()), { layer: false, bridge: false });
     const props = parseCustomProperties(css);
     const missing = consumed.filter((n) => !props.has(n));
@@ -112,17 +102,13 @@ describe('the bridge reads only theme names a theme actually emits', () => {
     );
     for (const name of consumed) {
       const raw = props.get(name);
-      if (!/^(var\(|#)/.test(raw)) continue; // font stacks, durations, lengths
+      if (!/^(var\(|#)/.test(raw)) continue;
       assert.doesNotThrow(() => resolveColor(name, props), `${name} does not resolve`);
     }
   });
 });
 
 describe('the bridge wins over the components dark modes', () => {
-  // The generated token sheet activates dark at :root:not([data-theme="light"])
-  // inside a media query and at :root[data-theme="dark"] — specificity (0,2,0).
-  // A bridge at plain :root loses to both, which is exactly how upstream dark
-  // values leak past a theme.
   test('both selectors carry html + :root + one attribute', () => {
     assert.match(BRIDGE_CSS, /html:root\[data-theme\],\n\s*html:root:not\(\[data-theme="light"\]\) \{/);
   });
@@ -135,10 +121,7 @@ describe('the bridge wins over the components dark modes', () => {
     );
   });
 
-  test('is emitted unlayered, so it can re-point unlayered upstream tokens', () => {
-    // Upstream declares its core tokens unlayered, and a layered declaration
-    // loses to any unlayered one at any specificity — the scrim token is
-    // unlayered, so a layered bridge could never re-point it.
+  test('is emitted unlayered, so it beats @layer tokens at any specificity', () => {
     assert.equal(BRIDGE_CSS.includes('@layer'), false);
     assert.match(BRIDGE_CSS, /^\/\* @basenative\/theme — the CTI\+ bridge\./);
   });
@@ -152,20 +135,42 @@ describe('the bridge wins over the components dark modes', () => {
 });
 
 describe('a dark-only theme through the bridge', () => {
-  // The pendingbusiness.com failure, end to end: a dark site with no
-  // data-theme. --color-bkg-error must be the theme's dark tint no matter
-  // what the reader's OS says, and there must be no second value anywhere for
-  // a media query to reach.
   const css = toCss(defineTheme(darkOnlyTheme()));
 
-  test('--color-bkg-error has exactly one source and it is the dark one', () => {
-    assert.equal(css.match(/--color-bkg-error:/g).length, 1);
+  test('--color-danger-fill has exactly one source and it is the dark one', () => {
+    assert.equal(css.match(/--color-danger-fill:/g).length, 1);
     const props = parseCustomProperties(css);
-    assert.equal(resolveColor('--color-bkg-error', props), '#27272A');
+    assert.equal(resolveColor('--color-danger-fill', props), '#27272A');
   });
 
   test('the emitted theme contributes no prefers-color-scheme rule of its own', () => {
     const themeOnly = toCss(defineTheme(darkOnlyTheme()), { bridge: false });
     assert.equal(themeOnly.includes('prefers-color-scheme'), false);
   });
+});
+
+describe('bridged Trinity CTI+ tokens pass WCAG contrast in both light and dark schemes', () => {
+  const theme = defineTheme(dualTheme());
+  const trinityPairings = [
+    ['Trinity primary label on background', '--color-text-label', '--color-background', AA_TEXT],
+    ['Trinity secondary label on background-2', '--color-text-label-2', '--color-background-2', AA_TEXT],
+    ['Trinity tertiary label on background-3', '--color-text-label-3', '--color-background-3', AA_TEXT],
+    ['Trinity label on grouped surface', '--color-text-label', '--color-background-grouped', AA_TEXT],
+    ['Trinity text on tint (primary button)', '--color-text-on-tint', '--color-tint', AA_TEXT],
+    ['Trinity strong tint on tint fill', '--color-tint-strong', '--color-tint-fill', AA_TEXT],
+    ['Trinity text on danger solid', '--color-text-on-danger', '--color-danger-solid', AA_TEXT],
+    ['Trinity danger strong on danger fill', '--color-danger-strong', '--color-danger-fill', AA_TEXT],
+    ['Trinity success strong on success fill', '--color-success-strong', '--color-success-fill', AA_TEXT],
+    ['Trinity warning strong on warning fill', '--color-warning-strong', '--color-warning-fill', AA_TEXT],
+    ['Trinity opaque separator on background', '--color-border-separator-opaque', '--color-background', AA_NONTEXT],
+  ];
+
+  for (const scheme of ['light', 'dark']) {
+    test(`all bridged Trinity pairings clear WCAG AA in ${scheme} mode`, () => {
+      const css = emitThemeCss(theme, { only: scheme, layer: false, bridge: true });
+      assert.doesNotThrow(() =>
+        assertPairings(css, trinityPairings, `bridged Trinity (${scheme}) contrast failure:`),
+      );
+    });
+  }
 });

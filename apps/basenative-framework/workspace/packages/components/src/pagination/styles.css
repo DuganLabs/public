@@ -1,110 +1,114 @@
-nav[variant="pagination"] {
-  display: var(--display-pagination);
+@layer components {
+  nav[data-variant="pagination"] {
+    --content-pagination-separator: "";
+    --size-pagination-gap-compact-fluid: clamp(var(--spacing-4), calc((100cqi - 5 * var(--size-target-min) - var(--spacing-8)) / 2), var(--spacing-7));
+    display: block;
 
-  & > ol {
-    display: var(--display-pagination-list);
-    flex-direction: var(--flex-direction-pagination-list);
-    flex-wrap: var(--flex-wrap-pagination-list);
-    align-items: var(--align-pagination-list);
-    gap: var(--spacing-pagination-list-gap);
-    list-style: var(--list-style-pagination-list);
-    margin: var(--spacing-pagination-list-margin);
-    padding: var(--spacing-pagination-list-padding);
-  }
+    & > ol {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--spacing-1);
+      list-style: none;
+      margin: var(--spacing-0);
+      padding: var(--spacing-0);
+    }
 
-  & > ol > li {
-    display: var(--display-pagination-item);
-    align-items: var(--align-pagination-item);
-    gap: var(--spacing-pagination-item-gap);
-  }
+    & > ol > li {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-0);
+    }
 
-  & > ol > li + li::before {
-    content: var(--content-pagination-separator);
-    color: var(--color-text-pagination-separator);
-  }
+    & > ol > li + li::before {
+      content: var(--content-pagination-separator);
+      color: var(--color-text-label-4);
+    }
 
-  /* Page numbers are one glyph wide; the link box, not the glyph, is
-     the target, so each is at least a 44px square with its label
-     centred. */
-  & > ol > li > a {
-    display: var(--display-inline-flex);
-    align-items: var(--align-center);
-    justify-content: var(--justify-center);
-    min-block-size: var(--size-target-min);
-    min-inline-size: var(--size-target-min);
-    color: var(--color-text-pagination-link);
-    text-decoration: var(--text-decoration-pagination-link);
-    font-family: var(--font-pagination-link-family);
-    font-size: var(--font-pagination-link-size);
-    line-height: var(--font-pagination-link-leading);
-    letter-spacing: var(--font-pagination-link-tracking);
+    /* Page numbers are one glyph wide; the link box, not the glyph, is
+       the target, so each is at least a 44px square with its label
+       centred. */
+    & > ol > li > a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--size-target-min);
+      min-inline-size: var(--size-target-min);
+      color: var(--color-tint-strong);
+      text-decoration: none;
+      font-family: var(--font-subheadline-family);
+      font-size: var(--font-subheadline-size);
+      line-height: var(--font-subheadline-leading);
+      letter-spacing: var(--font-subheadline-tracking);
 
-    &:hover {
-      color: var(--color-text-pagination-link-hover);
-      text-decoration: var(--text-decoration-pagination-link-hover);
+      &:hover {
+        color: var(--color-tint-strong);
+        text-decoration: underline;
+      }
+    }
+
+    /* The narrow window's own entries wait for the container query, and
+       so do the Previous and Next chevrons. */
+    & > ol > li[data-variant="narrow"] {
+      display: none;
+    }
+
+    & > ol > li > a > svg {
+      display: none;
+      inline-size: var(--spacing-5);
+      block-size: var(--spacing-5);
+    }
+
+    /* A gap, or Previous on the first page, goes nowhere: it reads as
+       text, not in the link tint. */
+    & > ol > li > a:not([href], [aria-current]) {
+      color: var(--color-text-label-3);
+    }
+
+    /* The current page sits on a tinted pill, the same fill a selected
+       segment uses, so it reads as where you are rather than as a
+       heavier digit. */
+    & > ol > li > a[aria-current] {
+      color: var(--color-text-label);
+      font-weight: var(--font-weight-semibold);
+      background: var(--color-fill-3);
+      border-radius: var(--size-radius-pill);
     }
   }
 
-  /* The narrow window's own entries wait for the container query, and
-     so do the Previous and Next chevrons. */
-  & > ol > li[variant="narrow"] {
-    display: var(--display-pagination-item-narrow);
-  }
+  /* Each page link is a 44px square, so the wide window (Previous, 1,
+     a gap, three neighbours, a gap, the last page, Next) needs about
+     28rem. A narrower container switches to the narrow window: the
+     first, current and last pages with a gap between, so either end is
+     one tap away, and Previous and Next shrink to chevrons (their text
+     stays, at zero size, as their name). Five 44px targets and two
+     16px gaps (252px) fit a 320px phone's 254px pane on one row. */
+  @container (max-width: 28rem) {
+    nav[data-variant="pagination"] > ol {
+      gap: var(--spacing-0);
+    }
 
-  & > ol > li > a > svg {
-    display: var(--display-pagination-step-icon);
-    inline-size: var(--size-pagination-step-icon);
-    block-size: var(--size-pagination-step-icon);
-  }
+    nav[data-variant="pagination"] > ol > li[data-variant="wide"] {
+      display: none;
+    }
 
-  /* A gap, or Previous on the first page, goes nowhere: it reads as
-     text, not in the link tint. */
-  & > ol > li > a:not([href], [aria-current]) {
-    color: var(--color-text-pagination-inert);
-  }
+    nav[data-variant="pagination"] > ol > li[data-variant="narrow"] {
+      display: inline-flex;
+    }
 
-  /* The current page sits on a tinted pill, the same fill a selected
-     segment uses, so it reads as where you are rather than as a
-     heavier digit. */
-  & > ol > li > a[aria-current] {
-    color: var(--color-text-pagination-current);
-    font-weight: var(--font-pagination-current-weight);
-    background: var(--color-background-pagination-current);
-    border-radius: var(--radius-pagination-current);
-  }
-}
+    nav[data-variant="pagination"] > ol > li > a:has(> svg) {
+      font-size: var(--spacing-0);
+    }
 
-/* Each page link is a 44px square, so the wide window (Previous, 1,
-   a gap, three neighbours, a gap, the last page, Next) needs about
-   28rem. A narrower container switches to the narrow window: the
-   first, current and last pages with a gap between, so either end is
-   one tap away, and Previous and Next shrink to chevrons (their text
-   stays, at zero size, as their name). Five 44px targets and two
-   16px gaps (252px) fit a 320px phone's 254px pane on one row. */
-@container (max-width: 28rem) {
-  nav[variant="pagination"] > ol {
-    gap: var(--spacing-pagination-list-gap-compact);
-  }
+    nav[data-variant="pagination"] > ol > li > a:has(> svg) > svg {
+      display: block;
+    }
 
-  nav[variant="pagination"] > ol > li[variant="wide"] {
-    display: var(--display-pagination-item-compact);
-  }
-
-  nav[variant="pagination"] > ol > li[variant="narrow"] {
-    display: var(--display-pagination-item);
-  }
-
-  nav[variant="pagination"] > ol > li > a:has(> svg) {
-    font-size: var(--font-pagination-step-size-compact);
-  }
-
-  nav[variant="pagination"] > ol > li > a:has(> svg) > svg {
-    display: var(--display-pagination-step-icon-compact);
-  }
-
-  /* A gap takes the row's spare width, split two ways, up to its own
-     cap, so its glyph clears the pill beside it on any phone. */
-  nav[variant="pagination"] > ol > li > a[aria-hidden]:not(:has(> svg)) {
-    min-inline-size: var(--size-pagination-gap-compact-fluid);
+    /* A gap takes the row's spare width, split two ways, up to its own
+       cap, so its glyph clears the pill beside it on any phone. */
+    nav[data-variant="pagination"] > ol > li > a[aria-hidden]:not(:has(> svg)) {
+      min-inline-size: var(--size-pagination-gap-compact-fluid);
+    }
   }
 }

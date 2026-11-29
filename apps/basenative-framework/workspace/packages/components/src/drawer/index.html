@@ -1,5 +1,5 @@
 <template>
-  <dialog :variant="variant()" :id="idAttr()" :aria-label="title()" @click="onClick($event)" @keydown="onKeydown($event)">
+  <dialog :data-variant="variant()" :id="idAttr()" :aria-label="title()" @click="onClick($event)" @keydown="onKeydown($event)">
     <header>
       <h2>{{ title() }}</h2>
       {{ raw(closeHtml()) }}

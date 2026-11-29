@@ -1,60 +1,62 @@
-dialog[variant="default"], dialog[variant="destructive"] {
-  box-sizing: var(--box-sizing-dialog);
-  background-color: var(--color-bkg-dialog);
-  color: var(--color-text-dialog);
-  border-width: var(--size-border-dialog);
-  border-style: var(--border-style-dialog);
-  border-color: var(--color-border-dialog);
-  border-radius: var(--size-radius-dialog);
-  box-shadow: var(--shadow-dialog);
-  padding: var(--spacing-dialog-padding);
-  inline-size: var(--size-dialog-inline);
-  max-inline-size: var(--size-dialog-max-inline);
-  margin: var(--spacing-dialog-margin);
+@layer components {
+  dialog[data-variant="default"], dialog[data-variant="destructive"] {
+    box-sizing: border-box;
+    background-color: var(--color-background-2);
+    color: var(--color-text-label);
+    border-width: var(--size-border);
+    border-style: solid;
+    border-color: var(--color-border-separator);
+    border-radius: var(--size-radius-sheet);
+    box-shadow: var(--shadow-float);
+    padding: var(--spacing-6);
+    inline-size: var(--size-full);
+    max-inline-size: var(--size-sheet-max);
+    margin: var(--spacing-margin-auto);
 
-  &[open] {
-    display: var(--display-dialog);
-    gap: var(--spacing-dialog-gap);
-  }
+    &[open] {
+      display: grid;
+      gap: var(--spacing-4);
+    }
 
-  &::backdrop {
-    background-color: var(--color-bkg-dialog-backdrop);
-  }
+    &::backdrop {
+      background-color: var(--color-scrim);
+    }
 
-  & > header {
-    display: var(--display-dialog-header);
-    align-items: var(--align-dialog-header);
-    justify-content: var(--justify-dialog-header);
-    gap: var(--spacing-dialog-header-gap);
+    & > header {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: var(--spacing-4);
 
-    & > h2 {
-      font-family: var(--font-dialog-title-family);
-      font-size: var(--font-dialog-title-size);
-      font-weight: var(--font-dialog-title-weight);
-      line-height: var(--font-dialog-title-leading);
-      letter-spacing: var(--font-dialog-title-tracking);
-      margin: var(--spacing-dialog-title-margin);
+      & > h2 {
+        font-family: var(--font-title-2-family);
+        font-size: var(--font-title-2-size);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--font-title-2-leading);
+        letter-spacing: var(--font-title-2-tracking);
+        margin: var(--spacing-0);
+      }
+    }
+
+    & > p {
+      color: var(--color-text-label);
+      font-family: var(--font-body-family);
+      font-size: var(--font-body-size);
+      line-height: var(--font-body-leading);
+      margin: var(--spacing-0);
+    }
+
+    & > footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--spacing-2);
     }
   }
 
-  & > p {
-    color: var(--color-text-dialog-body);
-    font-family: var(--font-dialog-body-family);
-    font-size: var(--font-dialog-body-size);
-    line-height: var(--font-dialog-body-leading);
-    margin: var(--spacing-dialog-body-margin);
+  dialog[data-variant="destructive"] {
+    --color-bkg-button: var(--color-danger);
+    --color-bkg-button-hover: var(--color-danger-strong);
+    --color-border-button: var(--color-danger);
+    --color-text-button: var(--color-text-on-danger);
   }
-
-  & > footer {
-    display: var(--display-dialog-footer);
-    justify-content: var(--justify-dialog-footer);
-    gap: var(--spacing-dialog-footer-gap);
-  }
-}
-
-dialog[variant="destructive"] {
-  --color-bkg-button: var(--color-danger);
-  --color-bkg-button-hover: var(--color-danger-strong);
-  --color-border-button: var(--color-danger);
-  --color-text-button: var(--color-text-on-danger);
 }

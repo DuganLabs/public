@@ -1,5 +1,5 @@
 <template>
-  <section :variant="variant()" :aria-label="label()" @keydown="onKeydown($event)">
+  <section :data-variant="variant()" :aria-label="label()" @keydown="onKeydown($event)">
     {{ raw(actionsHtml()) }}
     <template @if="hasOverflow()">
       <button type="button" :aria-expanded="expandedAttr()" @click="toggleOverflow()">{{ overflowLabel() }}</button>

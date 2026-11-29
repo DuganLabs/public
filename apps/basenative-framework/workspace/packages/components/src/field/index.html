@@ -1,5 +1,5 @@
 <template>
-  <section :variant="variant()">
+  <section :data-variant="variant()">
     <label :for="controlId()" :id="labelId()">{{ label() }}<template @if="isRequired()"><abbr aria-hidden="true" :title="requiredText()">{{ requiredMark() }}</abbr></template><template @if="isOptional()"><small>{{ optionalText() }}</small></template></label>
     <template @if="hasGroup()">
       <fieldset :role="groupRole()" :aria-labelledby="labelId()">

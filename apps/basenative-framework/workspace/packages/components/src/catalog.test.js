@@ -12,11 +12,11 @@ test('avatar renders initials on a toned figure, or the image when given one', a
     initials: 'WD',
     variant: 'tone-2',
   }).html;
-  assert.match(initials, /<figure variant="tone-2">\s*WD\s*<\/figure>/);
+  assert.match(initials, /<figure data-variant="tone-2">\s*WD\s*<\/figure>/);
   const image = renderComponent(registry, render, 'avatar', { src: '/me.jpg', alt: 'Warren' }).html;
   assert.match(
     image,
-    /<figure variant="default">\s*<img src="\/me.jpg" alt="Warren">\s*<\/figure>/,
+    /<figure data-variant="default">\s*<img src="\/me.jpg" alt="Warren">\s*<\/figure>/,
   );
 });
 
@@ -27,7 +27,7 @@ test('accordion is a details whose summary and section carry the content', async
     bodyHtml: '<p>One flat price per service.</p>',
     open: true,
   });
-  assert.match(html, /<details variant="default" open="true">/);
+  assert.match(html, /<details data-variant="default" open="true">/);
   assert.match(html, /<summary>What does a delivered lead cost\?<\/summary>/);
   assert.match(html, /<section><p>One flat price per service\.<\/p><\/section>/);
 });
@@ -41,7 +41,7 @@ test('breadcrumb links the trail and marks the last item current', async () => {
       { label: 'Breadcrumb' },
     ],
   });
-  assert.match(html, /<nav variant="breadcrumb" aria-label="Breadcrumb">/);
+  assert.match(html, /<nav data-variant="breadcrumb" aria-label="Breadcrumb">/);
   assert.match(html, /<a href="\/">Home<\/a>/);
   assert.match(html, /<a aria-current="page">Breadcrumb<\/a>/);
 });
@@ -78,8 +78,8 @@ test('pagination keeps the first and last pages in its narrow window', async () 
     .map((item) => item.label);
   assert.deepEqual(midNarrow, ['Previous', '1', '…', '5', '…', '12', 'Next']);
   const { html } = renderComponent(registry, render, 'pagination', { page: 3, pages: 8 });
-  assert.match(html, /<li variant="wide">\s*<a href="#page-4">4<\/a>\s*<\/li>/);
-  assert.match(html, /<li variant="narrow">\s*<a aria-hidden="true">…<\/a>\s*<\/li>/);
+  assert.match(html, /<li data-variant="wide">\s*<a href="#page-4">4<\/a>\s*<\/li>/);
+  assert.match(html, /<li data-variant="narrow">\s*<a aria-hidden="true">…<\/a>\s*<\/li>/);
   // Previous and Next keep their text, so their name, when the narrow window shows only the chevron.
   assert.match(
     html,
@@ -148,8 +148,8 @@ test('list-group renders text rows, trailing content, and rich rows', async () =
       { contentHtml: '<article><p>Rich row</p></article>' },
     ],
   });
-  assert.match(html, /<ul variant="default">/);
-  assert.match(html, /<li>\s*Panel upgrade\s*<small variant="success">Paid<\/small>\s*<\/li>/);
+  assert.match(html, /<ul data-variant="default">/);
+  assert.match(html, /<li>\s*Panel upgrade\s*<small data-variant="success">Paid<\/small>\s*<\/li>/);
   assert.match(html, /<li>\s*<article><p>Rich row<\/p><\/article>\s*<\/li>/);
 });
 
@@ -172,7 +172,7 @@ test('combobox renders its input and, when open, the listbox with the active opt
       { value: 'la', label: 'Los Angeles' },
     ],
   });
-  assert.match(html, /<section variant="default" aria-label="County">/);
+  assert.match(html, /<section data-variant="default" aria-label="County">/);
   assert.match(html, /<ul role="listbox" id="county-listbox" aria-label="County">/);
   assert.match(
     html,
@@ -213,7 +213,7 @@ test('combobox shows a decorative chevron after its input, as the select trigger
   });
   assert.match(html, /<input[^>]*>\s*<svg aria-hidden="true" viewBox="0 0 16 16">/);
   const css = readFileSync(new URL('./combobox/styles.css', import.meta.url), 'utf8');
-  assert.match(css, /& > svg \{[^}]*pointer-events: var\(--pointer-events-combobox-chevron\)/);
+  assert.match(css, /& > svg \{[^}]*pointer-events: none/);
   assert.match(css, /input\[aria-expanded="true"\] ~ svg/);
 });
 
@@ -241,10 +241,10 @@ test('multiselect renders chips with dismiss buttons and reports the set on togg
       reported = event;
     },
   });
-  assert.match(html, /<section variant="multiselect" aria-label="Trades">/);
+  assert.match(html, /<section data-variant="multiselect" aria-label="Trades">/);
   assert.match(
     html,
-    /<li>EV charging\s*<button variant="ghost" type="button">Remove<\/button>\s*<\/li>/,
+    /<li>EV charging\s*<button data-variant="ghost" type="button">Remove<\/button>\s*<\/li>/,
   );
   assert.match(
     html,
@@ -271,7 +271,7 @@ test('drawer is an edge-anchored dialog with the dialog skeleton', async () => {
     body: 'Panel upgrade, quoted.',
     closeHtml: close,
   });
-  assert.match(html, /<dialog variant="drawer" aria-label="Lead details">/);
+  assert.match(html, /<dialog data-variant="drawer" aria-label="Lead details">/);
   assert.match(html, /<h2>Lead details<\/h2>/);
   assert.match(html, /<p>Panel upgrade, quoted\.<\/p>/);
 });
@@ -287,7 +287,7 @@ test('dropdown-menu renders actions, links, and separators', async () => {
       { label: 'Archive' },
     ],
   });
-  assert.match(html, /<menu variant="default" aria-label="Lead actions">/);
+  assert.match(html, /<menu data-variant="default" aria-label="Lead actions">/);
   assert.match(html, /<a role="menuitem" href="\/leads\/1" aria-disabled="false">Open<\/a>/);
   assert.match(html, /<button type="button" role="menuitem" aria-disabled="false">Call<\/button>/);
   assert.match(html, /<li role="none"><hr><\/li>/);
@@ -322,7 +322,7 @@ test('command-palette groups its options under headings in a dialog listbox', as
   });
   assert.match(
     html,
-    /<dialog id="palette-dialog" variant="command-palette" aria-label="Command palette">/,
+    /<dialog id="palette-dialog" data-variant="command-palette" aria-label="Command palette">/,
   );
   assert.match(html, /<li role="group" aria-label="Leads">/);
   assert.match(html, /<h3>Leads<\/h3>/);
@@ -339,7 +339,7 @@ test('tooltip pairs a rendered invoker with its note', async () => {
     text: 'Delivered into the schedule',
     invokerHtml: invoker,
   });
-  assert.match(html, /<aside variant="default">/);
+  assert.match(html, /<aside data-variant="default">/);
   assert.match(html, /<p role="tooltip">Delivered into the schedule<\/p>/);
 });
 
@@ -355,9 +355,9 @@ test('toast lists toned items in a live region and the toaster queues them', asy
       { message: 'Payment failed', tone: 'danger', dismissHtml: dismiss },
     ],
   });
-  assert.match(html, /<ol variant="default" aria-live="polite">/);
-  assert.match(html, /<li variant="success"><svg[^>]*>.*Lead delivered/);
-  assert.match(html, /<li variant="danger"><svg[^>]*>.*Payment failed/);
+  assert.match(html, /<ol data-variant="default" aria-live="polite">/);
+  assert.match(html, /<li data-variant="success"><svg[^>]*>.*Lead delivered/);
+  assert.match(html, /<li data-variant="danger"><svg[^>]*>.*Payment failed/);
   const { createToaster } = await import('./toast/index.js');
   const toaster = createToaster();
   const first = toaster.push({ message: 'One' });
@@ -382,7 +382,7 @@ test('table renders semantic structure with row headers and a caption', async ()
     ],
     variant: 'striped',
   });
-  assert.match(html, /<table variant="striped">/);
+  assert.match(html, /<table data-variant="striped">/);
   assert.match(html, /<caption>Delivered leads<\/caption>/);
   assert.match(html, /<th scope="col">Service<\/th>/);
   // Every data cell carries its column heading as a key (shown when the
@@ -414,16 +414,16 @@ test('datagrid nests sort buttons and selection checkboxes in the table skeleton
     ],
     rows: [{ cells: ['Garcia', '$85'], selectHtml: box }],
   });
-  assert.match(html, /<table variant="datagrid">/);
+  assert.match(html, /<table data-variant="datagrid">/);
   assert.match(
     html,
-    /<th scope="col" aria-sort="ascending" tabindex="-1">\s*<button variant="ghost" type="button">Lead<\/button>\s*<svg/,
+    /<th scope="col" aria-sort="ascending" tabindex="-1">\s*<button data-variant="ghost" type="button">Lead<\/button>\s*<svg/,
   );
   /* The roving cell tabindex starts on the first header cell. */
   assert.match(html, /<th scope="col" tabindex="0">\s*<label>/);
   assert.match(
     html,
-    /<td tabindex="-1">\s*<label>\s*<input variant="checkbox" type="checkbox">\s*Select Garcia\s*<\/label>\s*<\/td>/,
+    /<td tabindex="-1">\s*<label>\s*<input data-variant="checkbox" type="checkbox">\s*Select Garcia\s*<\/label>\s*<\/td>/,
   );
 });
 
@@ -443,16 +443,16 @@ test('tree nests a rendered child tree inside branch items', async () => {
       { label: 'Settings' },
     ],
   });
-  assert.match(html, /<ul variant="tree" role="tree">/);
+  assert.match(html, /<ul data-variant="tree" role="tree">/);
   assert.match(
     html,
-    /<li role="treeitem" aria-expanded="true" aria-selected="false" tabindex="0">\s*<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"[^>]*><\/path><\/svg>\s*<button variant="ghost" type="button">Services<\/button>/,
+    /<li role="treeitem" aria-expanded="true" aria-selected="false" tabindex="0">\s*<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"[^>]*><\/path><\/svg>\s*<button data-variant="ghost" type="button">Services<\/button>/,
   );
   assert.doesNotMatch(
     html,
     /<li role="treeitem" aria-selected="false" tabindex="-1">Settings<\/li>[\s\S]*Services\s*<ul/,
   );
-  assert.match(html, /Services<\/button>\s*<ul variant="tree" role="group">\s*<li role="treeitem"/);
+  assert.match(html, /Services<\/button>\s*<ul data-variant="tree" role="group">\s*<li role="treeitem"/);
   assert.doesNotMatch(html, /<ul role="group">/, 'no wrapper list around the child list');
   assert.match(html, /<li role="treeitem" aria-selected="false" tabindex="-1">Settings<\/li>/);
 });
@@ -472,7 +472,7 @@ test('virtualizer windows the list: indices and spacer counts from scroll math',
   assert.equal(viewModel.endIndex(), 30);
   assert.equal(viewModel.spacerStartCount(), 18);
   assert.equal(viewModel.spacerEndCount(), 70);
-  assert.match(html, /<ol variant="virtualizer" id="leads">/);
+  assert.match(html, /<ol data-variant="virtualizer" id="leads">/);
   assert.match(html, /<li>\s*Lead 19\s*<\/li>/);
   assert.match(html, /<li>\s*Lead 30\s*<\/li>/);
   assert.doesNotMatch(html, /Lead 31/);
@@ -502,7 +502,7 @@ test('calendar computes the month grid and groups schedule events by day', async
       { date: '2026-10-26', title: 'Site survey', at: '2026-10-26T13:00', timeLabel: '1:00 PM' },
     ],
   });
-  assert.match(html, /<section variant="schedule" aria-label="October 2026">/);
+  assert.match(html, /<section data-variant="schedule" aria-label="October 2026">/);
   assert.match(html, /<time datetime="2026-10-26">Mon, October 26<\/time>/);
   assert.match(html, /<h3>Panel upgrade<\/h3>/);
 });
@@ -520,9 +520,9 @@ test('pipeline renders stage columns of rendered cards', async () => {
       { title: 'Paid', cardsHtml: [] },
     ],
   });
-  assert.match(html, /<ol variant="pipeline">/);
+  assert.match(html, /<ol data-variant="pipeline">/);
   assert.match(html, /<h3>Quoted<\/h3>/);
-  assert.match(html, /<article variant="default">/);
+  assert.match(html, /<article data-variant="default">/);
 });
 
 test('theme-toggle renders the three appearances as a radio choice over buttons', async () => {
@@ -533,11 +533,11 @@ test('theme-toggle renders the three appearances as a radio choice over buttons'
       event = e;
     },
   });
-  assert.match(html, /<fieldset variant="theme-toggle">/);
+  assert.match(html, /<fieldset data-variant="theme-toggle">/);
   assert.match(html, /<legend>Theme<\/legend>/);
   assert.match(
     html,
-    /<input variant="default" type="radio" name="theme" value="system" checked="true">\s*System/,
+    /<input data-variant="default" type="radio" name="theme" value="system" checked="true">\s*System/,
   );
   assert.match(html, /value="light">\s*Light/);
   assert.match(html, /value="dark">\s*Dark/);
@@ -558,13 +558,17 @@ test('applyTheme stamps data-theme for forced modes and clears it for system', a
 
 test('the token sheet carries all three appearance scopes', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
+  const tokens = (await readFile(new URL('./tokens.css', import.meta.url), 'utf8')).replace(
+    /\r\n/g,
+    '\n',
+  );
+  assert.match(tokens, /@layer tokens \{/);
   assert.match(
     tokens,
-    /@media \(prefers-color-scheme: dark\) \{\n {2}:root:not\(\[data-theme="light"\]\)/,
+    /@media \(prefers-color-scheme: dark\) \{\n\s*:root:not\(\[data-theme="light"\]\)/,
   );
-  assert.match(tokens, /:root\[data-theme="dark"\] \{\n {2}color-scheme: dark;/);
-  assert.match(tokens, /:root\[data-theme="light"\] \{\n {4}color-scheme: light;/);
+  assert.match(tokens, /:root\[data-theme="dark"\] \{\n\s*color-scheme: dark;/);
+  assert.match(tokens, /:root\[data-theme="light"\] \{\n\s*color-scheme: light;/);
 });
 
 test('alert renders an optional dismiss and the toggle hugs its content', async () => {
@@ -579,12 +583,10 @@ test('alert renders an optional dismiss and the toggle hugs its content', async 
     variant: 'danger',
     dismissHtml: dismiss,
   });
-  assert.match(html, /<button variant="ghost" type="button">Dismiss<\/button>/);
+  assert.match(html, /<button data-variant="ghost" type="button">Dismiss<\/button>/);
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
   const toggleCss = await readFile(new URL('./theme-toggle/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--size-theme-toggle-inline: var\(--size-max-content\)/);
-  assert.match(toggleCss, /inline-size: var\(--size-theme-toggle-inline\)/);
+  assert.match(toggleCss, /inline-size: var\(--size-max-content\)/);
 });
 
 test('table cells carry aria-current and de-emphasis for the calendar composition', async () => {
@@ -626,11 +628,11 @@ test('form composes heading, summary, fields, and actions, and owns the submit m
     summaryHtml: summary,
     actionsHtml: actions,
   });
-  assert.match(html, /<form variant="default">/);
+  assert.match(html, /<form data-variant="default">/);
   assert.match(html, /<h3>Request a quote<\/h3>/);
-  assert.match(html, /<aside variant="danger" role="alert">/);
+  assert.match(html, /<aside data-variant="danger" role="alert">/);
   assert.match(html, /<label for="quote-email">Email<\/label>/);
-  assert.match(html, /<footer>\s*<button variant="primary" type="button">Request quote<\/button>/);
+  assert.match(html, /<footer>\s*<button data-variant="primary" type="button">Request quote<\/button>/);
   assert.equal(viewModel.submitted(), false);
   let prevented = false;
   const events = [];
@@ -681,14 +683,14 @@ test('search-field standardizes the search control and reports its query', async
     submitHtml: renderComponent(registry, render, 'button', { label: 'Search', variant: 'primary' })
       .html,
   });
-  assert.match(html, /<search variant="default">/);
+  assert.match(html, /<search data-variant="default">/);
   assert.match(html, /<label for="q">Search leads<\/label>/);
   assert.match(
     html,
-    /<input variant="default" id="q" type="search" name="lead-search" value="panel">/,
+    /<input data-variant="default" id="q" type="search" name="lead-search" value="panel">/,
   );
   assert.match(html, /<button type="button">Clear<\/button>/);
-  assert.match(html, /<button variant="primary" type="button">Search<\/button>/);
+  assert.match(html, /<button data-variant="primary" type="button">Search<\/button>/);
   const empty = renderComponent(registry, render, 'search-field', {
     label: 'Search leads',
     controlId: 'q2',
@@ -741,10 +743,10 @@ test('segmented-control runs the choice paradigm over its own segments', async (
       { value: 'schedule', label: 'Schedule' },
     ],
   });
-  assert.match(html, /<fieldset variant="segmented-control">/);
+  assert.match(html, /<fieldset data-variant="segmented-control">/);
   assert.match(
     html,
-    /<input variant="default" type="radio" name="cal-view" value="schedule" checked="true">/,
+    /<input data-variant="default" type="radio" name="cal-view" value="schedule" checked="true">/,
   );
   assert.doesNotMatch(html, /value="month" checked/);
 });
@@ -779,10 +781,10 @@ test('stepper marks complete, current, and upcoming steps and moves on request',
     { name: 'job-flow', index: 0, value: 'quote', label: 'Quote' },
   ]);
   const { html } = renderComponent(registry, render, 'stepper', { steps, current: 'confirm' });
-  assert.match(html, /<ol variant="stepper">/);
-  assert.match(html, /<li variant="complete">/);
-  assert.match(html, /<li variant="current" aria-current="step">/);
-  assert.match(html, /<li variant="upcoming">/);
+  assert.match(html, /<ol data-variant="stepper">/);
+  assert.match(html, /<li data-variant="complete">/);
+  assert.match(html, /<li data-variant="current" aria-current="step">/);
+  assert.match(html, /<li data-variant="upcoming">/);
   assert.match(html, /<small>Both ends confirm<\/small>/);
 });
 
@@ -814,7 +816,7 @@ test('tabs pairs every tab with its panel and reports selection', async () => {
       { value: 'activity', label: 'Activity', panelHtml: '<p>Every event.</p>' },
     ],
   });
-  assert.match(html, /<section variant="tabs">/);
+  assert.match(html, /<section data-variant="tabs">/);
   assert.match(html, /<ul role="tablist" aria-label="Job views">/);
   assert.match(
     html,
@@ -850,11 +852,11 @@ test('empty-state composes a mark, a message, and the action that fills the surf
       variant: 'primary',
     }).html,
   });
-  assert.match(html, /<article variant="empty-state">/);
-  assert.match(html, /<figure variant="default">/);
+  assert.match(html, /<article data-variant="empty-state">/);
+  assert.match(html, /<figure data-variant="default">/);
   assert.match(html, /<h3>No leads yet<\/h3>/);
   assert.match(html, /<p>Delivered leads land here, priced and outcome-tracked\.<\/p>/);
-  assert.match(html, /<button variant="primary" type="button">Open the quote form<\/button>/);
+  assert.match(html, /<button data-variant="primary" type="button">Open the quote form<\/button>/);
   const bare = renderComponent(registry, render, 'empty-state', { title: 'Nothing here' }).html;
   assert.doesNotMatch(bare, /<p>/);
 });
@@ -864,8 +866,8 @@ test('toolbar owns its overflow state and places the menu', async () => {
   const events = [];
   const vm = registry.getComponent('toolbar').create({
     label: 'Lead actions',
-    actionsHtml: '<button variant="primary" type="button">New lead</button>',
-    overflowHtml: '<menu variant="default"></menu>',
+    actionsHtml: '<button data-variant="primary" type="button">New lead</button>',
+    overflowHtml: '<menu data-variant="default"></menu>',
     onOverflow: (event) => events.push(event),
   });
   assert.equal(vm.overflowOpen(), false);
@@ -885,7 +887,7 @@ test('toolbar owns its overflow state and places the menu', async () => {
     }).html,
     overflowHtml: menu,
   }).html;
-  assert.match(closed, /<section variant="toolbar" aria-label="Lead actions">/);
+  assert.match(closed, /<section data-variant="toolbar" aria-label="Lead actions">/);
   assert.match(closed, /aria-expanded="false"/);
   assert.doesNotMatch(closed, /<menu/);
   const open = renderComponent(registry, render, 'toolbar', {
@@ -898,7 +900,7 @@ test('toolbar owns its overflow state and places the menu', async () => {
     overflowOpen: true,
   }).html;
   assert.match(open, /aria-expanded="true"/);
-  assert.match(open, /<menu variant="default"/);
+  assert.match(open, /<menu data-variant="default"/);
 });
 
 test('rating runs the choice paradigm over a star substrate and lights its range in CSS', async () => {
@@ -930,7 +932,7 @@ test('rating runs the choice paradigm over a star substrate and lights its range
     starHtml: star,
     value: 4,
   });
-  assert.match(html, /<fieldset variant="rating">/);
+  assert.match(html, /<fieldset data-variant="rating">/);
   assert.equal((html.match(/type="radio"/g) ?? []).length, 5);
   assert.match(html, /<label aria-label="4 stars">/);
   assert.match(html, /name="job-rating" value="4" checked="true"/);
@@ -938,16 +940,16 @@ test('rating runs the choice paradigm over a star substrate and lights its range
   const ratingCss = await readFile(new URL('./rating/styles.css', import.meta.url), 'utf8');
   assert.match(
     ratingCss,
-    /fieldset\[variant="rating"\]:has\(> label:nth-of-type\(4\) > input:checked\) > label:nth-of-type\(-n\+4\)/,
+    /fieldset\[data-variant="rating"\]:has\(> label:nth-of-type\(4\) > input:checked\) > label:nth-of-type\(-n\+4\)/,
   );
 });
 
 test('search-field and toolbar style only their own buttons, never a slotted component', async () => {
   const { readFile } = await import('node:fs/promises');
   const searchCss = await readFile(new URL('./search-field/styles.css', import.meta.url), 'utf8');
-  assert.match(searchCss, /& > button:not\(\[variant\]\)/);
+  assert.match(searchCss, /& > button:not\(\[data-variant\]\)/);
   const toolbarCss = await readFile(new URL('./toolbar/styles.css', import.meta.url), 'utf8');
-  assert.match(toolbarCss, /& > button:not\(\[variant\]\)/);
+  assert.match(toolbarCss, /& > button:not\(\[data-variant\]\)/);
 });
 
 test('the overlay components size like the dialog — border-box, full width, token caps', async () => {
@@ -957,26 +959,25 @@ test('the overlay components size like the dialog — border-box, full width, to
     assert.ok(tokens.includes(primitive), 'tokens.css is missing ' + primitive);
   }
   const drawerCss = await readFile(new URL('./drawer/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--size-drawer-inline: var\(--size-full\)/);
-  assert.match(tokens, /--size-drawer-max-inline: var\(--size-drawer-max\)/);
-  assert.match(drawerCss, /box-sizing: var\(--box-sizing-drawer\)/);
+  assert.match(drawerCss, /inline-size: var\(--size-full\)/);
+  assert.match(drawerCss, /max-inline-size: var\(--size-drawer-max\)/);
+  assert.match(drawerCss, /box-sizing: border-box/);
   const paletteCss = await readFile(
     new URL('./command-palette/styles.css', import.meta.url),
     'utf8',
   );
-  assert.match(tokens, /--size-command-palette-max-inline: var\(--size-palette-max\)/);
-  assert.match(paletteCss, /box-sizing: var\(--box-sizing-command-palette\)/);
+  assert.match(paletteCss, /max-inline-size: var\(--size-palette-max\)/);
+  assert.match(paletteCss, /box-sizing: border-box/);
   assert.doesNotMatch(drawerCss + paletteCss, /: (24|36)rem;/);
 });
 
 test('the popup composites anchor below their section, and their fields take the fill', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
   const comboCss = await readFile(new URL('./combobox/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--spacing-combobox-listbox-inset-block-start: var\(--size-full\)/);
+  assert.match(comboCss, /inset-block-start: var\(--size-full\)/);
   assert.match(comboCss, /--color-bkg-input: var\(--color-fill-3\)/);
   const multiCss = await readFile(new URL('./multiselect/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--spacing-multiselect-listbox-inset-block-start: var\(--size-full\)/);
+  assert.match(multiCss, /inset-block-start: var\(--size-full\)/);
   assert.match(multiCss, /--color-bkg-input: var\(--color-fill-3\)/);
   const paletteCss = await readFile(
     new URL('./command-palette/styles.css', import.meta.url),
@@ -987,74 +988,59 @@ test('the popup composites anchor below their section, and their fields take the
 
 test('virtualizer rows center their content, and the restacked table sets each key over its value', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--display-virtualizer-item: var\(--display-flex\)/);
-  assert.match(tokens, /--align-virtualizer-item: var\(--align-center\)/);
-  assert.match(tokens, /--spacing-table-row-padding-block-restack: var\(--spacing-1\)/);
-  assert.match(tokens, /--spacing-table-cell-padding-block-restack: var\(--spacing-1\)/);
-  assert.match(tokens, /--display-table-cell-key-restack: block;/);
-  assert.match(tokens, /--spacing-table-cell-key-padding-block-end: var\(--spacing-0\)/);
-  assert.match(tokens, /--size-border-table-row-block-end-restack: var\(--size-hairline\)/);
+  const virtCss = await readFile(new URL('./virtualizer/styles.css', import.meta.url), 'utf8');
+  const tableCss = await readFile(new URL('./table/styles.css', import.meta.url), 'utf8');
+  assert.match(virtCss, /display: flex/);
+  assert.match(virtCss, /align-items: center/);
+  assert.match(tableCss, /padding-block: var\(--spacing-1\)/);
+  assert.match(tableCss, /display: var\(--display-table-cell-key-restack, block\);/);
+  assert.match(tableCss, /padding-block-end: var\(--spacing-0\)/);
+  assert.match(tableCss, /border-block-end-width: var\(--size-hairline\)/);
 });
 
 test('select anchors its popover to the section edge; multiselect marks a choice with a check, not a tiled fill', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
   const selectCss = await readFile(new URL('./select/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--spacing-select-listbox-inset-block-start: var\(--size-full\)/);
-  assert.match(selectCss, /section\[variant="native"\]/);
+  const toggleCss = await readFile(new URL('./toggle/styles.css', import.meta.url), 'utf8');
+  assert.match(selectCss, /inset-block-start: var\(--size-full\)/);
+  assert.match(selectCss, /section\[data-variant="native"\]/);
   const multiCss = await readFile(new URL('./multiselect/styles.css', import.meta.url), 'utf8');
   assert.match(multiCss, /li\[aria-selected="true"\] > svg/);
-  assert.match(multiCss, /li\[variant="active"\]/);
+  assert.match(multiCss, /li\[data-variant="active"\]/);
   assert.doesNotMatch(multiCss, /li\[aria-selected="true"\] \+ li\[aria-selected="true"\]/);
-  assert.match(tokens, /--color-bkg-toggle-knob: var\(--palette-white\)/);
+  assert.match(toggleCss, /background-color: var\(--palette-white\)/);
 });
 
 test('the select chevron rides the end edge and rotates when the popover opens', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
   const css = await readFile(new URL('./select/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--justify-select-trigger: var\(--justify-space-between\)/);
-  assert.match(
-    tokens,
-    /--spacing-select-chevron-margin-inline-start: var\(--spacing-margin-auto\)/,
-  );
+  assert.match(css, /justify-content: space-between/);
+  assert.match(css, /margin-inline-start: var\(--spacing-margin-auto\)/);
   assert.match(css, /button\[aria-expanded="true"\] > svg/);
-  assert.match(tokens, /--transform-select-chevron-open: rotate\(180deg\)/);
+  assert.match(css, /--transform-select-chevron-open: rotate\(180deg\)/);
 });
 
 test('the accordion separator is between items only: the last item drops it', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
   const css = await readFile(new URL('./accordion/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--size-border-accordion-block-end-last: var\(--size-border-none\)/);
   assert.match(
     css,
-    /details\[variant="default"\]:last-of-type \{\s*border-block-end-width: var\(--size-border-accordion-block-end-last\)/,
+    /details\[data-variant="default"\]:last-of-type \{\s*border-block-end-width: var\(--size-border-none\)/,
   );
 });
 
 test('the accordion keeps the same space around its separators open and closed', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--spacing-accordion-summary-padding-block: var\(--spacing-3\)/);
-  assert.match(tokens, /--spacing-accordion-content-padding-block-end: var\(--spacing-3\)/);
+  const css = await readFile(new URL('./accordion/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /padding-block: var\(--spacing-3\)/);
+  assert.match(css, /padding-block-end: var\(--spacing-3\)/);
 });
 
 test('the accordion trims body edge margins so open spacing matches closed', async () => {
   const { readFile } = await import('node:fs/promises');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
   const css = await readFile(new URL('./accordion/styles.css', import.meta.url), 'utf8');
-  assert.match(tokens, /--spacing-accordion-content-margin-block-start: var\(--spacing-0\)/);
-  assert.match(tokens, /--spacing-accordion-content-margin-block-end: var\(--spacing-0\)/);
-  assert.match(
-    css,
-    /& > :first-child \{\s*margin-block-start: var\(--spacing-accordion-content-margin-block-start\)/,
-  );
-  assert.match(
-    css,
-    /& > :last-child \{\s*margin-block-end: var\(--spacing-accordion-content-margin-block-end\)/,
-  );
+  assert.match(css, /& > :first-child \{\s*margin-block-start: var\(--spacing-0\)/);
+  assert.match(css, /& > :last-child \{\s*margin-block-end: var\(--spacing-0\)/);
 });
 
 test('an invalid field colors only its error note; the hint keeps its own color', async () => {
@@ -1062,11 +1048,11 @@ test('an invalid field colors only its error note; the hint keeps its own color'
   const css = await readFile(new URL('./field/styles.css', import.meta.url), 'utf8');
   assert.match(
     css,
-    /&:has\(> :is\(input, textarea\)\[aria-invalid="true"\]\) \{\s*--color-border-input: var\(--color-border-input-invalid\);\s*\}/,
+    /&:has\(> :is\(input, textarea\)\[aria-invalid="true"\]\) \{\s*--color-border-input: var\(--color-danger\);\s*\}/,
   );
   // The error note is the field's <output>; the hint (<small>) keeps its colour.
-  assert.match(css, /& > output \{\s*color: var\(--color-text-field-error\);/);
-  assert.match(css, /& > small \{\s*color: var\(--color-text-field-hint\);/);
+  assert.match(css, /& > output \{\s*color: var\(--color-danger-strong\);/);
+  assert.match(css, /& > small \{\s*color: var\(--color-text-label-2\);/);
 });
 
 test('the form takes its invalid cue from declared state, never native validity', async () => {
@@ -1080,12 +1066,11 @@ test('the datagrid shows its sort direction with a chevron that flips', async ()
   const { readFile } = await import('node:fs/promises');
   const html = await readFile(new URL('./datagrid/index.html', import.meta.url), 'utf8');
   const css = await readFile(new URL('./datagrid/styles.css', import.meta.url), 'utf8');
-  const tokens = await readFile(new URL('./tokens.css', import.meta.url), 'utf8');
   assert.match(
     html,
     /:aria-sort="column\.sort" :tabindex="headerTabIndex\(column\)" @click="sortClick\(\$event, column\)">\{\{ raw\(column\.sortHtml\) \}\}<svg/,
   );
-  assert.match(tokens, /--transform-datagrid-sort-icon-ascending: rotate\(180deg\)/);
+  assert.match(css, /--transform-datagrid-sort-icon-ascending: rotate\(180deg\)/);
   assert.match(
     css,
     /th\[aria-sort="ascending"\] > svg \{\s*transform: var\(--transform-datagrid-sort-icon-ascending\)/,
@@ -1106,8 +1091,8 @@ test('a toast carries its tone as a glyph, not a colored edge', async () => {
   const css = await readFile(new URL('./toast/styles.css', import.meta.url), 'utf8');
   const js = await readFile(new URL('./toast/index.js', import.meta.url), 'utf8');
   assert.ok(!css.includes('border-inline-start'), 'the accent bar is gone');
-  assert.match(css, /& > li > svg \{\s*inline-size: var\(--size-toast-item-icon-inline\);/);
-  assert.match(css, /color: var\(--color-accent-toast-item\);/);
+  assert.match(css, /& > li > svg \{\s*inline-size: var\(--spacing-5\);/);
+  assert.match(css, /color: var\(--color-accent-toast-item, var\(--color-text-label-3\)\);/);
   for (const tone of ['success', 'info', 'warning', 'danger'])
     assert.ok(js.includes(tone + ':'), 'glyph for ' + tone);
 });
@@ -1123,22 +1108,22 @@ test('code-block renders its caption as the header bar and its code escaped in a
     code: '<p>{{ count() }}</p>',
     actionsHtml: copy,
   });
-  assert.match(html, /<figure variant="code">/);
+  assert.match(html, /<figure data-variant="code">/);
   assert.match(
     html,
-    /<figcaption>counter\.html\s*<button variant="ghost" type="button">Copy<\/button>\s*<\/figcaption>/,
+    /<figcaption>counter\.html\s*<button data-variant="ghost" type="button">Copy<\/button>\s*<\/figcaption>/,
   );
   assert.match(
     html,
     /<pre tabindex="0"><code>&lt;p&gt;\{\{ count\(\) \}\}&lt;\/p&gt;<\/code><\/pre>/,
   );
-  assert.doesNotMatch(html, /class=|data-/);
+  assert.doesNotMatch(html, /class=|data-(?!variant=)/);
 });
 
 test('code-block drops the header bar when it has neither caption nor actions', async () => {
   const registry = await loadRegistry();
   const bare = renderComponent(registry, render, 'code-block', { code: 'count.set(1);' }).html;
-  assert.match(bare, /<figure variant="code">/);
+  assert.match(bare, /<figure data-variant="code">/);
   assert.doesNotMatch(bare, /<figcaption>/);
   assert.match(bare, /<pre tabindex="0"><code>count\.set\(1\);<\/code><\/pre>/);
   assert.throws(() => registry.getComponent('code-block').create({}), /code is required/);

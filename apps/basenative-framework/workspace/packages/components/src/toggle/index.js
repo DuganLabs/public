@@ -6,7 +6,7 @@ export const root = 'input';
 
 /**
  * A switch is a checkbox with role="switch"; its registered tag is
- * input[variant="switch"], distinct from the checkbox's own tag on the
+ * input[data-variant="switch"], distinct from the checkbox's own tag on the
  * same element — the registry refuses (element, variant) collisions.
  *
  * @typedef {object} ToggleProps

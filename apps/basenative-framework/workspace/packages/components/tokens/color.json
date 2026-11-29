@@ -1,6 +1,6 @@
 {
   "color-surface": {
-    "$value": "{palette-white}",
+    "$value": "{color-background}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -17,26 +17,8 @@
       }
     }
   },
-  "color-surface-subtle": {
-    "$value": "{palette-gray-50}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "surface",
-          "variant": null,
-          "subitem": "subtle",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
   "color-surface-muted": {
-    "$value": "{palette-gray-100}",
+    "$value": "{color-background-2}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -53,62 +35,8 @@
       }
     }
   },
-  "color-surface-raised": {
-    "$value": "{palette-white}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "surface",
-          "variant": null,
-          "subitem": "raised",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-surface-inset": {
-    "$value": "{palette-gray-50}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "surface",
-          "variant": null,
-          "subitem": "inset",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-surface-inverse": {
-    "$value": "{palette-gray-900}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "surface",
-          "variant": null,
-          "subitem": "inverse",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
   "color-text": {
-    "$value": "{palette-gray-900}",
+    "$value": "{color-text-label}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -126,7 +54,7 @@
     }
   },
   "color-text-muted": {
-    "$value": "{palette-gray-500}",
+    "$value": "{color-text-label-2}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -143,62 +71,8 @@
       }
     }
   },
-  "color-text-subtle": {
-    "$value": "{palette-gray-500}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "subtle",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-inverse": {
-    "$value": "{palette-white}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "inverse",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-link": {
-    "$value": "{color-tint-strong}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "link",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
   "color-border": {
-    "$value": "{palette-gray-300}",
+    "$value": "{color-border-separator}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -216,7 +90,7 @@
     }
   },
   "color-border-strong": {
-    "$value": "{palette-gray-400}",
+    "$value": "{color-border-separator-opaque}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
@@ -233,395 +107,17 @@
       }
     }
   },
-  "color-text-error-fg": {
-    "$value": "{palette-error-600}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "error",
-          "variant": null,
-          "subitem": "fg",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-selected": {
-    "$value": "{palette-primary-50}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "selected",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-selected": {
-    "$value": "{palette-primary-700}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "selected",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-zebra": {
-    "$value": "rgb(0 0 0 / 0.02)",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "zebra",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-info": {
-    "$value": "{palette-primary-50}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "info",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-info": {
-    "$value": "{palette-primary-200}",
+  "color-border-focus": {
+    "$value": "{color-tint}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {
         "taxonomy": {
           "category": "color",
           "type": "border",
-          "item": "info",
+          "item": "focus",
           "variant": null,
           "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-info": {
-    "$value": "{palette-primary-800}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "info",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-success": {
-    "$value": "#f0fdf4",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "success",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-success": {
-    "$value": "#bbf7d0",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "border",
-          "item": "success",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-success": {
-    "$value": "#166534",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "success",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-warning": {
-    "$value": "#fffbeb",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "warning",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-warning": {
-    "$value": "#fde68a",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "border",
-          "item": "warning",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-warning": {
-    "$value": "#92400e",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "warning",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-error": {
-    "$value": "#fef2f2",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "error",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-error": {
-    "$value": "#fecaca",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "border",
-          "item": "error",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-error": {
-    "$value": "#991b1b",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "error",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-success-badge": {
-    "$value": "#dcfce7",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "success",
-          "variant": null,
-          "subitem": "badge",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-success-badge": {
-    "$value": "#166534",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "success",
-          "variant": null,
-          "subitem": "badge",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-warning-badge": {
-    "$value": "#fef3c7",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "warning",
-          "variant": null,
-          "subitem": "badge",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-warning-badge": {
-    "$value": "#92400e",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "warning",
-          "variant": null,
-          "subitem": "badge",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-error-badge": {
-    "$value": "#fee2e2",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "error",
-          "variant": null,
-          "subitem": "badge",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-error-badge": {
-    "$value": "#991b1b",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "error",
-          "variant": null,
-          "subitem": "badge",
           "state": null,
           "context": null
         },
@@ -640,390 +136,6 @@
           "item": "calendar",
           "variant": null,
           "subitem": "event",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-calendar-event": {
-    "$value": "{color-bkg-info}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "calendar",
-          "variant": null,
-          "subitem": "event",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-calendar-today-header": {
-    "$value": "{color-bkg-selected}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "calendar",
-          "variant": "today",
-          "subitem": "header",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-calendar-today": {
-    "$value": "{color-text-selected}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "calendar",
-          "variant": null,
-          "subitem": "today",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-calendar-today": {
-    "$value": "color-mix(in srgb, var(--color-bkg-selected) 50%, transparent)",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "calendar",
-          "variant": null,
-          "subitem": "today",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-pipeline-status": {
-    "$value": "{color-border-strong}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "pipeline",
-          "variant": null,
-          "subitem": "status",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-toggle-track-off": {
-    "$value": "{color-surface-control}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "toggle",
-          "variant": "track",
-          "subitem": "off",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-surface-control": {
-    "$value": "{color-surface}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "surface",
-          "variant": null,
-          "subitem": "control",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-surface-card": {
-    "$value": "{color-surface}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "surface",
-          "variant": null,
-          "subitem": "card",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-on-primary": {
-    "$value": "{color-text-on-tint}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "on-primary",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy",
-        "deprecated": {
-          "replacement": "--color-text-on-tint",
-          "alias": true,
-          "removeIn": "next minor"
-        }
-      }
-    },
-    "$deprecated": "Deprecated: use --color-text-on-tint. Remove next minor."
-  },
-  "color-text-on-accent": {
-    "$value": "{color-text-on-primary}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "on-accent",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-on-error": {
-    "$value": "{palette-white}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "on-error",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-control-selected": {
-    "$value": "{palette-accent-600}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "control-selected",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-text-on-control-selected": {
-    "$value": "{color-text-on-accent}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "text",
-          "item": "on-control-selected",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-toggle-knob-legacy": {
-    "$value": "{color-border-control}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "toggle",
-          "variant": "knob",
-          "subitem": "legacy",
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-control": {
-    "$value": "{palette-gray-500}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "border",
-          "item": "control",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-control-hover": {
-    "$value": "color-mix( in srgb, var(--color-border-control) 55%, var(--color-text) )",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "border",
-          "item": "control-hover",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-focus": {
-    "$value": "{palette-primary-500}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "border",
-          "item": "focus",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-border-light": {
-    "$value": "{palette-gray-100}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "border",
-          "item": "light",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-focus-ring": {
-    "$value": "{color-border-focus}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": null,
-          "item": "focus-ring",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-material": {
-    "$value": "{color-surface}",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "material",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "color-bkg-scrim": {
-    "$value": "rgb(0 0 0 / 0.4)",
-    "$type": "color",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "color",
-          "type": "bkg",
-          "item": "scrim",
-          "variant": null,
-          "subitem": null,
           "state": null,
           "context": null
         },
@@ -1636,6 +748,222 @@
           "item": "warning",
           "variant": null,
           "subitem": "strong",
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-comment": {
+    "$value": "#5f666d",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-comment",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-tag": {
+    "$value": "#0b7038",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-tag",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-attr": {
+    "$value": "#8a5a00",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-attr",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-directive": {
+    "$value": "#0e6e8c",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-directive",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-binding": {
+    "$value": "#a03d63",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-binding",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-string": {
+    "$value": "#9c3d1e",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-string",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-keyword": {
+    "$value": "#0e6e8c",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-keyword",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-function": {
+    "$value": "#6d4fc2",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-function",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-number": {
+    "$value": "#9c3d1e",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-number",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-interpolation": {
+    "$value": "#a03d63",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-interpolation",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-token-item": {
+    "$value": "#23272c",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-token-item",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity"
+      }
+    }
+  },
+  "color-text-syntax-token-state": {
+    "$value": "#a03d63",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "text",
+          "item": "syntax-token-state",
+          "variant": null,
+          "subitem": null,
           "state": null,
           "context": null
         },

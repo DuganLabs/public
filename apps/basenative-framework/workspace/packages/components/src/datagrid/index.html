@@ -1,5 +1,5 @@
 <template>
-  <table :variant="variant()" @keydown="onKeydown($event)">
+  <table :data-variant="variant()" @keydown="onKeydown($event)">
     <template @if="hasCaption()">
       <caption>{{ caption() }}</caption>
     </template>

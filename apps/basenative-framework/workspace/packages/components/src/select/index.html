@@ -1,7 +1,7 @@
 <template>
-  <section :variant="variant()" @keydown="keydown($event)">
+  <section :data-variant="variant()" @keydown="keydown($event)">
     <template @if="isNative()">
-      <select variant="native" :id="controlId()" :name="nameAttr()" :value="value()" :disabled="disabled()" @change="chooseNative($event)">
+      <select data-variant="native" :id="controlId()" :name="nameAttr()" :value="value()" :disabled="disabled()" @change="chooseNative($event)">
         <template @for="option of options(); track option.value">
           <option :value="option.value" :selected="isSelected(option)">{{ option.label }}</option>
         </template>
@@ -13,7 +13,7 @@
       <template @if="open()">
         <ul role="listbox" :id="listboxId()" :aria-label="label()">
           <template @for="option of options(); track option.value">
-            <li role="option" :id="optionId(option)" :aria-selected="selectedAttr(option)" :variant="activeVariant(option)" @pointermove="activate(option)" @click="choose(option)">{{ option.label }}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></li>
+            <li role="option" :id="optionId(option)" :aria-selected="selectedAttr(option)" :data-variant="activeVariant(option)" @pointermove="activate(option)" @click="choose(option)">{{ option.label }}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></li>
           </template>
         </ul>
       </template>

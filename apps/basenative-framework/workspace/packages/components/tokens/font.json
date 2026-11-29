@@ -113,24 +113,6 @@
       }
     }
   },
-  "font-size-xl": {
-    "$value": "{font-title-2-size}",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "size",
-          "item": "xl",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
   "font-size-2xl": {
     "$value": "1.5rem",
     "$type": "string",
@@ -140,42 +122,6 @@
           "category": "font",
           "type": "size",
           "item": "2xl",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-size-3xl": {
-    "$value": "1.875rem",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "size",
-          "item": "3xl",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-size-4xl": {
-    "$value": "2.25rem",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "size",
-          "item": "4xl",
           "variant": null,
           "subitem": null,
           "state": null,
@@ -257,42 +203,6 @@
       }
     }
   },
-  "font-leading-tight": {
-    "$value": "1.25",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "leading",
-          "item": "tight",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-leading-snug": {
-    "$value": "1.35",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "leading",
-          "item": "snug",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
   "font-leading-normal": {
     "$value": "1.5",
     "$type": "string",
@@ -302,96 +212,6 @@
           "category": "font",
           "type": "leading",
           "item": "normal",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-leading-relaxed": {
-    "$value": "1.75",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "leading",
-          "item": "relaxed",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-tracking-tight": {
-    "$value": "-0.025em",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "tracking",
-          "item": "tight",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-tracking-normal": {
-    "$value": "0",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "tracking",
-          "item": "normal",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-tracking-wide": {
-    "$value": "0.025em",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "tracking",
-          "item": "wide",
-          "variant": null,
-          "subitem": null,
-          "state": null,
-          "context": null
-        },
-        "system": "legacy"
-      }
-    }
-  },
-  "font-size-component": {
-    "$value": "{font-size-base}",
-    "$type": "string",
-    "$extensions": {
-      "com.basenative": {
-        "taxonomy": {
-          "category": "font",
-          "type": "size",
-          "item": "component",
           "variant": null,
           "subitem": null,
           "state": null,

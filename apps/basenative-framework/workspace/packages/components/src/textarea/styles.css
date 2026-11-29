@@ -1,57 +1,60 @@
-textarea[variant="default"] {
-  box-sizing: var(--box-sizing-textarea);
-  display: var(--display-textarea);
-  inline-size: var(--size-textarea-inline);
-  min-block-size: var(--size-textarea-min-block);
-  max-block-size: var(--size-textarea-max-block);
-  /* Grows with its text up to the max, then scrolls. Where
-     field-sizing is missing the field behaviour sets the height. */
-  field-sizing: var(--field-sizing-textarea);
-  resize: var(--resize-textarea);
-  padding-block: var(--spacing-textarea-padding-block);
-  padding-inline: var(--spacing-textarea-padding-inline);
-  background-color: var(--color-bkg-textarea);
-  color: var(--color-text-textarea);
-  border-width: var(--size-border-textarea);
-  border-style: var(--border-style-textarea);
-  border-color: var(--color-border-textarea);
-  border-radius: var(--size-radius-textarea);
-  font-family: var(--font-textarea-family);
-  font-size: var(--font-textarea-size);
-  font-weight: var(--font-textarea-weight);
-  line-height: var(--font-textarea-leading);
-  letter-spacing: var(--font-textarea-tracking);
-  cursor: var(--cursor-textarea);
-  transition: border-color var(--motion-textarea-duration) var(--motion-textarea-curve), box-shadow var(--motion-textarea-duration) var(--motion-textarea-curve);
+@layer components {
+  textarea[data-variant="default"] {
+    --size-textarea-min-block: calc(var(--size-control) * 2);
+    --size-textarea-max-block: calc(var(--size-control) * 6);
+    box-sizing: border-box;
+    display: block;
+    inline-size: var(--size-full);
+    min-block-size: var(--size-textarea-min-block);
+    max-block-size: var(--size-textarea-max-block);
+    /* Grows with its text up to the max, then scrolls. Where
+       field-sizing is missing the field behaviour sets the height. */
+    field-sizing: content;
+    resize: vertical;
+    padding-block: var(--spacing-2);
+    padding-inline: var(--spacing-3);
+    background-color: var(--color-background);
+    color: var(--color-text-label);
+    border-width: var(--size-border);
+    border-style: solid;
+    border-color: var(--color-border-textarea, var(--color-border-separator-opaque));
+    border-radius: var(--size-radius-control);
+    font-family: var(--font-body-family);
+    font-size: var(--font-body-size);
+    font-weight: var(--font-body-weight);
+    line-height: var(--font-body-leading);
+    letter-spacing: var(--font-body-tracking);
+    cursor: text;
+    transition: border-color var(--motion-fade-duration) var(--motion-fade-curve), box-shadow var(--motion-fade-duration) var(--motion-fade-curve);
 
-  &:hover {
-    border-color: var(--color-border-textarea-hover);
-  }
+    &:hover {
+      border-color: var(--color-text-label-3);
+    }
 
-  &:focus-visible {
-    outline-width: var(--size-border-textarea-outline-focus);
-    outline-style: var(--border-style-textarea-outline-focus);
-    outline-color: var(--color-border-textarea-outline-focus);
-    outline-offset: var(--spacing-textarea-outline-offset-focus);
-    box-shadow: var(--shadow-textarea-focus);
-  }
+    &:focus-visible {
+      outline-width: var(--size-border-thick);
+      outline-style: solid;
+      outline-color: var(--color-tint-strong);
+      outline-offset: var(--spacing-1);
+      box-shadow: var(--shadow-focus-ring);
+    }
 
-  &[aria-invalid="true"] {
-    border-color: var(--color-border-textarea-invalid);
-  }
+    &[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
 
-  &::placeholder {
-    color: var(--color-text-textarea-placeholder);
-  }
+    &::placeholder {
+      color: var(--color-text-label-placeholder);
+    }
 
-  &[readonly] {
-    background-color: var(--color-bkg-textarea-readonly);
-  }
+    &[readonly] {
+      background-color: var(--color-background-2);
+    }
 
-  &:disabled {
-    color: var(--color-text-textarea-disabled);
-    background-color: var(--color-bkg-textarea-disabled);
-    cursor: var(--cursor-textarea-disabled);
+    &:disabled {
+      color: var(--color-text-label-3);
+      background-color: var(--color-fill-4);
+      cursor: not-allowed;
+    }
   }
 }
-

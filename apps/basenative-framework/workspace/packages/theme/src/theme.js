@@ -106,10 +106,8 @@ export const GEOMETRY_DEFAULTS = Object.freeze({
     height: '2.75rem',
     heightSm: '2.25rem',
     heightLg: '3.25rem',
-    // WCAG 2.2 SC 2.5.8 Target Size (Minimum) is 24px. Raise this to 2.75rem
-    // for a field app used with gloves; that is SC 2.5.5 (AAA) territory and a
-    // per-property call, not a default this package makes for everyone.
-    tapMin: '1.5rem',
+    // DESIGN.md touch-target floor (44px / 2.75rem), matching --size-target-min.
+    tapMin: '2.75rem',
     // The checkbox/radio square. The switch derives its track and knob from
     // this upstream, so one value scales all three selection controls with the
     // rest of the control ladder above.

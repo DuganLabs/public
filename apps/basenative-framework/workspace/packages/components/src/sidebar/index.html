@@ -1,5 +1,5 @@
 <template>
-  <aside :variant="variant()" :role="landmark()" :aria-label="label()">
+  <aside :data-variant="variant()" :role="landmark()" :aria-label="label()">
     <template @if="headerHtml()"> {{ raw(headerHtml()) }} </template>
     <nav :aria-label="label()">
       <template @for="section of sections()">

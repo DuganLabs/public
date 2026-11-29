@@ -1,5 +1,5 @@
 <template>
-  <menu :variant="variant()" :aria-label="label()">
+  <menu :data-variant="variant()" :aria-label="label()">
     <template @for="item of items()">
       <template @if="item.separator">
         <li role="none"><hr></li>

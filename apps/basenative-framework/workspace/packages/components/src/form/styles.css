@@ -1,54 +1,56 @@
-form[variant="default"] {
-  display: var(--display-form);
-  gap: var(--spacing-form-gap);
+@layer components {
+  form[data-variant="default"] {
+    display: grid;
+    gap: var(--spacing-4);
 
-  & > h3 {
-    color: var(--color-text-form-heading);
-    font-family: var(--font-form-heading-family);
-    font-size: var(--font-form-heading-size);
-    font-weight: var(--font-form-heading-weight);
-    line-height: var(--font-form-heading-leading);
-    margin: var(--spacing-form-heading-margin);
-  }
-
-  /* The submit acknowledgement (an <output>, so it announces) reads
-     at the field-hint scale. */
-  & > output {
-    color: var(--color-text-field-hint);
-    font-size: var(--font-field-hint-size);
-    line-height: var(--font-field-hint-leading);
-  }
-
-  /* A plain fieldset groups related fields under its legend. */
-  & > fieldset {
-    display: var(--display-form-group);
-    gap: var(--spacing-form-group-gap);
-    min-inline-size: var(--size-form-group-min-inline);
-    margin-inline: var(--spacing-form-group-margin);
-    margin-block: var(--spacing-form-group-margin);
-    padding: var(--spacing-form-group-padding);
-    border-width: var(--size-border-form-group);
-
-    & > legend {
-      color: var(--color-text-form-group-legend);
-      font-size: var(--font-form-group-legend-size);
-      font-weight: var(--font-form-group-legend-weight);
-      line-height: var(--font-form-group-legend-leading);
-      padding-inline: var(--spacing-form-group-padding);
-      margin-block-end: var(--spacing-form-group-legend-margin);
+    & > h3 {
+      color: var(--color-text-label);
+      font-family: var(--font-headline-family);
+      font-size: var(--font-headline-size);
+      font-weight: var(--font-headline-weight);
+      line-height: var(--font-headline-leading);
+      margin: var(--spacing-0);
     }
-  }
 
-  & > footer {
-    display: var(--display-form-actions);
-    gap: var(--spacing-form-actions-gap);
-    justify-content: var(--justify-form-actions);
-    opacity: var(--opacity-form-actions);
-  }
+    /* The submit acknowledgement (an <output>, so it announces) reads
+       at the field-hint scale. */
+    & > output {
+      color: var(--color-text-label-2);
+      font-size: var(--font-footnote-size);
+      line-height: var(--font-footnote-leading);
+    }
 
-  /* Readiness is relational — while a control inside is declared
-     invalid the actions row dims, with no state kept anywhere. */
-  &:has([aria-invalid="true"]) > footer {
-    opacity: var(--opacity-form-actions-invalid);
+    /* A plain fieldset groups related fields under its legend. */
+    & > fieldset {
+      display: grid;
+      gap: var(--spacing-4);
+      min-inline-size: var(--size-border-none);
+      margin-inline: var(--spacing-0);
+      margin-block: var(--spacing-0);
+      padding: var(--spacing-0);
+      border-width: var(--size-border-none);
+
+      & > legend {
+        color: var(--color-text-label);
+        font-size: var(--font-headline-size);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--font-headline-leading);
+        padding-inline: var(--spacing-0);
+        margin-block-end: var(--spacing-2);
+      }
+    }
+
+    & > footer {
+      display: flex;
+      gap: var(--spacing-2);
+      justify-content: flex-end;
+      opacity: 1;
+    }
+
+    /* Readiness is relational — while a control inside is declared
+       invalid the actions row dims, with no state kept anywhere. */
+    &:has([aria-invalid="true"]) > footer {
+      opacity: 0.5;
+    }
   }
 }

@@ -1,5 +1,5 @@
 <template>
-  <figure :variant="variant()">
+  <figure :data-variant="variant()">
     <template @if="hasHeader()">
       <figcaption>{{ caption() }}{{ raw(actionsHtml()) }}</figcaption>
     </template>
