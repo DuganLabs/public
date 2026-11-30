@@ -32,7 +32,7 @@ is withdrawn and must not be reintroduced.
 
 ### T-001 — Mini: local model serving, verified end to end
 - **Owner:** Mini (Hermes)
-- **Status:** doing
+- **Status:** done
 - **Why:** The Mini is the only machine the fleet can reach today, so it is
   where a local-model baseline gets proven. Whatever works here becomes the
   reference for the Tower.
@@ -49,6 +49,20 @@ is withdrawn and must not be reintroduced.
   primary stays the hosted model; local is a fallback path until Warren says
   otherwise.
 - **Done when:** steps 1–4 are true and the numbers are in the note below.
+- **Done note (2026-11-29, Mini):** `qwen3:14b` pulled — 9.3 GB on disk, and
+  9.7 GB resident at 100% GPU with a 4096 context. Real generation measured:
+  **15.76 tok/s** eval (743 tokens), 49.78 tok/s prompt eval, 8.2 s cold load.
+  Hermes answered a prompt through it directly:
+  `hermes -m qwen3:14b --provider ollama chat -q ...` → `LOCAL_OK`. That model
+  did not appear in the fallback chain, so the Mini's primary is unchanged
+  (hosted `deepseek/deepseek-v4.1-flash-1017`, which is also the new hard cost
+  ceiling for the whole fleet).
+  **What fits this hardware** (16 GB unified, ~200 GB/s): comfortable —
+  `qwen3:8b` 4.9 GB, `qwen3-vl:8b` 5.8 GB, `gemma3:12b` 7.6 GB,
+  `qwen2.5-coder:14b` 8.4 GB, `qwen3:14b` 8.6 GB. Marginal — `gpt-oss:20b`
+  12.8 GB (MoE, survives partial offload). Will not work well — `devstral:24b`
+  13.3 GB, `mistral-small3.2:24b` 14.1 GB, `qwen3-coder:30b` 17.3 GB. Those
+  three are Tower models, not Mini models.
 
 ### T-002 — Restore Tower access
 - **Owner:** Mini (Hermes), needs a change made on the Tower
@@ -78,7 +92,7 @@ is withdrawn and must not be reintroduced.
 
 ### T-004 — Repo: settle the rewritten history
 - **Owner:** Mini (Hermes)
-- **Status:** todo
+- **Status:** done
 - **Why:** `origin/main` was force-pushed. Local `main` and `origin/main` have
   **no common ancestor** — 40 local commits (through "wire real KV namespace
   IDs", PR #13) are orphaned against 1129 upstream commits. Nine local branches
@@ -93,6 +107,20 @@ is withdrawn and must not be reintroduced.
 - **Approval needed:** deleting local branches.
 - **Done when:** every local branch either tracks a real upstream tip or is
   gone, and the orphaned commits are either salvaged or backed up.
+- **Done note (2026-11-29, Mini):** Audited all five stale branches with
+  `git cherry origin/main`. Four of five had every commit already
+  patch-equivalent upstream; only two commits anywhere were genuinely unique.
+  Both were exported as `.patch` files before deletion. Deleted
+  `feat/blog-ecosystem`, `feat/blog-engine-and-transitions`,
+  `feat/sitemap-canonicals`, `feat/view-transition-css-layer`,
+  `fix/duganlabs-favicon-meta`. Remaining refs: `main` (clean, tracks
+  `origin/main` at `273c7a9c`), `backup/main-pre-rewrite-b84526a3`, and
+  `chore/tasks-queue-cleanup`.
+  Salvage patches: `~/ai-agent-home/hermes/cache/scratch/salvage-20261129/`
+  — a view-transition CSS refactor (its `@view-transition` rule already exists
+  on `origin/main`, so it is superseded) and a 14-line `PRD.md` backlog edit
+  (that file no longer exists upstream after the restructure, so the patch
+  needs rehoming into `docs/` before it means anything).
 
 ### T-005 — Home server gateway
 - **Owner:** unassigned
