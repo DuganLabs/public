@@ -1,69 +1,102 @@
-# TASKS.md — The single queue for Warren's agent fleet
+# TASKS.md — the queue
 
-One queue, not one per repo. This file is the control plane for the fleet.
-Chief picks up tasks from here. Muse hands work to Chief through here.
-Warren is the only approver.
+One queue. Warren is the only approver. Rewritten 2026-11-29 to match what is
+actually true — the previous version carried a fictional org chart and a dead
+first item.
 
-## How this queue works
+## How this file works
 
-- Each task has an ID (T-###), a title, an owner, a status, and a description.
-- Statuses: `todo` (not started), `doing` (in progress), `blocked` (needs Warren or something outside the fleet), `done` (finished and verified).
-- When Chief finishes a task, Chief updates this file: mark it `done` and add a short note with what changed and the link or path to the result.
-- When Chief starts a task, Chief marks it `doing` so Muse and Warren can see it.
-- Tasks are worked top to bottom unless Warren says otherwise.
-- **Approvals stay with Warren.** Merges to live sites, deploys, purchases, deleting things, and outgoing messages still need Warren's approval. No task here overrides that.
+- Task ID `T-###`, title, owner (a machine), status, and what "done" means.
+- Statuses: `todo`, `doing`, `blocked`, `done`.
+- Whoever starts a task marks it `doing` here. When it finishes, mark it `done`
+  and add a note: what changed, and the link or path to the result.
+- Work top to bottom unless Warren reorders it.
+- **Approvals stay with Warren.** Live deploys, merges to `main`, purchases,
+  deleting things, and outgoing messages. No task overrides that.
 
-## The fleet
+## The machines (what they actually are)
 
-- **Chief** (Grok Bot / Grok CLI) — runs on the Tower. The fleet's main agent. Picks up tasks from this queue.
-- **Muse** — Warren's personal agent. Hands work to Chief through this queue. Talks to Chief through the Grok Bot app on the Mac.
-- **Tower** — Windows PC, NVIDIA RTX 5070 (12GB VRAM), 32GB RAM. On the Tailscale tailnet as `tower`. Runs local Grok CLI sessions.
-- **Mini** — Warren's Mac mini. On the Tailscale tailnet as `mini`.
-- **Muse VM** — Muse's own machine. On the Tailscale tailnet as `muse`.
+- **Mini** — Warren's Mac mini, Mac14,12, M2 Pro, 10 cores, 16 GB unified,
+  ~200 GB/s bandwidth. Tailnet name `mini`. Runs Hermes. Local-model work
+  starts here because it is the only machine the fleet can reach today.
+- **Tower** — Windows PC, RTX 5070 (12 GB VRAM), 32 GB RAM. Tailnet name
+  `tower`. Answers `tailscale ping` in 3 ms. **No SSH listener** — ports 22 and
+  2222 both time out, so nothing on it can be driven from the fleet yet.
+- **Muse VM** — tailnet name `muse`. Separate machine, separate concerns. Muse
+  does not own this queue and is not a source of truth for it.
 
-Tailscale is the private link between all of them. The tailnet is up and connected.
+There is no agent named "Chief". There is no OpenClaw gateway layer — that idea
+is withdrawn and must not be reintroduced.
 
 ## Open tasks
 
-### T-001 — Get OpenClaw running on the Tower and the Mini
-- **Owner:** Chief
-- **Status:** todo
-- **Why:** Warren has not seen OpenClaw running on either machine. OpenClaw is the per-device gateway in the agent system. Nothing else in the system can be driven until the gateways are up.
+### T-001 — Mini: local model serving, verified end to end
+- **Owner:** Mini (Hermes)
+- **Status:** doing
+- **Why:** The Mini is the only machine the fleet can reach today, so it is
+  where a local-model baseline gets proven. Whatever works here becomes the
+  reference for the Tower.
+- **Context:** Ollama 0.40.19, already serving `qwen3:8b`, `ministral-3:8b`,
+  `qwen2.5-coder:14b`, plus two 64k-context agent builds
+  (`hermes-qwen3-8b-64k`, `hermes-ministral-8b-64k`, both Q4_K_M). Hardware
+  ceiling is roughly 11–12 GB of weights with the OS and Hermes resident.
 - **Do this:**
-  1. Install OpenClaw on the Tower (Windows). Start the Tower gateway.
-  2. Install OpenClaw on the Mini (macOS). Start the Mini gateway.
-  3. Verify each gateway is actually running (process up, gateway reachable) and report back the version and the port or socket it is listening on for each machine.
-  4. If the install needs a choice (for example a package manager, a service wrapper, or a port), pick the standard one and note it in the done note. Do not stop to ask Warren unless the install is blocked.
-- **Done when:** OpenClaw is running on both the Tower and the Mini, and this file says so with the version and port for each.
+  1. Pull `qwen3:14b` (8.6 GB) as the Mini's default local model.
+  2. Prove a real generation, not a process listing.
+  3. Prove Hermes answers a prompt through that local model.
+  4. Record measured tokens/sec and the memory it holds while loaded.
+- **Not in scope:** changing the default model in the Hermes config. The Mini's
+  primary stays the hosted model; local is a fallback path until Warren says
+  otherwise.
+- **Done when:** steps 1–4 are true and the numbers are in the note below.
 
-### T-002 — Merge the fleet task list into this queue
-- **Owner:** Chief
+### T-002 — Restore Tower access
+- **Owner:** Mini (Hermes), needs a change made on the Tower
+- **Status:** blocked
+- **Why:** Every Tower task dies at the same wall. `tailscale ping tower`
+  returns `pong in 3ms`, so the tailnet is fine; SSH is simply not listening on
+  22 or 2222.
+- **Do this:** enable OpenSSH Server on the Tower, and if it must run under WSL,
+  publish the port through `netsh interface portproxy` and open the Windows
+  firewall for it. Then confirm `ssh tower` lands from the Mini.
+- **Blocked on:** Warren enabling sshd on the Tower. Nothing else moves until
+  this is one line of output.
+- **Done when:** `ssh tower` from the Mini returns a hostname.
+
+### T-003 — Tower: local model + agent (after T-002)
+- **Owner:** Tower
 - **Status:** todo
-- **Why:** The fleet list currently lives at `C:\Users\warre\chief\fleet\TASKS.md` on the Tower. One queue, not one per repo. That list moves into this file.
+- **Why:** The Tower has 12 GB of VRAM, so it runs models the Mini cannot.
 - **Do this:**
-  1. Read `C:\Users\warre\chief\fleet\TASKS.md` on the Tower.
-  2. Add every open item from it to this file as a new T-### task below, keeping the original wording and any status it already has.
-  3. Leave the Tower file in place as a pointer (replace its contents with a one-line note pointing at this file) so nothing is lost and nothing is double-tracked.
-- **Done when:** Every open item from the Tower fleet list is in this file, and the Tower file points here.
+  1. Install Ollama, pull `qwen3:14b` (8.6 GB) — fits entirely in VRAM.
+  2. Verify a real generation through it.
+  3. Install Hermes and point it at the local Ollama model.
+- **Escalation, not default:** `qwen3-coder:30b` (17.3 GB, MoE, ~3.3 B active)
+  for agentic coding once the 14 B path is proven. `devstral:24b` (13.3 GB) and
+  `gpt-oss:20b` (12.8 GB) are the other two that fit the VRAM budget.
+- **Done when:** the Tower serves a local model and Hermes answers through it.
 
-### T-003 — Tower Phase 1: local model + agent
-- **Owner:** Chief
+### T-004 — Repo: settle the rewritten history
+- **Owner:** Mini (Hermes)
 - **Status:** todo
-- **Why:** The Tower is the local-model workhorse. Phase 1 is Ollama with Qwen3 14B, then Hermes as the agent on top.
+- **Why:** `origin/main` was force-pushed. Local `main` and `origin/main` have
+  **no common ancestor** — 40 local commits (through "wire real KV namespace
+  IDs", PR #13) are orphaned against 1129 upstream commits. Nine local branches
+  are in the same state, several with ahead/behind counts in both directions.
+  Nobody should branch off this checkout until it is settled.
 - **Do this:**
-  1. Install Ollama on the Tower. Pull Qwen3 14B (the 30B class is the escalation, not the default).
-  2. Verify Ollama serves the model (a real generation, not just a process listing).
-  3. Install Hermes as the Tower agent and point it at the local Ollama model.
-  4. Report the Ollama version, the model, and that Hermes answered a test prompt through the local model.
-- **Done when:** Ollama serves Qwen3 14B on the Tower and Hermes answers through it.
+  1. Local `main` is reset to `origin/main` and clean. Done.
+  2. Back up the orphaned tip (`b84526a3`) — it is on no remote. Done, as the
+     local branch `backup/main-pre-rewrite-b84526a3`.
+  3. Audit each remaining local branch for commits that exist nowhere upstream.
+     Salvage anything real as a patch; delete the rest.
+- **Approval needed:** deleting local branches.
+- **Done when:** every local branch either tracks a real upstream tip or is
+  gone, and the orphaned commits are either salvaged or backed up.
 
-### T-004 — Server gateway (home server)
-- **Owner:** Chief
-- **Status:** todo
-- **Why:** The agent system calls for a gateway per device: Tower Gateway, Mini Gateway, Server Gateway. The home server is the third.
-- **Note:** The home server hardware decision is paused pending Warren's parts inventory. Do not buy or build anything for this task until Warren says go. This task is parked until the server exists.
-- **Done when:** The home server exists, OpenClaw runs on it as the Server Gateway, and this file says so.
-
-## Closed tasks
-
-(None yet.)
+### T-005 — Home server gateway
+- **Owner:** unassigned
+- **Status:** blocked
+- **Why:** Parked by Warren pending a parts inventory. Do not buy or build
+  anything for this.
+- **Done when:** the server exists and Warren reopens the task.
