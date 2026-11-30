@@ -3347,6 +3347,237 @@
       }
     }
   },
+<<<<<<< HEAD
+=======
+  "border-style-solid": {
+    "$value": "solid",
+    "$type": "string",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "border",
+          "type": "style",
+          "item": "solid",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "border-style-card": {
+    "$value": "solid",
+    "$type": "string"
+  },
+  "color-bkg-card": {
+    "$value": "var(--color-background-grouped-2)",
+    "$type": "string"
+  },
+  "color-bkg-dialog": {
+    "$value": "var(--color-background-2)",
+    "$type": "string"
+  },
+  "color-bkg-dialog-backdrop": {
+    "$value": "var(--color-scrim)",
+    "$type": "string"
+  },
+  "color-border-dialog": {
+    "$value": "var(--color-border-separator)",
+    "$type": "string"
+  },
+  "color-bkg-error": {
+    "$value": "#fef2f2",
+    "$type": "string"
+  },
+  "color-bkg-success": {
+    "$value": "#f0fdf4",
+    "$type": "string"
+  },
+  "color-bkg-select-native": {
+    "$value": "var(--color-background)",
+    "$type": "string"
+  },
+  "color-bkg-table-head": {
+    "$value": "var(--color-fill-3)",
+    "$type": "string"
+  },
+  "color-bkg-table-row-striped": {
+    "$value": "var(--color-fill-4)",
+    "$type": "string"
+  },
+  "color-border-control": {
+    "$value": "var(--palette-gray-500)",
+    "$type": "string"
+  },
+  "color-surface-control": {
+    "$value": "var(--color-surface)",
+    "$type": "string"
+  },
+  "color-surface-inverse": {
+    "$value": "var(--palette-gray-900)",
+    "$type": "string"
+  },
+  "color-surface-raised": {
+    "$value": "var(--palette-white)",
+    "$type": "string"
+  },
+  "color-text-inverse": {
+    "$value": "var(--palette-white)",
+    "$type": "string"
+  },
+  "font-size-3xl": {
+    "$value": "1.875rem",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "font",
+          "type": "size",
+          "item": "3xl",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-sm": {
+    "$value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+    "$type": "string"
+  },
+  "shadow-lg": {
+    "$value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    "$type": "shadow",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "shadow",
+          "type": null,
+          "item": "lg",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-modal": {
+    "$value": "var(--shadow-float)",
+    "$type": "string"
+  },
+  "size-border-card": {
+    "$value": "var(--size-border)",
+    "$type": "string"
+  },
+  "size-radius-card": {
+    "$value": "var(--size-radius-container)",
+    "$type": "string"
+  },
+  "color-border-card": {
+    "$value": "{color-border-separator}",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "border",
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "shadow-card": {
+    "$value": "{shadow-raised}",
+    "$type": "shadow",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "shadow",
+          "type": null,
+          "item": "card",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "color-bkg-app-bar-menu-backdrop": {
+    "$value": "rgb(0 0 0 / 0.4)",
+    "$type": "color",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "color",
+          "type": "bkg",
+          "item": "app-bar-menu-backdrop",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "size-app-shell-rail-inline": {
+    "$value": "calc({spacing-8} * 6)",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "size",
+          "type": "app",
+          "item": "shell-rail-inline",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+  "spacing-app-shell-stack-gap": {
+    "$value": "{spacing-4}",
+    "$type": "dimension",
+    "$extensions": {
+      "com.basenative": {
+        "taxonomy": {
+          "category": "spacing",
+          "type": "app",
+          "item": "shell-stack-gap",
+          "variant": null,
+          "subitem": null,
+          "state": null,
+          "context": null
+        },
+        "system": "trinity",
+        "note": "restored site token (A-006 dropped it from tokens.css; the docs site still reads it)"
+      }
+    }
+  },
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   "color-focus-ring": {
     "$value": "var(--color-border-focus)",
     "$type": "string"
@@ -3363,6 +3594,7 @@
     "$value": "var(--font-title-2-size)",
     "$type": "string"
   },
+<<<<<<< HEAD
   "size-border-card": {
     "$value": "var(--size-border)",
     "$type": "string"
@@ -3375,6 +3607,8 @@
     "$value": "var(--size-radius-container)",
     "$type": "string"
   },
+=======
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   "font-code-block-pre-size": {
     "$value": "var(--font-subheadline-size)",
     "$type": "string"
@@ -3386,6 +3620,7 @@
   "spacing-half": {
     "$value": "0.125rem",
     "$type": "string"
+<<<<<<< HEAD
   },
   "color-bkg-card": {
     "$value": "var(--color-background-grouped-2)",
@@ -3450,5 +3685,7 @@
   "color-border-control": {
     "$value": "var(--palette-gray-500)",
     "$type": "string"
+=======
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   }
 }

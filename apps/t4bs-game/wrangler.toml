@@ -23,7 +23,12 @@ id = "2ff81a1e263a42d69cfa92584eedfa65"
 # DB role is below 'admin' is upgraded on successful auth. Keep it minimal.
 [vars]
 RP_NAME = "TABS"
-RP_ID = "private.t4bs.com"
+# RP_ID stays the apex: Warren's existing passkey was registered under rpId
+# "t4bs.com" when the game lived there, and a passkey only works for the
+# rpId it was created under. "t4bs.com" is a valid rpId for the origin
+# https://private.t4bs.com (registrable suffix), same pattern as
+# PendingBusiness. tests/rp-config.test.js pins this.
+RP_ID = "t4bs.com"
 RP_ORIGIN = "https://private.t4bs.com"
 PUBLIC_ORIGIN = "https://private.t4bs.com"
 ADMIN_HANDLES = "wmd"

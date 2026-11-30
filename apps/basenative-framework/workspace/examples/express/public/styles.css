@@ -1,4 +1,14 @@
+/* The site's own component-level rules sit in the `components.site`
+   sub-layer: rules placed directly in `components` (the catalog's
+   Trinity sheets) outrank every sub-layer of it, so a catalog component
+   keeps its own styling over a broad site rule of equal or higher
+   specificity, as it did when the catalog sheets were unlayered. The
+   site's state rules sit in `components.site-states`, above its own
+   component rules but still under the catalog, the same order the site
+   had before A-006. A rule that must beat a sheet placed directly in
+   `components` goes in the top-level `states` layer (see the end). */
 @layer reset, tokens, layout, components, states;
+@layer components.site, components.site-states;
 
 @layer reset {
   /* An anchor jump lands below the sticky page nav. */
@@ -96,7 +106,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   /* Every control the site renders is at least a 44px target. The
      components floor their own; this zero-specificity floor catches the
      site's demo and tool controls in one place, so a bespoke button or
@@ -466,7 +476,11 @@
   }
 
   /* -- Buttons -- */
+<<<<<<< HEAD
   button:not([data-bn]):not([data-variant]),
+=======
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']),
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   a[role='button'] {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
@@ -488,14 +502,22 @@
       color var(--duration-fast),
       box-shadow var(--duration-med);
   }
+<<<<<<< HEAD
   button:not([data-bn]):not([data-variant]):hover,
+=======
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover,
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   a[role='button']:hover {
     background: var(--accent-dim);
     border-color: var(--accent);
     color: var(--surface-0);
     box-shadow: var(--shadow-btn);
   }
+<<<<<<< HEAD
   button:not([data-bn]):not([data-variant]):focus-visible,
+=======
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):focus-visible,
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   a[role='button']:focus-visible {
     outline: var(--border-inline-width) solid var(--accent);
     outline-offset: var(--border-inline-width);
@@ -521,12 +543,17 @@
   }
 
   /* -- Icons in buttons -- */
+<<<<<<< HEAD
   button:not([data-bn]):not([data-variant]) > img[src*='/icons/'] {
+=======
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) > img[src*='/icons/'] {
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     inline-size: 1em;
     block-size: 1em;
     vertical-align: middle;
     filter: brightness(0);
   }
+<<<<<<< HEAD
   [data-theme='dark'] button:not([data-bn]):not([data-variant]) > img[src*='/icons/'] {
     filter: brightness(0) invert(1);
   }
@@ -534,6 +561,20 @@
     filter: brightness(0) invert(1);
   }
   [data-theme='dark'] button:not([data-bn]):not([data-variant]):hover > img[src*='/icons/'] {
+=======
+  [data-theme='dark']
+    button:not([data-bn]):is(:not([data-variant]), [data-variant='danger'])
+    > img[src*='/icons/'] {
+    filter: brightness(0) invert(1);
+  }
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover
+    > img[src*='/icons/'] {
+    filter: brightness(0) invert(1);
+  }
+  [data-theme='dark']
+    button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover
+    > img[src*='/icons/'] {
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     filter: brightness(0);
   }
 
@@ -1669,7 +1710,7 @@
   }
 }
 
-@layer states {
+@layer components.site-states {
   /* -- Container queries for view encapsulation -- */
 
   /* Stat grid: adapt columns to container width, not viewport */
@@ -2123,7 +2164,6 @@
 
   /* -- Axioms list on /components -- */
   [data-bn-component-philosophy] {
-    margin-block-start: var(--site-section-space, 12px);
     padding-block: var(--site-section-space, 12px);
     border-block-start: var(--border-width) solid var(--border);
 
@@ -2667,7 +2707,6 @@
     align-items: center;
     gap: var(--space-md);
     padding-block: var(--space-xl);
-    margin-block-start: var(--space-xl);
     border-block-start: var(--border-width) solid var(--border);
 
     & a {
@@ -3053,7 +3092,7 @@
  * Uses @scope, :has(), container queries, color-mix(), nesting
  * ============================================================================ */
 
-@layer states {
+@layer components.site-states {
   /* Disclosure chevron. Was the text character "⌄" rotated 180deg — a glyph
      whose ink sits low in its em box, so the rotation visibly threw it off the
      text baseline, and whose shape changed with whatever font resolved. A path
@@ -3344,7 +3383,9 @@
 
   /* -- Component detail: related components --------------------------------- */
   [data-bn-component-related] {
-    margin-block: var(--site-section-space, 12px);
+    /* The app shell owns the gap above every main-level section; this
+       only spaces the pager below. */
+    margin-block-end: var(--site-section-space, 12px);
     padding-block-start: var(--site-section-space, 12px);
     border-block-start: var(--border-width) solid var(--border);
 
@@ -3364,7 +3405,7 @@
   }
 }
 
-@layer states {
+@layer components.site-states {
   /* -- @scope: per-section card host styling -------------------------------- */
   @scope ([data-bn-component-grid]) {
     :scope > li:has(a:focus-visible) {
@@ -3374,7 +3415,7 @@
 }
 
 /* -- /compare ------------------------------------------------------------- */
-@layer components {
+@layer components.site {
   /* Verdict colouring. The tables are the catalog table now; the verdict
      rides a span in the cell content — the same app-level device as the
      verdict cards' [data-compare-card] hooks below — because tone is this
@@ -3589,7 +3630,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   [data-bn-design-system] {
     display: grid;
     gap: var(--space-2xl);
@@ -3681,7 +3722,7 @@
 
 /* Folded from ios.css — the load-bearing type, grouped surfaces, and glass.
    Token values live in packages/components/tokens. */
-@layer components {
+@layer components.site {
   /* ── Base ─────────────────────────────────────────────────────────── */
   html {
     background: var(--color-background-grouped);
@@ -3840,14 +3881,6 @@
     box-shadow: none;
     padding: 0;
     max-inline-size: var(--size-inline-wide, 92rem);
-  }
-  /* The builder's window frame is a card on this site too; its own
-     glass recipe stays the package default for other hosts. */
-  main section.bn-builder[data-bn='bn-window'] {
-    background: var(--color-bkg-card);
-    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
-    border-radius: var(--size-radius-card);
-    box-shadow: var(--shadow-card);
   }
   article {
     background: var(--color-bkg-card);
@@ -4050,7 +4083,11 @@
    an input in a controls row. Plain content buttons sit in the
    neutral fill; toggles fill when pressed; destructive actions take
    the red tint. */
+<<<<<<< HEAD
   button:not([data-bn]):not([data-variant]) {
+=======
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4062,12 +4099,21 @@
     border-radius: var(--radius-pill);
     padding: var(--spacing-3) var(--spacing-5);
   }
+<<<<<<< HEAD
   button:not([data-bn]):not([data-variant]):hover {
+=======
+  button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     background: var(--color-fill-2);
     color: var(--color-text-label);
   }
   a[role='button'],
+<<<<<<< HEAD
   nav[data-controls]:has(> input) > button:not([data-bn]):not([data-variant]) {
+=======
+  nav[data-controls]:has(> input)
+    > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4080,7 +4126,12 @@
     padding: var(--spacing-3) var(--spacing-5);
   }
   a[role='button']:hover,
+<<<<<<< HEAD
   nav[data-controls]:has(> input) > button:not([data-bn]):not([data-variant]):hover {
+=======
+  nav[data-controls]:has(> input)
+    > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     background: var(--color-tint);
     color: var(--site-brand-ink);
     opacity: 0.85;
@@ -4158,7 +4209,13 @@
   }
   main
     a:where(
+<<<<<<< HEAD
       :not([data-bn]):not([data-variant]):not([role='button']):not([data-bn-cta]):not(aside[data-variant] a)
+=======
+      :not([data-bn]):not([data-variant]):not([role='button']):not([data-bn-cta]):not(
+          aside[data-variant] a
+        )
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     ) {
     color: var(--color-tint-strong);
   }
@@ -4239,7 +4296,7 @@
   }
 }
 
-@layer components {
+@layer components.site {
   /* The masthead (the rail's top and the phone top bar). The brand link
      is the mark and the wordmark; the GitHub link is a 44px icon target
      whose glyph sits at its centre. */
@@ -4357,5 +4414,18 @@
         grid-column: span 2;
       }
     }
+  }
+}
+
+/* The builder's window frame is a card on this site too; its own glass
+   recipe stays the package default for other hosts. In `states` because
+   @basenative/builder's sheet sits directly in `components`, which
+   outranks this site's `components.site` sub-layer. */
+@layer states {
+  main section.bn-builder[data-bn='bn-window'] {
+    background: var(--color-bkg-card);
+    border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
+    border-radius: var(--size-radius-card);
+    box-shadow: var(--shadow-card);
   }
 }

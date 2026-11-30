@@ -11,11 +11,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@basenative/auth-webauthn": "^1.0.3",
-    "@basenative/components": "^0.11.0",
-    "@basenative/favicon": "^1.0.2",
-    "@basenative/router": "^0.5.0",
-    "@basenative/runtime": "^0.6.2",
+    "@basenative/auth-webauthn": "^1.1.2",
+    "@basenative/components": "^0.11.1",
+    "@basenative/favicon": "^1.0.4",
+    "@basenative/router": "^0.5.2",
+    "@basenative/runtime": "^0.6.4",
     "@pendingbusiness/core": "workspace:*",
     "@simplewebauthn/browser": "^11.0.0"
   },

@@ -57,9 +57,59 @@ if [[ "$kind" == "worker" ]]; then
       fi
     done <<< "$secret_names"
   fi
+  # Coming-soon passkey login (libs/coming-soon) answers 503 "not configured" without these.
+  # Say so in the run instead of shipping a silently broken /login.
+  if [[ -f "apps/${app}/content.json" ]]; then
+    for sname in OWNER_EMAILS OWNER_AUTH_SECRET; do
+      if [[ -z "${!sname:-}" ]]; then
+        echo "::warning::${app} (${stage}): ${sname} is not set in the deploy environment; /login passkey auth will answer 503 until it exists in Doppler duganlabs/repository"
+      fi
+    done
+  fi
+
+  # Coming-soon owner login smoke check. Until 2026-11-29 the deploy synced only
+  # OWNER_EMAILS (OWNER_AUTH_SECRET was never a GitHub secret), so every site's
+  # /login answered "Passkey auth is not configured" (503) and nothing noticed.
+  # A 503 from login options now fails a production deploy and warns on staging.
+  if [[ -f "apps/${app}/content.json" && "$dry" != "--dry-run" && "$url" == https://* ]]; then
+    code=""
+    for _ in 1 2 3; do
+      code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \
+        -H 'content-type: application/json' --data '{}' "${url%/}/api/auth/login/options" || true)
+      [[ "$code" == "200" ]] && break
+      sleep 5
+    done
+    if [[ "$code" == "503" ]]; then
+      msg="${app} ${stage}: owner passkey login not configured (login options 503). Set OWNER_AUTH_SECRET and OWNER_EMAILS (Doppler duganlabs/repository -> GitHub) and redeploy."
+      if [[ "$stage" == production ]]; then echo "::error::${msg}"; exit 1; fi
+      echo "::warning::${msg}"
+    else
+      echo "owner login options ${url%/}/api/auth/login/options -> HTTP ${code}"
+    fi
+  fi
 elif [[ "$kind" == "pages" ]]; then
   project=$(j "pagesProject.${stage}")
   branch=$([[ "$stage" == production ]] && echo main || echo staging)
+  # Sync optional Pages secrets when present in the environment (never writes empty values).
+  # t4bs-game uses OWNER_EMAILS + OWNER_SETUP_TOKEN to lock registration to the owner.
+  secret_names=$(j_list secrets)
+  if [[ -n "$secret_names" ]]; then
+    while IFS= read -r sname; do
+      [[ -n "$sname" ]] || continue
+      sval="${!sname:-}"
+      if [[ -n "$sval" ]]; then
+        sargs=(pages secret put "$sname" --project-name "$project")
+        if [[ "$dry" == "--dry-run" ]]; then
+          echo "[dry-run] wrangler ${sargs[*]}"
+        else
+          printf '%s' "$sval" | "${WR[@]}" "${sargs[@]}" >/dev/null
+          echo "synced secret ${sname} -> ${app} (${stage})"
+        fi
+      else
+        echo "::warning::${app} (${stage}): ${sname} is not set in the deploy environment; owner registration will stay locked until it exists in Doppler duganlabs/repository"
+      fi
+    done <<< "$secret_names"
+  fi
   # Deploy from a scratch dir holding only a copy of the app's wrangler.toml: its bindings
   # (D1, KV, vars) apply to the deployment, and no functions/ source dir sits next to it,
   # so wrangler uploads the artifact's prebuilt _worker.js instead of re-bundling sources

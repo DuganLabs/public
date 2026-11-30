@@ -889,7 +889,7 @@
       content: '';
       display: block;
       block-size: 100%;
-      inline-size: calc(var(--v, 0) * 100%);
+      inline-size: calc(attr(data-v type(<number>), 0) * 100%);
       border-radius: inherit;
       background: color-mix(in srgb, var(--ink) 45%, transparent);
       transition: inline-size 200ms ease;
@@ -914,6 +914,14 @@
   [data-bn='table'] {
     font-size: var(--type-sm);
     table-layout: fixed;
+
+    /* Column widths via data-width (never col.style / style="width:…"):
+       style-src-attr 'none' blocks CSSOM writes, which left every col
+       unstyled after A-005.1. Typed attr() reads the same percentage
+       strings the table view already supplies. */
+    & col[data-width] {
+      width: attr(data-width type(<length-percentage>));
+    }
 
     & caption {
       text-align: start;
@@ -1096,7 +1104,7 @@
       content: '';
       display: block;
       block-size: 100%;
-      inline-size: calc(var(--v, 0) * 100%);
+      inline-size: calc(attr(data-v type(<number>), 0) * 100%);
       margin-inline-start: auto;
       border-radius: var(--radius-pill);
       background: var(--bar);
@@ -1104,10 +1112,14 @@
     }
   }
 
-  /* Skeleton rows keep the real column geometry so nothing jumps. */
+  /* Skeleton rows keep the real column geometry so nothing jumps.
+     Width/height come from data-* (typed attr()), not a style attribute —
+     style-src-attr 'none' would block the package's inline style="width;height". */
   [data-bn='skeleton'] {
     background: var(--surface-3);
     border-radius: var(--radius-sm);
+    width: attr(data-width type(<length-percentage>), 100%);
+    height: attr(data-height type(<length>), 1rem);
   }
 
   [data-numeric] [data-bn='skeleton'] {

@@ -29,7 +29,12 @@ const pkgRoot = join(__dirname, '..', '..');
 /* The catalog's own sheets (tokens, then every component), as the site
    serves them: index.css carries the page layout, not the components. */
 const catalogCss = await assembleStyles(registry, [...registry.listComponents()]);
-app.get('/bn-css/trinity.css', (_req, res) => res.type('css').send(catalogCss));
+// index.css (served from /bn-css/) @imports '../dist/trinity.css', which
+// resolves to /dist/trinity.css; answer it with the same catalog sheet so
+// the import is a stylesheet, not the HTML 404 page.
+app.get(['/bn-css/trinity.css', '/dist/trinity.css'], (_req, res) =>
+  res.type('css').send(catalogCss),
+);
 app.use('/bn-css', express.static(join(pkgRoot, 'packages', 'components', 'src')));
 // The runtime, for the select's client view model (the layout's import map).
 app.use('/bn-runtime', express.static(join(pkgRoot, 'packages', 'runtime', 'src')));

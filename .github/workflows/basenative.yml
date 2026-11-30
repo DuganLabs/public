@@ -14,6 +14,11 @@ on:
         required: false
         default: false
         type: boolean
+      update_design_snapshots:
+        description: 'Regenerate the Linux design-system reference screenshots and upload them as an artifact (no deploy, nothing committed)'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [main]
     paths:
@@ -115,7 +120,18 @@ jobs:
       - name: Build
         run: pnpm exec nx bundle basenative-example-express
       - name: Run E2E tests
+        if: github.event_name != 'workflow_dispatch' || inputs.update_design_snapshots != true
         run: pnpm exec playwright test tests/e2e/
+      - name: Update Linux design-system snapshots (manual dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.update_design_snapshots == true
+        run: pnpm exec playwright test tests/e2e/design-system.spec.js --update-snapshots
+      - name: Upload regenerated Linux snapshots
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.update_design_snapshots == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: design-system-snapshots-linux
+          path: apps/basenative-framework/workspace/tests/e2e/design-system.spec.js-snapshots
+          retention-days: 7
 
   deploy:
     name: Deploy Pages project basenative

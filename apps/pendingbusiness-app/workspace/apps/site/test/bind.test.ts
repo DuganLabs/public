@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { signal } from '@basenative/runtime';
-import { bindText, bindAttr, bindHidden, bindList, td, tr } from '../src/lib/bind.js';
+import { bindText, bindAttr, bindHidden, bindList, bindStyleVar, td, tr } from '../src/lib/bind.js';
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -53,6 +53,20 @@ describe('bindAttr', () => {
     bindAttr('t', 'data-state', s);
     s.set(null);
     expect(document.getElementById('t')?.hasAttribute('data-state')).toBe(false);
+  });
+});
+
+describe('bindStyleVar', () => {
+  it('writes --v to data-v and never a style attribute', () => {
+    document.body.innerHTML = '<div id="m" data-bn="meter"></div>';
+    const s = signal<string | null>('0.4200');
+    bindStyleVar('m', '--v', s);
+    const el = document.getElementById('m')!;
+    expect(el.getAttribute('data-v')).toBe('0.4200');
+    expect(el.getAttribute('style')).toBeNull();
+    expect(el.style.getPropertyValue('--v')).toBe('');
+    s.set(null);
+    expect(el.hasAttribute('data-v')).toBe(false);
   });
 });
 

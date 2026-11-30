@@ -18,7 +18,7 @@
  * has no option for: a `<colgroup>` of fixed widths, a per-row `data-row`
  * variant, and `aria-busy` on the body while loading.
  */
-import { renderTable, renderSkeleton, renderAlert, renderBadge } from '@basenative/components';
+import { renderTable, renderAlert, renderBadge } from '@basenative/components';
 import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
 import { effect } from '@basenative/runtime';
 
@@ -86,10 +86,20 @@ export function figure(
   if (opts.note) html += `<span data-fig-note>${escapeText(opts.note)}</span>`;
   if (typeof opts.bar === 'number') {
     const v = Math.min(1, Math.max(0, opts.bar)).toFixed(4);
-    html += `<span data-bar style="--v:${v}" aria-hidden="true"></span>`;
+    // The fraction rides on `data-v`. styles.css sizes `::before` with
+    // `attr(data-v type(<number>))`. Do not write `--v` through the CSSOM
+    // or a style attribute: the baseline CSP sets style-src-attr 'none',
+    // so both are blocked and the bar stays at zero width (A-005.1 follow-up).
+    html += `<span data-bar data-v="${v}" aria-hidden="true"></span>`;
   }
   return `${html}</span>`;
 }
+
+/**
+ * @deprecated No-op. Bars size from `data-v` via CSS `attr()`. Kept so
+ * existing imports keep compiling; do not put a `style` write back here.
+ */
+export function applyBars(_root: ParentNode): void {}
 
 /** The row's name, with an optional second line of qualifier. */
 export function identity(name: string, qualifier?: string | undefined): string {
@@ -116,6 +126,11 @@ export function note(value: string): string {
 }
 
 // ── rendering ────────────────────────────────────────────────
+
+/** Loading placeholder sized via data-width/data-height (CSS attr()), never a style attribute. */
+function skeleton(width: string, height = '0.75rem'): string {
+  return `<div data-bn="skeleton" data-variant="text" data-width="${escapeAttr(width)}" data-height="${escapeAttr(height)}" aria-hidden="true"></div>`;
+}
 
 type Row = Record<string, unknown>;
 
@@ -154,7 +169,7 @@ function renderBody<T>(view: TableView<T>, state: TableState<T>): string {
         label: col.label,
         ...(col.numeric ? { numeric: true } : {}),
         cellAttrs: () => roleAttr(col),
-        render: () => renderSkeleton({ height: '0.75rem', width: col.numeric ? '4.5rem' : '60%' }),
+        render: () => skeleton(col.numeric ? '4.5rem' : '60%'),
       })),
       rows,
     });
@@ -213,7 +228,7 @@ function finishTable<T>(root: ParentNode, view: TableView<T>, state: TableState<
     const group = document.createElement('colgroup');
     for (const col of view.columns) {
       const c = document.createElement('col');
-      if (col.width) c.style.width = col.width;
+      if (col.width) c.dataset['width'] = col.width;
       group.append(c);
     }
     table.prepend(group);

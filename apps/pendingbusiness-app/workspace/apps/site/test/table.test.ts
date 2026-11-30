@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { signal } from '@basenative/runtime';
 import {
+  applyBars,
   bindTable,
   figure,
   identity,
@@ -105,7 +106,9 @@ describe('numeric columns', () => {
     const host = mount(view(), { status: 'ready', rows: ROWS });
     const cols = [...host.querySelectorAll('colgroup col')];
     expect(cols).toHaveLength(2);
-    expect((cols[0] as HTMLElement).style.width).toBe('60%');
+    expect(cols[0]?.getAttribute('style')).toBeNull();
+    expect(cols[0]?.getAttribute('data-width')).toBe('60%');
+    expect(cols[1]?.getAttribute('data-width')).toBe('40%');
   });
 });
 
@@ -185,8 +188,13 @@ describe('states', () => {
   it('loading keeps the real column count and marks the body busy', () => {
     const host = mount(view({ skeletonRows: 3 }), { status: 'loading' });
     expect(host.querySelectorAll('tbody tr')).toHaveLength(3);
+    const bones = [...host.querySelectorAll('[data-bn="skeleton"]')];
     expect(host.querySelectorAll('tbody tr:first-child [data-bn="skeleton"]')).toHaveLength(2);
     expect(host.querySelector('tbody')?.getAttribute('aria-busy')).toBe('true');
+    expect(bones.every(el => !el.getAttribute('style'))).toBe(true);
+    expect(bones[0]?.getAttribute('data-width')).toBe('60%');
+    expect(bones[1]?.getAttribute('data-width')).toBe('4.5rem');
+    expect(bones[0]?.getAttribute('data-height')).toBe('0.75rem');
   });
 
   it('empty renders the package empty cell plus the action that fixes it', () => {
@@ -242,7 +250,30 @@ describe('row emphasis', () => {
 describe('cell helpers', () => {
   it('figure hides its bar from assistive tech — the number is the value', () => {
     expect(figure('$1', { bar: 0.25 })).toContain('aria-hidden="true"');
-    expect(figure('$1', { bar: 0.25 })).toContain('--v:0.2500');
+    expect(figure('$1', { bar: 0.25 })).toContain('data-v="0.2500"');
+  });
+
+  it('figure never emits an inline style attribute (blocked by the CSP)', () => {
+    expect(figure('$1', { bar: 0.25 })).not.toMatch(/style=/);
+  });
+
+  it('applyBars must not write a style attribute (style-src-attr none blocks CSSOM)', () => {
+    const host = document.createElement('div');
+    host.innerHTML = figure('$1', { bar: 0.25 }) + figure('$2', { bar: 2 });
+    applyBars(host);
+    const bars = [...host.querySelectorAll<HTMLElement>('[data-bar]')];
+    expect(bars.map(b => b.getAttribute('data-v'))).toEqual(['0.2500', '1.0000']);
+    expect(bars.every(b => !b.getAttribute('style') && !b.style.getPropertyValue('--v'))).toBe(
+      true,
+    );
+  });
+
+  it('bindTable never sets a style attribute on bars or columns', () => {
+    const host = mount(view(), { status: 'ready', rows: ROWS });
+    for (const el of host.querySelectorAll('[data-bar], col')) {
+      expect(el.getAttribute('style')).toBeNull();
+    }
+    expect(host.querySelector('[data-bar]')?.getAttribute('data-v')).toBe('0.5000');
   });
 
   it('a tone is only ever a second channel on top of the rendered text', () => {

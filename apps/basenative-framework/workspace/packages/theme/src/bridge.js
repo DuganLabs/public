@@ -243,7 +243,12 @@ export const UPSTREAM_OWNED = Object.freeze({
   '--motion-fade-curve': 'easing curve',
   '--motion-fade-duration': 'motion detail beyond the three bridged durations — upstream-owned',
   '--motion-spring-stiff-curve': 'easing curve',
+<<<<<<< HEAD
   '--motion-spring-stiff-duration': 'motion detail beyond the three bridged durations — upstream-owned',
+=======
+  '--motion-spring-stiff-duration':
+    'motion detail beyond the three bridged durations — upstream-owned',
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   '--number-virtualizer-spacer-end-count':
     'per-instance geometry knob set by the virtualizer view model',
   '--number-virtualizer-spacer-start-count':
@@ -296,6 +301,67 @@ export const UPSTREAM_OWNED = Object.freeze({
   '--spacing-safe-bottom': 'space ladder — a grid is not identity; override it in app CSS',
   '--spacing-safe-right': 'space ladder — a grid is not identity; override it in app CSS',
   '--spacing-safe-top': 'space ladder — a grid is not identity; override it in app CSS',
+<<<<<<< HEAD
+=======
+  '--color-bkg-hero':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-hero-title-family':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-hero-title-leading':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-hero-title-size':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-hero-title-tracking':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--layer-toast':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--position-app-bar':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--position-app-bar-menu':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--position-combobox-listbox':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--position-multiselect-listbox':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--position-select-listbox':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--position-toast':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--position-tooltip-note':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--size-app-shell-footer-inline':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--size-app-shell-footer-inline-start':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--size-border-code-block':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--size-border-hero':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--size-radius-code-block':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--size-toast-inline':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-hero-caption-gap':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-hero-padding-block':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-hero-padding-inline':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--color-bkg-list-group':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-list-group-item-family':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-list-group-item-leading':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--font-list-group-item-size':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-list-group-item-padding-block':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-list-group-item-padding-inline':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+  '--spacing-hero-title-margin':
+    'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
 });
 
 /**

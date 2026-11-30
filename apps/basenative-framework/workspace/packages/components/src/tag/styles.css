@@ -19,16 +19,36 @@
     white-space: nowrap;
 
     & > button {
+<<<<<<< HEAD
       --spacing-tag-dismiss-offset: calc(var(--spacing-1) * -1);
+=======
+      /* The glyph reads as a 24px circle, but the target is the full
+         --size-target-min square: padding carries the difference, the
+         background is clipped to the content box, and negative margins
+         keep the pill as compact as the 24px button was. */
+      --spacing-tag-dismiss-offset: calc(var(--spacing-1) * -1);
+      --spacing-tag-dismiss-pad: calc((var(--size-target-min) - var(--spacing-6)) / 2);
+      --spacing-tag-dismiss-pull: calc(var(--spacing-tag-dismiss-pad) * -1);
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
       appearance: none;
       box-sizing: border-box;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+<<<<<<< HEAD
       min-inline-size: var(--spacing-6);
       min-block-size: var(--spacing-6);
       padding: var(--spacing-0);
       margin-inline-end: var(--spacing-tag-dismiss-offset);
+=======
+      min-inline-size: var(--size-target-min);
+      min-block-size: var(--size-target-min);
+      padding: var(--spacing-tag-dismiss-pad);
+      margin-block: var(--spacing-tag-dismiss-pull);
+      margin-inline-start: var(--spacing-tag-dismiss-pull);
+      margin-inline-end: calc(var(--spacing-tag-dismiss-offset) + var(--spacing-tag-dismiss-pull));
+      background-clip: content-box;
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
       border-width: var(--size-border-none);
       border-radius: var(--size-radius-pill);
       background-color: var(--palette-transparent);

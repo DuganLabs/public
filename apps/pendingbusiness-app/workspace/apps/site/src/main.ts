@@ -19,7 +19,7 @@ import { signal, computed } from '@basenative/runtime';
 import { FILING_SHORT_LABELS, isFilingStatus } from '@pendingbusiness/core';
 import { apiFetch } from './lib/auth-fetch.js';
 import { errorMessage } from './lib/api-error.js';
-import { bindText, bindAttr } from './lib/bind.js';
+import { bindText, bindAttr, bindStyleVar } from './lib/bind.js';
 import { withSubmitting } from './lib/forms.js';
 import { confirmDialog } from './lib/dialog.js';
 import { bindTable, figure, identity, badge, note, text, type TableState } from './lib/table.js';
@@ -269,7 +269,7 @@ const thresholdFill = computed(() => {
   return { v, state: v >= 0.9 ? ('caution' as const) : ('ok' as const) };
 });
 
-bindAttr('stat-next-meter', 'style', () => `--v:${thresholdFill().v.toFixed(4)}`);
+bindStyleVar('stat-next-meter', '--v', () => thresholdFill().v.toFixed(4));
 bindAttr('stat-next-meter', 'data-state', () => {
   const f = thresholdFill();
   return f.state === 'ok' ? null : f.state;

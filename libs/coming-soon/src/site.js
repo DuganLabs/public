@@ -326,10 +326,26 @@ async function submitLead(c, request, env) {
   return done(false, ['verify', 'rate', 'email', 'consent'].includes(error) ? error : 'server');
 }
 
+// Names (never values) of the Worker config passkey auth needs but this deployment lacks.
+// Secrets come from Doppler duganlabs/repository via tools/deploy/deploy.sh.
+function missingAuthConfig(env, { needOwners = true } = {}) {
+  const missing = [];
+  if (!env.LEADS) missing.push('LEADS (service binding)');
+  if (!env.OWNER_AUTH_SECRET) missing.push('OWNER_AUTH_SECRET');
+  if (needOwners && allowedOwners(env).length === 0) missing.push('OWNER_EMAILS');
+  return missing;
+}
+
+function notConfigured(missing) {
+  return json(
+    { ok: false, message: `Passkey auth is not configured on this deployment (missing: ${missing.join(', ')}).`, missing },
+    503,
+  );
+}
+
 async function authLoginOptions(url, env) {
-  if (!env.LEADS || !env.OWNER_AUTH_SECRET || allowedOwners(env).length === 0) {
-    return json({ ok: false, message: 'Passkey auth is not configured on this deployment.' }, 503);
-  }
+  const missing = missingAuthConfig(env);
+  if (missing.length) return notConfigured(missing);
   const rpId = url.hostname;
   const challenge = randomChallenge();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
@@ -353,9 +369,8 @@ async function authLoginOptions(url, env) {
 
 async function authLoginVerify(url, request, env) {
   const owners = allowedOwners(env);
-  if (!env.LEADS || !env.OWNER_AUTH_SECRET || owners.length === 0) {
-    return json({ ok: false, message: 'Passkey auth is not configured.' }, 503);
-  }
+  const missing = missingAuthConfig(env);
+  if (missing.length) return notConfigured(missing);
   const body = await request.json().catch(() => null);
   if (!body?.credentialId || !body?.challenge || !body?.clientDataJSON || !body?.authenticatorData || !body?.signature) {
     return json({ ok: false, message: 'Missing passkey assertion fields.' }, 400);
@@ -414,9 +429,8 @@ async function authorizeRegistration(request, env, email, setupToken) {
 }
 
 async function authRegisterOptions(c, url, request, env) {
-  if (!env.LEADS || !env.OWNER_AUTH_SECRET) {
-    return json({ ok: false, message: 'Passkey auth is not configured.' }, 503);
-  }
+  const missing = missingAuthConfig(env, { needOwners: false });
+  if (missing.length) return notConfigured(missing);
   const body = await request.json().catch(() => null);
   const gate = await authorizeRegistration(request, env, body?.email, body?.setupToken);
   if (!gate.ok) return json({ ok: false, message: gate.message }, 403);
@@ -440,9 +454,8 @@ async function authRegisterOptions(c, url, request, env) {
 }
 
 async function authRegisterVerify(url, request, env) {
-  if (!env.LEADS || !env.OWNER_AUTH_SECRET) {
-    return json({ ok: false, message: 'Passkey auth is not configured.' }, 503);
-  }
+  const missing = missingAuthConfig(env, { needOwners: false });
+  if (missing.length) return notConfigured(missing);
   const body = await request.json().catch(() => null);
   const gate = await authorizeRegistration(request, env, body?.email, body?.setupToken);
   if (!gate.ok) return json({ ok: false, message: gate.message }, 403);

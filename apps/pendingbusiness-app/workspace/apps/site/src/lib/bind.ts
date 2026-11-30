@@ -43,6 +43,28 @@ export function bindAttr(
   });
 }
 
+/**
+ * Bind a signal/computed to a CSS custom property by writing the matching
+ * `data-*` attribute (`--v` → `data-v`). styles.css reads it with typed
+ * `attr()`. Never style.setProperty or bindAttr(..., 'style', ...): the
+ * baseline CSP sets `style-src-attr 'none'`, which blocks CSSOM writes
+ * and style attributes alike.
+ */
+export function bindStyleVar(
+  idOrEl: string | Element | null,
+  prop: `--${string}`,
+  source: ReadableSignal<string | null | undefined>,
+): void {
+  const el = resolve(idOrEl);
+  if (!(el instanceof HTMLElement || el instanceof SVGElement)) return;
+  const attr = `data-${prop.slice(2)}`;
+  effect(() => {
+    const v = read(source);
+    if (v == null) el.removeAttribute(attr);
+    else el.setAttribute(attr, v);
+  });
+}
+
 /** Toggle the `hidden` HTML attribute. */
 export function bindHidden(idOrEl: string | Element | null, source: ReadableSignal<boolean>): void {
   const el = resolve(idOrEl);

@@ -179,6 +179,10 @@ async function visiblePopovers(page) {
   return page.evaluate(() =>
     [...document.querySelectorAll('[popover]')]
       .filter((el) => {
+        // A specimen preview stages its overlay in flow on purpose (the
+        // [data-bn-component-preview] staging rules): that is the
+        // component on show, not a popover left open over the page.
+        if (el.closest('[data-bn-component-preview]')) return false;
         const style = getComputedStyle(el);
         if (style.display === 'none' || style.visibility === 'hidden') return false;
         const rect = el.getBoundingClientRect();
@@ -867,19 +871,20 @@ async function sidebarAccent(page) {
     const current = document.querySelector('aside[data-variant="sidebar"] [aria-current="page"]');
     if (!current) return ['missing selected sidebar item'];
     const style = getComputedStyle(current);
-    // The sidebar's current item is filled with its link-current
-    // token and labelled with its link-current text token (the
-    // pre-CTI+ gate resolved the short-lived --tint/--on-tint bridge
-    // names, which the sidebar no longer reads).
-    const fill = resolve(current, 'background-color', '--color-bkg-sidebar-link-current');
-    const ink = resolve(current, 'color', '--color-text-sidebar-link-current');
+    // The sidebar's current item is filled with the tint and labelled
+    // with the on-tint text token. A-006 inlined the component tokens
+    // (--color-bkg-sidebar-link-current / --color-text-sidebar-link-current
+    // no longer exist), so the gate resolves the semantic tokens the
+    // sidebar sheet now reads directly.
+    const fill = resolve(current, 'background-color', '--color-tint');
+    const ink = resolve(current, 'color', '--color-text-on-tint');
     const problems = [];
     if (!same(style.backgroundColor, fill))
       problems.push(
-        `selected sidebar fill is ${style.backgroundColor}, link-current token is ${fill}`,
+        `selected sidebar fill is ${style.backgroundColor}, tint token is ${fill}`,
       );
     if (!same(style.color, ink))
-      problems.push(`selected sidebar label is ${style.color}, link-current text token is ${ink}`);
+      problems.push(`selected sidebar label is ${style.color}, on-tint text token is ${ink}`);
     return problems;
   });
 }

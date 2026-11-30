@@ -145,8 +145,10 @@ test.describe('Table — narrow-width contract', () => {
   test('a consumer nowrap on row headings cannot pin a stacked cell open', async ({ page }) => {
     // The failure this guards: a wide-table stylesheet that keeps row
     // headings on one line (the site's own compare-table rule did) meets
-    // the component contract. Consumer sheets are layered; the catalog's
-    // sheets are not, and the stack resets white-space, so the heading
+    // the component contract. Since A-006 the catalog's sheets sit directly
+    // in @layer components and a consumer's component-level rules sit in a
+    // sub-layer of it (the docs site uses components.site), which the
+    // catalog outranks at any specificity; the stack resets white-space, so the heading
     // wraps like any other cell instead of painting past its box and
     // forcing the container into a sideways scroll.
     await page.setViewportSize({ width: 390, height: 844 });
@@ -165,7 +167,12 @@ test.describe('Table — narrow-width contract', () => {
     }).html;
     await renderComponent(page, `<section>${table}</section>`);
     await page.addStyleTag({
+<<<<<<< HEAD
       content: '@layer components { table[data-variant="default"] th[scope="row"] { white-space: nowrap; } }',
+=======
+      content:
+        '@layer components.consumer { table[data-variant="default"] th[scope="row"] { white-space: nowrap; } }',
+>>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     });
 
     const geometry = await page.evaluate(() => {
