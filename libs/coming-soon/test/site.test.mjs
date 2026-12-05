@@ -163,19 +163,26 @@ test('lead POST rejects bad email and missing consent; no-JS gets a 303', async 
 
 test('private area fails closed on a real hostname without Access config and rejects non-GET/HEAD', async () => {
   const env = { LEADS: fakeLeads(), DEV_ACCESS_EMAIL: 'dev@example.com' };
-  const r = await createSite(base).fetch(new Request('https://demo.com/app/leads'), env);
+  const page = await createSite(base).fetch(new Request('https://private.demo.com/leads'), env);
+  assert.equal(page.status, 403, 'unconfigured deployments fail closed instead of bouncing to a login that cannot work');
+  const configured = { LEADS: fakeLeads(), OWNER_EMAILS: 'o@example.com', OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test' };
+  const bounce = await createSite(base).fetch(new Request('https://private.demo.com/leads'), configured);
+  assert.equal(bounce.status, 302);
+  assert.equal(bounce.headers.get('location'), '/login');
+  assert.equal((await createSite(base).fetch(new Request('https://private.demo.com/'), configured)).status, 302);
+  const r = await createSite(base).fetch(new Request('https://private.demo.com/leads.csv'), env);
   assert.equal(r.status, 403);
   assert.equal(r.headers.get('cache-control'), 'no-store');
-  const r2 = await createSite(base).fetch(new Request('https://demo.com/app/leads', { headers: { 'cf-access-jwt-assertion': 'a.b.c' } }), { ...env, ACCESS_TEAM_DOMAIN: 't.cloudflareaccess.com', ACCESS_AUD: 'x', OWNER_EMAILS: 'o@example.com' });
+  const r2 = await createSite(base).fetch(new Request('https://private.demo.com/leads.csv', { headers: { 'cf-access-jwt-assertion': 'a.b.c' } }), { ...env, ACCESS_TEAM_DOMAIN: 't.cloudflareaccess.com', ACCESS_AUD: 'x', OWNER_EMAILS: 'o@example.com' });
   assert.equal(r2.status, 403);
-  const r3 = await createSite(base).fetch(new Request('https://demo.com/app', { method: 'POST' }), env);
+  const r3 = await createSite(base).fetch(new Request('https://private.demo.com/leads', { method: 'POST' }), env);
   assert.equal(r3.status, 405);
 });
 
 test('dev bypass works only on localhost; leads view escapes data, fixes .nil ARIA, has search submit & hub link; CSV sanitizes Content-Disposition', async () => {
   const site = createSite({ ...base, leadsScope: 'all' });
   const env = { LEADS: fakeLeads(), DEV_ACCESS_EMAIL: 'dev@example.com' };
-  const r = await site.fetch(new Request('http://localhost:8787/app/leads'), env);
+  const r = await site.fetch(new Request('http://localhost:8787/leads'), env);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('cache-control'), 'no-store');
   const body = await r.text();
@@ -183,10 +190,10 @@ test('dev bypass works only on localhost; leads view escapes data, fixes .nil AR
   assert.doesNotMatch(body, /<b>x@example.com<\/b>/);
   assert.doesNotMatch(body, /class="nil"[^>]*aria-label/, 'no aria-label on plain <span>');
   assert.match(body, /<button class="btn ghost" type="submit">Search<\/button>/);
-  assert.match(body, /href="\/app\/"[^>]*>← Private hub/);
+  assert.match(body, /href="\/"[^>]*>← Private hub/);
   assert.match(body, /class="skip" href="#main"/);
 
-  const csv = await site.fetch(new Request('http://localhost:8787/app/leads.csv?source=evil%22%0d%0aX-Bad:1'), env);
+  const csv = await site.fetch(new Request('http://localhost:8787/leads.csv?source=evil%22%0d%0aX-Bad:1'), env);
   assert.equal(csv.status, 200);
   assert.equal(csv.headers.get('content-disposition'), 'attachment; filename="leads-evilX-Bad1.csv"');
   assert.equal(csv.headers.get('x-content-type-options'), 'nosniff');
@@ -256,11 +263,11 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   const site = createSite(base);
 
   // /login renders Passkey form (not Cloudflare Access)
-  const loginPage = await site.fetch(new Request('https://demo.com/login'), env);
+  const loginPage = await site.fetch(new Request('https://private.demo.com/login'), env);
   assert.equal(loginPage.status, 200);
   const loginHtml = await loginPage.text();
   assert.match(loginHtml, /autocomplete="username webauthn"/);
-  assert.match(loginHtml, /Secured by DuganLabs Passkeys/);
+  assert.match(loginHtml, /Secured by BaseNative/);
   assert.match(loginHtml, /<h1>Sign in<\/h1>/);
   assert.match(loginHtml, /href="\/owner-setup"/);
   assert.doesNotMatch(loginHtml, /id="enroll-email"|Enroll a new passkey|Owner email \(optional/);
@@ -273,7 +280,7 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
 
   // 1. Register passkey using setup token
   const regOptRes = await site.fetch(
-    new Request('https://demo.com/api/auth/register/options', {
+    new Request('https://private.demo.com/api/auth/register/options', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: 'owner@example.com', setupToken: 'local-test-setup-token' }),
@@ -285,10 +292,10 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   const regClientData = b64urlEncode(new TextEncoder().encode(JSON.stringify({
     type: 'webauthn.create',
     challenge: regOpt.challenge,
-    origin: 'https://demo.com',
+    origin: 'https://private.demo.com',
   })));
   const regVerifyRes = await site.fetch(
-    new Request('https://demo.com/api/auth/register/verify', {
+    new Request('https://private.demo.com/api/auth/register/verify', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -307,14 +314,14 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   assert.equal(passkeys.length, 1);
 
   // 2. Sign in with that registered passkey via real ECDSA-P256 WebAuthn assertion
-  const loginOptRes = await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
+  const loginOptRes = await site.fetch(new Request('https://private.demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
   assert.equal(loginOptRes.status, 200);
   const loginOpt = await loginOptRes.json();
 
   const clientDataBytes = new TextEncoder().encode(JSON.stringify({
     type: 'webauthn.get',
     challenge: loginOpt.challenge,
-    origin: 'https://demo.com',
+    origin: 'https://private.demo.com',
   }));
   const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('demo.com')));
   const authData = new Uint8Array(37);
@@ -328,7 +335,7 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, signedPayload));
 
   const loginVerifyRes = await site.fetch(
-    new Request('https://demo.com/api/auth/login/verify', {
+    new Request('https://private.demo.com/api/auth/login/verify', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -346,14 +353,14 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   assert.match(sessionCookie, /^dl_owner_session=/);
 
   // 3. Access /app/ using the signed Passkey session cookie (zero Cloudflare Access config!)
-  const appRes = await site.fetch(new Request('https://demo.com/app/', { headers: { cookie: sessionCookie } }), env);
+  const appRes = await site.fetch(new Request('https://private.demo.com/', { headers: { cookie: sessionCookie } }), env);
   assert.equal(appRes.status, 200);
   const appHtml = await appRes.text();
   assert.match(appHtml, /owner@example\.com/);
   assert.match(appHtml, /href="\/logout"/);
 
   // 4. Logout clears the cookie
-  const logoutRes = await site.fetch(new Request('https://demo.com/logout', { headers: { cookie: sessionCookie } }), env);
+  const logoutRes = await site.fetch(new Request('https://private.demo.com/logout', { headers: { cookie: sessionCookie } }), env);
   assert.equal(logoutRes.status, 302);
   assert.match(logoutRes.headers.get('set-cookie'), /Max-Age=0/);
 });
@@ -361,7 +368,7 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
 test('passkey routes name the missing config (never values) when a deployment lacks it', async () => {
   const site = createSite(base);
   const post = (path, body = {}) =>
-    new Request(`https://demo.com${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    new Request(`https://private.demo.com${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
   // Only OWNER_EMAILS deployed (the 2026-11-29 production state): login options must say what is missing.
   const r = await site.fetch(post('/api/auth/login/options'), { LEADS: fakeLeads(), OWNER_EMAILS: 'owner@example.com' });
@@ -397,7 +404,7 @@ test('owner-setup is a separate, unlinked-from-nav enrollment page with labeled 
   const site = createSite(base);
   const landing = await (await site.fetch(new Request('https://demo.com/'), { LEADS: fakeLeads() })).text();
   assert.doesNotMatch(landing, /href="\/owner-setup"/);
-  const r = await site.fetch(new Request('https://demo.com/owner-setup'), { LEADS: fakeLeads() });
+  const r = await site.fetch(new Request('https://private.demo.com/owner-setup'), { LEADS: fakeLeads() });
   assert.equal(r.status, 200);
   const html = await r.text();
   assert.match(html, /<h1>Set up a passkey<\/h1>/);
@@ -413,7 +420,7 @@ test('owner-setup is a separate, unlinked-from-nav enrollment page with labeled 
 test('login options use the site domain as rpId and include APP-store credentials', async () => {
   const { relyingPartyId } = await import('../src/site.js');
   assert.equal(relyingPartyId(base, new URL('https://www.demo.com/login')), 'demo.com');
-  assert.equal(relyingPartyId(base, new URL('https://demo.com/login')), 'demo.com');
+  assert.equal(relyingPartyId(base, new URL('https://private.demo.com/login')), 'demo.com');
   const site = createSite(base);
   const env = {
     LEADS: { fetch: async (u) => new Response(JSON.stringify(String(u).includes('/auth/passkeys') ? { passkeys: [] } : { ok: true })) },
@@ -426,7 +433,7 @@ test('login options use the site domain as rpId and include APP-store credential
     OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test',
     OWNER_HANDLES: 'wmd,warren',
   };
-  const r = await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
+  const r = await site.fetch(new Request('https://private.demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
   assert.equal(r.status, 200);
   const j = await r.json();
   assert.equal(j.ok, true);
@@ -497,7 +504,7 @@ test('an existing APP-store passkey signs in on /login with no enrollment (fails
   };
 
   const site = createSite(base);
-  const loginOptRes = await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
+  const loginOptRes = await site.fetch(new Request('https://private.demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
   assert.equal(loginOptRes.status, 200);
   const loginOpt = await loginOptRes.json();
   assert.equal(loginOpt.rpId, 'demo.com');
@@ -506,7 +513,7 @@ test('an existing APP-store passkey signs in on /login with no enrollment (fails
   const clientDataBytes = new TextEncoder().encode(JSON.stringify({
     type: 'webauthn.get',
     challenge: loginOpt.challenge,
-    origin: 'https://demo.com',
+    origin: 'https://private.demo.com',
   }));
   const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('demo.com')));
   const authData = new Uint8Array(37);
@@ -520,7 +527,7 @@ test('an existing APP-store passkey signs in on /login with no enrollment (fails
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, signedPayload));
 
   const loginVerifyRes = await site.fetch(
-    new Request('https://demo.com/api/auth/login/verify', {
+    new Request('https://private.demo.com/api/auth/login/verify', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -540,7 +547,7 @@ test('an existing APP-store passkey signs in on /login with no enrollment (fails
   assert.equal(appCounter, 1);
   assert.ok(appCalls.some((c) => String(c.url).endsWith('/internal/owner-passkeys/counter')));
   const sessionCookie = loginVerifyRes.headers.get('set-cookie').split(';')[0];
-  const appRes = await site.fetch(new Request('https://demo.com/app/', { headers: { cookie: sessionCookie } }), env);
+  const appRes = await site.fetch(new Request('https://private.demo.com/', { headers: { cookie: sessionCookie } }), env);
   assert.equal(appRes.status, 200);
   assert.match(await appRes.text(), /owner@example\.com/);
 });
@@ -558,8 +565,8 @@ test('an APP passkey for an unknown handle is refused', async () => {
     OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test',
     OWNER_HANDLES: 'wmd,warren',
   };
-  const opt = await (await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env)).json();
-  const r = await site.fetch(new Request('https://demo.com/api/auth/login/verify', {
+  const opt = await (await site.fetch(new Request('https://private.demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env)).json();
+  const r = await site.fetch(new Request('https://private.demo.com/api/auth/login/verify', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -572,4 +579,74 @@ test('an APP passkey for an unknown handle is refused', async () => {
   }), env);
   assert.equal(r.status, 401);
   assert.equal((await r.json()).message, "That passkey isn't registered for this site.");
+});
+
+const mem = { LEADS: fakeLeads(), OWNER_EMAILS: 'owner@example.com', OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test' };
+const withPasskeys = (passkeys) => ({
+  ...mem,
+  LEADS: { fetch: async (u) => new Response(JSON.stringify(String(u).endsWith('/auth/passkeys') ? { passkeys } : { ok: true, total: 0 })) },
+});
+
+test('apex serves only the public page: /app, /login, /owner-setup, /logout 301 to private; auth API is not served', async () => {
+  const site = createSite(base);
+  for (const [path, to] of [
+    ['/app', 'https://private.demo.com/app'],
+    ['/app/', 'https://private.demo.com/app/'],
+    ['/app/leads?q=a', 'https://private.demo.com/app/leads?q=a'],
+    ['/app/leads.csv', 'https://private.demo.com/app/leads.csv'],
+    ['/login', 'https://private.demo.com/login'],
+    ['/owner-setup', 'https://private.demo.com/owner-setup'],
+    ['/logout', 'https://private.demo.com/logout'],
+  ]) {
+    const r = await site.fetch(new Request(`https://demo.com${path}`), mem);
+    assert.equal(r.status, 301, path);
+    assert.equal(r.headers.get('location'), to, path);
+  }
+  const api = await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), mem);
+  assert.equal(api.status, 404);
+  assert.equal((await site.fetch(new Request('https://demo.com/'), mem)).status, 200);
+  assert.equal((await site.fetch(new Request('https://demo.com/privacy'), mem)).status, 200);
+});
+
+test('private host: /app* 301s to the new owner paths, lead intake is not served there, apexOwner sites keep /app', async () => {
+  const site = createSite(base);
+  const to = async (path) => {
+    const r = await site.fetch(new Request(`https://private.demo.com${path}`), mem);
+    return [r.status, r.headers.get('location')];
+  };
+  assert.deepEqual(await to('/app'), [301, '/']);
+  assert.deepEqual(await to('/app/'), [301, '/']);
+  assert.deepEqual(await to('/app/leads?q=a'), [301, '/leads?q=a']);
+  assert.deepEqual(await to('/app/leads.csv'), [301, '/leads.csv']);
+  const lead = await site.fetch(new Request('https://private.demo.com/api/lead', { method: 'POST', body: new FormData() }), mem);
+  assert.equal(lead.status, 404);
+  const legacy = createSite(base, undefined, { apexOwner: true });
+  const r = await legacy.fetch(new Request('https://demo.com/app/'), mem);
+  assert.equal(r.status, 403, 'apexOwner keeps the old gate on the apex');
+  assert.equal((await legacy.fetch(new Request('https://demo.com/login'), mem)).status, 200);
+});
+
+test('login hides "Set up a passkey" once this site has a passkey; /owner-setup still works', async () => {
+  const site = createSite(base);
+  const login = (env) => site.fetch(new Request('https://private.demo.com/login'), env).then((r) => r.text());
+  const none = await login(withPasskeys([]));
+  assert.match(none, /href="\/owner-setup"/);
+  const other = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @other.com', public_key_spki: 'x' }]));
+  assert.match(other, /href="\/owner-setup"/, 'a passkey for another site does not count');
+  const enrolled = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @demo.com', public_key_spki: 'x' }]));
+  assert.doesNotMatch(enrolled, /Set up a passkey/);
+  assert.match(enrolled, /Secured by BaseNative/);
+  assert.doesNotMatch(enrolled, /DuganLabs Passkeys/);
+  const setup = await site.fetch(new Request('https://private.demo.com/owner-setup'), withPasskeys([]));
+  assert.equal(setup.status, 200);
+});
+
+test('owner-setup asks for the setup token only when signed out', async () => {
+  const site = createSite(base);
+  const out = await (await site.fetch(new Request('https://private.demo.com/owner-setup'), mem)).text();
+  assert.match(out, /name="setupToken"/);
+  assert.match(out, /Secured by BaseNative/);
+  const signed = await (await site.fetch(new Request('http://localhost:8787/owner-setup'), { ...mem, DEV_ACCESS_EMAIL: 'dev@example.com' })).text();
+  assert.doesNotMatch(signed, /name="setupToken"/);
+  assert.match(signed, /value="dev@example\.com"/);
 });

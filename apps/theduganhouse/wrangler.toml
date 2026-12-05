@@ -15,6 +15,7 @@ observability = { enabled = true }
 routes = [
   { pattern = "theduganhouse.com", custom_domain = true },
   { pattern = "www.theduganhouse.com", custom_domain = true },
+  { pattern = "private.theduganhouse.com", custom_domain = true }, # owner area: hub, leads, passkey login
 ]
 
 [[services]]
@@ -37,6 +38,7 @@ routes = []
 binding = "LEADS"
 service = "dl-leads-staging"
 [env.staging.vars]
+PRIVATE_HOST = "dl-theduganhouse-staging.greenput.workers.dev" # staging exercises the private-host owner area
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)
 ACCESS_TEAM_DOMAIN = "duganlabs.cloudflareaccess.com"
 ACCESS_AUD = "" # staging has no Access app; /app fails closed (403)

@@ -8,7 +8,7 @@
 // request is ever made (fail closed).
 import { requireOwner } from './access.js';
 
-const AUTH_PATHS = new Set(['/login', '/owner-setup', '/logout', '/healthz', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/robots.txt']);
+const AUTH_PATHS = new Set(['/', '/leads', '/leads.csv', '/login', '/owner-setup', '/logout', '/healthz', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/robots.txt']);
 const SITE_PREFIXES = ['/api/auth/', '/app'];
 
 // env.PRIVATE_HOST (a plain var) overrides the host so a staging Worker on workers.dev
@@ -77,7 +77,7 @@ export function serviceUpstream(binding) {
  * Wrap a createSite() handler so private.<domain> is owner-only.
  * Requests for any other host go to the site handler untouched.
  */
-export function createPrivateGate(site, { domain, upstream }) {
+export function createPrivateGate(site, { domain, upstream, home = '/site' }) {
   if (!domain || typeof upstream !== 'function') throw new Error('createPrivateGate needs { domain, upstream }');
   return {
     async fetch(request, env, ctx) {
@@ -99,7 +99,9 @@ export function createPrivateGate(site, { domain, upstream }) {
           headers: { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' },
         });
       }
-      const res = await upstream(request, env, who);
+      // The legacy site's own root is shadowed by the owner hub, so it is also reachable at `home`.
+      const toUpstream = path === home ? new Request(new URL('/' + url.search, url), request) : request;
+      const res = await upstream(toUpstream, env, who);
       if (request.method === 'HEAD') return new Response(null, { status: res.status, headers: res.headers });
       return res;
     },

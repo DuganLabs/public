@@ -29,7 +29,8 @@ const env = {
   },
 };
 const get = async (path) => (await site.fetch(new Request(`http://localhost${path}`), env)).text();
-const pages = { login: await get('/login'), 'owner-setup': await get('/owner-setup'), hub: await get('/app/'), leads: await get('/app/leads'), landing: await get('/') };
+const getApex = async (path) => (await site.fetch(new Request(`https://${c.domain}${path}`), env)).text();
+const pages = { login: await get('/login'), 'owner-setup': await get('/owner-setup'), hub: await get('/'), leads: await get('/leads'), landing: await getApex('/') };
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
