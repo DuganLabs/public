@@ -1076,6 +1076,7 @@ function renderIndex(data) {
   w('- Placement in the single DuganLabs Cloudflare account follows billing: DuganLabs-paid apps sit alongside GreenPut; GreenPut-billed apps (for example HiPowerInc) sit under GreenPut. Hosting is at cost; revenue is from the leads architecture.');
   w('- `private.<domain>` is the owner area. The public apex is the coming-soon page and lead form. `/app` on the apex redirects to `private.`.');
   w('- `apps/leads` has no public route. Sites reach it through the `LEADS` service binding.');
+  w('- Archive D1 `pendingbusiness-legacy` (the former YieldPay database, renamed Dec 5 2026) holds old PendingBusiness finance tables. It is not bound to any Worker. The live PendingBusiness D1 is `pendingbusiness` (`apps/pendingbusiness-app`).');
   w('');
 
   return lines.join('\n') + '\n';
