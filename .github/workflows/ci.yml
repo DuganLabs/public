@@ -3,8 +3,11 @@
 # same artifact staging -> production (production gated by the GitHub environment).
 #
 # Secrets (Doppler duganlabs/repository -> GitHub sync): CLOUDFLARE_API_TOKEN,
-# CLOUDFLARE_ACCOUNT_ID, NX_CLOUD_ACCESS_TOKEN. NEVER Plaid: PLAID_* are Worker
-# runtime secrets set outside CI (docs/PLAID-SECRETS.md); tools/ci/guard.sh enforces it.
+# CLOUDFLARE_ACCOUNT_ID, OWNER_*, DL_LEADS_* (mapped below to TURNSTILE_SECRETS /
+# IP_SALT for the leads Worker). NX_CLOUD_ACCESS_TOKEN is intentionally unset on
+# the monorepo config so Nx stays on included-base billing. NEVER Plaid: PLAID_*
+# are Worker runtime secrets set outside CI (docs/PLAID-SECRETS.md); tools/ci/guard.sh
+# enforces it.
 #
 # Nx Cloud bills per distinct commit author ("contributor", bots included). The cache
 # is used ONLY when the head commit author is the one trusted identity
@@ -192,8 +195,8 @@ jobs:
           OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
           OWNER_AUTH_SECRET: ${{ secrets.OWNER_AUTH_SECRET }}
           OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
-          TURNSTILE_SECRETS: ${{ secrets.TURNSTILE_SECRETS }}
-          IP_SALT: ${{ secrets.IP_SALT }}
+          TURNSTILE_SECRETS: ${{ secrets.DL_LEADS_TURNSTILE_SECRETS_STAGING }}
+          IP_SALT: ${{ secrets.DL_LEADS_IP_SALT }}
 
   deploy-production:
     needs: [verify, deploy-staging]
@@ -231,8 +234,8 @@ jobs:
           OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
           OWNER_AUTH_SECRET: ${{ secrets.OWNER_AUTH_SECRET }}
           OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
-          TURNSTILE_SECRETS: ${{ secrets.TURNSTILE_SECRETS }}
-          IP_SALT: ${{ secrets.IP_SALT }}
+          TURNSTILE_SECRETS: ${{ secrets.DL_LEADS_TURNSTILE_SECRETS }}
+          IP_SALT: ${{ secrets.DL_LEADS_IP_SALT }}
 
   # Post-deploy audits in ONE job, main only, report-only (never blocks or rebuilds).
   audit:

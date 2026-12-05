@@ -1,4 +1,7 @@
-# Pins `doppler run` to this repo's project and config (pendingbusiness/repository).
+# Pins `doppler run` to the monorepo project and config (duganlabs/repository,
+# GitHub-synced). Plaid key material is not in this config; it stays on the
+# pending-business Worker. Parked: do not create pendingbusiness-runtime,
+# and do not touch PLAID_CREDENTIALS_KEKS. See docs/org/DOPPLER.md.
 setup:
-  project: pendingbusiness
+  project: duganlabs
   config: repository
