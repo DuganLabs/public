@@ -25,8 +25,10 @@ Two roles, split by board column so they never overlap:
   **Backlog** and **Ready** columns. It writes briefs, roadmap items and metrics, and accepts cards into
   Ready (or drops them). Pack: `libs/pm/agents/tpm.md`; role id `tpm`.
 - **SEM (Software Engineering Manager)** owns **In Progress**, **Review** and **Done**. It breaks
-  accepted briefs into cards (they land in Backlog), dispatches engineering through meshq, and keeps
-  PRs and CI moving. Pack: `libs/pm/agents/sem.md`; role id `sem`.
+  accepted briefs into cards (they land in Backlog). After the TPM accepts a card into Ready, the SEM
+  runs Ready -> In Progress -> Review -> Done. It dispatches engineering by passing the argv that
+  `node tools/pm/agent.mjs <app> queue` prints to `meshq.py`, and keeps PRs and CI moving.
+  Pack: `libs/pm/agents/sem.md`; role id `sem`.
 
 The FSM enforces the split: a SEM move into Backlog/Ready, or a TPM move into In Progress/Review/Done,
 is refused with the owning role named. The owner can make any move; only the owner accepts `spend: yes`.
@@ -131,7 +133,13 @@ TASKS.md into the root board:
   use meshq today. Changing what they read would break them for no gain.
 - **Each layer has one job.** The boards are the **plan** (what and why, visible to the owner).
   meshq is **execution** (who is doing it right now).
-  - `node tools/pm/agent.mjs <app> queue` turns Ready cards into `meshq.py add` argv.
+  - `node tools/pm/agent.mjs <app> queue` prints JSON of `meshq.py add` argv for Ready cards (`accepted`, no `meshq` id), then exits. Each object is `{ id, argv }` and `argv` is `add --to <lane> --kind work --title <title> --body <body>`. Default lane is `openclaw@mini` (a card `lane:` prop or `--lane` overrides it).
+  - Enqueue by running that argv with `meshq.py` on the Mini (`/Users/dugan/ai-agent-home/mesh`, `MESHQ_ME` set; see `TASKS.md`):
+
+    ```bash
+    meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"
+    ```
+
   - When the PR merges, the card gets `pr:` and moves to Review or Done.
 
 TASKS.md now carries two lines that point at `BOARD.md` for planning. Its existing meshq
@@ -157,8 +165,7 @@ an explicit transition table (GreenPut's settled-table shape) and a pure `canTra
 
 `refusal()` returns the exact check that failed, never just "no". The guards:
 
-- **Lanes.** The TPM accepts briefs, roadmap items and metrics. The SEM
-  accepts cards and milestones, and only *proposes* product items.
+- **Lanes.** Who may enter a state is `ENTER` in `libs/pm/src/fsm.js`, for every kind. Backlog (`proposed`), Ready (`accepted`) and `dropped` are the TPM and the owner. The TPM accepts cards Backlog -> Ready. A SEM move into Ready is refused: `sem may not move an item to accepted (Backlog and Ready belong to the TPM)`. The SEM picks cards up from Ready and runs Ready -> In Progress -> Review -> Done (`accepted` -> `in_progress` -> `review` -> `done`). Workers may also enter In Progress and Review. CI may enter Done when `pr:` or `prs:` is set. The TPM may not enter In Progress, `blocked`, Review or Done (`In Progress, Review and Done belong to the SEM`).
 - **Money.** `spend: yes` is accepted **only by the owner**. Agents can't commit DuganLabs to a
   charge.
 - **Proof.** `done` needs a merged PR (`pr:` / `prs:`) or the owner.
@@ -211,7 +218,7 @@ effects except `--write`.
 
 ```bash
 node tools/pm/agent.mjs basenative status        # deterministic: ready / blocked / review / briefs without cards
-node tools/pm/agent.mjs basenative queue         # Ready cards without meshq id -> `meshq.py add` argv (JSON; not sent)
+node tools/pm/agent.mjs basenative queue         # prints JSON of `meshq.py add` argv for Ready cards with no meshq id, then exits
 node tools/pm/agent.mjs basenative propose --role sem --model ollama:qwen3-coder:30b --write
 node tools/pm/agent.mjs basenative propose --role tpm --model none   # print prompt for Hermes/Antigravity/Chief
 node tools/pm/agent.mjs basenative propose --role tpm --reply reply.json --write
@@ -231,13 +238,13 @@ for every rejection. `--write` rewrites `product.md`, `BOARD.md` and the briefs,
 The result ships through the normal PR flow and merges on green.
 
 **The loop, per app:**
-1. The TPM writes or accepts briefs.
-2. The SEM breaks accepted briefs into cards and moves them to Ready.
-3. `queue` sends Ready cards to meshq.
-4. Workers open PRs.
-5. CI or the SEM moves cards to Done, with `pr:` as proof.
-6. The owner reads `/pm` or the root `BOARD.md` and decides only `spend: yes` items and product
-   direction.
+1. The TPM writes or accepts briefs, roadmap items and metrics.
+2. The SEM breaks accepted briefs into cards. New cards land in Backlog (`proposed`). The SEM leaves them there: Ready is a TPM accept (`proposed` -> `accepted`).
+3. The TPM accepts cards Backlog -> Ready, or drops them. Only the owner accepts `spend: yes`.
+4. The SEM picks up from Ready and moves Ready -> In Progress -> Review -> Done (`accepted` -> `in_progress` -> `review` -> `done`). Workers may move a card through In Progress and Review. Done needs `pr:` or `prs:` unless the owner closes it; CI or the SEM makes that move.
+5. `node tools/pm/agent.mjs <app> queue` prints JSON of `meshq.py add` argv for Ready cards with no `meshq` id, then exits. Enqueue with `meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"`.
+6. Workers open PRs.
+7. The owner reads `/pm` or the root `BOARD.md` and decides `spend: yes` items and product direction.
 
 ## D1 mirror (phase 2 design, not applied)
 
@@ -260,7 +267,7 @@ cards, and an empty `briefs/`. It never overwrites existing files. Then run
 2. Build a portfolio view on private.duganlabs.com/pm that renders the root `BOARD.md` data across
    apps, with epics.
 3. Run a scheduled PM loop on Hermes with local models by default: `status`, then a SEM
-   `propose`, then `queue` to meshq. Open one PR per app, and only when something changed.
+   `propose`, then `node tools/pm/agent.mjs <app> queue`, which prints JSON of `meshq.py add` argv and exits. Enqueue with `meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"`. Open one PR per app, and only when something changed.
 4. Add owner actions on `/pm` (accept, drop, approve spend, move a card). Each opens a PR against the
    markdown, with an optional D1 mirror and event log.
 5. Have CI watch PR bodies for `PM: <app>/T#`. On merge, set `pr:` and move the card to Done.
