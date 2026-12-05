@@ -135,9 +135,9 @@ Antigravity reads the full rules from `~/.gemini/GEMINI.global.md` on the Tower.
 
 ## Local models (Ollama) and cheap delegation
 Use local models for routine work so cloud tokens go to real thinking. Chief and helpers control Ollama without asking anyone:
-- **Mac mini** (loopback `127.0.0.1:11435`): `ai-agent-home/tools/ollama/ollama-on [model] [keep_alive]`, `ollama-off [--hard]`, `ollama-status [--json]`.
-- **Tower** (loopback `127.0.0.1:11434`, `qwen3-coder:30b`): `chief\tools\ollama\ollama-on.cmd [-Model name] [-KeepAlive 10m]`, `ollama-off.cmd [-Hard]`, `ollama-status.cmd [-Json]`.
-- `off` unloads models and frees memory. `--hard` / `-Hard` also stops the service, and refuses if a request just finished. None of these touch Hermes sessions.
-- **One entry point for cheap routine work** (summaries, lint fixes, log triage, index refresh): `hermes_delegate` on the Tower, from Chief by CLI: `python hermes_delegate.py --cli --kind summary|triage|lint|index --task "..." --workdir <repo>`. It tries local first, auto-starts Ollama if it is off, then falls back to OpenRouter `v4.1-flash`. `--kind index` refreshes the repo index with no model at all.
-- Set `HD_IDLE_STOP_S` to stop the Ollama service after that many idle seconds. Models always unload on their own after `HD_KEEP_ALIVE` (default 5m).
-- Local output is a draft: lint and edit results get checked with `git diff --stat` or the tests before they ship.
+- **Mac mini** (loopback `127.0.0.1:11435`): `/Users/dugan/ai-agent-home/tools/ollama/ollama-on [model] [keep_alive]`, `ollama-off [--hard]`, `ollama-status [--json]`.
+- **Tower** (loopback `127.0.0.1:11434`, `qwen3-coder:30b` on the RTX 5070), verified 2026-12-05: `C:\Users\warre\chief\tools\ollama\ollama-on.cmd [-Model default] [-KeepAlive 10m]`, `ollama-off.cmd [-Hard]`, `ollama-status.cmd [-Json]`. After the pending `chief` → `ai-agent-home` rename (which leaves a junction at `chief`), the same scripts are `C:\Users\warre\ai-agent-home\tools\ollama\`. Do not create `ai-agent-home` ahead of that rename.
+- `off` unloads models and frees VRAM. `-Hard` also stops the :11434 listener and refuses if a request just finished; the official Ollama tray app may start the listener again. None of these touch Hermes or its Ollama on :11435.
+- **Cheap routine work** (summaries, lint fixes, log triage, index refresh), Tower CLI: `C:\Users\warre\chief\tools\mcp-bridge\venv\Scripts\python.exe C:\Users\warre\chief\tools\mcp-bridge\hermes_delegate.py --cli --kind summary|triage|lint|index --task "..." --workdir <repo>`. Local first, auto-starts Ollama if it is off, then falls back to OpenRouter `v4.1-flash`. `--kind index` refreshes the repo index with no model.
+- Set `HD_IDLE_STOP_S` to stop the :11434 service after that many idle seconds. Models also unload on their own after `HD_KEEP_ALIVE` (default 5m).
+- Local output is a draft: check lint and edit results with `git diff --stat` or the tests before they ship.
