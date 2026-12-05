@@ -253,6 +253,50 @@ export default {
         }
       },
       {
+        "id": "T21",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Email subscribe flow type with double opt-in",
+        "props": {
+          "brief": "F19",
+          "epic": "E11",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T22",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Email sending from notify.greenput.com",
+        "props": {
+          "brief": "F20",
+          "epic": "E11",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T23",
+        "kind": "task",
+        "status": "proposed",
+        "title": "One-click unsubscribe, suppression, bounces and complaints",
+        "props": {
+          "brief": "F21",
+          "epic": "E11",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T24",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Lead flows for private subdomains (TBD)",
+        "props": {
+          "brief": "F22",
+          "epic": "E11",
+          "priority": "P3"
+        }
+      },
+      {
         "id": "T3",
         "kind": "task",
         "status": "review",
@@ -1195,6 +1239,206 @@ export default {
         {
           "name": "Links",
           "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F19",
+      "kind": "brief",
+      "slug": "email-subscribe-flow-type-with-double-opt-in",
+      "file": "F19-email-subscribe-flow-type-with-double-opt-in.md",
+      "title": "Email subscribe flow type with double opt-in",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E11",
+        "cards": "T21",
+        "priority": "P0",
+        "size": "M",
+        "after": "greenput F7",
+        "regulation": "CAN-SPAM 15 U.S.C. 7704; GDPR Art. 7(1) (proof of consent); CCPA notice at collection",
+        "lawyer_review": "yes (confirmation email copy)",
+        "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "GreenPut needs its most basic lead flow type: a person enters an email address to hear more. Today each site posts to `/api/lead` in `libs/coming-soon` and dl-leads stores the address with no confirmation, so typos, bots and addresses entered by someone else all end up on the list, and there is no proof of consent."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors to any DuganLabs or GreenPut-hosted site; site owners; GreenPut as the lead platform."
+        },
+        {
+          "name": "Outcome",
+          "text": "A GreenPut flow type, run on GreenPut's state-machine engine, with these states: submitted, pending confirmation, confirmed, unsubscribed, suppressed. A subscriber counts as a lead only after clicking the confirmation link, and every step is written to the consent ledger (greenput F7)."
+        },
+        {
+          "name": "Scope",
+          "text": "In: flow definition and state machine, an intake API reached over a service binding (the pattern of the `LEADS` binding), Turnstile verification, a signed single-use confirmation token with expiry, the confirmation page, ledger events, per-site list and source tagging, owner view of subscribers by state.\nOut: sending infrastructure (F20), unsubscribe and suppression (F21), site rollout (duganlabs F24)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Submitting the form creates a pending record and sends one confirmation email. No marketing email goes out before confirmation.\n- [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.\n- [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.\n- [ ] Ledger records for request, confirmation and expiry hold the site, disclosure version, page URL, timestamp, IP and user agent. dl-leads (or its GreenPut successor) holds only confirmed subscribers.\n- [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.\n- [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Metrics",
+          "text": "Confirmation rate (confirmed over submitted), time to confirm, and bot submissions blocked (source: state-machine events and the ledger)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F7 (ledger), F20 (sending), F21 (unsubscribe); `libs/coming-soon` lead form (`/api/lead`, render.js); `apps/leads` (dl-leads, `LEADS` binding); Turnstile (`infra/cloudflare/turnstile.tf`)."
+        }
+      ]
+    },
+    {
+      "id": "F20",
+      "kind": "brief",
+      "slug": "email-sending-from-notify-greenput-com",
+      "file": "F20-email-sending-from-notify-greenput-com.md",
+      "title": "Email sending through Cloudflare Email Sending from notify.greenput.com",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E11",
+        "cards": "T22",
+        "priority": "P0",
+        "size": "M",
+        "after": "F19",
+        "regulation": "CAN-SPAM 15 U.S.C. 7704(a)(1) (accurate headers), 7704(a)(5) (postal address and opt-out notice); Gmail and Yahoo bulk-sender requirements (SPF, DKIM, DMARC)",
+        "lawyer_review": "yes (CAN-SPAM footer and postal address choice)",
+        "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Confirmation and subscriber emails need a dedicated, authenticated sending domain so they reach inboxes and don't harm the reputation of the main domains."
+        },
+        {
+          "name": "Users",
+          "text": "Subscribers; site owners; GreenPut operations."
+        },
+        {
+          "name": "Outcome",
+          "text": "All GreenPut flow email goes through Cloudflare Email Sending from notify.greenput.com with SPF, DKIM and DMARC aligned. Every message carries CAN-SPAM-required content and the RFC 8058 one-click headers."
+        },
+        {
+          "name": "Scope",
+          "text": "In: notify.greenput.com DNS (SPF, DKIM, DMARC, starting at p=none and moving to quarantine), sending from a GreenPut Worker, templates rendered with BaseNative, required headers, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), per-site From names, send logs without message bodies.\nOut: marketing campaigns and newsletters (later)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] DNS for notify.greenput.com is managed in `infra/cloudflare` (Terraform), and SPF, DKIM and DMARC pass on a test send to Gmail and Outlook (header screenshots in the PR).\n- [ ] Every message sets `List-Unsubscribe` (an HTTPS URL, plus mailto if used) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, and DKIM signs both headers.\n- [ ] Every message has an accurate From name, a non-deceptive subject, the sender's postal address and a visible unsubscribe link. The address comes from Doppler or config, never from the repo.\n- [ ] Send credentials and keys come only from Doppler.\n- [ ] Any Cloudflare Email Sending cost or plan change is flagged to CFO and Chief before setup.\n- [ ] Templates follow the brand block in content.json for each site. Standard Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Metrics",
+          "text": "Delivery rate, bounce rate below 2%, complaint rate below 0.1% (source: sending events)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F21; `infra/cloudflare` (DNS, Terraform); `@basenative/notify` (`apps/basenative-framework/workspace/packages/notify`, SMTP and SendGrid today, needs a Cloudflare Email Sending transport); Doppler."
+        }
+      ]
+    },
+    {
+      "id": "F21",
+      "kind": "brief",
+      "slug": "one-click-unsubscribe-suppression-bounces-complaints",
+      "file": "F21-one-click-unsubscribe-suppression-bounces-complaints.md",
+      "title": "One-click unsubscribe, suppression list, and bounce and complaint handling",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E11",
+        "cards": "T23",
+        "priority": "P0",
+        "size": "M",
+        "after": "F19, F20",
+        "regulation": "RFC 8058; CAN-SPAM 15 U.S.C. 7704(a)(3)-(4) (opt-out honored within 10 business days, link working 30 days after send); GDPR Art. 7(3), 21(3)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Without one-click unsubscribe and a suppression list, people keep getting mail after opting out, mailbox providers throttle us, and CAN-SPAM's opt-out rules are broken."
+        },
+        {
+          "name": "Users",
+          "text": "Subscribers; site owners; GreenPut operations."
+        },
+        {
+          "name": "Outcome",
+          "text": "One click unsubscribes immediately with no login. Hard bounces and complaints suppress the address across every GreenPut list. Every change is written to the consent ledger and checked before each send."
+        },
+        {
+          "name": "Scope",
+          "text": "In: an RFC 8058 POST endpoint and an HTTPS GET landing page with a confirm button (so link scanners can't unsubscribe someone by visiting the URL), a global suppression list keyed by a hash of the email, bounce and complaint events from Cloudflare Email Sending, ledger events, and a link from the unsubscribe page to the preferences center (greenput F14).\nOut: per-topic preferences (greenput F14)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] A POST to the List-Unsubscribe URL with `List-Unsubscribe=One-Click` unsubscribes with no further step and returns 200. A GET shows a one-button confirm page.\n- [ ] Unsubscribes take effect immediately (well inside CAN-SPAM's 10 business days), and links keep working for at least 30 days after each send.\n- [ ] Hard bounces and spam complaints add the address to global suppression. Soft bounces suppress after a set number of repeats (proposed 3).\n- [ ] Every send checks suppression first, and a suppressed address is never mailed, including by the confirmation flow.\n- [ ] The suppression list stores hashed addresses only, so suppression still works after an erasure request (greenput F15).\n- [ ] Each event is written to the ledger (F7) and the audit log (F11)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Unsubscribe success rate, time to suppression, and complaint rate (source: ledger and sending events)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F20; greenput F7, F11, F14, F15; dl-leads."
+        }
+      ]
+    },
+    {
+      "id": "F22",
+      "kind": "brief",
+      "slug": "lead-flows-for-private-subdomains-tbd",
+      "file": "F22-lead-flows-for-private-subdomains-tbd.md",
+      "title": "Lead flows for private subdomains (TBD)",
+      "status": "idea",
+      "props": {
+        "owner": "tpm",
+        "epic": "E11",
+        "cards": "T24",
+        "priority": "P3",
+        "size": "M",
+        "after": "F19, F21",
+        "regulation": "TBD per flow (TCPA if phone, CAN-SPAM if email)",
+        "lawyer_review": "TBD",
+        "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Private apps on private.<domain> (for example the PendingBusiness and T4BS owner apps) will need their own GreenPut lead flows, such as invite requests or account waitlists. Which flows, and for which apps, is not decided yet."
+        },
+        {
+          "name": "Users",
+          "text": "Owners of the private apps; invited users."
+        },
+        {
+          "name": "Outcome",
+          "text": "TBD. A list of the private-subdomain flows each app needs, planned as GreenPut flow types once the public email flow is proven."
+        },
+        {
+          "name": "Scope",
+          "text": "In: an inventory of private-subdomain intake points and a flow type proposed for each.\nOut: building anything until Chief prioritizes it."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] TBD: inventory every intake point on private.<domain> apps and propose a flow type for each, with Chief deciding which to plan."
+        },
+        {
+          "name": "Metrics",
+          "text": "TBD."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F21; E3 (owner area on private.<domain>); #133 (PB waitlist through dl-leads)."
         }
       ]
     }

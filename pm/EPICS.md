@@ -43,3 +43,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: all
   - why: GTM is optional. An app turns it on through config. The consent platform and the shared loader work fully without GTM. For apps that opt in, keep the container in the repo with a shared base and per-app overrides, consent-gated tags, CI that validates, diffs and publishes through the GTM API with Doppler credentials, dev/stg/prd environments, and drift detection (duganlabs F19-F22). Container-as-code, CI publish and drift checks apply only to opted-in apps.
   - source: Chief, 2026-12-05
+- [proposed] E11 — Built on GreenPut with BaseNative: email subscribe everywhere
+  - apps: all
+  - why: Email subscribe with double opt-in becomes GreenPut's most basic lead flow type: one-click unsubscribe (RFC 8058), CAN-SPAM, suppression, bounces and complaints, all in the consent ledger, sent through Cloudflare Email Sending from notify.greenput.com (greenput F19-F21). Every DuganLabs domain uses GreenPut for lead intake and BaseNative for the UI, with a footer badge, and every coming-soon page moves to the flow (duganlabs F23, F24; overlaps #133). Private-subdomain flows are TBD (greenput F22). Framed as validating GreenPut and BaseNative operations: metrics, a runbook and a dogfooding gate (duganlabs F25).
+  - source: Chief, 2026-12-05 (the owner's direction)

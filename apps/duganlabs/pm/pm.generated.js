@@ -250,6 +250,160 @@ export default {
         }
       },
       {
+        "id": "T25",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
+        "props": {
+          "brief": "F23",
+          "epic": "E11",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T26",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Migrate existing dl-leads signups and retire ad hoc lead forms",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T27",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Dogfooding scorecard, runbook and acceptance gate",
+        "props": {
+          "brief": "F25",
+          "epic": "E11",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T28",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: greenput coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T29",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: duganlabs coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T30",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: basenative coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T31",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T32",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: t4bs coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T33",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: boxsized coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T34",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: hipowerinc coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T35",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: theduganhouse coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T36",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: visitnorthwood coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T37",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: warrendugan coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T38",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rollout: warrenmd coming-soon page on the GreenPut email-subscribe flow",
+        "props": {
+          "brief": "F24",
+          "epic": "E11",
+          "priority": "P2"
+        }
+      },
+      {
         "id": "T4",
         "kind": "task",
         "status": "accepted",
@@ -1406,6 +1560,156 @@ export default {
         {
           "name": "Links",
           "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F20, Doppler."
+        }
+      ]
+    },
+    {
+      "id": "F23",
+      "kind": "brief",
+      "slug": "built-on-greenput-with-basenative-subscribe-component-and-badge",
+      "file": "F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md",
+      "title": "Built on GreenPut with BaseNative: shared subscribe component and footer badge",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E11",
+        "cards": "T25",
+        "priority": "P0",
+        "size": "M",
+        "after": "greenput F19",
+        "regulation": "CCPA notice at collection; CAN-SPAM (consent wording)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Every DuganLabs app should prove the stack it sells: GreenPut for lead intake and BaseNative for the UI. Today each coming-soon page posts its own form to `/api/lead`, and nothing on the page says what it's built on."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors to every DuganLabs domain; prospective GreenPut and BaseNative customers; the owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "One BaseNative subscribe component in `libs/coming-soon` that talks only to the GreenPut email-subscribe flow (greenput F19), plus a \"Built on GreenPut with BaseNative\" footer badge on every site linking to both products."
+        },
+        {
+          "name": "Scope",
+          "text": "In: a subscribe component with config (list, source, copy) in content.json, a short notice at collection near the field, the badge in the shared footer with light and dark variants, new-app seeding of both, removal of the old `/api/lead` form path once each app migrates.\nOut: per-app migration (rollout cards on this board)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The component posts only to the GreenPut flow over a service binding, and no app posts directly to dl-leads.\n- [ ] After submit, the page shows a \"Check your inbox\" state. Errors and rate limits have accessible messages.\n- [ ] The badge renders in the shared footer on every site, links to the GreenPut and BaseNative pages, and can't be turned off per app without an ADR.\n- [ ] new-app seeds the component and badge for new domains.\n- [ ] Turnstile and the passkey login keep working, and CSP stays tight.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Metrics",
+          "text": "Sites on the shared component and badge (target: every domain app), and badge click-through to GreenPut and BaseNative (source: GreenPut events)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F19, F20, F21; `libs/coming-soon` (render.js form, footer, content.js); `tools/scripts/new-app.mjs`; Turnstile; dl-leads."
+        }
+      ]
+    },
+    {
+      "id": "F24",
+      "kind": "brief",
+      "slug": "every-coming-soon-page-moves-to-greenput-email-subscribe",
+      "file": "F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md",
+      "title": "Every coming-soon page moves to the GreenPut email-subscribe flow",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E11",
+        "cards": "T26, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38",
+        "priority": "P1",
+        "size": "L",
+        "after": "F23",
+        "regulation": "CAN-SPAM (existing unconfirmed addresses aren't mailed); GDPR Art. 7(1)",
+        "lawyer_review": "yes (re-permission email to existing signups)",
+        "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Each domain collects signups through its own form and dl-leads one-offs (and PendingBusiness has its own waitlist route, which #133 is moving onto dl-leads). That leaves eleven slightly different flows with no double opt-in, unsubscribe or suppression."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors and existing signups on every domain; the owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every coming-soon landing page uses the shared subscribe component and GreenPut flow. Existing dl-leads signups are migrated as unconfirmed and get at most one re-permission email, and the ad hoc endpoints are retired."
+        },
+        {
+          "name": "Scope",
+          "text": "In: one rollout card per domain app on this board (T28-T38), migration of existing dl-leads rows to the GreenPut flow as pending, one lawyer-approved re-permission email, retiring `/api/lead` one-offs, PendingBusiness waitlist convergence with #133 (#133 lands first and the waitlist then moves to the flow, with no duplicate path).\nOut: private-subdomain flows (greenput F22)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Each domain app's rollout card closes only when its landing page uses the shared component, a test signup confirms end to end, and its old form path is removed.\n- [ ] Existing signups get no marketing until they confirm. The single re-permission email is sent once, through F20, with one-click unsubscribe.\n- [ ] The PendingBusiness waitlist runs through the GreenPut flow after #133, with no second write path left behind.\n- [ ] dl-leads stops receiving direct writes from sites, and its remaining role is documented in the runbook (F25).\n- [ ] Rollout order: greenput, then duganlabs and basenative, then the rest."
+        },
+        {
+          "name": "Metrics",
+          "text": "Domains migrated out of 11, and re-permission confirmation rate (source: rollout cards and flow events)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F23; greenput F19-F21; #133; dl-leads (`apps/leads`); each app's content.json."
+        }
+      ]
+    },
+    {
+      "id": "F25",
+      "kind": "brief",
+      "slug": "validate-greenput-and-basenative-operations-by-dogfooding",
+      "file": "F25-validate-greenput-and-basenative-operations-by-dogfooding.md",
+      "title": "Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E11",
+        "cards": "T27",
+        "priority": "P1",
+        "size": "S",
+        "after": "F23, greenput F19",
+        "regulation": "none (operations)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Running every DuganLabs domain on GreenPut and BaseNative is only useful as validation if we measure it and write down how to operate it. Otherwise we learn nothing before customers do."
+        },
+        {
+          "name": "Users",
+          "text": "The owner; SEM and CTO (operations); future GreenPut customers."
+        },
+        {
+          "name": "Outcome",
+          "text": "A dogfooding scorecard on private.duganlabs.com, a GreenPut email-subscribe runbook, and an acceptance gate a flow type must pass on DuganLabs sites before it is offered to customers."
+        },
+        {
+          "name": "Scope",
+          "text": "In: metrics (confirmation rate, delivery, bounce and complaint rates, unsubscribe latency, flow errors, p95 intake latency, migrated domains), a runbook at `docs/runbooks/greenput-email-subscribe.md` (setup, DNS, rotating keys through Doppler, handling a complaint spike, suppression and erasure, incident steps), the gate checklist, and a weekly roll-up to the owner.\nOut: customer-facing SLAs."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The scorecard shows each metric per domain from real events, with no personal data, behind the passkey gate.\n- [ ] The runbook covers setup, DNS, credential rotation, bounce or complaint spikes, a deliverability incident and an erasure request, and SEM has walked through it once.\n- [ ] Gate: a flow type is offered to customers only after 30 days on at least 3 DuganLabs domains with a bounce rate below 2%, a complaint rate below 0.1%, no unsubscribe failures and no Sev-1 incidents.\n- [ ] Every bug or gap found while dogfooding becomes a card on the greenput or basenative board, with the source tagged \"dogfood\"."
+        },
+        {
+          "name": "Metrics",
+          "text": "Gate status per flow type, and dogfood-found issues opened and closed."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F23, F24; greenput F19-F21; E5 (portfolio /pm roll-up for the scorecard home)."
         }
       ]
     }
