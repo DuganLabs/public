@@ -1046,7 +1046,9 @@
             "main": "apps/pendingbusiness/src/index.js",
             "routes": [
               "pendingbusiness.com/*",
-              "www.pendingbusiness.com/*"
+              "www.pendingbusiness.com/*",
+              "private.pendingbusiness.com/owner",
+              "private.pendingbusiness.com/owner/*"
             ],
             "bindings": [
               "LEADS",
@@ -1060,7 +1062,8 @@
             "d1": [],
             "vars": [
               "OWNER_HANDLES",
-              "TURNSTILE_SITE_KEY"
+              "TURNSTILE_SITE_KEY",
+              "PRIVATE_HOST"
             ],
             "pagesOutput": null
           }
@@ -1072,7 +1075,9 @@
         "main": "apps/pendingbusiness/src/index.js",
         "routes": [
           "pendingbusiness.com/*",
-          "www.pendingbusiness.com/*"
+          "www.pendingbusiness.com/*",
+          "private.pendingbusiness.com/owner",
+          "private.pendingbusiness.com/owner/*"
         ],
         "bindings": [
           "LEADS",
@@ -1086,11 +1091,12 @@
         "d1": [],
         "vars": [
           "OWNER_HANDLES",
-          "TURNSTILE_SITE_KEY"
+          "TURNSTILE_SITE_KEY",
+          "PRIVATE_HOST"
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/pendingbusiness/content.json",
         "apps/pendingbusiness/src/index.js",
@@ -1241,7 +1247,9 @@
             "main": "apps/t4bs/src/index.js",
             "routes": [
               "t4bs.com/*",
-              "www.t4bs.com/*"
+              "www.t4bs.com/*",
+              "private.t4bs.com/owner",
+              "private.t4bs.com/owner/*"
             ],
             "bindings": [
               "LEADS"
@@ -1252,7 +1260,8 @@
             ],
             "d1": [],
             "vars": [
-              "TURNSTILE_SITE_KEY"
+              "TURNSTILE_SITE_KEY",
+              "PRIVATE_HOST"
             ],
             "pagesOutput": null
           }
@@ -1264,7 +1273,9 @@
         "main": "apps/t4bs/src/index.js",
         "routes": [
           "t4bs.com/*",
-          "www.t4bs.com/*"
+          "www.t4bs.com/*",
+          "private.t4bs.com/owner",
+          "private.t4bs.com/owner/*"
         ],
         "bindings": [
           "LEADS"
@@ -1275,11 +1286,12 @@
         ],
         "d1": [],
         "vars": [
-          "TURNSTILE_SITE_KEY"
+          "TURNSTILE_SITE_KEY",
+          "PRIVATE_HOST"
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/t4bs/content.json",
         "apps/t4bs/src/index.js",
@@ -2264,6 +2276,34 @@
       "config": "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
     },
     {
+      "project": "pendingbusiness",
+      "pattern": "private.pendingbusiness.com/owner",
+      "worker": "dl-pendingbusiness",
+      "stage": "production",
+      "config": "apps/pendingbusiness/wrangler.toml"
+    },
+    {
+      "project": "pendingbusiness",
+      "pattern": "private.pendingbusiness.com/owner/*",
+      "worker": "dl-pendingbusiness",
+      "stage": "production",
+      "config": "apps/pendingbusiness/wrangler.toml"
+    },
+    {
+      "project": "t4bs",
+      "pattern": "private.t4bs.com/owner",
+      "worker": "dl-t4bs",
+      "stage": "production",
+      "config": "apps/t4bs/wrangler.toml"
+    },
+    {
+      "project": "t4bs",
+      "pattern": "private.t4bs.com/owner/*",
+      "worker": "dl-t4bs",
+      "stage": "production",
+      "config": "apps/t4bs/wrangler.toml"
+    },
+    {
       "project": "theduganhouse",
       "pattern": "private.theduganhouse.com",
       "worker": "dl-theduganhouse",
@@ -2709,6 +2749,7 @@
         "secrets": [],
         "vars": [
           "OWNER_HANDLES",
+          "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
       },
@@ -2728,6 +2769,7 @@
       "t4bs": {
         "secrets": [],
         "vars": [
+          "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
       },
@@ -3503,5 +3545,5 @@
       }
     ]
   },
-  "symbolsCount": 10885
+  "symbolsCount": 10886
 }

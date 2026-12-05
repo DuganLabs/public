@@ -6184,7 +6184,7 @@ htmlFragment	function	apps/greenput-platform/workspace/apps/platform/src/routes/
 HtmlTagOpts	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	30
 htmlTags	function	apps/basenative-framework/workspace/packages/favicon/src/index.js	85
 htmlTags	function	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	40
-hub	function	libs/coming-soon/src/render.js	291
+hub	function	libs/coming-soon/src/render.js	297
 hydrate	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5514
 hydrate	function	apps/basenative-framework/workspace/packages/runtime/src/hydrate.js	452
 hydrate	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	2
@@ -7094,7 +7094,7 @@ landing	function	libs/coming-soon/src/render.js	160
 landingHandler	function	apps/basenative-framework/workspace/packages/share/src/server.js	172
 landingHandler	function	apps/basenative-framework/workspace/packages/share/types/server.d.ts	30
 LandingMeta	export	apps/basenative-framework/workspace/packages/share/types/og-redirect.d.ts	3
-landingPath	export	libs/coming-soon/src/site.js	390
+landingPath	export	libs/coming-soon/src/site.js	413
 layout	export	apps/basenative-framework/workspace/packages/components/src/index.js	84
 layout	function	libs/coming-soon/src/render.js	34
 Layout	export	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	13
@@ -7165,7 +7165,7 @@ LeadSource	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.
 leadsResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	267
 leadsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/leads.ts	34
 LeadStatus	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	33
-leadsView	function	libs/coming-soon/src/render.js	323
+leadsView	function	libs/coming-soon/src/render.js	329
 LeadWithdrawnReason	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	49
 LEGACY_CRITICAL_STYLE_HASH	export	apps/t4bs-game/functions/_shared/security.js	104
 LEGACY_PATHS	export	libs/coming-soon/src/render.js	289
@@ -7562,6 +7562,7 @@ MountDialogOptions	export	apps/greenput-platform/workspace/apps/platform/src/rou
 mountEntitySelect	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/entity-select.ts	84
 mountJobChangeOrders	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/job-change-orders.ts	72
 mountPagination	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	66
+mountPaths	export	libs/coming-soon/src/render.js	292
 mountPipeline	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	115
 MountPipelineOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	75
 mountSelects	function	apps/basenative-framework/workspace/examples/configurator/select-mount.js	25
@@ -8677,7 +8678,7 @@ RELEASE_STATE_FILE	export	apps/basenative-framework/workspace/scripts/publish-re
 releaseDeposit	function	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	584
 reloadReview	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	138
 reloadReview	function	apps/greenput-platform/workspace/libs/shared/pricing/src/review.ts	406
-relyingPartyId	function	libs/coming-soon/src/site.js	393
+relyingPartyId	function	libs/coming-soon/src/site.js	419
 remote	export	apps/basenative-framework/workspace/packages/flags/src/index.js	3
 removeNodeRange	function	apps/basenative-framework/workspace/packages/runtime/src/dom-lifecycle.js	34
 removeNodeTree	function	apps/basenative-framework/workspace/packages/runtime/src/dom-lifecycle.js	28
