@@ -34,7 +34,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 ## Review (4)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
-- duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5)
+- duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5, https://github.com/DuganLabs/public/pull/134)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
 - duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
 

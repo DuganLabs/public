@@ -67,6 +67,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - lane: openclaw@mini
   - last: in_progress -> review by sem 2026-12-05 (implementation in review)
+  - pr: https://github.com/DuganLabs/public/pull/134
 - T3 — List only GreenPut and BaseNative as products
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/89

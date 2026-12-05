@@ -183,7 +183,8 @@ export default {
           "roadmap": "R3",
           "size": "S",
           "lane": "openclaw@mini",
-          "last": "in_progress -> review by sem 2026-12-05 (implementation in review)"
+          "last": "in_progress -> review by sem 2026-12-05 (implementation in review)",
+          "pr": "https://github.com/DuganLabs/public/pull/134"
         }
       },
       {
