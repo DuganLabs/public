@@ -116,7 +116,7 @@ main{flex:1 0 auto}
 .page h1{font-size:1.75rem;letter-spacing:-.025em}
 .sub{margin:6px 0 0;color:var(--muted);font-size:.9375rem}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:28px 0}
-@media (min-width:768px){.stats{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}}
+@media (min-width:768px){.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}}
 .stat{padding:16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
 .stat dt{font-size:.8125rem;color:var(--muted)}
 .stat dd{margin:6px 0 0;font-size:1.5rem;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
