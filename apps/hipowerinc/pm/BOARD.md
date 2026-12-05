@@ -22,11 +22,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T2 — Redraw the logo mark: HP monogram
-  - brief: F1
-  - epic: E2
-  - pr: https://github.com/DuganLabs/public/pull/89
-
 ## Done
 
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
@@ -40,3 +35,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T4 — brand.attribution footer credit
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/85
+- T2 — Redraw the logo mark: HP monogram
+  - brief: F1
+  - epic: E2
+  - pr: https://github.com/DuganLabs/public/pull/89
+  - decision: Chief, 2026-12-05

@@ -1,5 +1,7 @@
 # PRD — BaseNative as an AI-Native UI Runtime
 
+Status: superseded by apps/basenative-framework/workspace/docs/PRD.md (2026-12-05)
+
 **Owner:** Warren Dugan / DuganLabs
 **Status:** Draft for planning
 **Target window:** 6 weeks

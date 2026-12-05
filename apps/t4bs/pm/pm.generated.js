@@ -7,7 +7,7 @@ export default {
     "personas": [
       {
         "name": "Owner",
-        "need": "Runs T4BS; wants to see what's shipping and decide what's next from private.t4bs.com/pm."
+        "need": "Runs T4BS; wants to see what's shipping and decide what's next from private.t4bs.com/owner/pm."
       },
       {
         "name": "Player",
@@ -43,10 +43,22 @@ export default {
         "id": "R3",
         "kind": "roadmap",
         "status": "accepted",
-        "title": "Product board and feature briefs at private.t4bs.com/pm (libs/pm)",
+        "title": "Product board and feature briefs at private.t4bs.com/owner/pm (libs/pm)",
         "props": {
           "horizon": "now",
-          "why": "One kanban + brief system per app, run by product- and project-manager agents through PRs."
+          "why": "One kanban + brief system per app, run by product- and project-manager agents through PRs. /pm lives at /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29).",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "R4",
+        "kind": "roadmap",
+        "status": "accepted",
+        "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
+        "props": {
+          "horizon": "now",
+          "why": "Use the brand-sheet line on the t4bs.com landing and drop the v1 pitch (shared lives, unlimited free play, all-in shove).",
+          "decision": "Chief, 2026-12-05"
         }
       }
     ],
@@ -64,7 +76,7 @@ export default {
       }
     ],
     "notes": {
-      "Links": "- T4BS game: `apps/t4bs-game/docs/PRD.md`"
+      "Links": "- Intended game: the `apps/t4bs-game` deployment (Pages project `t4bs`, production https://private.t4bs.com, `apps/t4bs-game/deploy.json`). The `apps/t4bs` Worker is the public landing at https://t4bs.com.\n- Spec: `apps/t4bs-game/docs/PRD.md`\n- decision: Chief, 2026-12-05"
     }
   },
   "project": {
@@ -97,12 +109,26 @@ export default {
         "id": "T3",
         "kind": "task",
         "status": "accepted",
-        "title": "Serve /pm from the t4bs Worker (pmUpstream behind createPrivateGate)",
+        "title": "Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29)",
         "props": {
           "epic": "E1",
           "roadmap": "R3",
           "size": "S",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
+        "props": {
+          "brief": "F3",
+          "roadmap": "R4",
+          "size": "S",
+          "why": "Brand-sheet line on the landing. Drop the v1 pitch (shared lives, unlimited free play, all-in shove).",
+          "decision": "Chief, 2026-12-05"
         }
       },
       {
@@ -206,6 +232,50 @@ export default {
         {
           "name": "Links",
           "text": "- `apps/t4bs/src/index.js`\n- `libs/coming-soon/src/gate.js`"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "kind": "brief",
+      "slug": "landing-copy-is-t4bs-a-game-sign-in-and-play",
+      "file": "F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md",
+      "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
+      "status": "accepted",
+      "props": {
+        "owner": "product-manager",
+        "roadmap": "R4",
+        "cards": "T5",
+        "decision": "Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The t4bs.com landing still pitches the v1 game. `apps/t4bs/content.json` points say \"unlimited free play\", \"Four lives for an entire phrase\", and \"An all-in shove ends the round one way or the other.\" The brand-sheet line is already the meta description: \"T4BS. A game. Sign in and play.\""
+        },
+        {
+          "name": "Users",
+          "text": "Visitor. Player, once they sign in."
+        },
+        {
+          "name": "Outcome",
+          "text": "The t4bs.com landing uses the brand-sheet copy \"T4BS. A game. Sign in and play.\" and no longer pitches shared lives, unlimited free play, or an all-in shove."
+        },
+        {
+          "name": "Scope",
+          "text": "In: public landing copy on t4bs.com (`apps/t4bs/content.json` headline, idea, and points).\nOut: the game in `apps/t4bs-game`, and per-page OG titles (epic E4)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The t4bs.com landing shows \"T4BS. A game. Sign in and play.\"\n- [ ] The landing does not mention shared lives, unlimited free play, or an all-in shove"
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- Brand description: `apps/t4bs/content.json` (`brand.description`)\n- Landing points: `apps/t4bs/content.json` (`points`)"
         }
       ]
     }

@@ -2,7 +2,7 @@
 
 ## Vision
 
-Apple-grade design, all in code. An open-source design system kit: 47 accessible components on native HTML elements, in light and dark.
+Apple-grade design, all in code. An open-source design system kit: 52 accessible components on native HTML elements, in light and dark.
 
 ## Personas
 
@@ -22,6 +22,17 @@ Apple-grade design, all in code. An open-source design system kit: 47 accessible
 - [in_progress] R3 — Product board and feature briefs at private.basenative.com/pm (libs/pm)
   - horizon: now
   - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
+- [done] R4 — Packages publish to the public npm registry
+  - horizon: now
+  - why: docs/releasing.md + #68. Every public package publishes to the public npm registry; #68 moved the last @basenative consumer off GitHub Packages.
+  - pr: https://github.com/DuganLabs/public/pull/68
+  - decision: Chief, 2026-12-05
+
+## Specs
+
+- [accepted] S1 — BaseNative framework (governing PRD)
+  - doc: apps/basenative-framework/workspace/docs/PRD.md
+  - decision: Chief, 2026-12-05
 
 ## Metrics
 

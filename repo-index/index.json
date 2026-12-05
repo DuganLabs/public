@@ -3343,7 +3343,7 @@
           1,
           0,
           0,
-          2
+          5
         ],
         "briefs": [
           {
@@ -3357,6 +3357,24 @@
             "title": "Owner area only on private.greenput.com",
             "status": "done",
             "file": "apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md"
+          },
+          {
+            "id": "F3",
+            "title": "Consumer login, portal, and live WebRTC chat",
+            "status": "done",
+            "file": "apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md"
+          },
+          {
+            "id": "F4",
+            "title": "Email verification and Twilio Verify recovery",
+            "status": "done",
+            "file": "apps/greenput/pm/briefs/F4-email-verification-and-twilio-verify-recovery.md"
+          },
+          {
+            "id": "F5",
+            "title": "Unified consumer identity",
+            "status": "done",
+            "file": "apps/greenput/pm/briefs/F5-unified-consumer-identity.md"
           }
         ]
       },
@@ -3367,14 +3385,14 @@
           1,
           1,
           0,
-          1,
-          3
+          0,
+          4
         ],
         "briefs": [
           {
             "id": "F1",
             "title": "Dec 5 brand sheet",
-            "status": "review",
+            "status": "done",
             "file": "apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md"
           },
           {
@@ -3396,7 +3414,7 @@
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
           1,
-          2,
+          3,
           0,
           0,
           1
@@ -3413,6 +3431,12 @@
             "title": "Owner area only on private.pendingbusiness.com",
             "status": "accepted",
             "file": "apps/pendingbusiness/pm/briefs/F2-owner-area-only-on-private-pendingbusiness-com.md"
+          },
+          {
+            "id": "F3",
+            "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
+            "status": "accepted",
+            "file": "apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md"
           }
         ]
       },
@@ -3421,7 +3445,7 @@
         "board": "apps/t4bs/pm/BOARD.md",
         "columns": [
           1,
-          2,
+          3,
           0,
           0,
           1
@@ -3438,6 +3462,12 @@
             "title": "Owner area only on private.t4bs.com",
             "status": "accepted",
             "file": "apps/t4bs/pm/briefs/F2-owner-area-only-on-private-t4bs-com.md"
+          },
+          {
+            "id": "F3",
+            "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
+            "status": "accepted",
+            "file": "apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md"
           }
         ]
       },
@@ -3473,14 +3503,14 @@
           1,
           1,
           0,
-          1,
-          2
+          0,
+          3
         ],
         "briefs": [
           {
             "id": "F1",
             "title": "Dec 5 brand sheet",
-            "status": "review",
+            "status": "done",
             "file": "apps/visitnorthwood/pm/briefs/F1-dec-5-brand-sheet.md"
           },
           {

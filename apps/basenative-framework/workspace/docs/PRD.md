@@ -79,7 +79,7 @@ N/A — runtime + library.
   `docs/package-inventory.md`, generated and authoritative for the current count/versions)
 - Tests: Node `--test` runner + Playwright e2e
 - CI/CD: lint + test + bundle-size on every PR
-- Release: Changesets, publishing to **GitHub Packages** (not npmjs.org — see
+- Release: Changesets, publishing to the **public npm** registry (https://registry.npmjs.org — see
   `docs/releasing.md`)
 
 ## 8. Milestones
