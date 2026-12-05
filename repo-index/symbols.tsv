@@ -9388,7 +9388,7 @@ SendChatMessageSchema	export	apps/greenput-platform/workspace/libs/shared/valida
 sendChatMessageSuccess	export	apps/greenput-platform/workspace/mocks/handlers/chat.handlers.ts	44
 sendConsumerSms	function	apps/greenput-platform/workspace/apps/api/src/lib/consent-guard.ts	22
 sendContractorSms	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	124
-sendEmail	function	apps/greenput-platform/workspace/libs/shared/notifications/src/email.ts	22
+sendEmail	function	apps/greenput-platform/workspace/libs/shared/notifications/src/email.ts	24
 sendEmail	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	14
 sendEmailVerification	function	apps/greenput-platform/workspace/apps/api/src/lib/email-validation.ts	111
 sendEstimateSuccess	export	apps/greenput-platform/workspace/mocks/handlers/estimate.handlers.ts	18

@@ -102,6 +102,27 @@ describe('workspace notification SMS billing', () => {
     }>;
   }
 
+  function mailer(): Partial<Env> {
+    return {
+      EMAIL_FROM: 'noreply@greenput.com',
+      SENDGRID_API_KEY: ['SG', 'fixture', 'key'].join('.'),
+    };
+  }
+
+  function stubMailWhenSmsBlocked(): void {
+    vi.stubGlobal(
+      'fetch',
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        urls.push(`${init?.method ?? 'GET'} ${url}`);
+        if (url.includes('api.sendgrid.com')) {
+          return new Response(null, { status: 202 });
+        }
+        throw new Error('blocked SMS must not call Twilio or Stripe');
+      },
+    );
+  }
+
   function stubTwilio(): void {
     vi.stubGlobal(
       'fetch',
@@ -176,11 +197,9 @@ describe('workspace notification SMS billing', () => {
          VALUES (?, ?, 'topup', 0, 0, 'failed', 'top-up declined')`,
       )
       .run(crypto.randomUUID(), workspaceId);
-    vi.stubGlobal('fetch', () => {
-      throw new Error('blocked SMS must not call Twilio or Stripe');
-    });
+    stubMailWhenSmsBlocked();
 
-    await dispatchWorkspaceNotification(env(), {
+    await dispatchWorkspaceNotification(env(mailer()), {
       type: 'new_lead',
       workspaceId,
       leadName: 'Ada',
@@ -189,6 +208,7 @@ describe('workspace notification SMS billing', () => {
 
     expect(balanceOf(workspaceId)).toBe(0);
     expect(ledger(workspaceId).map((row) => row['kind'])).toEqual(['topup']);
+    expect(urls.some((url) => url.includes('api.sendgrid.com'))).toBe(true);
     expect(logs(workspaceId)).toEqual([
       { channel: 'email', status: 'sent', error_msg: null },
       { channel: 'sms', status: 'failed', error_msg: 'USAGE_EXHAUSTED' },
@@ -207,17 +227,18 @@ describe('workspace notification SMS billing', () => {
          VALUES (?, ?, 'topup', 0, 0, 'failed', 'top-up declined')`,
       )
       .run(crypto.randomUUID(), workspaceId);
-    vi.stubGlobal('fetch', () => {
-      throw new Error('blocked SMS must not call Twilio or Stripe');
-    });
+    stubMailWhenSmsBlocked();
 
-    await dispatchWorkspaceNotification(env(), {
+    await dispatchWorkspaceNotification(env(mailer()), {
       type: 'new_lead',
       workspaceId,
       leadName: 'Ada',
       source: 'website',
     });
 
+    expect(urls.filter((url) => url.includes('api.sendgrid.com'))).toHaveLength(
+      1,
+    );
     expect(logs(workspaceId)).toEqual([
       { channel: 'email', status: 'sent', error_msg: null },
       { channel: 'sms', status: 'failed', error_msg: 'USAGE_EXHAUSTED' },
