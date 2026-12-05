@@ -3335,10 +3335,10 @@
         "board": "apps/basenative/pm/BOARD.md",
         "columns": [
           5,
-          4,
+          3,
           1,
           1,
-          2
+          3
         ],
         "briefs": [
           {
@@ -3362,7 +3362,7 @@
           {
             "id": "F4",
             "title": "Design ACs in the brief template",
-            "status": "accepted",
+            "status": "done",
             "file": "apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md"
           },
           {

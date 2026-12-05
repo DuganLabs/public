@@ -13,13 +13,13 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/12 | boxsized/F2, duganlabs/F2, greenput/F2, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
 | E5 PM platform phase 2 | accepted | all | 0/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
-| E6 Design baseline | proposed | all | 0/15 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, duganlabs/F10, duganlabs/F11, pendingbusiness/F4 |
+| E6 Design baseline | proposed | all | 1/15 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, duganlabs/F10, duganlabs/F11, pendingbusiness/F4 |
 
 ## Apps
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 5 | 4 | 1 | 1 | 2 | 7/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 3 | 7 | 0 | 1 | 2 | 9/11 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
@@ -40,9 +40,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (26)
+## Ready (25)
 
-- basenative/T6 — Design ACs in the brief template (brief F4, epic E6)
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
@@ -76,7 +75,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/basenative/pm/briefs/F1-dec-5-brand-sheet.md) |
 | basenative/F2 Product board on private.basenative.com/pm | in_progress | 2/5 | [F2-product-board-on-private-basenative-com-pm.md](apps/basenative/pm/briefs/F2-product-board-on-private-basenative-com-pm.md) |
 | basenative/F3 Retire Canon Staging into BaseNative | done | 3/3 | [F3-retire-canon-staging-into-basenative.md](apps/basenative/pm/briefs/F3-retire-canon-staging-into-basenative.md) |
-| basenative/F4 Design ACs in the brief template | accepted | 2/4 | [F4-design-acs-in-the-brief-template.md](apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md) |
+| basenative/F4 Design ACs in the brief template | done | 4/4 | [F4-design-acs-in-the-brief-template.md](apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md) |
 | basenative/F5 Dogfood BaseNative on the DuganLabs sites | accepted | 0/4 | [F5-dogfood-basenative-on-the-duganlabs-sites.md](apps/basenative/pm/briefs/F5-dogfood-basenative-on-the-duganlabs-sites.md) |
 | basenative/F6 Light-mode brand fill contrast | proposed | 0/4 | [F6-light-mode-brand-fill-contrast.md](apps/basenative/pm/briefs/F6-light-mode-brand-fill-contrast.md) |
 | basenative/F7 Visual QA gate in CI | proposed | 0/3 | [F7-visual-qa-gate-in-ci.md](apps/basenative/pm/briefs/F7-visual-qa-gate-in-ci.md) |
