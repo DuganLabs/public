@@ -6,7 +6,7 @@
   "stages": {
     "staging": {
       "env": "staging",
-      "url": "https://dl-hipowerinc-staging.greenput.workers.dev"
+      "url": "https://gp-hipowerinc-staging.greenput.workers.dev"
     },
     "production": {
       "env": null,
