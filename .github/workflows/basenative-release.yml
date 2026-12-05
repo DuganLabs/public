@@ -54,14 +54,13 @@ jobs:
 
       - uses: pnpm/action-setup@v6
         with:
-          version: 10
-          # The workspace pins no packageManager; read it instead of the monorepo root's.
+          # packageManager in this workspace matches the repo root pin.
           package_json_file: apps/basenative-framework/workspace/package.json
 
       - uses: actions/setup-node@v7
         with:
           # Trusted publishing needs npm >= 11.5.1; `npm stage publish` needs >= 11.15.
-          node-version: 24
+          node-version-file: .nvmrc
           registry-url: 'https://registry.npmjs.org'
           cache: pnpm
           cache-dependency-path: apps/basenative-framework/workspace/pnpm-lock.yaml

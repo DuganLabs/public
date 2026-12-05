@@ -2,4 +2,11 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'worker'
+pmOnFail: ignore
+
+allowBuilds:
+  esbuild: true
+  nx: true
+  sharp: true
+  workerd: true
 autoInstallPeers: true

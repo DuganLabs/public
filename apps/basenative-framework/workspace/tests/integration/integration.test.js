@@ -21,6 +21,7 @@ import { createI18n } from '../../packages/i18n/src/index.js';
 import { createFlagManager, createMemoryProvider } from '../../packages/flags/src/index.js';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { relative } from 'node:path';
 import { checkComparePage, capabilityProblems } from '../../scripts/check-compare-page.js';
 import { computeCompareStats } from '../../scripts/compare-stats.js';
 import {
@@ -1288,7 +1289,10 @@ describe('the contents navs have a working scrollspy', () => {
   });
 
   it('the asset version covers every component template the specimens fetch', () => {
-    const files = componentTemplates().map((f) => f.replaceAll('\\', '/').split('/src/')[1]);
+    // Relative to the templates root — never split on '/src/', which also
+    // matches a checkout whose path happens to contain that segment.
+    const templatesRoot = repo('packages/components/src');
+    const files = componentTemplates().map((f) => relative(templatesRoot, f).split('\\').join('/'));
     assert.ok(files.includes('combobox/index.html'), 'combobox template not hashed');
     assert.ok(files.includes('tree/index.html'), 'tree template not hashed');
     const src = readFileSync(repo('examples/express/public/specimens.js'), 'utf8');

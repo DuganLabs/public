@@ -1,11 +1,12 @@
 {
   "name": "duganlabs",
   "license": "Apache-2.0",
-  "packageManager": "pnpm@10.18.3",
+  "packageManager": "pnpm@12.26.0",
   "private": true,
   "description": "DuganLabs monorepo: every domain as apps/<domain>, shared libs, standards, and the control plane.",
   "engines": {
-    "node": ">=22"
+    "node": ">=26.14.0",
+    "pnpm": ">=12.26.0"
   },
   "scripts": {
     "check": "nx run-many -t check test",
@@ -22,12 +23,5 @@
     "nx": "24.0.7",
     "opentype.js": "^2.0.0",
     "wrangler": "^4.151.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "nx",
-      "workerd"
-    ]
   }
 }
