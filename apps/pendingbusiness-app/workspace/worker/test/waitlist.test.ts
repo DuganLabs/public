@@ -148,3 +148,37 @@ describe('POST /api/waitlist', () => {
     expect(calls[0]?.bound[2]).toBe('direct');
   });
 });
+
+describe('POST /api/waitlist via the LEADS binding (dl-leads addLead)', () => {
+  function leadsEnv(respond: (body: Record<string, unknown>) => Response) {
+    const sent: Record<string, unknown>[] = [];
+    const { db, calls } = fakeDB();
+    const env = {
+      ...fakeEnv(db),
+      TURNSTILE_SITE_KEY: 'site-key',
+      LEADS: {
+        fetch: async (_u: string, init: RequestInit) => {
+          const b = JSON.parse(String(init.body)) as Record<string, unknown>;
+          sent.push(b);
+          return respond(b);
+        },
+      } as unknown as Fetcher,
+    } as Env;
+    return { env, sent, calls };
+  }
+
+  it('forwards to dl-leads with a server-set source and writes no local row', async () => {
+    const { env, sent, calls } = leadsEnv(() => Response.json({ ok: true }));
+    const res = await postWaitlist(reqWith({ email: 'A@B.co', name: 'Ann', token: 'tok', source: 'evil' }), env);
+    expect(res.status).toBe(200);
+    expect(sent[0]).toMatchObject({ email: 'a@b.co', name: 'Ann', token: 'tok', siteKey: 'site-key', source: 'pendingbusiness' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('maps a failed Turnstile verify to 400 VERIFY_FAILED', async () => {
+    const { env } = leadsEnv(() => Response.json({ error: 'verify' }, { status: 400 }));
+    const res = await postWaitlist(reqWith({ email: 'a@b.co', name: 'Ann' }), env);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('VERIFY_FAILED');
+  });
+});
