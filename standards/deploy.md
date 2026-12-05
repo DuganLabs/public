@@ -30,3 +30,4 @@
   `project.json`. First one: `gp-hipowerinc` (was `dl-hipowerinc`).
 - Renaming a Worker deploys a new script: CI moves its custom domains/routes to it, then the
   old script must be deleted by hand in Cloudflare once the new one serves its routes.
+- `pending-business` keeps its legacy name until its secrets are re-wrapped into Doppler.

@@ -336,10 +336,11 @@ Env var list: `docs/stripe-twilio-setup.md`. Lint/TS via
 
 **Subdomain topology**: `app.greenput.com` (platform),
 `api.greenput.com`, `{slug}.greenput.com` (tenant sites),
-`greenput.com` (marketing). `admin.greenput.com` and
-`portal.greenput.com` are not live app domains — `apps/admin` never
-deployed there, and the customer portal is served through `apps/api`
-under `/api/portal`, not a dedicated subdomain.
+`greenput.com` (marketing). `portal.greenput.com` is not a live app domain;
+the customer portal is served through `apps/api` under `/api/portal`.
+The stale `admin.greenput.com` Pages project (`greenput-admin`) and its
+DNS record were retired on 2026-12-05. `/api/admin/*` on `api.greenput.com`
+remains; a replacement admin page on `private.greenput.com` is planned.
 
 ## 8. Milestones
 
