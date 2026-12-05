@@ -1097,9 +1097,11 @@ jobs:
           check "https://api.greenput.com/api/health" '"ok"' "api.greenput.com serves the API"
           # Since Nov 26 2026 greenput.com and www serve the DuganLabs coming-soon page
           # (Worker dl-greenput, apps/greenput); marketing lives at private.greenput.com (Access).
+          # Match the lead form, not the brand name: #84 renamed "Greenput" to "GreenPut" and this
+          # case-sensitive grep then failed every production deploy (marketing + Pages never ran).
           # www 301s to the apex (marketing Worker), so assert the redirect, not a body.
           check_www
-          check "https://greenput.com/" 'Greenput' "greenput.com serves the coming-soon page"
+          check "https://greenput.com/" '<form id="lead"' "greenput.com serves the coming-soon page and its lead form"
           check "https://admin.greenput.com/" 'Greenput Admin' "admin.greenput.com serves the admin app"
           # And the thing this change is for: a tenant hostname resolves and
           # renders that tenant.
