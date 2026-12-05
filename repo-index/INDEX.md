@@ -246,7 +246,7 @@ Records in `docs/adr/`. Start one with `pnpm adr:new "Title"`. A PR that makes a
 | [0007](../docs/adr/0007-public-monorepo-control-plane.md) | DuganLabs is one public monorepo and the control plane | Partly superseded | 2026-11-26 |
 | [0008](../docs/adr/0008-nx-monorepo-on-cloudflare-workers.md) | Nx monorepo on Cloudflare Workers | Accepted | 2026-11-26 |
 | [0009](../docs/adr/0009-public-repo-and-pr-only-main.md) | DuganLabs/public is public and main is PR-only | Accepted | 2026-11-28 |
-| [0010](../docs/adr/0010-podman-not-docker.md) | Podman, not Docker | Accepted | 2026-11-28 |
+| [0010](../docs/adr/0010-podman-not-docker.md) | Podman, not Docker | Accepted | 2026-11-01 |
 | [0011](../docs/adr/0011-basenative-is-the-shared-base.md) | BaseNative is the shared base, in this monorepo | Accepted | 2026-11-28 |
 | [0012](../docs/adr/0012-private-domain-passkey-owner-hub.md) | private.<domain> owner hub with a passkey, rpId = apex | Accepted | 2026-12-05 |
 | [0013](../docs/adr/0013-single-doppler-project-and-secrets-push.md) | One Doppler project, with GitHub Actions secret pushes | Accepted | 2026-12-05 |

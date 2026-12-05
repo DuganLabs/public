@@ -15,7 +15,7 @@ This repository is an Nx + pnpm monorepo. Each domain lives under `apps/<domain>
 
 - One CI, deploy, and standards path applies across domains.
 - App identity is an Nx `project.json`; coming-soon sites share the kit in `libs/coming-soon`.
-- The sources do not record a comparison against other monorepo or hosting tools.
+- Using Nx is existing practice in this monorepo. The rationale for choosing Nx over other monorepo tools was not recorded.
 
 ## Links
 

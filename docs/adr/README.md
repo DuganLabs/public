@@ -18,7 +18,7 @@ Decisions that shape this monorepo are recorded here in [MADR](https://adr.githu
 | [0007](0007-public-monorepo-control-plane.md) | DuganLabs is one public monorepo and the control plane | Partly superseded | 2026-11-26 |
 | [0008](0008-nx-monorepo-on-cloudflare-workers.md) | Nx monorepo on Cloudflare Workers | Accepted | 2026-11-26 |
 | [0009](0009-public-repo-and-pr-only-main.md) | DuganLabs/public is public and main is PR-only | Accepted | 2026-11-28 |
-| [0010](0010-podman-not-docker.md) | Podman, not Docker | Accepted | 2026-11-28 |
+| [0010](0010-podman-not-docker.md) | Podman, not Docker | Accepted | 2026-11-01 |
 | [0011](0011-basenative-is-the-shared-base.md) | BaseNative is the shared base, in this monorepo | Accepted | 2026-11-28 |
 | [0012](0012-private-domain-passkey-owner-hub.md) | private.<domain> owner hub with a passkey, rpId = apex | Accepted | 2026-12-05 |
 | [0013](0013-single-doppler-project-and-secrets-push.md) | One Doppler project, with GitHub Actions secret pushes | Accepted | 2026-12-05 |

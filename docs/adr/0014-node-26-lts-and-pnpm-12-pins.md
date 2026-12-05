@@ -5,11 +5,11 @@
 
 ## Context
 
-Agents, CI, and local checkouts need the same Node and pnpm versions. The sources do not record a comparison against other versions.
+Agents, CI, and local checkouts need the same Node and pnpm versions.
 
 ## Decision
 
-The monorepo is pinned to Node 26.14.0 (current LTS, `.nvmrc` / `.node-version`) and pnpm 12.26.0 (`packageManager` in the root and in each product workspace). GitHub Actions reads those files via `node-version-file` and `pnpm/action-setup`.
+On 2026-12-05 the latest LTS was pinned: Node 26.14.0 (`.nvmrc` / `.node-version`) and pnpm 12.26.0 (`packageManager` in the root and in each product workspace). GitHub Actions reads those files via `node-version-file` and `pnpm/action-setup`. [PR #90](https://github.com/DuganLabs/public/pull/90) records the verification of that pin.
 
 ## Consequences
 
@@ -18,4 +18,5 @@ The monorepo is pinned to Node 26.14.0 (current LTS, `.nvmrc` / `.node-version`)
 
 ## Links
 
+- Chief, relaying Warren's 2026-12-05 ask to pin the latest LTS
 - [PR #90](https://github.com/DuganLabs/public/pull/90)
