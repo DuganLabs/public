@@ -15,10 +15,44 @@ This replaces the org's Sep 14 manual-only (`workflow_dispatch`) rule **for this
   - `nx affected -t check test build` against the last green `main` (`nrwl/nx-set-shas`);
   - upload a single `dist-<sha>` artifact.
 - **e2e** runs only when a project with an `e2e` target is affected.
+- **deploy plan** (`tools/deploy/plan.mjs`, a step at the end of verify): per app and per stage, skip the deploy when the built bundle is unchanged since the last successful deploy of that stage (see "Skip unchanged deploys" below).
 - **deploy-staging -> deploy-production:**
-  - an affected-only matrix using the same artifact;
+  - an affected-only matrix (minus unchanged apps) using the same artifact;
   - production waits for the `production` environment approval.
 - **audit:** one post-deploy Lighthouse 13.6 job (including Agentic browsing), report-only.
+
+## Skip unchanged deploys
+
+`nx affected` is coarse: any edit to `libs/coming-soon` (even a test) marks all 11 sites
+affected. The deploy plan narrows that to what would really change on Cloudflare.
+
+- **Fingerprint** (`tools/deploy/fingerprint.mjs`): sha256 over the artifact `deploy.json`
+  points at (the Worker bundle, or the Pages output directory), the app's `wrangler.toml`,
+  `deploy.json`, its D1 migrations and seed file, and `tools/deploy/deploy.sh`. Pages Functions
+  random build ids are normalized so identical sources hash identically.
+- **Record:** after a deploy step succeeds, the deploy job saves a one-line marker with
+  `actions/cache/save`. The marker is the cache **key**:
+  `deployed-v1__<stage>__<app>__<fingerprint>__<run>-<attempt>`. Next run, verify lists the
+  newest main-branch key for each app and stage with the workflow's own `GITHUB_TOKEN`
+  (`actions: read`). Same fingerprint means skip; staging and production are tracked
+  separately (a rejected production approval is retried on the next push). No new secret,
+  service, or Nx Cloud use. Entries expire after 7 days without access, so a quiet site is
+  redeployed about weekly (self-healing).
+- **Safe default:** no record, a different fingerprint, an API error, a missing artifact, or
+  any exception in the plan step means deploy. Stages marked `blocked` in `deploy.json` are
+  not in the matrices (they were no-ops).
+- **Override (force a deploy of every selected app, both stages):**
+  - run the CI workflow manually with **`force_deploy`** checked (with `deploy_apps` to choose apps);
+  - put **`[force-deploy]`** in the merge commit message (the PR title carries into a squash commit);
+  - add the **`force-deploy`** label to the PR before merging;
+  - or set the repo variable **`DEPLOY_SKIP_UNCHANGED=false`** to turn skipping off entirely.
+- **Not in the fingerprint:** secret values. A deploy is what re-pushes a Doppler-synced secret to a
+  Worker (`docs/org/DOPPLER.md`), so after rotating a secret use `force_deploy` (or
+  `push-runtime-secrets.sh`). Also use it after a manual `wrangler` deploy or a dashboard rollback.
+- **Pull requests** run the plan as a preview only: the run summary lists which apps would
+  deploy or skip. The post-deploy audit now covers only apps deployed to production in that run.
+- **Changing it:** bump `FP_VERSION` in `fingerprint.mjs` to invalidate all records (one full redeploy).
+  Tests: `pnpm exec nx test deploy-tools`.
 
 ## Local verify (Mac mini / Tower)
 

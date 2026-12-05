@@ -1,0 +1,14 @@
+{
+  "name": "deploy-tools",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "tools/deploy",
+  "tags": ["scope:tools", "type:deploy"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": { "command": "node --test 'tools/deploy/test/*.test.mjs'" }
+    }
+  }
+}

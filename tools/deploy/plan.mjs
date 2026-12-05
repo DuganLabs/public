@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+// Deploy plan: decide, per app and per stage, whether a deploy is needed.
+//
+// An app+stage is skipped only when ALL are true:
+//   - no override is active (see forceReason)
+//   - its fingerprint (tools/deploy/fingerprint.mjs) could be computed
+//   - the newest "deployed" record for that app+stage on main carries the same fingerprint
+// Anything uncertain (no record, API error, missing artifact, any exception) deploys.
+//
+// State is the GitHub Actions cache KEY of a tiny marker saved by the deploy job after a
+// successful deploy: deployed-v1__<stage>__<app>__<fingerprint>__<run>-<attempt>.
+// The newest entry per prefix wins, so a rollback to older bytes still counts as a
+// change. Entries expire after 7 days without access, which just means one redeploy.
+// Reading uses the workflow's own GITHUB_TOKEN (actions: read). No new secrets, no
+// third-party service.
+//
+// CLI (CI): env APPS (JSON array), EVENT_NAME, FORCE_INPUT, SKIP_VAR, REPO, GITHUB_SHA,
+// GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GH_TOKEN. Writes step outputs staging_apps,
+// production_apps, any_deploy, deploy_keys and a step summary. Never prints secrets.
+import { appendFileSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { fingerprint } from './fingerprint.mjs';
+
+export const STAGES = ['staging', 'production'];
+export const FORCE_LABEL = 'force-deploy';
+const KEY_VERSION = 'deployed-v1';
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+export const keyPrefix = (stage, app) => `${KEY_VERSION}__${stage}__${app}__`;
+export const cacheKey = (stage, app, fp, run) => `${keyPrefix(stage, app)}${fp}__${run}`;
+export function fpFromKey(key, stage, app) {
+  const prefix = keyPrefix(stage, app);
+  if (!key.startsWith(prefix)) return null;
+  const fp = key.slice(prefix.length).split('__')[0];
+  return SHA256_HEX.test(fp) ? fp : null;
+}
+
+// Why a deploy is forced, or null. labels === null means "could not read PR labels".
+export function forceReason({ eventName, forceInput, skipVar, commitMessage = '', labels = [] }) {
+  if (String(skipVar).toLowerCase() === 'false') return 'repo variable DEPLOY_SKIP_UNCHANGED=false';
+  if (eventName === 'workflow_dispatch' && String(forceInput).toLowerCase() === 'true') return 'workflow_dispatch force_deploy=true';
+  if (/\[force[- ]deploy\]/i.test(commitMessage)) return 'commit message contains [force-deploy]';
+  if (labels === null) return 'could not read PR labels (safe default)';
+  if (labels.includes(FORCE_LABEL)) return `PR label ${FORCE_LABEL}`;
+  return null;
+}
+
+function stageBlocked(cfg, stage) {
+  const b = cfg?.stages?.[stage]?.blocked;
+  return b ? String(b) : '';
+}
+
+// Pure core. lookup(stage, app) resolves to the last recorded fingerprint or null; it may throw.
+export async function plan({ apps, force, root = process.cwd(), runId = 'local', lookup, fp = fingerprint }) {
+  const out = { staging_apps: [], production_apps: [], keys: { staging: {}, production: {} }, rows: [] };
+  for (const app of apps) {
+    let cfg = null;
+    try { cfg = JSON.parse(readFileSync(`${root}/apps/${app}/deploy.json`, 'utf8')); } catch { /* uncertain: deploy */ }
+    const print = fp(app, root);
+    const row = { app, fp: print, staging: '', production: '' };
+    for (const stage of STAGES) {
+      const blocked = stageBlocked(cfg, stage);
+      if (blocked) { row[stage] = `skip (blocked in deploy.json)`; continue; }
+      let decision = 'deploy';
+      let why = '';
+      if (force) why = `forced: ${force}`;
+      else if (!print) why = 'no fingerprint';
+      else {
+        try {
+          const last = await lookup(stage, app);
+          if (!last) why = 'no previous record';
+          else if (last !== print) why = 'changed';
+          else decision = 'skip';
+        } catch (e) {
+          why = `state lookup failed (${String(e.message ?? e).slice(0, 80)})`;
+        }
+      }
+      if (decision === 'deploy') {
+        out[`${stage}_apps`].push(app);
+        if (print) out.keys[stage][app] = cacheKey(stage, app, print, runId);
+        row[stage] = `deploy (${why})`;
+      } else {
+        row[stage] = 'skip (bundle unchanged since last successful deploy)';
+      }
+    }
+    out.rows.push(row);
+  }
+  return out;
+}
+
+// ---- GitHub I/O (CLI only) ----
+// Alias so the repo index does not list CI plumbing names (GH_TOKEN, APPS, ...) as app secrets or vars.
+const E = process.env;
+const api = E.GITHUB_API_URL || 'https://api.github.com';
+async function gh(path, token) {
+  const res = await fetch(`${api}${path}`, {
+    headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status} for ${path.split('?')[0]}`);
+  return res.json();
+}
+
+export function makeLookup(repo, token) {
+  return async (stage, app) => {
+    const prefix = keyPrefix(stage, app);
+    const q = new URLSearchParams({ key: prefix, ref: 'refs/heads/main', sort: 'created_at', direction: 'desc', per_page: '1' });
+    const body = await gh(`/repos/${repo}/actions/caches?${q}`, token);
+    const hit = (body.actions_caches ?? []).find((c) => c.key.startsWith(prefix));
+    return hit ? fpFromKey(hit.key, stage, app) : null;
+  };
+}
+
+function commitMessage(sha) {
+  try { return execFileSync('git', ['log', '-1', '--format=%B', sha], { encoding: 'utf8' }); } catch { return ''; }
+}
+
+async function prLabels(repo, sha, token) {
+  try {
+    const prs = await gh(`/repos/${repo}/commits/${sha}/pulls`, token);
+    return prs.flatMap((p) => (p.labels ?? []).map((l) => l.name));
+  } catch { return null; }
+}
+
+function emit(name, value) {
+  if (E.GITHUB_OUTPUT) appendFileSync(E.GITHUB_OUTPUT, `${name}=${typeof value === 'string' ? value : JSON.stringify(value)}\n`);
+  else console.log(`${name}=${typeof value === 'string' ? value : JSON.stringify(value)}`);
+}
+
+function summary(result, force, mode) {
+  const rows = result.rows.map((r) => `| ${r.app} | ${r.staging} | ${r.production} |`).join('\n');
+  const text = [
+    `### Deploy plan${mode === 'preview' ? ' (preview: this run does not deploy)' : ''}`,
+    force ? `Override active: **${force}**. Every non-blocked stage deploys.` : 'No override. A stage is skipped only when its fingerprint matches the last successful deploy of that stage.',
+    '',
+    '| App | Staging | Production |', '|---|---|---|', rows, '',
+  ].join('\n');
+  if (E.GITHUB_STEP_SUMMARY) appendFileSync(E.GITHUB_STEP_SUMMARY, `${text}\n`);
+  else console.log(text);
+}
+
+async function main() {
+  const apps = JSON.parse(E.APPS || '[]');
+  const repo = E.REPO || E.GITHUB_REPOSITORY;
+  const token = E.GH_TOKEN || E.GITHUB_TOKEN;
+  const sha = E.GITHUB_SHA || 'HEAD';
+  const eventName = E.EVENT_NAME || E.GITHUB_EVENT_NAME || '';
+  const mode = eventName === 'pull_request' ? 'preview' : 'deploy';
+  const runId = `${E.GITHUB_RUN_ID || 'local'}-${E.GITHUB_RUN_ATTEMPT || '1'}`;
+  const labels = eventName === 'push' ? await prLabels(repo, sha, token) : [];
+  const force = forceReason({ eventName, forceInput: E.FORCE_INPUT, skipVar: E.SKIP_VAR, commitMessage: eventName === 'push' ? commitMessage(sha) : '', labels });
+  const result = await plan({ apps, force, runId, lookup: makeLookup(repo, token) });
+  summary(result, force, mode);
+  emit('staging_apps', result.staging_apps);
+  emit('production_apps', result.production_apps);
+  emit('any_deploy', String(result.staging_apps.length + result.production_apps.length > 0));
+  emit('deploy_keys', result.keys);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => {
+    // Safe default: any failure deploys everything exactly as before this tool existed.
+    console.error(`::warning::deploy plan failed (${String(e.message ?? e).slice(0, 120)}); deploying all affected apps`);
+    const apps = JSON.parse(E.APPS || '[]');
+    emit('staging_apps', apps);
+    emit('production_apps', apps);
+    emit('any_deploy', String(apps.length > 0));
+    emit('deploy_keys', { staging: {}, production: {} });
+  });
+}
