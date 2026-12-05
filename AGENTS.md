@@ -15,6 +15,7 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 | `apps/<domain>/` | One per domain. `content.json` + `src/index.js` (coming-soon kit), `wrangler.toml`, `deploy.json`, `project.json` (identity only; targets inferred by `tools/nx/coming-soon-site.js`). |
 | `apps/leads/` | `dl-leads` Worker + D1: the one lead store. No public route; reached only via the `LEADS` service binding. |
 | `apps/duganlabs-private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
+| `libs/pm/` | Product + project manager kit: PM model from `apps/<app>/pm/*.md`, lifecycle FSM, `/pm` board on private.<domain>, agent role packs. `tools/pm/` seeds, syncs and runs the PM agents. See `docs/agentic/pm.md`. |
 | `libs/coming-soon/` | Landing, login, privacy, private hub, leads view, Access JWT check, security headers. |
 | `tools/deploy/` | `build-worker.mjs` (build once), `deploy.sh <app> <stage>`, `deploy.schema.json`. |
 | `tools/ci/guard.sh` | Public-repo guards (Plaid, secret files, PII). |

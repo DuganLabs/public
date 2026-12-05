@@ -1,0 +1,17 @@
+{
+  "name": "@duganlabs/pm",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "BaseNative product + project manager kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
+  "exports": {
+    ".": "./src/index.js",
+    "./model": "./src/model.js",
+    "./fsm": "./src/fsm.js",
+    "./runner": "./src/runner.js"
+  },
+  "dependencies": {
+    "@duganlabs/coming-soon": "workspace:*"
+  }
+}
