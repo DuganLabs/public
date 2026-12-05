@@ -51,6 +51,9 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 6. **Don't invent facts.** Product copy comes from the live site, the repo, or Warren.
    Unknowns stay `status: todo` with no copy.
 
+## Toolchain
+Node 26.14.0 (current LTS, `.nvmrc` / `.node-version`) and pnpm 12.26.0 (`packageManager` in the root and in each product workspace). GitHub Actions reads those files via `node-version-file` and `pnpm/action-setup`. Use that same pnpm locally (Homebrew or Corepack). Workspaces set `pmOnFail: ignore` so the lockfile stays a single YAML document that Nx 20 and other readers can parse.
+
 ## Everyday commands
 ```bash
 pnpm install

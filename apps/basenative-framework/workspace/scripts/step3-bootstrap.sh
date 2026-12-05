@@ -14,7 +14,7 @@
 # under the account's own npm session. After this runs once, the Release
 # workflow owns all 45 packages.
 #
-# Prerequisites: pnpm 10, npm >= 11.15, and an active npm session
+# Prerequisites: pnpm 12.26.0, Node 26.14.0 (npm is bundled and new enough for trusted publishing), and an active npm session
 # (npm login — its 2FA covers the publishes; the trust phase may ask for
 # browser auth once).
 #

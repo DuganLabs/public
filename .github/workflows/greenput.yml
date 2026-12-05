@@ -47,8 +47,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  NODE_VERSION: '22'
-  PNPM_VERSION: '10'
   # Nx Cloud is off for the imported GreenPut workspace (no token in this public repo).
   NX_NO_CLOUD: 'true'
   # GitHub Packages auth for @basenative/*. pnpm >= 10 ignores ${VAR} credentials in a
@@ -75,11 +73,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -139,11 +136,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -180,11 +176,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -223,11 +218,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -271,11 +265,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -305,11 +298,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -393,11 +385,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -456,11 +447,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -497,11 +487,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -536,7 +525,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
 
       # No Cloudflare credentials and no network: the check synthesises the
       # baseline in node:sqlite, replays migrations/ over it and executes
@@ -585,11 +574,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -701,11 +689,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -801,11 +788,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -1139,11 +1125,10 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: 'pnpm'
           cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
 
@@ -1251,7 +1236,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
 
       - name: Run Mozilla Observatory scan
         run: node scripts/audit/observatory.mjs

@@ -2,7 +2,7 @@
   "name": "pendingbusiness",
   "license": "Apache-2.0",
   "private": true,
-  "description": "Sovereign financial OS — float capture, last-responsible-moment payments, deterministic cash routing.",
+  "description": "Sovereign financial OS \u2014 float capture, last-responsible-moment payments, deterministic cash routing.",
   "scripts": {
     "typecheck": "nx run-many --target=typecheck",
     "test": "nx run-many --target=test",
@@ -18,5 +18,9 @@
     "typescript": "^5.9.2",
     "vitest": "^2.1.8"
   },
-  "packageManager": "pnpm@10.0.0"
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26.14.0",
+    "pnpm": ">=12.26.0"
+  }
 }
