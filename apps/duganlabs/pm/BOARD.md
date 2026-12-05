@@ -9,6 +9,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+
+## Ready
+
+- T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
 - T6 — Serve /pm on the other 10 domain apps
   - brief: F4
   - epic: E5
@@ -21,25 +29,17 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: M
   - lane: openclaw@mini
-- T9 — Owner actions on /pm open a pull request
-  - brief: F7
-  - epic: E5
-  - roadmap: R3
-  - size: L
-  - lane: openclaw@mini
-
-## Ready
-
-- T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
 - T8 — Scheduled TPM and SEM loop on local Ollama
   - brief: F6
   - epic: E5
   - roadmap: R3
   - size: M
+  - lane: openclaw@mini
+- T9 — Owner actions on /pm open a pull request
+  - brief: F7
+  - epic: E5
+  - roadmap: R3
+  - size: L
   - lane: openclaw@mini
 - T10 — CI sets pr when the merged PR names the item
   - brief: F8

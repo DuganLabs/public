@@ -81,9 +81,21 @@ export default {
         }
       },
       {
+        "id": "T4",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini"
+        }
+      },
+      {
         "id": "T6",
         "kind": "task",
-        "status": "proposed",
+        "status": "accepted",
         "title": "Serve /pm on the other 10 domain apps",
         "props": {
           "brief": "F4",
@@ -96,38 +108,13 @@ export default {
       {
         "id": "T7",
         "kind": "task",
-        "status": "proposed",
+        "status": "accepted",
         "title": "Portfolio roll-up at private.duganlabs.com/pm",
         "props": {
           "brief": "F5",
           "epic": "E5",
           "roadmap": "R3",
           "size": "M",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
-        "id": "T9",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Owner actions on /pm open a pull request",
-        "props": {
-          "brief": "F7",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "L",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
-        "id": "T4",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)",
-        "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
           "lane": "openclaw@mini"
         }
       },
@@ -141,6 +128,19 @@ export default {
           "epic": "E5",
           "roadmap": "R3",
           "size": "M",
+          "lane": "openclaw@mini"
+        }
+      },
+      {
+        "id": "T9",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Owner actions on /pm open a pull request",
+        "props": {
+          "brief": "F7",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "L",
           "lane": "openclaw@mini"
         }
       },
@@ -344,7 +344,7 @@ export default {
       "slug": "serve-pm-on-the-other-10-domain-apps",
       "file": "F4-serve-pm-on-the-other-10-domain-apps.md",
       "title": "Serve /pm on the other 10 domain apps",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
         "roadmap": "R3",
@@ -372,7 +372,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] CDO design ACs attached before Ready\n- [ ] boxsized, hipowerinc, theduganhouse, visitnorthwood, and warrenmd (createSite only today) serve GET private.<domain>/pm, /pm.json, and /pm/briefs/<F#> with the contract in libs/pm/test/handler.test.mjs: no owner session returns 302 to /login and makes no upstream fetch; an owner session returns 200; the apex host does not return 200 for those paths. The apex coming-soon page and the private hub at /, /leads, and /login still respond as they do now.\n- [ ] greenput and warrendugan keep the createPrivateGate they already have. /pm, /pm.json, and /pm/briefs/<F#> are answered by pmUpstream placed ahead of serviceUpstream('UPSTREAM'). Every other private path still reaches that upstream.\n- [ ] duganlabs does not mount a second single-app board at private.duganlabs.com/pm. That URL is the portfolio in F5, and the portfolio includes the duganlabs kanban and links to duganlabs briefs. Every private path the portfolio does not handle still reaches serviceUpstream('UPSTREAM').\n- [ ] t4bs and pendingbusiness serve the board at private.<domain>/owner/pm, /owner/pm.json, and /owner/pm/briefs/<F#>, using pmUpstream's base. GET /owner/pm with no session returns 302 to /owner/login. The product at private.<domain>/ is unchanged. The apex does not serve the board: /owner on the apex 301s to https://private.<domain>/owner, which is the ownerMount '/owner' hub (CHI-29; routes private.t4bs.com/owner and private.t4bs.com/owner/* on dl-t4bs, and the same pair on dl-pendingbusiness).\n- [ ] Each owner hub links to that app's board the way apps/basenative/src/index.js links /pm as \"Product & project\". On t4bs and pendingbusiness the href is /owner/pm.\n- [ ] The HTML is the coming-soon layout: a nonce CSP, cache-control private, no-store, noindex, and no style attributes. An owner session sees the five columns, with TPM on Backlog and Ready and SEM on In Progress, Review, and Done."
+          "text": "- [x] CDO design ACs attached before Ready\n- [ ] boxsized, hipowerinc, theduganhouse, visitnorthwood, and warrenmd (createSite only today) serve GET private.<domain>/pm, /pm.json, and /pm/briefs/<F#> with the contract in libs/pm/test/handler.test.mjs: no owner session returns 302 to /login and makes no upstream fetch; an owner session returns 200; the apex host does not return 200 for those paths. The apex coming-soon page and the private hub at /, /leads, and /login still respond as they do now.\n- [ ] greenput and warrendugan keep the createPrivateGate they already have. /pm, /pm.json, and /pm/briefs/<F#> are answered by pmUpstream placed ahead of serviceUpstream('UPSTREAM'). Every other private path still reaches that upstream.\n- [ ] duganlabs does not mount a second single-app board at private.duganlabs.com/pm. That URL is the portfolio in F5, and the portfolio includes the duganlabs kanban and links to duganlabs briefs. Every private path the portfolio does not handle still reaches serviceUpstream('UPSTREAM').\n- [ ] t4bs and pendingbusiness serve the board at private.<domain>/owner/pm, /owner/pm.json, and /owner/pm/briefs/<F#>, using pmUpstream's base. GET /owner/pm with no session returns 302 to /owner/login. The product at private.<domain>/ is unchanged. The apex does not serve the board: /owner on the apex 301s to https://private.<domain>/owner, which is the ownerMount '/owner' hub (CHI-29; routes private.t4bs.com/owner and private.t4bs.com/owner/* on dl-t4bs, and the same pair on dl-pendingbusiness).\n- [ ] Each owner hub links to that app's board the way apps/basenative/src/index.js links /pm as \"Product & project\". On t4bs and pendingbusiness the href is /owner/pm.\n- [ ] The HTML is the coming-soon layout: a nonce CSP, cache-control private, no-store, noindex, and no style attributes. An owner session sees the five columns, with TPM on Backlog and Ready and SEM on In Progress, Review, and Done.\n\ndecision: CDO, 2026-12-05\n\nThe standard design acceptance criteria also apply: brand block and committed brand build, mono favicon, meta and theme-color, WCAG 2.2 AA, contrast from the token hex in light and dark, no horizontal scroll at 375, 768 and 1280, desktop and mobile screenshots in light and dark, BaseNative components and tokens before hand-rolled UI, the same brand shell on private.<domain> as the apex, and no secrets or personal data in copy or screenshots.\n\n- [ ] Built from one shared /pm view (BaseNative components and tokens), with per-domain branding only from content.json; no forked copies per app.\n- [ ] Behind owner sign-in; signed-out users are sent to sign-in with a return path; never indexed (noindex plus robots).\n- [ ] Board columns and card anatomy match the duganlabs /pm exactly (title, epic, priority chip, owner, status); the priority chip uses text plus color, never color alone.\n- [ ] Empty state for an app with no cards: one sentence and a link to the portfolio roll-up.\n- [ ] Columns stack at 375px; no horizontal scroll at 375 or 768px."
         },
         {
           "name": "Metrics",
@@ -390,7 +390,7 @@ export default {
       "slug": "portfolio-roll-up-at-private-duganlabs-com-pm",
       "file": "F5-portfolio-roll-up-at-private-duganlabs-com-pm.md",
       "title": "Portfolio roll-up at private.duganlabs.com/pm",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
         "roadmap": "R3",
@@ -418,7 +418,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] CDO design ACs attached before Ready\n- [ ] With no owner session, GET https://private.duganlabs.com/pm and /pm.json return 302 to /login and do not call the legacy upstream.\n- [ ] https://duganlabs.com/pm does not return the portfolio. The apex stays the public coming-soon page.\n- [ ] With an owner session, the page lists all 11 apps that have apps/<app>/pm/BOARD.md: basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd. Each row shows the five column counts. The page also lists every epic in pm/EPICS.md with its status. The counts and epic rows match root BOARD.md from `node tools/pm/sync.mjs` on that commit.\n- [ ] /pm.json returns that cross-app model (apps, column counts, epics, briefs), not only the duganlabs app.\n- [ ] The duganlabs kanban and duganlabs brief links are on this page, so F4 does not add a second board at the same path.\n- [ ] A private path this page does not handle still reaches serviceUpstream('UPSTREAM').\n- [ ] The response uses a nonce CSP, cache-control private, no-store, noindex, and no style attributes. With an owner session, Lighthouse 13 Performance, Accessibility, and Best Practices are each at least 95 on mobile and desktop (standards/web-platform.md). SEO does not apply, because the response is noindex."
+          "text": "- [x] CDO design ACs attached before Ready\n- [ ] With no owner session, GET https://private.duganlabs.com/pm and /pm.json return 302 to /login and do not call the legacy upstream.\n- [ ] https://duganlabs.com/pm does not return the portfolio. The apex stays the public coming-soon page.\n- [ ] With an owner session, the page lists all 11 apps that have apps/<app>/pm/BOARD.md: basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd. Each row shows the five column counts. The page also lists every epic in pm/EPICS.md with its status. The counts and epic rows match root BOARD.md from `node tools/pm/sync.mjs` on that commit.\n- [ ] /pm.json returns that cross-app model (apps, column counts, epics, briefs), not only the duganlabs app.\n- [ ] The duganlabs kanban and duganlabs brief links are on this page, so F4 does not add a second board at the same path.\n- [ ] A private path this page does not handle still reaches serviceUpstream('UPSTREAM').\n- [ ] The response uses a nonce CSP, cache-control private, no-store, noindex, and no style attributes. With an owner session, Lighthouse 13 Performance, Accessibility, and Best Practices are each at least 95 on mobile and desktop (standards/web-platform.md). SEO does not apply, because the response is noindex.\n\ndecision: CDO, 2026-12-05\n\nThe standard design acceptance criteria also apply: brand block and committed brand build, mono favicon, meta and theme-color, WCAG 2.2 AA, contrast from the token hex in light and dark, no horizontal scroll at 375, 768 and 1280, desktop and mobile screenshots in light and dark, BaseNative components and tokens before hand-rolled UI, the same brand shell on private.<domain> as the apex, and no secrets or personal data in copy or screenshots.\n\n- [ ] One row or tile per product (11): mark, counts per column (Backlog, Ready, In Progress, Done) and the highest open priority; clicking opens that app's board (/pm, or /owner/pm on t4bs and pendingbusiness).\n- [ ] Counts are real numbers with text labels, not just a bar; any chart has a text equivalent and 3:1 non-text contrast.\n- [ ] A board that fails to load shows an inline error on its own tile; never blank the page.\n- [ ] Sorted by highest open priority, then by name; last-updated time shown in PT."
         },
         {
           "name": "Metrics",
@@ -482,7 +482,7 @@ export default {
       "slug": "owner-actions-on-pm-open-a-pull-request",
       "file": "F7-owner-actions-on-pm-open-a-pull-request.md",
       "title": "Owner actions on /pm open a pull request",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
         "roadmap": "R3",
@@ -510,7 +510,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] CDO design ACs attached before Ready\n- [ ] With no owner session, a write does not change any file under apps/<app>/pm and does not open a pull request. The response is the gate's 302 to /login, or to /owner/login on the t4bs and pendingbusiness mount, or 403 when the gate is not configured. The legacy or next upstream is not asked to perform the write.\n- [ ] Accept calls refusal() and transition() with role owner. A proposed card or brief moves to accepted only when refusal() returns null. The pull request updates that app's markdown, and the card is in the Ready column.\n- [ ] Drop moves the item to dropped only when refusal(item, 'dropped', { role: 'owner' }) returns null. The board serializer then places the card in Done with `state: dropped`. When the move is illegal, including from in_progress or review, the response includes the refusal() string and no pull request is opened.\n- [ ] Prioritize makes that card the first card in its Backlog or Ready column, in a pull request, without changing its status. A card in In Progress, Review, or Done is not reordered by this action.\n- [ ] A done move from the page uses role owner. refusal(item, 'done', { role: 'owner' }) returns null even when pr and prs are empty. The same move with role tpm, sem, worker, or ci returns \"done needs proof: a merged PR (pr: <url>) or the owner\" and is not written.\n- [ ] The credential that opens the pull request is read from Doppler at runtime. It is not committed, and it is not printed on the page, in the pull request body, or in logs."
+          "text": "- [x] CDO design ACs attached before Ready\n- [ ] With no owner session, a write does not change any file under apps/<app>/pm and does not open a pull request. The response is the gate's 302 to /login, or to /owner/login on the t4bs and pendingbusiness mount, or 403 when the gate is not configured. The legacy or next upstream is not asked to perform the write.\n- [ ] Accept calls refusal() and transition() with role owner. A proposed card or brief moves to accepted only when refusal() returns null. The pull request updates that app's markdown, and the card is in the Ready column.\n- [ ] Drop moves the item to dropped only when refusal(item, 'dropped', { role: 'owner' }) returns null. The board serializer then places the card in Done with `state: dropped`. When the move is illegal, including from in_progress or review, the response includes the refusal() string and no pull request is opened.\n- [ ] Prioritize makes that card the first card in its Backlog or Ready column, in a pull request, without changing its status. A card in In Progress, Review, or Done is not reordered by this action.\n- [ ] A done move from the page uses role owner. refusal(item, 'done', { role: 'owner' }) returns null even when pr and prs are empty. The same move with role tpm, sem, worker, or ci returns \"done needs proof: a merged PR (pr: <url>) or the owner\" and is not written.\n- [ ] The credential that opens the pull request is read from Doppler at runtime. It is not committed, and it is not printed on the page, in the pull request body, or in logs.\n\ndecision: CDO, 2026-12-05\n\nThe standard design acceptance criteria also apply: brand block and committed brand build, mono favicon, meta and theme-color, WCAG 2.2 AA, contrast from the token hex in light and dark, no horizontal scroll at 375, 768 and 1280, desktop and mobile screenshots in light and dark, BaseNative components and tokens before hand-rolled UI, the same brand shell on private.<domain> as the apex, and no secrets or personal data in copy or screenshots.\n\n- [ ] Real buttons with verb labels (Accept, Drop, Set priority) and accessible names that include the card title.\n- [ ] Drop is styled as destructive and requires confirmation in a dialog (focus trap, Esc cancels, focus returns to the trigger); Accept and Set priority need no confirmation.\n- [ ] After an action the card shows a pending state with a link to the opened pull request until it merges; double-submit is blocked while pending.\n- [ ] Errors (pull request creation failed, no permission) appear inline on the card and are announced via aria-live; nothing changes optimistically until the pull request exists.\n- [ ] Actions are visible only to signed-in owners; signed-out users never see disabled ghost buttons."
         },
         {
           "name": "Metrics",

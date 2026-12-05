@@ -3390,8 +3390,8 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          4,
-          4,
+          1,
+          7,
           0,
           1,
           2
@@ -3418,13 +3418,13 @@
           {
             "id": "F4",
             "title": "Serve /pm on the other 10 domain apps",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F4-serve-pm-on-the-other-10-domain-apps.md"
           },
           {
             "id": "F5",
             "title": "Portfolio roll-up at private.duganlabs.com/pm",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F5-portfolio-roll-up-at-private-duganlabs-com-pm.md"
           },
           {
@@ -3436,7 +3436,7 @@
           {
             "id": "F7",
             "title": "Owner actions on /pm open a pull request",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F7-owner-actions-on-pm-open-a-pull-request.md"
           },
           {
