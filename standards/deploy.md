@@ -11,7 +11,8 @@
   checks -> production.
 - **Cut-over for the six live sites** (greenput, pendingbusiness, basenative, t4bs,
   warrendugan, duganlabs):
-  1. Create the Access app for `private.<domain>` (Terraform).
+  1. Put the existing site behind the coming-soon Worker's `UPSTREAM` binding so
+     `private.<domain>` is served only through the shared owner passkey gate (no Cloudflare Access).
   2. Move the existing site's route to `private.<domain>` and verify it is protected.
   3. Remove `blocked` from the coming-soon app's production stage and deploy it to apex + www.
   4. Check DNS: the apex/www custom domains belong to the new Worker.

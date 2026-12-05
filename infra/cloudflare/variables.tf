@@ -3,20 +3,10 @@ variable "account_id" {
   description = "Cloudflare account id of Dugan Labs (TF_VAR_account_id from Doppler)."
 }
 
-variable "owner_emails" {
-  type        = list(string)
-  sensitive   = true
-  description = "Who may open private areas. Public repo: set via TF_VAR_owner_emails in Doppler, never here."
-}
-
-variable "session_duration" {
-  type    = string
-  default = "24h"
-}
-
 locals {
-  # Every coming-soon site. Its /app area is private; for the six live sites the
-  # previous site also moves to private.<domain>, protected in full.
+  # Every coming-soon site. Its /app area and private.<domain> are gated by the
+  # shared owner passkey login in the site Worker (libs/coming-soon), not Access.
+  # private_host = true: the six live sites (Turnstile group "live").
   sites = {
     greenput        = { domain = "greenput.com", private_host = true }
     pendingbusiness = { domain = "pendingbusiness.com", private_host = true }
