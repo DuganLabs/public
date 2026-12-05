@@ -1,11 +1,11 @@
-# Pins `doppler run` to this repo's project and config, so nobody passes
-# --project/--config by hand and nobody runs a deploy against the wrong one.
+# GreenPut runtime secrets (Calls, Stripe, Twilio) live in the unsynced
+# Doppler project/config greenput/repository. This file pins `doppler run`
+# here so local secret-push scripts hit that store, not the GitHub-synced
+# monorepo config.
 #
-# One config, `repository`, on purpose: the account stays on Doppler's free
-# developer tier, which allows a single root config per project. CI reads it
-# through a read-only service token (GitHub secret DOPPLER_TOKEN); a developer
-# machine reads it through `doppler login`. Same values either way — that is
-# the point of scripts/deploy/local.sh.
+# CI and Cloudflare deploy credentials live in duganlabs/repository, synced
+# to DuganLabs/public. This project has no GitHub sync.
+# See docs/org/DOPPLER.md.
 setup:
   project: greenput
   config: repository

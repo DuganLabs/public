@@ -1,91 +1,67 @@
 # Doppler convention
 
-The owner's rule: **secrets live in Doppler and get dropped into the
-pipeline where needed, securely.** Nobody runs `wrangler secret put` (or
-pastes a value into a dashboard) by hand as a step in shipping a change.
+Secrets live in Doppler and are dropped into the pipeline where they are
+needed. Nobody pastes values into a dashboard or runs `wrangler secret put`
+by hand as a step in shipping a change.
 
-This document is the one place that convention is written down. It applies
-to every DuganLabs repo, matching the existing `dl-doppler-setup` skill
-(`BaseNative/packages/claude-config/skills/dl-doppler-setup.md`) — this file
-doesn't invent a new naming scheme, it's the CI-facing half of that same one.
+This document is the current model for the DuganLabs monorepo
+(`DuganLabs/public`). It supersedes the old per-repo `DOPPLER_TOKEN` layout
+and matches ADR 0007, with the GreenPut and Plaid notes below.
+
+## Projects and configs
+
+| Doppler project / config | Sync | What it holds |
+|---|---|---|
+| `duganlabs` / `repository` | GitHub Actions on `DuganLabs/public` (the only sync) | CI and deploy credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the rest of the synced set). Owner-login secrets (`OWNER_EMAILS`, `OWNER_AUTH_SECRET`, `OWNER_SETUP_TOKEN`). Leads secrets under the `DL_LEADS_*` prefix. |
+| `greenput` / `repository` | **None** (unsynced runtime store) | GreenPut Worker runtime secrets: Calls, Stripe, and Twilio. Local secret-push scripts in `apps/greenput-platform` pin this config via that app's `doppler.yaml`. CI deploys GreenPut *code* with the synced `duganlabs` Cloudflare credentials; it does not need a `DOPPLER_TOKEN` on `public`. |
+| `pendingbusiness` / `repository` | **None** | Leftover Plaid *names* (`PLAID_CLIENT_ID`, `PLAID_ENV`, `PLAID_SECRET`). Parked: leave this project as is. Do not create `pendingbusiness-runtime`. Do not touch `PLAID_CREDENTIALS_KEKS` in Doppler, GitHub, or on the `pending-business` Worker. |
+| `basenative` / `repository` | **None** | Leftover project that still holds `NX_CLOUD_ACCESS_TOKEN`. The monorepo config leaves that token unset on purpose, so Nx stays on included-base billing. Leave this project alone. |
+
+Deleted: `t4bs` (duplicate Cloudflare names only) and `warrendugan` (empty).
+
+Root, t4bs-game, BaseNative, and PendingBusiness `doppler.yaml` files pin
+`duganlabs` / `repository`. The GreenPut platform `doppler.yaml` pins the
+unsynced `greenput` / `repository` runtime store.
+
+The one service token that remains is `chief-tower-ro` on `duganlabs` /
+`repository` (read-only, for the Tower). `public` CI does not use a
+`DOPPLER_TOKEN`; it reads the GitHub-synced secrets directly.
 
 ## Naming
 
-- **Doppler project** = the repo name, lowercased: `t4bs`, `basenative`,
-  `warrendugan`, `greenput`, `duganlabs`, `pendingbusiness`.
-- **Doppler configs**: `dev`, `stg`, `prd`. CI only ever touches `prd`
-  (or `stg` for a repo with a real staging deploy, e.g. GreenPut).
-- **GitHub Actions secret**: exactly one per repo, named `DOPPLER_TOKEN` — a
-  **read-only service token scoped to that repo's `prd` config**. Never a
-  personal token, never a token scoped to more than one config. This is the
-  only Cloudflare-adjacent value that should exist as a raw GitHub Actions
-  secret once a repo is on Doppler; everything downstream of it (Cloudflare
-  API token, account id, per-project extras) lives in Doppler instead.
+- App-scoped values in `duganlabs` / `repository` carry an `<APP>_` prefix.
+  They are mapped to the unprefixed name when pushed to that app's Worker.
+  Example: Doppler / GitHub `DL_LEADS_TURNSTILE_SECRETS` and `DL_LEADS_IP_SALT`
+  become Worker secrets `TURNSTILE_SECRETS` and `IP_SALT` (see
+  `apps/leads/deploy.json` and `apps/leads/src/index.js`). Staging Turnstile
+  uses `DL_LEADS_TURNSTILE_SECRETS_STAGING`.
+- Nobody sets GitHub Actions secrets by hand. The Doppler GitHub integration
+  is the only writer for the synced `duganlabs` names.
+- Plaid key material never goes into this repo, into CI, or into the synced
+  config (`docs/PLAID-SECRETS.md`, `tools/ci/guard.sh`).
 
-## What goes in a project's Doppler config
+## How CI uses it
 
-At minimum, whatever `cf-deploy.yml` / `d1-migrate.yml` / `cf-worker-deploy.yml`
-need:
+`ci.yml` deploy jobs receive the synced GitHub secrets and call
+`tools/deploy/deploy.sh`. An optional `DOPPLER_TOKEN` path still exists
+(`doppler run --`) but is unused on `public`. Worker secrets persist across
+deploys; CI deploys code and re-pushes a secret only when the matching env
+var is present and non-empty.
 
-| Secret | Used for |
-|---|---|
-| `CLOUDFLARE_API_TOKEN` | Pages:Edit / Workers:Edit / D1:Edit as needed |
-| `CLOUDFLARE_ACCOUNT_ID` | the project's Cloudflare account id |
+GreenPut's own workflow may still run `doppler run` against
+`greenput` / `repository` when a token for that project is present, so
+Stripe / Twilio / Calls can be pushed to `greenput-api`. That project stays
+unsynced.
 
-Plus whatever else that specific project's deploy needs (Plaid keys, Calls
-app credentials, R2 keys, etc.) — one Doppler config per project holds
-everything that project's pipeline injects, rather than spreading it across
-a pile of same-shaped `CLOUDFLARE_API_TOKEN`-named GitHub Actions secrets
-across seven repos with no single source of truth.
-
-## How the reusable workflows consume it
-
-`cf-deploy.yml`, `d1-migrate.yml`, and `cf-worker-deploy.yml` (this repo's
-`.github/workflows/`) all take the same two-path shape:
-
-```yaml
-secrets:
-  DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}                # preferred
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}   # fallback
-  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }} # fallback
-```
-
-At run time, each build/deploy step does:
+## Local use
 
 ```bash
-if [ -n "$DOPPLER_TOKEN" ]; then
-  doppler run -- <the actual command>
-else
-  <the actual command>
-fi
+doppler login   # once per machine
+doppler run --  # from the repo root: injects duganlabs/repository
 ```
 
-`doppler run --` injects everything in the project's Doppler config into the
-command's environment — including `CLOUDFLARE_API_TOKEN` /
-`CLOUDFLARE_ACCOUNT_ID`, which is why the fallback secrets of the same name
-are silently superseded rather than conflicting. A caller only needs to pass
-`DOPPLER_TOKEN` through once Doppler is set up for that project; until then,
-passing the two Cloudflare secrets directly keeps the exact same reusable
-workflow working unchanged.
+For GreenPut runtime secrets (Calls, Stripe, Twilio):
 
-**Migrating a repo onto Doppler is therefore a one-secret change**: create
-the Doppler service token, `gh secret set DOPPLER_TOKEN --repo DuganLabs/<repo>`,
-and (optionally, once confirmed working) `gh secret delete CLOUDFLARE_API_TOKEN`
-/ `CLOUDFLARE_ACCOUNT_ID`. No workflow file needs to change.
-
-## Status (2026-09-11)
-
-| Repo | DOPPLER_TOKEN set? | Notes |
-|---|---|---|
-| t4bs | yes | Only repo fully on Doppler today. |
-| BaseNative | no | Fallback (direct CF secrets) via `cf-deploy.yml`. |
-| warrendugan | no | Fallback via `cf-worker-deploy.yml`. |
-| GreenPut | yes (2026-09-13) | Bespoke pipeline (multi-worker + DNS). `DOPPLER_TOKEN` is a read-only service token scoped to `greenput/repository` (single root config — free tier). The Worker-secrets step runs under `doppler run --`, preferring Doppler and falling back to same-named GitHub secrets; `CLOUDFLARE_*` still read GitHub until that has run clean. `scripts/deploy/local.sh` runs the same deploy from a laptop under the same config. See GreenPut#153. |
-| DuganLabs | no | Fallback via `cf-worker-deploy.yml`. |
-| PendingBusiness | no | Bespoke pipeline (D1 bootstrap + multi-step); fallback pattern applied to its existing steps directly. |
-
-Creating each remaining repo's Doppler project/config and its `DOPPLER_TOKEN`
-service token requires a Doppler account session this automation doesn't
-have — that part needs the owner's Doppler login once. Everything else
-(workflow wiring, the fallback path, removing manual secret-setting
-instructions from docs) is done and does not block on it.
+```bash
+doppler run --  # from apps/greenput-platform/workspace: injects greenput/repository
+```
