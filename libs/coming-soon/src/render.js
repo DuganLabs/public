@@ -153,7 +153,9 @@ function joined(c) {
 export const ERRORS = {
   email: 'Please enter a valid email address.',
   consent: 'Please tick the box so we can email you.',
-  verify: 'We could not verify you are human. Please try again (JavaScript is required).',
+  verify: 'We could not confirm you are human. If a “Verify you are human” box appears, tick it, then send again. JavaScript must be on.',
+  // Shown while Turnstile needs a tap (interactive challenge, common in privacy browsers such as Brave).
+  verifyPrompt: 'Tick “Verify you are human” below to finish.',
   rate: 'Too many attempts. Please try again in a few minutes.',
   server: 'Something went wrong on our side. Please try again.',
 };
@@ -423,10 +425,10 @@ const vRes=await fetch(AUTH+'/register/verify',{method:'POST',headers:{'content-
 const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
 })();`;
 
-const CLIENT = `(()=>{const f=document.getElementById('lead');if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready;
+const CLIENT = `(()=>{const f=document.getElementById('lead');if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false;
 const say=(msg,isErr)=>{s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
-const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only'});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
-const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;const t=setInterval(()=>{const v=turnstile.getResponse(wid);if(v){clearInterval(t);res(v)}else if(++n>150){clearInterval(t);rej(new Error('verify'))}},100)});
+const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{inter=true;say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false},'error-callback':()=>{tsErr=true;return true},'expired-callback':()=>{tsErr=false}});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
+const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;const t=setInterval(()=>{const v=turnstile.getResponse(wid);if(v){clearInterval(t);res(v)}else if(tsErr||++n>(inter?1200:150)){clearInterval(t);rej(new Error('verify'))}},100)});
 em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
 co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
 f.addEventListener('focusin',()=>{load().catch(()=>{})},{once:true});
@@ -439,4 +441,4 @@ const r=await fetch(f.action,{method:'POST',body:fd,headers:{accept:'application
 if(r.ok&&j.ok){const tpl=document.getElementById('joined-tpl');f.replaceWith(tpl.content.cloneNode(true));document.querySelector('.joined').focus();return}
 if(j.error==='email')em.setAttribute('aria-invalid','true');if(j.error==='consent')co.setAttribute('aria-invalid','true');
 say(j.message||${JSON.stringify(ERRORS.server)},true);if(key&&wid!==undefined)turnstile.reset(wid)}
-catch{say(${JSON.stringify(ERRORS.verify)},true)}finally{b.disabled=false}});})();`;
+catch{say(${JSON.stringify(ERRORS.verify)},true);if(key&&wid!==undefined&&!inter){tsErr=false;turnstile.reset(wid)}}finally{b.disabled=false}});})();`;
