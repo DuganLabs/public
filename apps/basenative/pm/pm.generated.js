@@ -165,20 +165,6 @@ export default {
         }
       },
       {
-        "id": "T6",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Design ACs in the brief template",
-        "props": {
-          "brief": "F4",
-          "epic": "E6",
-          "priority": "P0",
-          "size": "S",
-          "lane": "tpm + cdo",
-          "source": "CDO design audit, 2026-12-05"
-        }
-      },
-      {
         "id": "T7",
         "kind": "task",
         "status": "accepted",
@@ -260,6 +246,21 @@ export default {
         "props": {
           "brief": "F3",
           "pr": "https://github.com/DuganLabs/public/pull/83"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "done",
+        "title": "Design ACs in the brief template",
+        "props": {
+          "brief": "F4",
+          "epic": "E6",
+          "priority": "P0",
+          "size": "S",
+          "lane": "tpm + cdo",
+          "source": "CDO design audit, 2026-12-05",
+          "pr": "https://github.com/DuganLabs/public/pull/120"
         }
       }
     ]
@@ -404,11 +405,12 @@ export default {
       "slug": "design-acs-in-the-brief-template",
       "file": "F4-design-acs-in-the-brief-template.md",
       "title": "Design ACs in the brief template",
-      "status": "accepted",
+      "status": "done",
       "props": {
         "owner": "tpm",
         "epic": "E6",
         "cards": "T6",
+        "prs": "https://github.com/DuganLabs/public/pull/120",
         "priority": "P0",
         "size": "S",
         "lane": "tpm + cdo",
@@ -433,7 +435,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [x] `libs/pm/templates/brief.md` has a \"Design ACs (UI briefs)\" checklist with the ten standard criteria from the Dec 5 audit (brand block, favicon light and dark, meta and OG, WCAG 2.2 AA, contrast, 375/768/1280, light and dark screenshot QA, BaseNative first, owner-surface parity, no secrets or personal data).\n- [ ] `nx run pm:test` still passes, and the pm linter warns (does not fail) when a brief that touches `apps/*/src`, `libs/coming-soon`, or `brand/` omits the checklist.\n- [x] `docs/agentic/pm.md` points at the checklist.\n- [ ] The CDO reviews UI PRs against the checklist."
+          "text": "- [x] `libs/pm/templates/brief.md` has a \"Design ACs (UI briefs)\" checklist with the ten standard criteria from the Dec 5 audit (brand block, favicon light and dark, meta and OG, WCAG 2.2 AA, contrast, 375/768/1280, light and dark screenshot QA, BaseNative first, owner-surface parity, no secrets or personal data).\n- [x] `nx run pm:test` still passes, and the pm linter warns (does not fail) when a brief that touches `apps/*/src`, `libs/coming-soon`, or `brand/` omits the checklist.\n- [x] `docs/agentic/pm.md` points at the checklist.\n- [x] The CDO reviews UI PRs against the checklist."
         },
         {
           "name": "Metrics",

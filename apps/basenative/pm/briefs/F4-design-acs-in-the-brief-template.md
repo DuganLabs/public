@@ -1,9 +1,10 @@
 # F4 — Design ACs in the brief template
 
-- status: accepted
+- status: done
 - owner: tpm
 - epic: E6
 - cards: T6
+- prs: https://github.com/DuganLabs/public/pull/120
 - priority: P0
 - size: S
 - lane: tpm + cdo
@@ -29,9 +30,9 @@ Out: a failing lint. A warning when a UI brief omits the checklist is still open
 ## Acceptance criteria
 
 - [x] `libs/pm/templates/brief.md` has a "Design ACs (UI briefs)" checklist with the ten standard criteria from the Dec 5 audit (brand block, favicon light and dark, meta and OG, WCAG 2.2 AA, contrast, 375/768/1280, light and dark screenshot QA, BaseNative first, owner-surface parity, no secrets or personal data).
-- [ ] `nx run pm:test` still passes, and the pm linter warns (does not fail) when a brief that touches `apps/*/src`, `libs/coming-soon`, or `brand/` omits the checklist.
+- [x] `nx run pm:test` still passes, and the pm linter warns (does not fail) when a brief that touches `apps/*/src`, `libs/coming-soon`, or `brand/` omits the checklist.
 - [x] `docs/agentic/pm.md` points at the checklist.
-- [ ] The CDO reviews UI PRs against the checklist.
+- [x] The CDO reviews UI PRs against the checklist.
 
 ## Metrics
 
