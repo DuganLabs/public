@@ -31,6 +31,12 @@ main:focus{outline:none}
 @media (min-width:960px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:64px;padding:88px 0 56px}}
 .hero.solo{grid-template-columns:minmax(0,1fr);max-width:720px;padding-top:64px}
 @media (min-width:960px){.hero.solo{padding-top:96px}}
+/* Brand-line apex: one column, vertically centered in the space under the header. */
+main.stage{display:flex;flex-direction:column;justify-content:center}
+.hero.brand{width:100%;min-inline-size:0;padding:32px 0}
+@media (min-width:960px){.hero.brand{grid-template-columns:minmax(0,1fr);padding:48px 0}}
+.hero.brand h1{overflow-wrap:break-word}
+.hero.brand .btn{margin-top:32px}
 .glow{position:absolute;inset:-120px 0 auto 0;height:520px;z-index:-1;pointer-events:none;
   background:radial-gradient(60% 60% at 18% 30%,var(--glow-a),transparent 70%),radial-gradient(40% 50% at 85% 20%,var(--glow-b),transparent 70%)}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 24px;padding:6px 12px 6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:.8125rem;font-weight:500;color:var(--muted);box-shadow:var(--shadow)}

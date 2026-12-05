@@ -7,6 +7,15 @@ import { MARK_KEYS } from './marks/index.js';
 
 export const CONSENT_VERSION = 'v1';
 
+/**
+ * Brand-line copy: "PendingBusiness. Private." -> title "PendingBusiness.", subline "Private.".
+ * The first sentence is the h1; everything after it is the subline. No other product copy.
+ */
+export function brandLine(description) {
+  const sentences = String(description ?? '').trim().split(/(?<=\.)\s+/).map((s) => s.trim()).filter(Boolean);
+  return { title: sentences[0] ?? '', subline: sentences.slice(1).join(' ') };
+}
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const SOURCE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const HTTPS_URL = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i;
@@ -45,7 +54,14 @@ export function validateContent(c) {
       need(contrast(t.accentDark, inkDark) >= 4.5, `theme.accentInkDark (${inkDark}) on theme.accentDark (${t.accentDark}) must be >= 4.5:1 (WCAG AA)`);
     }
   }
-  if (c.todo) {
+  if (c.landing === 'brand') {
+    // The apex is the brand line plus sign-in. Product copy lives only in brand.description.
+    need(!c.todo, 'landing brand is not a todo placeholder');
+    need(c.form === false, 'landing brand requires form: false (no public lead form)');
+    need(!c.headline && !c.idea && !(c.points?.length) && c.visual === undefined && !c.cta && !c.eyebrow, 'landing brand copy comes only from brand.description (omit headline, idea, points, visual, cta, eyebrow)');
+    const line = brandLine(c.brand?.description);
+    need(Boolean(line.title) && line.title.endsWith('.') && line.subline.length > 0, 'landing brand: brand.description needs a title sentence and a subline ("Name. Line.")');
+  } else if (c.todo) {
     // Placeholder apps: the owner has not given the idea yet. No product copy
     // is allowed, so nothing invented can ship by accident.
     need(!c.headline && !c.idea && !(c.points?.length), 'todo apps must not carry headline/idea/points');
@@ -70,6 +86,7 @@ export function validateContent(c) {
   }
   need(!c.cta || (typeof c.cta === 'string' && c.cta.length <= 28), 'cta: <= 28 chars');
   need(c.form === undefined || typeof c.form === 'boolean', 'form: boolean (false = no public lead form)');
+  need(c.landing === undefined || c.landing === 'brand', 'landing: brand | omit');
   need(c.privateUrl === undefined || HTTPS_URL.test(c.privateUrl), 'privateUrl: https URL of the content moved behind the login');
   need(c.privateLabel === undefined || (typeof c.privateLabel === 'string' && c.privateLabel.length > 0 && c.privateLabel.length <= 48), 'privateLabel: 1-48 chars');
   need(c.parentUrl === undefined || HTTPS_URL.test(c.parentUrl), 'parentUrl: https URL');

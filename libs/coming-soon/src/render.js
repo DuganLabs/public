@@ -1,7 +1,7 @@
 import { html, raw, esc } from './escape.js';
 import { CSS } from './styles.js';
 import { icon } from './icons.js';
-import { CONSENT_VERSION } from './content.js';
+import { CONSENT_VERSION, brandLine } from './content.js';
 import { themeColors } from './brand.js';
 import { hasMark, inlineMark } from './logo.js';
 
@@ -168,10 +168,17 @@ function visual(c) {
 
 export function landing(c, env, { nonce, state = {}, analytics = '' }) {
   const todo = !!c.todo;
-  const hasForm = c.form !== false;
-  const title = todo ? `${c.domain} · Coming soon` : c.headline === c.name ? c.name : `${c.name} · ${c.headline}`;
+  const line = c.landing === 'brand' ? brandLine(c.brand?.description) : null;
+  const hasForm = c.form !== false && !line;
+  const title = line ? line.title : todo ? `${c.domain} · Coming soon` : c.headline === c.name ? c.name : `${c.name} · ${c.headline}`;
   const description = c.brand?.description ?? (todo ? `${c.domain} is coming soon.` : c.idea);
-  const hero = todo
+  const hero = line
+    ? html`<section class="hero solo brand" aria-labelledby="h">
+  <div><h1 id="h">${line.title}</h1>
+  ${line.subline ? html`<p class="lede">${line.subline}</p>` : ''}
+  <a class="btn" href="/login">Sign in</a></div>
+</section>`
+    : todo
     ? html`<section class="hero solo" aria-labelledby="h">
   <div><p class="eyebrow"><span class="dot" aria-hidden="true"></span>${eyebrow(c)}</p>
   <h1 id="h">${c.domain}</h1>
@@ -186,12 +193,12 @@ export function landing(c, env, { nonce, state = {}, analytics = '' }) {
   ${hasForm ? signupForm(c, env, state) : ''}</div>
   ${visual(c)}
 </section>`;
-  const points = todo || !c.points?.length ? '' : html`<section class="points" aria-label="What ${c.name} does">
+  const points = line || todo || !c.points?.length ? '' : html`<section class="points" aria-label="What ${c.name} does">
   ${c.points.map((p, i) => html`<article class="point"><span class="num" aria-hidden="true">${p.icon ? raw(icon(p.icon, 16)) : String(i + 1)}</span><h2>${p.title}</h2><p>${p.body}</p></article>`)}
 </section>`;
   const body = html`<div class="glow" aria-hidden="true"></div>
 ${nav(c)}
-<main id="main" tabindex="-1" class="wrap">${hero}${points}</main>
+<main id="main" tabindex="-1" class="${line ? 'wrap stage' : 'wrap'}">${hero}${points}</main>
 ${footer(c)}`;
   return layout(c, {
     title,

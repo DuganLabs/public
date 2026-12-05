@@ -21,14 +21,16 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - lane: openclaw@mini
   - decision: Chief, 2026-12-05
+
+## In Progress
+
 - T5 — Apex shows "PendingBusiness. Private." plus sign-in
   - brief: F3
   - roadmap: R4
   - size: S
   - why: Remove the invitation lead form so the apex shows the brand line and sign-in.
   - decision: Chief, 2026-12-05
-
-## In Progress
+  - last: accepted -> in_progress by sem 2026-12-05 (SEM implementing the private apex)
 
 ## Review
 

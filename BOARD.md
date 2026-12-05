@@ -22,7 +22,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs | 1 | 1 | 0 | 1 | 2 | 1/3 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 1 | 0 | 0 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
-| pendingbusiness | 1 | 3 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
+| pendingbusiness | 1 | 2 | 1 | 0 | 1 | 2/3 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 3 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 1 | 1 | 0 | 0 | 3 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
@@ -34,11 +34,12 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
 
-## In Progress (1)
+## In Progress (2)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
+- pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
 
-## Ready (14)
+## Ready (13)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1)
 - duganlabs/T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate) (epic E1)
@@ -46,7 +47,6 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)
 - pendingbusiness/T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29) (epic E1)
-- pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
 - t4bs/T2 — Move the owner hub from the apex /app to private.t4bs.com (brief F2, epic E3)
 - t4bs/T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29) (epic E1)
 - t4bs/T5 — Landing copy is "T4BS. A game. Sign in and play." (brief F3)

@@ -122,14 +122,15 @@ export default {
       {
         "id": "T5",
         "kind": "task",
-        "status": "accepted",
+        "status": "in_progress",
         "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
         "props": {
           "brief": "F3",
           "roadmap": "R4",
           "size": "S",
           "why": "Remove the invitation lead form so the apex shows the brand line and sign-in.",
-          "decision": "Chief, 2026-12-05"
+          "decision": "Chief, 2026-12-05",
+          "last": "accepted -> in_progress by sem 2026-12-05 (SEM implementing the private apex)"
         }
       },
       {

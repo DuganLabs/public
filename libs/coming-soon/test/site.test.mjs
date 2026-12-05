@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createSite, validateContent } from '../src/index.js';
+import { brandLine } from '../src/content.js';
+import { withBrand, contrast, SURFACE_LIGHT, SURFACE_DARK } from '../src/brand.js';
 import { withNoTransform } from '../src/site.js';
 import { esc } from '../src/escape.js';
 import { CSS } from '../src/styles.js';
@@ -103,6 +105,18 @@ test('privacy page has noindex, omits canonical, sets explicit og:url, and inclu
   assert.match(body, /class="skip" href="#main"/);
 });
 
+test('landing brand splits the brand line and rejects product copy outside it', () => {
+  assert.deepEqual(brandLine('PendingBusiness. Private.'), { title: 'PendingBusiness.', subline: 'Private.' });
+  const brand = { ...base, landing: 'brand', form: false, brand: { primary: '#475569', mark: 'pendingbusiness', description: 'PendingBusiness. Private.' }, headline: undefined, idea: undefined };
+  delete brand.headline;
+  delete brand.idea;
+  assert.deepEqual(validateContent(brand), []);
+  assert.ok(validateContent({ ...brand, form: true }).some((e) => e.includes('form: false')));
+  assert.ok(validateContent({ ...brand, headline: 'A treasury' }).some((e) => e.includes('brand.description')));
+  assert.ok(validateContent({ ...brand, cta: 'Request an invitation' }).some((e) => e.includes('brand.description')));
+  assert.ok(validateContent({ ...base, landing: 'poster' }).some((e) => e.includes('landing')));
+});
+
 test('form:false hides lead form, omits client script and Turnstile CSP, and rejects POST /api/lead', async () => {
   const site = createSite({ ...base, form: false });
   const r = await site.fetch(new Request('https://demo.com/'), {});
@@ -138,6 +152,64 @@ test('non-HTML endpoints include security headers, dark-mode favicon, valid ICO,
   const www = await site.fetch(new Request('https://www.demo.com/privacy'), {});
   assert.equal(www.status, 301);
   assert.equal(www.headers.get('location'), 'https://demo.com/privacy');
+});
+
+test('pendingbusiness apex is the brand line plus one sign-in and does not call the lead endpoint', async () => {
+  const raw = JSON.parse(readFileSync('apps/pendingbusiness/content.json', 'utf8'));
+  assert.equal(raw.landing, 'brand');
+  assert.equal(raw.form, false);
+  assert.equal(raw.brand.description, 'PendingBusiness. Private.');
+  assert.equal(raw.headline, undefined);
+  assert.equal(raw.cta, undefined);
+  assert.equal(raw.idea, undefined);
+  assert.equal(raw.points, undefined);
+  assert.equal(raw.visual, undefined);
+  const calls = [];
+  const site = createSite(raw, undefined, { ownerMount: '/owner' });
+  const r = await site.fetch(new Request('https://pendingbusiness.com/'), { LEADS: fakeLeads(calls) });
+  assert.equal(r.status, 200);
+  const body = await r.text();
+  const hero = /<section class="hero[\s\S]*?<\/section>/.exec(body)[0];
+  assert.match(body, /<html lang="en">/);
+  assert.equal((body.match(/<h1\b/g) ?? []).length, 1);
+  assert.match(hero, /<h1 id="h">PendingBusiness\.<\/h1>/);
+  assert.match(hero, /<p class="lede">Private\.<\/p>/);
+  assert.match(hero, /<a class="btn" href="\/login">Sign in<\/a>/);
+  assert.equal((hero.match(/class="btn"/g) ?? []).length, 1);
+  assert.doesNotMatch(hero, /class="navlink"|class="eyebrow"|Request an invitation|<form|id="lead"|id="consent"/);
+  assert.match(body, /<a class="navlink" href="\/login">Log in<\/a>/);
+  const visible = body.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, '');
+  assert.doesNotMatch(visible, /class="points"|class="visual"|class="signup"|class="eyebrow"|Private beta|Request an invitation|treasury|yield|members?|Float|avalanche|snowball|invitation|\/api\/lead|turnstile/i);
+  assert.doesNotMatch(readFileSync('apps/pendingbusiness/content.json', 'utf8'), /treasury|yield|members?|invitation|avalanche|snowball|Float/i);
+  assert.match(body, /<title>PendingBusiness\.<\/title>/);
+  assert.match(body, /<meta name="description" content="PendingBusiness\. Private\.">/);
+  assert.match(body, /<meta property="og:title" content="PendingBusiness\.">/);
+  assert.match(body, /<meta property="og:description" content="PendingBusiness\. Private\.">/);
+  assert.match(body, /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#[0-9a-f]{6}">/);
+  assert.match(body, /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#[0-9a-f]{6}">/);
+  assert.match(body, /class="wrap stage"/);
+  assert.match(CSS, /main\.stage\{display:flex;flex-direction:column;justify-content:center\}/);
+  assert.match(CSS, /:focus-visible\{outline:2px solid var\(--accent-strong,var\(--accent\)\);outline-offset:3px\}/);
+  const navAt = body.indexOf('class="navlink"');
+  const signAt = body.indexOf('class="btn"');
+  assert.ok(navAt > 0 && signAt > navAt, 'tab order is header Log in, then the hero sign-in');
+  const post = await site.fetch(new Request('https://pendingbusiness.com/api/lead', { method: 'POST', body: new FormData() }), { LEADS: fakeLeads(calls) });
+  assert.equal(post.status, 404);
+  assert.equal(calls.length, 0, 'the leads service is not called');
+  const other = await createSite(base).fetch(new Request('https://demo.com/api/lead', {
+    method: 'POST',
+    body: (() => { const fd = new FormData(); fd.set('email', 'person@example.com'); fd.set('consent', 'yes'); return fd; })(),
+    headers: { accept: 'application/json' },
+  }), { LEADS: fakeLeads(calls) });
+  assert.equal(other.status, 200);
+  assert.equal(calls.length, 1, 'other apps still post leads');
+  const t = withBrand(raw).theme;
+  assert.ok(contrast(t.accentInk, t.accent) >= 4.5);
+  assert.ok(contrast(t.accent, SURFACE_LIGHT) >= 3);
+  assert.ok(contrast(t.accentInkDark, t.accentDark) >= 4.5);
+  assert.ok(contrast(t.accentDark, SURFACE_DARK) >= 3);
+  assert.ok(contrast(t.accentStrong, SURFACE_LIGHT) >= 3);
+  assert.ok(contrast(t.accentStrongDark, SURFACE_DARK) >= 3);
 });
 
 test('lead POST: server sets source + ip, browser cannot', async () => {
