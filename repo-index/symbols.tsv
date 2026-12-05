@@ -9408,9 +9408,10 @@ seed	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/ser
 seed	function	apps/duganlabs-private/worker/seed-blog.js	22
 SEED_PUZZLES	export	apps/t4bs-game/shared/seed-puzzles.js	146
 seedAdminRole	function	apps/t4bs-game/functions/_shared/util.js	46
+seedApp	function	tools/pm/seed.mjs	38
 SeedBundle	export	apps/greenput-platform/workspace/libs/shared/pricing/src/seed-loader.ts	24
-seedCards	function	tools/pm/seed.mjs	29
-seedProduct	function	tools/pm/seed.mjs	9
+seedCards	function	tools/pm/seed.mjs	30
+seedProduct	function	tools/pm/seed.mjs	10
 seedRoles	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/seed-role.js	21
 seedRoles	export	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	402
 seedRoles	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/seed-role.d.ts	11

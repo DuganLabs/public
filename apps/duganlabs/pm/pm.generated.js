@@ -186,19 +186,6 @@ export default {
         }
       },
       {
-        "id": "T11",
-        "kind": "task",
-        "status": "accepted",
-        "title": "new-app seeds the PM product, board, and briefs",
-        "props": {
-          "brief": "F9",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
         "id": "T3",
         "kind": "task",
         "status": "review",
@@ -206,6 +193,21 @@ export default {
         "props": {
           "brief": "F3",
           "pr": "https://github.com/DuganLabs/public/pull/89"
+        }
+      },
+      {
+        "id": "T11",
+        "kind": "task",
+        "status": "review",
+        "title": "new-app seeds the PM product, board, and briefs",
+        "props": {
+          "brief": "F9",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "last": "in_progress -> review by sem 2026-12-05 (PR open)",
+          "pr": "https://github.com/DuganLabs/public/pull/127"
         }
       },
       {

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Scaffold a standard DuganLabs domain app from the coming-soon kit.
 //   node tools/scripts/new-app.mjs <domain> [--todo] [--live]
-// Writes apps/<name>/{content.json,src/index.js,wrangler.toml,deploy.json,project.json,package.json}.
-// Existing files are never overwritten.
+// Writes apps/<name>/{content.json,src/index.js,wrangler.toml,deploy.json,project.json,package.json}
+// and seeds apps/<name>/pm/ (product.md, BOARD.md, briefs/.gitkeep) via tools/pm/seed.mjs.
+// Existing files are never overwritten. The seed does not write project.md.
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { seedApp } from '../pm/seed.mjs';
 
 const [domain, ...flags] = process.argv.slice(2);
 if (!domain || !/^[a-z0-9-]+\.[a-z]{2,}$/.test(domain)) {
@@ -98,3 +100,13 @@ put('project.json', JSON.stringify({
 }, null, 2) + '\n');
 
 put('package.json', JSON.stringify({ name: `@duganlabs/app-${name}`, private: true, type: 'module', dependencies: { '@duganlabs/coming-soon': 'workspace:*' } }, null, 2) + '\n');
+
+// PM files come from the existing seed (product.md from content.json, BOARD.md, empty briefs/).
+// A second run leaves product.md, BOARD.md, briefs/ and content.json untouched.
+const seeded = seedApp(name);
+if (seeded.action === 'seed') console.log(`write ${join(dir, 'pm')}/ (product.md, BOARD.md, briefs/.gitkeep)`);
+else if (seeded.action === 'keep') console.log(`keep  ${join(dir, 'pm')}/`);
+else {
+  console.error(`new-app: ${name} has no content.json to seed pm/ from`);
+  process.exit(1);
+}

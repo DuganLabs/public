@@ -4,6 +4,7 @@
 // Never overwrites: once seeded, the files belong to the owner and the PM agents.
 // Unknowns stay out (AGENTS.md: don't invent facts); the TPM agent writes briefs.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { serializeBoard } from '../../libs/pm/src/model.js';
 
 export function seedProduct(c) {
@@ -33,17 +34,26 @@ export function seedCards(app) {
   ];
 }
 
+/** Write apps/<app>/pm/{product.md,BOARD.md,briefs/.gitkeep} from content.json. Never overwrites. */
+export function seedApp(app, { root = '.' } = {}) {
+  const dir = join(root, 'apps', app, 'pm');
+  const contentPath = join(root, 'apps', app, 'content.json');
+  if (!existsSync(contentPath)) return { app, action: 'missing', dir };
+  if (existsSync(join(dir, 'BOARD.md'))) return { app, action: 'keep', dir };
+  const c = JSON.parse(readFileSync(contentPath, 'utf8'));
+  mkdirSync(join(dir, 'briefs'), { recursive: true });
+  writeFileSync(join(dir, 'product.md'), seedProduct(c));
+  writeFileSync(join(dir, 'BOARD.md'), serializeBoard({ name: c.name, cards: seedCards(app) }));
+  writeFileSync(join(dir, 'briefs', '.gitkeep'), '');
+  return { app, action: 'seed', dir };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const only = process.argv.slice(2);
   const apps = readdirSync('apps').filter((a) => existsSync(`apps/${a}/content.json`) && (!only.length || only.includes(a)));
   for (const app of apps) {
-    const dir = `apps/${app}/pm`;
-    if (existsSync(`${dir}/BOARD.md`)) { console.log(`${app}: already has pm/, left alone`); continue; }
-    const c = JSON.parse(readFileSync(`apps/${app}/content.json`, 'utf8'));
-    mkdirSync(`${dir}/briefs`, { recursive: true });
-    writeFileSync(`${dir}/product.md`, seedProduct(c));
-    writeFileSync(`${dir}/BOARD.md`, serializeBoard({ name: c.name, cards: seedCards(app) }));
-    writeFileSync(`${dir}/briefs/.gitkeep`, '');
-    console.log(`${app}: seeded ${dir}/ (run node tools/pm/sync.mjs next)`);
+    const r = seedApp(app);
+    if (r.action === 'keep') console.log(`${app}: already has pm/, left alone`);
+    else if (r.action === 'seed') console.log(`${app}: seeded apps/${app}/pm/ (run node tools/pm/sync.mjs next)`);
   }
 }

@@ -61,12 +61,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
-- T11 — new-app seeds the PM product, board, and briefs
-  - brief: F9
-  - epic: E5
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
 
 ## In Progress
 
@@ -75,6 +69,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T3 — List only GreenPut and BaseNative as products
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/89
+- T11 — new-app seeds the PM product, board, and briefs
+  - brief: F9
+  - epic: E5
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - last: in_progress -> review by sem 2026-12-05 (PR open)
+  - pr: https://github.com/DuganLabs/public/pull/127
 
 ## Done
 
