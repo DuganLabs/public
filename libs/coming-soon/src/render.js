@@ -195,14 +195,14 @@ ${footer(c)}`;
   });
 }
 
-export function login(c, { nonce, host, enrolled = false }) {
+export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS }) {
   const target = host && host.startsWith('private.') ? host : c.name;
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
   ${markEl(c)}
   <span class="eyebrow">Owner access</span>
   <h1>Sign in</h1>
   <p class="lead">Use the passkey already on this device to continue to ${target}.</p>
-  <form id="passkey-login" class="auth-form" method="post" action="/api/auth/login/verify" novalidate>
+  <form id="passkey-login" class="auth-form" method="post" action="${paths.auth}/login/verify" novalidate>
     <input id="passkey-user" class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="">
     <button id="passkey-btn" class="btn" type="submit">
       <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
@@ -210,7 +210,7 @@ export function login(c, { nonce, host, enrolled = false }) {
     </button>
     <p id="auth-status" class="status" role="status" aria-live="polite"></p>
   </form>
-  ${enrolled ? '' : html`<a class="quiet" href="/owner-setup">Set up a passkey</a>`}
+  ${enrolled ? '' : html`<a class="quiet" href="${paths.setup}">Set up a passkey</a>`}
   <div class="meta">${raw(icon('shield', 14))}<span>Secured by BaseNative</span></div>
   <a class="back" href="https://${c.domain}/">← Back to ${c.name}</a>
 </div></main>`;
@@ -219,19 +219,19 @@ export function login(c, { nonce, host, enrolled = false }) {
     description: `Sign in to ${c.name} with your passkey.`,
     nonce,
     body,
-    path: '/login',
+    path: paths.login,
     noindex: true,
-    scripts: `<script nonce="${esc(nonce)}">${AUTH_CLIENT}</script>`,
+    scripts: `<script nonce="${esc(nonce)}">${authClientScript(paths.auth)}</script>`,
   });
 }
 
-export function ownerSetup(c, { nonce, signedIn = false, email = '' }) {
+export function ownerSetup(c, { nonce, signedIn = false, email = '', paths = OWNER_PATHS }) {
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
   ${markEl(c)}
   <span class="eyebrow">Owner access</span>
   <h1>Set up a passkey</h1>
   <p class="lead">This adds a passkey on this device for the owner of ${c.name}. ${signedIn ? 'You’re already signed in, so no setup token is needed.' : 'You’ll need the setup token.'}</p>
-  <form id="passkey-enroll" class="setup-form" method="post" action="/api/auth/register/verify" novalidate>
+  <form id="passkey-enroll" class="setup-form" method="post" action="${paths.auth}/register/verify" novalidate>
     <div class="control">
       <label for="enroll-email">Owner email</label>
       <input id="enroll-email" name="email" type="email" autocomplete="username email" required maxlength="254" spellcheck="false"${email ? raw(` value="${esc(email)}"`) : ''}>
@@ -246,7 +246,7 @@ export function ownerSetup(c, { nonce, signedIn = false, email = '' }) {
     </button>
     <p id="auth-status" class="status" role="status" aria-live="polite"></p>
   </form>
-  <a class="quiet" href="/login">Back to sign in</a>
+  <a class="quiet" href="${paths.login}">Back to sign in</a>
   <div class="meta">${raw(icon('shield', 14))}<span>Secured by BaseNative</span></div>
 </div></main>`;
   return layout(c, {
@@ -254,9 +254,9 @@ export function ownerSetup(c, { nonce, signedIn = false, email = '' }) {
     description: `Register an owner passkey for ${c.name}.`,
     nonce,
     body,
-    path: '/owner-setup',
+    path: paths.setup,
     noindex: true,
-    scripts: `<script nonce="${esc(nonce)}">${AUTH_CLIENT}</script>`,
+    scripts: `<script nonce="${esc(nonce)}">${authClientScript(paths.auth)}</script>`,
   });
 }
 
@@ -285,8 +285,14 @@ export function message(c, { nonce, title, text, status = 'Not found', path = '/
 }
 
 /** Owner-area URLs: private.<domain> serves the hub at the root; legacy apex-owner sites keep /app. */
-export const OWNER_PATHS = { hub: '/', leads: '/leads', csv: '/leads.csv' };
-export const LEGACY_PATHS = { hub: '/app/', leads: '/app/leads', csv: '/app/leads.csv' };
+export const OWNER_PATHS = { hub: '/', leads: '/leads', csv: '/leads.csv', login: '/login', setup: '/owner-setup', logout: '/logout', auth: '/api/auth' };
+export const LEGACY_PATHS = { hub: '/app/', leads: '/app/leads', csv: '/app/leads.csv', login: '/login', setup: '/owner-setup', logout: '/logout', auth: '/api/auth' };
+
+/** Owner-area URLs when the shared hub is mounted next to a separate app on private.<domain>. */
+export const mountPaths = (prefix) => {
+  const p = String(prefix || '/owner').replace(/\/+$/, '') || '/owner';
+  return { hub: p, leads: `${p}/leads`, csv: `${p}/leads.csv`, login: `${p}/login`, setup: `${p}/owner-setup`, logout: `${p}/logout`, auth: `${p}/api/auth` };
+};
 
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {
   const st = stats ?? { total, last7: null, last1: null };
@@ -294,7 +300,7 @@ export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
   <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
+  <div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">
   <h1>Welcome back</h1>
@@ -339,7 +345,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
   <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
+  <div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">
   <a class="back-link" href="${paths.hub}">← Private hub</a>
@@ -376,7 +382,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
 // only when someone starts filling the form, so the landing itself makes no
 // third-party request. Without JS, validation and redirects work via 303;
 // Turnstile verification requires JS when TURNSTILE_SITE_KEY is configured.
-const AUTH_CLIENT = `(()=>{const lf=document.getElementById('passkey-login');const ef=document.getElementById('passkey-enroll');const st=document.getElementById('auth-status');if(!st)return;
+const authClientScript = (auth = '/api/auth') => `(()=>{const AUTH=${JSON.stringify(auth)};const lf=document.getElementById('passkey-login');const ef=document.getElementById('passkey-enroll');const st=document.getElementById('auth-status');if(!st)return;
 const btnOf=(f)=>f&&f.querySelector('button[type="submit"]');
 const labelOf=(b)=>b&&b.querySelector('.btn-label');
 const say=(m,err)=>{st.className=err?'status err':(m?'status ok':'status');st.setAttribute('role',err?'alert':'status');st.textContent=m||''};
@@ -386,10 +392,10 @@ const enc=(buf)=>{const u=new Uint8Array(buf);let b='';for(let i=0;i<u.length;i+
 const setBusy=(btn,busy,label,ok)=>{if(!btn)return;btn.disabled=!!busy||!!ok;btn.setAttribute('aria-busy',busy?'true':'false');btn.classList.toggle('ok',!!ok);let spin=btn.querySelector('.spin');if(busy&&!spin){spin=document.createElement('span');spin.className='spin';spin.setAttribute('aria-hidden','true');const ic=btn.querySelector('.btn-ic');if(ic)ic.replaceWith(spin);else btn.prepend(spin)}if(!busy&&spin){const ic=document.createElement('span');ic.className='btn-ic';ic.setAttribute('aria-hidden','true');ic.innerHTML=spin.nextElementSibling?spin.parentNode.querySelector('.btn-ic')?'' : '': '';spin.remove()}if(label&&labelOf(btn))labelOf(btn).textContent=label};
 async function runLogin(mediation){const btn=btnOf(lf);if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
 if(mediation!=='conditional'){setBusy(btn,true,'Waiting for passkey…');say('Waiting for your passkey…',false)}
-try{const optRes=await fetch('/api/auth/login/options',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const opt=await optRes.json();if(!optRes.ok||!opt.ok){if(mediation!=='conditional')say(human(opt.message,'Could not start passkey sign-in.'),true);return}
+try{const optRes=await fetch(AUTH+'/login/options',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const opt=await optRes.json();if(!optRes.ok||!opt.ok){if(mediation!=='conditional')say(human(opt.message,'Could not start passkey sign-in.'),true);return}
 const cred=await navigator.credentials.get({mediation,publicKey:{challenge:dec(opt.challenge),rpId:opt.rpId,userVerification:'preferred',allowCredentials:(opt.allowCredentials||[]).map(c=>({id:dec(c.id),type:'public-key'}))}});
 if(!cred)return;const r=cred.response;if(mediation==='conditional'&&btn){setBusy(btn,true,'Waiting for passkey…');say('Waiting for your passkey…',false)}
-const vRes=await fetch('/api/auth/login/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,challenge:opt.challenge,clientDataJSON:enc(r.clientDataJSON),authenticatorData:enc(r.authenticatorData),signature:enc(r.signature)})});
+const vRes=await fetch(AUTH+'/login/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,challenge:opt.challenge,clientDataJSON:enc(r.clientDataJSON),authenticatorData:enc(r.authenticatorData),signature:enc(r.signature)})});
 const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Signed in',true);say('Signed in. Taking you through…',false);const go=()=>location.assign(v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,"That passkey isn't registered for this site."),true)}catch(e){if(mediation!=='conditional')say(e&&e.name==='NotAllowedError'?'Passkey prompt was dismissed.':'Sign-in didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn)&&labelOf(btn).textContent!=='Signed in')labelOf(btn).textContent='Sign in with passkey'}}}
 if(lf){lf.addEventListener('submit',(e)=>{e.preventDefault();void runLogin('optional')});
 if(window.PublicKeyCredential&&PublicKeyCredential.isConditionalMediationAvailable){PublicKeyCredential.isConditionalMediationAvailable().then(ok=>{if(ok)void runLogin('conditional')}).catch(()=>{})}}
@@ -397,11 +403,11 @@ if(ef){ef.addEventListener('submit',async(e)=>{e.preventDefault();const btn=btnO
 const email=ef.email.value.trim();const tf=ef.setupToken;const setupToken=tf?tf.value.trim():'';if(!email||!ef.email.checkValidity()){ef.email.setAttribute('aria-invalid','true');say('Enter the owner email for this site.',true);ef.email.focus();return}ef.email.removeAttribute('aria-invalid');
 if(tf){if(!setupToken){tf.setAttribute('aria-invalid','true');say('Enter the setup token.',true);tf.focus();return}tf.removeAttribute('aria-invalid')}
 setBusy(btn,true,'Creating passkey…');say('Waiting for your device…',false);
-try{const optRes=await fetch('/api/auth/register/options',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,setupToken})});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(human(opt.message,'Cannot register a passkey right now.'),true);return}
+try{const optRes=await fetch(AUTH+'/register/options',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,setupToken})});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(human(opt.message,'Cannot register a passkey right now.'),true);return}
 const cred=await navigator.credentials.create({publicKey:{challenge:dec(opt.challenge),rp:{id:opt.rpId,name:opt.rpName},user:{id:dec(opt.userId),name:email,displayName:email},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'preferred',userVerification:'preferred'},attestation:'none'}});
 if(!cred||!cred.response.getPublicKey){say('This browser did not return a passkey public key.',true);return}
 const spki=cred.response.getPublicKey();const alg=cred.response.getPublicKeyAlgorithm?cred.response.getPublicKeyAlgorithm():-7;
-const vRes=await fetch('/api/auth/register/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,email,setupToken,challenge:opt.challenge,clientDataJSON:enc(cred.response.clientDataJSON),publicKeySpki:enc(spki),alg})});
+const vRes=await fetch(AUTH+'/register/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,email,setupToken,challenge:opt.challenge,clientDataJSON:enc(cred.response.clientDataJSON),publicKeySpki:enc(spki),alg})});
 const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
 })();`;
 

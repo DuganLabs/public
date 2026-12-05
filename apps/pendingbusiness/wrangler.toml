@@ -13,6 +13,8 @@ observability = { enabled = true }
 routes = [
   { pattern = "pendingbusiness.com/*", zone_name = "pendingbusiness.com" },
   { pattern = "www.pendingbusiness.com/*", zone_name = "pendingbusiness.com" },
+  { pattern = "private.pendingbusiness.com/owner", zone_name = "pendingbusiness.com" }, # shared owner hub, next to the app
+  { pattern = "private.pendingbusiness.com/owner/*", zone_name = "pendingbusiness.com" },
 ]
 
 [[services]]
@@ -44,4 +46,5 @@ routes = []
 binding = "LEADS"
 service = "dl-leads-staging"
 [env.staging.vars]
+PRIVATE_HOST = "dl-pendingbusiness-staging.greenput.workers.dev" # staging exercises the /owner mount
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)
