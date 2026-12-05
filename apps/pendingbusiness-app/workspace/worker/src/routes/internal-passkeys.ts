@@ -30,7 +30,7 @@ export async function handleInternal(request: Request, env: Env): Promise<Respon
       counter: number;
     }>();
     return Response.json({
-      passkeys: (r.results ?? []).map((row) => ({
+      passkeys: (r.results ?? []).map(row => ({
         credential_id: row.credential_id,
         email: row.email ?? '',
         handle: row.handle ?? '',

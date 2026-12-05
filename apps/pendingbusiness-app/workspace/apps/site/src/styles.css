@@ -635,7 +635,9 @@
     border: 1px solid var(--rule, var(--bn-border, rgba(15, 14, 12, 0.12)));
     border-radius: 20px;
     background: var(--surface, var(--bn-surface, #fff));
-    box-shadow: 0 1px 2px rgba(15, 14, 12, 0.04), 0 24px 48px -28px rgba(15, 14, 12, 0.28);
+    box-shadow:
+      0 1px 2px rgba(15, 14, 12, 0.04),
+      0 24px 48px -28px rgba(15, 14, 12, 0.28);
   }
 
   body[data-bn-page='login'] .auth-eyebrow {
@@ -674,7 +676,10 @@
     width: 100%;
     font-size: 1rem;
     border-radius: 14px;
-    transition: transform 0.15s ease, filter 0.15s ease, background-color 0.15s ease;
+    transition:
+      transform 0.15s ease,
+      filter 0.15s ease,
+      background-color 0.15s ease;
   }
 
   body[data-bn-page='login'] .auth-form [data-bn='button'].is-ok,

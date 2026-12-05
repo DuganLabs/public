@@ -90,7 +90,11 @@ const handleField = options =>
 
 export const PARTIALS = {
   'login-fields':
-    renderButton('Sign in with passkey', { variant: 'primary', type: 'submit', attrs: 'id="login-submit"' }) +
+    renderButton('Sign in with passkey', {
+      variant: 'primary',
+      type: 'submit',
+      attrs: 'id="login-submit"',
+    }) +
     '<input class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="">' +
     handleField({
       id: 'login-handle',
