@@ -18,12 +18,9 @@ A new site is on the way. A new site built on GreenPut — leave your email to h
   - horizon: now
   - why: Replaced Cloudflare Access; nothing private lives on the apex.
   - pr: https://github.com/DuganLabs/public/pull/86
-- [accepted] R3 — Product + project board at private.hipowerinc.com/pm (libs/pm)
+- [accepted] R3 — Product board and feature briefs at private.hipowerinc.com/pm (libs/pm)
   - horizon: now
-  - why: One PM model per app, run by product- and project-manager agents through PRs.
-
-## Specs
-
+  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
 
 ## Metrics
 

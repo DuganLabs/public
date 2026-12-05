@@ -1,0 +1,42 @@
+# HiPowerInc — board
+
+Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.md). Move a card by moving its line in a PR; agents use `node tools/pm/agent.mjs`. Rolled up into the root BOARD.md.
+
+## Backlog
+
+- T6 — Product-manager pass: next briefs from content.json and the README/PRD
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+
+## Ready
+
+- T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate)
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+
+## In Progress
+
+## Review
+
+- T2 — Redraw the logo mark: HP monogram
+  - brief: F1
+  - epic: E2
+  - pr: https://github.com/DuganLabs/public/pull/89
+
+## Done
+
+- T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
+  - brief: F1
+  - epic: E2
+  - pr: https://github.com/DuganLabs/public/pull/84
+- T3 — Owner area served only on private.hipowerinc.com
+  - brief: F2
+  - epic: E3
+  - pr: https://github.com/DuganLabs/public/pull/86
+- T4 — brand.attribution footer credit
+  - brief: F3
+  - pr: https://github.com/DuganLabs/public/pull/85

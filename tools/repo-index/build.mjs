@@ -23,6 +23,7 @@ import {
 } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readAll as readPmBoards } from '../pm/lib.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SCRIPT_DIR, '..', '..');
@@ -965,6 +966,7 @@ function renderIndex(data) {
   w('- Secret *names* only (never values): Secret names map below. Values live in Doppler (`duganlabs` / `repository`).');
   w('- BaseNative packages: table below; source in `apps/basenative-framework/workspace/packages/`.');
   w('- Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.');
+  w('- What to work on next: root `BOARD.md` (generated rollup), each app\u2019s `apps/<app>/pm/BOARD.md` and `pm/briefs/`; see Product boards below.');
   w('');
 
   const top = data.projects.filter((p) => !p.parent);
@@ -1053,6 +1055,21 @@ function renderIndex(data) {
   }
   w('');
 
+  if (data.boards?.apps?.length) {
+    w('## Product boards');
+    w('');
+    w('Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOARD.md`. Cross-app epics: `pm/EPICS.md`. Agents: `node tools/pm/agent.mjs <app> status|queue|propose`.');
+    w('');
+    w('| App | Board | Backlog / Ready / In Progress / Review / Done | Briefs |');
+    w('|---|---|---|---|');
+    for (const b of data.boards.apps) {
+      w(`| ${mdEscape(b.app)} | \`${b.board}\` | ${b.columns.join(' / ')} | ${mdEscape(b.briefs.map((x) => `${x.id} ${x.title} (${x.status})`).join('; ') || '—')} |`);
+    }
+    w('');
+    w(`Epics: ${mdEscape(data.boards.epics.map((e) => `${e.id} ${e.title} (${e.status})`).join('; ') || '—')}`);
+    w('');
+  }
+
   w('## Architecture notes');
   w('');
   w('- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site chrome is `libs/coming-soon`. Anything that involves billing or hosting runs through GreenPut.');
@@ -1062,6 +1079,23 @@ function renderIndex(data) {
   w('');
 
   return lines.join('\n') + '\n';
+}
+
+/** Product boards (libs/pm): per-app column counts and briefs, plus epics. Empty when none exist. */
+function collectBoards() {
+  if (!existsSync(join(ROOT, 'pm', 'EPICS.md'))) return { apps: [], epics: [] };
+  const { pms, epics, errors } = readPmBoards(ROOT);
+  if (errors.length) throw new Error(`PM files invalid (run node tools/pm/sync.mjs):\n${errors.join('\n')}`);
+  const COLS = [['proposed', 'idea'], ['accepted'], ['in_progress', 'blocked'], ['review'], ['done', 'dropped']];
+  return {
+    apps: pms.map((pm) => ({
+      app: pm.app,
+      board: `apps/${pm.app}/pm/BOARD.md`,
+      columns: COLS.map((states) => pm.project.backlog.filter((c) => states.includes(c.status)).length),
+      briefs: pm.briefs.map((b) => ({ id: b.id, title: b.title, status: b.status, file: `apps/${pm.app}/pm/briefs/${b.file}` })),
+    })),
+    epics: epics.map((e) => ({ id: e.id, title: e.title, status: e.status, apps: e.props.apps ?? '' })),
+  };
 }
 
 function renderTsv(symbols) {
@@ -1104,6 +1138,7 @@ async function build() {
     routes: collectRoutes(projects),
     secrets: collectSecrets(projects),
     basenativePackages: loadBasenativePackages(),
+    boards: collectBoards(),
     symbolsCount: 0,
   };
 
@@ -1118,6 +1153,7 @@ async function build() {
       routes: data.routes,
       secrets: data.secrets,
       basenativePackages: data.basenativePackages,
+      boards: data.boards,
       symbolsCount: data.symbolsCount,
     },
     null,
