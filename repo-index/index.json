@@ -3445,7 +3445,7 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          14,
+          28,
           6,
           0,
           2,
@@ -3583,6 +3583,24 @@
             "title": "Drift detection between the live GTM container and the repo",
             "status": "proposed",
             "file": "apps/duganlabs/pm/briefs/F22-gtm-drift-detection.md"
+          },
+          {
+            "id": "F23",
+            "title": "Built on GreenPut with BaseNative: shared subscribe component and footer badge",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md"
+          },
+          {
+            "id": "F24",
+            "title": "Every coming-soon page moves to the GreenPut email-subscribe flow",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md"
+          },
+          {
+            "id": "F25",
+            "title": "Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md"
           }
         ]
       },
@@ -3590,7 +3608,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          13,
+          17,
           0,
           0,
           1,
@@ -3698,6 +3716,30 @@
             "title": "Sensitive personal information limits",
             "status": "proposed",
             "file": "apps/greenput/pm/briefs/F18-sensitive-data-limits.md"
+          },
+          {
+            "id": "F19",
+            "title": "Email subscribe flow type with double opt-in",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F19-email-subscribe-flow-type-with-double-opt-in.md"
+          },
+          {
+            "id": "F20",
+            "title": "Email sending through Cloudflare Email Sending from notify.greenput.com",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F20-email-sending-from-notify-greenput-com.md"
+          },
+          {
+            "id": "F21",
+            "title": "One-click unsubscribe, suppression list, and bounce and complaint handling",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md"
+          },
+          {
+            "id": "F22",
+            "title": "Lead flows for private subdomains (TBD)",
+            "status": "idea",
+            "file": "apps/greenput/pm/briefs/F22-lead-flows-for-private-subdomains-tbd.md"
           }
         ]
       },
@@ -3971,6 +4013,12 @@
       {
         "id": "E10",
         "title": "Google Tag Manager container as code (optional, opt-in per app)",
+        "status": "proposed",
+        "apps": "all"
+      },
+      {
+        "id": "E11",
+        "title": "Built on GreenPut with BaseNative: email subscribe everywhere",
         "status": "proposed",
         "apps": "all"
       }

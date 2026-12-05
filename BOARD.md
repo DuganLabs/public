@@ -18,6 +18,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E8 Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults | proposed | all | 0/4 | duganlabs/F17, duganlabs/F18, greenput/F7, greenput/F13 |
 | E9 GreenPut TCPA, CCPA/CPRA and GDPR compliance | proposed | greenput | 0/10 | greenput/F8, greenput/F9, greenput/F10, greenput/F11, greenput/F12, greenput/F14, greenput/F15, greenput/F16, greenput/F17, greenput/F18 |
 | E10 Google Tag Manager container as code (optional, opt-in per app) | proposed | all | 0/4 | duganlabs/F19, duganlabs/F20, duganlabs/F21, duganlabs/F22 |
+| E11 Built on GreenPut with BaseNative: email subscribe everywhere | proposed | all | 0/18 | duganlabs/F23, duganlabs/F24, duganlabs/F25, greenput/F19, greenput/F20, greenput/F21, greenput/F22 |
 
 ## Apps
 
@@ -25,8 +26,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 14 | 6 | 0 | 2 | 2 | 20/22 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 13 | 0 | 0 | 1 | 5 | 12/17 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| duganlabs | 28 | 6 | 0 | 2 | 2 | 23/25 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| greenput | 17 | 0 | 0 | 1 | 5 | 16/21 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 2 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 2 | 3 | 0 | 1 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -109,6 +110,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F20 GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments | proposed | 0/5 | [F20-gtm-ci-publish-and-environments.md](apps/duganlabs/pm/briefs/F20-gtm-ci-publish-and-environments.md) |
 | duganlabs/F21 Shared loader package every app imports for the consent platform (GTM optional) | proposed | 0/5 | [F21-shared-consent-and-gtm-loader.md](apps/duganlabs/pm/briefs/F21-shared-consent-and-gtm-loader.md) |
 | duganlabs/F22 Drift detection between the live GTM container and the repo | proposed | 0/4 | [F22-gtm-drift-detection.md](apps/duganlabs/pm/briefs/F22-gtm-drift-detection.md) |
+| duganlabs/F23 Built on GreenPut with BaseNative: shared subscribe component and footer badge | proposed | 0/6 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
+| duganlabs/F24 Every coming-soon page moves to the GreenPut email-subscribe flow | proposed | 0/5 | [F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md](apps/duganlabs/pm/briefs/F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md) |
+| duganlabs/F25 Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate | proposed | 0/4 | [F25-validate-greenput-and-basenative-operations-by-dogfooding.md](apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md) |
 | greenput/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/greenput/pm/briefs/F1-dec-5-brand-sheet.md) |
 | greenput/F2 Owner area only on private.greenput.com | done | 2/2 | [F2-owner-area-only-on-private-greenput-com.md](apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md) |
 | greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |
@@ -126,6 +130,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F16 Retention schedules and TCPA record retention | proposed | 0/4 | [F16-retention-schedules.md](apps/greenput/pm/briefs/F16-retention-schedules.md) |
 | greenput/F17 Lawful basis register, records of processing, DPAs, subprocessors and service-provider terms | proposed | 0/5 | [F17-lawful-basis-ropa-and-processor-terms.md](apps/greenput/pm/briefs/F17-lawful-basis-ropa-and-processor-terms.md) |
 | greenput/F18 Sensitive personal information limits | proposed | 0/4 | [F18-sensitive-data-limits.md](apps/greenput/pm/briefs/F18-sensitive-data-limits.md) |
+| greenput/F19 Email subscribe flow type with double opt-in | proposed | 0/7 | [F19-email-subscribe-flow-type-with-double-opt-in.md](apps/greenput/pm/briefs/F19-email-subscribe-flow-type-with-double-opt-in.md) |
+| greenput/F20 Email sending through Cloudflare Email Sending from notify.greenput.com | proposed | 0/6 | [F20-email-sending-from-notify-greenput-com.md](apps/greenput/pm/briefs/F20-email-sending-from-notify-greenput-com.md) |
+| greenput/F21 One-click unsubscribe, suppression list, and bounce and complaint handling | proposed | 0/6 | [F21-one-click-unsubscribe-suppression-bounces-complaints.md](apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md) |
+| greenput/F22 Lead flows for private subdomains (TBD) | idea | 0/1 | [F22-lead-flows-for-private-subdomains-tbd.md](apps/greenput/pm/briefs/F22-lead-flows-for-private-subdomains-tbd.md) |
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |

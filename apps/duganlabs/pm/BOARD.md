@@ -77,6 +77,62 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F22
   - epic: E10
   - priority: P2
+- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
+  - brief: F23
+  - epic: E11
+  - priority: P0
+- T26 — Migrate existing dl-leads signups and retire ad hoc lead forms
+  - brief: F24
+  - epic: E11
+  - priority: P1
+- T27 — Dogfooding scorecard, runbook and acceptance gate
+  - brief: F25
+  - epic: E11
+  - priority: P1
+- T28 — Rollout: greenput coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P1
+- T29 — Rollout: duganlabs coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P1
+- T30 — Rollout: basenative coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P1
+- T31 — Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)
+  - brief: F24
+  - epic: E11
+  - priority: P2
+- T32 — Rollout: t4bs coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P2
+- T33 — Rollout: boxsized coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P2
+- T34 — Rollout: hipowerinc coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P2
+- T35 — Rollout: theduganhouse coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P2
+- T36 — Rollout: visitnorthwood coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P2
+- T37 — Rollout: warrendugan coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P2
+- T38 — Rollout: warrenmd coming-soon page on the GreenPut email-subscribe flow
+  - brief: F24
+  - epic: E11
+  - priority: P2
 
 ## Ready
 

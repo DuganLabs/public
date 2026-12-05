@@ -140,7 +140,7 @@ test('every app board, brief and the epics file lint clean, round-trip, and hold
       assert.equal(serializeBrief(parseBrief(md, { file: f }).doc), md, `${pm.app}/${f} round-trips`);
       files.push(md);
     }
-    assert.ok(pm.briefs.length >= 1 && pm.briefs.length <= 24, `${pm.app} has ${pm.briefs.length} briefs (expected 1-24)`);
+    assert.ok(pm.briefs.length >= 1 && pm.briefs.length <= 40, `${pm.app} has ${pm.briefs.length} briefs (expected 1-40)`);
     assert.doesNotMatch(files.join('\n'), /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, pm.app);
   }
   assert.equal(parseEpics(readFileSync(new URL('pm/EPICS.md', root), 'utf8')).errors.length, 0);
