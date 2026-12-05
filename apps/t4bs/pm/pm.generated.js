@@ -121,7 +121,7 @@ export default {
       {
         "id": "T5",
         "kind": "task",
-        "status": "in_progress",
+        "status": "review",
         "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
         "props": {
           "brief": "F3",
@@ -129,7 +129,8 @@ export default {
           "size": "S",
           "why": "Brand-sheet line on the landing. Drop the v1 pitch (shared lives, unlimited free play, all-in shove).",
           "decision": "Chief, 2026-12-05",
-          "last": "accepted -> in_progress by sem 2026-12-05 (claimed by sem)"
+          "pr": "https://github.com/DuganLabs/public/pull/122",
+          "last": "in_progress -> review by sem 2026-12-05 (PR https://github.com/DuganLabs/public/pull/122)"
         }
       },
       {

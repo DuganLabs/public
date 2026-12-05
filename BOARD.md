@@ -23,21 +23,21 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 1 | 0 | 0 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 1 | 3 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
-| t4bs | 1 | 2 | 1 | 0 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
+| t4bs | 1 | 2 | 0 | 1 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 1 | 1 | 0 | 0 | 3 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 1 | 1 | 0 | 0 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (2)
+## Review (3)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
+- t4bs/T5 — Landing copy is "T4BS. A game. Sign in and play." (brief F3, https://github.com/DuganLabs/public/pull/122)
 
-## In Progress (2)
+## In Progress (1)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
-- t4bs/T5 — Landing copy is "T4BS. A game. Sign in and play." (brief F3)
 
 ## Ready (13)
 
