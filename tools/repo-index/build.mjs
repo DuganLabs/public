@@ -962,7 +962,7 @@ function renderIndex(data) {
   w('- Per-site name, colors, copy, OG: `apps/<domain>/content.json`.');
   w('- New domain: `node tools/scripts/new-app.mjs example.com`.');
   w('- Routes and Worker/Pages names: Route / domain map below, or each app’s `wrangler.toml`.');
-  w('- Secret *names* only (never values): Secret names map below. Values live in Doppler (`duganlabs` / `repository`).');
+  w('- Secret *names* only (never values): Secret names map below. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).');
   w('- BaseNative packages: table below; source in `apps/basenative-framework/workspace/packages/`.');
   w('- Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.');
   w('');
@@ -1024,7 +1024,7 @@ function renderIndex(data) {
 
   w('## Secret names (names only, never values)');
   w('');
-  w('Values live in Doppler (`duganlabs` / `repository`) or in gitignored local files. Public site keys and non-secret wrangler `[vars]` are listed separately.');
+  w('Values live in Doppler (`duganlabs`; synced config `repository`, plus unsynced per-target configs — docs/org/DOPPLER.md) or in gitignored local files. Public site keys and non-secret wrangler `[vars]` are listed separately.');
   w('');
   w(`- **Secrets:** ${data.secrets.secrets.map((n) => `\`${n}\``).join(', ') || '—'}`);
   w(`- **Public / non-secret vars:** ${data.secrets.vars.map((n) => `\`${n}\``).join(', ') || '—'}`);

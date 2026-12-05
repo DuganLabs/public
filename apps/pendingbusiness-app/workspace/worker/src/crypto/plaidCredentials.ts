@@ -26,7 +26,7 @@
  *
  * Key configuration (Worker runtime secret, set outside CI by
  * scripts/set-plaid-secret.sh from the unsynced Doppler project
- * `pendingbusiness-runtime`; never in GitHub secrets, CI, or the repo.
+ * `duganlabs/prd_pending_business`; never in GitHub secrets, CI, or the repo.
  * See docs/PLAID-SECRETS.md):
  *   - PLAID_CREDENTIALS_KEKS         JSON object mapping key-version (string)
  *                                    -> base64-encoded 32-byte (256-bit) AES key.
@@ -38,7 +38,7 @@
  *
  * Rotation path:
  *   1. Generate a new key:            openssl rand -base64 32
- *   2. Update PLAID_CREDENTIALS_KEKS in Doppler `pendingbusiness-runtime/prd`
+ *   2. Update PLAID_CREDENTIALS_KEKS in Doppler `duganlabs/prd_pending_business`
  *      to add the new version, keeping the old version(s) present — e.g.
  *      {"1": "<old>", "2": "<new>"}. Old rows must stay decryptable until
  *      step 4.

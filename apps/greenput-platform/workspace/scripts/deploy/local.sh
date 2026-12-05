@@ -51,7 +51,7 @@ fi
 # doppler.yaml pins project + config; confirm it resolved to what we expect
 # before anything with side effects runs.
 if ! doppler secrets --only-names >/dev/null 2>&1; then
-  echo "doppler cannot read the greenput/repository config from $REPO_ROOT (see doppler.yaml)." >&2
+  echo "doppler cannot read the duganlabs/prd_greenput_api config from $REPO_ROOT (see doppler.yaml)." >&2
   exit 1
 fi
 
@@ -68,7 +68,7 @@ if [ "$BRANCH" != "main" ]; then
   [ "${ALLOW_NON_MAIN:-}" = "1" ] || exit 1
 fi
 
-echo "Deploying $(git rev-parse --short HEAD) ($BRANCH) from Doppler config greenput/repository"
+echo "Deploying $(git rev-parse --short HEAD) ($BRANCH) from Doppler config duganlabs/prd_greenput_api"
 echo
 
 # Everything below runs inside `doppler run`, so CLOUDFLARE_API_TOKEN,
@@ -109,7 +109,7 @@ deploy_workers() {
     put TWILIO_FROM_NUMBER  "${TWILIO_FROM_NUMBER:-}"
     # Stripe: the API key billing.ts/payments.ts call with, and the signing
     # secret POST /api/payments/webhook verifies against. Both from Doppler
-    # (greenput/repository); the Worker answers 503 on the billing routes
+    # (duganlabs/prd_greenput_api); the Worker answers 503 on the billing routes
     # and the webhook until they are set, never a half-configured charge.
     put STRIPE_SECRET_KEY       "${STRIPE_SECRET_KEY:-}"
     put STRIPE_WEBHOOK_SECRET   "${STRIPE_WEBHOOK_SECRET:-}"

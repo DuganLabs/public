@@ -11,13 +11,13 @@ Production secret push: `.github/workflows/ci.yml` ("Push Cloudflare
 Worker secrets") and the same block in `scripts/deploy/local.sh`.
 
 When `DOPPLER_TOKEN` is set, that step runs `doppler run` against
-`greenput/repository` (`doppler.yaml`). A missing token warns and
+`duganlabs/prd_greenput_api` (`doppler.yaml`). A missing token warns and
 continues with GitHub only — Twilio and Stripe are then skipped, because
 those `put` lines have no GitHub fallback.
 
 | Worker binding | Source | Pushed by |
 | --- | --- | --- |
-| `STRIPE_SECRET_KEY` | Doppler `greenput/repository`. Stripe → Developers → API keys → Secret key (`sk_`). | Production `put` only |
+| `STRIPE_SECRET_KEY` | Doppler `duganlabs/prd_greenput_api`. Stripe → Developers → API keys → Secret key (`sk_`). | Production `put` only |
 | `STRIPE_PUBLISHABLE_KEY` | Doppler. Same page, Publishable key (`pk_`). The deposit page and `lib/deposits.ts` hand it to the browser. Absent, `POST /api/public/deposits/:token/session` answers 503. | Production `put` only |
 | `STRIPE_WEBHOOK_SECRET` | Doppler. Signing secret of the webhook endpoint below (`whsec_`). | Production `put` only |
 | `TWILIO_ACCOUNT_SID` | Doppler. Twilio console → Account SID. | Production `put` only |

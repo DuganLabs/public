@@ -47,7 +47,7 @@ the Worker by CI, exactly like the Twilio and Cloudflare Calls credentials.
 
 > The org's rule is that secrets live in Doppler. The production Worker
 > secret push **does** run `doppler run` when `DOPPLER_TOKEN` is set
-> (`greenput/repository`). `ADMIN_SETUP_TOKEN` is the exception that stays
+> (`duganlabs/prd_greenput_api`). `ADMIN_SETUP_TOKEN` is the exception that stays
 > a per-environment GitHub Actions secret: the script reads it as
 > `GH_ADMIN_SETUP_TOKEN` and uses that when Doppler has no value. Set a
 > different token on the `production` and `staging` GitHub environments.

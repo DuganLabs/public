@@ -28,10 +28,11 @@ PLAID_CREDENTIALS_KEK_CURRENT = "1"
 # in CI. It is the root key-encryption-key material for
 # plaid_credentials.client_id/secret at rest: one JSON object mapping key
 # version -> base64 32-byte (256-bit) AES key, e.g. {"1":"<base64>"}.
-# It lives only in the Doppler project `pendingbusiness-runtime` (config prd,
-# no GitHub sync) and is set on the Worker as a runtime secret by
-# scripts/set-plaid-secret.sh, run by the owner. Worker secrets persist across
-# deploys, so CI never touches it. Rotation: docs/PLAID-SECRETS.md.
+# It belongs in Doppler `duganlabs/prd_pending_business` (unsynced). Today the
+# value is still only on the Worker; do not rotate it. Once the existing value
+# is in Doppler, set it on the Worker with scripts/set-plaid-secret.sh (owner
+# only). Worker secrets persist across deploys, so CI never touches it.
+# Rotation: docs/PLAID-SECRETS.md.
 # Never commit a real key value.
 
 [assets]
