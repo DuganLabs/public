@@ -1,5 +1,7 @@
 # BaseNative — Product Requirements Document
 
+> Status: superseded by apps/basenative-framework/workspace/docs/PRD.md (2026-12-05)
+
 > **Platform vision** — the spec-first charter covering both the web runtime and the 48V DC
 > power track. Sibling documents: [docs/PRD.md](docs/PRD.md) (meta-library scope) and
 > [docs/prd-ai-native.md](docs/prd-ai-native.md) (AI-native repositioning). **Which of the

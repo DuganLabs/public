@@ -1,11 +1,12 @@
 # F1 — Dec 5 brand sheet
 
-- status: review
+- status: done
 - owner: tpm
 - roadmap: R1
 - epic: E2
 - cards: T1, T2
 - prs: https://github.com/DuganLabs/public/pull/84, https://github.com/DuganLabs/public/pull/89
+- decision: Chief, 2026-12-05
 
 ## Problem
 
@@ -29,7 +30,7 @@ Out: per-page OG titles (epic E4), new page copy.
 - [x] Meta description reads "VisitNorthwood: local businesses, events and what's happening in Northwood."
 - [x] Primary color is pine green, with light and dark variants that pass the contrast checks in libs/coming-soon
 - [x] Open Graph card and favicon are generated from the brand (tools/brand/build.mjs)
-- [ ] The logo mark (eucalyptus tree abstracted into a true-north arrow) replaces the letter tile (open: the drafted mark reads as a leaf, not a eucalyptus north arrow)
+- [x] The logo mark (eucalyptus tree abstracted into a true-north arrow) replaces the letter tile
 
 ## Metrics
 

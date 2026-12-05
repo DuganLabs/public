@@ -49,6 +49,42 @@ export default {
           "horizon": "now",
           "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs."
         }
+      },
+      {
+        "id": "R4",
+        "kind": "roadmap",
+        "status": "done",
+        "title": "Consumer login, portal, and live WebRTC chat",
+        "props": {
+          "horizon": "now",
+          "why": "#61 added the platform /portal and live WebRTC chat on the customer-portal routes.",
+          "pr": "https://github.com/DuganLabs/public/pull/61",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "R5",
+        "kind": "roadmap",
+        "status": "done",
+        "title": "Email verification and Twilio Verify recovery",
+        "props": {
+          "horizon": "now",
+          "why": "GreenPut parts of #62 only. Email verification and Twilio Verify recovery. The rest of that PR is out of this item.",
+          "pr": "https://github.com/DuganLabs/public/pull/62",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "R6",
+        "kind": "roadmap",
+        "status": "done",
+        "title": "Unified consumer identity",
+        "props": {
+          "horizon": "now",
+          "why": "#63. Passkeys, Google and Apple OAuth, and linked providers on a consumer account decoupled from one workspace.",
+          "pr": "https://github.com/DuganLabs/public/pull/63",
+          "decision": "Chief, 2026-12-05"
+        }
       }
     ],
     "specs": [],
@@ -116,6 +152,42 @@ export default {
           "brief": "F2",
           "epic": "E3",
           "pr": "https://github.com/DuganLabs/public/pull/78"
+        }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "done",
+        "title": "Consumer login, portal, and live WebRTC chat",
+        "props": {
+          "brief": "F3",
+          "roadmap": "R4",
+          "pr": "https://github.com/DuganLabs/public/pull/61",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "done",
+        "title": "Email verification and Twilio Verify recovery",
+        "props": {
+          "brief": "F4",
+          "roadmap": "R5",
+          "pr": "https://github.com/DuganLabs/public/pull/62",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "T7",
+        "kind": "task",
+        "status": "done",
+        "title": "Unified consumer identity",
+        "props": {
+          "brief": "F5",
+          "roadmap": "R6",
+          "pr": "https://github.com/DuganLabs/public/pull/63",
+          "decision": "Chief, 2026-12-05"
         }
       }
     ]
@@ -208,6 +280,141 @@ export default {
         {
           "name": "Links",
           "text": "- https://github.com/DuganLabs/public/pull/78\n- https://github.com/DuganLabs/public/pull/86"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "kind": "brief",
+      "slug": "consumer-login-portal-and-live-webrtc-chat",
+      "file": "F3-consumer-login-portal-and-live-webrtc-chat.md",
+      "title": "Consumer login, portal, and live WebRTC chat",
+      "status": "done",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R4",
+        "cards": "T5",
+        "prs": "https://github.com/DuganLabs/public/pull/61",
+        "decision": "Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "GreenPut needed a consumer login and portal, and chat that runs over live WebRTC. #61 shipped both."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers of a GreenPut workspace, on the platform portal. product.md does not name that person among the landing personas."
+        },
+        {
+          "name": "Outcome",
+          "text": "The platform serves `/portal` login and home, and the portal home runs chat over live WebRTC."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the GreenPut API customer-portal routes, platform `/portal`, and the shared comms RTC transport merged in #61.\nOut: email verification and Twilio Verify recovery (#62), unified consumer identity (#63), and the coming-soon owner passkey gate."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [x] Platform route `/portal` serves portal login and home (`apps/greenput-platform/workspace/apps/platform/src/routes/portal/`)\n- [x] API customer-portal routes live in `apps/greenput-platform/workspace/apps/api/src/routes/customer-portal.ts`\n- [x] Portal home describes live WebRTC chat (`apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts`)"
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- https://github.com/DuganLabs/public/pull/61\n- `apps/greenput-platform/workspace/libs/shared/comms/src/rtc-transport.ts`"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "kind": "brief",
+      "slug": "email-verification-and-twilio-verify-recovery",
+      "file": "F4-email-verification-and-twilio-verify-recovery.md",
+      "title": "Email verification and Twilio Verify recovery",
+      "status": "done",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R5",
+        "cards": "T6",
+        "prs": "https://github.com/DuganLabs/public/pull/62",
+        "decision": "Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "GreenPut accounts needed email verification and a Twilio Verify recovery path. Only the GreenPut parts of #62 are this item."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut account holders verifying an email or recovering access. Coming-soon owner passkeys are a different surface."
+        },
+        {
+          "name": "Outcome",
+          "text": "GreenPut records email verification and can recover access with Twilio Verify."
+        },
+        {
+          "name": "Scope",
+          "text": "In: GreenPut email validation, `/verify-email`, OTP and Twilio Verify recovery, and migration `047-email-verification`.\nOut: BaseNative `packages/realtime`, `libs/coming-soon` and `apps/leads` owner passkeys, the t4bs-game origin move, and the deploy-pipeline edits that also landed in #62."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [x] Migration `047-email-verification` adds email verification tokens (`apps/greenput-platform/workspace/migrations/047-email-verification.sql`)\n- [x] Platform route `/verify-email` confirms a verification token (`apps/greenput-platform/workspace/apps/platform/src/routes/verify-email/verify-email.ts`)\n- [x] Twilio Verify client is scoped to one-time verification (`apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts`)"
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- https://github.com/DuganLabs/public/pull/62\n- `apps/greenput-platform/workspace/apps/api/src/routes/otp.ts`"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "kind": "brief",
+      "slug": "unified-consumer-identity",
+      "file": "F5-unified-consumer-identity.md",
+      "title": "Unified consumer identity",
+      "status": "done",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R6",
+        "cards": "T7",
+        "prs": "https://github.com/DuganLabs/public/pull/63",
+        "decision": "Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "A consumer identity was scoped to one provider workspace. #63 adds a global consumer account with passkeys, Google and Apple OAuth, and links to provider CRM customers."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers who sign in with a passkey or with Google or Apple and use more than one provider workspace."
+        },
+        {
+          "name": "Outcome",
+          "text": "One consumer account can hold a passkey, a Google or Apple OAuth identity, and links to provider workspaces."
+        },
+        {
+          "name": "Scope",
+          "text": "In: GreenPut consumer accounts, consumer passkeys, Google and Apple OAuth, and `consumer_provider_links` (migration `048-consumer-accounts`).\nOut: contractor workspace passkeys (`/api/auth/webauthn/*`) and the coming-soon owner gate."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [x] Migration `048-consumer-accounts` creates `consumer_accounts`, `consumer_passkeys`, `consumer_oauth_identities` (google, apple), and `consumer_provider_links`\n- [x] API OAuth routes start Google and Apple (`apps/greenput-platform/workspace/apps/api/src/routes/oauth.ts`)\n- [x] Customer-portal routes read `consumer_provider_links` (`apps/greenput-platform/workspace/apps/api/src/routes/customer-portal.ts`)"
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- https://github.com/DuganLabs/public/pull/63"
         }
       ]
     }

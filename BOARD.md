@@ -9,7 +9,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
 | E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 0/23 | basenative/F2 |
-| E2 Dec 5 brand sheet on all 11 sites | review | all | 11/13 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
+| E2 Dec 5 brand sheet on all 11 sites | review | all | 13/13 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/10 | boxsized/F2, duganlabs/F2, greenput/F2, hipowerinc/F2, pendingbusiness/F2, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
 
@@ -20,36 +20,36 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative | 1 | 0 | 1 | 1 | 2 | 1/3 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 1 | 1 | 0 | 1 | 2 | 1/3 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/greenput/pm/BOARD.md) |
-| hipowerinc | 1 | 1 | 0 | 1 | 3 | 1/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
-| pendingbusiness | 1 | 2 | 0 | 0 | 1 | 1/2 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
-| t4bs | 1 | 2 | 0 | 0 | 1 | 1/2 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
+| greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| hipowerinc | 1 | 1 | 0 | 0 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
+| pendingbusiness | 1 | 3 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
+| t4bs | 1 | 3 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
-| visitnorthwood | 1 | 1 | 0 | 1 | 2 | 1/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
+| visitnorthwood | 1 | 1 | 0 | 0 | 3 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 1 | 1 | 0 | 0 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (4)
+## Review (2)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
-- hipowerinc/T2 — Redraw the logo mark: HP monogram (brief F1, epic E2, https://github.com/DuganLabs/public/pull/89)
-- visitnorthwood/T2 — Redraw the logo mark: eucalyptus tree abstracted into a true-north arrow (brief F1, epic E2, https://github.com/DuganLabs/public/pull/89)
 
 ## In Progress (1)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (12)
+## Ready (14)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1)
 - duganlabs/T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate) (epic E1)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1)
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)
-- pendingbusiness/T3 — Serve /pm from the pendingbusiness Worker (pmUpstream behind createPrivateGate) (epic E1)
+- pendingbusiness/T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29) (epic E1)
+- pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
 - t4bs/T2 — Move the owner hub from the apex /app to private.t4bs.com (brief F2, epic E3)
-- t4bs/T3 — Serve /pm from the t4bs Worker (pmUpstream behind createPrivateGate) (epic E1)
+- t4bs/T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29) (epic E1)
+- t4bs/T5 — Landing copy is "T4BS. A game. Sign in and play." (brief F3)
 - theduganhouse/T3 — Serve /pm from the theduganhouse Worker (pmUpstream behind createPrivateGate) (epic E1)
 - visitnorthwood/T4 — Serve /pm from the visitnorthwood Worker (pmUpstream behind createPrivateGate) (epic E1)
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1)
@@ -69,16 +69,21 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F3 Products list shows only GreenPut and BaseNative | review | 0/1 | [F3-products-list-shows-only-greenput-and-basenative.md](apps/duganlabs/pm/briefs/F3-products-list-shows-only-greenput-and-basenative.md) |
 | greenput/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/greenput/pm/briefs/F1-dec-5-brand-sheet.md) |
 | greenput/F2 Owner area only on private.greenput.com | done | 2/2 | [F2-owner-area-only-on-private-greenput-com.md](apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md) |
-| hipowerinc/F1 Dec 5 brand sheet | review | 3/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
+| greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |
+| greenput/F4 Email verification and Twilio Verify recovery | done | 3/3 | [F4-email-verification-and-twilio-verify-recovery.md](apps/greenput/pm/briefs/F4-email-verification-and-twilio-verify-recovery.md) |
+| greenput/F5 Unified consumer identity | done | 3/3 | [F5-unified-consumer-identity.md](apps/greenput/pm/briefs/F5-unified-consumer-identity.md) |
+| hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |
 | pendingbusiness/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/pendingbusiness/pm/briefs/F1-dec-5-brand-sheet.md) |
 | pendingbusiness/F2 Owner area only on private.pendingbusiness.com | accepted | 0/3 | [F2-owner-area-only-on-private-pendingbusiness-com.md](apps/pendingbusiness/pm/briefs/F2-owner-area-only-on-private-pendingbusiness-com.md) |
+| pendingbusiness/F3 Apex shows "PendingBusiness. Private." plus sign-in | accepted | 0/10 | [F3-apex-shows-pendingbusiness-private-plus-sign-in.md](apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md) |
 | t4bs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/t4bs/pm/briefs/F1-dec-5-brand-sheet.md) |
 | t4bs/F2 Owner area only on private.t4bs.com | accepted | 0/3 | [F2-owner-area-only-on-private-t4bs-com.md](apps/t4bs/pm/briefs/F2-owner-area-only-on-private-t4bs-com.md) |
+| t4bs/F3 Landing copy is "T4BS. A game. Sign in and play." | accepted | 0/10 | [F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md](apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md) |
 | theduganhouse/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/theduganhouse/pm/briefs/F1-dec-5-brand-sheet.md) |
 | theduganhouse/F2 Owner area only on private.theduganhouse.com | done | 2/2 | [F2-owner-area-only-on-private-theduganhouse-com.md](apps/theduganhouse/pm/briefs/F2-owner-area-only-on-private-theduganhouse-com.md) |
-| visitnorthwood/F1 Dec 5 brand sheet | review | 3/4 | [F1-dec-5-brand-sheet.md](apps/visitnorthwood/pm/briefs/F1-dec-5-brand-sheet.md) |
+| visitnorthwood/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/visitnorthwood/pm/briefs/F1-dec-5-brand-sheet.md) |
 | visitnorthwood/F2 Owner area only on private.visitnorthwood.com | done | 2/2 | [F2-owner-area-only-on-private-visitnorthwood-com.md](apps/visitnorthwood/pm/briefs/F2-owner-area-only-on-private-visitnorthwood-com.md) |
 | warrendugan/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/warrendugan/pm/briefs/F1-dec-5-brand-sheet.md) |
 | warrendugan/F2 Owner area only on private.warrendugan.com | done | 2/2 | [F2-owner-area-only-on-private-warrendugan-com.md](apps/warrendugan/pm/briefs/F2-owner-area-only-on-private-warrendugan-com.md) |

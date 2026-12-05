@@ -22,11 +22,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T2 — Redraw the logo mark: eucalyptus tree abstracted into a true-north arrow
-  - brief: F1
-  - epic: E2
-  - pr: https://github.com/DuganLabs/public/pull/89
-
 ## Done
 
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
@@ -37,3 +32,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F2
   - epic: E3
   - pr: https://github.com/DuganLabs/public/pull/86
+- T2 — Redraw the logo mark: eucalyptus tree abstracted into a true-north arrow
+  - brief: F1
+  - epic: E2
+  - pr: https://github.com/DuganLabs/public/pull/89
+  - decision: Chief, 2026-12-05

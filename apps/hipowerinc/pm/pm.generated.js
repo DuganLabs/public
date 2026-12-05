@@ -91,17 +91,6 @@ export default {
         }
       },
       {
-        "id": "T2",
-        "kind": "task",
-        "status": "review",
-        "title": "Redraw the logo mark: HP monogram",
-        "props": {
-          "brief": "F1",
-          "epic": "E2",
-          "pr": "https://github.com/DuganLabs/public/pull/89"
-        }
-      },
-      {
         "id": "T1",
         "kind": "task",
         "status": "done",
@@ -132,6 +121,18 @@ export default {
           "brief": "F3",
           "pr": "https://github.com/DuganLabs/public/pull/85"
         }
+      },
+      {
+        "id": "T2",
+        "kind": "task",
+        "status": "done",
+        "title": "Redraw the logo mark: HP monogram",
+        "props": {
+          "brief": "F1",
+          "epic": "E2",
+          "pr": "https://github.com/DuganLabs/public/pull/89",
+          "decision": "Chief, 2026-12-05"
+        }
       }
     ]
   },
@@ -142,13 +143,14 @@ export default {
       "slug": "dec-5-brand-sheet",
       "file": "F1-dec-5-brand-sheet.md",
       "title": "Dec 5 brand sheet",
-      "status": "review",
+      "status": "done",
       "props": {
         "owner": "tpm",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1, T2",
-        "prs": "https://github.com/DuganLabs/public/pull/84, https://github.com/DuganLabs/public/pull/89"
+        "prs": "https://github.com/DuganLabs/public/pull/84, https://github.com/DuganLabs/public/pull/89",
+        "decision": "Chief, 2026-12-05"
       },
       "sections": [
         {
@@ -169,7 +171,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [x] Meta description reads \"HiPowerInc, powered by GreenPut. Coming soon.\"\n- [x] Primary color is electric yellow, with light and dark variants that pass the contrast checks in libs/coming-soon\n- [x] Open Graph card and favicon are generated from the brand (tools/brand/build.mjs)\n- [ ] The logo mark (HP monogram) replaces the letter tile (open: the drafted HP mark has no lightning bolt)"
+          "text": "- [x] Meta description reads \"HiPowerInc, powered by GreenPut. Coming soon.\"\n- [x] Primary color is electric yellow, with light and dark variants that pass the contrast checks in libs/coming-soon\n- [x] Open Graph card and favicon are generated from the brand (tools/brand/build.mjs)\n- [x] The logo mark (HP monogram) replaces the letter tile"
         },
         {
           "name": "Metrics",

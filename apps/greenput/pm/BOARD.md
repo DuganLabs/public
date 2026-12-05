@@ -32,3 +32,18 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F2
   - epic: E3
   - pr: https://github.com/DuganLabs/public/pull/78
+- T5 — Consumer login, portal, and live WebRTC chat
+  - brief: F3
+  - roadmap: R4
+  - pr: https://github.com/DuganLabs/public/pull/61
+  - decision: Chief, 2026-12-05
+- T6 — Email verification and Twilio Verify recovery
+  - brief: F4
+  - roadmap: R5
+  - pr: https://github.com/DuganLabs/public/pull/62
+  - decision: Chief, 2026-12-05
+- T7 — Unified consumer identity
+  - brief: F5
+  - roadmap: R6
+  - pr: https://github.com/DuganLabs/public/pull/63
+  - decision: Chief, 2026-12-05

@@ -3,7 +3,7 @@ export default {
   "app": "basenative",
   "product": {
     "name": "BaseNative",
-    "vision": "Apple-grade design, all in code. An open-source design system kit: 47 accessible components on native HTML elements, in light and dark.",
+    "vision": "Apple-grade design, all in code. An open-source design system kit: 52 accessible components on native HTML elements, in light and dark.",
     "personas": [
       {
         "name": "Owner",
@@ -50,9 +50,32 @@ export default {
           "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs.",
           "pr": "https://github.com/DuganLabs/public/pull/91"
         }
+      },
+      {
+        "id": "R4",
+        "kind": "roadmap",
+        "status": "done",
+        "title": "Packages publish to the public npm registry",
+        "props": {
+          "horizon": "now",
+          "why": "docs/releasing.md + #68. Every public package publishes to the public npm registry; #68 moved the last @basenative consumer off GitHub Packages.",
+          "pr": "https://github.com/DuganLabs/public/pull/68",
+          "decision": "Chief, 2026-12-05"
+        }
       }
     ],
-    "specs": [],
+    "specs": [
+      {
+        "id": "S1",
+        "kind": "spec",
+        "status": "accepted",
+        "title": "BaseNative framework (governing PRD)",
+        "props": {
+          "doc": "apps/basenative-framework/workspace/docs/PRD.md",
+          "decision": "Chief, 2026-12-05"
+        }
+      }
+    ],
     "metrics": [
       {
         "id": "K1",

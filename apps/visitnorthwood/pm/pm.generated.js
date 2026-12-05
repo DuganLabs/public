@@ -95,17 +95,6 @@ export default {
         }
       },
       {
-        "id": "T2",
-        "kind": "task",
-        "status": "review",
-        "title": "Redraw the logo mark: eucalyptus tree abstracted into a true-north arrow",
-        "props": {
-          "brief": "F1",
-          "epic": "E2",
-          "pr": "https://github.com/DuganLabs/public/pull/89"
-        }
-      },
-      {
         "id": "T1",
         "kind": "task",
         "status": "done",
@@ -126,6 +115,18 @@ export default {
           "epic": "E3",
           "pr": "https://github.com/DuganLabs/public/pull/86"
         }
+      },
+      {
+        "id": "T2",
+        "kind": "task",
+        "status": "done",
+        "title": "Redraw the logo mark: eucalyptus tree abstracted into a true-north arrow",
+        "props": {
+          "brief": "F1",
+          "epic": "E2",
+          "pr": "https://github.com/DuganLabs/public/pull/89",
+          "decision": "Chief, 2026-12-05"
+        }
       }
     ]
   },
@@ -136,13 +137,14 @@ export default {
       "slug": "dec-5-brand-sheet",
       "file": "F1-dec-5-brand-sheet.md",
       "title": "Dec 5 brand sheet",
-      "status": "review",
+      "status": "done",
       "props": {
         "owner": "tpm",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1, T2",
-        "prs": "https://github.com/DuganLabs/public/pull/84, https://github.com/DuganLabs/public/pull/89"
+        "prs": "https://github.com/DuganLabs/public/pull/84, https://github.com/DuganLabs/public/pull/89",
+        "decision": "Chief, 2026-12-05"
       },
       "sections": [
         {
@@ -163,7 +165,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [x] Meta description reads \"VisitNorthwood: local businesses, events and what's happening in Northwood.\"\n- [x] Primary color is pine green, with light and dark variants that pass the contrast checks in libs/coming-soon\n- [x] Open Graph card and favicon are generated from the brand (tools/brand/build.mjs)\n- [ ] The logo mark (eucalyptus tree abstracted into a true-north arrow) replaces the letter tile (open: the drafted mark reads as a leaf, not a eucalyptus north arrow)"
+          "text": "- [x] Meta description reads \"VisitNorthwood: local businesses, events and what's happening in Northwood.\"\n- [x] Primary color is pine green, with light and dark variants that pass the contrast checks in libs/coming-soon\n- [x] Open Graph card and favicon are generated from the brand (tools/brand/build.mjs)\n- [x] The logo mark (eucalyptus tree abstracted into a true-north arrow) replaces the letter tile"
         },
         {
           "name": "Metrics",

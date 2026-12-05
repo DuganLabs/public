@@ -218,12 +218,12 @@ Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOAR
 | basenative | `apps/basenative/pm/BOARD.md` | 1 / 0 / 1 / 1 / 2 | F1 Dec 5 brand sheet (done); F2 Product board on private.basenative.com/pm (in_progress); F3 Retire Canon Staging into BaseNative (done) |
 | boxsized | `apps/boxsized/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.boxsized.com (done) |
 | duganlabs | `apps/duganlabs/pm/BOARD.md` | 1 / 1 / 0 / 1 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.duganlabs.com (done); F3 Products list shows only GreenPut and BaseNative (review) |
-| greenput | `apps/greenput/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.greenput.com (done) |
-| hipowerinc | `apps/hipowerinc/pm/BOARD.md` | 1 / 1 / 0 / 1 / 3 | F1 Dec 5 brand sheet (review); F2 Owner area only on private.hipowerinc.com (done); F3 Built on BaseNative, hosted on GreenPut credit (done) |
-| pendingbusiness | `apps/pendingbusiness/pm/BOARD.md` | 1 / 2 / 0 / 0 / 1 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.pendingbusiness.com (accepted) |
-| t4bs | `apps/t4bs/pm/BOARD.md` | 1 / 2 / 0 / 0 / 1 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.t4bs.com (accepted) |
+| greenput | `apps/greenput/pm/BOARD.md` | 1 / 1 / 0 / 0 / 5 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.greenput.com (done); F3 Consumer login, portal, and live WebRTC chat (done); F4 Email verification and Twilio Verify recovery (done); F5 Unified consumer identity (done) |
+| hipowerinc | `apps/hipowerinc/pm/BOARD.md` | 1 / 1 / 0 / 0 / 4 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.hipowerinc.com (done); F3 Built on BaseNative, hosted on GreenPut credit (done) |
+| pendingbusiness | `apps/pendingbusiness/pm/BOARD.md` | 1 / 3 / 0 / 0 / 1 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.pendingbusiness.com (accepted); F3 Apex shows "PendingBusiness. Private." plus sign-in (accepted) |
+| t4bs | `apps/t4bs/pm/BOARD.md` | 1 / 3 / 0 / 0 / 1 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.t4bs.com (accepted); F3 Landing copy is "T4BS. A game. Sign in and play." (accepted) |
 | theduganhouse | `apps/theduganhouse/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.theduganhouse.com (done) |
-| visitnorthwood | `apps/visitnorthwood/pm/BOARD.md` | 1 / 1 / 0 / 1 / 2 | F1 Dec 5 brand sheet (review); F2 Owner area only on private.visitnorthwood.com (done) |
+| visitnorthwood | `apps/visitnorthwood/pm/BOARD.md` | 1 / 1 / 0 / 0 / 3 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.visitnorthwood.com (done) |
 | warrendugan | `apps/warrendugan/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrendugan.com (done) |
 | warrenmd | `apps/warrenmd/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrenmd.com (done); F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD (proposed) |
 

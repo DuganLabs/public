@@ -15,11 +15,18 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T2 — Move the owner hub from the apex /app to private.t4bs.com
   - brief: F2
   - epic: E3
-- T3 — Serve /pm from the t4bs Worker (pmUpstream behind createPrivateGate)
+- T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29)
   - epic: E1
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+  - decision: Chief, 2026-12-05
+- T5 — Landing copy is "T4BS. A game. Sign in and play."
+  - brief: F3
+  - roadmap: R4
+  - size: S
+  - why: Brand-sheet line on the landing. Drop the v1 pitch (shared lives, unlimited free play, all-in shove).
+  - decision: Chief, 2026-12-05
 
 ## In Progress
 

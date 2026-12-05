@@ -7,7 +7,7 @@ export default {
     "personas": [
       {
         "name": "Owner",
-        "need": "Runs PendingBusiness; wants to see what's shipping and decide what's next from private.pendingbusiness.com/pm."
+        "need": "Runs PendingBusiness; wants to see what's shipping and decide what's next from private.pendingbusiness.com/owner/pm."
       },
       {
         "name": "Invited member",
@@ -43,10 +43,22 @@ export default {
         "id": "R3",
         "kind": "roadmap",
         "status": "accepted",
-        "title": "Product board and feature briefs at private.pendingbusiness.com/pm (libs/pm)",
+        "title": "Product board and feature briefs at private.pendingbusiness.com/owner/pm (libs/pm)",
         "props": {
           "horizon": "now",
-          "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs."
+          "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs. /pm lives at /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29).",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "R4",
+        "kind": "roadmap",
+        "status": "accepted",
+        "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
+        "props": {
+          "horizon": "now",
+          "why": "Remove the invitation lead form. The apex shows the brand line and sign-in.",
+          "decision": "Chief, 2026-12-05"
         }
       }
     ],
@@ -64,6 +76,7 @@ export default {
       }
     ],
     "notes": {
+      "Notes": "Retired as a public brand on Nov 29, 2026. Internal only.\ndecision: Chief, 2026-12-05",
       "Links": "- PendingBusiness app (private.pendingbusiness.com): `apps/pendingbusiness-app/workspace/docs/PRD.md`"
     }
   },
@@ -97,12 +110,26 @@ export default {
         "id": "T3",
         "kind": "task",
         "status": "accepted",
-        "title": "Serve /pm from the pendingbusiness Worker (pmUpstream behind createPrivateGate)",
+        "title": "Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29)",
         "props": {
           "epic": "E1",
           "roadmap": "R3",
           "size": "S",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
+        "props": {
+          "brief": "F3",
+          "roadmap": "R4",
+          "size": "S",
+          "why": "Remove the invitation lead form so the apex shows the brand line and sign-in.",
+          "decision": "Chief, 2026-12-05"
         }
       },
       {
@@ -206,6 +233,50 @@ export default {
         {
           "name": "Links",
           "text": "- `apps/pendingbusiness/src/index.js`\n- `libs/coming-soon/src/gate.js`"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "kind": "brief",
+      "slug": "apex-shows-pendingbusiness-private-plus-sign-in",
+      "file": "F3-apex-shows-pendingbusiness-private-plus-sign-in.md",
+      "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R4",
+        "cards": "T5",
+        "decision": "Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "pendingbusiness.com still asks visitors to request an invitation. `apps/pendingbusiness/content.json` sets `cta` to \"Request an invitation\" on the shared lead form. The brand description is already \"PendingBusiness. Private.\""
+        },
+        {
+          "name": "Users",
+          "text": "Visitor. Owner, who signs in."
+        },
+        {
+          "name": "Outcome",
+          "text": "The apex does not offer the invitation lead form. It shows \"PendingBusiness. Private.\" plus sign-in."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the public pendingbusiness.com page. Remove the invitation lead form and show the brand line plus sign-in. Layout, header, tokens, favicon, and meta follow the acceptance criteria below.\nOut: the private app at private.pendingbusiness.com (`apps/pendingbusiness-app`)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] pendingbusiness.com does not render the invitation lead form (cta \"Request an invitation\")\n- [ ] The apex shows \"PendingBusiness. Private.\" and a sign-in\n\ndecision: CDO, 2026-12-05\n\n- [ ] Use the existing BaseNative layout, header (mark, wordmark, Log in) and tokens; no hand-rolled replacements. The brand block in apps/pendingbusiness/content.json is the only copy source; commit the pnpm brand:build output.\n- [ ] Hero centered vertically in the viewport; no empty card grid or leftover sections; no horizontal scroll at 375, 768 or 1280px.\n- [ ] WCAG AA: one h1 with the product name; sign-in is a real link or button with an accessible name and a visible focus ring; contrast at least 4.5:1 for text and 3:1 for the button outline in both color schemes; html lang set; tab order header, hero, sign-in.\n- [ ] Mono favicon switches white/black with prefers-color-scheme; theme-color, og:title and og:description match the new copy; no v1 pitch left in meta.\n- [ ] PR includes screenshots at 375 and 1280, light and dark (4 per app).\n- [ ] Visible copy is exactly \"PendingBusiness. Private.\" plus sign-in: h1 \"PendingBusiness.\", subline \"Private.\", primary sign-in button; keep the header Log in or merge it, but never show two equal-weight sign-ins in the hero.\n- [ ] Remove the Private beta pill, the treasury headline and subcopy, the Request an invitation form and consent checkbox, the feature mock card and the cards below it. No client-side calls to the invitation endpoint; delete the form markup, don't hide it.\n- [ ] Keep the slate dark palette; no mention of features, yield or members anywhere, including meta and OG."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- `apps/pendingbusiness/content.json`\n- Lead form: `libs/coming-soon/src/render.js` (`signupForm`; `form: false` omits it)\n- Sign-in: footer \"Log in\" and `/login` in `libs/coming-soon/src/render.js`"
         }
       ]
     }

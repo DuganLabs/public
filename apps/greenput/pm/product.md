@@ -22,6 +22,21 @@ The operating system for trade contractors. A lead-to-payment platform that char
 - [accepted] R3 — Product board and feature briefs at private.greenput.com/pm (libs/pm)
   - horizon: now
   - why: One kanban + brief system per app, run by TPM and SEM agents through PRs.
+- [done] R4 — Consumer login, portal, and live WebRTC chat
+  - horizon: now
+  - why: #61 added the platform /portal and live WebRTC chat on the customer-portal routes.
+  - pr: https://github.com/DuganLabs/public/pull/61
+  - decision: Chief, 2026-12-05
+- [done] R5 — Email verification and Twilio Verify recovery
+  - horizon: now
+  - why: GreenPut parts of #62 only. Email verification and Twilio Verify recovery. The rest of that PR is out of this item.
+  - pr: https://github.com/DuganLabs/public/pull/62
+  - decision: Chief, 2026-12-05
+- [done] R6 — Unified consumer identity
+  - horizon: now
+  - why: #63. Passkeys, Google and Apple OAuth, and linked providers on a consumer account decoupled from one workspace.
+  - pr: https://github.com/DuganLabs/public/pull/63
+  - decision: Chief, 2026-12-05
 
 ## Metrics
 
