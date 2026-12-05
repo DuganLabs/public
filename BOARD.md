@@ -12,6 +12,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 13/13 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/10 | boxsized/F2, duganlabs/F2, greenput/F2, hipowerinc/F2, pendingbusiness/F2, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
+| E5 PM platform phase 2 | accepted | all | 0/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
 
 ## Apps
 
@@ -19,7 +20,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 1 | 0 | 1 | 1 | 2 | 1/3 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 1 | 1 | 0 | 1 | 2 | 1/3 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 1 | 7 | 0 | 1 | 2 | 7/9 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 1 | 0 | 0 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 1 | 3 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -38,10 +39,16 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (14)
+## Ready (20)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1)
 - duganlabs/T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate) (epic E1)
+- duganlabs/T6 — Serve /pm on the other 10 domain apps (brief F4, epic E5)
+- duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)
+- duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
+- duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
+- duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5)
+- duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1)
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)
@@ -67,6 +74,12 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/duganlabs/pm/briefs/F1-dec-5-brand-sheet.md) |
 | duganlabs/F2 Owner area only on private.duganlabs.com | done | 2/2 | [F2-owner-area-only-on-private-duganlabs-com.md](apps/duganlabs/pm/briefs/F2-owner-area-only-on-private-duganlabs-com.md) |
 | duganlabs/F3 Products list shows only GreenPut and BaseNative | review | 0/1 | [F3-products-list-shows-only-greenput-and-basenative.md](apps/duganlabs/pm/briefs/F3-products-list-shows-only-greenput-and-basenative.md) |
+| duganlabs/F4 Serve /pm on the other 10 domain apps | accepted | 1/12 | [F4-serve-pm-on-the-other-10-domain-apps.md](apps/duganlabs/pm/briefs/F4-serve-pm-on-the-other-10-domain-apps.md) |
+| duganlabs/F5 Portfolio roll-up at private.duganlabs.com/pm | accepted | 1/12 | [F5-portfolio-roll-up-at-private-duganlabs-com-pm.md](apps/duganlabs/pm/briefs/F5-portfolio-roll-up-at-private-duganlabs-com-pm.md) |
+| duganlabs/F6 Scheduled TPM and SEM loop on local Ollama | accepted | 0/5 | [F6-scheduled-tpm-and-sem-loop-on-local-ollama.md](apps/duganlabs/pm/briefs/F6-scheduled-tpm-and-sem-loop-on-local-ollama.md) |
+| duganlabs/F7 Owner actions on /pm open a pull request | accepted | 1/12 | [F7-owner-actions-on-pm-open-a-pull-request.md](apps/duganlabs/pm/briefs/F7-owner-actions-on-pm-open-a-pull-request.md) |
+| duganlabs/F8 CI sets pr when the merged PR names the item | accepted | 0/5 | [F8-ci-sets-pr-when-the-merged-pr-names-the-item.md](apps/duganlabs/pm/briefs/F8-ci-sets-pr-when-the-merged-pr-names-the-item.md) |
+| duganlabs/F9 new-app seeds the PM product, board, and briefs | accepted | 0/5 | [F9-new-app-seeds-the-pm-product-board-and-briefs.md](apps/duganlabs/pm/briefs/F9-new-app-seeds-the-pm-product-board-and-briefs.md) |
 | greenput/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/greenput/pm/briefs/F1-dec-5-brand-sheet.md) |
 | greenput/F2 Owner area only on private.greenput.com | done | 2/2 | [F2-owner-area-only-on-private-greenput-com.md](apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md) |
 | greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |

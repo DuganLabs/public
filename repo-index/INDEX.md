@@ -217,7 +217,7 @@ Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOAR
 |---|---|---|---|
 | basenative | `apps/basenative/pm/BOARD.md` | 1 / 0 / 1 / 1 / 2 | F1 Dec 5 brand sheet (done); F2 Product board on private.basenative.com/pm (in_progress); F3 Retire Canon Staging into BaseNative (done) |
 | boxsized | `apps/boxsized/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.boxsized.com (done) |
-| duganlabs | `apps/duganlabs/pm/BOARD.md` | 1 / 1 / 0 / 1 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.duganlabs.com (done); F3 Products list shows only GreenPut and BaseNative (review) |
+| duganlabs | `apps/duganlabs/pm/BOARD.md` | 1 / 7 / 0 / 1 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.duganlabs.com (done); F3 Products list shows only GreenPut and BaseNative (review); F4 Serve /pm on the other 10 domain apps (accepted); F5 Portfolio roll-up at private.duganlabs.com/pm (accepted); F6 Scheduled TPM and SEM loop on local Ollama (accepted); F7 Owner actions on /pm open a pull request (accepted); F8 CI sets pr when the merged PR names the item (accepted); F9 new-app seeds the PM product, board, and briefs (accepted) |
 | greenput | `apps/greenput/pm/BOARD.md` | 1 / 1 / 0 / 0 / 5 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.greenput.com (done); F3 Consumer login, portal, and live WebRTC chat (done); F4 Email verification and Twilio Verify recovery (done); F5 Unified consumer identity (done) |
 | hipowerinc | `apps/hipowerinc/pm/BOARD.md` | 1 / 1 / 0 / 0 / 4 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.hipowerinc.com (done); F3 Built on BaseNative, hosted on GreenPut credit (done) |
 | pendingbusiness | `apps/pendingbusiness/pm/BOARD.md` | 1 / 3 / 0 / 0 / 1 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.pendingbusiness.com (accepted); F3 Apex shows "PendingBusiness. Private." plus sign-in (accepted) |
@@ -227,7 +227,7 @@ Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOAR
 | warrendugan | `apps/warrendugan/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrendugan.com (done) |
 | warrenmd | `apps/warrenmd/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrenmd.com (done); F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD (proposed) |
 
-Epics: E1 Product board and feature briefs on every app (libs/pm) (in_progress); E2 Dec 5 brand sheet on all 11 sites (review); E3 Owner area only on private.<domain>, behind the shared passkey login (in_progress); E4 Per-page Open Graph cards on the branded template (proposed)
+Epics: E1 Product board and feature briefs on every app (libs/pm) (in_progress); E2 Dec 5 brand sheet on all 11 sites (review); E3 Owner area only on private.<domain>, behind the shared passkey login (in_progress); E4 Per-page Open Graph cards on the branded template (proposed); E5 PM platform phase 2 (accepted)
 
 ## Architecture notes
 
