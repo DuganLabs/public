@@ -22,11 +22,11 @@ Every app that is Built on GreenPut with BaseNative; CAO and SEM; authors of the
 
 ## Outcome
 
-`libs/greenput` exists as the GreenPut framework library, reusable by every app. It is the implementation home for lead flows, the consent ledger and CMP, email subscribe, and billing and hosting IaC. GreenPut's deployable apps stay under `apps/greenput/<subdomain>`. E8 and E11 briefs point here as their home.
+`libs/greenput` exists as the GreenPut framework library, reusable by every app. It is the implementation home for lead flows, the consent ledger and CMP, email subscribe, and billing and hosting IaC. It builds on `libs/basenative` wherever it can (UI components, theme, forms, runtime, auth helpers). Dependencies run one way only: greenput → basenative, never the reverse. GreenPut's deployable apps stay under `apps/greenput/<subdomain>`. E8 and E11 briefs point here as their home.
 
 ## Scope
 
-In: creating `libs/greenput`, moving reusable framework packages out of `apps/greenput-platform/workspace` as a path-only change, wiring Nx/`package.json` names under a `@greenput/*` (or equivalent) scope, and pointing the E8 and E11 briefs at this library. Out: rewriting those features (they stay planned in E8 and E11). Out: moving the deployable API, platform, marketing and tenant apps (F27). Out: live Worker, route, binding or Doppler changes (F29).
+In: creating `libs/greenput`, moving reusable framework packages out of `apps/greenput-platform/workspace` as a path-only change, wiring Nx/`package.json` names under a `@greenput/*` (or equivalent) scope, pointing the E8 and E11 briefs at this library, and adding an Nx module-boundary lint with tags `scope:basenative` and `scope:greenput` so dependencies run only greenput → basenative. Out: rewriting those features (they stay planned in E8 and E11). Out: reimplementing UI primitives that BaseNative already has (any gap becomes a BaseNative card first). Out: moving the deployable API, platform, marketing and tenant apps (F27). Out: live Worker, route, binding or Doppler changes (F29).
 
 ## Acceptance criteria
 
@@ -34,6 +34,9 @@ In: creating `libs/greenput`, moving reusable framework packages out of `apps/gr
 - [ ] Reusable lead-flow, consent, email-subscribe, billing and hosting-IaC packages have moved here from `greenput-platform/workspace`. Deployable apps remain under `apps/greenput/<subdomain>`.
 - [ ] The move is path-only: a CI check confirms no live Worker, route, binding, D1 or Doppler values changed.
 - [ ] E8 consent briefs (duganlabs F17, F18; greenput F7, F13) and E11 email-subscribe briefs (greenput F19–F21; duganlabs F23, F24) name `libs/greenput` as their implementation home.
+- [ ] `libs/greenput` builds on `libs/basenative` wherever it can (UI components, theme, forms, runtime, auth helpers). Dependencies run one way only: greenput → basenative, never the reverse.
+- [ ] An Nx module-boundary lint with tags `scope:basenative` and `scope:greenput` enforces that direction. CI fails if basenative (or any `scope:basenative` project) imports greenput.
+- [ ] GreenPut reimplements no UI primitive that BaseNative already has. Any gap becomes a BaseNative card first, then GreenPut consumes it.
 - [ ] Rollback is `git revert` of the move PR.
 
 ## Metrics
@@ -43,4 +46,4 @@ Apps that depend on `libs/greenput` instead of reaching into `greenput-platform/
 ## Links
 
 - Epic: pm/EPICS.md
-- Depends on: F26; `apps/greenput-platform/workspace`; E8, E11.
+- Depends on: F26; `libs/basenative` (T40); `apps/greenput-platform/workspace`; E8, E11; F28 for the Nx lint hook.
