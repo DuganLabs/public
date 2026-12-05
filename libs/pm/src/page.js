@@ -21,6 +21,8 @@ export const PM_CSS = String.raw`
 .pm .col{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-width:0}
 .pm .col h3{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 10px;font-size:.8125rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .pm ul.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pm .item[hidden]{display:none}
+.pm h1{overflow-wrap:anywhere}
 .pm .item{display:grid;grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere;gap:2px 10px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .pm .item .id{font-variant-numeric:tabular-nums;color:var(--faint);font-size:.8125rem;font-weight:600}
 .pm .item .t{font-weight:600}
