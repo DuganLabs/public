@@ -27,7 +27,7 @@ Official limits for the free Developer plan
 | Environments per project | 4 | 4 (`repository`, `dev`, `stg`, `prd`) |
 | Configs per environment | 10 | at most 7 (dev) |
 | Config syncs | 5 | 1 (`repository` → `DuganLabs/public`) |
-| Service tokens | 50 | 1 (`chief-tower-ro`, read-only on `repository`) |
+| Service tokens | 50 | 3: `chief-tower-ro` (read, `repository`); `ci-secrets-push-prd-leads` (read, `prd_leads`); `ci-secrets-push-stg-leads` (read, `stg_leads`) |
 
 Config inheritance (a branch or root inheriting another config) and
 cross-config / cross-project secret references are Team-or-higher. On
@@ -43,8 +43,12 @@ retargeted (`delete_from_target=false`).
 
 Service tokens are per-config on this plan (service accounts are Team-only),
 so one GitHub `DOPPLER_TOKEN` cannot cover every runtime config. There is
-no `DOPPLER_TOKEN` on `DuganLabs/public` today. Push runtime secrets
-locally, or add a token later for a single `workflow_dispatch` target.
+per-config read-only service tokens are stored in `duganlabs/repository`
+as `DOPPLER_TOKEN_<CONFIG_UPPER>` (today `DOPPLER_TOKEN_PRD_LEADS` and
+`DOPPLER_TOKEN_STG_LEADS`) and synced to GitHub Actions. The
+`secrets-push` workflow maps `inputs.config` to that secret name. Add
+further `prd_*` / `stg_*` tokens the same way as needed; do not set the
+GitHub secrets by hand.
 
 ## Layout
 
@@ -164,7 +168,8 @@ This is not wired to every CI deploy.
   a non-blocking `lead.created` event (Bearer secret) to the URL for each new,
   non-duplicate row, and does nothing when either is unset. Push both to
   `dl-leads` / `dl-leads-staging` with
-  `tools/deploy/push-runtime-secrets.sh prd_leads dl-leads` (and the staging pair).
+  `tools/deploy/push-runtime-secrets.sh prd_leads dl-leads` (and the staging pair),
+  or the `secrets-push` workflow (`config=prd_leads`, `worker=dl-leads`).
 
 ## Local use
 
