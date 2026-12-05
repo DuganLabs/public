@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import opentype from 'opentype.js';
 import { Resvg } from '@resvg/resvg-js';
 import { withBrand, faviconColors, themeColors, SURFACE_DARK } from '../../libs/coming-soon/src/brand.js';
-import { glyphSvg, tileSvg, faviconSvg } from '../../libs/coming-soon/src/logo.js';
+import { glyphSvg, tileSvg, faviconSvg, hasSmallMark } from '../../libs/coming-soon/src/logo.js';
 
 const require = createRequire(import.meta.url);
 const fontDir = require.resolve('@fontsource/inter/package.json').replace(/package\.json$/, 'files/');
@@ -127,8 +127,8 @@ export function buildSite(raw) {
   const svg = {};
   for (const [key, p] of Object.entries(pagesFor(c))) svg[`og-${key}`] = ogSvg(c, p);
   svg['apple-touch-icon'] = tileSvg(c, { fill: c.theme.accent, ink: c.theme.accentInk, size: 180, radius: 0 });
-  svg['favicon-light'] = glyphSvg(c, { color: '#000000', size: 32 }).replace(/ role="img" aria-label="[^"]*"/, '');
-  svg['favicon-dark'] = glyphSvg(c, { color: '#ffffff', size: 32 }).replace(/ role="img" aria-label="[^"]*"/, '');
+  svg['favicon-light'] = glyphSvg(c, { color: '#000000', size: 32, small: true }).replace(/ role="img" aria-label="[^"]*"/, '');
+  svg['favicon-dark'] = glyphSvg(c, { color: '#ffffff', size: 32, small: true }).replace(/ role="img" aria-label="[^"]*"/, '');
   svg['logo-light'] = lockupSvg(c, 'light');
   svg['logo-dark'] = lockupSvg(c, 'dark');
   svg['favicon'] = faviconSvg(c);
@@ -138,7 +138,8 @@ export function buildSite(raw) {
     'apple-touch-icon.png': png(svg['apple-touch-icon'], 180),
     'favicon-light.png': png(svg['favicon-light'], 32),
     'favicon-dark.png': png(svg['favicon-dark'], 32),
-    'favicon.ico': ico([32, 48].map((size) => ({ size, data: png(glyphSvg(c, { color: '#000000', size }), size) }))),
+    // ICO: 32 and 48 px; marks with a small glyph add a 16 px entry (pixel-snapped) for 16 px tabs.
+    'favicon.ico': ico((hasSmallMark(c) ? [16, 32, 48] : [32, 48]).map((size) => ({ size, data: png(glyphSvg(c, { color: '#000000', size, small: true }), size) }))),
     'logo-light.svg': svg['logo-light'],
     'logo-dark.svg': svg['logo-dark'],
     'favicon.svg': svg.favicon,

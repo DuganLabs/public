@@ -3611,6 +3611,12 @@
             "title": "Owner area only on private.warrenmd.com",
             "status": "done",
             "file": "apps/warrenmd/pm/briefs/F2-owner-area-only-on-private-warrenmd-com.md"
+          },
+          {
+            "id": "F3",
+            "title": "Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD",
+            "status": "proposed",
+            "file": "apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md"
           }
         ]
       }
@@ -3642,5 +3648,5 @@
       }
     ]
   },
-  "symbolsCount": 10944
+  "symbolsCount": 10946
 }

@@ -225,7 +225,7 @@ Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOAR
 | theduganhouse | `apps/theduganhouse/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.theduganhouse.com (done) |
 | visitnorthwood | `apps/visitnorthwood/pm/BOARD.md` | 1 / 1 / 0 / 1 / 2 | F1 Dec 5 brand sheet (review); F2 Owner area only on private.visitnorthwood.com (done) |
 | warrendugan | `apps/warrendugan/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrendugan.com (done) |
-| warrenmd | `apps/warrenmd/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrenmd.com (done) |
+| warrenmd | `apps/warrenmd/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrenmd.com (done); F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD (proposed) |
 
 Epics: E1 Product board and feature briefs on every app (libs/pm) (in_progress); E2 Dec 5 brand sheet on all 11 sites (review); E3 Owner area only on private.<domain>, behind the shared passkey login (in_progress); E4 Per-page Open Graph cards on the branded template (proposed)
 

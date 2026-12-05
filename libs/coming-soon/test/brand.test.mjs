@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createSite } from '../src/index.js';
 import { validateContent } from '../src/content.js';
 import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '../src/brand.js';
-import { faviconSvg, glyphSvg, tileSvg, FAVICON_LIGHT, FAVICON_DARK } from '../src/logo.js';
+import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID, FAVICON_LIGHT, FAVICON_DARK } from '../src/logo.js';
 import { marks, MARK_KEYS } from '../src/marks/index.js';
 
 const SHEET = {
@@ -153,4 +153,34 @@ test('brand.attribution: HiPowerInc footer credits BaseNative and GreenPut; Duga
   }
   assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { Y: 'https://y.com' } } } }).some((e) => e.includes('attribution')));
   assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { X: 'javascript:1' } } } }).some((e) => e.includes('attribution')));
+});
+
+test('small-size glyphs (16-24 px): VisitNorthwood, HiPowerInc, WarrenMD only; 16-grid, at most 2 shapes, mono, favicons use them', async () => {
+  const SMALL = ['visitnorthwood', 'hipowerinc', 'warrenmd'];
+  assert.deepEqual(MARK_KEYS.filter((k) => marks[k].small).sort(), [...SMALL].sort());
+  for (const app of Object.keys(SHEET)) {
+    const c = withBrand(load(app));
+    const fav = faviconSvg(c);
+    const has = SMALL.includes(app);
+    assert.equal(hasSmallMark(c), has, app);
+    assert.equal(fav.includes(`transform="scale(${64 / SMALL_GRID})"`), has, `${app} favicon uses the small glyph only when it has one`);
+    assert.equal(glyphSvg(c, { size: 64 }).includes('scale('), false, `${app} full glyph is unchanged`);
+    assert.equal(tileSvg(c, { fill: '#000', ink: '#fff', size: 64 }).includes(`scale(${64 / SMALL_GRID})`), false, `${app} tile keeps the full mark`);
+    if (!has) continue;
+    const small = marks[app].small;
+    assert.doesNotMatch(small, /<text|font|href|<image|<use|<script|opacity/i, app);
+    assert.ok((small.match(/<path/g) ?? []).length <= 2, `${app}: at most 2 shapes`);
+    for (const n of small.match(/-?\d+(\.\d+)?/g) ?? []) {
+      assert.ok(Number(n) >= 0 && Number(n) <= SMALL_GRID, `${app}: ${n} off the 16 grid`);
+      assert.equal(Number(n), Math.round(Number(n)), `${app}: ${n} is not pixel-snapped`);
+    }
+    assert.match(fav, /\.g\{color:#000000\}@media\(prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
+    assert.match(glyphSvg(c, { color: '#ffffff', size: 32, small: true }), /color="#ffffff"/, app);
+  }
+  // Raster fallbacks and the ICO come from the small glyph: the ICO gains a 16 px entry for these three only.
+  for (const app of Object.keys(SHEET)) {
+    const ico = readFileSync(`apps/${app}/brand/favicon.ico`);
+    assert.equal(ico.readUInt16LE(4), SMALL.includes(app) ? 3 : 2, `${app} ICO entries`);
+    assert.equal(ico[6], SMALL.includes(app) ? 16 : 32, `${app} first ICO entry`);
+  }
 });
