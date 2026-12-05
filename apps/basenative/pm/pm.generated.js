@@ -43,11 +43,12 @@ export default {
       {
         "id": "R3",
         "kind": "roadmap",
-        "status": "in_progress",
+        "status": "done",
         "title": "Product board and feature briefs at private.basenative.com/pm (libs/pm)",
         "props": {
           "horizon": "now",
-          "why": "One kanban + brief system per app, run by product- and project-manager agents through PRs."
+          "why": "One kanban + brief system per app, run by product- and project-manager agents through PRs.",
+          "pr": "https://github.com/DuganLabs/public/pull/91"
         }
       }
     ],
