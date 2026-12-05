@@ -18,3 +18,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
 - [proposed] E4 — Per-page Open Graph cards on the branded template
   - apps: all
   - why: The brand sheet asks for per-page, auto-generated OG titles; today only the home and privacy pages have cards (ogPath in libs/coming-soon/src/render.js).
+- [accepted] E5 — PM platform phase 2
+  - apps: all
+  - why: Serve /pm on every domain app that does not have it, roll every board up at private.duganlabs.com/pm, run the TPM and SEM on local Ollama, let the owner write through pull requests, stamp pr: on merge, and seed PM files from new-app.
+  - doc: docs/agentic/pm.md

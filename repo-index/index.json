@@ -3390,8 +3390,8 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          1,
-          1,
+          4,
+          4,
           0,
           1,
           2
@@ -3414,6 +3414,42 @@
             "title": "Products list shows only GreenPut and BaseNative",
             "status": "review",
             "file": "apps/duganlabs/pm/briefs/F3-products-list-shows-only-greenput-and-basenative.md"
+          },
+          {
+            "id": "F4",
+            "title": "Serve /pm on the other 10 domain apps",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F4-serve-pm-on-the-other-10-domain-apps.md"
+          },
+          {
+            "id": "F5",
+            "title": "Portfolio roll-up at private.duganlabs.com/pm",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F5-portfolio-roll-up-at-private-duganlabs-com-pm.md"
+          },
+          {
+            "id": "F6",
+            "title": "Scheduled TPM and SEM loop on local Ollama",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F6-scheduled-tpm-and-sem-loop-on-local-ollama.md"
+          },
+          {
+            "id": "F7",
+            "title": "Owner actions on /pm open a pull request",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F7-owner-actions-on-pm-open-a-pull-request.md"
+          },
+          {
+            "id": "F8",
+            "title": "CI sets pr when the merged PR names the item",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F8-ci-sets-pr-when-the-merged-pr-names-the-item.md"
+          },
+          {
+            "id": "F9",
+            "title": "new-app seeds the PM product, board, and briefs",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F9-new-app-seeds-the-pm-product-board-and-briefs.md"
           }
         ]
       },
@@ -3683,6 +3719,12 @@
         "id": "E4",
         "title": "Per-page Open Graph cards on the branded template",
         "status": "proposed",
+        "apps": "all"
+      },
+      {
+        "id": "E5",
+        "title": "PM platform phase 2",
+        "status": "accepted",
         "apps": "all"
       }
     ]
