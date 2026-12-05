@@ -221,6 +221,13 @@ export const RULES = {
     // The one file allowed to hold raw values. Everything else reads var(--…).
     tokenFile: 'packages/components/src/tokens.css',
   },
+  DS010: {
+    id: 'DS010',
+    name: 'no-glyph-icon',
+    what: 'a Unicode symbol (arrow, dingbat, check, cross, geometric shape) standing in for an icon in a component template, string or CSS `content`',
+    // Component sources only: a CLI may print a check mark, a button may not wear one.
+    scopes: ['packages/components/src', 'packages/combobox/src', 'packages/forms/src'],
+  },
   DS000: {
     id: 'DS000',
     name: 'unused-allowance',
@@ -598,6 +605,68 @@ function lintTemplateFile(abs, violations, stats) {
   }
 }
 
+/* --------------------------------------------------------- glyph icons (DS010) */
+
+// Ported from Canon's "icons are shared SVG, Unicode glyphs are not icons" rule
+// (Canon SPEC 6.2, Warren, Nov 9 2026). A symbol only counts when it IS the
+// content: the whole text of an element, the whole of a string literal, or the
+// whole of a CSS `content` value. A multiplication sign inside "1280×720" is
+// prose and is left alone.
+const GLYPH_CLASS =
+  '\u00d7\u2039\u203a\u2190-\u21ff\u2300-\u23ff\u25a0-\u25ff\u2600-\u27bf\u2900-\u297f\u2b00-\u2bff';
+const GLYPH_RUN = `[${GLYPH_CLASS}\\s]*[${GLYPH_CLASS}][${GLYPH_CLASS}\\s]*`;
+const GLYPH_RE = new RegExp(`^${GLYPH_RUN}$`, 'u');
+
+function isGlyphOnly(text) {
+  return GLYPH_RE.test(text);
+}
+
+/**
+ * Every place `source` uses a lone Unicode symbol as an icon.
+ * @param {string} source file text
+ * @param {'css' | 'markup'} kind css: `content` declarations; markup: templates and JS strings
+ * @returns {{ index: number, text: string }[]}
+ */
+export function glyphIcons(source, kind) {
+  const out = [];
+  if (kind === 'css') {
+    for (const m of source.matchAll(/\bcontent\s*:\s*(["'])((?:\\[0-9a-fA-F]{1,6}\s?|[^"'\\])+)\1/g)) {
+      const decoded = m[2].replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+      if (isGlyphOnly(decoded)) out.push({ index: m.index, text: m[0] });
+    }
+    return out;
+  }
+  for (const m of source.matchAll(/>([^<>]*)</g)) {
+    if (isGlyphOnly(m[1])) out.push({ index: m.index, text: m[0] });
+  }
+  for (const m of source.matchAll(/(["'`])([^"'`\n]*)\1/g)) {
+    if (isGlyphOnly(m[2])) out.push({ index: m.index, text: m[0] });
+  }
+  return out;
+}
+
+function lintGlyphIcons(abs, violations) {
+  const path = rel(abs);
+  const source = readFileSync(abs, 'utf8');
+  const kind = extname(abs) === '.css' ? 'css' : 'markup';
+  const toLineCol = lineIndex(source);
+  const comments =
+    kind === 'css' ? stripComments(source).comments : stripJsComments(source).comments;
+  for (const hit of glyphIcons(source, kind)) {
+    if (comments.some((c) => hit.index >= c.start && hit.index < c.end)) continue;
+    const { line, col } = toLineCol(hit.index);
+    violations.push({
+      rule: 'DS010',
+      file: path,
+      line,
+      col,
+      message: `${hit.text.trim()} uses a Unicode symbol as an icon.`,
+      fix: 'Draw it as an inline SVG on currentColor (see @basenative/icons, or the chevron in tree/index.html) with aria-hidden="true". Words stay words; symbols are not icons.',
+      key: `DS010|${path}|${hit.text.trim()}`,
+    });
+  }
+}
+
 /** Comment spans in a JS file, for annotation reading only. */
 function stripJsComments(source) {
   const comments = [];
@@ -766,6 +835,13 @@ function main() {
     .filter((f) => !f.includes('.test.'))
     .sort();
   for (const abs of jsFiles) lintTemplateFile(abs, violations, stats);
+
+  for (const scope of RULES.DS010.scopes) {
+    const files = walk(join(ROOT, scope), new Set(['.css', '.html', '.js', '.mjs']))
+      .filter((f) => !f.includes('.test.') && !f.includes('/generated/'))
+      .sort();
+    for (const abs of files) lintGlyphIcons(abs, violations);
+  }
 
   const ceiling = checkVariantCeiling(cssFiles, config, violations);
 

@@ -1206,7 +1206,7 @@ test('tag renders a toned chip with optional dismiss action', async () => {
     onRemove: (v) => removed.push(v),
   });
   assert.match(html, /<data data-variant="success" value="verified">Verified/);
-  assert.match(html, /<button type="button" aria-label="Remove Verified">×<\/button>/);
+  assert.match(html, /<button type="button" aria-label="Remove Verified"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"[^>]*><\/path><\/svg><\/button>/);
   viewModel.remove();
   assert.deepEqual(removed, ['verified']);
 });
