@@ -84,8 +84,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -111,8 +109,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -194,8 +190,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -221,8 +215,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -305,8 +297,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -334,8 +324,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -408,8 +396,7 @@
           },
           "production": {
             "env": null,
-            "url": "https://private.duganlabs.com",
-            "blocked": "cut-over pending: create the Cloudflare Access app for private.duganlabs.com first (infra/cloudflare/access.tf), then remove this line"
+            "url": "https://private.duganlabs.com"
           }
         }
       },
@@ -422,7 +409,7 @@
           {
             "path": "apps/duganlabs-private/worker/wrangler.toml",
             "names": [
-              "duganlabs"
+              "duganlabs-private"
             ],
             "main": "apps/duganlabs-private/worker/index.js",
             "routes": [],
@@ -438,7 +425,7 @@
           }
         ],
         "names": [
-          "duganlabs"
+          "duganlabs-private"
         ],
         "main": "apps/duganlabs-private/worker/index.js",
         "routes": [],
@@ -452,7 +439,7 @@
         "vars": [],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · duganlabs · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked, production blocked",
+      "deployLabel": "Worker · duganlabs-private · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked",
       "keyFiles": [
         "apps/duganlabs-private/project.json",
         "apps/duganlabs-private/worker/wrangler.toml",
@@ -488,7 +475,7 @@
           {
             "path": "apps/duganlabs-private/worker/wrangler.toml",
             "names": [
-              "duganlabs"
+              "duganlabs-private"
             ],
             "main": "apps/duganlabs-private/worker/index.js",
             "routes": [],
@@ -504,7 +491,7 @@
           }
         ],
         "names": [
-          "duganlabs"
+          "duganlabs-private"
         ],
         "main": "apps/duganlabs-private/worker/index.js",
         "routes": [],
@@ -518,7 +505,7 @@
         "vars": [],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · duganlabs",
+      "deployLabel": "Worker · duganlabs-private",
       "keyFiles": [
         "apps/duganlabs-private/worker/package.json",
         "apps/duganlabs-private/worker/wrangler.toml"
@@ -590,8 +577,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -620,8 +605,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -813,6 +796,7 @@
       "purpose": "Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed).",
       "domain": "hipowerinc.com",
       "tags": [
+        "billing:greenput",
         "npm:private",
         "scope:site",
         "type:coming-soon"
@@ -829,7 +813,7 @@
         "stages": {
           "staging": {
             "env": "staging",
-            "url": "https://dl-hipowerinc-staging.greenput.workers.dev"
+            "url": "https://gp-hipowerinc-staging.greenput.workers.dev"
           },
           "production": {
             "env": null,
@@ -846,8 +830,8 @@
           {
             "path": "apps/hipowerinc/wrangler.toml",
             "names": [
-              "dl-hipowerinc",
-              "dl-hipowerinc-staging"
+              "gp-hipowerinc",
+              "gp-hipowerinc-staging"
             ],
             "main": "apps/hipowerinc/src/index.js",
             "routes": [
@@ -865,16 +849,14 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
           }
         ],
         "names": [
-          "dl-hipowerinc",
-          "dl-hipowerinc-staging"
+          "gp-hipowerinc",
+          "gp-hipowerinc-staging"
         ],
         "main": "apps/hipowerinc/src/index.js",
         "routes": [
@@ -892,13 +874,11 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://dl-hipowerinc-staging.greenput.workers.dev",
+      "deployLabel": "Worker · gp-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/hipowerinc/content.json",
         "apps/hipowerinc/src/index.js",
@@ -1066,7 +1046,9 @@
             "main": "apps/pendingbusiness/src/index.js",
             "routes": [
               "pendingbusiness.com/*",
-              "www.pendingbusiness.com/*"
+              "www.pendingbusiness.com/*",
+              "private.pendingbusiness.com/owner",
+              "private.pendingbusiness.com/owner/*"
             ],
             "bindings": [
               "LEADS",
@@ -1081,8 +1063,7 @@
             "vars": [
               "OWNER_HANDLES",
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD"
+              "PRIVATE_HOST"
             ],
             "pagesOutput": null
           }
@@ -1094,7 +1075,9 @@
         "main": "apps/pendingbusiness/src/index.js",
         "routes": [
           "pendingbusiness.com/*",
-          "www.pendingbusiness.com/*"
+          "www.pendingbusiness.com/*",
+          "private.pendingbusiness.com/owner",
+          "private.pendingbusiness.com/owner/*"
         ],
         "bindings": [
           "LEADS",
@@ -1109,12 +1092,11 @@
         "vars": [
           "OWNER_HANDLES",
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD"
+          "PRIVATE_HOST"
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/pendingbusiness/content.json",
         "apps/pendingbusiness/src/index.js",
@@ -1265,7 +1247,9 @@
             "main": "apps/t4bs/src/index.js",
             "routes": [
               "t4bs.com/*",
-              "www.t4bs.com/*"
+              "www.t4bs.com/*",
+              "private.t4bs.com/owner",
+              "private.t4bs.com/owner/*"
             ],
             "bindings": [
               "LEADS"
@@ -1277,8 +1261,7 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD"
+              "PRIVATE_HOST"
             ],
             "pagesOutput": null
           }
@@ -1290,7 +1273,9 @@
         "main": "apps/t4bs/src/index.js",
         "routes": [
           "t4bs.com/*",
-          "www.t4bs.com/*"
+          "www.t4bs.com/*",
+          "private.t4bs.com/owner",
+          "private.t4bs.com/owner/*"
         ],
         "bindings": [
           "LEADS"
@@ -1302,12 +1287,11 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD"
+          "PRIVATE_HOST"
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/t4bs/content.json",
         "apps/t4bs/src/index.js",
@@ -1489,8 +1473,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1516,8 +1498,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1598,8 +1578,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1625,8 +1603,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1709,8 +1685,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1738,8 +1712,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1820,8 +1792,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1847,8 +1817,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1985,7 +1953,7 @@
       "name": "pm",
       "type": "lib",
       "path": "libs/pm",
-      "purpose": "BaseNative product + project manager kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
+      "purpose": "BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
       "domain": null,
       "tags": [
         "npm:private",
@@ -2176,7 +2144,7 @@
     {
       "project": "hipowerinc",
       "pattern": "hipowerinc.com",
-      "worker": "dl-hipowerinc",
+      "worker": "gp-hipowerinc",
       "stage": "production",
       "config": "apps/hipowerinc/wrangler.toml"
     },
@@ -2202,12 +2170,6 @@
       "project": "greenput",
       "pattern": "https://dl-greenput-staging.greenput.workers.dev",
       "worker": "dl-greenput-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "hipowerinc",
-      "pattern": "https://dl-hipowerinc-staging.greenput.workers.dev",
-      "worker": "dl-hipowerinc-staging",
       "stage": "staging"
     },
     {
@@ -2247,9 +2209,15 @@
       "stage": "staging"
     },
     {
+      "project": "hipowerinc",
+      "pattern": "https://gp-hipowerinc-staging.greenput.workers.dev",
+      "worker": "gp-hipowerinc-staging",
+      "stage": "staging"
+    },
+    {
       "project": "duganlabs-private",
       "pattern": "https://private.duganlabs.com",
-      "worker": "duganlabs",
+      "worker": "duganlabs-private",
       "stage": "production"
     },
     {
@@ -2296,7 +2264,7 @@
     {
       "project": "hipowerinc",
       "pattern": "private.hipowerinc.com",
-      "worker": "dl-hipowerinc",
+      "worker": "gp-hipowerinc",
       "stage": "production",
       "config": "apps/hipowerinc/wrangler.toml"
     },
@@ -2306,6 +2274,34 @@
       "worker": "pending-business",
       "stage": "production",
       "config": "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
+    },
+    {
+      "project": "pendingbusiness",
+      "pattern": "private.pendingbusiness.com/owner",
+      "worker": "dl-pendingbusiness",
+      "stage": "production",
+      "config": "apps/pendingbusiness/wrangler.toml"
+    },
+    {
+      "project": "pendingbusiness",
+      "pattern": "private.pendingbusiness.com/owner/*",
+      "worker": "dl-pendingbusiness",
+      "stage": "production",
+      "config": "apps/pendingbusiness/wrangler.toml"
+    },
+    {
+      "project": "t4bs",
+      "pattern": "private.t4bs.com/owner",
+      "worker": "dl-t4bs",
+      "stage": "production",
+      "config": "apps/t4bs/wrangler.toml"
+    },
+    {
+      "project": "t4bs",
+      "pattern": "private.t4bs.com/owner/*",
+      "worker": "dl-t4bs",
+      "stage": "production",
+      "config": "apps/t4bs/wrangler.toml"
     },
     {
       "project": "theduganhouse",
@@ -2407,7 +2403,7 @@
     {
       "project": "hipowerinc",
       "pattern": "www.hipowerinc.com",
-      "worker": "dl-hipowerinc",
+      "worker": "gp-hipowerinc",
       "stage": "production",
       "config": "apps/hipowerinc/wrangler.toml"
     },
@@ -2599,8 +2595,6 @@
       "basenative": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2643,8 +2637,6 @@
       "boxsized": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2667,8 +2659,6 @@
       "duganlabs": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2684,8 +2674,6 @@
       "greenput": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2747,8 +2735,6 @@
       "hipowerinc": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2767,9 +2753,8 @@
       "pendingbusiness": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "OWNER_HANDLES",
+          "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
       },
@@ -2789,8 +2774,7 @@
       "t4bs": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
       },
@@ -2811,8 +2795,6 @@
       "theduganhouse": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2820,8 +2802,6 @@
       "visitnorthwood": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2829,8 +2809,6 @@
       "warrendugan": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2838,8 +2816,6 @@
       "warrenmd": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -3574,5 +3550,5 @@
       }
     ]
   },
-  "symbolsCount": 10886
+  "symbolsCount": 10887
 }

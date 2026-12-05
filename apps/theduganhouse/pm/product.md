@@ -19,6 +19,6 @@ A home on the web for the Dugan family.
   - pr: https://github.com/DuganLabs/public/pull/86
 - [accepted] R3 — Product board and feature briefs at private.theduganhouse.com/pm (libs/pm)
   - horizon: now
-  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
+  - why: One kanban + brief system per app, run by TPM and SEM agents through PRs.
 
 ## Metrics

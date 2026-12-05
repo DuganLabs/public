@@ -159,7 +159,7 @@ async function consumeChallenge(request, env) {
 
 async function listPasskeys(env) {
   const { results } = await env.DB.prepare(
-    `SELECT credential_id, email, public_key_spki, alg, counter, label, created_at, last_used_at FROM owner_passkeys ORDER BY created_at DESC`,
+    `SELECT credential_id, email, public_key_spki, alg, counter, label, rp_id, created_at, last_used_at FROM owner_passkeys ORDER BY created_at DESC`,
   ).all();
   return json({ passkeys: results ?? [] });
 }
@@ -170,13 +170,14 @@ async function addPasskey(request, env) {
     return json({ error: 'invalid-passkey' }, 400);
   }
   await env.DB.prepare(
-    `INSERT INTO owner_passkeys (credential_id, email, public_key_spki, alg, counter, label)
-     VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO owner_passkeys (credential_id, email, public_key_spki, alg, counter, label, rp_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(credential_id) DO UPDATE SET
        public_key_spki = excluded.public_key_spki,
        alg = excluded.alg,
-       label = COALESCE(excluded.label, owner_passkeys.label)`,
-  ).bind(b.credentialId, b.email.toLowerCase().trim(), b.publicKeySpki, Number(b.alg ?? -7), Number(b.counter ?? 0), b.label ?? null).run();
+       label = COALESCE(excluded.label, owner_passkeys.label),
+       rp_id = COALESCE(owner_passkeys.rp_id, excluded.rp_id)`,
+  ).bind(b.credentialId, b.email.toLowerCase().trim(), b.publicKeySpki, Number(b.alg ?? -7), Number(b.counter ?? 0), b.label ?? null, typeof b.rpId === 'string' && b.rpId ? b.rpId.toLowerCase() : null).run();
   return json({ ok: true }, 201);
 }
 
@@ -185,9 +186,12 @@ async function updatePasskeyCounter(request, env) {
   if (!b || typeof b.credentialId !== 'string' || typeof b.counter !== 'number') {
     return json({ error: 'invalid-counter' }, 400);
   }
+  const rp = typeof b.rpId === 'string' && b.rpId ? b.rpId.toLowerCase() : null;
   await env.DB.prepare(
-    `UPDATE owner_passkeys SET counter = ?, last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE credential_id = ?`,
-  ).bind(b.counter, b.credentialId).run();
+    `UPDATE owner_passkeys SET counter = ?, last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+       rp_id = CASE WHEN (rp_id IS NULL OR rp_id = '') AND ? IS NOT NULL THEN ? ELSE rp_id END
+     WHERE credential_id = ?`,
+  ).bind(b.counter, rp, rp, b.credentialId).run();
   return json({ ok: true });
 }
 

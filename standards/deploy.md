@@ -11,7 +11,8 @@
   checks -> production.
 - **Cut-over for the six live sites** (greenput, pendingbusiness, basenative, t4bs,
   warrendugan, duganlabs):
-  1. Create the Access app for `private.<domain>` (Terraform).
+  1. Put the existing site behind the coming-soon Worker's `UPSTREAM` binding so
+     `private.<domain>` is served only through the shared owner passkey gate (no Cloudflare Access).
   2. Move the existing site's route to `private.<domain>` and verify it is protected.
   3. Remove `blocked` from the coming-soon app's production stage and deploy it to apex + www.
   4. Check DNS: the apex/www custom domains belong to the new Worker.
@@ -20,3 +21,12 @@
   subdomains stay public; reserve the tenant slug `private`.
 - **PendingBusiness:** at `private.pendingbusiness.com`, keep `RP_ID = "pendingbusiness.com"`
   (existing passkeys stay valid) and set `RP_ORIGIN = "https://private.pendingbusiness.com"`.
+
+## Naming (Cloudflare resources)
+
+- Site Workers: `dl-<site>` (staging `dl-<site>-staging`); everything else `<app>-<purpose>`.
+- **GreenPut-billed** resources live in the same DuganLabs account under a `gp-` prefix
+  (`gp-<site>`, `gp-<site>-staging`) and carry the Nx tag `billing:greenput` in
+  `project.json`. First one: `gp-hipowerinc` (was `dl-hipowerinc`).
+- Renaming a Worker deploys a new script: CI moves its custom domains/routes to it, then the
+  old script must be deleted by hand in Cloudflare once the new one serves its routes.

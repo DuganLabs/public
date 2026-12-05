@@ -4,7 +4,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T6 — Product-manager pass: next briefs from content.json and the README/PRD
+- T6 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3
   - size: S

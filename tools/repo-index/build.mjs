@@ -454,7 +454,8 @@ function serviceToProject(service) {
     'pending-business': 'pendingbusiness-app',
     'greenput-marketing': 'greenput-platform',
     'greenput-marketing-staging': 'greenput-platform',
-    duganlabs: 'duganlabs-private',
+    duganlabs: 'duganlabs-private', // legacy script name (before 2026-12-05)
+    'duganlabs-private': 'duganlabs-private',
     'warrendugan-www': 'warrendugan',
   };
   return map[service] || null;

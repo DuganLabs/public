@@ -8,8 +8,8 @@ workers_dev = false
 
 observability = { enabled = true }
 
-# Every public page is served by this Worker; /app/* is additionally behind
-# Cloudflare Access (infra/cloudflare/access.tf).
+# Every public page is served by this Worker; /app/* and private.<domain> are
+# gated by the shared owner passkey login (libs/coming-soon).
 routes = [
   { pattern = "warrenmd.com", custom_domain = true },
   { pattern = "www.warrenmd.com", custom_domain = true },
@@ -22,11 +22,9 @@ service = "dl-leads"
 
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
-#   OWNER_EMAILS   who may open /app (Access enforces it first)
+#   OWNER_EMAILS   who may open /app and private.<domain> (passkey gate)
 [vars]
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUwXUM0-4nsXFna" # Turnstile widget "DuganLabs landing pages (new)" (public)
-ACCESS_TEAM_DOMAIN = "duganlabs.cloudflareaccess.com"
-ACCESS_AUD = "bb8b2be21c1e52c0829acfb7287f56c3bfd4ec67749d0979a5fb487b10665b5c" # Access app "warrenmd private"
 
 [env.staging]
 name = "dl-warrenmd-staging"
@@ -38,5 +36,3 @@ service = "dl-leads-staging"
 [env.staging.vars]
 PRIVATE_HOST = "dl-warrenmd-staging.greenput.workers.dev" # staging exercises the private-host owner area
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)
-ACCESS_TEAM_DOMAIN = "duganlabs.cloudflareaccess.com"
-ACCESS_AUD = "" # staging has no Access app; /app fails closed (403)

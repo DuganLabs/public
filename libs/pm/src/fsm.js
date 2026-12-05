@@ -26,25 +26,25 @@ export const TRANSITIONS = Object.freeze({
 
 export const ROLES = /** @type {const} */ ([
   'owner', // Warren, through the passkey-gated /pm page or a PR he merges
-  'product-manager', // agent: vision, personas, roadmap, specs, metrics
-  'project-manager', // agent: milestones, backlog, tasks, status
+  'tpm', // Technical Product Manager agent: briefs, priorities, acceptance criteria; owns Backlog + Ready
+  'sem', // Software Engineering Manager agent: dispatches engineering, keeps PRs + CI moving; owns In Progress, Review, Done
   'worker', // agent that does a task (Hermes, Antigravity, Chief's executors)
   'ci', // the merge-on-green pipeline
 ]);
 
 /** Which roles may move an item INTO a state (before item-specific guards). */
 const ENTER = Object.freeze({
-  idea: ['owner', 'product-manager', 'project-manager', 'worker'],
-  proposed: ['owner', 'product-manager', 'project-manager'],
-  accepted: ['owner', 'product-manager', 'project-manager'],
-  in_progress: ['owner', 'project-manager', 'worker'],
-  blocked: ['owner', 'project-manager', 'worker', 'ci'],
-  review: ['owner', 'project-manager', 'worker'],
-  done: ['owner', 'ci', 'project-manager'],
-  dropped: ['owner', 'product-manager', 'project-manager'],
+  idea: ['owner', 'tpm', 'sem', 'worker'],
+  proposed: ['owner', 'tpm'],
+  accepted: ['owner', 'tpm'],
+  in_progress: ['owner', 'sem', 'worker'],
+  blocked: ['owner', 'sem', 'worker', 'ci'],
+  review: ['owner', 'sem', 'worker'],
+  done: ['owner', 'ci', 'sem'],
+  dropped: ['owner', 'tpm'],
 });
 
-/** Product-level kinds belong to the product manager; delivery kinds to the project manager. */
+/** Product-level kinds (the TPM writes them); delivery kinds (the SEM adds them, the TPM accepts them into Ready). */
 const PRODUCT_KINDS = new Set(['roadmap', 'spec', 'metric', 'brief']);
 
 export const isState = (s) => STATES.includes(s);
@@ -65,14 +65,12 @@ export function refusal(item, to, { role }) {
   if (!ROLES.includes(role)) return `unknown role '${role}'`;
   if (!canTransition(from, to)) return `${from} -> ${to} is not a lifecycle move (allowed: ${TRANSITIONS[from]?.join(', ') || 'none'})`;
   if (from === to) return null;
-  if (!ENTER[to].includes(role)) return `${role} may not move an item to ${to}`;
+  if (!ENTER[to].includes(role)) {
+    const lane = role === 'sem' && ['proposed', 'accepted', 'dropped'].includes(to) ? ' (Backlog and Ready belong to the TPM)'
+      : role === 'tpm' && ['in_progress', 'blocked', 'review', 'done'].includes(to) ? ' (In Progress, Review and Done belong to the SEM)' : '';
+    return `${role} may not move an item to ${to}${lane}`;
+  }
   const props = item.props ?? {};
-  if (role === 'product-manager' && item.kind && !PRODUCT_KINDS.has(item.kind) && to !== 'idea' && to !== 'proposed') {
-    return `product-manager only proposes ${item.kind} items; the project-manager runs them`;
-  }
-  if (role === 'project-manager' && item.kind && PRODUCT_KINDS.has(item.kind) && to === 'accepted') {
-    return `accepting a ${item.kind} item is the product-manager's (or owner's) call`;
-  }
   if (to === 'accepted' && /^(yes|true)$/i.test(props.spend ?? '') && role !== 'owner') {
     return 'item can spend money (spend: yes); only the owner accepts it';
   }

@@ -19,9 +19,23 @@ resource "cloudflare_turnstile_widget" "landing" {
   domains    = each.value
 }
 
+# Staging: every site's [env.staging] Worker runs on <worker>.greenput.workers.dev,
+# so one widget covers the account's workers.dev subdomain. Already exists in the
+# account (sitekey 0x4AAAAAAGUyuK_Dx6XpaYx2, public); import before the first apply:
+#   terraform import 'cloudflare_turnstile_widget.staging' '<account_id>/0x4AAAAAAGUyuK_Dx6XpaYx2'
+resource "cloudflare_turnstile_widget" "staging" {
+  account_id = var.account_id
+  name       = "DuganLabs landing pages (staging)"
+  mode       = "managed"
+  domains    = ["greenput.workers.dev"]
+}
+
 output "turnstile_sitekeys" {
-  description = "group -> sitekey; set TURNSTILE_SITE_KEY in each app's wrangler.toml."
-  value       = { for g, w in cloudflare_turnstile_widget.landing : g => w.sitekey }
+  description = "group -> sitekey; set TURNSTILE_SITE_KEY in each app's wrangler.toml ([env.staging] uses \"staging\")."
+  value = merge(
+    { for g, w in cloudflare_turnstile_widget.landing : g => w.sitekey },
+    { staging = cloudflare_turnstile_widget.staging.sitekey },
+  )
 }
 
 check "turnstile_hostname_limit" {

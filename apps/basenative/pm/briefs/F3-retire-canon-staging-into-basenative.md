@@ -1,7 +1,7 @@
 # F3 — Retire Canon Staging into BaseNative
 
 - status: done
-- owner: product-manager
+- owner: tpm
 - cards: T4
 - prs: https://github.com/DuganLabs/public/pull/79, https://github.com/DuganLabs/public/pull/83
 

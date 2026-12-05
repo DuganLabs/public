@@ -634,8 +634,10 @@ test('login hides "Set up a passkey" once this site has a passkey; /owner-setup 
   const other = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @other.com', public_key_spki: 'x' }]));
   assert.match(other, /href="\/owner-setup"/, 'a passkey for another site does not count');
   const legacy = await login(withPasskeys([{ credential_id: 'z', email: 'owner@example.com', label: 'Owner passkey', public_key_spki: 'x' }]));
-  assert.doesNotMatch(legacy, /Set up a passkey/, 'untagged passkeys are offered at login, so they count');
-  const enrolled = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @demo.com', public_key_spki: 'x' }]));
+  assert.match(legacy, /href="\/owner-setup"/, 'untagged passkeys are still offered, but do not hide the setup link until one succeeds and is tagged');
+  const labeled = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @demo.com', public_key_spki: 'x' }]));
+  assert.match(labeled, /href="\/owner-setup"/, 'a label is not a tag; only rp_id hides the link');
+  const enrolled = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @demo.com', rp_id: 'demo.com', public_key_spki: 'x' }]));
   assert.doesNotMatch(enrolled, /Set up a passkey/);
   assert.match(enrolled, /Secured by BaseNative/);
   assert.doesNotMatch(enrolled, /DuganLabs Passkeys/);
@@ -651,4 +653,58 @@ test('owner-setup asks for the setup token only when signed out', async () => {
   const signed = await (await site.fetch(new Request('http://localhost:8787/owner-setup'), { ...mem, DEV_ACCESS_EMAIL: 'dev@example.com' })).text();
   assert.doesNotMatch(signed, /name="setupToken"/);
   assert.match(signed, /value="dev@example\.com"/);
+});
+
+test('login options still offer untagged passkeys; a successful login asks leads to tag rp_id', async () => {
+  const calls = [];
+  const passkeys = [{ credential_id: 'untagged-cred', email: 'owner@example.com', label: 'Owner passkey', public_key_spki: 'x', counter: 0 }];
+  const env = {
+    ...mem,
+    LEADS: {
+      fetch: async (u, init) => {
+        const path = String(u).replace('https://leads.internal', '');
+        calls.push({ path, body: init?.body });
+        if (path === '/auth/passkeys') return new Response(JSON.stringify({ passkeys }));
+        if (path === '/auth/challenge') return new Response(JSON.stringify({ ok: true }), { status: 201 });
+        if (path === '/auth/challenge/consume') return new Response(JSON.stringify({ ok: true, email: 'owner@example.com' }));
+        if (path === '/auth/passkeys/counter') return new Response(JSON.stringify({ ok: true }));
+        return new Response(JSON.stringify({ ok: true }));
+      },
+    },
+  };
+  const site = createSite(base);
+  const opt = await (await site.fetch(new Request('https://private.demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env)).json();
+  assert.equal(opt.ok, true);
+  assert.equal(opt.rpId, 'demo.com');
+  assert.deepEqual(opt.allowCredentials, [{ id: 'untagged-cred', type: 'public-key' }]);
+});
+
+test('ownerMount: apex /app and /login 301 to private /owner; the mount serves the hub and auth surface', async () => {
+  const site = createSite(base, undefined, { ownerMount: '/owner' });
+  const to = async (host, path) => {
+    const r = await site.fetch(new Request(`https://${host}${path}`), mem);
+    return [r.status, r.headers.get('location')];
+  };
+  assert.deepEqual(await to('demo.com', '/app'), [301, 'https://private.demo.com/owner']);
+  assert.deepEqual(await to('demo.com', '/app/leads?q=a'), [301, 'https://private.demo.com/owner/leads?q=a']);
+  assert.deepEqual(await to('demo.com', '/app/leads.csv'), [301, 'https://private.demo.com/owner/leads.csv']);
+  assert.deepEqual(await to('demo.com', '/login'), [301, 'https://private.demo.com/owner/login']);
+  assert.deepEqual(await to('demo.com', '/owner-setup'), [301, 'https://private.demo.com/owner/owner-setup']);
+  assert.deepEqual(await to('demo.com', '/logout'), [301, 'https://private.demo.com/owner/logout']);
+  assert.equal((await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), mem)).status, 404);
+  assert.equal((await site.fetch(new Request('https://demo.com/'), mem)).status, 200);
+
+  assert.deepEqual(await to('private.demo.com', '/owner'), [302, '/owner/login']);
+  assert.equal((await site.fetch(new Request('https://private.demo.com/owner/leads.csv'), mem)).status, 403);
+  const login = await site.fetch(new Request('https://private.demo.com/owner/login'), mem);
+  assert.equal(login.status, 200);
+  const loginHtml = await login.text();
+  assert.match(loginHtml, /action="\/owner\/api\/auth\/login\/verify"/);
+  assert.match(loginHtml, /href="\/owner\/owner-setup"/);
+  assert.match(loginHtml, /\/owner\/api\/auth/);
+  const setup = await site.fetch(new Request('https://private.demo.com/owner/owner-setup'), mem);
+  assert.equal(setup.status, 200);
+  const bounce = await site.fetch(new Request('https://private.demo.com/app/leads'), mem);
+  assert.equal(bounce.status, 301);
+  assert.equal(bounce.headers.get('location'), 'https://private.demo.com/owner/leads');
 });

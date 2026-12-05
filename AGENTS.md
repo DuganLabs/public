@@ -15,7 +15,7 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 | `apps/<domain>/` | One per domain. `content.json` + `src/index.js` (coming-soon kit), `wrangler.toml`, `deploy.json`, `project.json` (identity only; targets inferred by `tools/nx/coming-soon-site.js`). |
 | `apps/leads/` | `dl-leads` Worker + D1: the one lead store. No public route; reached only via the `LEADS` service binding. |
 | `apps/duganlabs-private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
-| `libs/pm/` | Product + project manager kit: a markdown kanban per app (`apps/<app>/pm/BOARD.md`), feature briefs (`pm/briefs/F#-slug.md`, template `libs/pm/templates/brief.md`), `product.md`, a lifecycle FSM and linter, the `/pm` board on private.<domain>, and agent role packs. `tools/pm/` seeds, syncs (root `BOARD.md` rollup + `pm/EPICS.md`) and runs the PM agents. See `docs/agentic/pm.md`. |
+| `libs/pm/` | TPM + SEM kit: a markdown kanban per app (`apps/<app>/pm/BOARD.md`), feature briefs (`pm/briefs/F#-slug.md`, template `libs/pm/templates/brief.md`), `product.md`, a lifecycle FSM and linter, the `/pm` board on private.<domain>, and agent role packs. `tools/pm/` seeds, syncs (root `BOARD.md` rollup + `pm/EPICS.md`) and runs the PM agents. See `docs/agentic/pm.md`. |
 | `libs/coming-soon/` | Landing, login, privacy, private hub, leads view, Access JWT check, security headers. |
 | `tools/deploy/` | `build-worker.mjs` (build once), `deploy.sh <app> <stage>`, `deploy.schema.json`, `push-runtime-secrets.sh`. |
 | `tools/secrets/` | Names-only manifest and `drift.mjs` (CI fails if a Worker has a secret name Doppler does not). |

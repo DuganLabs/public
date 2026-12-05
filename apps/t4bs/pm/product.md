@@ -20,7 +20,7 @@ One subject. One phrase. No mercy. A daily phrase puzzle with poker mechanics. P
   - why: private.t4bs.com is still a separate app; the apex /app owner hub moves to private.* when they merge.
 - [accepted] R3 — Product board and feature briefs at private.t4bs.com/pm (libs/pm)
   - horizon: now
-  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
+  - why: One kanban + brief system per app, run by TPM and SEM agents through PRs.
 
 ## Metrics
 

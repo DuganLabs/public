@@ -5,7 +5,8 @@
   "sourceRoot": "apps/hipowerinc/src",
   "tags": [
     "scope:site",
-    "type:coming-soon"
+    "type:coming-soon",
+    "billing:greenput"
   ],
   "implicitDependencies": [
     "coming-soon"

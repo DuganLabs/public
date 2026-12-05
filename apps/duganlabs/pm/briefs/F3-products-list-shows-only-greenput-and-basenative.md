@@ -1,7 +1,7 @@
 # F3 — Products list shows only GreenPut and BaseNative
 
 - status: review
-- owner: product-manager
+- owner: tpm
 - cards: T3
 - prs: https://github.com/DuganLabs/public/pull/89
 

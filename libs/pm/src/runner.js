@@ -8,7 +8,7 @@ import { transition, refusal, OPEN, isState } from './fsm.js';
 import { nextId, summary, newBrief, splitList } from './model.js';
 
 const PACK_DIR = new URL('../agents/', import.meta.url);
-export const ROLE_PACKS = { 'product-manager': 'product-manager.md', 'project-manager': 'project-manager.md' };
+export const ROLE_PACKS = { 'tpm': 'tpm.md', 'sem': 'sem.md' };
 
 export function rolePack(role) {
   const f = ROLE_PACKS[role];
@@ -16,7 +16,7 @@ export function rolePack(role) {
   return readFileSync(fileURLToPath(new URL(f, PACK_DIR)), 'utf8');
 }
 
-const KINDS_FOR = { 'product-manager': ['roadmap', 'metric', 'brief'], 'project-manager': ['milestone', 'task'] };
+const KINDS_FOR = { 'tpm': ['roadmap', 'metric', 'brief'], 'sem': ['milestone', 'task'] };
 
 /** System + user prompt for one role over one app's PM model. Small on purpose (local models). */
 export function buildPrompt(role, pm, { context = '' } = {}) {

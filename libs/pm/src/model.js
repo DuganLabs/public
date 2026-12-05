@@ -286,7 +286,7 @@ export function newBrief({ id, title, props = {}, fill = {} }) {
     Metrics: fill.metrics ?? 'todo',
     Links: fill.links ?? '',
   };
-  return { id, kind: 'brief', title, slug: briefFile(id, title).slice(id.length + 1, -3), file: briefFile(id, title), status: 'proposed', props: { owner: 'product-manager', cards: '', prs: '', ...props }, sections: BRIEF_SECTIONS.map((name) => ({ name, text: text[name] })) };
+  return { id, kind: 'brief', title, slug: briefFile(id, title).slice(id.length + 1, -3), file: briefFile(id, title), status: 'proposed', props: { owner: 'tpm', cards: '', prs: '', ...props }, sections: BRIEF_SECTIONS.map((name) => ({ name, text: text[name] })) };
 }
 
 /** Next free id for a kind, e.g. nextId(pm, 'task') -> 'T7'. */
