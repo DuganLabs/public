@@ -5580,14 +5580,14 @@ faqLd	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/sc
 fastify	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	16
 favicon	export	libs/coming-soon/src/index.js	1
 favicon	function	libs/coming-soon/src/site.js	86
-FAVICON_DARK	export	libs/coming-soon/src/logo.js	31
-FAVICON_LIGHT	export	libs/coming-soon/src/logo.js	30
+FAVICON_DARK	export	libs/coming-soon/src/logo.js	43
+FAVICON_LIGHT	export	libs/coming-soon/src/logo.js	42
 FaviconBundle	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	42
 faviconColors	function	libs/coming-soon/src/brand.js	90
 faviconIco	function	libs/coming-soon/src/site.js	91
 FaviconSpec	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	25
 FaviconSpec	export	apps/basenative-framework/workspace/packages/favicon/types/render.d.ts	8
-faviconSvg	function	libs/coming-soon/src/logo.js	34
+faviconSvg	function	libs/coming-soon/src/logo.js	46
 feature	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	15
 FeatureDetail	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	236
 featureFlagsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/feature-flags.ts	39
@@ -5795,7 +5795,7 @@ generatedIdentityFor	function	apps/greenput-platform/workspace/libs/shared/desig
 generatedIdentityFor	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	31
 generatedMarkSvg	function	apps/greenput-platform/workspace/libs/shared/design/src/brand-identity.ts	327
 generatedMarkSvg	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	32
-generatedModule	export	tools/brand/lib.mjs	149
+generatedModule	export	tools/brand/lib.mjs	150
 generateInvoiceHtml	export	apps/greenput-platform/workspace/libs/shared/documents/src/index.ts	11
 generateInvoiceHtml	function	apps/greenput-platform/workspace/libs/shared/documents/src/invoice.ts	129
 GenerateOptions	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	123
@@ -5963,7 +5963,7 @@ glyphs	export	apps/basenative-framework/workspace/packages/favicon/types/index.d
 glyphs	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	26
 GlyphSpec	export	apps/basenative-framework/workspace/packages/favicon/types/glyphs.d.ts	28
 GlyphSpec	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	26
-glyphSvg	function	libs/coming-soon/src/logo.js	14
+glyphSvg	function	libs/coming-soon/src/logo.js	26
 GP_BASE_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	15
 GP_BASE_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	373
 GP_BRAND_ASSET_REVISION	export	apps/greenput-platform/workspace/libs/shared/design/src/brand-assets.ts	69
@@ -6143,11 +6143,12 @@ hashPassword	export	apps/basenative-framework/workspace/packages/auth/src/index.
 hashPassword	function	apps/basenative-framework/workspace/packages/auth/src/password.js	7
 hashPassword	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	66
 hashPassword	function	apps/greenput-platform/workspace/apps/api/src/lib/password.ts	12
-hasMark	export	libs/coming-soon/src/logo.js	10
+hasMark	export	libs/coming-soon/src/logo.js	11
 hasRole	export	apps/basenative-framework/workspace/packages/admin/src/index.js	12
 hasRole	function	apps/basenative-framework/workspace/packages/admin/src/roles.js	70
 hasRole	export	apps/basenative-framework/workspace/packages/admin/types/index.d.ts	3
 hasRole	function	apps/basenative-framework/workspace/packages/admin/types/roles.d.ts	21
+hasSmallMark	export	libs/coming-soon/src/logo.js	16
 hasSmsConsent	function	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	273
 hasSmsConsent	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	11
 hasWordCharacter	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	61
@@ -6468,7 +6469,7 @@ inkVar	function	apps/basenative-framework/workspace/packages/theme/src/theme.js	
 inkVar	export	apps/basenative-framework/workspace/packages/theme/types/audit.d.ts	14
 inlineFragments	function	apps/greenput-platform/workspace/libs/shared/pricing/src/graph.ts	24
 inlineFragments	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	16
-inlineMark	function	libs/coming-soon/src/logo.js	26
+inlineMark	function	libs/coming-soon/src/logo.js	38
 input	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	40
 input	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5518
 input	export	apps/basenative-framework/workspace/packages/components/src/index.js	44
@@ -9722,6 +9723,7 @@ slotVar	function	apps/basenative-framework/workspace/packages/theme/src/theme.js
 slotVar	export	apps/basenative-framework/workspace/packages/theme/types/audit.d.ts	12
 slug	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	13
 slug	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	25
+SMALL_GRID	export	libs/coming-soon/src/logo.js	15
 smokeSource	function	apps/basenative-framework/workspace/scripts/npm-smoke.mjs	113
 sms	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	22
 sms	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	23
@@ -10290,7 +10292,7 @@ tileGrid	export	apps/basenative-framework/workspace/packages/og-image/types/sato
 tileGrid	function	apps/basenative-framework/workspace/packages/og-image/types/scene.d.ts	31
 TileState	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	235
 TileState	export	apps/basenative-framework/workspace/packages/og-image/types/scene.d.ts	20
-tileSvg	function	libs/coming-soon/src/logo.js	20
+tileSvg	function	libs/coming-soon/src/logo.js	32
 timeCell	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	161
 timeout	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	28
 timepicker	export	apps/basenative-framework/workspace/packages/date/src/index.js	2
