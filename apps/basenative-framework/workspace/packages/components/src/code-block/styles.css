@@ -4,17 +4,10 @@
     display: block;
     margin-inline: var(--spacing-0);
     background-color: var(--color-background-grouped-2);
-<<<<<<< HEAD
-    border-width: var(--size-border-none);
-    border-style: solid;
-    border-color: var(--color-border-separator);
-    border-radius: var(--size-radius-container);
-=======
     border-width: var(--size-border-code-block, var(--size-border-none));
     border-style: solid;
     border-color: var(--color-border-separator);
     border-radius: var(--size-radius-code-block, var(--size-radius-container));
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     overflow: hidden;
 
     & > figcaption {

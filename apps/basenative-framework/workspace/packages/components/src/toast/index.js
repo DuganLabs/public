@@ -16,11 +16,7 @@ export const root = 'ol';
  *
  * @typedef {object} ToastProps
  * @property {ToastItem[]} [items]
-<<<<<<< HEAD
- * @property {string} [label] Accessible name for the notification region.
-=======
  * @property {string} [label] Accessible name for the notification list (a labelled live list, not a region landmark: role=region is not allowed on <ol> and orphans its items).
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
  * @property {string} [live] The aria-live politeness of the region.
  * @property {string} [variant] A registered variant name.
  * @property {(paused: boolean) => void} [onPauseChange]

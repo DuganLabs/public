@@ -167,12 +167,8 @@ test.describe('Table — narrow-width contract', () => {
     }).html;
     await renderComponent(page, `<section>${table}</section>`);
     await page.addStyleTag({
-<<<<<<< HEAD
-      content: '@layer components { table[data-variant="default"] th[scope="row"] { white-space: nowrap; } }',
-=======
       content:
         '@layer components.consumer { table[data-variant="default"] th[scope="row"] { white-space: nowrap; } }',
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     });
 
     const geometry = await page.evaluate(() => {

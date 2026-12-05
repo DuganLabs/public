@@ -9,11 +9,7 @@
     --spacing-button-padding-block: var(--spacing-1);
     --spacing-button-padding-inline: var(--spacing-2);
     --size-button-block: var(--size-target-min);
-<<<<<<< HEAD
-    --spacing-tree-leaf-padding-inline-start: calc(var(--spacing-1) + var(--spacing-4) + var(--spacing-1) + var(--spacing-4) + var(--size-border));
-=======
     --spacing-tree-leaf-padding-inline-start: calc(var(--spacing-1) + var(--spacing-4) + var(--spacing-1) + var(--spacing-button-padding-inline) + var(--size-border));
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     list-style: none;
     margin-inline: var(--spacing-0);
     padding: var(--spacing-0);

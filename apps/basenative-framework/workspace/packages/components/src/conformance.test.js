@@ -474,11 +474,7 @@ describe('conformance — every control is a 44px target (pagination, breadcrumb
     assert.match(tree, /--size-button-block: var\(--size-target-min\);/);
     assert.match(
       tree,
-<<<<<<< HEAD
-      /--spacing-tree-leaf-padding-inline-start: calc\(var\(--spacing-1\) \+ var\(--spacing-4\) \+ var\(--spacing-1\) \+ var\(--spacing-4\) \+ var\(--size-border\)\);/,
-=======
       /--spacing-tree-leaf-padding-inline-start: calc\(var\(--spacing-1\) \+ var\(--spacing-4\) \+ var\(--spacing-1\) \+ var\(--spacing-button-padding-inline\) \+ var\(--size-border\)\);/,
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     );
   });
   it('a narrow pagination keeps one row: far pages step out in a container query', () => {

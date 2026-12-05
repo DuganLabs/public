@@ -287,37 +287,22 @@
       }
     }
   },
-<<<<<<< HEAD
-  "color-bkg-success": {
-    "$value": "rgb(22 163 74 / 0.12)",
-    "$type": "color"
-  },
-=======
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   "color-bkg-error": {
     "$value": "rgb(220 38 38 / 0.12)",
     "$type": "color"
   },
-<<<<<<< HEAD
-  "color-surface-raised": {
-    "$value": "var(--palette-gray-900)",
-=======
   "color-bkg-success": {
     "$value": "rgb(22 163 74 / 0.12)",
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     "$type": "color"
   },
   "color-surface-inverse": {
     "$value": "var(--palette-gray-50)",
     "$type": "color"
   },
-<<<<<<< HEAD
-=======
   "color-surface-raised": {
     "$value": "var(--palette-gray-900)",
     "$type": "color"
   },
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   "color-text-inverse": {
     "$value": "var(--palette-gray-900)",
     "$type": "color"

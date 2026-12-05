@@ -476,11 +476,7 @@
   }
 
   /* -- Buttons -- */
-<<<<<<< HEAD
-  button:not([data-bn]):not([data-variant]),
-=======
   button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']),
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   a[role='button'] {
     font-family: var(--font-family);
     font-stretch: var(--font-mono);
@@ -502,22 +498,14 @@
       color var(--duration-fast),
       box-shadow var(--duration-med);
   }
-<<<<<<< HEAD
-  button:not([data-bn]):not([data-variant]):hover,
-=======
   button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover,
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   a[role='button']:hover {
     background: var(--accent-dim);
     border-color: var(--accent);
     color: var(--surface-0);
     box-shadow: var(--shadow-btn);
   }
-<<<<<<< HEAD
-  button:not([data-bn]):not([data-variant]):focus-visible,
-=======
   button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):focus-visible,
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   a[role='button']:focus-visible {
     outline: var(--border-inline-width) solid var(--accent);
     outline-offset: var(--border-inline-width);
@@ -543,25 +531,12 @@
   }
 
   /* -- Icons in buttons -- */
-<<<<<<< HEAD
-  button:not([data-bn]):not([data-variant]) > img[src*='/icons/'] {
-=======
   button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) > img[src*='/icons/'] {
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     inline-size: 1em;
     block-size: 1em;
     vertical-align: middle;
     filter: brightness(0);
   }
-<<<<<<< HEAD
-  [data-theme='dark'] button:not([data-bn]):not([data-variant]) > img[src*='/icons/'] {
-    filter: brightness(0) invert(1);
-  }
-  button:not([data-bn]):not([data-variant]):hover > img[src*='/icons/'] {
-    filter: brightness(0) invert(1);
-  }
-  [data-theme='dark'] button:not([data-bn]):not([data-variant]):hover > img[src*='/icons/'] {
-=======
   [data-theme='dark']
     button:not([data-bn]):is(:not([data-variant]), [data-variant='danger'])
     > img[src*='/icons/'] {
@@ -574,7 +549,6 @@
   [data-theme='dark']
     button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover
     > img[src*='/icons/'] {
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     filter: brightness(0);
   }
 
@@ -4083,11 +4057,7 @@
    an input in a controls row. Plain content buttons sit in the
    neutral fill; toggles fill when pressed; destructive actions take
    the red tint. */
-<<<<<<< HEAD
-  button:not([data-bn]):not([data-variant]) {
-=======
   button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4099,21 +4069,13 @@
     border-radius: var(--radius-pill);
     padding: var(--spacing-3) var(--spacing-5);
   }
-<<<<<<< HEAD
-  button:not([data-bn]):not([data-variant]):hover {
-=======
   button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     background: var(--color-fill-2);
     color: var(--color-text-label);
   }
   a[role='button'],
-<<<<<<< HEAD
-  nav[data-controls]:has(> input) > button:not([data-bn]):not([data-variant]) {
-=======
   nav[data-controls]:has(> input)
     > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']) {
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     font-family: var(--font-headline-family);
     font-size: var(--font-headline-size);
     line-height: var(--font-headline-leading);
@@ -4126,12 +4088,8 @@
     padding: var(--spacing-3) var(--spacing-5);
   }
   a[role='button']:hover,
-<<<<<<< HEAD
-  nav[data-controls]:has(> input) > button:not([data-bn]):not([data-variant]):hover {
-=======
   nav[data-controls]:has(> input)
     > button:not([data-bn]):is(:not([data-variant]), [data-variant='danger']):hover {
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     background: var(--color-tint);
     color: var(--site-brand-ink);
     opacity: 0.85;
@@ -4209,13 +4167,9 @@
   }
   main
     a:where(
-<<<<<<< HEAD
-      :not([data-bn]):not([data-variant]):not([role='button']):not([data-bn-cta]):not(aside[data-variant] a)
-=======
       :not([data-bn]):not([data-variant]):not([role='button']):not([data-bn-cta]):not(
           aside[data-variant] a
         )
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     ) {
     color: var(--color-tint-strong);
   }

@@ -243,12 +243,8 @@ export const UPSTREAM_OWNED = Object.freeze({
   '--motion-fade-curve': 'easing curve',
   '--motion-fade-duration': 'motion detail beyond the three bridged durations — upstream-owned',
   '--motion-spring-stiff-curve': 'easing curve',
-<<<<<<< HEAD
-  '--motion-spring-stiff-duration': 'motion detail beyond the three bridged durations — upstream-owned',
-=======
   '--motion-spring-stiff-duration':
     'motion detail beyond the three bridged durations — upstream-owned',
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   '--number-virtualizer-spacer-end-count':
     'per-instance geometry knob set by the virtualizer view model',
   '--number-virtualizer-spacer-start-count':
@@ -301,8 +297,6 @@ export const UPSTREAM_OWNED = Object.freeze({
   '--spacing-safe-bottom': 'space ladder — a grid is not identity; override it in app CSS',
   '--spacing-safe-right': 'space ladder — a grid is not identity; override it in app CSS',
   '--spacing-safe-top': 'space ladder — a grid is not identity; override it in app CSS',
-<<<<<<< HEAD
-=======
   '--color-bkg-hero':
     'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
   '--font-hero-title-family':
@@ -361,7 +355,6 @@ export const UPSTREAM_OWNED = Object.freeze({
     'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
   '--spacing-hero-title-margin':
     'component override hook — unset by default, the sheet falls back to its own value; a host page sets it, a theme does not',
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
 });
 
 /**

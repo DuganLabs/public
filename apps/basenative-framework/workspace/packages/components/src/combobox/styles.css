@@ -38,11 +38,7 @@
     }
 
     & > ul {
-<<<<<<< HEAD
-      position: absolute;
-=======
       position: var(--position-combobox-listbox, absolute);
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
       inset-block-start: var(--size-full);
       inset-inline: var(--spacing-0);
       z-index: var(--layer-overlay);
