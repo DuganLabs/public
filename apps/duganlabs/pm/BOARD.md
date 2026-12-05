@@ -53,6 +53,30 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R4
   - size: S
   - why: Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx).
+- T19 — Shared consent management platform package
+  - brief: F17
+  - epic: E8
+  - priority: P0
+- T20 — Consent Mode v2 signals and region-aware defaults
+  - brief: F18
+  - epic: E8
+  - priority: P0
+- T21 — GTM container as code with shared base and per-app overrides
+  - brief: F19
+  - epic: E10
+  - priority: P1
+- T22 — GTM CI: validate, diff, publish; dev, stg, prd
+  - brief: F20
+  - epic: E10
+  - priority: P1
+- T23 — Shared consent and GTM loader package
+  - brief: F21
+  - epic: E10
+  - priority: P1
+- T24 — GTM drift detection
+  - brief: F22
+  - epic: E10
+  - priority: P2
 
 ## Ready
 

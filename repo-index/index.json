@@ -3445,7 +3445,7 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          8,
+          14,
           6,
           0,
           2,
@@ -3547,6 +3547,42 @@
             "title": "Usage tracking that needs connecting",
             "status": "proposed",
             "file": "apps/duganlabs/pm/briefs/F16-usage-tracking-that-needs-connecting.md"
+          },
+          {
+            "id": "F17",
+            "title": "Shared consent management platform package",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F17-shared-consent-management-platform-package.md"
+          },
+          {
+            "id": "F18",
+            "title": "Google Consent Mode v2 signals and region-aware defaults",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F18-consent-mode-v2-signals-and-region-defaults.md"
+          },
+          {
+            "id": "F19",
+            "title": "Google Tag Manager container as code: shared base, per-app overrides, consent-gated tags",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F19-gtm-container-as-code.md"
+          },
+          {
+            "id": "F20",
+            "title": "GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F20-gtm-ci-publish-and-environments.md"
+          },
+          {
+            "id": "F21",
+            "title": "Shared loader package every app imports for the consent platform (GTM optional)",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F21-shared-consent-and-gtm-loader.md"
+          },
+          {
+            "id": "F22",
+            "title": "Drift detection between the live GTM container and the repo",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F22-gtm-drift-detection.md"
           }
         ]
       },
@@ -3554,7 +3590,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          1,
+          13,
           0,
           0,
           1,
@@ -3590,6 +3626,78 @@
             "title": "Unified consumer identity",
             "status": "done",
             "file": "apps/greenput/pm/briefs/F5-unified-consumer-identity.md"
+          },
+          {
+            "id": "F7",
+            "title": "Consent ledger service",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F7-consent-ledger-service.md"
+          },
+          {
+            "id": "F8",
+            "title": "TCPA prior express written consent capture with versioned disclosures",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F8-tcpa-written-consent-capture.md"
+          },
+          {
+            "id": "F9",
+            "title": "Opt-out, STOP handling, and revocation by any reasonable means",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F9-opt-out-stop-and-revocation.md"
+          },
+          {
+            "id": "F10",
+            "title": "Pre-contact compliance gate: quiet hours and Do Not Call scrubbing",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F10-quiet-hours-and-dnc-gate.md"
+          },
+          {
+            "id": "F11",
+            "title": "Compliance audit log",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F11-audit-log.md"
+          },
+          {
+            "id": "F12",
+            "title": "Notice at collection and privacy policy generator",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F12-notice-at-collection-and-policy-generator.md"
+          },
+          {
+            "id": "F13",
+            "title": "Cookie consent on GreenPut: shared consent platform, Consent Mode v2, GPC and Do Not Sell or Share",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F13-cookie-banner-gpc-do-not-sell.md"
+          },
+          {
+            "id": "F14",
+            "title": "Privacy and communication preferences center",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F14-preferences-center.md"
+          },
+          {
+            "id": "F15",
+            "title": "Data subject requests: access, export, correction and erasure with verification and deadline clock",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F15-dsar-access-export-erasure.md"
+          },
+          {
+            "id": "F16",
+            "title": "Retention schedules and TCPA record retention",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F16-retention-schedules.md"
+          },
+          {
+            "id": "F17",
+            "title": "Lawful basis register, records of processing, DPAs, subprocessors and service-provider terms",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F17-lawful-basis-ropa-and-processor-terms.md"
+          },
+          {
+            "id": "F18",
+            "title": "Sensitive personal information limits",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F18-sensitive-data-limits.md"
           }
         ]
       },
@@ -3847,6 +3955,24 @@
         "title": "Org usage, local models, and cost plan",
         "status": "proposed",
         "apps": "duganlabs"
+      },
+      {
+        "id": "E8",
+        "title": "Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults",
+        "status": "proposed",
+        "apps": "all"
+      },
+      {
+        "id": "E9",
+        "title": "GreenPut TCPA, CCPA/CPRA and GDPR compliance",
+        "status": "proposed",
+        "apps": "greenput"
+      },
+      {
+        "id": "E10",
+        "title": "Google Tag Manager container as code (optional, opt-in per app)",
+        "status": "proposed",
+        "apps": "all"
       }
     ]
   },

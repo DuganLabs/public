@@ -9,6 +9,54 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T9 — Consent ledger service
+  - brief: F7
+  - epic: E8
+  - priority: P0
+- T15 — Cookie consent on GreenPut: shared CMP, Consent Mode v2, GPC, Do Not Sell or Share
+  - brief: F13
+  - epic: E8
+  - priority: P0
+- T10 — TCPA written consent capture with versioned disclosures
+  - brief: F8
+  - epic: E9
+  - priority: P0
+- T11 — Opt-out, STOP and revocation by any reasonable means
+  - brief: F9
+  - epic: E9
+  - priority: P0
+- T12 — Quiet hours and Do Not Call gate before outbound
+  - brief: F10
+  - epic: E9
+  - priority: P0
+- T13 — Compliance audit log
+  - brief: F11
+  - epic: E9
+  - priority: P1
+- T16 — Privacy and communication preferences center
+  - brief: F14
+  - epic: E9
+  - priority: P1
+- T17 — Data subject requests with verification and deadline clock
+  - brief: F15
+  - epic: E9
+  - priority: P1
+- T18 — Retention schedules and TCPA record retention
+  - brief: F16
+  - epic: E9
+  - priority: P2
+- T19 — Lawful basis, records of processing, DPAs and service-provider terms
+  - brief: F17
+  - epic: E9
+  - priority: P2
+- T14 — Notice at collection and privacy policy generator (deferred)
+  - brief: F12
+  - epic: E9
+  - priority: P3
+- T20 — Sensitive personal information limits (deferred)
+  - brief: F18
+  - epic: E9
+  - priority: P3
 
 ## Ready
 
