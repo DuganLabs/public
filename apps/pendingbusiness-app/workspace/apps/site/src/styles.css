@@ -672,7 +672,7 @@
 
   body[data-bn-page='login'] .auth-form [data-bn='button'],
   body[data-bn-page='login'] .auth-form button[type='submit'] {
-    min-block-size: 48px;
+    min-block-size: var(--touch-target);
     width: 100%;
     font-size: 1rem;
     border-radius: 14px;
