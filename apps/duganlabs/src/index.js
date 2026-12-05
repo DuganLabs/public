@@ -1,4 +1,9 @@
-import { createSite } from '@duganlabs/coming-soon';
+import { createSite, createPrivateGate, serviceUpstream } from '@duganlabs/coming-soon';
 import content from '../content.json';
 
-export default createSite(content);
+// private.duganlabs.com: owner passkey login in front of the legacy site (Worker duganlabs),
+// reached through the UPSTREAM service binding. Replaces the Cloudflare Access app.
+export default createPrivateGate(createSite(content), {
+  domain: content.domain,
+  upstream: serviceUpstream('UPSTREAM'),
+});

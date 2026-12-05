@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSite, createPrivateGate, originUpstream } from '../src/index.js';
+import { createSite, createPrivateGate, originUpstream, serviceUpstream } from '../src/index.js';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '../src/webauthn.js';
 
 const content = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
@@ -111,4 +111,29 @@ test('env.PRIVATE_HOST gates a workers.dev staging host the same way', async () 
   assert.equal(res.status, 302);
   assert.equal(calls.length, 0);
   assert.equal((await g.fetch(get('stage.example.workers.dev', '/login'), e)).status, 200);
+});
+
+test('serviceUpstream: owner session reaches the bound Worker with credentials stripped; no session never does', async () => {
+  const seen = [];
+  const UPSTREAM = {
+    fetch: async (req) => {
+      seen.push({ url: req.url, cookie: req.headers.get('cookie'), auth: req.headers.get('authorization') });
+      return new Response('LEGACY', { headers: { 'set-cookie': 'x=1', 'cache-control': 'public' } });
+    },
+  };
+  const g = createPrivateGate(createSite(content), { domain: 'demo.com', upstream: serviceUpstream('UPSTREAM') });
+  const e = { ...env, UPSTREAM };
+  assert.equal((await g.fetch(get('private.demo.com', '/pricing'), e)).status, 302);
+  assert.equal(seen.length, 0);
+  const token = await signOwnerSession('owner@example.org', env.OWNER_AUTH_SECRET);
+  const res = await g.fetch(get('private.demo.com', '/pricing', { headers: { cookie: `${OWNER_SESSION_COOKIE}=${token}`, authorization: 'Bearer z' } }), e);
+  assert.equal(await res.text(), 'LEGACY');
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, 'https://private.demo.com/pricing');
+  assert.equal(seen[0].cookie, null);
+  assert.equal(seen[0].auth, null);
+  assert.equal(res.headers.get('set-cookie'), null);
+  assert.equal(res.headers.get('cache-control'), 'private, no-cache');
+  const missing = await serviceUpstream('NOPE')(get('private.demo.com', '/'), {});
+  assert.equal(missing.status, 502);
 });
