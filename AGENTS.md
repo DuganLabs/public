@@ -42,9 +42,11 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
    `Warren Dugan <23459839+warrendugan@users.noreply.github.com>`, never a personal or work
    address. Nx Cloud bills per distinct commit author, and the public repo would expose
    the address. Bots (Dependabot) never use Nx Cloud (`standards/ci.md`).
-4. **Consequential actions need Warren's explicit yes.** That means merging to main,
-   approving the production environment, `terraform apply`, DNS, Access, Doppler, deleting
-   anything, and deploying a site whose `deploy.json` stage is `blocked`.
+4. **Consequential actions need Warren's explicit yes.** That means merging someone
+   else's PR, approving the production environment, `terraform apply`, DNS, Access,
+   Doppler, deleting anything, and deploying a site whose `deploy.json` stage is
+   `blocked`. Agents merge their own PRs only on green CI; never merge an outside
+   contributor's PR.
 5. **Show it before you ship it.** Render locally, screenshot desktop and mobile (light and
    dark), critique like a senior designer, and meet the budgets in `standards/web-platform.md`
    (`standards/feedback.md`).
