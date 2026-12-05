@@ -15,7 +15,7 @@ config. See `docs/org/DOPPLER.md` for the tree and the Developer-plan caps.
 |---|---|---|
 | CI secrets | `duganlabs/repository` → GitHub sync | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
 | Owner gates | `duganlabs/prd_gates` (and `stg_gates`, `dev_gates`); also still in `repository` until CI stops reading the GitHub names | `OWNER_AUTH_SECRET`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN` |
-| Leads runtime | `duganlabs/prd_leads` and `stg_leads` (Worker names). Synced copies stay prefixed as `DL_LEADS_*` | `TURNSTILE_SECRETS`, `IP_SALT`, `LEAD_WEBHOOK_SECRET` (URL left for CTO) |
+| Leads runtime | `duganlabs/prd_leads` and `stg_leads` (Worker names). Synced copies stay prefixed as `DL_LEADS_*` | `TURNSTILE_SECRETS`, `IP_SALT`, `LEAD_WEBHOOK_URL`, `LEAD_WEBHOOK_SECRET` |
 | GreenPut marketing | `duganlabs/prd_greenput_marketing` (and stg/dev), never synced | `SENDGRID_API_KEY`, `EMAIL_FROM` (missing third-party; not set yet) |
 | GreenPut runtime | `duganlabs/prd_greenput_api`, never synced | `STRIPE_SECRET_KEY`, `TWILIO_AUTH_TOKEN`, `CALLS_APP_SECRET` |
 | PendingBusiness runtime | `duganlabs/prd_pending_business`, never synced | `PLAID_CLIENT_ID`, `PLAID_ENV`, `PLAID_SECRET` |

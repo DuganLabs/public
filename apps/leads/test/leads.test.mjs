@@ -26,3 +26,72 @@ test('per-widget secret is chosen by the server-forwarded sitekey; unknown sitek
   assert.equal(sent, 'sec-a');
   assert.equal(await verifyTurnstile(env, 't', '', ok, 'unknown'), false);
 });
+
+test('notifyNewLead posts a bearer-authenticated lead.created event and never throws', async () => {
+  const { notifyNewLead } = await import('../src/index.js');
+  let seen;
+  const ok = async (url, init) => { seen = { url, init }; return new Response('{}', { status: 200 }); };
+  const env = { LEAD_WEBHOOK_URL: 'https://hook.example/x', LEAD_WEBHOOK_SECRET: 'shh' };
+  assert.equal(await notifyNewLead(env, { source: 'a', email: 'e@x.io' }, ok), true);
+  assert.equal(seen.url, 'https://hook.example/x');
+  assert.equal(seen.init.headers.authorization, 'Bearer shh');
+  const body = JSON.parse(seen.init.body);
+  assert.equal(body.event, 'lead.created');
+  assert.equal(body.source, 'a');
+  assert.equal(await notifyNewLead({}, {}, async () => { throw new Error('no call'); }), false);
+  assert.equal(await notifyNewLead({ LEAD_WEBHOOK_URL: 'u' }, {}, async () => { throw new Error('no call'); }), false);
+  assert.equal(await notifyNewLead(env, {}, async () => { throw new Error('boom'); }), false);
+  assert.equal(await notifyNewLead(env, {}, async () => new Response('', { status: 500 })), false);
+});
+
+function leadEnv(changes, extra = {}) {
+  return {
+    TURNSTILE_SECRET_KEY: 's',
+    DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes } }), first: async () => ({ n: 0 }) }) }) },
+    ...extra,
+  };
+}
+
+async function postLead(env, ctx) {
+  const worker = (await import('../src/index.js')).default;
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (u, init) => {
+    calls.push({ u: String(u), init });
+    if (String(u).includes('siteverify')) return new Response(JSON.stringify({ success: true }));
+    return new Response('{}', { status: 200 });
+  };
+  try {
+    const req = new Request('https://leads.internal/lead', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'a@b.co', source: 'demo', token: 't', consentVersion: 'v1' }),
+    });
+    const res = await worker.fetch(req, env, ctx);
+    return { res, calls };
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test('addLead pings the webhook via waitUntil only for a new row', async () => {
+  const hook = { LEAD_WEBHOOK_URL: 'https://hook.example/x', LEAD_WEBHOOK_SECRET: 'shh' };
+  let pending = [];
+  const ctx = { waitUntil: (p) => pending.push(p) };
+  const fresh = await postLead(leadEnv(1, hook), ctx);
+  assert.equal(fresh.res.status, 200);
+  assert.equal(pending.length, 1);
+  await Promise.all(pending);
+  assert.equal(fresh.calls.filter((c) => c.u === 'https://hook.example/x').length, 1);
+
+  pending = [];
+  const dupe = await postLead(leadEnv(0, hook), ctx);
+  assert.equal(dupe.res.status, 200);
+  assert.equal(pending.length, 0);
+  assert.equal(dupe.calls.filter((c) => c.u === 'https://hook.example/x').length, 0);
+
+  pending = [];
+  const unset = await postLead(leadEnv(1), ctx);
+  assert.equal(unset.res.status, 200);
+  await Promise.all(pending);
+  assert.equal(unset.calls.filter((c) => c.u.includes('hook.example')).length, 0);
+});

@@ -78,8 +78,8 @@ duganlabs
 |---|---|---|
 | `repository` | GitHub Actions on `DuganLabs/public` (the only sync) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the rest of the synced CI set. `OWNER_*` and `DL_LEADS_*` remain here until deploy jobs stop reading them from GitHub. `NX_CLOUD_ACCESS_TOKEN` is intentionally unset so Nx stays on included-base billing. |
 | `prd_gates` / `stg_gates` / `dev_gates` | None | Shared owner-gate secrets for every `dl-<site>` Worker: `OWNER_AUTH_SECRET`, `OWNER_EMAIL`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN`. One config per environment (not one per site) so we stay under 10 configs/env. |
-| `prd_leads` | None | Worker names `TURNSTILE_SECRETS`, `IP_SALT` (copied from the synced `DL_LEADS_*` names). `LEAD_WEBHOOK_SECRET` is generated here. `LEAD_WEBHOOK_URL` is reserved for CTO and is not set yet. |
-| `stg_leads` | None | Same Worker names; Turnstile from `DL_LEADS_TURNSTILE_SECRETS_STAGING`. Own `LEAD_WEBHOOK_SECRET`. `LEAD_WEBHOOK_URL` left for CTO. |
+| `prd_leads` | None | Worker names `TURNSTILE_SECRETS`, `IP_SALT` (copied from the synced `DL_LEADS_*` names). `LEAD_WEBHOOK_URL` and `LEAD_WEBHOOK_SECRET` (new-lead ping, read by the Worker). |
+| `stg_leads` | None | Same Worker names; Turnstile from `DL_LEADS_TURNSTILE_SECRETS_STAGING`. Own `LEAD_WEBHOOK_URL` and `LEAD_WEBHOOK_SECRET`. |
 | `prd_greenput_api` | None | `CALLS_APP_ID`, `CALLS_APP_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`. |
 | `stg_greenput_api` / `dev_greenput_api` | None | Empty of app secrets on purpose. Do not copy production Stripe or Twilio into staging or dev. |
 | `prd_greenput_marketing` / `stg_greenput_marketing` / `dev_greenput_marketing` | None | Ready for `SENDGRID_API_KEY` and `EMAIL_FROM`. Those names are not in any Doppler project today (missing third-party keys), so the marketing Worker still has no mail secrets and lead alerts stay on the console.log fallback. |
@@ -159,10 +159,12 @@ This is not wired to every CI deploy.
   Put them in `prd_greenput_marketing` (and `prd_greenput_api` if the API
   should send mail), then
   `tools/deploy/push-runtime-secrets.sh prd_greenput_marketing greenput-marketing`.
-- `LEAD_WEBHOOK_SECRET` is generated in `prd_leads` and `stg_leads`.
-  `LEAD_WEBHOOK_URL` is the name CTO should set on those configs when the
-  endpoint is ready. Do not invent a URL. Push both to `dl-leads` /
-  `dl-leads-staging` together once the Worker reads them.
+- `LEAD_WEBHOOK_URL` and `LEAD_WEBHOOK_SECRET` live in `prd_leads` and
+  `stg_leads` and are now read by `apps/leads/src/index.js`: `addLead()` POSTs
+  a non-blocking `lead.created` event (Bearer secret) to the URL for each new,
+  non-duplicate row, and does nothing when either is unset. Push both to
+  `dl-leads` / `dl-leads-staging` with
+  `tools/deploy/push-runtime-secrets.sh prd_leads dl-leads` (and the staging pair).
 
 ## Local use
 
