@@ -330,7 +330,11 @@ interface SendAndLogParams {
   channel: 'email' | 'sms' | 'push';
   eventType: string;
   recipient: string;
-  sendFn: () => Promise<{ success: boolean; error?: string }>;
+  sendFn: () => Promise<{
+    success: boolean;
+    error?: string;
+    messageId?: string;
+  }>;
 }
 
 async function sendAndLog(env: Env, params: SendAndLogParams): Promise<void> {
@@ -342,7 +346,14 @@ async function sendAndLog(env: Env, params: SendAndLogParams): Promise<void> {
     eventType: params.eventType,
     recipient: params.recipient,
     status: result.success ? 'sent' : 'failed',
-    error: result.error ?? null,
+    // notification_log has no provider-id column; a sent row records the
+    // provider's message id in error_msg ("message_id: ...") so a send can be
+    // matched to the provider's activity log.
+    error:
+      result.error ??
+      (result.success && result.messageId
+        ? `message_id: ${result.messageId}`
+        : null),
   });
 }
 

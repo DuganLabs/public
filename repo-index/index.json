@@ -700,7 +700,8 @@
           {
             "path": "apps/greenput-platform/workspace/apps/marketing/wrangler.toml",
             "names": [
-              "greenput-marketing"
+              "greenput-marketing",
+              "EMAIL"
             ],
             "main": "apps/greenput-platform/workspace/apps/marketing/src/worker/index.ts",
             "routes": [],
@@ -713,6 +714,7 @@
             ],
             "vars": [
               "ENVIRONMENT",
+              "EMAIL_FROM",
               "CONTACT_WORKSPACE_SLUG"
             ],
             "pagesOutput": null
@@ -747,6 +749,7 @@
           "greenput-api",
           "greenput-brand",
           "greenput-marketing",
+          "EMAIL",
           "greenput-tenant"
         ],
         "main": "apps/greenput-platform/workspace/apps/api/src/index.ts",
@@ -771,6 +774,7 @@
         "vars": [
           "ENVIRONMENT",
           "BRAND_ORIGIN",
+          "EMAIL_FROM",
           "CONTACT_WORKSPACE_SLUG",
           "API_ORIGIN"
         ],
@@ -2600,6 +2604,7 @@
       "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
       "DEFAULT_LOCALE",
       "DEV_ACCESS_EMAIL",
+      "EMAIL",
       "EMAIL_FROM",
       "ENVIRONMENT",
       "GOOGLE_OAUTH_CLIENT_ID",
@@ -2799,6 +2804,7 @@
           "CLOUDFLARE_ZONE_ID",
           "CONTACT_WORKSPACE_SLUG",
           "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
+          "EMAIL",
           "EMAIL_FROM",
           "ENVIRONMENT",
           "GOOGLE_OAUTH_CLIENT_ID",

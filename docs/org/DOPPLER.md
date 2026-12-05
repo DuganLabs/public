@@ -86,7 +86,7 @@ duganlabs
 | `stg_leads` | None | Same Worker names; Turnstile from `DL_LEADS_TURNSTILE_SECRETS_STAGING`. Own `LEAD_WEBHOOK_URL` and `LEAD_WEBHOOK_SECRET`. |
 | `prd_greenput_api` | None | `CALLS_APP_ID`, `CALLS_APP_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`. |
 | `stg_greenput_api` / `dev_greenput_api` | None | Empty of app secrets on purpose. Do not copy production Stripe or Twilio into staging or dev. |
-| `prd_greenput_marketing` / `stg_greenput_marketing` / `dev_greenput_marketing` | None | Ready for `SENDGRID_API_KEY` and `EMAIL_FROM`. Those names are not in any Doppler project today (missing third-party keys), so the marketing Worker still has no mail secrets and lead alerts stay on the console.log fallback. |
+| `prd_greenput_marketing` / `stg_greenput_marketing` / `dev_greenput_marketing` | None | No secrets needed for mail. Lead alerts go through the Cloudflare Email Sending `send_email` binding (`EMAIL`, no API key), and `EMAIL_FROM` is a plain var in `apps/marketing/wrangler*.toml` (sender on `notify.greenput.com`). `SENDGRID_API_KEY` is an optional fallback only; without the binding and the key a send is logged as failed. |
 | `prd_pending_business` | None | `PLAID_CLIENT_ID`, `PLAID_ENV`, `PLAID_SECRET`, `OWNER_EMAIL`. Not `PLAID_CREDENTIALS_KEKS` (see Waiting). |
 | `dev_nx` | None | `NX_CLOUD_ACCESS_TOKEN` only, kept out of the synced config. |
 

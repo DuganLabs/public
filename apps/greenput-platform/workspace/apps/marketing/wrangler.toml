@@ -27,7 +27,15 @@ directory = "./assets"
 
 [vars]
 ENVIRONMENT = "production"
+EMAIL_FROM = "leads@notify.greenput.com"
 CONTACT_WORKSPACE_SLUG = "duganlabs"
+
+# Cloudflare Email Sending (no API key): new_lead notifications to workspace
+# users go out through this binding. EMAIL_FROM is on notify.greenput.com, a
+# sending subdomain onboarded to Email Sending on its own, so the greenput.com
+# apex MX/SPF/DKIM that Proton Mail uses are never touched.
+[[send_email]]
+name = "EMAIL"
 
 [dev]
 port = 8790
