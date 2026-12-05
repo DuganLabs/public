@@ -19,6 +19,7 @@ RP_ID = "pendingbusiness.com"
 RP_ORIGIN = "https://private.pendingbusiness.com"
 ADMIN_HANDLES = "wmd,warren"
 SESSION_TTL_DAYS = "30"
+TURNSTILE_SITE_KEY = "0x4AAAAAAGUwXnIJpHMI3vwL" # Turnstile widget "DuganLabs landing pages (live)" (public); pendingbusiness.com covers private.
 # Which PLAID_CREDENTIALS_KEKS entry new writes wrap under — not secret by
 # itself, bump it after adding a new key version during rotation (see the
 # doc comment in src/crypto/plaidCredentials.ts).
@@ -34,6 +35,11 @@ PLAID_CREDENTIALS_KEK_CURRENT = "1"
 # only). Worker secrets persist across deploys, so CI never touches it.
 # Rotation: docs/PLAID-SECRETS.md.
 # Never commit a real key value.
+
+# Shared lead store: /api/waitlist goes through dl-leads so the lead webhook fires.
+[[services]]
+binding = "LEADS"
+service = "dl-leads"
 
 [assets]
 directory = "../dist/site"

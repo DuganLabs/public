@@ -996,6 +996,7 @@
         "greenput",
         "hipowerinc",
         "pendingbusiness",
+        "pendingbusiness-app",
         "t4bs",
         "theduganhouse",
         "visitnorthwood",
@@ -1149,10 +1150,13 @@
               "private.pendingbusiness.com/*"
             ],
             "bindings": [
+              "LEADS",
               "ASSETS",
               "DB"
             ],
-            "services": [],
+            "services": [
+              "dl-leads"
+            ],
             "d1": [
               "pendingbusiness"
             ],
@@ -1162,6 +1166,7 @@
               "RP_ORIGIN",
               "ADMIN_HANDLES",
               "SESSION_TTL_DAYS",
+              "TURNSTILE_SITE_KEY",
               "PLAID_CREDENTIALS_KEK_CURRENT"
             ],
             "pagesOutput": null
@@ -1175,10 +1180,13 @@
           "private.pendingbusiness.com/*"
         ],
         "bindings": [
+          "LEADS",
           "ASSETS",
           "DB"
         ],
-        "services": [],
+        "services": [
+          "dl-leads"
+        ],
         "d1": [
           "pendingbusiness"
         ],
@@ -1188,6 +1196,7 @@
           "RP_ORIGIN",
           "ADMIN_HANDLES",
           "SESSION_TTL_DAYS",
+          "TURNSTILE_SITE_KEY",
           "PLAID_CREDENTIALS_KEK_CURRENT"
         ],
         "pagesOutput": null
@@ -1199,7 +1208,9 @@
         "apps/pendingbusiness-app/README.md"
       ],
       "test": "pnpm nx run-many --target=lint && pnpm nx run-many --target=typecheck && pnpm nx run-many --target=test",
-      "dependsOn": [],
+      "dependsOn": [
+        "leads"
+      ],
       "usedBy": [
         "pendingbusiness"
       ],
@@ -2866,7 +2877,8 @@
           "RP_ID",
           "RP_NAME",
           "RP_ORIGIN",
-          "SESSION_TTL_DAYS"
+          "SESSION_TTL_DAYS",
+          "TURNSTILE_SITE_KEY"
         ]
       },
       "t4bs": {

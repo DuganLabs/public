@@ -146,9 +146,9 @@ This is not wired to every CI deploy.
 - `AUTH_PASSWORD` is on `pending-business`. Current repo code does not
   read it. Not deleted automatically; do not generate and push a new value
   onto the live Worker.
-- `TURNSTILE_SECRET_KEY` is on `dl-leads-staging` only, as a code fallback
-  when `TURNSTILE_SECRETS` is unset. Do not delete until that path is
-  removed.
+- `TURNSTILE_SECRET_KEY` was on `dl-leads-staging` only (code fallback). Deleted from the Worker
+  on Dec 5, 2026; `TURNSTILE_SECRETS` is the only Turnstile secret. The code fallback remains
+  for local `.dev.vars` only.
 - `TWILIO_FROM_NUMBER` is named in the old `greenput` project but the
   value is empty; it is not on `greenput-api`.
 - `ADMIN_SETUP_TOKEN` / `GREENPUT_ADMIN_SETUP_TOKEN` are not in Doppler,

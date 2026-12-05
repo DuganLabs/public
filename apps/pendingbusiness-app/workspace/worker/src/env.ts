@@ -1,6 +1,9 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Service binding to dl-leads (shared lead store). When bound, /api/waitlist goes through its addLead(). */
+  LEADS?: Fetcher;
+  TURNSTILE_SITE_KEY?: string;
   OWNER_EMAIL: string;
   // WebAuthn / passkey config (see worker/wrangler.toml [vars]).
   RP_NAME: string;
