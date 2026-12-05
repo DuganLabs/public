@@ -21,10 +21,10 @@ routes = [
 binding = "LEADS"
 service = "dl-leads"
 
-# Legacy site that owns private.duganlabs.com today; gated by createPrivateGate.
+# Legacy site (Worker duganlabs-private) served at private.duganlabs.com; gated by createPrivateGate.
 [[services]]
 binding = "UPSTREAM"
-service = "duganlabs"
+service = "duganlabs-private"
 
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
@@ -41,7 +41,7 @@ binding = "LEADS"
 service = "dl-leads-staging"
 [[env.staging.services]]
 binding = "UPSTREAM"
-service = "duganlabs"
+service = "duganlabs-private"
 [env.staging.vars]
 PRIVATE_HOST = "dl-duganlabs-staging.greenput.workers.dev" # staging exercises the private-host gate here
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)

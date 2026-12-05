@@ -291,7 +291,7 @@
             ],
             "services": [
               "dl-leads",
-              "duganlabs",
+              "duganlabs-private",
               "dl-leads-staging"
             ],
             "d1": [],
@@ -318,7 +318,7 @@
         ],
         "services": [
           "dl-leads",
-          "duganlabs",
+          "duganlabs-private",
           "dl-leads-staging"
         ],
         "d1": [],
