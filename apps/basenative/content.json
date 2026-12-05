@@ -3,7 +3,11 @@
   "domain": "basenative.com",
   "source": "basenative",
   "status": "coming-soon",
-  "monogram": "BN",
+  "brand": {
+    "primary": "#f5c518",
+    "mark": "basenative",
+    "description": "BaseNative builds on the web platform, not around it: semantic HTML, native APIs, no lock-in."
+  },
   "headline": "Apple-grade design, all in code",
   "idea": "An open-source design system kit: 47 accessible components on native HTML elements, in light and dark.",
   "points": [
@@ -23,14 +27,6 @@
       "body": "Templates never call eval, running under strict CSP with structured validation and MCP."
     }
   ],
-  "theme": {
-    "accent": "#e8920a",
-    "accentInk": "#0c0b09",
-    "accentStrong": "#995c00",
-    "accentDark": "#f5a623",
-    "accentInkDark": "#0c0b09",
-    "accentStrongDark": "#f5a623"
-  },
   "privateUrl": "https://private.basenative.com/",
   "privateLabel": "the BaseNative docs",
   "_sources": "basenative.com h1 + BaseNative README + canonical amber #e8920a / #0c0b09 (2026-11-27)."

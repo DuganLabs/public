@@ -2,6 +2,8 @@
 // (nx run <app>:check) and again when the Worker starts, so a malformed file
 // fails CI instead of shipping a broken page.
 import { icons } from './icons.js';
+import { validateBrand, contrast } from './brand.js';
+import { MARK_KEYS } from './marks/index.js';
 
 export const CONSENT_VERSION = 'v1';
 
@@ -12,15 +14,7 @@ const MONOGRAM = /^[A-Za-z0-9]{1,3}$/;
 const ICON_NAMES = new Set(Object.keys(icons));
 const OPTIONAL_THEME_HEX = ['accentInk', 'accentStrong', 'accentDark', 'accentInkDark', 'accentStrongDark'];
 
-function lum(hex) {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-export function contrast(a, b) {
-  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
-  return (x + 0.05) / (y + 0.05);
-}
+export { contrast };
 
 export function validateContent(c) {
   const errors = [];
@@ -31,8 +25,12 @@ export function validateContent(c) {
   need(typeof c.domain === 'string' && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(c.domain), 'domain: bare hostname');
   need(SOURCE.test(c.source ?? ''), 'source: lowercase slug (the lead source tag)');
   need(['coming-soon', 'private-beta'].includes(c.status), 'status: coming-soon | private-beta');
+  if (c.brand !== undefined) {
+    errors.push(...validateBrand(c.brand));
+    need(!c.brand?.mark || MARK_KEYS.includes(c.brand.mark), `brand.mark: unknown mark "${c.brand?.mark}"`);
+  }
   const t = c.theme && typeof c.theme === 'object' ? c.theme : null;
-  need(t && HEX.test(t.accent ?? ''), 'theme.accent: #rrggbb');
+  need(c.brand?.primary ? (t === null || t.accent === undefined || HEX.test(t.accent)) : (t && HEX.test(t.accent ?? '')), 'theme.accent: #rrggbb (or set brand.primary)');
   if (t) {
     need(t.ink === undefined, 'theme.ink is unused and must be removed');
     for (const key of OPTIONAL_THEME_HEX) {

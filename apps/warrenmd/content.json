@@ -3,15 +3,11 @@
   "domain": "warrenmd.com",
   "source": "warrenmd",
   "status": "coming-soon",
-  "theme": {
-    "accent": "#1e5a7a",
-    "accentInk": "#ffffff",
-    "accentStrong": "#1a4f6b",
-    "accentDark": "#7cc4e8",
-    "accentInkDark": "#06141c",
-    "accentStrongDark": "#9ad2ee"
+  "brand": {
+    "primary": "#1c5d8c",
+    "mark": "warrenmd",
+    "description": "WarrenMD, named for the sunken town of Warren, Maryland. Games, builds and side quests."
   },
-  "monogram": "W",
   "parentLabel": "",
   "headline": "Personal site & gamer tag",
   "idea": "Named for Warren, Maryland — the old town under Liberty Reservoir — and a middle and last initial.",

@@ -11,7 +11,8 @@ Validated by `tools/scripts/check-content.mjs` (Nx `check` target):
 | `name`, `domain` | Required | |
 | `source` | Required | Lead tag, `[a-z0-9-]` |
 | `status` | Required | `coming-soon` or `private-beta`. Set `"todo": true` on placeholder apps with no copy. |
-| `theme.accent` | Required | `#rrggbb`. Optional `accentInk`, `accentStrong`, `accentDark`, `accentInkDark`, `accentStrongDark` must also be `#rrggbb`. `accentInk` on `accent` (and `accentInkDark` on `accentDark`) must be at least 4.5:1 (WCAG AA). |
+| `brand` | Required for the 11 domain sites | `{ primary, secondary?, mark, description, og?: { title } }`. `primary` `#rrggbb` derives the whole light + dark theme (`libs/coming-soon/src/brand.js`: ink on fill >= 4.5:1, accent text >= 4.5:1 on light and dark surfaces, favicon mark >= 3:1 on both tab strips). `secondary` (optional) is the dark-mode accent (GreenPut mint). `mark` is a key in `libs/coming-soon/src/marks/`. `description` (20-160 chars) is the meta, og and twitter description of `/`. `og.title` overrides the OG card title (default: `headline`). `name` is the styled brand name. |
+| `theme.accent` | Required unless `brand.primary` is set | `#rrggbb`. Explicit `theme.*` keys override the derived ones. Optional `accentInk`, `accentStrong`, `accentDark`, `accentInkDark`, `accentStrongDark` must also be `#rrggbb`. `accentInk` on `accent` (and `accentInkDark` on `accentDark`) must be at least 4.5:1 (WCAG AA). |
 | `headline`, `idea` | | One line each. Real facts only (never literal `"TODO"`). |
 | `points` | | None, or exactly 3 `{icon,title,body}` |
 | `visual.rows` | | Optional, 2–4 `{icon,title,detail}` |
@@ -21,9 +22,12 @@ Validated by `tools/scripts/check-content.mjs` (Nx `check` target):
 | `leadsScope` | | `self` (default) or `all` (duganlabs: every source) |
 
 ## Assets & Metadata
-- `/favicon.svg`: dark-mode-aware SVG monogram using light/dark accent tokens.
-- `/favicon.ico`: 16×16 ICO derived from the brand accent/ink (no 404 on legacy requests).
-- `/og.svg`: 1200×630 Open Graph card generated from `content.json`.
+- `/favicon.svg`: the logo mark only, transparent, light and dark colors via `prefers-color-scheme`.
+- `/favicon.ico`: 32 and 48 px PNG entries of the mark; `/apple-touch-icon.png`: 180 px brand tile.
+- `/og.png` (1200x630, home) and `/og/privacy.png`: branded card (title, description, domain, mark, wordmark). `/og.svg` redirects to `/og.png`.
+- Binary assets are generated, not hand-made: `pnpm brand:build` (`tools/brand/`) writes `apps/<d>/brand/` (PNGs, ICO, logo lockup SVGs, `assets.generated.js`). Text is converted to outlines from Inter, so output is font-independent. CI does not rasterise; `libs/coming-soon/test/brand.test.mjs` fails if the committed hashes no longer match the SVG sources.
+- Logo marks are custom SVG paths on a 64 grid in `libs/coming-soon/src/marks/<key>.js` (no fonts, no glyph icons). The Dec 5, 2026 set is a first draft pending Warren's review.
+- `theme-color`: the brand fill in light, the brand over the dark surface in dark.
 - `/privacy`, `/login`, `/app/*`, 404, and `todo`/`noindex` apps emit `noindex, nofollow` and omit `rel="canonical"`.
 
 ## Lead capture

@@ -1,19 +1,15 @@
 {
-  "name": "The Dugan House",
+  "name": "TheDuganHouse",
   "domain": "theduganhouse.com",
   "source": "theduganhouse",
   "status": "coming-soon",
-  "theme": {
-    "accent": "#7a5c3e",
-    "accentInk": "#ffffff",
-    "accentStrong": "#6b4f34",
-    "accentDark": "#d9b892",
-    "accentInkDark": "#1a120a",
-    "accentStrongDark": "#e3c7a6"
+  "brand": {
+    "primary": "#7d9a7e",
+    "mark": "theduganhouse",
+    "description": "TheDuganHouse: our home, run on BaseNative."
   },
-  "monogram": "DH",
   "eyebrow": "Family",
-  "headline": "The Dugan House",
+  "headline": "TheDuganHouse",
   "idea": "A home on the web for the Dugan family.",
   "form": false,
   "noindex": true,

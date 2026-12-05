@@ -3,9 +3,14 @@
   "domain": "duganlabs.com",
   "source": "duganlabs",
   "status": "coming-soon",
+  "brand": {
+    "primary": "#3730a3",
+    "mark": "duganlabs",
+    "description": "DuganLabs is the product studio behind GreenPut and BaseNative."
+  },
   "eyebrow": "Independent studio",
   "headline": "Building tools for real problems",
-  "idea": "DuganLabs is the studio behind BaseNative, Greenput, and PendingBusiness.",
+  "idea": "DuganLabs is the product studio behind GreenPut and BaseNative.",
   "points": [
     {
       "icon": "layers",
@@ -14,7 +19,7 @@
     },
     {
       "icon": "inbox",
-      "title": "Greenput",
+      "title": "GreenPut",
       "body": "The operating system for trade contractors."
     },
     {
@@ -23,14 +28,6 @@
       "body": "A treasury operating system for one."
     }
   ],
-  "theme": {
-    "accent": "#1d1d1f",
-    "accentInk": "#ffffff",
-    "accentDark": "#f5f5f7",
-    "accentInkDark": "#111113",
-    "accentStrongDark": "#f5f5f7"
-  },
-  "monogram": "D",
   "cta": "Follow updates",
   "leadsScope": "all",
   "privateUrl": "https://private.duganlabs.com/",

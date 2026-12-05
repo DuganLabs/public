@@ -1,16 +1,12 @@
 {
-  "name": "boxsized",
+  "name": "BoxSized",
   "domain": "boxsized.com",
   "source": "boxsized",
   "status": "coming-soon",
-  "monogram": "B",
-  "theme": {
-    "accent": "#3d4ed8",
-    "accentInk": "#ffffff",
-    "accentStrong": "#3442c4",
-    "accentDark": "#8b98ff",
-    "accentInkDark": "#0b0c1a",
-    "accentStrongDark": "#a9b3ff"
+  "brand": {
+    "primary": "#c19a6b",
+    "mark": "boxsized",
+    "description": "BoxSized: dev notes from building DuganLabs, sized to fit."
   },
   "headline": "A development blog",
   "idea": "Notes and essays from the work of building software.",

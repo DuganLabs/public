@@ -1,15 +1,13 @@
 {
-  "name": "Greenput",
+  "name": "GreenPut",
   "domain": "greenput.com",
   "source": "greenput",
   "status": "private-beta",
-  "theme": {
-    "accent": "#1f7a4d",
-    "accentInk": "#ffffff",
-    "accentStrong": "#17603c",
-    "accentDark": "#4db87e",
-    "accentInkDark": "#07231a",
-    "accentStrongDark": "#78c79e"
+  "brand": {
+    "primary": "#0b6b45",
+    "secondary": "#6ee7b7",
+    "mark": "greenput",
+    "description": "GreenPut runs the workflow engines that turn small-business leads into revenue."
   },
   "_sources": "Copy from greenput.com (meta description, h2/h3, feature paragraphs) on 2026-11-26. Brand green from greenput.com CSS (--color-palette-green-600/700/300).",
   "privateUrl": "https://private.greenput.com/",

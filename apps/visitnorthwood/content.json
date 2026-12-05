@@ -1,17 +1,13 @@
 {
-  "name": "Visit Northwood",
+  "name": "VisitNorthwood",
   "domain": "visitnorthwood.com",
   "source": "visitnorthwood",
   "status": "coming-soon",
-  "theme": {
-    "accent": "#2f6b3b",
-    "accentInk": "#ffffff",
-    "accentStrong": "#285c32",
-    "accentDark": "#8fd19e",
-    "accentInkDark": "#0b1a0e",
-    "accentStrongDark": "#a7dcb3"
+  "brand": {
+    "primary": "#1e5b3f",
+    "mark": "visitnorthwood",
+    "description": "VisitNorthwood: local businesses, events and what's happening in Northwood."
   },
-  "monogram": "N",
   "parentLabel": "",
   "headline": "Local businesses and events in Northwood",
   "idea": "A local blog shining a light on the shops, people, and happenings around town.",

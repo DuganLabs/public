@@ -1,22 +1,18 @@
 {
-  "name": "hipowerinc.com",
+  "name": "HiPowerInc",
   "domain": "hipowerinc.com",
   "source": "hipowerinc",
   "status": "coming-soon",
-  "monogram": "H",
-  "theme": {
-    "accent": "#1f7a4d",
-    "accentInk": "#ffffff",
-    "accentStrong": "#17603c",
-    "accentDark": "#4db87e",
-    "accentInkDark": "#07231a",
-    "accentStrongDark": "#78c79e"
+  "brand": {
+    "primary": "#ffe600",
+    "mark": "hipowerinc",
+    "description": "HiPowerInc, powered by GreenPut. Coming soon."
   },
-  "eyebrow": "Greenput pilot",
+  "eyebrow": "GreenPut pilot",
   "headline": "A new site is on the way",
-  "idea": "A new site built on Greenput — leave your email to hear when it launches.",
+  "idea": "A new site built on GreenPut — leave your email to hear when it launches.",
   "cta": "Notify me",
-  "parentLabel": "Built on Greenput",
+  "parentLabel": "Built on GreenPut",
   "parentUrl": "https://greenput.com",
   "noindex": true,
   "_sources": "Owner: hipowerinc = pilot customer URL for a friend's company using Greenput (a Greenput tenant pilot, not a separate product). Company details intentionally omitted until the customer approves copy.",
