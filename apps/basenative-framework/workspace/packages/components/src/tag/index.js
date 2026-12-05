@@ -23,14 +23,13 @@ export function create(props) {
   const variant = signal(props.variant ?? 'default');
   const removable = signal(Boolean(props.removable));
   const removeLabel = signal(props.removeLabel ?? `Remove ${props.label}`);
-  const removeGlyph = signal('×');
   const valueAttr = computed(() => (value() ? value() : false));
 
   function remove() {
     props.onRemove?.(value() || label());
   }
 
-  return { label, value, valueAttr, variant, removable, removeLabel, removeGlyph, remove };
+  return { label, value, valueAttr, variant, removable, removeLabel, remove };
 }
 
 /** @param {import('../registry.js').Registry} registry */

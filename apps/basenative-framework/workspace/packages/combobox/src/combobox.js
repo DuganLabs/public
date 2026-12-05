@@ -145,7 +145,7 @@ export function renderCombobox(options = {}) {
     + `>`
     + `<button type="button" data-bn="cb-toggle" class="bn-cb-toggle"`
     + ` tabindex="-1" aria-label="Show suggestions" aria-hidden="true">`
-    + `<span aria-hidden="true">▾</span>`
+    + `<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
     + `</button>`
     + `</div>`
     + `<ul data-bn="cb-listbox" id="${listId}" class="bn-cb-listbox" role="listbox" hidden`
