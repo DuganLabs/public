@@ -21,7 +21,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 3 | 7 | 0 | 1 | 2 | 9/11 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 3 | 6 | 0 | 2 | 2 | 9/11 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 2 | 1 | 0 | 0 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 4 | 0 | 0 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -31,16 +31,17 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 1 | 1 | 0 | 0 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (2)
+## Review (3)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
+- duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
 
 ## In Progress (1)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (25)
+## Ready (24)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -52,7 +53,6 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5)
-- duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1)
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)

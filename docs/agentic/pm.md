@@ -8,7 +8,7 @@ Status: phase 1. The following are on main:
 - a CI linter;
 - `/pm` on private.basenative.com;
 - agent role packs and the runner;
-- boards and briefs seeded for all 11 domain apps.
+- boards and briefs seeded for all 11 domain apps, and for every domain `new-app.mjs` creates.
 
 Phase 2 is listed at the end.
 
@@ -258,9 +258,23 @@ CREATE TABLE pm_event (app TEXT NOT NULL, id TEXT NOT NULL, from_status TEXT, to
 
 ## New apps
 
-`node tools/pm/seed.mjs <app>` writes `product.md` from `content.json`, a `BOARD.md` with the E1
-cards, and an empty `briefs/`. It never overwrites existing files. Then run
-`node tools/pm/sync.mjs`.
+`node tools/scripts/new-app.mjs <domain>` scaffolds the coming-soon app, then calls `seedApp` in
+`tools/pm/seed.mjs` for that app. The seed writes:
+
+- `product.md` from `content.json`. The default new-app content is `status: coming-soon` and
+  `todo: true`, with no headline or idea, so the vision line is `todo` and no product claims are
+  added. When headline and idea are present, the vision is those sentences joined the way
+  `seedProduct` already joins them.
+- `BOARD.md` with the E1 cards: T1 in Ready (`Serve /pm from the <app> Worker …`) and T2 in Backlog
+  (`First TPM pass: briefs from content.json and the README/PRD`), both `roadmap: R2` and `size: S`.
+- an empty `briefs/` directory, including the `.gitkeep` the seed writes.
+
+It does not write `project.md`. Neither step overwrites existing files, so a second run leaves
+`product.md`, `BOARD.md`, `briefs/` and `content.json` as they are. Then run `node tools/pm/sync.mjs`
+so the new app joins the root `BOARD.md`. The seeded roadmap R2 and epic E1 both exist, so those
+refs lint.
+
+`node tools/pm/seed.mjs [app...]` still seeds any app that already has `content.json` and no `pm/`.
 
 ## Phase 2
 
@@ -272,6 +286,5 @@ cards, and an empty `briefs/`. It never overwrites existing files. Then run
 4. Add owner actions on `/pm` (accept, drop, approve spend, move a card). Each opens a PR against the
    markdown, with an optional D1 mirror and event log.
 5. Have CI watch PR bodies for `PM: <app>/T#`. On merge, set `pr:` and move the card to Done.
-6. Call `seed.mjs` from `tools/scripts/new-app.mjs` so every new domain starts with a board.
-7. Wire metrics to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events for
+6. Wire metrics to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events for
    vertical services.

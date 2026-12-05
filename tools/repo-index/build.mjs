@@ -113,8 +113,8 @@ const HOTSPOTS = [
   {
     area: 'New domain app',
     path: 'tools/scripts/new-app.mjs',
-    change: 'Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project).',
-    files: ['tools/scripts/new-app.mjs', 'tools/nx/coming-soon-site.js'],
+    change: 'Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project) and seeds apps/<name>/pm (product.md, BOARD.md, briefs/) from tools/pm/seed.mjs.',
+    files: ['tools/scripts/new-app.mjs', 'tools/nx/coming-soon-site.js', 'tools/pm/seed.mjs'],
   },
   {
     area: 'Deploy and routes',
@@ -994,7 +994,7 @@ function renderIndex(data) {
   w('');
   w('- Cross-site UI, auth, or lead form: `libs/coming-soon` (see Shared-code hotspots).');
   w('- Per-site name, colors, copy, OG: `apps/<domain>/content.json`.');
-  w('- New domain: `node tools/scripts/new-app.mjs example.com`.');
+  w('- New domain: `node tools/scripts/new-app.mjs example.com` (also seeds `apps/<name>/pm/`).');
   w('- Routes and Worker/Pages names: `repo-index/routes.md`, or each app\u2019s `wrangler.toml`.');
   w('- Secret *names* only (never values): `repo-index/secrets.md`. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).');
   w('- BaseNative packages: `repo-index/basenative.md`; source in `apps/basenative-framework/workspace/packages/`.');
