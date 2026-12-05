@@ -1,9 +1,10 @@
 # F4 — Design ACs in the brief template
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E6
 - cards: T6
+- prs: https://github.com/DuganLabs/public/pull/120
 - priority: P0
 - size: S
 - lane: tpm + cdo
@@ -33,6 +34,8 @@ Out: a failing lint. A warning when a UI brief omits the checklist is still open
 - [x] `docs/agentic/pm.md` points at the checklist.
 - [ ] The CDO reviews UI PRs against the checklist.
 
+#120 added the "Design ACs (UI briefs)" section to `libs/pm/templates/brief.md` and the pointer in `docs/agentic/pm.md`. Those two criteria were already checked. Left unchecked: `libs/pm/src/model.js` does not warn when a UI brief omits the checklist (this brief's scope still calls that warning open), and #120 does not show the CDO reviewing UI PRs against the list. Status stays `review`, not `done`, until both are checked. A done brief needs every criterion checked.
+
 ## Metrics
 
 none
@@ -42,3 +45,4 @@ none
 - `libs/pm/templates/brief.md`
 - `docs/agentic/pm.md`
 - https://github.com/DuganLabs/public/pull/98
+- https://github.com/DuganLabs/public/pull/120

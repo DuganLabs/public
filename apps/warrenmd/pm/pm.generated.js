@@ -111,6 +111,18 @@ export default {
           "epic": "E3",
           "pr": "https://github.com/DuganLabs/public/pull/86"
         }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "done",
+        "title": "Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD",
+        "props": {
+          "brief": "F3",
+          "epic": "E2",
+          "priority": "P2",
+          "pr": "https://github.com/DuganLabs/public/pull/113"
+        }
       }
     ]
   },
@@ -211,13 +223,13 @@ export default {
       "slug": "small-size-mark-glyphs",
       "file": "F3-small-size-mark-glyphs.md",
       "title": "Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD",
-      "status": "proposed",
+      "status": "review",
       "props": {
         "owner": "tpm",
         "epic": "E2",
         "priority": "P2",
-        "cards": "",
-        "prs": ""
+        "cards": "T5",
+        "prs": "https://github.com/DuganLabs/public/pull/113"
       },
       "sections": [
         {
@@ -238,7 +250,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Each glyph is legible at 16 px on a white and on a #1f1f1f tab strip (sheet reviewed by the CDO).\n- [ ] The favicon switches white in dark mode and black in light mode through `prefers-color-scheme`, as in PR #98; transparent, no brand color.\n- [ ] Marks at 32 px and up are unchanged: header tile, lockups, apple-touch-icon and OG output for all 11 sites are byte-identical to main.\n- [ ] `pnpm brand:build` output is committed and only the three apps' favicon files and `assets.generated.js` change; the hashes test passes.\n- [ ] Light and dark screenshots of the tab favicon on each of the three live domains are attached to the PR or verified live after deploy.\n- [ ] Glyph rules are tested: 16 grid, integer coordinates, at most 2 shapes, no text or fonts."
+          "text": "- [ ] Each glyph is legible at 16 px on a white and on a #1f1f1f tab strip (sheet reviewed by the CDO).\n- [x] The favicon switches white in dark mode and black in light mode through `prefers-color-scheme`, as in PR #98; transparent, no brand color.\n- [x] Marks at 32 px and up are unchanged: header tile, lockups, apple-touch-icon and OG output for all 11 sites are byte-identical to main.\n- [x] `pnpm brand:build` output is committed and only the three apps' favicon files and `assets.generated.js` change; the hashes test passes.\n- [ ] Light and dark screenshots of the tab favicon on each of the three live domains are attached to the PR or verified live after deploy.\n- [x] Glyph rules are tested: 16 grid, integer coordinates, at most 2 shapes, no text or fonts.\n\n#113 ships the glyphs, the favicon wiring, the committed brand output for the three apps, and the glyph tests in `libs/coming-soon/test/brand.test.mjs` (16 grid, pixel-snapped coordinates, at most 2 shapes, no text or fonts; full mark and tile stay off the small glyph; the hash test is the committed-assets test in that file). The PR states a clean rebuild left header tiles, lockups, apple-touch-icon, and OG output byte-identical, and the diff touches only those three apps' favicon files and `assets.generated.js` in `brand/`. Left unchecked: the PR records an eye check, not a CDO review of the sheet, and it says live tab rendering was not verified. Status stays `review`, not `done`. A done brief needs every criterion checked (`libs/pm/src/model.js`). The board card is in Done because the implementation merged."
         },
         {
           "name": "Metrics",
@@ -246,7 +258,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- `/workspace/design-audit/baseline.md` (box), B4 in `/workspace/design-audit/tpm-briefs.md` (box)\n- https://github.com/DuganLabs/public/pull/98 (mono favicons)"
+          "text": "- `/workspace/design-audit/baseline.md` (box), B4 in `/workspace/design-audit/tpm-briefs.md` (box)\n- https://github.com/DuganLabs/public/pull/98 (mono favicons)\n- https://github.com/DuganLabs/public/pull/113"
         }
       ]
     }

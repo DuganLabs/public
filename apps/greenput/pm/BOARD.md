@@ -9,6 +9,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T8 — Admin page on private.greenput.com
+  - brief: F6
+  - epic: E3
+  - priority: medium
+  - source: CTO per Chief, 2026-12-05
 
 ## Ready
 

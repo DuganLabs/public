@@ -16,6 +16,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: medium
   - after: T5
   - source: Chief, 2026-12-05
+- T8 — Re-wrap Plaid KEKs in Doppler and rename Worker
+  - brief: F6
+  - priority: medium
+  - source: CTO per Chief, 2026-12-05
+  - escalate: chief
 
 ## Ready
 

@@ -9,27 +9,27 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
 | E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 0/23 | basenative/F2 |
-| E2 Dec 5 brand sheet on all 11 sites | review | all | 13/13 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
-| E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/12 | boxsized/F2, duganlabs/F2, greenput/F2, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
+| E2 Dec 5 brand sheet on all 11 sites | review | all | 14/14 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
+| E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
 | E5 PM platform phase 2 | accepted | all | 0/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
-| E6 Design baseline | proposed | all | 0/15 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, duganlabs/F10, duganlabs/F11, pendingbusiness/F4 |
+| E6 Design baseline | proposed | all | 1/15 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, duganlabs/F10, duganlabs/F11, pendingbusiness/F4 |
 
 ## Apps
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 5 | 4 | 1 | 1 | 2 | 7/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| basenative | 5 | 3 | 1 | 1 | 3 | 7/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 3 | 7 | 0 | 1 | 2 | 9/11 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| greenput | 2 | 1 | 0 | 0 | 5 | 1/6 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 2 | 1 | 0 | 0 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
-| pendingbusiness | 2 | 4 | 0 | 0 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
+| pendingbusiness | 3 | 4 | 0 | 0 | 1 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 2 | 4 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 2 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 1 | 1 | 0 | 0 | 3 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
-| warrenmd | 1 | 1 | 0 | 0 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
+| warrenmd | 1 | 1 | 0 | 0 | 3 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
 ## Review (2)
 
@@ -40,9 +40,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (26)
+## Ready (25)
 
-- basenative/T6 — Design ACs in the brief template (brief F4, epic E6)
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
@@ -76,7 +75,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/basenative/pm/briefs/F1-dec-5-brand-sheet.md) |
 | basenative/F2 Product board on private.basenative.com/pm | in_progress | 2/5 | [F2-product-board-on-private-basenative-com-pm.md](apps/basenative/pm/briefs/F2-product-board-on-private-basenative-com-pm.md) |
 | basenative/F3 Retire Canon Staging into BaseNative | done | 3/3 | [F3-retire-canon-staging-into-basenative.md](apps/basenative/pm/briefs/F3-retire-canon-staging-into-basenative.md) |
-| basenative/F4 Design ACs in the brief template | accepted | 2/4 | [F4-design-acs-in-the-brief-template.md](apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md) |
+| basenative/F4 Design ACs in the brief template | review | 2/4 | [F4-design-acs-in-the-brief-template.md](apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md) |
 | basenative/F5 Dogfood BaseNative on the DuganLabs sites | accepted | 0/4 | [F5-dogfood-basenative-on-the-duganlabs-sites.md](apps/basenative/pm/briefs/F5-dogfood-basenative-on-the-duganlabs-sites.md) |
 | basenative/F6 Light-mode brand fill contrast | proposed | 0/4 | [F6-light-mode-brand-fill-contrast.md](apps/basenative/pm/briefs/F6-light-mode-brand-fill-contrast.md) |
 | basenative/F7 Visual QA gate in CI | proposed | 0/3 | [F7-visual-qa-gate-in-ci.md](apps/basenative/pm/briefs/F7-visual-qa-gate-in-ci.md) |
@@ -100,6 +99,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |
 | greenput/F4 Email verification and Twilio Verify recovery | done | 3/3 | [F4-email-verification-and-twilio-verify-recovery.md](apps/greenput/pm/briefs/F4-email-verification-and-twilio-verify-recovery.md) |
 | greenput/F5 Unified consumer identity | done | 3/3 | [F5-unified-consumer-identity.md](apps/greenput/pm/briefs/F5-unified-consumer-identity.md) |
+| greenput/F6 Admin page on private.greenput.com | proposed | 0/14 | [F6-admin-page-on-private-greenput-com.md](apps/greenput/pm/briefs/F6-admin-page-on-private-greenput-com.md) |
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |
@@ -108,6 +108,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | pendingbusiness/F3 Apex shows "PendingBusiness. Private." plus sign-in | accepted | 0/10 | [F3-apex-shows-pendingbusiness-private-plus-sign-in.md](apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md) |
 | pendingbusiness/F4 Private PendingBusiness and T4BS brand shell | accepted | 0/6 | [F4-private-brand-shell.md](apps/pendingbusiness/pm/briefs/F4-private-brand-shell.md) |
 | pendingbusiness/F5 Unify app login with the shared /owner passkey | proposed | 1/11 | [F5-unify-app-login-with-owner-passkey.md](apps/pendingbusiness/pm/briefs/F5-unify-app-login-with-owner-passkey.md) |
+| pendingbusiness/F6 Re-wrap Plaid KEKs in Doppler and rename Worker | proposed | 0/8 | [F6-re-wrap-plaid-keks-in-doppler-and-rename-worker.md](apps/pendingbusiness/pm/briefs/F6-re-wrap-plaid-keks-in-doppler-and-rename-worker.md) |
 | t4bs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/t4bs/pm/briefs/F1-dec-5-brand-sheet.md) |
 | t4bs/F2 Owner area only on private.t4bs.com | accepted | 0/3 | [F2-owner-area-only-on-private-t4bs-com.md](apps/t4bs/pm/briefs/F2-owner-area-only-on-private-t4bs-com.md) |
 | t4bs/F3 Landing copy is "T4BS. A game. Sign in and play." | accepted | 0/10 | [F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md](apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md) |
@@ -119,4 +120,4 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan/F2 Owner area only on private.warrendugan.com | done | 2/2 | [F2-owner-area-only-on-private-warrendugan-com.md](apps/warrendugan/pm/briefs/F2-owner-area-only-on-private-warrendugan-com.md) |
 | warrenmd/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/warrenmd/pm/briefs/F1-dec-5-brand-sheet.md) |
 | warrenmd/F2 Owner area only on private.warrenmd.com | done | 2/2 | [F2-owner-area-only-on-private-warrenmd-com.md](apps/warrenmd/pm/briefs/F2-owner-area-only-on-private-warrenmd-com.md) |
-| warrenmd/F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD | proposed | 0/6 | [F3-small-size-mark-glyphs.md](apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md) |
+| warrenmd/F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD | review | 4/6 | [F3-small-size-mark-glyphs.md](apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md) |

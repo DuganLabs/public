@@ -32,3 +32,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F2
   - epic: E3
   - pr: https://github.com/DuganLabs/public/pull/86
+- T5 — Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD
+  - brief: F3
+  - epic: E2
+  - priority: P2
+  - pr: https://github.com/DuganLabs/public/pull/113

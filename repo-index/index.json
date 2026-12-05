@@ -3335,10 +3335,10 @@
         "board": "apps/basenative/pm/BOARD.md",
         "columns": [
           5,
-          4,
+          3,
           1,
           1,
-          2
+          3
         ],
         "briefs": [
           {
@@ -3362,7 +3362,7 @@
           {
             "id": "F4",
             "title": "Design ACs in the brief template",
-            "status": "accepted",
+            "status": "review",
             "file": "apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md"
           },
           {
@@ -3505,7 +3505,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          1,
+          2,
           1,
           0,
           0,
@@ -3541,6 +3541,12 @@
             "title": "Unified consumer identity",
             "status": "done",
             "file": "apps/greenput/pm/briefs/F5-unified-consumer-identity.md"
+          },
+          {
+            "id": "F6",
+            "title": "Admin page on private.greenput.com",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F6-admin-page-on-private-greenput-com.md"
           }
         ]
       },
@@ -3579,7 +3585,7 @@
         "app": "pendingbusiness",
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
-          2,
+          3,
           4,
           0,
           0,
@@ -3615,6 +3621,12 @@
             "title": "Unify app login with the shared /owner passkey",
             "status": "proposed",
             "file": "apps/pendingbusiness/pm/briefs/F5-unify-app-login-with-owner-passkey.md"
+          },
+          {
+            "id": "F6",
+            "title": "Re-wrap Plaid KEKs in Doppler and rename Worker",
+            "status": "proposed",
+            "file": "apps/pendingbusiness/pm/briefs/F6-re-wrap-plaid-keks-in-doppler-and-rename-worker.md"
           }
         ]
       },
@@ -3732,7 +3744,7 @@
           1,
           0,
           0,
-          2
+          3
         ],
         "briefs": [
           {
@@ -3750,7 +3762,7 @@
           {
             "id": "F3",
             "title": "Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD",
-            "status": "proposed",
+            "status": "review",
             "file": "apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md"
           }
         ]

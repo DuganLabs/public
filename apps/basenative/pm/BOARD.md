@@ -40,13 +40,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T6 — Design ACs in the brief template
-  - brief: F4
-  - epic: E6
-  - priority: P0
-  - size: S
-  - lane: tpm + cdo
-  - source: CDO design audit, 2026-12-05
 - T7 — Map coming-soon tokens onto BaseNative roles
   - brief: F5
   - epic: E6
@@ -91,3 +84,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T4 — Port Canon SPEC 6.2 (no Unicode glyph as icon) as ds-lint DS010
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/83
+- T6 — Design ACs in the brief template
+  - brief: F4
+  - epic: E6
+  - priority: P0
+  - size: S
+  - lane: tpm + cdo
+  - source: CDO design audit, 2026-12-05
+  - pr: https://github.com/DuganLabs/public/pull/120
