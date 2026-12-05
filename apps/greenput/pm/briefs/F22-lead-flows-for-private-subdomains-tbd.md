@@ -2,6 +2,8 @@
 
 - status: idea
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E11
 - cards: T24
 - priority: P3

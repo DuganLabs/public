@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: SEM +1
 - roadmap: R1
 - epic: E1
 - cards: T1, T2

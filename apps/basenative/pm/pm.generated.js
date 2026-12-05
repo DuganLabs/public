@@ -275,6 +275,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -320,6 +322,8 @@ export default {
       "status": "in_progress",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "TPM +1",
         "roadmap": "R3",
         "epic": "E1",
         "cards": "T2, T3",
@@ -365,6 +369,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "cards": "T4",
         "prs": "https://github.com/DuganLabs/public/pull/79, https://github.com/DuganLabs/public/pull/83"
       },
@@ -408,6 +414,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T6",
         "prs": "https://github.com/DuganLabs/public/pull/120",
@@ -456,6 +464,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T7, T8, T9",
         "priority": "P1",
@@ -503,6 +513,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T10",
         "priority": "P2",
@@ -550,6 +562,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T11",
         "priority": "P2",
@@ -597,6 +611,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T12",
         "priority": "P3",
@@ -644,6 +660,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T13",
         "priority": "P3",

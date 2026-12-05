@@ -19,6 +19,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E9 GreenPut TCPA, CCPA/CPRA and GDPR compliance | proposed | greenput | 0/10 | greenput/F8, greenput/F9, greenput/F10, greenput/F11, greenput/F12, greenput/F14, greenput/F15, greenput/F16, greenput/F17, greenput/F18 |
 | E10 Google Tag Manager container as code (optional, opt-in per app) | proposed | all | 0/4 | duganlabs/F19, duganlabs/F20, duganlabs/F21, duganlabs/F22 |
 | E11 Built on GreenPut with BaseNative: email subscribe everywhere | proposed | all | 0/18 | duganlabs/F23, duganlabs/F24, duganlabs/F25, greenput/F19, greenput/F20, greenput/F21, greenput/F22 |
+| E12 Standard naming and one directory per product | proposed | all | 0/15 | duganlabs/F26, duganlabs/F27, duganlabs/F28, duganlabs/F29 |
 
 ## Apps
 
@@ -26,7 +27,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 28 | 6 | 0 | 2 | 2 | 23/25 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 43 | 6 | 0 | 2 | 2 | 27/29 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 17 | 0 | 0 | 1 | 5 | 16/21 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 2 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -113,6 +114,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F23 Built on GreenPut with BaseNative: shared subscribe component and footer badge | proposed | 0/6 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
 | duganlabs/F24 Every coming-soon page moves to the GreenPut email-subscribe flow | proposed | 0/5 | [F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md](apps/duganlabs/pm/briefs/F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md) |
 | duganlabs/F25 Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate | proposed | 0/4 | [F25-validate-greenput-and-basenative-operations-by-dogfooding.md](apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md) |
+| duganlabs/F26 Monorepo layout and naming rules (ADR): one directory per product | proposed | 0/4 | [F26-monorepo-layout-and-naming-rules-adr.md](apps/duganlabs/pm/briefs/F26-monorepo-layout-and-naming-rules-adr.md) |
+| duganlabs/F27 Directory moves: one directory per product, as pure path moves | proposed | 0/5 | [F27-directory-moves-one-directory-per-product.md](apps/duganlabs/pm/briefs/F27-directory-moves-one-directory-per-product.md) |
+| duganlabs/F28 Tooling follows the new layout: new-app, repo-index, PM sync, CI and AGENTS.md | proposed | 0/6 | [F28-tooling-follows-the-new-layout.md](apps/duganlabs/pm/briefs/F28-tooling-follows-the-new-layout.md) |
+| duganlabs/F29 Worker and Pages naming convention: live renames, each with rollback | proposed | 0/6 | [F29-worker-and-pages-naming-live-renames-with-rollback.md](apps/duganlabs/pm/briefs/F29-worker-and-pages-naming-live-renames-with-rollback.md) |
 | greenput/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/greenput/pm/briefs/F1-dec-5-brand-sheet.md) |
 | greenput/F2 Owner area only on private.greenput.com | done | 2/2 | [F2-owner-area-only-on-private-greenput-com.md](apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md) |
 | greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |

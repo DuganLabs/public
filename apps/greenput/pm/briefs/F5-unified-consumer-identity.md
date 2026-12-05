@@ -2,6 +2,8 @@
 
 - status: done
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - roadmap: R6
 - cards: T7
 - prs: https://github.com/DuganLabs/public/pull/63

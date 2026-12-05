@@ -2,6 +2,8 @@
 
 - status: accepted
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - roadmap: R4
 - cards: T5
 - decision: Chief, 2026-12-05

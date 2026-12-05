@@ -47,3 +47,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: all
   - why: Email subscribe with double opt-in becomes GreenPut's most basic lead flow type: one-click unsubscribe (RFC 8058), CAN-SPAM, suppression, bounces and complaints, all in the consent ledger, sent through Cloudflare Email Sending from notify.greenput.com (greenput F19-F21). Every DuganLabs domain uses GreenPut for lead intake and BaseNative for the UI, with a footer badge, and every coming-soon page moves to the flow (duganlabs F23, F24; overlaps #133). Private-subdomain flows are TBD (greenput F22). Framed as validating GreenPut and BaseNative operations: metrics, a runbook and a dogfooding gate (duganlabs F25).
   - source: Chief, 2026-12-05 (the owner's direction)
+- [proposed] E12 — Standard naming and one directory per product
+  - apps: all
+  - why: Product pairs are split across siblings (greenput + greenput-platform, duganlabs + duganlabs-private, pendingbusiness + pendingbusiness-app, t4bs + t4bs-game, warrendugan + warrendugan-private, basenative + basenative-framework, a library under apps/), and Workers mix dl-, gp- and no prefix. Target apps/<product>/{site,private|app|platform,pm} with one Nx naming rule (duganlabs F26). Path-only moves come first (F27) with tooling (F28); live renames come later, one card each with rollback (F29). Execution belongs to CAO and SEM after the Dec 9 reset.
+  - source: Chief, 2026-12-05 (the owner's direction)

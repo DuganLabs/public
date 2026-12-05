@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E10
 - cards: T21
 - priority: P1

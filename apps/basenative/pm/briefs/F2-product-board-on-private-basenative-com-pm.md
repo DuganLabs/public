@@ -2,6 +2,8 @@
 
 - status: in_progress
 - owner: tpm
+- tier: 0
+- worker: TPM +1
 - roadmap: R3
 - epic: E1
 - cards: T2, T3

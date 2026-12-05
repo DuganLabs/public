@@ -58,6 +58,8 @@ export const brief = `# F1 — Thing
 
 - status: accepted
 - owner: tpm
+- tier: 0
+- worker: SEM +1
 - cards: T1, T2
 - prs: 
 

@@ -380,6 +380,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -425,6 +427,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R2",
         "epic": "E3",
         "cards": "T2",
@@ -470,6 +474,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R4",
         "cards": "T5",
         "prs": "https://github.com/DuganLabs/public/pull/61",
@@ -515,6 +521,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R5",
         "cards": "T6",
         "prs": "https://github.com/DuganLabs/public/pull/62",
@@ -560,6 +568,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R6",
         "cards": "T7",
         "prs": "https://github.com/DuganLabs/public/pull/63",
@@ -605,6 +615,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E8",
         "cards": "T9",
         "priority": "P0",
@@ -659,6 +671,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T10",
         "priority": "P0",
@@ -713,6 +727,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T11",
         "priority": "P0",
@@ -767,6 +783,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T12",
         "priority": "P0",
@@ -821,6 +839,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T13",
         "priority": "P1",
@@ -875,6 +895,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T14",
         "priority": "P3",
@@ -930,6 +952,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E8",
         "cards": "T15",
         "priority": "P0",
@@ -980,6 +1004,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T16",
         "priority": "P1",
@@ -1034,6 +1060,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T17",
         "priority": "P1",
@@ -1088,6 +1116,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T18",
         "priority": "P2",
@@ -1142,6 +1172,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T19",
         "priority": "P2",
@@ -1196,6 +1228,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T20",
         "priority": "P3",
@@ -1251,6 +1285,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T21",
         "priority": "P0",
@@ -1301,6 +1337,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T22",
         "priority": "P0",
@@ -1351,6 +1389,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T23",
         "priority": "P0",
@@ -1401,6 +1441,8 @@ export default {
       "status": "idea",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T24",
         "priority": "P3",

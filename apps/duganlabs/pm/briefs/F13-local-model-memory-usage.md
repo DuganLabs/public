@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CIO +1
 - roadmap: R4
 - epic: E7
 - cards: T15

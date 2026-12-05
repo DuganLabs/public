@@ -286,3 +286,5 @@ refs lint.
    markdown, with an optional D1 mirror and event log.
 5. Done. `.github/workflows/pm-merge.yml` runs when a pull request merges to main. A body line `PM: <app>/<id>` (or a title that starts with that token; id is an existing T# card or F# brief) makes CI open one follow-up pull request. That pull request sets `pr:` on the card or appends the URL to `prs:` on the brief, then runs `node tools/pm/sync.mjs` so `pm.generated.js`, the root `BOARD.md` and the repo index are regenerated. It squash-merges after `verify` is green. Main stays pull-request only (the ruleset has no bypass, and the workflow uses only `GITHUB_TOKEN`). The column does not change. A body with no `PM:` line changes nothing. An unknown id is not created. The follow-up title, body and diff contain no `PM:` line. The SEM moves the card to Done.
 6. Wire metrics to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events for vertical services.
+
+Every brief needs `tier:` and `worker:` header fields. See `docs/agentic/brief-dispatch-policy.md`; SEM refuses to dispatch a brief without them.

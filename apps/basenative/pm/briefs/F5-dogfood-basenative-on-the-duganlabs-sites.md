@@ -2,6 +2,8 @@
 
 - status: accepted
 - owner: tpm
+- tier: 0
+- worker: CDO +1
 - epic: E6
 - cards: T7, T8, T9
 - priority: P1

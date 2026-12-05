@@ -2,6 +2,8 @@
 
 - status: done
 - owner: tpm
+- tier: 0
+- worker: CDO +1
 - epic: E6
 - cards: T6
 - prs: https://github.com/DuganLabs/public/pull/120

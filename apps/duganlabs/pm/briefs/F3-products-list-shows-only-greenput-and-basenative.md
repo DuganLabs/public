@@ -2,6 +2,8 @@
 
 - status: review
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - cards: T3
 - prs: https://github.com/DuganLabs/public/pull/89
 

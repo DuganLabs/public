@@ -404,6 +404,177 @@ export default {
         }
       },
       {
+        "id": "T39",
+        "kind": "task",
+        "status": "proposed",
+        "title": "ADR: target layout, Nx rule, Worker naming",
+        "props": {
+          "brief": "F26",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T40",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Move basenative-framework to libs/basenative (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T41",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Move greenput + greenput-platform under apps/greenput (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T42",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Move duganlabs + duganlabs-private under apps/duganlabs (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T43",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Move pendingbusiness + pendingbusiness-app under apps/pendingbusiness (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T44",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Move t4bs + t4bs-game under apps/t4bs (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T45",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Move warrendugan + warrendugan-private under apps/warrendugan (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T46",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Move single-site products to apps/<product>/site (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T47",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Tooling for the new layout: new-app, repo-index, PM sync, CI, AGENTS.md",
+        "props": {
+          "brief": "F28",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T48",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Live-name inventory and sign-off",
+        "props": {
+          "brief": "F29",
+          "epic": "E12",
+          "priority": "P2",
+          "live": "yes"
+        }
+      },
+      {
+        "id": "T49",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rename dl-leads and LEADS bindings (blue/green, rollback)",
+        "props": {
+          "brief": "F29",
+          "epic": "E12",
+          "priority": "P2",
+          "live": "yes"
+        }
+      },
+      {
+        "id": "T50",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rename site Workers and routes (blue/green, rollback)",
+        "props": {
+          "brief": "F29",
+          "epic": "E12",
+          "priority": "P2",
+          "live": "yes"
+        }
+      },
+      {
+        "id": "T51",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rename product Workers, pending-business excepted (blue/green, rollback)",
+        "props": {
+          "brief": "F29",
+          "epic": "E12",
+          "priority": "P3",
+          "live": "yes"
+        }
+      },
+      {
+        "id": "T52",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Rename Doppler configs, secrets-push and drift manifest (rollback)",
+        "props": {
+          "brief": "F29",
+          "epic": "E12",
+          "priority": "P3",
+          "live": "yes"
+        }
+      },
+      {
+        "id": "T53",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Terraform and Access names, old-Worker cleanup with the owner's yes",
+        "props": {
+          "brief": "F29",
+          "epic": "E12",
+          "priority": "P3",
+          "live": "yes"
+        }
+      },
+      {
         "id": "T4",
         "kind": "task",
         "status": "accepted",
@@ -539,6 +710,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -584,6 +757,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R2",
         "epic": "E3",
         "cards": "T2",
@@ -629,6 +804,8 @@ export default {
       "status": "review",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "cards": "T3",
         "prs": "https://github.com/DuganLabs/public/pull/89"
       },
@@ -672,6 +849,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
         "cards": "T6",
@@ -718,6 +897,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
         "cards": "T7",
@@ -764,6 +945,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
         "cards": "T8",
@@ -810,6 +993,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
         "cards": "T9",
@@ -856,6 +1041,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
         "cards": "T10",
@@ -902,6 +1089,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
         "cards": "T11",
@@ -948,6 +1137,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T12",
         "priority": "P2",
@@ -995,6 +1186,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "epic": "E6",
         "cards": "T13",
         "priority": "P3",
@@ -1042,6 +1235,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CIO +1",
         "roadmap": "R4",
         "epic": "E7",
         "cards": "T14",
@@ -1088,6 +1283,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CIO +1",
         "roadmap": "R4",
         "epic": "E7",
         "cards": "T15",
@@ -1134,6 +1331,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CIO +1",
         "roadmap": "R4",
         "epic": "E7",
         "cards": "T16",
@@ -1180,6 +1379,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CIO +1",
         "roadmap": "R4",
         "epic": "E7",
         "cards": "T17",
@@ -1226,6 +1427,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CIO +1",
         "roadmap": "R4",
         "epic": "E7",
         "cards": "T18",
@@ -1272,6 +1475,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E8",
         "cards": "T19",
         "priority": "P0",
@@ -1322,6 +1527,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E8",
         "cards": "T20",
         "priority": "P0",
@@ -1372,6 +1579,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E10",
         "cards": "T21",
         "priority": "P1",
@@ -1422,6 +1631,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E10",
         "cards": "T22",
         "priority": "P1",
@@ -1472,6 +1683,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E10",
         "cards": "T23",
         "priority": "P1",
@@ -1522,6 +1735,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E10",
         "cards": "T24",
         "priority": "P2",
@@ -1572,6 +1787,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T25",
         "priority": "P0",
@@ -1622,6 +1839,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T26, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38",
         "priority": "P1",
@@ -1672,6 +1891,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T27",
         "priority": "P1",
@@ -1710,6 +1931,207 @@ export default {
         {
           "name": "Links",
           "text": "- Epic: pm/EPICS.md\n- Depends on: F23, F24; greenput F19-F21; E5 (portfolio /pm roll-up for the scorecard home)."
+        }
+      ]
+    },
+    {
+      "id": "F26",
+      "kind": "brief",
+      "slug": "monorepo-layout-and-naming-rules-adr",
+      "file": "F26-monorepo-layout-and-naming-rules-adr.md",
+      "title": "Monorepo layout and naming rules (ADR): one directory per product",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E12",
+        "cards": "T39",
+        "priority": "P1",
+        "size": "S",
+        "after": "Dec 9 usage reset",
+        "source": "Chief, 2026-12-05 (the owner's direction: one directory per product)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Each product is split across sibling directories under apps/ (greenput + greenput-platform, duganlabs + duganlabs-private, pendingbusiness + pendingbusiness-app, t4bs + t4bs-game, warrendugan + warrendugan-private, and basenative + basenative-framework). basenative-framework is a library that sits under apps/. Nx project names, directory names and Worker names follow three different patterns: `dl-` (most sites), `gp-` (hipowerinc) and no prefix (t4bs, pending-business, greenput-api, basenative-worker, duganlabs-private)."
+        },
+        {
+          "name": "Users",
+          "text": "Agents and humans finding code; CAO and SEM running builds; new-app."
+        },
+        {
+          "name": "Outcome",
+          "text": "One written decision record (ADR) that fixes the target layout, the Nx project naming rule, and the Worker/Pages naming convention. Every later card in E12 implements it."
+        },
+        {
+          "name": "Scope",
+          "text": "In: target layout `apps/<product>/{site, private | app | platform, pm}`; libraries under `libs/` (basenative-framework becomes `libs/basenative`, its npm names unchanged); a decision on where the dl-leads service lives (proposed: `apps/greenput/leads`, since GreenPut owns lead intake in E11); the Nx rule `<product>-<part>` (e.g. `greenput-site`, `greenput-platform`, `pendingbusiness-app`); the Worker/Pages rule `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name); and an exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).\nOut: doing any move or rename (F27, F29)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.\n- [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.\n- [ ] The Nx naming rule is checkable by a script (used in F28's CI check).\n- [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts."
+        },
+        {
+          "name": "Metrics",
+          "text": "Directories, projects and Workers that match the rule (target: 100% of path-only items after F27, and live items as F29 cards land)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: repo-index/INDEX.md, AGENTS.md map, each app's project.json, wrangler.toml and deploy.json."
+        }
+      ]
+    },
+    {
+      "id": "F27",
+      "kind": "brief",
+      "slug": "directory-moves-one-directory-per-product",
+      "file": "F27-directory-moves-one-directory-per-product.md",
+      "title": "Directory moves: one directory per product, as pure path moves",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +2",
+        "epic": "E12",
+        "cards": "T40, T41, T42, T43, T44, T45, T46",
+        "priority": "P1",
+        "size": "L",
+        "after": "F26, F28",
+        "source": "Chief, 2026-12-05 (the owner's direction: one directory per product)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The product pairs (greenput + greenput-platform, duganlabs + duganlabs-private, pendingbusiness + pendingbusiness-app, t4bs + t4bs-game, warrendugan + warrendugan-private, and basenative + basenative-framework) need to move under one directory each, without touching anything live."
+        },
+        {
+          "name": "Users",
+          "text": "Every agent and human working in the repo."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every product lives at `apps/<product>/` with `site/`, `private/` or `app/` or `platform/`, and `pm/` subfolders. Libraries live under `libs/`. No Worker, route, binding, D1, Doppler config or secret name changes."
+        },
+        {
+          "name": "Scope",
+          "text": "In: `git mv` per product in one PR each (one card per pair plus one for single-site products), updates to in-repo paths only (project.json roots, deploy.json `config` paths, workflow `paths:` filters, tsconfig and pnpm-workspace globs, docs links), and regenerating repo-index and pm sync.\nOut: any live rename (F29)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Each move PR changes paths only. A CI check confirms no `name =`, `service =`, `binding =`, `database_name`/`database_id`, route or Doppler config value changed in any wrangler.toml, deploy.json or doppler.yaml.\n- [ ] `pnpm repo-index --check`, `node tools/pm/sync.mjs --check` and the full CI pass on each PR.\n- [ ] A deploy dry run (`tools/deploy/build-worker.mjs` for each moved app) produces byte-identical Worker bundles before and after the move.\n- [ ] Order: basenative-framework to libs (no deploys), then greenput, duganlabs, pendingbusiness, t4bs, warrendugan, then the single-site products.\n- [ ] Rollback is `git revert` of the move PR, and nothing live needs undoing."
+        },
+        {
+          "name": "Metrics",
+          "text": "Products under one directory (target: all), and live-state diffs in move PRs (target 0)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F26, F28; `.github/workflows/*.yml` path filters (greenput.yml has the most), each app's deploy.json `config` path, pnpm-workspace.yaml."
+        }
+      ]
+    },
+    {
+      "id": "F28",
+      "kind": "brief",
+      "slug": "tooling-follows-the-new-layout",
+      "file": "F28-tooling-follows-the-new-layout.md",
+      "title": "Tooling follows the new layout: new-app, repo-index, PM sync, CI and AGENTS.md",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
+        "epic": "E12",
+        "cards": "T47",
+        "priority": "P1",
+        "size": "M",
+        "after": "F26",
+        "source": "Chief, 2026-12-05 (the owner's direction: one directory per product)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Repo tools assume `apps/<domain>/` is both the site and the PM home. That includes `tools/scripts/new-app.mjs`, `tools/nx/coming-soon-site.js`, `tools/repo-index/build.mjs`, `tools/pm` (sync, seed, agent), `tools/deploy/*`, `tools/secrets/drift.mjs`, CI workflow path filters, AGENTS.md and CLAUDE.md. Moving directories without updating them breaks CI and the /pm boards."
+        },
+        {
+          "name": "Users",
+          "text": "CAO and SEM; every agent that reads AGENTS.md or repo-index first."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every tool works with both the old and the new layout during the move window, and switches to the new layout only once F27 completes."
+        },
+        {
+          "name": "Scope",
+          "text": "In: path resolution in each tool through one helper (product, part, path), new-app scaffolding `apps/<product>/site` + `pm`, repo-index grouping parts under their product, PM sync reading `apps/<product>/pm`, workflow path filters, an Nx naming check, and updates to AGENTS.md, CLAUDE.md and docs/agentic/pm.md.\nOut: live renames."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] One shared path helper is used by new-app, repo-index, tools/pm and tools/deploy, with unit tests for the old and new layouts.\n- [ ] `new-app.mjs example.com` creates `apps/example/site` and `apps/example/pm`, and the generated project passes CI.\n- [ ] repo-index lists one row per product with its parts, and INDEX.md points to the ADR.\n- [ ] PM sync and the libs/pm test find every board after the moves (the test's app count stays at 11 or more).\n- [ ] A CI check enforces the Nx naming rule from F26.\n- [ ] The AGENTS.md map and CLAUDE.md describe the new layout in the same PR as the last move."
+        },
+        {
+          "name": "Metrics",
+          "text": "CI green through every move PR."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F26; tools/scripts/new-app.mjs, tools/nx/coming-soon-site.js, tools/repo-index/build.mjs, tools/pm/*.mjs, tools/deploy/*, tools/secrets/drift.mjs, .github/workflows/*.yml, AGENTS.md."
+        }
+      ]
+    },
+    {
+      "id": "F29",
+      "kind": "brief",
+      "slug": "worker-and-pages-naming-live-renames-with-rollback",
+      "file": "F29-worker-and-pages-naming-live-renames-with-rollback.md",
+      "title": "Worker and Pages naming convention: live renames, each with rollback",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CTO +1",
+        "epic": "E12",
+        "cards": "T48, T49, T50, T51, T52, T53",
+        "priority": "P2",
+        "size": "L",
+        "after": "F27, F28",
+        "live_state": "yes",
+        "source": "Chief, 2026-12-05 (the owner's direction: one directory per product)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Live names mix `dl-`, `gp-` and no prefix. Renaming a Worker in Cloudflare is not a rename: it creates a new Worker, and the routes, service bindings (every site's `LEADS` binds `dl-leads`), D1 bindings, Doppler configs, secrets-push targets, deploy.json targets, Access apps and Terraform all have to follow it."
+        },
+        {
+          "name": "Users",
+          "text": "CTO (Cloudflare), CAO, SEM; site visitors (no downtime)."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every live Worker and Pages project matches the F26 rule. Each rename is its own card, done blue/green: the new name is deployed next to the old one, traffic is moved, the old one is kept for a rollback window, and it is deleted only with the owner's yes."
+        },
+        {
+          "name": "Scope",
+          "text": "In, as separate cards, each with a rollback plan:\n- T48: inventory of live names (Workers, Pages, routes, service and D1 bindings, Doppler configs, secrets-push targets, deploy.json, Access, Terraform), with owner sign-off.\n- T49: dl-leads and every LEADS service binding, plus staging.\n- T50: site Workers (`dl-*`, `gp-hipowerinc`) and their routes.\n- T51: product Workers (`t4bs`, `greenput-api`, `basenative-worker`, `duganlabs-private`), with `pending-business` excluded under its ADR exception.\n- T52: Doppler config names, `tools/deploy/push-runtime-secrets.sh` targets, `.github/workflows/secrets-push.yml` and `tools/secrets` manifest.\n- T53: Terraform and Access app names and the old-Worker cleanup.\nOut: path moves (F27)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] No live rename starts before F27 and F28 are done and the inventory (T48) is signed off.\n- [ ] Each card deploys the new Worker beside the old one, moves routes and bindings, verifies with a smoke test (lead submit, passkey login, /pm), and keeps the old Worker deployable for a rollback window of 7 days or more.\n- [ ] Rollback for each card is written down before it starts: move routes and bindings back, then redeploy the old name from the last tag.\n- [ ] Secrets move only through Doppler and `push-runtime-secrets.sh`, and the drift check stays green throughout.\n- [ ] DNS, Access, Doppler, `terraform apply` and deleting an old Worker each need the owner's explicit yes (AGENTS.md rule 4).\n- [ ] No D1 database is renamed or recreated. Only binding names may change, and data never moves."
+        },
+        {
+          "name": "Metrics",
+          "text": "Live names that match the rule; downtime minutes during renames (target 0); rollbacks used."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F26, F27, F28; infra/cloudflare (Terraform), tools/deploy, tools/secrets, .github/workflows/secrets-push.yml, every wrangler.toml and deploy.json."
         }
       ]
     }

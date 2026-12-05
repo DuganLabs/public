@@ -2,6 +2,8 @@
 
 - status: done
 - owner: tpm
+- tier: 0
+- worker: CDO +1
 - roadmap: R1
 - epic: E2
 - cards: T1

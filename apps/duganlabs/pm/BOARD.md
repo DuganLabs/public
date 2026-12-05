@@ -133,6 +133,72 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F24
   - epic: E11
   - priority: P2
+- T39 — ADR: target layout, Nx rule, Worker naming
+  - brief: F26
+  - epic: E12
+  - priority: P1
+- T40 — Move basenative-framework to libs/basenative (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+- T41 — Move greenput + greenput-platform under apps/greenput (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+- T42 — Move duganlabs + duganlabs-private under apps/duganlabs (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+- T43 — Move pendingbusiness + pendingbusiness-app under apps/pendingbusiness (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+- T44 — Move t4bs + t4bs-game under apps/t4bs (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+- T45 — Move warrendugan + warrendugan-private under apps/warrendugan (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+- T46 — Move single-site products to apps/<product>/site (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P2
+- T47 — Tooling for the new layout: new-app, repo-index, PM sync, CI, AGENTS.md
+  - brief: F28
+  - epic: E12
+  - priority: P1
+- T48 — Live-name inventory and sign-off
+  - brief: F29
+  - epic: E12
+  - priority: P2
+  - live: yes
+- T49 — Rename dl-leads and LEADS bindings (blue/green, rollback)
+  - brief: F29
+  - epic: E12
+  - priority: P2
+  - live: yes
+- T50 — Rename site Workers and routes (blue/green, rollback)
+  - brief: F29
+  - epic: E12
+  - priority: P2
+  - live: yes
+- T51 — Rename product Workers, pending-business excepted (blue/green, rollback)
+  - brief: F29
+  - epic: E12
+  - priority: P3
+  - live: yes
+- T52 — Rename Doppler configs, secrets-push and drift manifest (rollback)
+  - brief: F29
+  - epic: E12
+  - priority: P3
+  - live: yes
+- T53 — Terraform and Access names, old-Worker cleanup with the owner's yes
+  - brief: F29
+  - epic: E12
+  - priority: P3
+  - live: yes
 
 ## Ready
 

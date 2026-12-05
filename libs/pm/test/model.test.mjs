@@ -15,6 +15,8 @@ test('parses product, board columns and briefs into the model', () => {
   assert.deepEqual(st, { T4: 'idea', T1: 'accepted', T3: 'blocked', T2: 'review', T5: 'done' });
   assert.equal(pm.briefs[0].id, 'F1');
   assert.equal(pm.briefs[0].status, 'accepted');
+  assert.equal(pm.briefs[0].props.tier, '0');
+  assert.equal(pm.briefs[0].props.worker, 'SEM +1');
   assert.deepEqual(acProgress(pm.briefs[0]), { done: 1, total: 2 });
   assert.equal(nextId(pm, 'task'), 'T6');
   assert.equal(nextId(pm, 'brief'), 'F2');
@@ -52,6 +54,11 @@ test('lint reports every problem at once and names the check', () => {
   assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('## Users\n\nOwner.\n\n', '') } }), /missing ## Users/);
   assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace(/- \[[ x]\] .*\n/g, 'text\n') } }), /needs at least one/);
   assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('status: accepted', 'status: wip') } }), /status 'wip'/);
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('- tier: 0\n', '') } }), /missing "- tier:"/);
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('- tier: 0', '- tier: 2') } }), /tier '2' is not allowed/);
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('- worker: SEM +1\n', '') } }), /missing "- worker:"/);
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('- worker: SEM +1', '- worker: SEM +3') } }), /worker 'SEM \+3'/);
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('- worker: SEM +1', '- worker: Bob +1') } }), /worker 'Bob \+1'/);
   assert.throws(() => loadPm({ app: 'demo', product, board: board.replace('  - brief: F1\n  - roadmap: R1', '  - brief: F1\n  - epic: E9'), briefs, epics: [] }), /epic E9 is not in pm\/EPICS.md/);
 });
 
