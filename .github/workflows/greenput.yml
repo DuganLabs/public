@@ -1099,7 +1099,7 @@ jobs:
           # (Worker dl-greenput, apps/greenput); marketing lives at private.greenput.com (Access).
           # www 301s to the apex (marketing Worker), so assert the redirect, not a body.
           check_www
-          check "https://greenput.com/" 'Greenput' "greenput.com serves the coming-soon page"
+          check "https://greenput.com/" 'GreenPut' "greenput.com serves the coming-soon page"
           check "https://admin.greenput.com/" 'Greenput Admin' "admin.greenput.com serves the admin app"
           # And the thing this change is for: a tenant hostname resolves and
           # renders that tenant.
