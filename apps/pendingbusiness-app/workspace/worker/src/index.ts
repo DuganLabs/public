@@ -52,6 +52,7 @@ import {
 } from './routes/auth.js';
 import { listCredentials, renameCredential, revokeCredential } from './routes/credentials.js';
 import { postOnboarding } from './routes/onboarding.js';
+import { handleInternal } from './routes/internal-passkeys.js';
 
 const router = createApiRouter<Env>({
   before: [requireAuth],
@@ -197,5 +198,11 @@ for (const [route, page] of Object.entries(PAGES)) {
 router.get('/index.html', request => Response.redirect(new URL('/', request.url).toString(), 301));
 
 export default {
-  fetch: router.fetch,
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.hostname.endsWith('.internal')) {
+      return handleInternal(request, env);
+    }
+    return router.fetch(request, env, ctx);
+  },
 } satisfies ExportedHandler<Env>;

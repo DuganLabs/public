@@ -30,7 +30,7 @@ const AUTH_PANEL_ID = "auth-tabs-panel";
 const AUTH_ERROR_COPY = {
   "user-not-found": "No account with that handle — try NEW HANDLE instead.",
   "bad-handle": "Handles are 2–24 characters: letters, numbers, _ or -.",
-  "credential-not-found": "That passkey isn't recognized on this device — try NEW HANDLE.",
+  "credential-not-found": "That passkey isn't registered for this site — try NEW HANDLE.",
   "challenge-not-found": "That sign-in attempt expired — try again.",
   "bad-challenge": "That sign-in attempt expired — try again.",
   "not-verified": "Passkey verification failed — try again.",
@@ -121,7 +121,7 @@ export function createAuthModal({ open, onClose, onAuthed }) {
     autocapitalize: "off",
     autocorrect: "off",
     spellcheck: "false",
-    autocomplete: "username",
+    autocomplete: "username webauthn",
     placeholder: "2–24 chars · letters, numbers, _ -",
     onInput: (e) => handle.set(e.target.value),
   });
@@ -136,8 +136,11 @@ export function createAuthModal({ open, onClose, onAuthed }) {
 
   const passkeyBtn = bnButton("USE PASSKEY", { variant: "primary", type: "submit" });
   bindDisabled(passkeyBtn, () =>
-    busy() || !handle() || (tab() === "register" && !setupToken()));
-  bindText(passkeyBtn, () => busy() ? "…" : tab() === "login" ? "USE PASSKEY" : "CREATE PASSKEY");
+    busy() || (tab() === "register" && (!handle() || !setupToken())));
+  bindText(passkeyBtn, () =>
+    busy()
+      ? (tab() === "login" ? "WAITING FOR PASSKEY…" : "CREATING PASSKEY…")
+      : tab() === "login" ? "SIGN IN WITH PASSKEY" : "CREATE PASSKEY");
 
   const noPasskeyHint = h("p", { "data-bn-region": "hint" }, "This browser doesn't support passkeys.");
 
@@ -184,11 +187,12 @@ export function createAuthModal({ open, onClose, onAuthed }) {
     "data-bn-region": "form",
     onSubmit: (e) => {
       e.preventDefault();
-      if (!passkey || busy() || !handle()) return;
+      if (!passkey || busy()) return;
       if (tab.peek() === "login") {
         doIt(loginPasskey);
         return;
       }
+      if (!handle()) return;
       if (!setupToken()) return;
       doIt((h) => registerPasskey(h, {
         setupToken: setupToken.peek(),
@@ -199,7 +203,7 @@ export function createAuthModal({ open, onClose, onAuthed }) {
     h("p", { "data-bn-region": "field" },
       h("label", { for: "auth-handle" }, "Handle"),
       handleInput,
-      h("small", { "data-bn-region": "hint" }, "Public attribution on your puzzles."),
+      h("small", { "data-bn-region": "hint" }, "Optional for sign-in if this device already has your passkey. Public attribution on your puzzles."),
     ),
     ownerFields,
     errBox,

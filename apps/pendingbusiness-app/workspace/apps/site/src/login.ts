@@ -28,24 +28,52 @@ function setStatus(text: string, state: 'ok' | 'error' | null = null): void {
 const form = document.getElementById('login-form');
 
 if (!isPasskeySupported()) {
-  setStatus('This browser does not support passkeys.', 'error');
+  setStatus('Passkeys are not supported in this browser.');
 }
 
 if (form instanceof HTMLFormElement) {
+  const submit = form.querySelector<HTMLButtonElement>('#login-submit, button[type="submit"]');
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (!isPasskeySupported()) {
+      setStatus('Passkeys are not supported in this browser.', 'error');
+      return;
+    }
     await withSubmitting(form, async () => {
       const data = new FormData(form);
       const handle = String(data.get('handle') ?? '')
         .trim()
         .toLowerCase();
-      setStatus('Waiting for passkey…');
+      if (submit) {
+        submit.setAttribute('aria-busy', 'true');
+        submit.dataset.label = submit.dataset.label || submit.textContent || '';
+        submit.textContent = 'Waiting for passkey…';
+      }
+      setStatus('Waiting for your passkey…');
       try {
         await loginPasskey(handle);
-        setStatus('Signed in. Redirecting…', 'ok');
-        window.location.href = resolveNextPath();
+        if (submit) {
+          submit.classList.add('is-ok');
+          submit.textContent = 'Signed in';
+        }
+        setStatus('Signed in. Taking you through…', 'ok');
+        const go = () => {
+          window.location.href = resolveNextPath();
+        };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) go();
+        else window.setTimeout(go, 400);
       } catch (err) {
-        setStatus(describeAuthError(err, 'Sign-in failed.'), 'error');
+        const raw = describeAuthError(err, 'Sign-in didn’t complete. Try again.');
+        const human = /not found|not recognised|not recognized|unknown credential/i.test(raw)
+          ? "That passkey isn't registered for this site."
+          : /not allowed|abort|dismiss/i.test(raw)
+            ? 'Passkey prompt was dismissed.'
+            : raw;
+        setStatus(human, 'error');
+        if (submit) {
+          submit.removeAttribute('aria-busy');
+          submit.textContent = submit.dataset.label || 'Sign in with passkey';
+        }
       }
     });
   });

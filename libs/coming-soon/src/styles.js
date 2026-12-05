@@ -146,5 +146,33 @@ main{flex:1 0 auto}
 .muted{color:var(--muted)}
 .todo{display:inline-block;margin-top:28px;font-size:.75rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--faint);border:1px dashed var(--control-border);border-radius:8px;padding:6px 10px}
 @media (pointer:coarse){.foot a{min-height:44px}.consent input{width:28px;height:28px;min-width:28px;min-height:28px}}
-@media (forced-colors:active){:focus-visible,.field:focus-within{outline:2px solid Highlight;outline-offset:3px}.btn,.chip[aria-current=page]{border:1px solid ButtonText}.field,.search input,.navlink,.chip,.btn.ghost{border-color:CanvasText}}
+/* Owner login / first-time setup */
+.card.auth{max-width:28rem;padding:2.75rem 2rem 2rem;text-align:center}
+@media (min-width:768px){.card.auth{padding:3.25rem 2.5rem 2.25rem}}
+.card.auth .mark{display:grid;width:48px;height:48px;border-radius:14px;font-size:1.25rem;margin:0 auto 1.5rem;box-shadow:0 0 0 6px var(--accent-soft)}
+.card.auth .eyebrow{display:block;width:max-content;margin:0 auto .75rem;padding:0;border:0;background:transparent;box-shadow:none;font-size:.6875rem;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.card.auth h1{font-size:1.75rem;letter-spacing:-.03em;line-height:1.15;margin:0}
+@media (min-width:768px){.card.auth h1{font-size:1.875rem}}
+.card.auth .lead{color:var(--muted);margin:.75rem 0 0;font-size:1rem;line-height:1.55}
+.auth-form{position:relative;display:grid;gap:1rem;margin-top:1.75rem;text-align:start}
+.card.auth .btn{width:100%;margin-top:0;min-height:48px;border-radius:14px;font-size:1rem;white-space:nowrap;transition:transform .15s ease,filter .15s ease,background-color .15s ease,opacity .15s ease}
+.card.auth .btn:focus-visible{outline:2px solid var(--accent-strong,var(--accent));outline-offset:3px}
+.btn .spin{width:16px;height:16px;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.ok{background:var(--ok);border-color:transparent;color:#fff}
+.btn[aria-busy=true]{cursor:progress}
+.webauthn-fill{position:absolute;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;overflow:hidden}
+.card.auth .status{min-height:1.375rem;margin:.25rem 0 0;text-align:center}
+.quiet{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:.25rem;padding:0 8px;font-size:.875rem;color:var(--muted);text-decoration:none;border-radius:8px}
+.quiet:hover{color:var(--fg)}
+.control{display:grid;gap:6px}
+.control label{font-size:.8125rem;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.control input{width:100%;min-height:44px;border:1px solid var(--control-border);border-radius:12px;padding:12px 14px;background:var(--bg);color:var(--fg);font:inherit;font-size:1rem}
+.control input::placeholder{color:var(--faint)}
+.control input:focus,.control input:focus-visible{outline:2px solid var(--accent-strong,var(--accent));outline-offset:2px;border-color:var(--accent-strong,var(--accent))}
+.control input[aria-invalid=true]{border-color:var(--err)}
+.setup-form{display:grid;gap:1rem;margin-top:1.75rem;text-align:start}
+.card.auth .meta{margin-top:1.25rem;flex-wrap:wrap;justify-content:center;text-align:center}
+@media (prefers-reduced-motion:reduce){.btn .spin{animation:none}.card.auth .btn,body{transition:none!important}.btn:active:not([disabled]){transform:none}}
+@media (forced-colors:active){:focus-visible,.field:focus-within,.control input:focus{outline:2px solid Highlight;outline-offset:3px}.btn,.chip[aria-current=page]{border:1px solid ButtonText}.field,.search input,.navlink,.chip,.btn.ghost,.control input{border-color:CanvasText}}
 `;

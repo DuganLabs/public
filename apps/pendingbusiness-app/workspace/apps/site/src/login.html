@@ -59,16 +59,15 @@
     </header>
 
     <main>
-      <section aria-labelledby="login-heading">
-        <h2 id="login-heading">Passkey</h2>
-        <p>Use the passkey you set up on this device.</p>
+      <section class="auth-panel" aria-labelledby="login-heading">
+        <p class="auth-eyebrow">PendingBusiness</p>
+        <h2 id="login-heading">Sign in</h2>
+        <p class="auth-lead">Use the passkey already on this device to continue.</p>
+        <form id="login-form" class="auth-form" novalidate><!--bn:login-fields--></form>
         <output id="login-status" aria-live="polite"></output>
-        <form id="login-form" novalidate><!--bn:login-fields--></form>
-        <p>
-          <small>
-            PendingBusiness is invitation-only — use the handle you were given. Adding a passkey to
-            another device? <a href="/account">Account page.</a>
-          </small>
+        <p class="auth-fine">
+          Invitation only. Adding a passkey on another device?
+          <a href="/account">Open your account.</a>
         </p>
       </section>
     </main>

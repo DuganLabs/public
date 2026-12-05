@@ -19,10 +19,21 @@ routes = [
 binding = "LEADS"
 service = "dl-leads"
 
+# Optional: the private PendingBusiness app, so apex /login can verify
+# passkeys already enrolled there (same rpId, pendingbusiness.com).
+# Soft-fails if the binding is missing at runtime. Not added to staging
+# (no staging app worker).
+[[services]]
+binding = "APP"
+service = "pending-business"
+
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
 #   OWNER_EMAILS   who may open /app (Access enforces it first)
 [vars]
+# Public handles on the PendingBusiness app whose existing passkeys may
+# sign in at the apex. Values are handles, not emails.
+OWNER_HANDLES = "wmd,warren"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUwXnIJpHMI3vwL" # Turnstile widget "DuganLabs landing pages (live)" (public)
 ACCESS_TEAM_DOMAIN = "duganlabs.cloudflareaccess.com"
 ACCESS_AUD = "dad154a3a3920e13b8befefd4bd28b8ccf835653349ab86be7873be4f194fc9b" # Access app "pendingbusiness private"
