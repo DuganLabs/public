@@ -1,7 +1,7 @@
 {
   "$schema": "https://basenative.dev/schemas/component-index.json",
   "generatedBy": "scripts/llms-txt.js (scripts/component-index.js)",
-  "generatedOn": "2026-11-29",
+  "generatedOn": "2026-12-05",
   "contract": "Generated from source. Never hand-edit: `node scripts/llms-txt.js --check` fails CI when this file disagrees with packages/*/src. `variants` is the set of values a stylesheet actually declares a rule for, so a value outside it renders unstyled rather than erroring.",
   "counts": {
     "components": 34,
@@ -184,142 +184,6 @@
   "extractionGaps": [],
   "components": [
     {
-      "id": "element:bn-builder",
-      "name": "bn-builder",
-      "kind": "custom-element",
-      "package": null,
-      "file": "packages/builder/src/builder-element.js",
-      "signature": "<bn-builder></bn-builder>",
-      "purpose": "",
-      "deprecated": false,
-      "emits": {
-        "rootTag": null,
-        "primaryContract": null,
-        "contracts": [],
-        "dataAttributes": []
-      },
-      "variants": {},
-      "inertAxes": [],
-      "styled": false,
-      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder>"
-    },
-    {
-      "id": "element:bn-builder-canvas",
-      "name": "bn-builder-canvas",
-      "kind": "custom-element",
-      "package": null,
-      "file": "packages/builder/src/canvas-element.js",
-      "signature": "<bn-builder-canvas></bn-builder-canvas>",
-      "purpose": "",
-      "deprecated": false,
-      "emits": {
-        "rootTag": null,
-        "primaryContract": null,
-        "contracts": [],
-        "dataAttributes": []
-      },
-      "variants": {},
-      "inertAxes": [],
-      "styled": false,
-      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-canvas>",
-      "duplicateRegistrations": [
-        "packages/builder/src/builder-element.js",
-        "packages/builder/src/canvas-element.js"
-      ]
-    },
-    {
-      "id": "element:bn-builder-inspector",
-      "name": "bn-builder-inspector",
-      "kind": "custom-element",
-      "package": null,
-      "file": "packages/builder/src/inspector-element.js",
-      "signature": "<bn-builder-inspector></bn-builder-inspector>",
-      "purpose": "",
-      "deprecated": false,
-      "emits": {
-        "rootTag": null,
-        "primaryContract": null,
-        "contracts": [],
-        "dataAttributes": []
-      },
-      "variants": {},
-      "inertAxes": [],
-      "styled": false,
-      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-inspector>",
-      "duplicateRegistrations": [
-        "packages/builder/src/builder-element.js",
-        "packages/builder/src/inspector-element.js"
-      ]
-    },
-    {
-      "id": "element:bn-builder-palette",
-      "name": "bn-builder-palette",
-      "kind": "custom-element",
-      "package": null,
-      "file": "packages/builder/src/palette-element.js",
-      "signature": "<bn-builder-palette></bn-builder-palette>",
-      "purpose": "",
-      "deprecated": false,
-      "emits": {
-        "rootTag": "div",
-        "primaryContract": null,
-        "contracts": [],
-        "dataAttributes": []
-      },
-      "variants": {},
-      "inertAxes": [],
-      "styled": false,
-      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-palette>",
-      "duplicateRegistrations": [
-        "packages/builder/src/builder-element.js",
-        "packages/builder/src/palette-element.js"
-      ]
-    },
-    {
-      "id": "element:bn-builder-tree",
-      "name": "bn-builder-tree",
-      "kind": "custom-element",
-      "package": null,
-      "file": "packages/builder/src/tree-element.js",
-      "signature": "<bn-builder-tree></bn-builder-tree>",
-      "purpose": "",
-      "deprecated": false,
-      "emits": {
-        "rootTag": null,
-        "primaryContract": null,
-        "contracts": [],
-        "dataAttributes": []
-      },
-      "variants": {},
-      "inertAxes": [],
-      "styled": false,
-      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-tree>",
-      "duplicateRegistrations": [
-        "packages/builder/src/builder-element.js",
-        "packages/builder/src/tree-element.js"
-      ]
-    },
-    {
-      "id": "element:bn-canvas",
-      "name": "bn-canvas",
-      "kind": "custom-element",
-      "package": null,
-      "file": "packages/visual-builder/src/bn-canvas.js",
-      "signature": "<bn-canvas></bn-canvas>",
-      "purpose": "",
-      "deprecated": false,
-      "emits": {
-        "rootTag": "div",
-        "primaryContract": null,
-        "contracts": [],
-        "dataAttributes": []
-      },
-      "variants": {},
-      "inertAxes": [],
-      "styled": false,
-      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-canvas>"
-    },
-    {
       "id": "@basenative/admin#renderAdminQueueList",
       "name": "renderAdminQueueList",
       "kind": "render-function",
@@ -371,6 +235,122 @@
       "inertAxes": [],
       "styled": false,
       "useInsteadOf": "a bare <div> with your own classes, or literal <div data-bn=\"admin-user-list\"> markup"
+    },
+    {
+      "id": "element:bn-builder",
+      "name": "bn-builder",
+      "kind": "custom-element",
+      "package": "@basenative/builder",
+      "file": "packages/builder/src/builder-element.js",
+      "signature": "<bn-builder></bn-builder>",
+      "purpose": "",
+      "deprecated": false,
+      "emits": {
+        "rootTag": null,
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": []
+      },
+      "variants": {},
+      "inertAxes": [],
+      "styled": false,
+      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder>"
+    },
+    {
+      "id": "element:bn-builder-canvas",
+      "name": "bn-builder-canvas",
+      "kind": "custom-element",
+      "package": "@basenative/builder",
+      "file": "packages/builder/src/canvas-element.js",
+      "signature": "<bn-builder-canvas></bn-builder-canvas>",
+      "purpose": "",
+      "deprecated": false,
+      "emits": {
+        "rootTag": null,
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": []
+      },
+      "variants": {},
+      "inertAxes": [],
+      "styled": false,
+      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-canvas>",
+      "duplicateRegistrations": [
+        "packages/builder/src/builder-element.js",
+        "packages/builder/src/canvas-element.js"
+      ]
+    },
+    {
+      "id": "element:bn-builder-inspector",
+      "name": "bn-builder-inspector",
+      "kind": "custom-element",
+      "package": "@basenative/builder",
+      "file": "packages/builder/src/inspector-element.js",
+      "signature": "<bn-builder-inspector></bn-builder-inspector>",
+      "purpose": "",
+      "deprecated": false,
+      "emits": {
+        "rootTag": null,
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": []
+      },
+      "variants": {},
+      "inertAxes": [],
+      "styled": false,
+      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-inspector>",
+      "duplicateRegistrations": [
+        "packages/builder/src/builder-element.js",
+        "packages/builder/src/inspector-element.js"
+      ]
+    },
+    {
+      "id": "element:bn-builder-palette",
+      "name": "bn-builder-palette",
+      "kind": "custom-element",
+      "package": "@basenative/builder",
+      "file": "packages/builder/src/palette-element.js",
+      "signature": "<bn-builder-palette></bn-builder-palette>",
+      "purpose": "",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "div",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": []
+      },
+      "variants": {},
+      "inertAxes": [],
+      "styled": false,
+      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-palette>",
+      "duplicateRegistrations": [
+        "packages/builder/src/builder-element.js",
+        "packages/builder/src/palette-element.js"
+      ]
+    },
+    {
+      "id": "element:bn-builder-tree",
+      "name": "bn-builder-tree",
+      "kind": "custom-element",
+      "package": "@basenative/builder",
+      "file": "packages/builder/src/tree-element.js",
+      "signature": "<bn-builder-tree></bn-builder-tree>",
+      "purpose": "",
+      "deprecated": false,
+      "emits": {
+        "rootTag": null,
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": []
+      },
+      "variants": {},
+      "inertAxes": [],
+      "styled": false,
+      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-builder-tree>",
+      "duplicateRegistrations": [
+        "packages/builder/src/builder-element.js",
+        "packages/builder/src/tree-element.js"
+      ]
     },
     {
       "id": "@basenative/builder#renderInspector",
@@ -937,6 +917,26 @@
       "inertAxes": [],
       "styled": false,
       "useInsteadOf": "a bare <svg> with your own classes"
+    },
+    {
+      "id": "element:bn-canvas",
+      "name": "bn-canvas",
+      "kind": "custom-element",
+      "package": "@basenative/visual-builder",
+      "file": "packages/visual-builder/src/bn-canvas.js",
+      "signature": "<bn-canvas></bn-canvas>",
+      "purpose": "",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "div",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": []
+      },
+      "variants": {},
+      "inertAxes": [],
+      "styled": false,
+      "useInsteadOf": "a hand-rolled <div> reimplementation of <bn-canvas>"
     },
     {
       "id": "@basenative/visual-builder#renderCanvas",
