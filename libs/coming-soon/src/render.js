@@ -80,13 +80,28 @@ function nav(c, { login = true } = {}) {
 </header>`;
 }
 
+function attribution({ text, links = {} }) {
+  const parts = [];
+  let rest = text;
+  for (const label of Object.keys(links).sort((a, b) => text.indexOf(a) - text.indexOf(b))) {
+    const i = rest.indexOf(label);
+    if (i < 0) continue;
+    parts.push(html`${rest.slice(0, i)}<a href="${links[label]}">${label}</a>`);
+    rest = rest.slice(i + label.length);
+  }
+  parts.push(html`${rest}`);
+  return html`<small class="attrib">${parts}</small>`;
+}
+
 function footer(c) {
   const year = new Date().getUTCFullYear();
   const parent = c.source === 'duganlabs' || c.parentLabel === ''
     ? ''
     : c.parentLabel ? html` · <a href="${c.parentUrl ?? 'https://duganlabs.com'}">${c.parentLabel}</a>` : html` · A <a href="https://duganlabs.com">DuganLabs</a> project`;
+  // brand.attribution: small credit line for sites hosted for a client ("Built on X, hosted on Y").
+  const attrib = c.brand?.attribution ? attribution(c.brand.attribution) : '';
   return html`<footer class="foot"><div class="wrap">
-  <span>© ${year} ${c.name}${parent}</span>
+  <span>© ${year} ${c.name}${attrib ? '' : parent}${attrib}</span>
   <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/login">Log in</a></nav>
 </div></footer>`;
 }

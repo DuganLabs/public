@@ -120,6 +120,16 @@ export function validateBrand(brand, name = 'brand') {
   need(typeof brand.mark === 'string' && /^[a-z0-9-]{2,24}$/.test(brand.mark), `${name}.mark: logo mark key`);
   need(typeof brand.description === 'string' && brand.description.length >= 20 && brand.description.length <= 160, `${name}.description: 20-160 chars`);
   need(brand.og === undefined || (brand.og && typeof brand.og === 'object' && (brand.og.title === undefined || (typeof brand.og.title === 'string' && brand.og.title.length <= 80))), `${name}.og.title: <= 80 chars`);
+  if (brand.attribution !== undefined) {
+    const a = brand.attribution;
+    need(a && typeof a.text === 'string' && a.text.length > 0 && a.text.length <= 80, `${name}.attribution.text: 1-80 chars`);
+    const links = a?.links ?? {};
+    need(typeof links === 'object' && !Array.isArray(links), `${name}.attribution.links: { "Label": "https://..." }`);
+    for (const [label, url] of Object.entries(typeof links === 'object' ? links : {})) {
+      need(typeof a.text === 'string' && a.text.includes(label), `${name}.attribution.links: "${label}" must appear in text`);
+      need(typeof url === 'string' && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(url), `${name}.attribution.links["${label}"]: https URL`);
+    }
+  }
   if (isHex(brand.primary)) {
     const t = deriveTheme(brand.primary, isHex(brand.secondary) ? brand.secondary : undefined);
     const f = faviconColors(t);

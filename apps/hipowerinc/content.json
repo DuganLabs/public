@@ -6,14 +6,19 @@
   "brand": {
     "primary": "#ffe600",
     "mark": "hipowerinc",
-    "description": "HiPowerInc, powered by GreenPut. Coming soon."
+    "description": "HiPowerInc, powered by GreenPut. Coming soon.",
+    "attribution": {
+      "text": "Built on BaseNative, hosted on GreenPut",
+      "links": {
+        "BaseNative": "https://basenative.com",
+        "GreenPut": "https://greenput.com"
+      }
+    }
   },
   "eyebrow": "GreenPut pilot",
   "headline": "A new site is on the way",
   "idea": "A new site built on GreenPut — leave your email to hear when it launches.",
   "cta": "Notify me",
-  "parentLabel": "Built on GreenPut",
-  "parentUrl": "https://greenput.com",
   "noindex": true,
   "_sources": "Owner: hipowerinc = pilot customer URL for a friend's company using Greenput (a Greenput tenant pilot, not a separate product). Company details intentionally omitted until the customer approves copy.",
   "placeholder": "you@example.com"
