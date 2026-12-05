@@ -122,7 +122,7 @@ export default {
       {
         "id": "T5",
         "kind": "task",
-        "status": "in_progress",
+        "status": "review",
         "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
         "props": {
           "brief": "F3",
@@ -130,7 +130,8 @@ export default {
           "size": "S",
           "why": "Remove the invitation lead form so the apex shows the brand line and sign-in.",
           "decision": "Chief, 2026-12-05",
-          "last": "accepted -> in_progress by sem 2026-12-05 (SEM implementing the private apex)"
+          "last": "in_progress -> review by sem 2026-12-05 (PR open for CDO visual QA)",
+          "pr": "https://github.com/DuganLabs/public/pull/123"
         }
       },
       {

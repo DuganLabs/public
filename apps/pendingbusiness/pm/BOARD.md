@@ -24,15 +24,16 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## In Progress
 
+## Review
+
 - T5 — Apex shows "PendingBusiness. Private." plus sign-in
   - brief: F3
   - roadmap: R4
   - size: S
   - why: Remove the invitation lead form so the apex shows the brand line and sign-in.
   - decision: Chief, 2026-12-05
-  - last: accepted -> in_progress by sem 2026-12-05 (SEM implementing the private apex)
-
-## Review
+  - last: in_progress -> review by sem 2026-12-05 (PR open for CDO visual QA)
+  - pr: https://github.com/DuganLabs/public/pull/123
 
 ## Done
 
