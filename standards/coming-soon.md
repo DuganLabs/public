@@ -22,8 +22,9 @@ Validated by `tools/scripts/check-content.mjs` (Nx `check` target):
 | `leadsScope` | | `self` (default) or `all` (duganlabs: every source) |
 
 ## Assets & Metadata
-- `/favicon.svg`: the logo mark only, transparent, light and dark colors via `prefers-color-scheme`.
-- `/favicon.ico`: 32 and 48 px PNG entries of the mark; `/apple-touch-icon.png`: 180 px brand tile.
+- `/favicon.svg`: the logo mark only, transparent, black (`#000000`) in light and white (`#ffffff`) in dark via `prefers-color-scheme`. No brand color.
+- `/favicon-light.png` and `/favicon-dark.png`: 32 px monochrome PNG fallbacks, selected with `<link rel="icon" media="(prefers-color-scheme: …)">` for browsers that ignore SVG media queries.
+- `/favicon.ico`: 32 and 48 px PNG entries of the black mark; `/apple-touch-icon.png`: 180 px branded tile (iOS needs an opaque icon).
 - `/og.png` (1200x630, home) and `/og/privacy.png`: branded card (title, description, domain, mark, wordmark). `/og.svg` redirects to `/og.png`.
 - Binary assets are generated, not hand-made: `pnpm brand:build` (`tools/brand/`) writes `apps/<d>/brand/` (PNGs, ICO, logo lockup SVGs, `assets.generated.js`). Text is converted to outlines from Inter, so output is font-independent. CI does not rasterise; `libs/coming-soon/test/brand.test.mjs` fails if the committed hashes no longer match the SVG sources.
 - Logo marks are custom SVG paths on a 64 grid in `libs/coming-soon/src/marks/<key>.js` (no fonts, no glyph icons). The Dec 5, 2026 set is a first draft pending Warren's review.
