@@ -338,6 +338,9 @@ function missingAuthConfig(env, { needOwners = true } = {}) {
   return missing;
 }
 
+/** Where to send an owner right after sign-in: the proxied site on private.<domain>, the hub elsewhere. */
+export const landingPath = (url, env = {}) => (url.hostname.startsWith('private.') || url.hostname === env.PRIVATE_HOST ? '/' : '/app/');
+
 /** WebAuthn rpId is the site's registrable domain so apex, www, and app hosts share credentials. */
 export function relyingPartyId(c, url) {
   const host = url.hostname;
@@ -509,7 +512,7 @@ async function authLoginVerify(c, url, request, env) {
   await bumpPasskeyCounter(env, match, verified.counter);
 
   const token = await signOwnerSession(email, env.OWNER_AUTH_SECRET);
-  const res = json({ ok: true, email, redirect: '/app/' });
+  const res = json({ ok: true, email, redirect: landingPath(url, env) });
   const headers = new Headers(res.headers);
   headers.append('set-cookie', buildOwnerSessionCookie(token, { secure: url.protocol === 'https:' }));
   return new Response(res.body, { status: 200, headers });
@@ -594,7 +597,7 @@ async function authRegisterVerify(c, url, request, env) {
   if (!saveRes.ok) return json({ ok: false, message: 'Could not save passkey.' }, 502);
 
   const token = await signOwnerSession(gate.email, env.OWNER_AUTH_SECRET);
-  const res = json({ ok: true, email: gate.email, redirect: '/app/' }, 201);
+  const res = json({ ok: true, email: gate.email, redirect: landingPath(url, env) }, 201);
   const headers = new Headers(res.headers);
   headers.append('set-cookie', buildOwnerSessionCookie(token, { secure: url.protocol === 'https:' }));
   return new Response(res.body, { status: 201, headers });

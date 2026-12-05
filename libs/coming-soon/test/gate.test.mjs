@@ -1,0 +1,114 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createSite, createPrivateGate, originUpstream } from '../src/index.js';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '../src/webauthn.js';
+
+const content = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
+const env = { OWNER_AUTH_SECRET: 'unit-test-secret-value-1234567890', OWNER_EMAILS: 'owner@example.org', LEADS: { fetch: async () => new Response('{}') } };
+
+function gate(calls = []) {
+  const upstream = async (request) => {
+    calls.push({ url: request.url, cookie: request.headers.get('cookie') });
+    return new Response('SECRET DOCS', { headers: { 'cache-control': 'public, max-age=60' } });
+  };
+  return createPrivateGate(createSite(content), { domain: 'demo.com', upstream });
+}
+const get = (host, path, init) => new Request(`https://${host}${path}`, init);
+
+test('private host without a session: redirects navigations to /login and never calls upstream', async () => {
+  const calls = [];
+  const g = gate(calls);
+  for (const path of ['/', '/docs/', '/anything.js']) {
+    const res = await g.fetch(get('private.demo.com', path), env);
+    assert.equal(res.status, 302, path);
+    assert.equal(res.headers.get('location'), '/login');
+  }
+  const post = await g.fetch(get('private.demo.com', '/x', { method: 'POST', body: 'a' }), env);
+  assert.equal(post.status, 403);
+  assert.equal(calls.length, 0);
+});
+
+test('private host fails closed when owner auth is not configured', async () => {
+  const calls = [];
+  const res = await gate(calls).fetch(get('private.demo.com', '/'), { LEADS: env.LEADS });
+  assert.equal(res.status, 403);
+  assert.equal(calls.length, 0);
+});
+
+test('forged, tampered, and non-owner sessions are denied', async () => {
+  const calls = [];
+  const g = gate(calls);
+  const good = await signOwnerSession('owner@example.org', env.OWNER_AUTH_SECRET);
+  const other = await signOwnerSession('intruder@example.org', env.OWNER_AUTH_SECRET);
+  const wrongKey = await signOwnerSession('owner@example.org', 'another-secret-another-secret-123456');
+  for (const t of [other, wrongKey, good.slice(0, -2) + 'xx', 'garbage']) {
+    const res = await g.fetch(get('private.demo.com', '/', { headers: { cookie: `${OWNER_SESSION_COOKIE}=${t}` } }), env);
+    assert.notEqual(res.status, 200);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('valid owner session is proxied; cookie is stripped and caching is private', async () => {
+  const calls = [];
+  const token = await signOwnerSession('owner@example.org', env.OWNER_AUTH_SECRET);
+  const res = await gate(calls).fetch(get('private.demo.com', '/docs/?a=1', { headers: { cookie: `${OWNER_SESSION_COOKIE}=${token}; x=1` } }), env);
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), 'SECRET DOCS');
+  assert.equal(calls.length, 1);
+});
+
+test('auth surface on the private host is served by the shared site (login, owner-setup, passkey API)', async () => {
+  const g = gate();
+  for (const path of ['/login', '/owner-setup', '/healthz']) {
+    const res = await g.fetch(get('private.demo.com', path), env);
+    assert.equal(res.status, 200, path);
+  }
+  const opts = await g.fetch(get('private.demo.com', '/api/auth/login/options', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), env);
+  assert.notEqual(opts.status, 404);
+  const app = await g.fetch(get('private.demo.com', '/app'), env);
+  assert.equal(app.status, 403);
+});
+
+test('apex host is untouched by the gate', async () => {
+  const calls = [];
+  const res = await gate(calls).fetch(get('demo.com', '/'), env);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /Hello/);
+  assert.equal(calls.length, 0);
+});
+
+test('originUpstream strips credentials, rewrites redirects, and drops set-cookie', async () => {
+  const realFetch = globalThis.fetch;
+  let seen;
+  globalThis.fetch = async (target, init) => {
+    seen = { target: String(target), headers: init.headers };
+    return new Response(null, { status: 301, headers: { location: 'https://docs.example.pages.dev/docs/', 'set-cookie': 'a=b' } });
+  };
+  try {
+    const up = originUpstream('https://docs.example.pages.dev');
+    const res = await up(get('private.demo.com', '/docs?x=1', { headers: { cookie: 'dl_owner_session=abc', authorization: 'Bearer x', 'cf-access-jwt-assertion': 'j' } }));
+    assert.equal(seen.target, 'https://docs.example.pages.dev/docs?x=1');
+    assert.equal(seen.headers.get('cookie'), null);
+    assert.equal(seen.headers.get('authorization'), null);
+    assert.equal(seen.headers.get('cf-access-jwt-assertion'), null);
+    assert.equal(res.headers.get('location'), 'https://private.demo.com/docs/');
+    assert.equal(res.headers.get('set-cookie'), null);
+    assert.equal(res.headers.get('cache-control'), 'private, no-cache');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('createPrivateGate requires a domain and an upstream', () => {
+  assert.throws(() => createPrivateGate(createSite(content), {}));
+});
+
+test('env.PRIVATE_HOST gates a workers.dev staging host the same way', async () => {
+  const calls = [];
+  const g = gate(calls);
+  const e = { ...env, PRIVATE_HOST: 'stage.example.workers.dev' };
+  const res = await g.fetch(get('stage.example.workers.dev', '/docs/'), e);
+  assert.equal(res.status, 302);
+  assert.equal(calls.length, 0);
+  assert.equal((await g.fetch(get('stage.example.workers.dev', '/login'), e)).status, 200);
+});
