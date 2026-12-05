@@ -6,12 +6,12 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 
 **This repository is PUBLIC.** Read `standards/public-repo.md` before your first commit.
 
-**Read `repo-index/INDEX.md` first** before searching or editing. It is the compact map of every project, deploy target, route, shared hotspot, and secret *name*. Machine-readable detail is in `repo-index/index.json` and `repo-index/symbols.tsv`. Regenerate with `pnpm repo-index`; CI and the local Mac flow fail if it is stale (`pnpm repo-index --check`).
+**Read `repo-index/INDEX.md` first** before searching or editing. It is the slim top level: every app, the shared hotspots, and pointers to sub-indexes (`repo-index/{apps,routes,secrets,basenative,boards}.md`) that you open only when the task needs that detail. Machine-readable detail is in `repo-index/index.json` and `repo-index/symbols.tsv`. Regenerate with `pnpm repo-index`; CI and the local Mac flow fail if it is stale (`pnpm repo-index --check`).
 
 ## Map
 | Path | What |
 |---|---|
-| `repo-index/` | Generated map: `INDEX.md` (read first), `index.json`, `symbols.tsv`. |
+| `repo-index/` | Generated map: `INDEX.md` (read first, slim), sub-indexes `apps.md` `routes.md` `secrets.md` `basenative.md` `boards.md` (on demand), `index.json`, `symbols.tsv`. |
 | `apps/<domain>/` | One per domain. `content.json` + `src/index.js` (coming-soon kit), `wrangler.toml`, `deploy.json`, `project.json` (identity only; targets inferred by `tools/nx/coming-soon-site.js`). |
 | `apps/leads/` | `dl-leads` Worker + D1: the one lead store. No public route; reached only via the `LEADS` service binding. |
 | `apps/duganlabs-private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
