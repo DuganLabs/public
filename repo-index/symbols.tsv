@@ -1425,7 +1425,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --content-toggle-knob	css-var	apps/basenative-framework/workspace/packages/components/src/toggle/styles.css	3
 --control-border	css-var	libs/coming-soon/src/styles.js	11
 --control-border	css-var	libs/coming-soon/src/styles.js	14
---control-border	css-var	libs/coming-soon/test/site.test.mjs	58
+--control-border	css-var	libs/coming-soon/test/site.test.mjs	59
 --copy-code-size	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	3094
 --create	css-var	apps/basenative-framework/workspace/packages/combobox/src/styles.css	198
 --cursor-checkbox	css-var	apps/basenative-framework/workspace/packages/components/src/checkbox/styles.css	16
@@ -3470,7 +3470,7 @@ assembleStyles	export	apps/basenative-framework/workspace/packages/components/sr
 assembleStyles	function	apps/basenative-framework/workspace/packages/components/src/loader.js	63
 assembleStyles	function	apps/basenative-framework/workspace/packages/components/types/index.d.ts	66
 assertCanReceiveLeads	function	apps/greenput-platform/workspace/apps/api/src/lib/lead-billing-gate.ts	66
-assertContent	function	libs/coming-soon/src/content.js	85
+assertContent	function	libs/coming-soon/src/content.js	86
 assertContent	export	libs/coming-soon/src/index.js	2
 assertDataModeGate	function	apps/greenput-platform/workspace/apps/mcp/src/server.ts	62
 assertDevOnly	function	apps/basenative-framework/workspace/packages/hmr/src/guard.js	41
@@ -3636,6 +3636,7 @@ batch	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	1
 batch	function	apps/basenative-framework/workspace/packages/runtime/src/signals.js	64
 batch	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	23
 BATCH_PUBLISH_TIMEOUT_MS	export	apps/basenative-framework/workspace/scripts/publish-release.mjs	83
+beaconTag	function	libs/coming-soon/src/render.js	38
 BeforeHook	export	apps/pendingbusiness-app/workspace/worker/src/router.ts	31
 BestYieldResult	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	139
 BestYieldResult	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	3
@@ -4802,7 +4803,7 @@ createSessionManager	function	apps/basenative-framework/workspace/packages/auth/
 createSessionManager	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	62
 createSessionState	function	apps/t4bs-game/src/lib/session-state.js	12
 createSite	export	libs/coming-soon/src/index.js	1
-createSite	function	libs/coming-soon/src/site.js	152
+createSite	function	libs/coming-soon/src/site.js	169
 createSmtpTransport	export	apps/basenative-framework/workspace/packages/notify/src/index.js	3
 createSmtpTransport	function	apps/basenative-framework/workspace/packages/notify/src/transports/smtp.js	10
 createSmtpTransport	function	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	43
@@ -5406,7 +5407,7 @@ errorMessage	function	apps/t4bs-game/src/lib/api.js	58
 errors	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	42
 errors	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	6
 ERRORS	export	libs/coming-soon/src/index.js	4
-ERRORS	export	libs/coming-soon/src/render.js	144
+ERRORS	export	libs/coming-soon/src/render.js	153
 ErrorSeverity	export	apps/greenput-platform/workspace/libs/shared/models/src/errors.ts	3
 ErrorSeverity	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	6
 esc	export	libs/coming-soon/src/escape.js	4
@@ -5529,12 +5530,12 @@ FaqItem	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-d
 faqLd	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/schema.ts	78
 fastify	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	16
 favicon	export	libs/coming-soon/src/index.js	1
-favicon	function	libs/coming-soon/src/site.js	69
+favicon	function	libs/coming-soon/src/site.js	86
 FAVICON_DARK	export	libs/coming-soon/src/logo.js	31
 FAVICON_LIGHT	export	libs/coming-soon/src/logo.js	30
 FaviconBundle	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	42
 faviconColors	function	libs/coming-soon/src/brand.js	90
-faviconIco	function	libs/coming-soon/src/site.js	74
+faviconIco	function	libs/coming-soon/src/site.js	91
 FaviconSpec	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	25
 FaviconSpec	export	apps/basenative-framework/workspace/packages/favicon/types/render.d.ts	8
 faviconSvg	function	libs/coming-soon/src/logo.js	34
@@ -6184,7 +6185,7 @@ htmlFragment	function	apps/greenput-platform/workspace/apps/platform/src/routes/
 HtmlTagOpts	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	30
 htmlTags	function	apps/basenative-framework/workspace/packages/favicon/src/index.js	85
 htmlTags	function	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	40
-hub	function	libs/coming-soon/src/render.js	297
+hub	function	libs/coming-soon/src/render.js	309
 hydrate	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5514
 hydrate	function	apps/basenative-framework/workspace/packages/runtime/src/hydrate.js	452
 hydrate	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	2
@@ -7090,13 +7091,13 @@ KVProviderOptions	export	apps/basenative-framework/workspace/packages/flags/type
 LabelledSlot	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/format.ts	10
 LabelledSlot	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts	35
 LabelReading	export	apps/greenput-platform/workspace/e2e/responsive/craft.ts	7
-landing	function	libs/coming-soon/src/render.js	160
+landing	function	libs/coming-soon/src/render.js	169
 landingHandler	function	apps/basenative-framework/workspace/packages/share/src/server.js	172
 landingHandler	function	apps/basenative-framework/workspace/packages/share/types/server.d.ts	30
 LandingMeta	export	apps/basenative-framework/workspace/packages/share/types/og-redirect.d.ts	3
-landingPath	export	libs/coming-soon/src/site.js	413
+landingPath	export	libs/coming-soon/src/site.js	433
 layout	export	apps/basenative-framework/workspace/packages/components/src/index.js	84
-layout	function	libs/coming-soon/src/render.js	34
+layout	function	libs/coming-soon/src/render.js	43
 Layout	export	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	13
 layoutAudit	function	apps/basenative-framework/workspace/tests/e2e/layout-audit.js	51
 layoutGridStyles	export	apps/basenative-framework/workspace/packages/components/src/index.js	84
@@ -7165,10 +7166,10 @@ LeadSource	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.
 leadsResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	267
 leadsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/leads.ts	34
 LeadStatus	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	33
-leadsView	function	libs/coming-soon/src/render.js	329
+leadsView	function	libs/coming-soon/src/render.js	341
 LeadWithdrawnReason	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	49
 LEGACY_CRITICAL_STYLE_HASH	export	apps/t4bs-game/functions/_shared/security.js	104
-LEGACY_PATHS	export	libs/coming-soon/src/render.js	289
+LEGACY_PATHS	export	libs/coming-soon/src/render.js	301
 LEVEL_NAMES	export	apps/basenative-framework/workspace/packages/logger/src/index.js	123
 LEVEL_NAMES	export	apps/basenative-framework/workspace/packages/logger/types/index.d.ts	40
 LEVELS	export	apps/basenative-framework/workspace/packages/logger/src/index.js	123
@@ -7339,7 +7340,7 @@ login	export	apps/basenative-framework/workspace/packages/auth/src/index.js	4
 login	function	apps/basenative-framework/workspace/packages/auth/src/middleware.js	58
 login	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	94
 login	export	apps/basenative-framework/workspace/packages/auth/types/middleware.d.ts	1
-login	function	libs/coming-soon/src/render.js	198
+login	function	libs/coming-soon/src/render.js	207
 LOGIN_MESSAGES	export	apps/greenput-platform/workspace/apps/platform/src/routes/login/login.ts	36
 LOGIN_ROUTE	export	apps/greenput-platform/workspace/apps/platform/src/routes/table.ts	212
 loginError500	export	apps/greenput-platform/workspace/mocks/handlers/auth.handlers.ts	51
@@ -7466,7 +7467,7 @@ mergeClass	function	apps/basenative-framework/workspace/packages/runtime/src/sha
 mergeClass	function	apps/basenative-framework/workspace/packages/runtime/types/shared/escape.d.ts	62
 mergeWrangler	function	apps/basenative-framework/workspace/packages/wrangler-preset/src/index.js	87
 mergeWrangler	function	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	39
-message	function	libs/coming-soon/src/render.js	278
+message	function	libs/coming-soon/src/render.js	290
 messageAction	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/conversation.ts	53
 MessageAction	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/conversation.ts	47
 MessageActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/conversation.ts	39
@@ -7562,7 +7563,7 @@ MountDialogOptions	export	apps/greenput-platform/workspace/apps/platform/src/rou
 mountEntitySelect	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/entity-select.ts	84
 mountJobChangeOrders	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/job-change-orders.ts	72
 mountPagination	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	66
-mountPaths	export	libs/coming-soon/src/render.js	292
+mountPaths	export	libs/coming-soon/src/render.js	304
 mountPipeline	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	115
 MountPipelineOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	75
 mountSelects	function	apps/basenative-framework/workspace/examples/configurator/select-mount.js	25
@@ -7902,9 +7903,9 @@ OutboxItem	export	apps/basenative-framework/workspace/packages/realtime/types/in
 OutboxItem	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	20
 OUTSTANDING_LEAD_FEES_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	20
 OWNER_HANDLE	export	apps/t4bs-game/functions/_shared/register-gate.js	9
-OWNER_PATHS	export	libs/coming-soon/src/render.js	288
+OWNER_PATHS	export	libs/coming-soon/src/render.js	300
 OWNER_SESSION_COOKIE	export	libs/coming-soon/src/webauthn.js	9
-ownerSetup	function	libs/coming-soon/src/render.js	228
+ownerSetup	function	libs/coming-soon/src/render.js	237
 Package	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	1
 PACKAGE_ROOT	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	5
 PACKAGE_ROOT	export	apps/basenative-framework/workspace/packages/claude-config/src/paths.js	10
@@ -8314,7 +8315,7 @@ PRIMITIVES	export	apps/basenative-framework/workspace/packages/mcp/src/directive
 PRIMITIVES	export	apps/basenative-framework/workspace/packages/mcp/src/index.js	3
 PRIMITIVES	export	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	93
 Principle	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	578
-privacy	function	libs/coming-soon/src/render.js	263
+privacy	function	libs/coming-soon/src/render.js	272
 privacyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	134
 privacyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	70
 product	export	libs/pm/test/fixtures.mjs	2
@@ -8679,7 +8680,7 @@ RELEASE_STATE_FILE	export	apps/basenative-framework/workspace/scripts/publish-re
 releaseDeposit	function	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	584
 reloadReview	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	138
 reloadReview	function	apps/greenput-platform/workspace/libs/shared/pricing/src/review.ts	406
-relyingPartyId	function	libs/coming-soon/src/site.js	419
+relyingPartyId	function	libs/coming-soon/src/site.js	439
 remote	export	apps/basenative-framework/workspace/packages/flags/src/index.js	3
 removeNodeRange	function	apps/basenative-framework/workspace/packages/runtime/src/dom-lifecycle.js	34
 removeNodeTree	function	apps/basenative-framework/workspace/packages/runtime/src/dom-lifecycle.js	28
@@ -10804,6 +10805,7 @@ withGuards	function	apps/basenative-framework/workspace/packages/router/src/guar
 withGuards	export	apps/basenative-framework/workspace/packages/router/src/index.js	4
 withGuards	function	apps/basenative-framework/workspace/packages/router/types/guards.d.ts	54
 withGuards	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	108
+withNoTransform	function	libs/coming-soon/src/site.js	38
 withOptionHints	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	104
 withPhotoReadings	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	122
 withPhotoReadings	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	378

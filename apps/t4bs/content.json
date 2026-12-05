@@ -2,6 +2,7 @@
   "name": "T4BS",
   "domain": "t4bs.com",
   "source": "t4bs",
+  "analyticsToken": "a6eb162865bb4319b158800e0b97b5cb",
   "status": "coming-soon",
   "brand": {
     "primary": "#c4168a",

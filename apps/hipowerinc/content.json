@@ -2,6 +2,7 @@
   "name": "HiPowerInc",
   "domain": "hipowerinc.com",
   "source": "hipowerinc",
+  "analyticsToken": "03b4b51cd2da4710825184277c2b9475",
   "status": "coming-soon",
   "brand": {
     "primary": "#ffe600",

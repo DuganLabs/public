@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createSite, validateContent } from '../src/index.js';
+import { withNoTransform } from '../src/site.js';
 import { esc } from '../src/escape.js';
 import { CSS } from '../src/styles.js';
 
@@ -62,7 +63,7 @@ test('landing renders with CSP nonce, bfcache-safe cache-control, canonical, og:
   const site = createSite(base);
   const r = await site.fetch(new Request('https://demo.com/'), { LEADS: fakeLeads(), TURNSTILE_SITE_KEY: 'k' });
   assert.equal(r.status, 200);
-  assert.equal(r.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(r.headers.get('cache-control'), 'private, no-cache, no-transform');
   const csp = r.headers.get('content-security-policy');
   const nonce = /nonce-([^']+)/.exec(csp)[1];
   const body = await r.text();
@@ -91,7 +92,7 @@ test('privacy page has noindex, omits canonical, sets explicit og:url, and inclu
   const site = createSite(base);
   const r = await site.fetch(new Request('https://demo.com/privacy'), {});
   assert.equal(r.status, 200);
-  assert.equal(r.headers.get('cache-control'), 'private, no-cache');
+  assert.equal(r.headers.get('cache-control'), 'private, no-cache, no-transform');
   const csp = r.headers.get('content-security-policy');
   assert.match(csp, /script-src 'none'/);
   assert.match(csp, /frame-src 'none'/);
@@ -172,7 +173,7 @@ test('private area fails closed on a real hostname without Access config and rej
   assert.equal((await createSite(base).fetch(new Request('https://private.demo.com/'), configured)).status, 302);
   const r = await createSite(base).fetch(new Request('https://private.demo.com/leads.csv'), env);
   assert.equal(r.status, 403);
-  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.equal(r.headers.get('cache-control'), 'no-store, no-transform');
   const r2 = await createSite(base).fetch(new Request('https://private.demo.com/leads.csv', { headers: { 'cf-access-jwt-assertion': 'a.b.c' } }), { ...env, ACCESS_TEAM_DOMAIN: 't.cloudflareaccess.com', ACCESS_AUD: 'x', OWNER_EMAILS: 'o@example.com' });
   assert.equal(r2.status, 403);
   const r3 = await createSite(base).fetch(new Request('https://private.demo.com/leads', { method: 'POST' }), env);
@@ -184,7 +185,7 @@ test('dev bypass works only on localhost; leads view escapes data, fixes .nil AR
   const env = { LEADS: fakeLeads(), DEV_ACCESS_EMAIL: 'dev@example.com' };
   const r = await site.fetch(new Request('http://localhost:8787/leads'), env);
   assert.equal(r.status, 200);
-  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.equal(r.headers.get('cache-control'), 'no-store, no-transform');
   const body = await r.text();
   assert.match(body, /&lt;b&gt;x@example.com&lt;\/b&gt;/);
   assert.doesNotMatch(body, /<b>x@example.com<\/b>/);
@@ -707,4 +708,54 @@ test('ownerMount: apex /app and /login 301 to private /owner; the mount serves t
   const bounce = await site.fetch(new Request('https://private.demo.com/app/leads'), mem);
   assert.equal(bounce.status, 301);
   assert.equal(bounce.headers.get('location'), 'https://private.demo.com/owner/leads');
+});
+
+test('withNoTransform merges no-transform into Cache-Control once, case-insensitively', () => {
+  assert.equal(withNoTransform('private, no-cache'), 'private, no-cache, no-transform');
+  assert.equal(withNoTransform('no-store'), 'no-store, no-transform');
+  assert.equal(withNoTransform('public, max-age=60, No-Transform'), 'public, max-age=60, No-Transform');
+  assert.equal(withNoTransform(''), 'no-transform');
+});
+
+const TOKEN = '0123456789abcdef0123456789abcdef';
+
+test('analyticsToken adds an explicit beacon on the apex landing and privacy pages with a matching CSP, and Turnstile still loads', async () => {
+  const site = createSite({ ...base, analyticsToken: TOKEN });
+  for (const path of ['/', '/privacy']) {
+    const r = await site.fetch(new Request(`https://demo.com${path}`), { LEADS: fakeLeads(), TURNSTILE_SITE_KEY: 'k' });
+    assert.match(r.headers.get('cache-control'), /no-transform/);
+    const csp = r.headers.get('content-security-policy');
+    assert.match(csp, /script-src 'nonce-[^']+'[^;]*https:\/\/static\.cloudflareinsights\.com/);
+    assert.match(csp, /connect-src 'self' https:\/\/cloudflareinsights\.com/);
+    const nonce = /nonce-([^']+)/.exec(csp)[1];
+    const body = await r.text();
+    assert.ok(body.includes(`<script defer nonce="${nonce}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${TOKEN}"}'></script>`), path);
+    if (path === '/') {
+      assert.match(csp, /script-src[^;]*https:\/\/challenges\.cloudflare\.com/);
+      assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com/);
+      assert.match(body, /id="lead"/);
+    }
+  }
+});
+
+test('no analyticsToken, or an owner host, means no beacon and an unchanged CSP', async () => {
+  const none = await createSite(base).fetch(new Request('https://demo.com/'), { LEADS: fakeLeads(), TURNSTILE_SITE_KEY: 'k' });
+  assert.doesNotMatch(await none.text(), /cloudflareinsights/);
+  assert.doesNotMatch(none.headers.get('content-security-policy'), /cloudflareinsights/);
+  const owner = await createSite({ ...base, analyticsToken: TOKEN }).fetch(new Request('https://private.demo.com/login'), { LEADS: fakeLeads() });
+  assert.doesNotMatch(await owner.text(), /cloudflareinsights/);
+  assert.doesNotMatch(owner.headers.get('content-security-policy'), /cloudflareinsights/);
+  assert.match(owner.headers.get('cache-control'), /no-transform/);
+});
+
+test('a form:false site with no analyticsToken keeps script-src none and no-transform', async () => {
+  const r = await createSite({ ...base, form: false }).fetch(new Request('https://demo.com/'), {});
+  assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
+  assert.match(r.headers.get('cache-control'), /no-transform/);
+  assert.doesNotMatch(await r.text(), /cloudflareinsights/);
+});
+
+test('analyticsToken must be a 32-char hex site token', () => {
+  assert.deepEqual(validateContent({ ...base, analyticsToken: TOKEN }), []);
+  assert.ok(validateContent({ ...base, analyticsToken: 'nope' }).some((e) => e.includes('analyticsToken')));
 });

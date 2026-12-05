@@ -31,6 +31,15 @@ const markEl = (c) => (hasMark(c)
 /** og:image path per page: the home card, a privacy card, and the home card for everything else. */
 export const ogPath = (path) => (path === '/privacy' ? '/og/privacy.png' : '/og.png');
 
+/**
+ * Cloudflare Web Analytics beacon, added explicitly because pages send `no-transform`
+ * (so Cloudflare does not auto-inject it). The token is the public site token.
+ */
+export function beaconTag(token, nonce) {
+  if (!/^[a-f0-9]{32}$/.test(token ?? '')) return '';
+  return `<script defer nonce="${esc(nonce)}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
+}
+
 export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '' }) {
   const pageUrl = `https://${c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path)}`;
@@ -157,7 +166,7 @@ function visual(c) {
 </div></div>`;
 }
 
-export function landing(c, env, { nonce, state = {} }) {
+export function landing(c, env, { nonce, state = {}, analytics = '' }) {
   const todo = !!c.todo;
   const hasForm = c.form !== false;
   const title = todo ? `${c.domain} · Coming soon` : c.headline === c.name ? c.name : `${c.name} · ${c.headline}`;
@@ -191,7 +200,7 @@ ${footer(c)}`;
     body,
     path: '/',
     noindex: todo || !!c.noindex,
-    scripts: hasForm ? `<script nonce="${esc(nonce)}">${CLIENT}</script>` : '',
+    scripts: (hasForm ? `<script nonce="${esc(nonce)}">${CLIENT}</script>` : '') + beaconTag(analytics, nonce),
   });
 }
 
@@ -260,7 +269,7 @@ export function ownerSetup(c, { nonce, signedIn = false, email = '', paths = OWN
   });
 }
 
-export function privacy(c, { nonce }) {
+export function privacy(c, { nonce, analytics = '' }) {
   const content = c.form === false
     ? html`<p>${c.name} does not collect visitor email addresses or run a public signup form.</p>
   <p>Standard server logs may record technical request metadata to keep the service reliable and protected against abuse.</p>`
@@ -268,11 +277,14 @@ export function privacy(c, { nonce }) {
   <p>We use it only to tell you about ${c.name}. We do not sell or share it. Every email has an unsubscribe link, and you can ask us to delete your details at any time.</p>
   <p>To leave the list, use the unsubscribe link in any email we send, or reply to it and ask us to delete your details.</p>
   <p>Spam protection is provided by Cloudflare Turnstile.</p>`;
+  const stats = analytics
+    ? html`<p>We use Cloudflare Web Analytics to count visits. It does not use cookies or track you across sites.</p>`
+    : '';
   const body = html`${nav(c)}<main id="main" tabindex="-1" class="wrap prose">
   <h1>Privacy</h1>
-  ${content}
+  ${content}${stats}
 </main>${footer(c)}`;
-  return layout(c, { title: `Privacy · ${c.name}`, description: `How ${c.name} handles your data.`, nonce, body, path: '/privacy', noindex: true });
+  return layout(c, { title: `Privacy · ${c.name}`, description: `How ${c.name} handles your data.`, nonce, body, path: '/privacy', noindex: true, scripts: beaconTag(analytics, nonce) });
 }
 
 export function message(c, { nonce, title, text, status = 'Not found', path = '/', home = '/' }) {
