@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// PM agent runner. Reads apps/<app>/pm/*.md, runs a role, applies only FSM-legal moves.
+//
+//   node tools/pm/agent.mjs <app> status                       # deterministic report, no model
+//   node tools/pm/agent.mjs <app> queue [--lane openclaw@mini] # accepted tasks -> meshq add argv (JSON, not sent)
+//   node tools/pm/agent.mjs <app> propose --role product-manager|project-manager
+//        [--model none|ollama:<model>|openrouter:<model>] [--reply <file>] [--write]
+//
+// Model order (cheap first): ollama:<model> (local, OLLAMA_HOST, default http://127.0.0.1:11434),
+// then openrouter:<model> (needs OPENROUTER_API_KEY in the environment, e.g. `doppler run --`;
+// the key is never printed). --model none prints the prompt so any agent (Hermes, Antigravity,
+// Chief) can answer it and hand the reply back with --reply. --write rewrites the markdown and
+// regenerates pm.generated.js; ship it through the normal PR flow.
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { loadPm, parseProduct, parseProject, serializeProduct, serializeProject } from '../../libs/pm/src/model.js';
+import { buildPrompt, parseProposals, applyProposals, queueItems, report } from '../../libs/pm/src/runner.js';
+
+const [app, cmd = 'status', ...rest] = process.argv.slice(2);
+const opt = (name, def) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : def; };
+const flag = (name) => rest.includes(`--${name}`);
+if (!app || !existsSync(`apps/${app}/pm/product.md`)) {
+  console.error('usage: node tools/pm/agent.mjs <app> status|queue|propose [...] (run from the repo root; app needs apps/<app>/pm/)');
+  process.exit(2);
+}
+const dir = `apps/${app}/pm`;
+const files = { product: readFileSync(`${dir}/product.md`, 'utf8'), project: readFileSync(`${dir}/project.md`, 'utf8') };
+const pm = loadPm({ app, ...files });
+
+async function callModel(model, { system, user }) {
+  const [provider, ...rest] = model.split(':');
+  const name = rest.join(':');
+  if (provider === 'ollama') {
+    const host = process.env.OLLAMA_HOST ?? 'http://127.0.0.1:11434';
+    const res = await fetch(`${host.replace(/\/$/, '')}/api/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: name, stream: false, options: { temperature: 0.2 }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+    });
+    if (!res.ok) throw new Error(`ollama ${res.status}`);
+    return (await res.json()).message?.content ?? '';
+  }
+  if (provider === 'openrouter') {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) throw new Error('OPENROUTER_API_KEY is not set (run under `doppler run --`)');
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: name, temperature: 0.2, max_tokens: 1200, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+    });
+    if (!res.ok) throw new Error(`openrouter ${res.status}`);
+    return (await res.json()).choices?.[0]?.message?.content ?? '';
+  }
+  throw new Error(`unknown model provider '${provider}' (use ollama:<model>, openrouter:<model> or none)`);
+}
+
+if (cmd === 'status') {
+  console.log(JSON.stringify(report(pm), null, 2));
+} else if (cmd === 'queue') {
+  console.log(JSON.stringify(queueItems(pm, { lane: opt('lane', 'openclaw@mini') }), null, 2));
+} else if (cmd === 'propose') {
+  const role = opt('role');
+  const prompt = buildPrompt(role, pm);
+  const model = opt('model', 'none');
+  const replyFile = opt('reply');
+  let reply;
+  if (replyFile) reply = readFileSync(replyFile, 'utf8');
+  else if (model === 'none') { console.log(`--- system ---\n${prompt.system}\n--- user ---\n${prompt.user}`); process.exit(0); }
+  else reply = await callModel(model, prompt);
+  const { pm: next, applied, rejected } = applyProposals(pm, parseProposals(reply), { role });
+  console.log(JSON.stringify({ role, model: replyFile ? 'reply-file' : model, applied, rejected: rejected.map((r) => ({ proposal: r.p, why: r.why })) }, null, 2));
+  if (flag('write') && applied.length) {
+    writeFileSync(`${dir}/product.md`, serializeProduct(next.product, parseProduct(files.product).doc.order));
+    writeFileSync(`${dir}/project.md`, serializeProject(next.project, parseProject(files.project).doc.order));
+    execFileSync(process.execPath, ['tools/pm/sync.mjs', app], { stdio: 'inherit' });
+  }
+} else {
+  console.error(`unknown command '${cmd}'`);
+  process.exit(2);
+}

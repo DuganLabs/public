@@ -7,6 +7,11 @@
   "description": "The one standard landing for every DuganLabs domain: coming-soon page, lead form, private login, leads view.",
   "exports": {
     ".": "./src/index.js",
-    "./content": "./src/content.js"
+    "./content": "./src/content.js",
+    "./render": "./src/render.js",
+    "./escape": "./src/escape.js",
+    "./brand": "./src/brand.js",
+    "./logo": "./src/logo.js",
+    "./icons": "./src/icons.js"
   }
 }

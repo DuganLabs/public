@@ -1,0 +1,27 @@
+{
+  "name": "pm",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/pm/src",
+  "tags": [
+    "scope:shared",
+    "type:kit"
+  ],
+  "implicitDependencies": [
+    "coming-soon"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/apps/*/pm/*",
+        "{workspaceRoot}/tools/pm/*"
+      ],
+      "options": {
+        "command": "node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check"
+      }
+    }
+  }
+}

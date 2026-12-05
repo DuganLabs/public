@@ -129,7 +129,8 @@
       "test": null,
       "dependsOn": [
         "coming-soon",
-        "leads"
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -1971,11 +1972,43 @@
         "greenput",
         "hipowerinc",
         "pendingbusiness",
+        "pm",
         "t4bs",
         "theduganhouse",
         "visitnorthwood",
         "warrendugan",
         "warrenmd"
+      ],
+      "parent": null
+    },
+    {
+      "name": "pm",
+      "type": "lib",
+      "path": "libs/pm",
+      "purpose": "BaseNative product + project manager kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:shared",
+        "type:kit"
+      ],
+      "entry": [
+        "libs/pm/src/index.js"
+      ],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "libs/pm/src/index.js",
+        "libs/pm/package.json",
+        "libs/pm/project.json"
+      ],
+      "test": "node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check",
+      "dependsOn": [
+        "coming-soon"
+      ],
+      "usedBy": [
+        "basenative"
       ],
       "parent": null
     }
@@ -2429,6 +2462,9 @@
       "CALLS_APP_SECRET",
       "CLOUDFLARE_ACCOUNT_ID",
       "CLOUDFLARE_API_TOKEN",
+      "DL_LEADS_IP_SALT",
+      "DL_LEADS_TURNSTILE_SECRETS",
+      "DL_LEADS_TURNSTILE_SECRETS_STAGING",
       "DOPPLER_TOKEN",
       "GOOGLE_OAUTH_CLIENT_SECRET",
       "GREENPUT_ADMIN_SETUP_TOKEN",
@@ -2439,6 +2475,7 @@
       "NPM_BOOTSTRAP_TOKEN",
       "NPM_TOKEN",
       "NX_CLOUD_ACCESS_TOKEN",
+      "OPENROUTER_API_KEY",
       "OWNER_AUTH_SECRET",
       "OWNER_EMAILS",
       "OWNER_SETUP_TOKEN",
@@ -2500,6 +2537,7 @@
       "MIN_SEO",
       "NPM_CONFIG_PROVENANCE",
       "OBSERVATORY_MIN_GRADE",
+      "OLLAMA_HOST",
       "OWNER_HANDLES",
       "PRIVATE_HOST",
       "PUBLIC_ORIGIN",
@@ -2528,21 +2566,24 @@
         "secrets": [
           "CLOUDFLARE_ACCOUNT_ID",
           "CLOUDFLARE_API_TOKEN",
+          "DL_LEADS_IP_SALT",
+          "DL_LEADS_TURNSTILE_SECRETS",
+          "DL_LEADS_TURNSTILE_SECRETS_STAGING",
           "DOPPLER_TOKEN",
           "GREENPUT_ADMIN_SETUP_TOKEN",
           "GREENPUT_CALLS_APP_SECRET",
           "GREENPUT_DOPPLER_TOKEN",
-          "IP_SALT",
           "NPM_BOOTSTRAP_TOKEN",
           "NPM_TOKEN",
           "NX_CLOUD_ACCESS_TOKEN",
+          "OPENROUTER_API_KEY",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "TURNSTILE_SECRETS"
+          "OWNER_SETUP_TOKEN"
         ],
         "vars": [
-          "GREENPUT_CALLS_APP_ID"
+          "GREENPUT_CALLS_APP_ID",
+          "OLLAMA_HOST"
         ]
       },
       "audit": {
@@ -3205,5 +3246,5 @@
       ]
     }
   ],
-  "symbolsCount": 10786
+  "symbolsCount": 10847
 }

@@ -29,6 +29,9 @@ importers:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/boxsized:
     dependencies:
@@ -108,6 +111,12 @@ importers:
         version: link:../../libs/coming-soon
 
   libs/coming-soon: {}
+
+  libs/pm:
+    dependencies:
+      '@duganlabs/coming-soon':
+        specifier: workspace:*
+        version: link:../coming-soon
 
   tools/audit:
     devDependencies:
