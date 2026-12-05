@@ -132,3 +132,12 @@ Antigravity reads the full rules from `~/.gemini/GEMINI.global.md` on the Tower.
 - Hermes never commits or pushes. Check its work with `git diff --stat` or the tests, not by reading whole files, then ship it through the normal PR flow.
 - On `TIMEOUT` or `FAILED`, finish the work in Antigravity. Don't retry the same call.
 - Never share Google OAuth tokens or any API key with a delegated model, and never send secrets or personal data to a cloud model.
+
+## Local models (Ollama) and cheap delegation
+Use local models for routine work so cloud tokens go to real thinking. Chief and helpers control Ollama without asking anyone:
+- **Mac mini** (loopback `127.0.0.1:11435`): `ai-agent-home/tools/ollama/ollama-on [model] [keep_alive]`, `ollama-off [--hard]`, `ollama-status [--json]`.
+- **Tower** (loopback `127.0.0.1:11434`, `qwen3-coder:30b`): `chief\tools\ollama\ollama-on.cmd [-Model name] [-KeepAlive 10m]`, `ollama-off.cmd [-Hard]`, `ollama-status.cmd [-Json]`.
+- `off` unloads models and frees memory. `--hard` / `-Hard` also stops the service, and refuses if a request just finished. None of these touch Hermes sessions.
+- **One entry point for cheap routine work** (summaries, lint fixes, log triage, index refresh): `hermes_delegate` on the Tower, from Chief by CLI: `python hermes_delegate.py --cli --kind summary|triage|lint|index --task "..." --workdir <repo>`. It tries local first, auto-starts Ollama if it is off, then falls back to OpenRouter `v4.1-flash`. `--kind index` refreshes the repo index with no model at all.
+- Set `HD_IDLE_STOP_S` to stop the Ollama service after that many idle seconds. Models always unload on their own after `HD_KEEP_ALIVE` (default 5m).
+- Local output is a draft: lint and edit results get checked with `git diff --stat` or the tests before they ship.
