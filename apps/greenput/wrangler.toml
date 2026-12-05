@@ -23,6 +23,11 @@ routes = [
 binding = "LEADS"
 service = "dl-leads"
 
+# Legacy site that owns private.greenput.com today; gated by createPrivateGate.
+[[services]]
+binding = "UPSTREAM"
+service = "greenput-marketing"
+
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
 #   OWNER_EMAILS   who may open /app (Access enforces it first)
@@ -38,7 +43,11 @@ routes = []
 [[env.staging.services]]
 binding = "LEADS"
 service = "dl-leads-staging"
+[[env.staging.services]]
+binding = "UPSTREAM"
+service = "greenput-marketing-staging"
 [env.staging.vars]
+PRIVATE_HOST = "dl-greenput-staging.greenput.workers.dev" # staging exercises the private-host gate here
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)
 ACCESS_TEAM_DOMAIN = "duganlabs.cloudflareaccess.com"
 ACCESS_AUD = "" # staging has no Access app; /app fails closed (403)

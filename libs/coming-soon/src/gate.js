@@ -51,6 +51,29 @@ export function originUpstream(origin) {
 }
 
 /**
+ * Upstream that hands the request to another Worker through a service binding
+ * (a legacy site that used to own private.<domain>). Credentials are stripped.
+ */
+export function serviceUpstream(binding) {
+  return async (request, env) => {
+    const target = env[binding];
+    if (!target || typeof target.fetch !== 'function') {
+      return new Response('Upstream not configured', { status: 502, headers: { 'cache-control': 'no-store' } });
+    }
+    const headers = new Headers(request.headers);
+    headers.delete('cookie');
+    headers.delete('cf-access-jwt-assertion');
+    headers.delete('authorization');
+    const res = await target.fetch(new Request(request, { headers, redirect: 'manual' }));
+    const out = new Headers(res.headers);
+    out.delete('set-cookie');
+    out.set('cache-control', 'private, no-cache');
+    out.set('vary', 'cookie');
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
+  };
+}
+
+/**
  * Wrap a createSite() handler so private.<domain> is owner-only.
  * Requests for any other host go to the site handler untouched.
  */
