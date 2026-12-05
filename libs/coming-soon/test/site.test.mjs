@@ -71,7 +71,7 @@ test('landing renders with CSP nonce, bfcache-safe cache-control, canonical, og:
   assert.match(body, /href="\/login"/);
   assert.match(body, /class="skip" href="#main"/);
   assert.match(body, /<link rel="canonical" href="https:\/\/demo\.com\/">/);
-  assert.match(body, /<meta property="og:image" content="https:\/\/demo\.com\/og\.svg">/);
+  assert.match(body, /<meta property="og:image" content="https:\/\/demo\.com\/og\.png">/);
   assert.match(body, /<label for="consent">/);
   assert.doesNotMatch(body, /<label[^>]*>(?:(?!<\/label>)[\s\S])*?<a\s/, 'no interactive <a> inside <label>');
   assert.doesNotMatch(body, /style="/, 'no inline style attributes (CSP)');
@@ -115,9 +115,9 @@ test('form:false hides lead form, omits client script and Turnstile CSP, and rej
   assert.equal(post.status, 404);
 });
 
-test('non-HTML endpoints include security headers, dark-mode favicon, valid ICO, OG SVG, and HEAD support', async () => {
+test('non-HTML endpoints include security headers, dark-mode favicon, valid ICO, OG redirect, and HEAD support', async () => {
   const site = createSite({ ...base, theme: { accent: '#112233', accentDark: '#eeeeee', accentInkDark: '#111111' } });
-  for (const path of ['/', '/healthz', '/favicon.svg', '/favicon.ico', '/og.svg', '/robots.txt']) {
+  for (const path of ['/', '/healthz', '/favicon.svg', '/favicon.ico', '/robots.txt']) {
     const r = await site.fetch(new Request(`https://demo.com${path}`), {});
     assert.equal(r.status, 200, path);
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff', path);
@@ -130,6 +130,10 @@ test('non-HTML endpoints include security headers, dark-mode favicon, valid ICO,
   assert.match(svg, /prefers-color-scheme:dark/);
   const ico = new Uint8Array(await (await site.fetch(new Request('https://demo.com/favicon.ico'), {})).arrayBuffer());
   assert.equal(ico[0], 0); assert.equal(ico[2], 1); assert.equal(ico[4], 1);
+  const og = await site.fetch(new Request('https://demo.com/og.svg'), {});
+  assert.equal(og.status, 301);
+  assert.equal(og.headers.get('location'), 'https://demo.com/og.png');
+  assert.equal((await site.fetch(new Request('https://demo.com/og.png'), {})).status, 404, 'no generated assets -> 404, never a broken image');
   const www = await site.fetch(new Request('https://www.demo.com/privacy'), {});
   assert.equal(www.status, 301);
   assert.equal(www.headers.get('location'), 'https://demo.com/privacy');

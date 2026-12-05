@@ -2,6 +2,8 @@ import { html, raw, esc } from './escape.js';
 import { CSS } from './styles.js';
 import { icon } from './icons.js';
 import { CONSENT_VERSION } from './content.js';
+import { themeColors } from './brand.js';
+import { hasMark, inlineMark } from './logo.js';
 
 const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -21,8 +23,18 @@ function themeVars(t) {
 
 export const monogram = (c) => (c.monogram ?? c.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 1)).toUpperCase();
 
+/** The brand tile: the site's logo mark when it has one, else the legacy letter tile. */
+const markEl = (c) => (hasMark(c)
+  ? raw(`<span class="mark mark-svg" aria-hidden="true">${inlineMark(c)}</span>`)
+  : html`<span class="mark" aria-hidden="true">${monogram(c)}</span>`);
+
+/** og:image path per page: the home card, a privacy card, and the home card for everything else. */
+export const ogPath = (path) => (path === '/privacy' ? '/og/privacy.png' : '/og.png');
+
 export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '' }) {
   const pageUrl = `https://${c.domain}${path}`;
+  const ogUrl = `https://${c.domain}${ogPath(path)}`;
+  const tc = themeColors(c.theme);
   return '<!doctype html>' + html`<html lang="en">
 <head>
 <meta charset="utf-8">
@@ -30,20 +42,27 @@ export function layout(c, { title, description, nonce, body, path = '/', noindex
 <title>${title}</title>
 <meta name="description" content="${description}">
 ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfa">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0c0e">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="${tc.light}">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${tc.dark}">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="alternate icon" href="/favicon.ico">
+<link rel="alternate icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${noindex ? '' : html`<link rel="canonical" href="${pageUrl}">`}
+<meta property="og:site_name" content="${c.name}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${pageUrl}">
-<meta property="og:image" content="https://${c.domain}/og.svg">
+<meta property="og:image" content="${ogUrl}">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${c.name}: ${title}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="${ogUrl}">
 <style nonce="${nonce}">${raw(CSS)}${raw(themeVars(c.theme))}</style>
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
@@ -56,7 +75,7 @@ ${raw(scripts)}
 
 function nav(c, { login = true } = {}) {
   return html`<header class="wrap nav">
-  <a class="brand" href="/"><span class="mark" aria-hidden="true">${monogram(c)}</span><span>${c.name}</span></a>
+  <a class="brand" href="/">${markEl(c)}<span>${c.name}</span></a>
   ${login ? html`<a class="navlink" href="/login">Log in</a>` : ''}
 </header>`;
 }
@@ -125,7 +144,7 @@ export function landing(c, env, { nonce, state = {} }) {
   const todo = !!c.todo;
   const hasForm = c.form !== false;
   const title = todo ? `${c.domain} · Coming soon` : c.headline === c.name ? c.name : `${c.name} · ${c.headline}`;
-  const description = todo ? `${c.domain} is coming soon.` : c.idea;
+  const description = c.brand?.description ?? (todo ? `${c.domain} is coming soon.` : c.idea);
   const hero = todo
     ? html`<section class="hero solo" aria-labelledby="h">
   <div><p class="eyebrow"><span class="dot" aria-hidden="true"></span>${eyebrow(c)}</p>
@@ -162,7 +181,7 @@ ${footer(c)}`;
 export function login(c, { nonce, host }) {
   const target = host && host.startsWith('private.') ? host : c.name;
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
-  <span class="mark" aria-hidden="true">${monogram(c)}</span>
+  ${markEl(c)}
   <span class="eyebrow">Owner access</span>
   <h1>Sign in</h1>
   <p class="lead">Use the passkey already on this device to continue to ${target}.</p>
@@ -191,7 +210,7 @@ export function login(c, { nonce, host }) {
 
 export function ownerSetup(c, { nonce }) {
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
-  <span class="mark" aria-hidden="true">${monogram(c)}</span>
+  ${markEl(c)}
   <span class="eyebrow">Owner access</span>
   <h1>Set up a passkey</h1>
   <p class="lead">This adds a passkey on this device for the owner of ${c.name}. You’ll need the setup token.</p>
@@ -241,7 +260,7 @@ export function privacy(c, { nonce }) {
 
 export function message(c, { nonce, title, text, status = 'Not found', path = '/' }) {
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
-  <span class="mark" aria-hidden="true">${monogram(c)}</span>
+  ${markEl(c)}
   <h1>${title}</h1><p>${text}</p>
   <a class="back" href="/">← Back to ${c.name}</a>
 </div></main>`;
@@ -253,7 +272,7 @@ export function hub(c, { nonce, email, total, stats }) {
   const card = (href, ic, title, text, ext = false) => html`<a class="hubcard" href="${href}"${ext ? raw(' rel="noopener"') : ''}><span class="ic">${raw(icon(ic, 18))}</span><span><b>${title}</b><span>${text}</span></span><span class="go">${raw(icon('arrow', 16))}</span></a>`;
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
-  <a class="brand" href="/app/"><span class="mark" aria-hidden="true">${monogram(c)}</span><span>${c.name}</span><span class="pill">Private</span></a>
+  <a class="brand" href="/app/">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
   <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">
@@ -297,7 +316,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
     : [html`<tr><td colspan="5" class="empty">No signups yet.</td></tr>`];
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
-  <a class="brand" href="/app/"><span class="mark" aria-hidden="true">${monogram(c)}</span><span>${c.name}</span><span class="pill">Private</span></a>
+  <a class="brand" href="/app/">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
   <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">

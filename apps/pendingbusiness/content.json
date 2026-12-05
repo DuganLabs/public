@@ -3,14 +3,10 @@
   "domain": "pendingbusiness.com",
   "source": "pendingbusiness",
   "status": "private-beta",
-  "monogram": "P",
-  "theme": {
-    "accent": "#0f0e0c",
-    "accentInk": "#ffffff",
-    "accentStrong": "#0f0e0c",
-    "accentDark": "#f3f1ec",
-    "accentInkDark": "#0f0e0c",
-    "accentStrongDark": "#e9e4d8"
+  "brand": {
+    "primary": "#475569",
+    "mark": "pendingbusiness",
+    "description": "PendingBusiness. Private."
   },
   "_sources": "Copy from pendingbusiness.com (h1, Principles paragraph, 'Membership is by invitation') and the PendingBusiness README on 2026-11-26. Ink from its theme-color #0F0E0C.",
   "privateUrl": "https://private.pendingbusiness.com/",

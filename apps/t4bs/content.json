@@ -1,8 +1,13 @@
 {
-  "name": "Tabs",
+  "name": "T4BS",
   "domain": "t4bs.com",
   "source": "t4bs",
   "status": "coming-soon",
+  "brand": {
+    "primary": "#c4168a",
+    "mark": "t4bs",
+    "description": "T4BS. A game. Sign in and play."
+  },
   "headline": "One subject. One phrase. No mercy.",
   "idea": "A daily phrase puzzle with poker mechanics. Pick a category, solve the hidden phrase, and stake your lives tile by tile.",
   "points": [
@@ -22,15 +27,6 @@
       "body": "An all-in shove ends the round one way or the other."
     }
   ],
-  "theme": {
-    "accent": "#b3361d",
-    "accentInk": "#ffffff",
-    "accentStrong": "#9e2f19",
-    "accentDark": "#ff8a70",
-    "accentInkDark": "#2a0c05",
-    "accentStrongDark": "#ffa48f"
-  },
-  "monogram": "T",
   "privateUrl": "https://private.t4bs.com/",
   "privateLabel": "the game",
   "_sources": "t4bs.com meta description + t4bs README (2026-11-26)."

@@ -194,4 +194,10 @@ main{flex:1 0 auto}
 .card.auth .meta{margin-top:1.25rem;flex-wrap:wrap;justify-content:center;text-align:center}
 @media (prefers-reduced-motion:reduce){.btn .spin{animation:none}.card.auth .btn,body{transition:none!important}.btn:active:not([disabled]){transform:none}}
 @media (forced-colors:active){:focus-visible,.field:focus-within,.control input:focus{outline:2px solid Highlight;outline-offset:3px}.btn,.chip[aria-current=page]{border:1px solid ButtonText}.field,.search input,.navlink,.chip,.btn.ghost,.control input{border-color:CanvasText}}
+/* brand logo tile (inline SVG from marks/) */
+.mark.mark-svg{background:none;color:inherit;display:block;border-radius:0;font-size:0}
+.mk{display:block;width:100%;height:100%}
+.mk-t{fill:var(--accent)}
+.mk-g{color:var(--accent-ink)}
+.card.auth .mark.mark-svg{border-radius:12px}
 `;

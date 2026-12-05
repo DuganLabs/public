@@ -12,10 +12,14 @@
     "build": "nx run-many -t build",
     "affected": "nx affected -t check test build",
     "new-app": "node tools/scripts/new-app.mjs",
-    "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c apps/leads/wrangler.toml --persist-to .wrangler/state"
+    "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c apps/leads/wrangler.toml --persist-to .wrangler/state",
+    "brand:build": "node tools/brand/build.mjs"
   },
   "devDependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@resvg/resvg-js": "^2.6.2",
     "nx": "24.0.7",
+    "opentype.js": "^2.0.0",
     "wrangler": "^4.151.0"
   },
   "pnpm": {

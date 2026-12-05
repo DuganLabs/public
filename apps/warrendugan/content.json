@@ -1,18 +1,15 @@
 {
-  "name": "Warren Dugan",
+  "name": "WarrenDugan",
   "domain": "warrendugan.com",
   "source": "warrendugan",
   "status": "coming-soon",
+  "brand": {
+    "primary": "#c8102e",
+    "mark": "warrendugan",
+    "description": "Warren Dugan builds GreenPut and BaseNative at DuganLabs."
+  },
   "headline": "Software, music, movement",
   "idea": "Personal site of Warren Dugan — a new home is on the way.",
-  "theme": {
-    "accent": "#1d1d1f",
-    "accentInk": "#ffffff",
-    "accentDark": "#f5f5f7",
-    "accentInkDark": "#111113",
-    "accentStrongDark": "#f5f5f7"
-  },
-  "monogram": "W",
   "parentLabel": "",
   "cta": "Follow along",
   "privateUrl": "https://private.warrendugan.com/",

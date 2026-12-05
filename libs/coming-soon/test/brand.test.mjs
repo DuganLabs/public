@@ -1,0 +1,122 @@
+// Brand rollout checks (Dec 5, 2026 brand sheet): every site, light and dark.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { createSite } from '../src/index.js';
+import { validateContent } from '../src/content.js';
+import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '../src/brand.js';
+import { faviconSvg, glyphSvg, tileSvg } from '../src/logo.js';
+import { marks, MARK_KEYS } from '../src/marks/index.js';
+
+const SHEET = {
+  duganlabs: ['DuganLabs', 'DuganLabs is the product studio behind GreenPut and BaseNative.'],
+  greenput: ['GreenPut', 'GreenPut runs the workflow engines that turn small-business leads into revenue.'],
+  basenative: ['BaseNative', 'BaseNative builds on the web platform, not around it: semantic HTML, native APIs, no lock-in.'],
+  warrendugan: ['WarrenDugan', 'Warren Dugan builds GreenPut and BaseNative at DuganLabs.'],
+  warrenmd: ['WarrenMD', 'WarrenMD, named for the sunken town of Warren, Maryland. Games, builds and side quests.'],
+  hipowerinc: ['HiPowerInc', 'HiPowerInc, powered by GreenPut. Coming soon.'],
+  t4bs: ['T4BS', 'T4BS. A game. Sign in and play.'],
+  boxsized: ['BoxSized', 'BoxSized: dev notes from building DuganLabs, sized to fit.'],
+  pendingbusiness: ['PendingBusiness', 'PendingBusiness. Private.'],
+  theduganhouse: ['TheDuganHouse', 'TheDuganHouse: our home, run on BaseNative.'],
+  visitnorthwood: ['VisitNorthwood', "VisitNorthwood: local businesses, events and what's happening in Northwood."],
+};
+const load = (a) => JSON.parse(readFileSync(`apps/${a}/content.json`, 'utf8'));
+
+test('brand sheet: styled name and meta description for all 11 sites, byte for byte', async () => {
+  for (const [app, [name, description]] of Object.entries(SHEET)) {
+    const raw = load(app);
+    assert.equal(raw.name, name, app);
+    assert.equal(raw.brand.description, description, app);
+    assert.equal(raw.brand.mark, app, app);
+    assert.deepEqual(validateContent(raw), [], app);
+    const assets = (await import(`../../../apps/${app}/brand/assets.generated.js`)).default;
+    const html = await (await createSite(raw, assets).fetch(new Request(`https://${raw.domain}/`), {})).text();
+    assert.ok(html.includes(`<meta name="description" content="${description.replace(/'/g, '&#39;')}">`), `${app} meta description`);
+    assert.ok(html.includes(`<meta property="og:image" content="https://${raw.domain}/og.png">`), `${app} og:image`);
+    assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#[0-9a-f]{6}">/, app);
+    assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#[0-9a-f]{6}">/, app);
+    assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/, app);
+    assert.match(html, /<svg class="mk"/, `${app} renders the logo mark`);
+  }
+});
+
+test('contrast, light and dark, for every site (WCAG AA text, 3:1 for marks on tab strips)', () => {
+  for (const app of Object.keys(SHEET)) {
+    const c = withBrand(load(app));
+    const t = c.theme;
+    assert.ok(contrast(t.accent, t.accentInk) >= 4.5, `${app} ink on fill (light)`);
+    assert.ok(contrast(t.accentDark, t.accentInkDark) >= 4.5, `${app} ink on fill (dark)`);
+    for (const bg of [SURFACE_LIGHT, CARD_LIGHT]) assert.ok(contrast(t.accentStrong, bg) >= 4.5, `${app} accent text on ${bg}`);
+    for (const bg of [SURFACE_DARK, CARD_DARK]) assert.ok(contrast(t.accentStrongDark, bg) >= 4.5, `${app} accent text on ${bg}`);
+    const f = faviconColors(t);
+    assert.ok(contrast(f.light, TAB_LIGHT) >= 3, `${app} favicon on light tab`);
+    assert.ok(contrast(f.dark, TAB_DARK) >= 3, `${app} favicon on dark tab`);
+    const tc = themeColors(t);
+    assert.match(tc.light, /^#[0-9a-f]{6}$/); assert.match(tc.dark, /^#[0-9a-f]{6}$/);
+  }
+});
+
+test('light-primary brands (yellow, electric yellow, tan, sage) use dark ink and a darker text color on light', () => {
+  for (const app of ['basenative', 'hipowerinc', 'boxsized', 'theduganhouse']) {
+    const t = withBrand(load(app)).theme;
+    assert.equal(t.accentInk, '#0c0c0e', `${app} ink`);
+    assert.notEqual(t.accentStrong, t.accent, `${app} accentStrong must differ from the fill`);
+    assert.ok(contrast(t.accent, SURFACE_LIGHT) < 4.5, `${app} fill alone would fail as text on light`);
+  }
+});
+
+test('favicon: logo mark only, transparent, light and dark; no text, no full-bleed rect', () => {
+  for (const app of Object.keys(SHEET)) {
+    const svg = faviconSvg(withBrand(load(app)));
+    assert.match(svg, /prefers-color-scheme:dark/, app);
+    assert.doesNotMatch(svg, /<text|<image|font-family/, app);
+    assert.doesNotMatch(svg, /<rect[^>]*width="64"[^>]*height="64"/, `${app} must be transparent`);
+    assert.match(svg, /viewBox="0 0 64 64"/, app);
+  }
+});
+
+test('every mark is custom paths: no text, no fonts, no external references, fits the 64 grid', () => {
+  assert.deepEqual([...MARK_KEYS].sort(), Object.keys(SHEET).sort());
+  for (const [k, m] of Object.entries(marks)) {
+    assert.doesNotMatch(m.body, /<text|font|href|<image|<use|<script/i, k);
+    assert.match(m.body, /<(path|rect|circle)/, k);
+    for (const n of m.body.match(/-?\d+(\.\d+)?/g) ?? []) assert.ok(Math.abs(Number(n)) <= 64, `${k}: ${n} off the grid`);
+  }
+});
+
+test('generated assets are current: committed hashes match the SVG sources, PNGs are 1200x630 / 180x180', async () => {
+  const { buildSite, sha } = await import('../../../tools/brand/lib.mjs');
+  for (const app of Object.keys(SHEET)) {
+    const assets = (await import(`../../../apps/${app}/brand/assets.generated.js`)).default;
+    const { svg } = buildSite(load(app));
+    for (const [k, v] of Object.entries(svg)) assert.equal(assets.hashes[k], sha(v), `${app}: ${k} is stale, run pnpm brand:build`);
+    const dims = (b64) => { const b = Buffer.from(b64, 'base64'); assert.equal(b.subarray(1, 4).toString(), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+    assert.deepEqual(dims(assets.og.home), [1200, 630], `${app} og home`);
+    assert.deepEqual(dims(assets.og.privacy), [1200, 630], `${app} og privacy`);
+    assert.deepEqual(dims(assets.appleTouchIcon), [180, 180], `${app} apple-touch`);
+    assert.ok(Buffer.from(assets.og.home, 'base64').length < 300 * 1024, `${app} og under 300 KB`);
+    for (const f of ['og-home.png', 'og-privacy.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg', 'logo-light.svg', 'logo-dark.svg']) assert.ok(existsSync(`apps/${app}/brand/${f}`), `${app}/${f}`);
+  }
+});
+
+test('Worker serves the brand assets with the right types', async () => {
+  const raw = load('greenput');
+  const assets = (await import('../../../apps/greenput/brand/assets.generated.js')).default;
+  const site = createSite(raw, assets);
+  for (const [path, type] of [['/og.png', 'image/png'], ['/og/privacy.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/favicon.ico', 'image/x-icon']]) {
+    const r = await site.fetch(new Request(`https://greenput.com${path}`), {});
+    assert.equal(r.status, 200, path);
+    assert.equal(r.headers.get('content-type'), type, path);
+    assert.ok((await r.arrayBuffer()).byteLength > 100, path);
+  }
+  const og = new Uint8Array(await (await site.fetch(new Request('https://greenput.com/og.png'), {})).arrayBuffer());
+  assert.deepEqual([...og.subarray(1, 4)], [80, 78, 71]);
+});
+
+test('deriveTheme keeps light-mode text readable for a yellow primary and dark-mode text for an indigo one', () => {
+  const y = deriveTheme('#facc15');
+  assert.ok(contrast(y.accentStrong, '#ffffff') >= 4.5);
+  const i = deriveTheme('#3730a3');
+  assert.ok(contrast(i.accentDark, SURFACE_DARK) >= 4.5);
+});

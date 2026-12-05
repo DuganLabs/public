@@ -8,7 +8,7 @@
 // request is ever made (fail closed).
 import { requireOwner } from './access.js';
 
-const AUTH_PATHS = new Set(['/login', '/owner-setup', '/logout', '/healthz', '/favicon.svg', '/favicon.ico', '/robots.txt']);
+const AUTH_PATHS = new Set(['/login', '/owner-setup', '/logout', '/healthz', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/robots.txt']);
 const SITE_PREFIXES = ['/api/auth/', '/app'];
 
 // env.PRIVATE_HOST (a plain var) overrides the host so a staging Worker on workers.dev
