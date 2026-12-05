@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3ede1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1a1510" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="noindex">
+
+  <title>Not found — Warren Dugan</title>
+  <meta name="description" content="The page you're looking for doesn't live here.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500&family=JetBrains+Mono:wght@400&display=swap">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/base.css">
+
+  <style>
+    @layer components {
+      main[data-bn-not-found] {
+        min-block-size: 100svh;
+        display: grid;
+        place-content: center;
+        padding-inline: var(--pad-i);
+        text-align: center;
+        gap: 1.75rem;
+        position: relative;
+        z-index: 2;
+
+        & > p[data-bn-mark] {
+          font-family: var(--mono);
+          font-size: 11px;
+          letter-spacing: 0.32em;
+          text-transform: uppercase;
+          color: var(--ink-whisper);
+        }
+
+        & > h1 {
+          font-family: var(--display);
+          font-weight: 300;
+          font-size: clamp(2rem, 6vw, 3.5rem);
+          line-height: 1.1;
+          letter-spacing: -0.02em;
+
+          & > em {
+            font-weight: 400;
+            font-style: italic;
+            color: var(--hue-earth);
+          }
+        }
+
+        & > p[data-bn-note] {
+          font-family: var(--display);
+          font-style: italic;
+          font-size: 1.1rem;
+          color: var(--ink-soft);
+          max-inline-size: 38ch;
+          margin-inline: auto;
+        }
+      }
+
+      nav[data-bn-back] > a {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--ink-whisper);
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--rule);
+        border-radius: 2px;
+        transition: color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+
+        &:is(:hover, :focus-visible) {
+          color: var(--hue-earth);
+          border-color: var(--hue-earth);
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main data-bn-not-found>
+  <p data-bn-mark>404</p>
+  <h1>Not <em>found</em></h1>
+  <p data-bn-note>The page you're looking for doesn't live here.</p>
+  <nav data-bn-back aria-label="Back">
+    <a href="/">← Back home</a>
+  </nav>
+</main>
+
+</body>
+</html>

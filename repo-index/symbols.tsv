@@ -738,6 +738,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --bn-z-dropdown	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	235
 --bn-z-modal	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	236
 --bn-z-toast	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	237
+--body	css-var	apps/warrendugan-private/pages/css/tokens.css	24
 --border	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	40
 --border	css-var	apps/basenative-framework/workspace/examples/static/index.html	21
 --border	css-var	apps/duganlabs-private/pages/css/tokens.css	54
@@ -830,6 +831,11 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --cert-fail-bg	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	58
 --cert-pass	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	55
 --cert-pass-bg	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	56
+--chapter-hue	css-var	apps/warrendugan-private/pages/css/chapters.css	3
+--chapter-hue	css-var	apps/warrendugan-private/pages/css/chapters.css	4
+--chapter-hue	css-var	apps/warrendugan-private/pages/css/chapters.css	5
+--chapter-hue	css-var	apps/warrendugan-private/pages/css/chapters.css	6
+--chapter-hue	css-var	apps/warrendugan-private/pages/css/chapters.css	7
 --color-accent	css-var	apps/basenative-framework/workspace/examples/starter/public/app.css	17
 --color-accent	css-var	apps/basenative-framework/workspace/examples/starter/public/app.css	37
 --color-accent-bg	css-var	apps/basenative-framework/workspace/examples/starter/public/app.css	18
@@ -1438,6 +1444,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --danger	css-var	apps/t4bs-game/src/styles.css	461
 --danger-glow	css-var	apps/basenative-framework/workspace/examples/static/index.html	35
 --disabled-opacity	css-var	apps/duganlabs-private/pages/css/tokens.css	112
+--display	css-var	apps/warrendugan-private/pages/css/tokens.css	23
 --display-table-cell-key-restack	css-var	apps/basenative-framework/workspace/packages/components/src/calendar/styles.css	100
 --display-table-cell-key-restack	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	314
 --display-table-cell-restack	css-var	apps/basenative-framework/workspace/packages/components/src/calendar/styles.css	99
@@ -1452,6 +1459,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --duration-slow	css-var	apps/basenative-framework/workspace/examples/static/index.html	47
 --ease	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	98
 --ease	css-var	apps/duganlabs-private/pages/css/tokens.css	104
+--ease-out	css-var	apps/warrendugan-private/pages/css/tokens.css	33
 --ease-out-back	css-var	apps/basenative-framework/workspace/examples/static/index.html	44
 --ease-out-expo	css-var	apps/basenative-framework/workspace/examples/static/index.html	42
 --ease-spring	css-var	apps/basenative-framework/workspace/examples/static/index.html	43
@@ -1996,13 +2004,29 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --grid-template-hero-split-columns	css-var	apps/basenative-framework/workspace/packages/components/src/hero/styles.css	105
 --grid-template-tree-branch-columns	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	298
 --grid-template-tree-branch-columns	css-var	apps/basenative-framework/workspace/packages/components/src/tree/styles.css	3
+--hue-arrival	css-var	apps/warrendugan-private/pages/css/tokens.css	16
+--hue-arrival	css-var	apps/warrendugan-private/pages/css/tokens.css	46
+--hue-earth	css-var	apps/warrendugan-private/pages/css/tokens.css	17
+--hue-earth	css-var	apps/warrendugan-private/pages/css/tokens.css	47
+--hue-fire	css-var	apps/warrendugan-private/pages/css/tokens.css	18
+--hue-fire	css-var	apps/warrendugan-private/pages/css/tokens.css	48
+--hue-flow	css-var	apps/warrendugan-private/pages/css/tokens.css	19
+--hue-flow	css-var	apps/warrendugan-private/pages/css/tokens.css	49
+--hue-still	css-var	apps/warrendugan-private/pages/css/tokens.css	20
+--hue-still	css-var	apps/warrendugan-private/pages/css/tokens.css	50
 --info	css-var	apps/duganlabs-private/pages/css/tokens.css	53
 --ink	css-var	apps/basenative-framework/workspace/packages/theme/src/audit.test.js	18
 --ink	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	104
 --ink	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	188
+--ink	css-var	apps/warrendugan-private/pages/css/tokens.css	9
+--ink	css-var	apps/warrendugan-private/pages/css/tokens.css	41
 --ink-dim	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	192
 --ink-muted	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	190
 --ink-muted	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	1488
+--ink-soft	css-var	apps/warrendugan-private/pages/css/tokens.css	10
+--ink-soft	css-var	apps/warrendugan-private/pages/css/tokens.css	42
+--ink-whisper	css-var	apps/warrendugan-private/pages/css/tokens.css	11
+--ink-whisper	css-var	apps/warrendugan-private/pages/css/tokens.css	43
 --inset-app-bar-menu-block-end	css-var	apps/basenative-framework/workspace/packages/components/src/app-bar/styles.css	5
 --inset-app-bar-menu-block-end	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	418
 --inset-sidebar-subnav-block-start	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	410
@@ -2206,9 +2230,11 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --material-ultra-thin-tint	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	337
 --material-ultra-thin-tint	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	413
 --measure	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	289
+--measure	css-var	apps/warrendugan-private/pages/css/tokens.css	28
 --measure-field	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	1562
 --measure-narrow	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	290
 --mono	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	303
+--mono	css-var	apps/warrendugan-private/pages/css/tokens.css	25
 --motion-base	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --motion-base	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	189
 --motion-base	css-var	apps/basenative-framework/workspace/packages/theme/src/bridge.css	106
@@ -2285,6 +2311,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --opacity-dot-pulse	css-var	apps/basenative-framework/workspace/examples/static/index.html	138
 --opacity-glow-hover	css-var	apps/basenative-framework/workspace/examples/static/index.html	139
 --opaque-rgb	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	138
+--pad-b	css-var	apps/warrendugan-private/pages/css/tokens.css	30
+--pad-i	css-var	apps/warrendugan-private/pages/css/tokens.css	29
 --page-gutter	css-var	apps/greenput-platform/workspace/libs/shared/design/src/surface/surface.ts	26
 --palette-black	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --palette-black	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	11
@@ -2420,6 +2448,12 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --palette-white	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --palette-white	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	10
 --paper	css-var	apps/basenative-framework/workspace/packages/theme/src/audit.test.js	17
+--paper	css-var	apps/warrendugan-private/pages/css/tokens.css	6
+--paper	css-var	apps/warrendugan-private/pages/css/tokens.css	38
+--paper-card	css-var	apps/warrendugan-private/pages/css/tokens.css	8
+--paper-card	css-var	apps/warrendugan-private/pages/css/tokens.css	40
+--paper-deep	css-var	apps/warrendugan-private/pages/css/tokens.css	7
+--paper-deep	css-var	apps/warrendugan-private/pages/css/tokens.css	39
 --position-app-bar	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2455
 --position-app-bar-menu	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2456
 --position-combobox-listbox	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2447
@@ -2479,8 +2513,12 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --row-y	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	265
 --row-y	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	311
 --rule	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	233
+--rule	css-var	apps/warrendugan-private/pages/css/tokens.css	12
+--rule	css-var	apps/warrendugan-private/pages/css/tokens.css	44
 --rule-hair	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	232
 --rule-strong	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	234
+--rule-strong	css-var	apps/warrendugan-private/pages/css/tokens.css	13
+--rule-strong	css-var	apps/warrendugan-private/pages/css/tokens.css	45
 --sans	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	300
 --scale-active	css-var	apps/basenative-framework/workspace/examples/static/index.html	132
 --scale-badge-in	css-var	apps/basenative-framework/workspace/examples/static/index.html	133
@@ -2530,6 +2568,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --shadow-sm	css-var	apps/duganlabs-private/pages/css/tokens.css	99
 --shadow-sm	css-var	apps/duganlabs-private/pages/css/tokens.css	165
 --shadow-status	css-var	apps/basenative-framework/workspace/examples/static/index.html	95
+--sheet-inline	css-var	apps/warrendugan-private/pages/css/layout.css	6
 --short	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	137
 --site-footer-gutter	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	233
 --site-material-bg	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	4229
@@ -3284,7 +3323,9 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --z-toast	css-var	apps/duganlabs-private/pages/css/tokens.css	119
 --zebra	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	235
 $	export	apps/duganlabs-private/pages/js/dom.js	3
+$	export	apps/warrendugan-private/pages/js/dom.js	3
 $$	export	apps/duganlabs-private/pages/js/dom.js	4
+$$	export	apps/warrendugan-private/pages/js/dom.js	4
 a11y	export	apps/basenative-framework/workspace/packages/combobox/src/index.js	34
 a11y	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	22
 AA_LARGE	export	apps/basenative-framework/workspace/packages/theme/src/audit.js	37
@@ -3628,6 +3669,7 @@ basenative	export	apps/basenative-framework/workspace/packages/favicon/src/prese
 basenative	export	apps/basenative-framework/workspace/packages/favicon/types/presets.d.ts	13
 basenative	export	apps/duganlabs-private/pages/js/signals.js	1
 basenative	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	37
+basenative	export	apps/warrendugan-private/pages/js/signals.js	1
 BaseNativeIsland	function	apps/basenative-framework/workspace/examples/react-island/BaseNativeIsland.js	21
 BaseUrlResolver	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	103
 BaseUrlResolver	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	32
@@ -3651,9 +3693,11 @@ billingRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/billin
 BillingStatus	export	apps/greenput-platform/workspace/apps/api/src/lib/billing.ts	19
 BillingStatusFixture	export	apps/greenput-platform/workspace/mocks/data/billing.fixtures.ts	1
 bind	function	apps/duganlabs-private/pages/js/dom.js	6
+bind	function	apps/warrendugan-private/pages/js/dom.js	6
 bindAttr	function	apps/duganlabs-private/pages/js/dom.js	10
 bindAttr	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/bind.ts	32
 bindAttr	function	apps/t4bs-game/src/lib/bind.js	34
+bindAttr	function	apps/warrendugan-private/pages/js/dom.js	10
 bindClass	function	apps/t4bs-game/src/lib/bind.js	45
 bindClassName	function	apps/t4bs-game/src/lib/bind.js	52
 bindDisabled	function	apps/t4bs-game/src/lib/bind.js	75
@@ -4243,6 +4287,8 @@ computed	function	apps/basenative-framework/workspace/packages/runtime/src/signa
 computed	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	11
 computed	export	apps/duganlabs-private/pages/js/signals.js	1
 computed	function	apps/duganlabs-private/pages/vendor/basenative/runtime/signals.js	37
+computed	export	apps/warrendugan-private/pages/js/signals.js	1
+computed	function	apps/warrendugan-private/pages/vendor/basenative/runtime/signals.js	37
 computeDeltas	export	apps/basenative-framework/workspace/packages/evals/src/index.js	4
 computeDeltas	function	apps/basenative-framework/workspace/packages/evals/src/run.js	119
 computeDeltas	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	231
@@ -5290,6 +5336,8 @@ effect	function	apps/basenative-framework/workspace/packages/runtime/src/signals
 effect	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	18
 effect	export	apps/duganlabs-private/pages/js/signals.js	1
 effect	function	apps/duganlabs-private/pages/vendor/basenative/runtime/signals.js	43
+effect	export	apps/warrendugan-private/pages/js/signals.js	1
+effect	function	apps/warrendugan-private/pages/vendor/basenative/runtime/signals.js	43
 EffectHandle	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	75
 effectiveAnswers	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	111
 effectiveAnswers	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	412
@@ -5301,6 +5349,7 @@ el	export	apps/basenative-framework/workspace/packages/og-image/types/satori.d.t
 el	function	apps/basenative-framework/workspace/packages/og-image/types/scene.d.ts	27
 el	function	apps/duganlabs-private/pages/js/dom.js	14
 el	function	apps/greenput-platform/workspace/apps/platform/src/lib/dom.ts	14
+el	function	apps/warrendugan-private/pages/js/dom.js	14
 ElectricalService	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-rate-card.ts	22
 ElectricalService	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts	104
 element	export	apps/basenative-framework/workspace/packages/builder/src/index.js	6
@@ -7040,6 +7089,7 @@ js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	77
 js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	88
 js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	96
 js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	107
+js	export	apps/warrendugan-private/pages/js/signals.js	1
 js	export	libs/coming-soon/src/index.js	1
 js	export	libs/coming-soon/src/index.js	2
 js	export	libs/coming-soon/src/index.js	3
@@ -9263,6 +9313,7 @@ runSuite	function	apps/basenative-framework/workspace/packages/evals/types/index
 RunSuiteOptions	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	239
 runtime	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	43
 runtime	export	apps/duganlabs-private/pages/js/signals.js	1
+runtime	export	apps/warrendugan-private/pages/js/signals.js	1
 RuntimeName	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	7
 RuntimeOptions	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	90
 s3	export	apps/basenative-framework/workspace/packages/upload/src/index.js	3
@@ -9559,6 +9610,8 @@ signal	function	apps/basenative-framework/workspace/packages/runtime/types/index
 signal	export	apps/duganlabs-private/pages/js/signals.js	1
 signal	function	apps/duganlabs-private/pages/vendor/basenative/runtime/signals.js	16
 signal	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	22
+signal	export	apps/warrendugan-private/pages/js/signals.js	1
+signal	function	apps/warrendugan-private/pages/vendor/basenative/runtime/signals.js	16
 Signal	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	66
 SIGNAL_CHANNELS	export	apps/basenative-framework/workspace/packages/theme/src/audit.js	196
 SIGNAL_CHANNELS	export	apps/basenative-framework/workspace/packages/theme/src/index.js	29
@@ -9575,6 +9628,7 @@ SignalLike	export	apps/basenative-framework/workspace/packages/persist/types/ind
 SignalPlugin	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	207
 signals	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	1
 signals	export	apps/duganlabs-private/pages/js/signals.js	1
+signals	export	apps/warrendugan-private/pages/js/signals.js	1
 Signals	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	47
 signalUnknownCredential	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	19
 signalUnknownCredential	function	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/signal-api.ts	101
@@ -10654,6 +10708,7 @@ vehiclesResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes
 vehiclesRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/vehicles.ts	12
 VehicleStatus	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	227
 vendor	export	apps/duganlabs-private/pages/js/signals.js	1
+vendor	export	apps/warrendugan-private/pages/js/signals.js	1
 VerbOptions	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	150
 verify	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	6
 verify	function	apps/basenative-framework/workspace/packages/claude-config/src/install.js	172

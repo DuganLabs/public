@@ -1,0 +1,49 @@
+{
+  "name": "warrendugan-private",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/warrendugan-private/worker",
+  "tags": [
+    "scope:site",
+    "type:private-site"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "command": "node --test 'apps/warrendugan-private/tests/*.test.mjs'"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "production"
+      ],
+      "outputs": [
+        "{workspaceRoot}/dist/apps/warrendugan-private"
+      ],
+      "options": {
+        "command": "node tools/deploy/build-worker.mjs warrendugan-private"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "pnpm exec wrangler dev -c apps/warrendugan-private/worker/wrangler.toml"
+      }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build"
+      ],
+      "options": {
+        "command": "bash tools/deploy/deploy.sh warrendugan-private {args.stage}",
+        "args": "--stage=staging"
+      }
+    }
+  }
+}
