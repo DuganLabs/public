@@ -395,6 +395,60 @@ describe('dispatchNotification', () => {
       expect.objectContaining({ to: 'jane@example.com' }),
     );
   });
+
+  it('logs the provider message id on a sent email and a null error', async () => {
+    vi.spyOn(emailModule, 'sendEmail').mockResolvedValue({
+      success: true,
+      messageId: '<cf-msg-001@notify.greenput.com>',
+    });
+    const { env, logged } = prefsEnv([
+      {
+        channel: 'email',
+        enabled: 1,
+        user_id: 'u1',
+        user_email: 'owner@example.com',
+      },
+    ]);
+
+    await dispatchNotification(env, {
+      type: 'new_lead',
+      workspaceId: 'w1',
+      leadName: 'CTO email test',
+      source: 'website',
+    });
+
+    const email = logged.find((args) => args[3] === 'email');
+    expect(email?.[6]).toBe('sent');
+    expect(email?.[7]).toBe('message_id: <cf-msg-001@notify.greenput.com>');
+  });
+
+  it('logs a failed email with its error and no message id', async () => {
+    vi.spyOn(emailModule, 'sendEmail').mockResolvedValue({
+      success: false,
+      error: 'Cloudflare E_SENDER_DOMAIN_NOT_AVAILABLE: not onboarded',
+    });
+    const { env, logged } = prefsEnv([
+      {
+        channel: 'email',
+        enabled: 1,
+        user_id: 'u1',
+        user_email: 'owner@example.com',
+      },
+    ]);
+
+    await dispatchNotification(env, {
+      type: 'new_lead',
+      workspaceId: 'w1',
+      leadName: 'Ada',
+      source: 'website',
+    });
+
+    const email = logged.find((args) => args[3] === 'email');
+    expect(email?.[6]).toBe('failed');
+    expect(email?.[7]).toBe(
+      'Cloudflare E_SENDER_DOMAIN_NOT_AVAILABLE: not onboarded',
+    );
+  });
 });
 
 function prefsEnv(

@@ -7761,7 +7761,7 @@ NotificationChannel	export	apps/greenput-platform/workspace/libs/shared/models/s
 NotificationChannel	export	apps/greenput-platform/workspace/mocks/data/notifications.fixtures.ts	13
 NotificationContent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	30
 NotificationContent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/templates.ts	1
-NotificationEnv	export	apps/greenput-platform/workspace/libs/shared/notifications/src/env.ts	9
+NotificationEnv	export	apps/greenput-platform/workspace/libs/shared/notifications/src/env.ts	10
 NotificationEnv	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	31
 NotificationEvent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/dispatcher.ts	48
 NotificationEvent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	5
@@ -9442,7 +9442,7 @@ SendChatMessageSchema	export	apps/greenput-platform/workspace/libs/shared/valida
 sendChatMessageSuccess	export	apps/greenput-platform/workspace/mocks/handlers/chat.handlers.ts	44
 sendConsumerSms	function	apps/greenput-platform/workspace/apps/api/src/lib/consent-guard.ts	22
 sendContractorSms	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	124
-sendEmail	function	apps/greenput-platform/workspace/libs/shared/notifications/src/email.ts	24
+sendEmail	function	apps/greenput-platform/workspace/libs/shared/notifications/src/email.ts	29
 sendEmail	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	14
 sendEmailVerification	function	apps/greenput-platform/workspace/apps/api/src/lib/email-validation.ts	111
 sendEstimateSuccess	export	apps/greenput-platform/workspace/mocks/handlers/estimate.handlers.ts	18
