@@ -7,6 +7,9 @@
 - `deploy.json`: `kind` (worker|pages), `config`, `artifact`, and `stages.{staging,production}`
   with `env`, `url` and optional `blocked` (a reason; the stage is skipped with a notice).
   `lighthouse` lists the paths for the post-deploy audit.
+- **Skip unchanged:** CI deploys a stage only when the fingerprint of the built artifact and its
+  config differs from the last successful deploy of that stage. Force with `force_deploy`,
+  `[force-deploy]` or the `force-deploy` PR label. Details in `standards/ci.md`.
 - **Order on first rollout:** `leads` (D1 migration first) -> each site's staging -> Warren
   checks -> production.
 - **Cut-over for the six live sites** (greenput, pendingbusiness, basenative, t4bs,

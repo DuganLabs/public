@@ -75,6 +75,8 @@ const PURPOSE = {
   theduganhouse: 'Coming-soon site for theduganhouse.com (family hub).',
   visitnorthwood: 'Coming-soon site for visitnorthwood.com (local guide).',
   audit: 'Post-deploy Lighthouse audit (report-only).',
+  'deploy-tools':
+    'Deploy plan and fingerprint: CI skips a deploy when the built bundle is unchanged (tests for tools/deploy).',
   'duganlabs-pages': 'Pages assets for the legacy private.duganlabs.com site (part of duganlabs-private).',
   'duganlabs-worker': 'Worker entry for the legacy private.duganlabs.com site (part of duganlabs-private).',
 };
@@ -119,6 +121,8 @@ const HOTSPOTS = [
       'tools/deploy/deploy.sh',
       'tools/deploy/build-worker.mjs',
       'tools/deploy/deploy.schema.json',
+      'tools/deploy/plan.mjs',
+      'tools/deploy/fingerprint.mjs',
     ],
   },
   {

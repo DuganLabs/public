@@ -32,10 +32,16 @@ on:
         required: false
         default: ''
         type: string
+      force_deploy:
+        description: 'Deploy every selected app to both stages even when its bundle is unchanged since the last successful deploy (e.g. after rotating a secret)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
-  actions: read          # nrwl/nx-set-shas reads the last successful main run
+  actions: read          # nrwl/nx-set-shas reads the last successful main run; plan.mjs reads deploy markers (cache keys)
+  pull-requests: read    # plan.mjs reads PR labels (force-deploy) for the pushed commit
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -71,6 +77,10 @@ jobs:
     outputs:
       deploy_apps: ${{ steps.affected.outputs.deploy_apps }}
       e2e: ${{ steps.affected.outputs.e2e }}
+      staging_apps: ${{ steps.plan.outputs.staging_apps }}
+      production_apps: ${{ steps.plan.outputs.production_apps }}
+      any_deploy: ${{ steps.plan.outputs.any_deploy }}
+      deploy_keys: ${{ steps.plan.outputs.deploy_keys }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -147,8 +157,23 @@ jobs:
           fi
           echo "deploy_apps=$apps" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+      # Deploy plan: skip an app's staging/production deploy when its built bundle (plus
+      # wrangler config, deploy.json, D1 migrations and seed) hashes the same as the last
+      # successful deploy of that stage. Any doubt deploys. Overrides: workflow_dispatch
+      # force_deploy, a [force-deploy] commit-message token, a force-deploy PR label, or
+      # repo variable DEPLOY_SKIP_UNCHANGED=false. On pull requests this only previews.
+      # Docs: standards/ci.md, tools/deploy/plan.mjs.
+      - id: plan
+        env:
+          APPS: ${{ steps.affected.outputs.deploy_apps }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_INPUT: ${{ inputs.force_deploy || 'false' }}
+          SKIP_VAR: ${{ vars.DEPLOY_SKIP_UNCHANGED }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/deploy/plan.mjs
       # Build once: everything deployable for this commit, uploaded one time.
-      - if: github.ref == 'refs/heads/main' && steps.affected.outputs.deploy_apps != '[]'
+      - if: github.ref == 'refs/heads/main' && steps.plan.outputs.any_deploy == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: dist-${{ github.sha }}
@@ -186,11 +211,11 @@ jobs:
   # marked "blocked" in apps/<app>/deploy.json (e.g. live sites before cut-over).
   deploy-staging:
     needs: [verify, e2e]
-    if: always() && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.deploy_apps != '[]'
+    if: always() && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.staging_apps != '[]' && needs.verify.outputs.staging_apps != ''
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(needs.verify.outputs.deploy_apps) }}
+        app: ${{ fromJSON(needs.verify.outputs.staging_apps) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: staging
@@ -222,14 +247,29 @@ jobs:
           OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
           TURNSTILE_SECRETS: ${{ secrets.DL_LEADS_TURNSTILE_SECRETS_STAGING }}
           IP_SALT: ${{ secrets.DL_LEADS_IP_SALT }}
+      # Record what was deployed (the marker is the cache KEY; plan.mjs reads it next run).
+      # Only after the deploy step succeeded. Missing marker = redeploy next time.
+      - name: Record deployed fingerprint
+        if: success() && (fromJSON(needs.verify.outputs.deploy_keys || '{}').staging[matrix.app] || '') != ''
+        run: mkdir -p .deploy-marker && printf '{"app":"%s","stage":"staging","sha":"%s"}\n' "$APP" "$GITHUB_SHA" > .deploy-marker/marker.json
+        env:
+          APP: ${{ matrix.app }}
+      - name: Save deploy marker
+        if: success() && (fromJSON(needs.verify.outputs.deploy_keys || '{}').staging[matrix.app] || '') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .deploy-marker
+          key: ${{ fromJSON(needs.verify.outputs.deploy_keys || '{}').staging[matrix.app] }}
 
+  # Runs when staging succeeded, or when no staging deploy was needed (staging_apps empty:
+  # unchanged bundles, or production-only legacy sites) and verify/e2e passed.
   deploy-production:
-    needs: [verify, deploy-staging]
-    if: always() && github.ref == 'refs/heads/main' && needs.deploy-staging.result == 'success'
+    needs: [verify, e2e, deploy-staging]
+    if: always() && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.production_apps != '[]' && needs.verify.outputs.production_apps != '' && (needs.deploy-staging.result == 'success' || (needs.deploy-staging.result == 'skipped' && (needs.verify.outputs.staging_apps == '[]' || needs.verify.outputs.staging_apps == '')))
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(needs.verify.outputs.deploy_apps) }}
+        app: ${{ fromJSON(needs.verify.outputs.production_apps) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -261,6 +301,17 @@ jobs:
           OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
           TURNSTILE_SECRETS: ${{ secrets.DL_LEADS_TURNSTILE_SECRETS }}
           IP_SALT: ${{ secrets.DL_LEADS_IP_SALT }}
+      - name: Record deployed fingerprint
+        if: success() && (fromJSON(needs.verify.outputs.deploy_keys || '{}').production[matrix.app] || '') != ''
+        run: mkdir -p .deploy-marker && printf '{"app":"%s","stage":"production","sha":"%s"}\n' "$APP" "$GITHUB_SHA" > .deploy-marker/marker.json
+        env:
+          APP: ${{ matrix.app }}
+      - name: Save deploy marker
+        if: success() && (fromJSON(needs.verify.outputs.deploy_keys || '{}').production[matrix.app] || '') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .deploy-marker
+          key: ${{ fromJSON(needs.verify.outputs.deploy_keys || '{}').production[matrix.app] }}
 
   # Post-deploy audits in ONE job, main only, report-only (never blocks or rebuilds).
   audit:
@@ -299,7 +350,7 @@ jobs:
       - name: Run post-deploy Lighthouse audit
         run: bash tools/audit/post-deploy.sh "$APPS"
         env:
-          APPS: ${{ needs.verify.outputs.deploy_apps }}
+          APPS: ${{ needs.verify.outputs.production_apps }}
       - name: Upload Lighthouse audit reports
         if: always()
         uses: actions/upload-artifact@v7
