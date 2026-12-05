@@ -25,7 +25,7 @@ Official limits for the free Developer plan
 |---|---|---|
 | Projects | 10 | 1 (`duganlabs`) |
 | Environments per project | 4 | 4 (`repository`, `dev`, `stg`, `prd`) |
-| Configs per environment | 10 | at most 6 (dev) |
+| Configs per environment | 10 | at most 7 (dev) |
 | Config syncs | 5 | 1 (`repository` → `DuganLabs/public`) |
 | Service tokens | 50 | 1 (`chief-tower-ro`, read-only on `repository`) |
 
@@ -57,17 +57,20 @@ duganlabs
 │   ├── dev_gates
 │   ├── dev_leads
 │   ├── dev_greenput_api
+│   ├── dev_greenput_marketing
 │   ├── dev_pending_business
 │   └── dev_nx          # NX_CLOUD_ACCESS_TOKEN vault only; not monorepo CI
 ├── stg                 # root; locked; no app secrets
 │   ├── stg_gates
 │   ├── stg_leads
 │   ├── stg_greenput_api
+│   ├── stg_greenput_marketing
 │   └── stg_pending_business
 └── prd                 # root; locked; no app secrets
     ├── prd_gates
     ├── prd_leads
     ├── prd_greenput_api
+    ├── prd_greenput_marketing
     └── prd_pending_business
 ```
 
@@ -75,10 +78,11 @@ duganlabs
 |---|---|---|
 | `repository` | GitHub Actions on `DuganLabs/public` (the only sync) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the rest of the synced CI set. `OWNER_*` and `DL_LEADS_*` remain here until deploy jobs stop reading them from GitHub. `NX_CLOUD_ACCESS_TOKEN` is intentionally unset so Nx stays on included-base billing. |
 | `prd_gates` / `stg_gates` / `dev_gates` | None | Shared owner-gate secrets for every `dl-<site>` Worker: `OWNER_AUTH_SECRET`, `OWNER_EMAIL`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN`. One config per environment (not one per site) so we stay under 10 configs/env. |
-| `prd_leads` | None | Worker names `TURNSTILE_SECRETS`, `IP_SALT` (copied from the synced `DL_LEADS_*` names). |
-| `stg_leads` | None | Same Worker names; Turnstile from `DL_LEADS_TURNSTILE_SECRETS_STAGING`. |
+| `prd_leads` | None | Worker names `TURNSTILE_SECRETS`, `IP_SALT` (copied from the synced `DL_LEADS_*` names). `LEAD_WEBHOOK_SECRET` is generated here. `LEAD_WEBHOOK_URL` is reserved for CTO and is not set yet. |
+| `stg_leads` | None | Same Worker names; Turnstile from `DL_LEADS_TURNSTILE_SECRETS_STAGING`. Own `LEAD_WEBHOOK_SECRET`. `LEAD_WEBHOOK_URL` left for CTO. |
 | `prd_greenput_api` | None | `CALLS_APP_ID`, `CALLS_APP_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`. |
 | `stg_greenput_api` / `dev_greenput_api` | None | Empty of app secrets on purpose. Do not copy production Stripe or Twilio into staging or dev. |
+| `prd_greenput_marketing` / `stg_greenput_marketing` / `dev_greenput_marketing` | None | Ready for `SENDGRID_API_KEY` and `EMAIL_FROM`. Those names are not in any Doppler project today (missing third-party keys), so the marketing Worker still has no mail secrets and lead alerts stay on the console.log fallback. |
 | `prd_pending_business` | None | `PLAID_CLIENT_ID`, `PLAID_ENV`, `PLAID_SECRET`, `OWNER_EMAIL`. Not `PLAID_CREDENTIALS_KEKS` (see Waiting). |
 | `dev_nx` | None | `NX_CLOUD_ACCESS_TOKEN` only, kept out of the synced config. |
 
@@ -149,6 +153,16 @@ This is not wired to every CI deploy.
   pushed.
 - `NPM_TOKEN` is GitHub-only (npm). Move it into `repository` (synced) if
   it should come through Doppler; it has not been moved in this pass.
+- `SENDGRID_API_KEY` and `EMAIL_FROM` are missing third-party keys. They
+  are not in `greenput` or any other project. The `greenput-marketing`
+  Worker (and `greenput-api`) need both before lead-email alerts go out.
+  Put them in `prd_greenput_marketing` (and `prd_greenput_api` if the API
+  should send mail), then
+  `tools/deploy/push-runtime-secrets.sh prd_greenput_marketing greenput-marketing`.
+- `LEAD_WEBHOOK_SECRET` is generated in `prd_leads` and `stg_leads`.
+  `LEAD_WEBHOOK_URL` is the name CTO should set on those configs when the
+  endpoint is ready. Do not invent a URL. Push both to `dl-leads` /
+  `dl-leads-staging` together once the Worker reads them.
 
 ## Local use
 
