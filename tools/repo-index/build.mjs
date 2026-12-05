@@ -24,6 +24,7 @@ import {
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readAll as readPmBoards } from '../pm/lib.mjs';
+import { listAdrs } from '../scripts/adr-lib.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SCRIPT_DIR, '..', '..');
@@ -152,6 +153,12 @@ const HOTSPOTS = [
     path: 'AGENTS.md',
     change: 'Standing rules. Detail in standards/. This index does not replace them.',
     files: ['AGENTS.md', 'standards/README.md'],
+  },
+  {
+    area: 'Architecture decision records',
+    path: 'docs/adr',
+    change: 'ADRs for monorepo decisions. A PR that makes one must add or update a record; `pnpm adr:new "Title"` starts one.',
+    files: ['docs/adr/README.md', 'docs/adr/0000-template.md', 'tools/scripts/adr-new.mjs'],
   },
 ];
 
@@ -971,6 +978,7 @@ function renderIndex(data) {
   w('- BaseNative packages: table below; source in `apps/basenative-framework/workspace/packages/`.');
   w('- Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.');
   w('- What to work on next: root `BOARD.md` (generated rollup), each app\u2019s `apps/<app>/pm/BOARD.md` and `pm/briefs/`; see Product boards below.');
+  w('- Architecture decisions: `docs/adr/` (add or update an ADR when a PR makes one; `pnpm adr:new "Title"`).');
   w('');
 
   const top = data.projects.filter((p) => !p.parent);
@@ -1074,6 +1082,19 @@ function renderIndex(data) {
     w('');
   }
 
+  if (data.adrs?.length) {
+    w('## Architecture decisions');
+    w('');
+    w('Records in `docs/adr/`. Start one with `pnpm adr:new "Title"`. A PR that makes an architectural decision must add or update an ADR.');
+    w('');
+    w('| Number | Title | Status | Date |');
+    w('|---:|---|---|---|');
+    for (const a of data.adrs) {
+      w(`| [${a.number}](../docs/adr/${a.file}) | ${mdEscape(a.title)} | ${mdEscape(a.status)} | ${mdEscape(a.date || '—')} |`);
+    }
+    w('');
+  }
+
   w('## Architecture notes');
   w('');
   w('- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site chrome is `libs/coming-soon`. Anything that involves billing or hosting runs through GreenPut.');
@@ -1084,6 +1105,16 @@ function renderIndex(data) {
   w('');
 
   return lines.join('\n') + '\n';
+}
+
+function collectAdrs() {
+  return listAdrs(ROOT).map((a) => ({
+    number: a.number,
+    title: a.title,
+    status: a.status,
+    date: a.date,
+    file: a.file,
+  }));
 }
 
 /** Product boards (libs/pm): per-app column counts and briefs, plus epics. Empty when none exist. */
@@ -1144,6 +1175,7 @@ async function build() {
     secrets: collectSecrets(projects),
     basenativePackages: loadBasenativePackages(),
     boards: collectBoards(),
+    adrs: collectAdrs(),
     symbolsCount: 0,
   };
 
@@ -1159,6 +1191,7 @@ async function build() {
       secrets: data.secrets,
       basenativePackages: data.basenativePackages,
       boards: data.boards,
+      adrs: data.adrs,
       symbolsCount: data.symbolsCount,
     },
     null,

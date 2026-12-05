@@ -14,6 +14,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 - BaseNative packages: table below; source in `apps/basenative-framework/workspace/packages/`.
 - Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.
 - What to work on next: root `BOARD.md` (generated rollup), each app’s `apps/<app>/pm/BOARD.md` and `pm/briefs/`; see Product boards below.
+- Architecture decisions: `docs/adr/` (add or update an ADR when a PR makes one; `pnpm adr:new "Title"`).
 
 ## Apps
 
@@ -65,6 +66,7 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 | BaseNative theme and tokens | `apps/basenative-framework/workspace/packages/theme` | Product UI tokens, fonts, and components. Sites that import @basenative/* change here, not in each app. | `apps/basenative-framework/workspace/packages/theme`, `apps/basenative-framework/workspace/packages/fonts`, `apps/basenative-framework/workspace/packages/components` |
 | GreenPut product (nested workspace) | `apps/greenput-platform/workspace` | API, platform, marketing, tenant-site, brand-assets. Billing and IaC for GreenPut-hosted apps live here. | `apps/greenput-platform/workspace/apps/api`, `apps/greenput-platform/workspace/apps/platform`, `apps/greenput-platform/workspace/apps/marketing` |
 | Agent rules and standards | `AGENTS.md` | Standing rules. Detail in standards/. This index does not replace them. | `AGENTS.md`, `standards/README.md` |
+| Architecture decision records | `docs/adr` | ADRs for monorepo decisions. A PR that makes one must add or update a record; `pnpm adr:new "Title"` starts one. | `docs/adr/README.md`, `docs/adr/0000-template.md`, `tools/scripts/adr-new.mjs` |
 
 ## Route / domain map
 
@@ -228,6 +230,32 @@ Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOAR
 | warrenmd | `apps/warrenmd/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrenmd.com (done); F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD (proposed) |
 
 Epics: E1 Product board and feature briefs on every app (libs/pm) (in_progress); E2 Dec 5 brand sheet on all 11 sites (review); E3 Owner area only on private.<domain>, behind the shared passkey login (in_progress); E4 Per-page Open Graph cards on the branded template (proposed); E5 PM platform phase 2 (accepted); E6 Design baseline (proposed)
+
+## Architecture decisions
+
+Records in `docs/adr/`. Start one with `pnpm adr:new "Title"`. A PR that makes an architectural decision must add or update an ADR.
+
+| Number | Title | Status | Date |
+|---:|---|---|---|
+| [0001](../docs/adr/0001-basenative-is-source-of-truth.md) | BaseNative is the source of truth for shared code patterns | Accepted | 2026-04-26 |
+| [0002](../docs/adr/0002-dot-github-is-source-of-truth-for-org-infra.md) | `DuganLabs/.github` is the source of truth for org GitHub infrastructure | Partly superseded | 2026-04-26 |
+| [0003](../docs/adr/0003-licensing.md) | Licensing: Apache-2.0 for OSS, proprietary for the rest | Accepted | 2026-04-26 |
+| [0004](../docs/adr/0004-doppler-for-secrets.md) | Doppler is the org-wide secret store | Superseded | 2026-04-26 |
+| [0005](../docs/adr/0005-github-state-reflects-code-state.md) | GitHub state reflects code state automatically | Accepted | 2026-04-26 |
+| [0006](../docs/adr/0006-axioms-are-basenative-not-angular.md) | The four axioms describe BaseNative, not Angular | Accepted | 2026-04-26 |
+| [0007](../docs/adr/0007-public-monorepo-control-plane.md) | DuganLabs is one public monorepo and the control plane | Partly superseded | 2026-11-26 |
+| [0008](../docs/adr/0008-nx-monorepo-on-cloudflare-workers.md) | Nx monorepo on Cloudflare Workers | Accepted | 2026-11-26 |
+| [0009](../docs/adr/0009-public-repo-and-pr-only-main.md) | DuganLabs/public is public and main is PR-only | Accepted | 2026-11-28 |
+| [0010](../docs/adr/0010-podman-not-docker.md) | Podman, not Docker | Accepted | 2026-11-28 |
+| [0011](../docs/adr/0011-basenative-is-the-shared-base.md) | BaseNative is the shared base, in this monorepo | Accepted | 2026-11-28 |
+| [0012](../docs/adr/0012-private-domain-passkey-owner-hub.md) | private.<domain> owner hub with a passkey, rpId = apex | Accepted | 2026-12-05 |
+| [0013](../docs/adr/0013-single-doppler-project-and-secrets-push.md) | One Doppler project, with GitHub Actions secret pushes | Accepted | 2026-12-05 |
+| [0014](../docs/adr/0014-node-26-lts-and-pnpm-12-pins.md) | Node 26 LTS and pnpm 12 pins | Accepted | 2026-12-05 |
+| [0015](../docs/adr/0015-per-app-boards-tpm-sem-and-meshq.md) | Per-app boards and briefs, TPM/SEM lanes, meshq as the claim queue | Accepted | 2026-12-05 |
+| [0016](../docs/adr/0016-repo-index-read-first.md) | repo-index is read first | Accepted | 2026-12-05 |
+| [0017](../docs/adr/0017-cloudflare-email-sending.md) | Cloudflare Email Sending instead of SendGrid | Accepted | 2026-12-05 |
+| [0018](../docs/adr/0018-local-models-first-for-routine-work.md) | Local models (Ollama / Hermes) first for routine agent work | Accepted | 2026-12-05 |
+| [0019](../docs/adr/0019-pending-business-worker-legacy-name.md) | The pending-business Worker keeps its legacy name | Accepted | 2026-12-05 |
 
 ## Architecture notes
 

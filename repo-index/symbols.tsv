@@ -7112,6 +7112,7 @@ JsonRpcError	export	apps/basenative-framework/workspace/packages/mcp/types/index
 JsonRpcResponse	export	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	34
 JsonRpcSuccess	export	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	22
 Jurisdiction	export	apps/pendingbusiness-app/workspace/packages/core/src/types.ts	2
+kebabCase	function	tools/scripts/adr-lib.mjs	7
 KekEnv	export	apps/pendingbusiness-app/workspace/worker/src/crypto/plaidCredentials.ts	72
 key	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	146
 Key	export	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	5
@@ -7266,6 +7267,7 @@ list	function	apps/basenative-framework/workspace/packages/claude-config/src/ins
 list	export	apps/basenative-framework/workspace/packages/components/src/index.js	45
 LIST_ROUTE_SHEET	export	apps/greenput-platform/workspace/apps/platform/src/styles/list-route.ts	21
 listAccounts	function	apps/pendingbusiness-app/workspace/worker/src/routes/plaid.ts	205
+listAdrs	function	tools/scripts/adr-lib.mjs	99
 listCredentials	function	apps/pendingbusiness-app/workspace/worker/src/routes/credentials.ts	32
 listCustomerCards	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	215
 listDirectives	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5521
@@ -7719,6 +7721,7 @@ nextId	export	apps/basenative-framework/workspace/packages/components/src/index.
 nextId	function	apps/basenative-framework/workspace/packages/components/types/index.d.ts	48
 nextId	export	libs/pm/src/index.js	2
 nextId	function	libs/pm/src/model.js	293
+nextNumber	function	tools/scripts/adr-lib.mjs	112
 nextTaxThreshold	function	apps/pendingbusiness-app/workspace/packages/core/src/tax/thresholds.ts	9
 nextWholeHour	function	apps/greenput-platform/workspace/apps/platform/src/lib/datetime.ts	20
 NO_EXPIRY	export	apps/basenative-framework/workspace/packages/persist/src/ttl.js	12
@@ -7740,6 +7743,7 @@ normalizeOption	export	apps/basenative-framework/workspace/packages/combobox/src
 normalizeOption	function	apps/basenative-framework/workspace/packages/combobox/types/index.d.ts	67
 normalizePhone	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	11
 normalizePhone	function	apps/greenput-platform/workspace/libs/shared/utils/src/phone.ts	4
+normalizeStatus	function	tools/scripts/adr-lib.mjs	33
 normalizeUsMobile	function	apps/greenput-platform/workspace/apps/platform/src/components/gp-phone-verify.ts	119
 normalizeUsMobileE164	function	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	31
 normHandle	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	39
@@ -8019,6 +8023,7 @@ packages	export	apps/basenative-framework/workspace/examples/express/basenative-
 packages	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	68
 packages	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	69
 packages	export	apps/basenative-framework/workspace/scripts/bundle-size.js	47
+padNumber	function	tools/scripts/adr-lib.mjs	29
 page	export	libs/pm/src/index.js	3
 Page	export	apps/pendingbusiness-app/workspace/worker/src/index.ts	169
 pageCount	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	62
@@ -8066,6 +8071,7 @@ parse	function	apps/basenative-framework/workspace/packages/markdown/src/index.j
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/markdown.js	133
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/parser.js	19
 parse	function	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	140
+parseAdr	function	tools/scripts/adr-lib.mjs	82
 parseAST	export	apps/basenative-framework/workspace/packages/markdown/src/index.js	15
 parseAST	function	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	143
 parseBlogFrontmatter	function	apps/duganlabs-private/worker/blog-content.js	16
@@ -8895,6 +8901,7 @@ renderPostNav	function	apps/duganlabs-private/pages/js/post-view.js	151
 renderPostsList	function	apps/duganlabs-private/pages/js/post-view.js	110
 renderProposalPage	function	apps/greenput-platform/workspace/apps/tenant-site/src/proposal.ts	58
 renderProse	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	615
+renderReadme	function	tools/scripts/adr-lib.mjs	117
 renderRecoverRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/recover/recover.ts	89
 renderReportsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/reports/reports.ts	140
 renderReviewsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/reviews/reviews.ts	27
@@ -10167,6 +10174,7 @@ template	export	apps/basenative-framework/workspace/packages/components/src/tool
 template	export	apps/basenative-framework/workspace/packages/components/src/tooltip/index.js	73
 template	export	apps/basenative-framework/workspace/packages/components/src/tree/index.js	332
 template	export	apps/basenative-framework/workspace/packages/components/src/virtualizer/index.js	115
+TEMPLATE_FILE	export	tools/scripts/adr-lib.mjs	5
 TEMPLATE_KINDS	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	5
 TEMPLATE_KINDS	export	apps/basenative-framework/workspace/packages/claude-config/src/paths.js	13
 templates	export	apps/basenative-framework/workspace/packages/station/src/index.js	30
@@ -10320,6 +10328,7 @@ toCloudflareHandler	function	apps/basenative-framework/workspace/packages/middle
 toCss	export	apps/basenative-framework/workspace/packages/theme/src/index.js	22
 toCss	export	apps/basenative-framework/workspace/packages/theme/src/theme.js	640
 toDateTimeLocal	function	apps/greenput-platform/workspace/apps/platform/src/lib/datetime.ts	15
+todayDate	function	tools/scripts/adr-lib.mjs	20
 toE164	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	11
 toE164	function	apps/greenput-platform/workspace/libs/shared/utils/src/phone.ts	137
 toExpressMiddleware	function	apps/basenative-framework/workspace/packages/middleware/src/adapters/express.js	12

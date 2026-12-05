@@ -8,6 +8,8 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 
 **Read `repo-index/INDEX.md` first** before searching or editing. It is the compact map of every project, deploy target, route, shared hotspot, and secret *name*. Machine-readable detail is in `repo-index/index.json` and `repo-index/symbols.tsv`. Regenerate with `pnpm repo-index`; CI and the local Mac flow fail if it is stale (`pnpm repo-index --check`).
 
+A pull request that makes an architectural decision must add or update an ADR in `docs/adr/` (`pnpm adr:new "Title"`).
+
 ## Map
 | Path | What |
 |---|---|
@@ -21,7 +23,8 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 | `tools/secrets/` | Names-only manifest and `drift.mjs` (CI fails if a Worker has a secret name Doppler does not). |
 | `tools/ci/guard.sh` | Public-repo guards (Plaid, secret files, PII). |
 | `tools/audit/post-deploy.sh` | Lighthouse on production after deploy (report-only). |
-| `tools/scripts/` | `new-app.mjs` generator, `check-content.mjs`. |
+| `tools/scripts/` | `new-app.mjs` generator, `check-content.mjs`, `adr-new.mjs`. |
+| `docs/adr/` | Architecture decision records. A PR that makes an architectural decision must add or update an ADR (`pnpm adr:new "Title"`). |
 | `infra/cloudflare/` | Terraform: Access, Turnstile, D1. Applied only with Warren's yes. |
 | `standards/` | Design, accessibility, web platform, CI, deploy, secrets, public repo, feedback loop. |
 
@@ -69,6 +72,7 @@ pnpm exec wrangler dev -c apps/leads/wrangler.toml --persist-to .wrangler/state 
 pnpm exec wrangler dev -c apps/greenput/wrangler.toml --port 8701 \
   --var TURNSTILE_SITE_KEY:1x00000000000000000000AA --var DEV_ACCESS_EMAIL:dev@example.com
 node tools/scripts/new-app.mjs example.com [--todo|--live]
+pnpm adr:new "Title"                       # new ADR from the template
 bash tools/deploy/deploy.sh greenput staging --dry-run
 ```
 `apps/leads/.dev.vars` (gitignored) holds Cloudflare's always-pass Turnstile **test**

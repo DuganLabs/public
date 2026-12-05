@@ -2154,6 +2154,17 @@
         "standards/README.md"
       ],
       "present": true
+    },
+    {
+      "area": "Architecture decision records",
+      "path": "docs/adr",
+      "change": "ADRs for monorepo decisions. A PR that makes one must add or update a record; `pnpm adr:new \"Title\"` starts one.",
+      "files": [
+        "docs/adr/README.md",
+        "docs/adr/0000-template.md",
+        "tools/scripts/adr-new.mjs"
+      ],
+      "present": true
     }
   ],
   "routes": [
@@ -3796,5 +3807,140 @@
       }
     ]
   },
-  "symbolsCount": 10947
+  "adrs": [
+    {
+      "number": "0001",
+      "title": "BaseNative is the source of truth for shared code patterns",
+      "status": "Accepted",
+      "date": "2026-04-26",
+      "file": "0001-basenative-is-source-of-truth.md"
+    },
+    {
+      "number": "0002",
+      "title": "`DuganLabs/.github` is the source of truth for org GitHub infrastructure",
+      "status": "Partly superseded",
+      "date": "2026-04-26",
+      "file": "0002-dot-github-is-source-of-truth-for-org-infra.md"
+    },
+    {
+      "number": "0003",
+      "title": "Licensing: Apache-2.0 for OSS, proprietary for the rest",
+      "status": "Accepted",
+      "date": "2026-04-26",
+      "file": "0003-licensing.md"
+    },
+    {
+      "number": "0004",
+      "title": "Doppler is the org-wide secret store",
+      "status": "Superseded",
+      "date": "2026-04-26",
+      "file": "0004-doppler-for-secrets.md"
+    },
+    {
+      "number": "0005",
+      "title": "GitHub state reflects code state automatically",
+      "status": "Accepted",
+      "date": "2026-04-26",
+      "file": "0005-github-state-reflects-code-state.md"
+    },
+    {
+      "number": "0006",
+      "title": "The four axioms describe BaseNative, not Angular",
+      "status": "Accepted",
+      "date": "2026-04-26",
+      "file": "0006-axioms-are-basenative-not-angular.md"
+    },
+    {
+      "number": "0007",
+      "title": "DuganLabs is one public monorepo and the control plane",
+      "status": "Partly superseded",
+      "date": "2026-11-26",
+      "file": "0007-public-monorepo-control-plane.md"
+    },
+    {
+      "number": "0008",
+      "title": "Nx monorepo on Cloudflare Workers",
+      "status": "Accepted",
+      "date": "2026-11-26",
+      "file": "0008-nx-monorepo-on-cloudflare-workers.md"
+    },
+    {
+      "number": "0009",
+      "title": "DuganLabs/public is public and main is PR-only",
+      "status": "Accepted",
+      "date": "2026-11-28",
+      "file": "0009-public-repo-and-pr-only-main.md"
+    },
+    {
+      "number": "0010",
+      "title": "Podman, not Docker",
+      "status": "Accepted",
+      "date": "2026-11-28",
+      "file": "0010-podman-not-docker.md"
+    },
+    {
+      "number": "0011",
+      "title": "BaseNative is the shared base, in this monorepo",
+      "status": "Accepted",
+      "date": "2026-11-28",
+      "file": "0011-basenative-is-the-shared-base.md"
+    },
+    {
+      "number": "0012",
+      "title": "private.<domain> owner hub with a passkey, rpId = apex",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0012-private-domain-passkey-owner-hub.md"
+    },
+    {
+      "number": "0013",
+      "title": "One Doppler project, with GitHub Actions secret pushes",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0013-single-doppler-project-and-secrets-push.md"
+    },
+    {
+      "number": "0014",
+      "title": "Node 26 LTS and pnpm 12 pins",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0014-node-26-lts-and-pnpm-12-pins.md"
+    },
+    {
+      "number": "0015",
+      "title": "Per-app boards and briefs, TPM/SEM lanes, meshq as the claim queue",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0015-per-app-boards-tpm-sem-and-meshq.md"
+    },
+    {
+      "number": "0016",
+      "title": "repo-index is read first",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0016-repo-index-read-first.md"
+    },
+    {
+      "number": "0017",
+      "title": "Cloudflare Email Sending instead of SendGrid",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0017-cloudflare-email-sending.md"
+    },
+    {
+      "number": "0018",
+      "title": "Local models (Ollama / Hermes) first for routine agent work",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0018-local-models-first-for-routine-work.md"
+    },
+    {
+      "number": "0019",
+      "title": "The pending-business Worker keeps its legacy name",
+      "status": "Accepted",
+      "date": "2026-12-05",
+      "file": "0019-pending-business-worker-legacy-name.md"
+    }
+  ],
+  "symbolsCount": 10956
 }
