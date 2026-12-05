@@ -4,11 +4,7 @@
     list-style: none;
     margin-inline: var(--spacing-0);
     padding: var(--spacing-0);
-<<<<<<< HEAD
-    background-color: var(--color-background-grouped-2);
-=======
     background-color: var(--color-bkg-list-group, var(--color-background-grouped-2));
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     border-radius: var(--size-radius-container);
     overflow: hidden;
 
@@ -17,21 +13,12 @@
       align-items: center;
       justify-content: space-between;
       gap: var(--spacing-3);
-<<<<<<< HEAD
-      padding-block: var(--spacing-3);
-      padding-inline: var(--spacing-4);
-      color: var(--color-text-label);
-      font-family: var(--font-body-family);
-      font-size: var(--font-body-size);
-      line-height: var(--font-body-leading);
-=======
       padding-block: var(--spacing-list-group-item-padding-block, var(--spacing-3));
       padding-inline: var(--spacing-list-group-item-padding-inline, var(--spacing-4));
       color: var(--color-text-label);
       font-family: var(--font-list-group-item-family, var(--font-body-family));
       font-size: var(--font-list-group-item-size, var(--font-body-size));
       line-height: var(--font-list-group-item-leading, var(--font-body-leading));
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
       letter-spacing: var(--font-body-tracking);
     }
 
@@ -53,13 +40,8 @@
         align-items: center;
         flex-grow: 1;
         min-block-size: var(--size-target-min);
-<<<<<<< HEAD
-        padding-block: var(--spacing-3);
-        padding-inline: var(--spacing-4);
-=======
         padding-block: var(--spacing-list-group-item-padding-block, var(--spacing-3));
         padding-inline: var(--spacing-list-group-item-padding-inline, var(--spacing-4));
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
       }
     }
 

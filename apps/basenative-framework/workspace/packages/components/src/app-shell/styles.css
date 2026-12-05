@@ -9,13 +9,8 @@
     --spacing-app-shell-section-gap-rail: var(--spacing-20);
     --size-app-shell-rail-inline: calc(var(--spacing-8) * 6);
     --size-app-shell-main-inline: calc(100% - calc(var(--spacing-8) * 6));
-<<<<<<< HEAD
-    --size-app-shell-footer-inline-start: calc(var(--spacing-8) * 6);
-    --size-app-shell-footer-inline: calc(100% - calc(var(--spacing-8) * 6));
-=======
     --size-app-shell-footer-inline-start-default: calc(var(--spacing-8) * 6);
     --size-app-shell-footer-inline-default: calc(100% - calc(var(--spacing-8) * 6));
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
   }
 
   /* A fixed toast stack clears the phone's bottom app bar; on the rail
@@ -147,13 +142,8 @@
        can redefine both sizes on the footer to start it on its own
        content column. */
     body > footer[data-variant="default"] {
-<<<<<<< HEAD
-      margin-inline-start: var(--size-app-shell-footer-inline-start);
-      inline-size: var(--size-app-shell-footer-inline);
-=======
       margin-inline-start: var(--size-app-shell-footer-inline-start, var(--size-app-shell-footer-inline-start-default));
       inline-size: var(--size-app-shell-footer-inline, var(--size-app-shell-footer-inline-default));
->>>>>>> 74015c0ddb0c71d23efc8a225f9fdc3412c80bf5
     }
 
     body > nav[data-variant="app-bar"] {
