@@ -120,3 +120,19 @@ test('deriveTheme keeps light-mode text readable for a yellow primary and dark-m
   const i = deriveTheme('#3730a3');
   assert.ok(contrast(i.accentDark, SURFACE_DARK) >= 4.5);
 });
+
+test('brand.attribution: HiPowerInc footer credits BaseNative and GreenPut; DuganLabs-owned sites carry no hosted-on credit', async () => {
+  for (const app of Object.keys(SHEET)) {
+    const raw = load(app);
+    const html = await (await createSite(raw).fetch(new Request(`https://${raw.domain}/`), {})).text();
+    if (app === 'hipowerinc') {
+      assert.match(html, /<small class="attrib">Built on <a href="https:\/\/basenative\.com">BaseNative<\/a>, hosted on <a href="https:\/\/greenput\.com">GreenPut<\/a><\/small>/);
+      assert.doesNotMatch(html, /A <a href="https:\/\/duganlabs\.com">DuganLabs<\/a> project/);
+    } else {
+      assert.equal(raw.brand.attribution, undefined, app);
+      assert.doesNotMatch(html, /class="attrib"|hosted on/i, app);
+    }
+  }
+  assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { Y: 'https://y.com' } } } }).some((e) => e.includes('attribution')));
+  assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { X: 'javascript:1' } } } }).some((e) => e.includes('attribution')));
+});

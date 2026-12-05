@@ -200,4 +200,7 @@ main{flex:1 0 auto}
 .mk-t{fill:var(--accent)}
 .mk-g{color:var(--accent-ink)}
 .card.auth .mark.mark-svg{border-radius:12px}
+.attrib{display:block;margin-top:2px;font-size:.75rem;line-height:1.4;color:var(--faint)}
+.attrib a{color:inherit;text-underline-offset:3px}
+.attrib a:hover{color:var(--fg)}
 `;
