@@ -47,4 +47,5 @@ Unsubscribe success rate, time to suppression, and complaint rate (source: ledge
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: F19, F20; greenput F7, F11, F14, F15; dl-leads.

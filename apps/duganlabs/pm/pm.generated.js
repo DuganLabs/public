@@ -426,10 +426,21 @@ export default {
         }
       },
       {
+        "id": "T54",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Create libs/greenput and move reusable framework parts from greenput-platform (path only)",
+        "props": {
+          "brief": "F30",
+          "epic": "E12",
+          "priority": "P1"
+        }
+      },
+      {
         "id": "T41",
         "kind": "task",
         "status": "proposed",
-        "title": "Move greenput to apps/greenput/www and greenput-platform to apps/greenput/platform (path only)",
+        "title": "Move GreenPut coming-soon to apps/greenput/www and deployable platform apps to apps/greenput/<subdomain> (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -1514,7 +1525,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F7 (ledger), `libs/coming-soon` (render.js, security headers/CSP), Turnstile (must keep working under necessary-only)."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F7 (ledger), `libs/coming-soon` (render.js, security headers/CSP), Turnstile (must keep working under necessary-only)."
         }
       ]
     },
@@ -1566,7 +1577,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: F17, F21 (loader order)."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: F17, F21 (loader order)."
         }
       ]
     },
@@ -1826,7 +1837,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F19, F20, F21; `libs/coming-soon` (render.js form, footer, content.js); `tools/scripts/new-app.mjs`; Turnstile; dl-leads."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F19, F20, F21; `libs/coming-soon` (render.js form, footer, content.js); `tools/scripts/new-app.mjs`; Turnstile; dl-leads."
         }
       ]
     },
@@ -1878,7 +1889,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: F23; greenput F19-F21; #133; dl-leads (`apps/leads`); each app's content.json."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: F23; greenput F19-F21; #133; dl-leads (`apps/leads`); each app's content.json."
         }
       ]
     },
@@ -1968,11 +1979,11 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In: the target layout `apps/<domain-stem>/<subdomain>`, with no TLD in the folder name, `www` for the apex, `private` for `private.<domain>`, and the per-domain board at `apps/<domain-stem>/pm`. Non-site code leaves apps/: `basenative-framework` becomes `libs/basenative` (npm names unchanged; `libs/` already holds coming-soon and pm), and the leads Worker (no public route) becomes `services/leads`. The Nx rule is `<domain-stem>-<subdomain>` (e.g. `greenput-www`, `greenput-private`). The Worker/Pages rule stays `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name). Exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).\n\nCurrent to target (path only in F27):\n\n| Today | Target |\n|---|---|\n| `apps/greenput` | `apps/greenput/www` |\n| `apps/greenput-platform` | `apps/greenput/platform` (the ADR may later use a real subdomain folder such as `api` or `brand` if a part maps to one hostname) |\n| `apps/duganlabs` | `apps/duganlabs/www` |\n| `apps/duganlabs-private` | `apps/duganlabs/private` |\n| `apps/pendingbusiness` | `apps/pendingbusiness/www` |\n| `apps/pendingbusiness-app` | `apps/pendingbusiness/private` |\n| `apps/t4bs` | `apps/t4bs/www` |\n| `apps/t4bs-game` | `apps/t4bs/private` |\n| `apps/warrendugan` | `apps/warrendugan/www` |\n| `apps/warrendugan-private` | `apps/warrendugan/private` |\n| `apps/basenative`, `boxsized`, `hipowerinc`, `theduganhouse`, `visitnorthwood`, `warrenmd` | `apps/<stem>/www` |\n| each domain's `pm/` | `apps/<stem>/pm` |\n| `apps/basenative-framework` | `libs/basenative` |\n| `apps/leads` | `services/leads` |\n\nOut: doing any move or rename (F27, F29)."
+          "text": "In: the target layout `apps/<domain-stem>/<subdomain>`, with no TLD in the folder name, `www` for the apex, `private` for `private.<domain>`, and the per-domain board at `apps/<domain-stem>/pm`. Two framework library roots, matching \"Built on GreenPut with BaseNative\": `libs/basenative` (UI, design system, runtime; today `apps/basenative-framework`, npm names unchanged) and `libs/greenput` (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC, reusable by every app; F30). All other shared library code is BaseNative; GreenPut is the exception. Reusable framework parts of `greenput-platform/workspace` move into `libs/greenput`. GreenPut's deployable apps (API, platform, marketing, tenant sites) live under `apps/greenput/<subdomain>`. The leads Worker (no public route) becomes `services/leads`. The Nx rule is `<domain-stem>-<subdomain>` (e.g. `greenput-www`, `greenput-private`). The Worker/Pages rule stays `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name). Exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).\n\nCurrent to target (path only in F27):\n\n| Today | Target |\n|---|---|\n| `apps/greenput` | `apps/greenput/www` |\n| reusable framework code in `apps/greenput-platform/workspace` (lead flows, consent, email, billing and hosting IaC) | `libs/greenput` (F30) |\n| GreenPut deployable apps in that workspace (API, platform, marketing, tenant sites, brand) | `apps/greenput/<subdomain>` (e.g. `api`, `platform`, `marketing`, `tenant`, `brand` as the ADR maps each hostname) |\n| `apps/duganlabs` | `apps/duganlabs/www` |\n| `apps/duganlabs-private` | `apps/duganlabs/private` |\n| `apps/pendingbusiness` | `apps/pendingbusiness/www` |\n| `apps/pendingbusiness-app` | `apps/pendingbusiness/private` |\n| `apps/t4bs` | `apps/t4bs/www` |\n| `apps/t4bs-game` | `apps/t4bs/private` |\n| `apps/warrendugan` | `apps/warrendugan/www` |\n| `apps/warrendugan-private` | `apps/warrendugan/private` |\n| `apps/basenative`, `boxsized`, `hipowerinc`, `theduganhouse`, `visitnorthwood`, `warrenmd` | `apps/<stem>/www` |\n| each domain's `pm/` | `apps/<stem>/pm` |\n| `apps/basenative-framework` | `libs/basenative` |\n| `apps/leads` | `services/leads` |\n\n### Library roots: coming-soon and pm\n\n- `libs/coming-soon` is not kept as a third long-term root. It is today's assembler of landing chrome plus lead intake. After E11 those concerns split along the two frameworks: chrome, tokens and components fold into `libs/basenative`; the lead form, subscribe flow and consent wiring fold into `libs/greenput`. During the move window it may stay as a thin importer of both, then be retired once the coming-soon rollout (E11 F24) no longer needs it. A third framework root would recreate the split this epic removes.\n- `libs/pm` stays as it is. It is the monorepo's TPM/SEM board and brief kit (model, FSM, /pm page), not a product framework and not GreenPut or BaseNative UI. Folding it into either root would mix org tooling with a shipping product library.\n\nOut: doing any move or rename (F27, F29, F30)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.\n- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, and that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`.\n- [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.\n- [ ] The Nx naming rule is checkable by a script (used in F28's CI check).\n- [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts."
+          "text": "- [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.\n- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`, and that library code has two framework roots (`libs/basenative` and `libs/greenput`) with the coming-soon and pm decisions above.\n- [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.\n- [ ] The Nx naming rule is checkable by a script (used in F28's CI check).\n- [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts."
         },
         {
           "name": "Metrics",
@@ -1999,7 +2010,7 @@ export default {
         "cards": "T40, T41, T42, T43, T44, T45, T46",
         "priority": "P1",
         "size": "L",
-        "after": "F26, F28",
+        "after": "F26, F28, F30",
         "source": "Chief, 2026-12-05 (the owner's direction: paths mirror URLs, www for the apex, no TLD in folder names)",
         "prs": ""
       },
@@ -2014,7 +2025,7 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "Site code lives at `apps/<domain-stem>/<subdomain>` with no TLD in the folder name (`www` for the apex, `private` for `private.<domain>`). Each domain's board is at `apps/<domain-stem>/pm`. `basenative-framework` is at `libs/basenative`. The leads Worker is at `services/leads`. No Worker, route, binding, D1, Doppler config or secret name changes."
+          "text": "Site code lives at `apps/<domain-stem>/<subdomain>` with no TLD in the folder name (`www` for the apex, `private` for `private.<domain>`). Each domain's board is at `apps/<domain-stem>/pm`. Framework libraries are `libs/basenative` and `libs/greenput` (F30). The leads Worker is at `services/leads`. No Worker, route, binding, D1, Doppler config or secret name changes."
         },
         {
           "name": "Scope",
@@ -2022,7 +2033,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Each move PR changes paths only. A CI check confirms no `name =`, `service =`, `binding =`, `database_name`/`database_id`, route or Doppler config value changed in any wrangler.toml, deploy.json or doppler.yaml.\n- [ ] `pnpm repo-index --check`, `node tools/pm/sync.mjs --check` and the full CI pass on each PR.\n- [ ] A deploy dry run (`tools/deploy/build-worker.mjs` for each moved app) produces byte-identical Worker bundles before and after the move.\n- [ ] Order: basenative-framework to `libs/basenative` and leads to `services/leads` (no public routes), then greenput (`www` + `platform`), duganlabs (`www` + `private`), pendingbusiness (`www` + `private`), t4bs (`www` + `private`), warrendugan (`www` + `private`), then the single-site products to `apps/<stem>/www`.\n- [ ] Rollback is `git revert` of the move PR, and nothing live needs undoing."
+          "text": "- [ ] Each move PR changes paths only. A CI check confirms no `name =`, `service =`, `binding =`, `database_name`/`database_id`, route or Doppler config value changed in any wrangler.toml, deploy.json or doppler.yaml.\n- [ ] `pnpm repo-index --check`, `node tools/pm/sync.mjs --check` and the full CI pass on each PR.\n- [ ] A deploy dry run (`tools/deploy/build-worker.mjs` for each moved app) produces byte-identical Worker bundles before and after the move.\n- [ ] Order: basenative-framework to `libs/basenative` and leads to `services/leads` (no public routes), then create `libs/greenput` and move reusable framework parts out of `greenput-platform/workspace` (F30), then GreenPut deployable apps to `apps/greenput/<subdomain>` and the coming-soon site to `apps/greenput/www`, then duganlabs (`www` + `private`), pendingbusiness (`www` + `private`), t4bs (`www` + `private`), warrendugan (`www` + `private`), then the single-site products to `apps/<stem>/www`.\n- [ ] Rollback is `git revert` of the move PR, and nothing live needs undoing."
         },
         {
           "name": "Metrics",
@@ -2030,7 +2041,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: F26, F28; `.github/workflows/*.yml` path filters (greenput.yml has the most), each app's deploy.json `config` path, pnpm-workspace.yaml."
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F26, F28, F30; `.github/workflows/*.yml` path filters (greenput.yml has the most), each app's deploy.json `config` path, pnpm-workspace.yaml."
         }
       ]
     },
@@ -2132,6 +2143,56 @@ export default {
         {
           "name": "Links",
           "text": "- Epic: pm/EPICS.md\n- Depends on: F26, F27, F28; infra/cloudflare (Terraform), tools/deploy, tools/secrets, .github/workflows/secrets-push.yml, every wrangler.toml and deploy.json."
+        }
+      ]
+    },
+    {
+      "id": "F30",
+      "kind": "brief",
+      "slug": "create-libs-greenput-framework-library",
+      "file": "F30-create-libs-greenput-framework-library.md",
+      "title": "Create libs/greenput, the GreenPut framework library",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E12",
+        "cards": "T54",
+        "priority": "P1",
+        "size": "M",
+        "after": "F26",
+        "source": "Chief, 2026-12-05 (the owner's direction: two framework roots, Built on GreenPut with BaseNative)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Reusable GreenPut mechanics (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC) today live inside `apps/greenput-platform/workspace`, mixed with deployable apps (API, platform, marketing, tenant sites). Other domains cannot take a clean dependency on that framework. Library code is otherwise BaseNative; GreenPut is the exception, and it needs its own framework root the way BaseNative has `libs/basenative`."
+        },
+        {
+          "name": "Users",
+          "text": "Every app that is Built on GreenPut with BaseNative; CAO and SEM; authors of the E8 consent and E11 email-subscribe briefs."
+        },
+        {
+          "name": "Outcome",
+          "text": "`libs/greenput` exists as the GreenPut framework library, reusable by every app. It is the implementation home for lead flows, the consent ledger and CMP, email subscribe, and billing and hosting IaC. GreenPut's deployable apps stay under `apps/greenput/<subdomain>`. E8 and E11 briefs point here as their home."
+        },
+        {
+          "name": "Scope",
+          "text": "In: creating `libs/greenput`, moving reusable framework packages out of `apps/greenput-platform/workspace` as a path-only change, wiring Nx/`package.json` names under a `@greenput/*` (or equivalent) scope, and pointing the E8 and E11 briefs at this library. Out: rewriting those features (they stay planned in E8 and E11). Out: moving the deployable API, platform, marketing and tenant apps (F27). Out: live Worker, route, binding or Doppler changes (F29)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] `libs/greenput` is in the repo and listed in the F26 ADR as the GreenPut framework root, next to `libs/basenative`.\n- [ ] Reusable lead-flow, consent, email-subscribe, billing and hosting-IaC packages have moved here from `greenput-platform/workspace`. Deployable apps remain under `apps/greenput/<subdomain>`.\n- [ ] The move is path-only: a CI check confirms no live Worker, route, binding, D1 or Doppler values changed.\n- [ ] E8 consent briefs (duganlabs F17, F18; greenput F7, F13) and E11 email-subscribe briefs (greenput F19–F21; duganlabs F23, F24) name `libs/greenput` as their implementation home.\n- [ ] Rollback is `git revert` of the move PR."
+        },
+        {
+          "name": "Metrics",
+          "text": "Apps that depend on `libs/greenput` instead of reaching into `greenput-platform/workspace` (target: every domain on the E11 rollout)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F26; `apps/greenput-platform/workspace`; E8, E11."
         }
       ]
     }

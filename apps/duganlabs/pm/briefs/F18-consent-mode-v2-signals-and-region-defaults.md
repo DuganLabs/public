@@ -46,4 +46,5 @@ Pages with consent defaults before any Google tag or GTM, including apps that ha
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: F17, F21 (loader order).

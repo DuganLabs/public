@@ -46,4 +46,5 @@ Domains migrated out of 11, and re-permission confirmation rate (source: rollout
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: F23; greenput F19-F21; #133; dl-leads (`apps/leads`); each app's content.json.

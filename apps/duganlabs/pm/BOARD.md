@@ -141,7 +141,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F27
   - epic: E12
   - priority: P1
-- T41 — Move greenput to apps/greenput/www and greenput-platform to apps/greenput/platform (path only)
+- T54 — Create libs/greenput and move reusable framework parts from greenput-platform (path only)
+  - brief: F30
+  - epic: E12
+  - priority: P1
+- T41 — Move GreenPut coming-soon to apps/greenput/www and deployable platform apps to apps/greenput/<subdomain> (path only)
   - brief: F27
   - epic: E12
   - priority: P1

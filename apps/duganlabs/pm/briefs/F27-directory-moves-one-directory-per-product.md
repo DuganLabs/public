@@ -8,7 +8,7 @@
 - cards: T40, T41, T42, T43, T44, T45, T46
 - priority: P1
 - size: L
-- after: F26, F28
+- after: F26, F28, F30
 - source: Chief, 2026-12-05 (the owner's direction: paths mirror URLs, www for the apex, no TLD in folder names)
 - prs: 
 
@@ -22,7 +22,7 @@ Every agent and human working in the repo.
 
 ## Outcome
 
-Site code lives at `apps/<domain-stem>/<subdomain>` with no TLD in the folder name (`www` for the apex, `private` for `private.<domain>`). Each domain's board is at `apps/<domain-stem>/pm`. `basenative-framework` is at `libs/basenative`. The leads Worker is at `services/leads`. No Worker, route, binding, D1, Doppler config or secret name changes.
+Site code lives at `apps/<domain-stem>/<subdomain>` with no TLD in the folder name (`www` for the apex, `private` for `private.<domain>`). Each domain's board is at `apps/<domain-stem>/pm`. Framework libraries are `libs/basenative` and `libs/greenput` (F30). The leads Worker is at `services/leads`. No Worker, route, binding, D1, Doppler config or secret name changes.
 
 ## Scope
 
@@ -34,7 +34,7 @@ Out: any live rename (F29).
 - [ ] Each move PR changes paths only. A CI check confirms no `name =`, `service =`, `binding =`, `database_name`/`database_id`, route or Doppler config value changed in any wrangler.toml, deploy.json or doppler.yaml.
 - [ ] `pnpm repo-index --check`, `node tools/pm/sync.mjs --check` and the full CI pass on each PR.
 - [ ] A deploy dry run (`tools/deploy/build-worker.mjs` for each moved app) produces byte-identical Worker bundles before and after the move.
-- [ ] Order: basenative-framework to `libs/basenative` and leads to `services/leads` (no public routes), then greenput (`www` + `platform`), duganlabs (`www` + `private`), pendingbusiness (`www` + `private`), t4bs (`www` + `private`), warrendugan (`www` + `private`), then the single-site products to `apps/<stem>/www`.
+- [ ] Order: basenative-framework to `libs/basenative` and leads to `services/leads` (no public routes), then create `libs/greenput` and move reusable framework parts out of `greenput-platform/workspace` (F30), then GreenPut deployable apps to `apps/greenput/<subdomain>` and the coming-soon site to `apps/greenput/www`, then duganlabs (`www` + `private`), pendingbusiness (`www` + `private`), t4bs (`www` + `private`), warrendugan (`www` + `private`), then the single-site products to `apps/<stem>/www`.
 - [ ] Rollback is `git revert` of the move PR, and nothing live needs undoing.
 
 ## Metrics
@@ -44,4 +44,4 @@ Products under one domain-stem directory (target: all), and live-state diffs in 
 ## Links
 
 - Epic: pm/EPICS.md
-- Depends on: F26, F28; `.github/workflows/*.yml` path filters (greenput.yml has the most), each app's deploy.json `config` path, pnpm-workspace.yaml.
+- Depends on: F26, F28, F30; `.github/workflows/*.yml` path filters (greenput.yml has the most), each app's deploy.json `config` path, pnpm-workspace.yaml.

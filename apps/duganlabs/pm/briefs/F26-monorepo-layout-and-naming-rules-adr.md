@@ -26,14 +26,15 @@ One written decision record (ADR) that fixes the target layout, the Nx project n
 
 ## Scope
 
-In: the target layout `apps/<domain-stem>/<subdomain>`, with no TLD in the folder name, `www` for the apex, `private` for `private.<domain>`, and the per-domain board at `apps/<domain-stem>/pm`. Non-site code leaves apps/: `basenative-framework` becomes `libs/basenative` (npm names unchanged; `libs/` already holds coming-soon and pm), and the leads Worker (no public route) becomes `services/leads`. The Nx rule is `<domain-stem>-<subdomain>` (e.g. `greenput-www`, `greenput-private`). The Worker/Pages rule stays `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name). Exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).
+In: the target layout `apps/<domain-stem>/<subdomain>`, with no TLD in the folder name, `www` for the apex, `private` for `private.<domain>`, and the per-domain board at `apps/<domain-stem>/pm`. Two framework library roots, matching "Built on GreenPut with BaseNative": `libs/basenative` (UI, design system, runtime; today `apps/basenative-framework`, npm names unchanged) and `libs/greenput` (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC, reusable by every app; F30). All other shared library code is BaseNative; GreenPut is the exception. Reusable framework parts of `greenput-platform/workspace` move into `libs/greenput`. GreenPut's deployable apps (API, platform, marketing, tenant sites) live under `apps/greenput/<subdomain>`. The leads Worker (no public route) becomes `services/leads`. The Nx rule is `<domain-stem>-<subdomain>` (e.g. `greenput-www`, `greenput-private`). The Worker/Pages rule stays `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name). Exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).
 
 Current to target (path only in F27):
 
 | Today | Target |
 |---|---|
 | `apps/greenput` | `apps/greenput/www` |
-| `apps/greenput-platform` | `apps/greenput/platform` (the ADR may later use a real subdomain folder such as `api` or `brand` if a part maps to one hostname) |
+| reusable framework code in `apps/greenput-platform/workspace` (lead flows, consent, email, billing and hosting IaC) | `libs/greenput` (F30) |
+| GreenPut deployable apps in that workspace (API, platform, marketing, tenant sites, brand) | `apps/greenput/<subdomain>` (e.g. `api`, `platform`, `marketing`, `tenant`, `brand` as the ADR maps each hostname) |
 | `apps/duganlabs` | `apps/duganlabs/www` |
 | `apps/duganlabs-private` | `apps/duganlabs/private` |
 | `apps/pendingbusiness` | `apps/pendingbusiness/www` |
@@ -47,12 +48,17 @@ Current to target (path only in F27):
 | `apps/basenative-framework` | `libs/basenative` |
 | `apps/leads` | `services/leads` |
 
-Out: doing any move or rename (F27, F29).
+### Library roots: coming-soon and pm
+
+- `libs/coming-soon` is not kept as a third long-term root. It is today's assembler of landing chrome plus lead intake. After E11 those concerns split along the two frameworks: chrome, tokens and components fold into `libs/basenative`; the lead form, subscribe flow and consent wiring fold into `libs/greenput`. During the move window it may stay as a thin importer of both, then be retired once the coming-soon rollout (E11 F24) no longer needs it. A third framework root would recreate the split this epic removes.
+- `libs/pm` stays as it is. It is the monorepo's TPM/SEM board and brief kit (model, FSM, /pm page), not a product framework and not GreenPut or BaseNative UI. Folding it into either root would mix org tooling with a shipping product library.
+
+Out: doing any move or rename (F27, F29, F30).
 
 ## Acceptance criteria
 
 - [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.
-- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, and that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`.
+- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`, and that library code has two framework roots (`libs/basenative` and `libs/greenput`) with the coming-soon and pm decisions above.
 - [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.
 - [ ] The Nx naming rule is checkable by a script (used in F28's CI check).
 - [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts.

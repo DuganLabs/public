@@ -3445,7 +3445,7 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          43,
+          44,
           6,
           0,
           2,
@@ -3625,6 +3625,12 @@
             "title": "Worker and Pages naming convention: live renames, each with rollback",
             "status": "proposed",
             "file": "apps/duganlabs/pm/briefs/F29-worker-and-pages-naming-live-renames-with-rollback.md"
+          },
+          {
+            "id": "F30",
+            "title": "Create libs/greenput, the GreenPut framework library",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F30-create-libs-greenput-framework-library.md"
           }
         ]
       },

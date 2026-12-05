@@ -48,4 +48,5 @@ Confirmation rate (confirmed over submitted), time to confirm, and bot submissio
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: greenput F7 (ledger), F20 (sending), F21 (unsubscribe); `libs/coming-soon` lead form (`/api/lead`, render.js); `apps/leads` (dl-leads, `LEADS` binding); Turnstile (`infra/cloudflare/turnstile.tf`).
