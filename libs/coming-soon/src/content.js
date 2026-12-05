@@ -53,7 +53,7 @@ export function validateContent(c) {
     need(typeof c.headline === 'string' && c.headline.length > 0 && c.headline.length <= 90, 'headline: 1-90 chars');
     need(typeof c.idea === 'string' && c.idea.length > 0 && c.idea.length <= 220, 'idea: one line, 1-220 chars');
     need(c.headline?.trim() !== 'TODO' && c.idea?.trim() !== 'TODO', 'headline/idea must not be literal "TODO" (use todo: true instead)');
-    need(!c.points || (Array.isArray(c.points) && [0, 3].includes(c.points.length)), 'points: none or exactly 3 (never padded with invented copy)');
+    need(!c.points || (Array.isArray(c.points) && c.points.length >= 1 && c.points.length <= 3), 'points: none, or 1-3 (never padded with invented copy)');
     (c.points ?? []).forEach((p, i) => {
       need(p && typeof p.title === 'string' && p.title.length > 0 && p.title.length <= 48 && p.title.trim() !== 'TODO', `points[${i}].title: 1-48 chars (not "TODO")`);
       need(p && typeof p.body === 'string' && p.body.length > 0 && p.body.length <= 160 && p.body.trim() !== 'TODO', `points[${i}].body: 1-160 chars (not "TODO")`);

@@ -37,7 +37,7 @@ test('no owner email or other PII is committed in app config (public repo)', () 
 
 test('content validation enforces optional fields, rejects unused theme.ink and literal TODO', () => {
   assert.ok(validateContent({ ...base, todo: true }).length > 0);
-  assert.ok(validateContent({ ...base, points: [{ title: 'a', body: 'b' }] }).length > 0);
+  assert.ok(validateContent({ ...base, points: [{ title: 'a', body: 'b' }, { title: 'c', body: 'd' }, { title: 'e', body: 'f' }, { title: 'g', body: 'h' }] }).length > 0);
   assert.ok(validateContent({ ...base, theme: { accent: '#112233', ink: '#000000' } }).some((e) => e.includes('theme.ink')));
   assert.ok(validateContent({ ...base, theme: { accent: '#112233', accentDark: 'blue' } }).some((e) => e.includes('accentDark')));
   assert.ok(validateContent({ ...base, parentUrl: 'javascript:alert(1)' }).some((e) => e.includes('parentUrl')));
