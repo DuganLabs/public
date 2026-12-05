@@ -20,7 +20,7 @@ A treasury operating system for one. Float capture, last-responsible-moment paym
   - why: private.pendingbusiness.com is still a separate app; the apex /app owner hub moves to private.* when they merge.
 - [accepted] R3 — Product board and feature briefs at private.pendingbusiness.com/owner/pm (libs/pm)
   - horizon: now
-  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs. /pm lives at /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29).
+  - why: One kanban + brief system per app, run by TPM and SEM agents through PRs. /pm lives at /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29).
   - decision: Chief, 2026-12-05
 - [accepted] R4 — Apex shows "PendingBusiness. Private." plus sign-in
   - horizon: now

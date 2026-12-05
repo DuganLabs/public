@@ -2,12 +2,18 @@
 
 **Rule.** Plaid key material (today `PLAID_CREDENTIALS_KEKS`; any future `PLAID_*`
 secret) never goes into GitHub secrets, the GitHub-synced Doppler config, CI
-logs, or the repo. It lives in one place, the Doppler project
-**`pendingbusiness-runtime`** (config `prd`, no integrations, no service
-tokens). From there the owner sets it on the `pending-business` Worker as a
-**Cloudflare runtime secret**. Worker secrets persist across `wrangler deploy`,
-so CI deploys code without ever seeing the key. The app reads it from `env` at
-runtime (`worker/src/crypto/plaidCredentials.ts`).
+logs, or the repo. It belongs in the unsynced Doppler config **`duganlabs/prd_pending_business`**
+(no GitHub sync). From there the owner sets it on the `pending-business`
+Worker as a **Cloudflare runtime secret**. Worker secrets persist across
+`wrangler deploy`, so CI deploys code without ever seeing the key. The app
+reads it from `env` at runtime (`worker/src/crypto/plaidCredentials.ts`).
+
+Today `PLAID_CREDENTIALS_KEKS` is still only on the Worker. It cannot be read
+back from Cloudflare. Do not rotate it, and do not generate a replacement,
+until the existing value can be placed in `duganlabs/prd_pending_business`
+and every `plaid_credentials` row is re-wrapped if a new version is added.
+`PLAID_CLIENT_ID`, `PLAID_ENV`, and `PLAID_SECRET` already live in that
+config. See `docs/org/DOPPLER.md`.
 
 The Plaid `client_id` and `secret` themselves are not env vars. They are entered in the
 app and stored envelope-encrypted in D1 (`plaid_credentials`, migration 0003)
@@ -25,36 +31,26 @@ Doppler's Cloudflare sync targets Pages only; it has no Workers-secrets sync.
 
 ## Doppler plan fit (Developer, free)
 Limits: 10 projects, 4 environments per project, 10 configs per environment, 5 config syncs.
-- Today there are 6 projects. Adding `pendingbusiness-runtime` makes 7.
-- After the monorepo cut-over retires the old per-repo projects, 2 remain:
-  `duganlabs` (synced to GitHub) and `pendingbusiness-runtime` (unsynced).
-- It uses 0 syncs and 0 service tokens.
+One project (`duganlabs`) holds every secret. Plaid *names* live in the unsynced
+branch config `prd_pending_business`. The KEK is not there yet. Do not add a
+second project.
 
-## One-time migration (Warren)
-Each step is yours to run; the bot changes nothing.
+## Placing the existing KEK in Doppler (owner)
+Do this only if you still have the exact JSON the Worker has today, e.g.
+`{"1":"<base64>"}`. Cloudflare cannot read the current value back. If you
+do not have it, leave the Worker secret as it is and do not generate a new
+key (that would fail to decrypt stored `plaid_credentials` rows).
 
-1. **Create the project.** Doppler dashboard -> Projects -> New: `pendingbusiness-runtime`.
-   Keep only the `prd` environment (dev and stg may be deleted).
-   - Add no integrations and no service tokens.
-   - Access: only you.
-2. **Put the current key in it.** Use the exact JSON the Worker has today, e.g. `{"1":"<base64>"}`.
-   - If it is already in Doppler `pendingbusiness/repository`, copy it across without printing:
-     `doppler secrets get PLAID_CREDENTIALS_KEKS --plain -p pendingbusiness -c repository | doppler secrets set PLAID_CREDENTIALS_KEKS -p pendingbusiness-runtime -c prd`
-     Then delete it from `pendingbusiness/repository`:
-     `doppler secrets delete PLAID_CREDENTIALS_KEKS -p pendingbusiness -c repository`
-   - If it only ever lived in the GitHub secret: GitHub secrets cannot be read back.
-     - Use your own copy (password manager) if you have one.
-     - Otherwise generate a fresh key: `{"2":"$(openssl rand -base64 32)"}` and set
-       `PLAID_CREDENTIALS_KEK_CURRENT = "2"` in `worker/wrangler.toml`. After step 3,
-       re-enter the Plaid client_id/secret in PendingBusiness settings (from the
-       Plaid dashboard). The old row cannot be decrypted without key "1", so Plaid
-       features fail closed until you re-enter.
-3. **Set it on the Worker.** Run:
+1. **Set the existing value in Doppler** without printing it:
+   `doppler secrets set PLAID_CREDENTIALS_KEKS -p duganlabs -c prd_pending_business`
+   (paste once at the prompt). Do not add a new version unless you also
+   re-wrap D1 rows (`worker/scripts/rewrap-plaid-credentials.mjs`).
+2. **Set it on the Worker from Doppler** (safe if the value is unchanged):
    `pnpm exec wrangler login && scripts/set-plaid-secret.sh`
    - The script validates the shape (32-byte keys) without printing, then runs `wrangler secret put`.
-   - Re-setting the same value is a no-op for the app.
-4. **Owner email as a secret.** Run: `cd worker && pnpm exec wrangler secret put OWNER_EMAIL`
-   and type the address at the prompt.
+3. **Owner email** already lives in `duganlabs/prd_pending_business` as
+   `OWNER_EMAIL` and on the Worker. Push updates with
+   `tools/deploy/push-runtime-secrets.sh prd_pending_business pending-business`.
    - It is no longer a `[vars]` entry, so the address is not in the (soon public) code.
    - It is currently only declared in `env.ts`, so removing the var has no runtime effect.
 5. **Verify.** Run `cd worker && pnpm exec wrangler secret list`.
@@ -70,11 +66,11 @@ Each step is yours to run; the bot changes nothing.
 
 ## Rotation
 1. `openssl rand -base64 32`, then add it as a new version in Doppler
-   `pendingbusiness-runtime/prd`, keeping the old one: `{"1":"<old>","2":"<new>"}`.
+   `duganlabs/prd_pending_business`, keeping the old one: `{"1":"<old>","2":"<new>"}`.
 2. `scripts/set-plaid-secret.sh`.
 3. Bump `PLAID_CREDENTIALS_KEK_CURRENT` in `worker/wrangler.toml` and deploy.
 4. `worker/scripts/rewrap-plaid-credentials.mjs` re-wraps existing rows. Run it under
-   `doppler run -p pendingbusiness-runtime -c prd -- ...` on your machine.
+   `doppler run -p duganlabs -c prd_pending_business -- ...` on your machine.
 5. When every row reports the new version, remove the old version in Doppler and
    run `scripts/set-plaid-secret.sh` again.
 

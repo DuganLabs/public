@@ -3,7 +3,11 @@ packages:
   - 'examples/*'
   - 'benchmarks'
   - 'tests/integration'
+pmOnFail: ignore
+
 allowBuilds:
+  sharp: true
+  '@playwright/test': true
   better-sqlite3: true
   esbuild: true
   nx: true

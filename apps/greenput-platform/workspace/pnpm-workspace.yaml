@@ -2,4 +2,15 @@ packages:
   - '.'
   - 'apps/api'
 
+pmOnFail: ignore
+
+allowBuilds:
+  '@parcel/watcher': true
+  '@scarf/scarf': false
+  '@swc/core': true
+  esbuild: true
+  msw: false
+  nx: true
+  workerd: true
+
 autoInstallPeers: true

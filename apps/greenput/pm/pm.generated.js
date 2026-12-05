@@ -47,7 +47,7 @@ export default {
         "title": "Product board and feature briefs at private.greenput.com/pm (libs/pm)",
         "props": {
           "horizon": "now",
-          "why": "One kanban + brief system per app, run by product- and project-manager agents through PRs."
+          "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs."
         }
       },
       {
@@ -112,7 +112,7 @@ export default {
         "id": "T4",
         "kind": "task",
         "status": "proposed",
-        "title": "Product-manager pass: next briefs from content.json and the README/PRD",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
         "props": {
           "epic": "E1",
           "roadmap": "R3",
@@ -201,7 +201,7 @@ export default {
       "title": "Dec 5 brand sheet",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -246,7 +246,7 @@ export default {
       "title": "Owner area only on private.greenput.com",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R2",
         "epic": "E3",
         "cards": "T2",
@@ -291,7 +291,7 @@ export default {
       "title": "Consumer login, portal, and live WebRTC chat",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R4",
         "cards": "T5",
         "prs": "https://github.com/DuganLabs/public/pull/61",
@@ -336,7 +336,7 @@ export default {
       "title": "Email verification and Twilio Verify recovery",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R5",
         "cards": "T6",
         "prs": "https://github.com/DuganLabs/public/pull/62",
@@ -381,7 +381,7 @@ export default {
       "title": "Unified consumer identity",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R6",
         "cards": "T7",
         "prs": "https://github.com/DuganLabs/public/pull/63",

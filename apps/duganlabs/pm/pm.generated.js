@@ -43,7 +43,7 @@ export default {
         "title": "Product board and feature briefs at private.duganlabs.com/pm (libs/pm)",
         "props": {
           "horizon": "now",
-          "why": "One kanban + brief system per app, run by product- and project-manager agents through PRs."
+          "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs."
         }
       }
     ],
@@ -72,7 +72,7 @@ export default {
         "id": "T5",
         "kind": "task",
         "status": "proposed",
-        "title": "Product-manager pass: next briefs from content.json and the README/PRD",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
         "props": {
           "epic": "E1",
           "roadmap": "R3",
@@ -135,7 +135,7 @@ export default {
       "title": "Dec 5 brand sheet",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -180,7 +180,7 @@ export default {
       "title": "Owner area only on private.duganlabs.com",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R2",
         "epic": "E3",
         "cards": "T2",
@@ -225,7 +225,7 @@ export default {
       "title": "Products list shows only GreenPut and BaseNative",
       "status": "review",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "cards": "T3",
         "prs": "https://github.com/DuganLabs/public/pull/89"
       },

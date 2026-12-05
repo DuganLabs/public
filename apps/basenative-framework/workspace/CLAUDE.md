@@ -6,8 +6,8 @@ BaseNative is an open specifications project that delivers a signal-based web ru
 
 **Monorepo**: Nx + pnpm workspace  
 **Package scope**: `@basenative/*`  
-**Node.js version**: 22 in CI (`.github/workflows/ci.yml` also runs 20); 24 in `release.yml`, because pnpm 10 publishes through the npm bundled with Node and npm trusted publishing needs npm 11.5.1+  
-**Package manager**: pnpm 10
+**Node.js version**: 26.14.0 (current Node.js LTS, pinned in the repo root `.nvmrc`). The package test matrix also runs Node 22, which is still in LTS, for published `@basenative/*` consumers. Release uses the same `.nvmrc` pin; Node 26 ships npm new enough for trusted publishing.  
+**Package manager**: pnpm 12.26.0 (pinned via `packageManager` in package.json)
 
 ---
 

@@ -1,7 +1,7 @@
 # F3 — Consumer login, portal, and live WebRTC chat
 
 - status: done
-- owner: product-manager
+- owner: tpm
 - roadmap: R4
 - cards: T5
 - prs: https://github.com/DuganLabs/public/pull/61

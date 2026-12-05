@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
-  "description": "BaseNative product + project manager kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
+  "description": "BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
   "exports": {
     ".": "./src/index.js",
     "./model": "./src/model.js",

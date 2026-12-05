@@ -43,11 +43,12 @@ export default {
       {
         "id": "R3",
         "kind": "roadmap",
-        "status": "in_progress",
+        "status": "done",
         "title": "Product board and feature briefs at private.basenative.com/pm (libs/pm)",
         "props": {
           "horizon": "now",
-          "why": "One kanban + brief system per app, run by product- and project-manager agents through PRs."
+          "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs.",
+          "pr": "https://github.com/DuganLabs/public/pull/91"
         }
       },
       {
@@ -99,7 +100,7 @@ export default {
         "id": "T5",
         "kind": "task",
         "status": "proposed",
-        "title": "Product-manager pass: next briefs from content.json and the README/PRD",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
         "props": {
           "epic": "E1",
           "roadmap": "R3",
@@ -160,7 +161,7 @@ export default {
       "title": "Dec 5 brand sheet",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -205,7 +206,7 @@ export default {
       "title": "Product board on private.basenative.com/pm",
       "status": "in_progress",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "roadmap": "R3",
         "epic": "E1",
         "cards": "T2, T3",
@@ -218,7 +219,7 @@ export default {
         },
         {
           "name": "Users",
-          "text": "The owner, deciding what is next; the product-manager and project-manager agents, working through PRs."
+          "text": "The owner, deciding what is next; the TPM and SEM agents, working through PRs."
         },
         {
           "name": "Outcome",
@@ -250,7 +251,7 @@ export default {
       "title": "Retire Canon Staging into BaseNative",
       "status": "done",
       "props": {
-        "owner": "product-manager",
+        "owner": "tpm",
         "cards": "T4",
         "prs": "https://github.com/DuganLabs/public/pull/79, https://github.com/DuganLabs/public/pull/83"
       },

@@ -4,14 +4,14 @@
 #
 #   scripts/set-plaid-secret.sh            # production Worker `pending-business`
 #
-# Source: Doppler project `pendingbusiness-runtime`, config `prd` (no GitHub
+# Source: Doppler project `duganlabs`, unsynced config `prd_pending_business` (no GitHub
 # sync, no service tokens). Auth: your own `doppler login` and `wrangler login`
 # sessions. The value is piped straight from Doppler into wrangler; it is never
 # printed, written to disk, or placed in this shell's environment.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../worker"
-PROJECT="${PLAID_DOPPLER_PROJECT:-pendingbusiness-runtime}"
-CONFIG="${PLAID_DOPPLER_CONFIG:-prd}"
+PROJECT="${PLAID_DOPPLER_PROJECT:-duganlabs}"
+CONFIG="${PLAID_DOPPLER_CONFIG:-prd_pending_business}"
 NAME=PLAID_CREDENTIALS_KEKS
 
 command -v doppler >/dev/null || { echo "doppler CLI not found" >&2; exit 1; }

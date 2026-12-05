@@ -17,17 +17,24 @@ const SENDGRID_MAIL_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 
 /**
  * Send a transactional email exclusively via Twilio SendGrid v3 API.
- * Falls back to console.log when SENDGRID_API_KEY or EMAIL_FROM is not configured.
+ * Missing EMAIL_FROM or SENDGRID_API_KEY is a failure, not a successful send.
+ * Callers must leave the notification unsent so it can be retried once Doppler
+ * has pushed the keys. This function never invents credentials.
  */
 export async function sendEmail(
   env: Env,
   payload: EmailPayload,
 ): Promise<EmailResult> {
   if (!env.EMAIL_FROM || !env.SENDGRID_API_KEY) {
-    console.log(
-      `[EMAIL-DEV] To: ${payload.to} | Subject: ${payload.subject}\n${payload.html}`,
-    );
-    return { success: true };
+    const missing = [
+      !env.EMAIL_FROM ? 'EMAIL_FROM' : null,
+      !env.SENDGRID_API_KEY ? 'SENDGRID_API_KEY' : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const error = `Email is not configured (missing: ${missing}).`;
+    console.error(error, { to: payload.to, subject: payload.subject });
+    return { success: false, error };
   }
 
   try {

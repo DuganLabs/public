@@ -324,7 +324,7 @@ See `CLAUDE.md` §4.2.
 **Deploy**: Cloudflare Pages/Workers via GitHub Actions
 (`.github/workflows/ci.yml`). Doppler **is** wired for the production
 Worker secret push: when `DOPPLER_TOKEN` is set, that step runs
-`doppler run` against the `greenput/repository` config and falls back to
+`doppler run` against the `duganlabs/prd_greenput_api` config and falls back to
 a GitHub secret of the same name where the script names one
 (`CALLS_*`, `ADMIN_SETUP_TOKEN`). Twilio and Stripe values are read from
 Doppler only. Cloudflare account credentials (`CLOUDFLARE_API_TOKEN`,
@@ -402,7 +402,7 @@ integration complete: specs → runtime → hardware → operating system.
 7. **Cloudflare scaling limits** — at what scale do D1 and Durable
    Objects hit practical ceilings, and what's the migration path?
 8. **Doppler** — resolved for the production Worker: `ci.yml` runs
-   `doppler run` when `DOPPLER_TOKEN` is set (config `greenput/repository`),
+   `doppler run` when `DOPPLER_TOKEN` is set (config `duganlabs/prd_greenput_api`),
    with a GitHub-secret fallback for the values the script names.
    Cloudflare account tokens stay in GitHub. See `docs/stripe-twilio-setup.md`.
 

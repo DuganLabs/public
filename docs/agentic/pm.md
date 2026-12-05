@@ -14,10 +14,22 @@ Phase 2 is listed at the end.
 
 ## Why
 
-Every app gets a product manager (what and why) and a project manager (how and when), both as
+Every app gets a TPM (what and why) and a SEM (how and when), both as
 **code** (`libs/pm`: model, FSM, lint, UI) and as **agents** (role packs plus a runner that local
 models can run). The repo is the memory. Any agent can pick up any app cold, and a human reads the
 same files.
+
+Two roles, split by board column so they never overlap:
+
+- **TPM (Technical Product Manager)** owns briefs, priorities and acceptance criteria, plus the
+  **Backlog** and **Ready** columns. It writes briefs, roadmap items and metrics, and accepts cards into
+  Ready (or drops them). Pack: `libs/pm/agents/tpm.md`; role id `tpm`.
+- **SEM (Software Engineering Manager)** owns **In Progress**, **Review** and **Done**. It breaks
+  accepted briefs into cards (they land in Backlog), dispatches engineering through meshq, and keeps
+  PRs and CI moving. Pack: `libs/pm/agents/sem.md`; role id `sem`.
+
+The FSM enforces the split: a SEM move into Backlog/Ready, or a TPM move into In Progress/Review/Done,
+is refused with the owning role named. The owner can make any move; only the owner accepts `spend: yes`.
 
 ## Files: repo markdown is the source of truth
 
@@ -47,7 +59,7 @@ apps/<app>/pm/pm.generated.js           parsed + linted model the Worker imports
 
 ## Backlog
 
-- T5 — Product-manager pass: next briefs
+- T5 — TPM pass: next briefs
   - epic: E1
   - size: S
 
@@ -145,7 +157,7 @@ an explicit transition table (GreenPut's settled-table shape) and a pure `canTra
 
 `refusal()` returns the exact check that failed, never just "no". The guards:
 
-- **Lanes.** The product manager accepts briefs, roadmap items and metrics. The project manager
+- **Lanes.** The TPM accepts briefs, roadmap items and metrics. The SEM
   accepts cards and milestones, and only *proposes* product items.
 - **Money.** `spend: yes` is accepted **only by the owner**. Agents can't commit DuganLabs to a
   charge.
@@ -189,8 +201,8 @@ five lines in `src/index.js`; see `apps/basenative/src/index.js`.
 ## Agents
 
 **Role packs.**
-- `libs/pm/agents/product-manager.md` covers briefs, roadmap and metrics.
-- `libs/pm/agents/project-manager.md` covers board cards and milestones.
+- `libs/pm/agents/tpm.md` covers briefs, roadmap and metrics.
+- `libs/pm/agents/sem.md` covers board cards and milestones.
 
 Both are short on purpose so they fit local models.
 
@@ -200,9 +212,9 @@ effects except `--write`.
 ```bash
 node tools/pm/agent.mjs basenative status        # deterministic: ready / blocked / review / briefs without cards
 node tools/pm/agent.mjs basenative queue         # Ready cards without meshq id -> `meshq.py add` argv (JSON; not sent)
-node tools/pm/agent.mjs basenative propose --role project-manager --model ollama:qwen3-coder:30b --write
-node tools/pm/agent.mjs basenative propose --role product-manager --model none   # print prompt for Hermes/Antigravity/Chief
-node tools/pm/agent.mjs basenative propose --role product-manager --reply reply.json --write
+node tools/pm/agent.mjs basenative propose --role sem --model ollama:qwen3-coder:30b --write
+node tools/pm/agent.mjs basenative propose --role tpm --model none   # print prompt for Hermes/Antigravity/Chief
+node tools/pm/agent.mjs basenative propose --role tpm --reply reply.json --write
 ```
 
 **Models, cheapest first.**
@@ -219,11 +231,11 @@ for every rejection. `--write` rewrites `product.md`, `BOARD.md` and the briefs,
 The result ships through the normal PR flow and merges on green.
 
 **The loop, per app:**
-1. The product manager writes or accepts briefs.
-2. The project manager breaks accepted briefs into cards and moves them to Ready.
+1. The TPM writes or accepts briefs.
+2. The SEM breaks accepted briefs into cards and moves them to Ready.
 3. `queue` sends Ready cards to meshq.
 4. Workers open PRs.
-5. CI or the project manager moves cards to Done, with `pr:` as proof.
+5. CI or the SEM moves cards to Done, with `pr:` as proof.
 6. The owner reads `/pm` or the root `BOARD.md` and decides only `spend: yes` items and product
    direction.
 
@@ -247,7 +259,7 @@ cards, and an empty `briefs/`. It never overwrites existing files. Then run
 1. Wire `/pm` on the other 10 apps. Each app's Ready card is sized for local models.
 2. Build a portfolio view on private.duganlabs.com/pm that renders the root `BOARD.md` data across
    apps, with epics.
-3. Run a scheduled PM loop on Hermes with local models by default: `status`, then a project-manager
+3. Run a scheduled PM loop on Hermes with local models by default: `status`, then a SEM
    `propose`, then `queue` to meshq. Open one PR per app, and only when something changed.
 4. Add owner actions on `/pm` (accept, drop, approve spend, move a card). Each opens a PR against the
    markdown, with an optional D1 mirror and event log.

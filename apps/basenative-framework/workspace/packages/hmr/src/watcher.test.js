@@ -24,6 +24,14 @@ function sandbox() {
   return dir;
 }
 
+/** fs.watch on macOS (FSEvents) is often not ready the instant the handle
+ *  returns, so a write in the next statement is missed. Linux inotify is
+ *  typically immediate; the short wait is cheap there too. */
+async function attached() {
+  const ms = process.platform === 'darwin' ? 250 : 50;
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /** Wait for `predicate` or give up, without a fixed sleep. */
 async function until(predicate, timeoutMs = 4000) {
   const deadline = Date.now() + timeoutMs;
@@ -81,6 +89,7 @@ describe('createWatcher', () => {
       env: { NODE_ENV: 'development' },
     });
     cleanup.push(() => watcher.close());
+    await attached();
 
     writeFileSync(join(dir, 'views', 'home.html'), '<p>b</p>');
 
@@ -99,6 +108,7 @@ describe('createWatcher', () => {
       env: { NODE_ENV: 'development' },
     });
     cleanup.push(() => watcher.close());
+    await attached();
 
     for (let i = 0; i < 8; i++) writeFileSync(join(dir, `f${i}.js`), String(i));
 
@@ -121,6 +131,7 @@ describe('createWatcher', () => {
       env: { NODE_ENV: 'development' },
     });
     cleanup.push(() => watcher.close());
+    await attached();
 
     writeFileSync(join(dir, 'node_modules', 'junk.js'), 'x');
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -144,6 +155,7 @@ describe('createWatcher', () => {
 
     watcher.close();
     assert.equal(watcher.watching, false);
+    await attached();
 
     writeFileSync(join(dir, 'after.js'), 'x');
     await new Promise((resolve) => setTimeout(resolve, 500));

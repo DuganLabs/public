@@ -7,9 +7,9 @@
 #
 # GitHub Actions in this org are manual-only (workflow_dispatch); this is the
 # same pipeline from the same Doppler config (doppler.yaml →
-# pendingbusiness/repository). Plaid key material is NOT handled here: it is a
+# duganlabs/prd_pending_business). Plaid key material is NOT handled here: it is a
 # Worker runtime secret set by scripts/set-plaid-secret.sh from the unsynced
-# Doppler project pendingbusiness-runtime (docs/PLAID-SECRETS.md).
+# Worker secret and, when present, duganlabs/prd_pending_business (docs/PLAID-SECRETS.md).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -18,7 +18,7 @@ WHAT="${1:-check}"
 need_doppler() {
   command -v doppler >/dev/null 2>&1 || export PATH="$HOME/.local/bin:$PATH"
   command -v doppler >/dev/null 2>&1 || { echo "doppler CLI not found." >&2; exit 1; }
-  doppler secrets --only-names >/dev/null 2>&1 || { echo "doppler cannot read pendingbusiness/repository from here (doppler.yaml)." >&2; exit 1; }
+  doppler secrets --only-names >/dev/null 2>&1 || { echo "doppler cannot read duganlabs/prd_pending_business from here (doppler.yaml)." >&2; exit 1; }
 }
 
 check() {

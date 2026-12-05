@@ -1,7 +1,7 @@
 # F3 — Landing copy is "T4BS. A game. Sign in and play."
 
 - status: accepted
-- owner: product-manager
+- owner: tpm
 - roadmap: R4
 - cards: T5
 - decision: Chief, 2026-12-05

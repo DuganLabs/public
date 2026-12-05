@@ -19,9 +19,10 @@ Apple-grade design, all in code. An open-source design system kit: 52 accessible
   - horizon: now
   - why: Replaced Cloudflare Access; nothing private lives on the apex.
   - pr: https://github.com/DuganLabs/public/pull/86
-- [in_progress] R3 — Product board and feature briefs at private.basenative.com/pm (libs/pm)
+- [done] R3 — Product board and feature briefs at private.basenative.com/pm (libs/pm)
   - horizon: now
-  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
+  - why: One kanban + brief system per app, run by TPM and SEM agents through PRs.
+  - pr: https://github.com/DuganLabs/public/pull/91
 - [done] R4 — Packages publish to the public npm registry
   - horizon: now
   - why: docs/releasing.md + #68. Every public package publishes to the public npm registry; #68 moved the last @basenative consumer off GitHub Packages.

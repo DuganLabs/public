@@ -2,6 +2,12 @@ import { createSite } from '@duganlabs/coming-soon';
 import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
 
-// private.pendingbusiness.com is a separate real app with its own login, so this Worker keeps the
-// owner hub on the apex /app until that app and the leads hub are merged.
-export default createSite(content, brandAssets, { apexOwner: true });
+// The PendingBusiness app owns private.pendingbusiness.com (its own login and
+// cookie). The shared owner hub is mounted next to it at /owner, and apex /app
+// 301s there. Unifying the app login with the shared BaseNative session is the
+// next step: not done here because the app has its own D1, cookie, and /login.
+const links = [
+  { href: '/', icon: 'layers', title: 'PendingBusiness app', text: 'The product · still uses its own login' },
+];
+
+export default createSite(content, brandAssets, { ownerMount: '/owner', links });

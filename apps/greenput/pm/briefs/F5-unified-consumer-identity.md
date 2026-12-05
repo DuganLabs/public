@@ -1,7 +1,7 @@
 # F5 — Unified consumer identity
 
 - status: done
-- owner: product-manager
+- owner: tpm
 - roadmap: R6
 - cards: T7
 - prs: https://github.com/DuganLabs/public/pull/63

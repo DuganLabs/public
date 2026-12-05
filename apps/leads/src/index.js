@@ -42,7 +42,26 @@ export async function verifyTurnstile(env, token, ip, fetchImpl = fetch, siteKey
   return j.success === true;
 }
 
-async function addLead(request, env) {
+// Non-blocking new-lead ping. Both vars must be set (Doppler duganlabs/prd_leads
+// and stg_leads -> `wrangler secret bulk`), otherwise this is a no-op. Never
+// throws, never delays or fails the form submit.
+export async function notifyNewLead(env, lead, fetchImpl = fetch) {
+  if (!env.LEAD_WEBHOOK_URL || !env.LEAD_WEBHOOK_SECRET) return false;
+  try {
+    const r = await fetchImpl(env.LEAD_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${env.LEAD_WEBHOOK_SECRET}` },
+      body: JSON.stringify({ event: 'lead.created', ...lead }),
+    });
+    if (!r.ok) console.error('lead webhook status', r.status);
+    return r.ok;
+  } catch (e) {
+    console.error('lead webhook failed', e?.message);
+    return false;
+  }
+}
+
+async function addLead(request, env, ctx) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b.email !== 'string' || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(b.source ?? '')) return json({ error: 'email' }, 400);
   if (!(await verifyTurnstile(env, b.token, b.ip, fetch, b.siteKey))) return json({ error: 'verify' }, 400);
@@ -54,10 +73,23 @@ async function addLead(request, env) {
     if (n >= RATE_MAX) return json({ error: 'rate' }, 429);
   }
   // Duplicate (same email, same site) is a silent success: no enumeration.
-  await env.DB.prepare(
+  const res = await env.DB.prepare(
     `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (email, source) DO NOTHING`,
   ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null).run();
+  // Ping only for a genuinely new row (a duplicate changes 0 rows).
+  if (res?.meta?.changes > 0) {
+    const ping = notifyNewLead(env, {
+      source: b.source,
+      host: b.host ?? null,
+      email: b.email,
+      name: b.name ?? null,
+      interest: b.interest ?? null,
+      userAgent: b.ua ?? null,
+      createdAt: new Date().toISOString(),
+    });
+    if (ctx?.waitUntil) ctx.waitUntil(ping);
+  }
   return json({ ok: true });
 }
 
@@ -127,7 +159,7 @@ async function consumeChallenge(request, env) {
 
 async function listPasskeys(env) {
   const { results } = await env.DB.prepare(
-    `SELECT credential_id, email, public_key_spki, alg, counter, label, created_at, last_used_at FROM owner_passkeys ORDER BY created_at DESC`,
+    `SELECT credential_id, email, public_key_spki, alg, counter, label, rp_id, created_at, last_used_at FROM owner_passkeys ORDER BY created_at DESC`,
   ).all();
   return json({ passkeys: results ?? [] });
 }
@@ -138,13 +170,14 @@ async function addPasskey(request, env) {
     return json({ error: 'invalid-passkey' }, 400);
   }
   await env.DB.prepare(
-    `INSERT INTO owner_passkeys (credential_id, email, public_key_spki, alg, counter, label)
-     VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO owner_passkeys (credential_id, email, public_key_spki, alg, counter, label, rp_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(credential_id) DO UPDATE SET
        public_key_spki = excluded.public_key_spki,
        alg = excluded.alg,
-       label = COALESCE(excluded.label, owner_passkeys.label)`,
-  ).bind(b.credentialId, b.email.toLowerCase().trim(), b.publicKeySpki, Number(b.alg ?? -7), Number(b.counter ?? 0), b.label ?? null).run();
+       label = COALESCE(excluded.label, owner_passkeys.label),
+       rp_id = COALESCE(owner_passkeys.rp_id, excluded.rp_id)`,
+  ).bind(b.credentialId, b.email.toLowerCase().trim(), b.publicKeySpki, Number(b.alg ?? -7), Number(b.counter ?? 0), b.label ?? null, typeof b.rpId === 'string' && b.rpId ? b.rpId.toLowerCase() : null).run();
   return json({ ok: true }, 201);
 }
 
@@ -153,17 +186,20 @@ async function updatePasskeyCounter(request, env) {
   if (!b || typeof b.credentialId !== 'string' || typeof b.counter !== 'number') {
     return json({ error: 'invalid-counter' }, 400);
   }
+  const rp = typeof b.rpId === 'string' && b.rpId ? b.rpId.toLowerCase() : null;
   await env.DB.prepare(
-    `UPDATE owner_passkeys SET counter = ?, last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE credential_id = ?`,
-  ).bind(b.counter, b.credentialId).run();
+    `UPDATE owner_passkeys SET counter = ?, last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+       rp_id = CASE WHEN (rp_id IS NULL OR rp_id = '') AND ? IS NOT NULL THEN ? ELSE rp_id END
+     WHERE credential_id = ?`,
+  ).bind(b.counter, rp, rp, b.credentialId).run();
   return json({ ok: true });
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
-      if (request.method === 'POST' && url.pathname === '/lead') return await addLead(request, env);
+      if (request.method === 'POST' && url.pathname === '/lead') return await addLead(request, env, ctx);
       if (request.method === 'GET' && url.pathname === '/leads') return await listLeads(url, env);
       if (request.method === 'POST' && url.pathname === '/auth/challenge') return await createChallenge(request, env);
       if (request.method === 'POST' && url.pathname === '/auth/challenge/consume') return await consumeChallenge(request, env);

@@ -21,7 +21,7 @@ The operating system for trade contractors. A lead-to-payment platform that char
   - pr: https://github.com/DuganLabs/public/pull/86
 - [accepted] R3 — Product board and feature briefs at private.greenput.com/pm (libs/pm)
   - horizon: now
-  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
+  - why: One kanban + brief system per app, run by TPM and SEM agents through PRs.
 - [done] R4 — Consumer login, portal, and live WebRTC chat
   - horizon: now
   - why: #61 added the platform /portal and live WebRTC chat on the customer-portal routes.

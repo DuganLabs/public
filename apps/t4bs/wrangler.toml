@@ -8,11 +8,13 @@ workers_dev = false
 
 observability = { enabled = true }
 
-# Every public page is served by this Worker; /app/* is additionally behind
-# Cloudflare Access (infra/cloudflare/access.tf).
+# Every public page is served by this Worker; /app/* and private.<domain> are
+# gated by the shared owner passkey login (libs/coming-soon).
 routes = [
   { pattern = "t4bs.com/*", zone_name = "t4bs.com" },
   { pattern = "www.t4bs.com/*", zone_name = "t4bs.com" },
+  { pattern = "private.t4bs.com/owner", zone_name = "t4bs.com" }, # shared owner hub, next to the app
+  { pattern = "private.t4bs.com/owner/*", zone_name = "t4bs.com" },
 ]
 
 [[services]]
@@ -21,11 +23,9 @@ service = "dl-leads"
 
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
-#   OWNER_EMAILS   who may open /app (Access enforces it first)
+#   OWNER_EMAILS   who may open /app and private.<domain> (passkey gate)
 [vars]
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUwXnIJpHMI3vwL" # Turnstile widget "DuganLabs landing pages (live)" (public)
-ACCESS_TEAM_DOMAIN = "duganlabs.cloudflareaccess.com"
-ACCESS_AUD = "TODO-phase3"                   # Access application AUD tag
 
 [env.staging]
 name = "dl-t4bs-staging"
@@ -35,6 +35,5 @@ routes = []
 binding = "LEADS"
 service = "dl-leads-staging"
 [env.staging.vars]
+PRIVATE_HOST = "dl-t4bs-staging.greenput.workers.dev" # staging exercises the /owner mount
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)
-ACCESS_TEAM_DOMAIN = "duganlabs.cloudflareaccess.com"
-ACCESS_AUD = "" # staging has no Access app; /app fails closed (403)

@@ -1,7 +1,7 @@
 # F3 — Apex shows "PendingBusiness. Private." plus sign-in
 
 - status: accepted
-- owner: product-manager
+- owner: tpm
 - roadmap: R4
 - cards: T5
 - decision: Chief, 2026-12-05

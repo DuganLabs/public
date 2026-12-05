@@ -10,7 +10,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 - Per-site name, colors, copy, OG: `apps/<domain>/content.json`.
 - New domain: `node tools/scripts/new-app.mjs example.com`.
 - Routes and Worker/Pages names: Route / domain map below, or each app’s `wrangler.toml`.
-- Secret *names* only (never values): Secret names map below. Values live in Doppler (`duganlabs` / `repository`).
+- Secret *names* only (never values): Secret names map below. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).
 - BaseNative packages: table below; source in `apps/basenative-framework/workspace/packages/`.
 - Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.
 - What to work on next: root `BOARD.md` (generated rollup), each app’s `apps/<app>/pm/BOARD.md` and `pm/briefs/`; see Product boards below.
@@ -23,14 +23,14 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | basenative | app | `apps/basenative` | Coming-soon site for basenative.com (BaseNative marketing). | `apps/basenative/src/index.js` | Worker · dl-basenative · routes basenative.com/*, www.basenative.com/*, private.basenative.com/* · production: https://basenative.com; staging: https://dl-basenative-staging.greenput.workers.dev | — | coming-soon, leads, pm | — |
 | boxsized | app | `apps/boxsized` | Coming-soon site for boxsized.com (dev notes). | `apps/boxsized/src/index.js` | Worker · dl-boxsized · routes boxsized.com, www.boxsized.com, private.boxsized.com · production: https://boxsized.com; staging: https://dl-boxsized-staging.greenput.workers.dev | — | coming-soon, leads | — |
 | duganlabs | app | `apps/duganlabs` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `apps/duganlabs/src/index.js` | Worker · dl-duganlabs · routes duganlabs.com/*, www.duganlabs.com/*, private.duganlabs.com/* · production: https://duganlabs.com; staging: https://dl-duganlabs-staging.greenput.workers.dev | — | coming-soon, duganlabs-private, leads | — |
-| duganlabs-private | app | `apps/duganlabs-private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `apps/duganlabs-private/worker/index.js` | Worker · duganlabs · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked, production blocked | `node --test 'apps/duganlabs-private/tests/*.test.mjs'` | — | duganlabs |
+| duganlabs-private | app | `apps/duganlabs-private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `apps/duganlabs-private/worker/index.js` | Worker · duganlabs-private · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked | `node --test 'apps/duganlabs-private/tests/*.test.mjs'` | — | duganlabs |
 | greenput | app | `apps/greenput` | Coming-soon site for greenput.com, with a private-host gate to the marketing Worker. | `apps/greenput/src/index.js` | Worker · dl-greenput · routes greenput.com/*, www.greenput.com/*, private.greenput.com/* · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev | — | coming-soon, greenput-platform, leads | — |
 | greenput-platform | app | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `apps/greenput-platform/workspace/apps/api/src/index.ts` | Worker · greenput-api · routes api.greenput.com, api.greenput.com/*, brand.greenput.com, brand.greenput.com/*, demo.greenput.com, *.greenput.com/* | `NX_NO_CLOUD=true pnpm exec nx run-many -t test --exclude=greenput` | — | greenput |
-| hipowerinc | app | `apps/hipowerinc` | Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed). | `apps/hipowerinc/src/index.js` | Worker · dl-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://dl-hipowerinc-staging.greenput.workers.dev | — | coming-soon, leads | — |
+| hipowerinc | app | `apps/hipowerinc` | Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed). | `apps/hipowerinc/src/index.js` | Worker · gp-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev | — | coming-soon, leads | — |
 | leads | app | `apps/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `apps/leads/src/index.js` | Worker · dl-leads · production: service-binding only; staging: service-binding only | `node --test 'apps/leads/test/*.test.mjs'` | — | basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd |
-| pendingbusiness | app | `apps/pendingbusiness` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `apps/pendingbusiness/src/index.js` | Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev | — | coming-soon, leads, pendingbusiness-app | — |
+| pendingbusiness | app | `apps/pendingbusiness` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `apps/pendingbusiness/src/index.js` | Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev | — | coming-soon, leads, pendingbusiness-app | — |
 | pendingbusiness-app | app | `apps/pendingbusiness-app` | Private PendingBusiness app, served at private.pendingbusiness.com. | `apps/pendingbusiness-app/workspace/worker/src/index.ts` | Worker · pending-business · routes private.pendingbusiness.com/* | `pnpm nx run-many --target=lint && pnpm nx run-many --target=typecheck && pnpm nx run-many --target=test` | — | pendingbusiness |
-| t4bs | app | `apps/t4bs` | Coming-soon site for t4bs.com. | `apps/t4bs/src/index.js` | Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev | — | coming-soon, leads | — |
+| t4bs | app | `apps/t4bs` | Coming-soon site for t4bs.com. | `apps/t4bs/src/index.js` | Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev | — | coming-soon, leads | — |
 | t4bs-game | app | `apps/t4bs-game` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `apps/t4bs-game/index.html` | Pages · t4bs · production: https://private.t4bs.com; staging: https://private.t4bs.com · staging blocked | `npm test` | — | — |
 | theduganhouse | app | `apps/theduganhouse` | Coming-soon site for theduganhouse.com (family hub). | `apps/theduganhouse/src/index.js` | Worker · dl-theduganhouse · routes theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com · production: https://theduganhouse.com; staging: https://dl-theduganhouse-staging.greenput.workers.dev | — | coming-soon, leads | — |
 | visitnorthwood | app | `apps/visitnorthwood` | Coming-soon site for visitnorthwood.com (local guide). | `apps/visitnorthwood/src/index.js` | Worker · dl-visitnorthwood · routes visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com · production: https://visitnorthwood.com; staging: https://dl-visitnorthwood-staging.greenput.workers.dev | — | coming-soon, leads | — |
@@ -43,7 +43,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 |---|---|---|---|---|---|---|---|---|
 | basenative-framework | lib | `apps/basenative-framework` | BaseNative design system and runtime; npm packages under @basenative/*. | `apps/basenative-framework/workspace/examples/cloudflare-workers/src/worker.js` | Pages · basenative-worker | `NX_NO_CLOUD=true pnpm exec nx run-many -t test` | — | — |
 | coming-soon | lib | `libs/coming-soon` | Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain. | `libs/coming-soon/src/index.js` | — | `node --test 'libs/coming-soon/test/*.test.mjs'` | — | basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, pm, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd |
-| pm | lib | `libs/pm` | BaseNative product + project manager kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | `libs/pm/src/index.js` | — | `node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check` | coming-soon | basenative |
+| pm | lib | `libs/pm` | BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | `libs/pm/src/index.js` | — | `node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check` | coming-soon | basenative |
 
 ## Nested workspace packages
 
@@ -79,27 +79,31 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 | `demo.greenput.com` | greenput-platform | `greenput-tenant` | production |
 | `duganlabs.com/*` | duganlabs | `dl-duganlabs` | production |
 | `greenput.com/*` | greenput | `dl-greenput` | production |
-| `hipowerinc.com` | hipowerinc | `dl-hipowerinc` | production |
+| `hipowerinc.com` | hipowerinc | `gp-hipowerinc` | production |
 | `https://dl-basenative-staging.greenput.workers.dev` | basenative | `dl-basenative-staging` | staging |
 | `https://dl-boxsized-staging.greenput.workers.dev` | boxsized | `dl-boxsized-staging` | staging |
 | `https://dl-duganlabs-staging.greenput.workers.dev` | duganlabs | `dl-duganlabs-staging` | staging |
 | `https://dl-greenput-staging.greenput.workers.dev` | greenput | `dl-greenput-staging` | staging |
-| `https://dl-hipowerinc-staging.greenput.workers.dev` | hipowerinc | `dl-hipowerinc-staging` | staging |
 | `https://dl-pendingbusiness-staging.greenput.workers.dev` | pendingbusiness | `dl-pendingbusiness-staging` | staging |
 | `https://dl-t4bs-staging.greenput.workers.dev` | t4bs | `dl-t4bs-staging` | staging |
 | `https://dl-theduganhouse-staging.greenput.workers.dev` | theduganhouse | `dl-theduganhouse-staging` | staging |
 | `https://dl-visitnorthwood-staging.greenput.workers.dev` | visitnorthwood | `dl-visitnorthwood-staging` | staging |
 | `https://dl-warrendugan-staging.greenput.workers.dev` | warrendugan | `dl-warrendugan-staging` | staging |
 | `https://dl-warrenmd-staging.greenput.workers.dev` | warrenmd | `dl-warrenmd-staging` | staging |
-| `https://private.duganlabs.com` | duganlabs-private | `duganlabs` | production |
+| `https://gp-hipowerinc-staging.greenput.workers.dev` | hipowerinc | `gp-hipowerinc-staging` | staging |
+| `https://private.duganlabs.com` | duganlabs-private | `duganlabs-private` | production |
 | `https://private.t4bs.com` | t4bs-game | `t4bs` | production |
 | `pendingbusiness.com/*` | pendingbusiness | `dl-pendingbusiness` | production |
 | `private.basenative.com/*` | basenative | `dl-basenative` | production |
 | `private.boxsized.com` | boxsized | `dl-boxsized` | production |
 | `private.duganlabs.com/*` | duganlabs | `dl-duganlabs` | production |
 | `private.greenput.com/*` | greenput | `dl-greenput` | production |
-| `private.hipowerinc.com` | hipowerinc | `dl-hipowerinc` | production |
+| `private.hipowerinc.com` | hipowerinc | `gp-hipowerinc` | production |
 | `private.pendingbusiness.com/*` | pendingbusiness-app | `pending-business` | production |
+| `private.pendingbusiness.com/owner` | pendingbusiness | `dl-pendingbusiness` | production |
+| `private.pendingbusiness.com/owner/*` | pendingbusiness | `dl-pendingbusiness` | production |
+| `private.t4bs.com/owner` | t4bs | `dl-t4bs` | production |
+| `private.t4bs.com/owner/*` | t4bs | `dl-t4bs` | production |
 | `private.theduganhouse.com` | theduganhouse | `dl-theduganhouse` | production |
 | `private.visitnorthwood.com` | visitnorthwood | `dl-visitnorthwood` | production |
 | `private.warrendugan.com/*` | warrendugan | `dl-warrendugan` | production |
@@ -114,7 +118,7 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 | `www.boxsized.com` | boxsized | `dl-boxsized` | production |
 | `www.duganlabs.com/*` | duganlabs | `dl-duganlabs` | production |
 | `www.greenput.com/*` | greenput | `dl-greenput` | production |
-| `www.hipowerinc.com` | hipowerinc | `dl-hipowerinc` | production |
+| `www.hipowerinc.com` | hipowerinc | `gp-hipowerinc` | production |
 | `www.pendingbusiness.com/*` | pendingbusiness | `dl-pendingbusiness` | production |
 | `www.t4bs.com/*` | t4bs | `dl-t4bs` | production |
 | `www.theduganhouse.com` | theduganhouse | `dl-theduganhouse` | production |
@@ -124,32 +128,32 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 
 ## Secret names (names only, never values)
 
-Values live in Doppler (`duganlabs` / `repository`) or in gitignored local files. Public site keys and non-secret wrangler `[vars]` are listed separately.
+Values live in Doppler (`duganlabs`; synced config `repository`, plus unsynced per-target configs — docs/org/DOPPLER.md) or in gitignored local files. Public site keys and non-secret wrangler `[vars]` are listed separately.
 
-- **Secrets:** `ADMIN_SETUP_TOKEN`, `APPLE_OAUTH_PRIVATE_KEY`, `BN_DEPLOY_TOKEN`, `CALLS_APP_SECRET`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `DL_LEADS_IP_SALT`, `DL_LEADS_TURNSTILE_SECRETS`, `DL_LEADS_TURNSTILE_SECRETS_STAGING`, `DOPPLER_TOKEN`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GREENPUT_ADMIN_SETUP_TOKEN`, `GREENPUT_CALLS_APP_SECRET`, `GREENPUT_DOPPLER_TOKEN`, `IP_SALT`, `NODE_AUTH_TOKEN`, `NPM_BOOTSTRAP_TOKEN`, `NPM_TOKEN`, `NX_CLOUD_ACCESS_TOKEN`, `OPENROUTER_API_KEY`, `OWNER_AUTH_SECRET`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN`, `PLAID_CREDENTIALS_KEK_CURRENT`, `PLAID_CREDENTIALS_KEKS`, `SENDGRID_API_KEY`, `SESSION_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SECRETS`, `TWILIO_API_KEY_SECRET`, `TWILIO_API_KEY_SID`, `TWILIO_AUTH_TOKEN`, `VAPID_PRIVATE_KEY`
-- **Public / non-secret vars:** `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `ADMIN_HANDLES`, `API_ORIGIN`, `APPLE_OAUTH_CLIENT_ID`, `APPLE_OAUTH_KEY_ID`, `APPLE_OAUTH_TEAM_ID`, `AUDIT_ANONYMIZE`, `AUDIT_BASE_URL`, `AUDIT_CDP_PORT`, `AUDIT_LABEL`, `AUDIT_ROUTES`, `AUDIT_SKIP_CRAWLABLE`, `AUDIT_SKIP_GATE`, `AUDIT_URL`, `BN_DEBUG`, `BN_HMR`, `BRAND_ORIGIN`, `CALLS_APP_ID`, `CLOUDFLARE_ZONE_ID`, `CONTACT_WORKSPACE_SLUG`, `CUSTOM_DOMAIN_FALLBACK_ORIGIN`, `DEFAULT_LOCALE`, `DEV_ACCESS_EMAIL`, `EMAIL_FROM`, `ENVIRONMENT`, `GOOGLE_OAUTH_CLIENT_ID`, `GP_OG_FONT_DIR`, `GREENPUT_CALLS_APP_ID`, `GREENPUT_MCP_BOOKING_SINK_FILE`, `GREENPUT_MCP_DATA_MODE`, `GREENPUT_MCP_TELEMETRY_FILE`, `LIGHTHOUSE_CATEGORIES`, `LIGHTHOUSE_CDP_PORT`, `LIGHTHOUSE_MIN_SCORE`, `LIGHTHOUSE_PRESETS`, `LIGHTHOUSE_TARGETS`, `LIGHTHOUSE_URLS`, `MIN_ACCESSIBILITY`, `MIN_BEST_PRACTICES`, `MIN_PERFORMANCE`, `MIN_SEO`, `NPM_CONFIG_PROVENANCE`, `OBSERVATORY_MIN_GRADE`, `OLLAMA_HOST`, `OWNER_HANDLES`, `PRIVATE_HOST`, `PUBLIC_ORIGIN`, `RP_ID`, `RP_NAME`, `RP_ORIGIN`, `SERVE_STATIC`, `SESSION_TTL_DAYS`, `SITE_URL`, `STATION_FALLBACK_MODEL`, `STATION_FALLBACK_URL`, `STATION_GPU_URL`, `STATION_MODEL`, `STATION_QUEUE_DB`, `STATION_TUNNEL_URL`, `STRIPE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_FROM_NUMBER`, `TWILIO_VERIFY_SERVICE_SID`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`
+- **Secrets:** `ADMIN_SETUP_TOKEN`, `APPLE_OAUTH_PRIVATE_KEY`, `BN_DEPLOY_TOKEN`, `CALLS_APP_SECRET`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `DL_LEADS_IP_SALT`, `DL_LEADS_TURNSTILE_SECRETS`, `DL_LEADS_TURNSTILE_SECRETS_STAGING`, `DOPPLER_TOKEN`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GREENPUT_ADMIN_SETUP_TOKEN`, `GREENPUT_CALLS_APP_SECRET`, `GREENPUT_DOPPLER_TOKEN`, `IP_SALT`, `LEAD_WEBHOOK_SECRET`, `NODE_AUTH_TOKEN`, `NPM_BOOTSTRAP_TOKEN`, `NPM_TOKEN`, `NX_CLOUD_ACCESS_TOKEN`, `OPENROUTER_API_KEY`, `OWNER_AUTH_SECRET`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN`, `PLAID_CREDENTIALS_KEK_CURRENT`, `PLAID_CREDENTIALS_KEKS`, `SENDGRID_API_KEY`, `SESSION_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SECRETS`, `TWILIO_API_KEY_SECRET`, `TWILIO_API_KEY_SID`, `TWILIO_AUTH_TOKEN`, `VAPID_PRIVATE_KEY`
+- **Public / non-secret vars:** `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `ADMIN_HANDLES`, `API_ORIGIN`, `APPLE_OAUTH_CLIENT_ID`, `APPLE_OAUTH_KEY_ID`, `APPLE_OAUTH_TEAM_ID`, `AUDIT_ANONYMIZE`, `AUDIT_BASE_URL`, `AUDIT_CDP_PORT`, `AUDIT_LABEL`, `AUDIT_ROUTES`, `AUDIT_SKIP_CRAWLABLE`, `AUDIT_SKIP_GATE`, `AUDIT_URL`, `BN_DEBUG`, `BN_HMR`, `BRAND_ORIGIN`, `CALLS_APP_ID`, `CLOUDFLARE_ZONE_ID`, `CONTACT_WORKSPACE_SLUG`, `CUSTOM_DOMAIN_FALLBACK_ORIGIN`, `DEFAULT_LOCALE`, `DEV_ACCESS_EMAIL`, `EMAIL_FROM`, `ENVIRONMENT`, `GOOGLE_OAUTH_CLIENT_ID`, `GP_OG_FONT_DIR`, `GREENPUT_CALLS_APP_ID`, `GREENPUT_MCP_BOOKING_SINK_FILE`, `GREENPUT_MCP_DATA_MODE`, `GREENPUT_MCP_TELEMETRY_FILE`, `LEAD_WEBHOOK_URL`, `LIGHTHOUSE_CATEGORIES`, `LIGHTHOUSE_CDP_PORT`, `LIGHTHOUSE_MIN_SCORE`, `LIGHTHOUSE_PRESETS`, `LIGHTHOUSE_TARGETS`, `LIGHTHOUSE_URLS`, `MIN_ACCESSIBILITY`, `MIN_BEST_PRACTICES`, `MIN_PERFORMANCE`, `MIN_SEO`, `NPM_CONFIG_PROVENANCE`, `OBSERVATORY_MIN_GRADE`, `OLLAMA_HOST`, `OWNER_HANDLES`, `PRIVATE_HOST`, `PUBLIC_ORIGIN`, `RP_ID`, `RP_NAME`, `RP_ORIGIN`, `SERVE_STATIC`, `SESSION_TTL_DAYS`, `SITE_URL`, `STATION_FALLBACK_MODEL`, `STATION_FALLBACK_URL`, `STATION_GPU_URL`, `STATION_MODEL`, `STATION_QUEUE_DB`, `STATION_TUNNEL_URL`, `STRIPE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_FROM_NUMBER`, `TWILIO_VERIFY_SERVICE_SID`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`
 
 | Project | Secrets | Vars |
 |---|---|---|
 | repo / CI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `DL_LEADS_IP_SALT`, `DL_LEADS_TURNSTILE_SECRETS`, `DL_LEADS_TURNSTILE_SECRETS_STAGING`, `DOPPLER_TOKEN`, `GREENPUT_ADMIN_SETUP_TOKEN`, `GREENPUT_CALLS_APP_SECRET`, `GREENPUT_DOPPLER_TOKEN`, `NPM_BOOTSTRAP_TOKEN`, `NPM_TOKEN`, `NX_CLOUD_ACCESS_TOKEN`, `OPENROUTER_API_KEY`, `OWNER_AUTH_SECRET`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN` | `GREENPUT_CALLS_APP_ID`, `OLLAMA_HOST` |
 | audit | — | `LIGHTHOUSE_CDP_PORT`, `LIGHTHOUSE_PRESETS`, `LIGHTHOUSE_TARGETS` |
-| basenative | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| basenative | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
 | basenative-framework | `BN_DEPLOY_TOKEN`, `CLOUDFLARE_API_TOKEN`, `DOPPLER_TOKEN`, `NODE_AUTH_TOKEN`, `NPM_BOOTSTRAP_TOKEN`, `SESSION_SECRET` | `ADMIN_HANDLES`, `AUDIT_BASE_URL`, `BN_DEBUG`, `BN_HMR`, `DEFAULT_LOCALE`, `LIGHTHOUSE_CATEGORIES`, `LIGHTHOUSE_CDP_PORT`, `LIGHTHOUSE_MIN_SCORE`, `LIGHTHOUSE_PRESETS`, `LIGHTHOUSE_URLS`, `NPM_CONFIG_PROVENANCE`, `OBSERVATORY_MIN_GRADE`, `PUBLIC_ORIGIN`, `RP_ID`, `RP_NAME`, `RP_ORIGIN`, `SITE_URL`, `STATION_FALLBACK_MODEL`, `STATION_FALLBACK_URL`, `STATION_GPU_URL`, `STATION_MODEL`, `STATION_QUEUE_DB`, `STATION_TUNNEL_URL` |
-| boxsized | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| boxsized | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
 | coming-soon | `OWNER_AUTH_SECRET`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN` | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `DEV_ACCESS_EMAIL`, `OWNER_HANDLES`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
-| duganlabs | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
-| greenput | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| duganlabs | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| greenput | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
 | greenput-platform | `ADMIN_SETUP_TOKEN`, `APPLE_OAUTH_PRIVATE_KEY`, `CALLS_APP_SECRET`, `CLOUDFLARE_API_TOKEN`, `GOOGLE_OAUTH_CLIENT_SECRET`, `SENDGRID_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TWILIO_API_KEY_SECRET`, `TWILIO_API_KEY_SID`, `TWILIO_AUTH_TOKEN`, `VAPID_PRIVATE_KEY` | `API_ORIGIN`, `APPLE_OAUTH_CLIENT_ID`, `APPLE_OAUTH_KEY_ID`, `APPLE_OAUTH_TEAM_ID`, `AUDIT_ANONYMIZE`, `AUDIT_BASE_URL`, `AUDIT_CDP_PORT`, `AUDIT_LABEL`, `AUDIT_ROUTES`, `AUDIT_SKIP_CRAWLABLE`, `AUDIT_SKIP_GATE`, `AUDIT_URL`, `BRAND_ORIGIN`, `CALLS_APP_ID`, `CLOUDFLARE_ZONE_ID`, `CONTACT_WORKSPACE_SLUG`, `CUSTOM_DOMAIN_FALLBACK_ORIGIN`, `EMAIL_FROM`, `ENVIRONMENT`, `GOOGLE_OAUTH_CLIENT_ID`, `GP_OG_FONT_DIR`, `GREENPUT_MCP_BOOKING_SINK_FILE`, `GREENPUT_MCP_DATA_MODE`, `GREENPUT_MCP_TELEMETRY_FILE`, `MIN_ACCESSIBILITY`, `MIN_BEST_PRACTICES`, `MIN_PERFORMANCE`, `MIN_SEO`, `OBSERVATORY_MIN_GRADE`, `SERVE_STATIC`, `STRIPE_PUBLISHABLE_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_FROM_NUMBER`, `TWILIO_VERIFY_SERVICE_SID`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` |
-| hipowerinc | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
-| leads | `IP_SALT`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SECRETS` | — |
-| pendingbusiness | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `OWNER_HANDLES`, `TURNSTILE_SITE_KEY` |
+| hipowerinc | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| leads | `IP_SALT`, `LEAD_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_SECRETS` | `LEAD_WEBHOOK_URL` |
+| pendingbusiness | — | `OWNER_HANDLES`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
 | pendingbusiness-app | `PLAID_CREDENTIALS_KEK_CURRENT`, `PLAID_CREDENTIALS_KEKS` | `ADMIN_HANDLES`, `RP_ID`, `RP_NAME`, `RP_ORIGIN`, `SESSION_TTL_DAYS` |
-| t4bs | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `TURNSTILE_SITE_KEY` |
+| t4bs | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
 | t4bs-game | `OWNER_EMAILS`, `OWNER_SETUP_TOKEN` | `ADMIN_HANDLES`, `PUBLIC_ORIGIN`, `RP_ID`, `RP_NAME`, `RP_ORIGIN`, `SESSION_TTL_DAYS` |
-| theduganhouse | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
-| visitnorthwood | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
-| warrendugan | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
-| warrenmd | — | `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| theduganhouse | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| visitnorthwood | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| warrendugan | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
+| warrenmd | — | `PRIVATE_HOST`, `TURNSTILE_SITE_KEY` |
 
 ## BaseNative packages
 

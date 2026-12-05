@@ -25,10 +25,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  NODE_VERSION: '22'
-  PNPM_VERSION: '10'
-
 defaults:
   run:
     working-directory: apps/pendingbusiness-app/workspace
@@ -46,7 +42,7 @@ jobs:
           package_json_file: apps/pendingbusiness-app/workspace/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '${{ env.NODE_VERSION }}'
+          node-version-file: '.nvmrc'
           cache: pnpm
           cache-dependency-path: apps/pendingbusiness-app/workspace/pnpm-lock.yaml
 
@@ -85,7 +81,7 @@ jobs:
           package_json_file: package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '${{ env.NODE_VERSION }}'
+          node-version-file: '.nvmrc'
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -178,7 +174,7 @@ jobs:
           package_json_file: apps/pendingbusiness-app/workspace/package.json
       - uses: actions/setup-node@v7
         with:
-          node-version: '${{ env.NODE_VERSION }}'
+          node-version-file: '.nvmrc'
           cache: pnpm
           cache-dependency-path: apps/pendingbusiness-app/workspace/pnpm-lock.yaml
 
@@ -227,7 +223,7 @@ jobs:
 
       # Plaid credentials NEVER pass through CI. The Plaid key-encryption key is a
       # Cloudflare Worker runtime secret set once, outside CI, from the
-      # unsynced Doppler project `pendingbusiness-runtime` (docs/PLAID-SECRETS.md).
+      # unsynced Doppler config `duganlabs/prd_pending_business` (docs/PLAID-SECRETS.md).
       # Worker secrets persist across `wrangler deploy`, so this job never needs
       # it. The guard fails the run if any workflow starts referencing one.
       - name: Guard - no Plaid secrets in CI

@@ -6,3 +6,9 @@ packages:
   - 'tools/audit'
   # t4bs-game keeps its own npm lockfile (imported product, installed by its Nx `install` target)
   - '!apps/t4bs-game'
+pmOnFail: ignore
+
+allowBuilds:
+  esbuild: true
+  nx: true
+  workerd: true

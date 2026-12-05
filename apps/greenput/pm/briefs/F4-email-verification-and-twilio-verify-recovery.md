@@ -1,7 +1,7 @@
 # F4 — Email verification and Twilio Verify recovery
 
 - status: done
-- owner: product-manager
+- owner: tpm
 - roadmap: R5
 - cards: T6
 - prs: https://github.com/DuganLabs/public/pull/62

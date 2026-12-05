@@ -1,7 +1,7 @@
 # F1 — Dec 5 brand sheet
 
 - status: done
-- owner: product-manager
+- owner: tpm
 - roadmap: R1
 - epic: E2
 - cards: T1, T2

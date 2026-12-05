@@ -4,10 +4,12 @@
 #
 # Secrets (Doppler duganlabs/repository -> GitHub sync): CLOUDFLARE_API_TOKEN,
 # CLOUDFLARE_ACCOUNT_ID, OWNER_*, DL_LEADS_* (mapped below to TURNSTILE_SECRETS /
-# IP_SALT for the leads Worker). NX_CLOUD_ACCESS_TOKEN is intentionally unset on
-# the monorepo config so Nx stays on included-base billing. NEVER Plaid: PLAID_*
-# are Worker runtime secrets set outside CI (docs/PLAID-SECRETS.md); tools/ci/guard.sh
-# enforces it.
+# IP_SALT for the leads Worker). Runtime-only secrets live in unsynced branch
+# configs (docs/org/DOPPLER.md) and are never synced. NX_CLOUD_ACCESS_TOKEN is
+# intentionally unset on the synced config so Nx stays on included-base billing.
+# NEVER Plaid: PLAID_* never appear in workflows or GitHub secrets
+# (docs/PLAID-SECRETS.md); tools/ci/guard.sh enforces it. tools/secrets/drift.mjs
+# fails if a Worker has a secret name that is not in its Doppler config.
 #
 # Nx Cloud bills per distinct commit author ("contributor", bots included). The cache
 # is used ONLY when the head commit author is the one trusted identity
@@ -41,10 +43,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  NODE_VERSION: '22'
   NX_BRANCH: ${{ github.event.number || github.ref_name }}
 
 jobs:
+  secrets-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Compare Worker secret names to Doppler manifest
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Cloudflare credentials unavailable; skipping secrets drift."
+            exit 0
+          fi
+          node tools/secrets/drift.mjs
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -85,7 +105,7 @@ jobs:
       - uses: pnpm/action-setup@v6          # version from package.json "packageManager"
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Repo index up to date
@@ -148,7 +168,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: actions/cache@v6
@@ -254,7 +274,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @duganlabs/audit exec playwright install --with-deps chromium
