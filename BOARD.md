@@ -15,6 +15,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E5 PM platform phase 2 | accepted | all | 0/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
 | E6 Design baseline | proposed | all | 1/15 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, duganlabs/F10, duganlabs/F11, pendingbusiness/F4 |
 | E7 Org usage, local models, and cost plan | proposed | duganlabs | 0/5 | duganlabs/F12, duganlabs/F13, duganlabs/F14, duganlabs/F15, duganlabs/F16 |
+| E8 Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults | proposed | all | 0/4 | duganlabs/F17, duganlabs/F18, greenput/F7, greenput/F13 |
+| E9 GreenPut TCPA, CCPA/CPRA and GDPR compliance | proposed | greenput | 0/10 | greenput/F8, greenput/F9, greenput/F10, greenput/F11, greenput/F12, greenput/F14, greenput/F15, greenput/F16, greenput/F17, greenput/F18 |
+| E10 Google Tag Manager container as code (optional, opt-in per app) | proposed | all | 0/4 | duganlabs/F19, duganlabs/F20, duganlabs/F21, duganlabs/F22 |
 
 ## Apps
 
@@ -22,8 +25,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 8 | 6 | 0 | 2 | 2 | 14/16 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 1 | 0 | 0 | 1 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| duganlabs | 14 | 6 | 0 | 2 | 2 | 20/22 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| greenput | 13 | 0 | 0 | 1 | 5 | 12/17 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 2 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 2 | 3 | 0 | 1 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -100,11 +103,29 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F14 OpenRouter model suggestions | proposed | 0/3 | [F14-openrouter-model-suggestions.md](apps/duganlabs/pm/briefs/F14-openrouter-model-suggestions.md) |
 | duganlabs/F15 OpenRouter cost breakdown | proposed | 0/3 | [F15-openrouter-cost-breakdown.md](apps/duganlabs/pm/briefs/F15-openrouter-cost-breakdown.md) |
 | duganlabs/F16 Usage tracking that needs connecting | proposed | 0/3 | [F16-usage-tracking-that-needs-connecting.md](apps/duganlabs/pm/briefs/F16-usage-tracking-that-needs-connecting.md) |
+| duganlabs/F17 Shared consent management platform package | proposed | 0/9 | [F17-shared-consent-management-platform-package.md](apps/duganlabs/pm/briefs/F17-shared-consent-management-platform-package.md) |
+| duganlabs/F18 Google Consent Mode v2 signals and region-aware defaults | proposed | 0/5 | [F18-consent-mode-v2-signals-and-region-defaults.md](apps/duganlabs/pm/briefs/F18-consent-mode-v2-signals-and-region-defaults.md) |
+| duganlabs/F19 Google Tag Manager container as code: shared base, per-app overrides, consent-gated tags | proposed | 0/5 | [F19-gtm-container-as-code.md](apps/duganlabs/pm/briefs/F19-gtm-container-as-code.md) |
+| duganlabs/F20 GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments | proposed | 0/5 | [F20-gtm-ci-publish-and-environments.md](apps/duganlabs/pm/briefs/F20-gtm-ci-publish-and-environments.md) |
+| duganlabs/F21 Shared loader package every app imports for the consent platform (GTM optional) | proposed | 0/5 | [F21-shared-consent-and-gtm-loader.md](apps/duganlabs/pm/briefs/F21-shared-consent-and-gtm-loader.md) |
+| duganlabs/F22 Drift detection between the live GTM container and the repo | proposed | 0/4 | [F22-gtm-drift-detection.md](apps/duganlabs/pm/briefs/F22-gtm-drift-detection.md) |
 | greenput/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/greenput/pm/briefs/F1-dec-5-brand-sheet.md) |
 | greenput/F2 Owner area only on private.greenput.com | done | 2/2 | [F2-owner-area-only-on-private-greenput-com.md](apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md) |
 | greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |
 | greenput/F4 Email verification and Twilio Verify recovery | done | 3/3 | [F4-email-verification-and-twilio-verify-recovery.md](apps/greenput/pm/briefs/F4-email-verification-and-twilio-verify-recovery.md) |
 | greenput/F5 Unified consumer identity | done | 3/3 | [F5-unified-consumer-identity.md](apps/greenput/pm/briefs/F5-unified-consumer-identity.md) |
+| greenput/F7 Consent ledger service | proposed | 0/6 | [F7-consent-ledger-service.md](apps/greenput/pm/briefs/F7-consent-ledger-service.md) |
+| greenput/F8 TCPA prior express written consent capture with versioned disclosures | proposed | 0/8 | [F8-tcpa-written-consent-capture.md](apps/greenput/pm/briefs/F8-tcpa-written-consent-capture.md) |
+| greenput/F9 Opt-out, STOP handling, and revocation by any reasonable means | proposed | 0/6 | [F9-opt-out-stop-and-revocation.md](apps/greenput/pm/briefs/F9-opt-out-stop-and-revocation.md) |
+| greenput/F10 Pre-contact compliance gate: quiet hours and Do Not Call scrubbing | proposed | 0/5 | [F10-quiet-hours-and-dnc-gate.md](apps/greenput/pm/briefs/F10-quiet-hours-and-dnc-gate.md) |
+| greenput/F11 Compliance audit log | proposed | 0/5 | [F11-audit-log.md](apps/greenput/pm/briefs/F11-audit-log.md) |
+| greenput/F12 Notice at collection and privacy policy generator | proposed | 0/5 | [F12-notice-at-collection-and-policy-generator.md](apps/greenput/pm/briefs/F12-notice-at-collection-and-policy-generator.md) |
+| greenput/F13 Cookie consent on GreenPut: shared consent platform, Consent Mode v2, GPC and Do Not Sell or Share | proposed | 0/8 | [F13-cookie-banner-gpc-do-not-sell.md](apps/greenput/pm/briefs/F13-cookie-banner-gpc-do-not-sell.md) |
+| greenput/F14 Privacy and communication preferences center | proposed | 0/5 | [F14-preferences-center.md](apps/greenput/pm/briefs/F14-preferences-center.md) |
+| greenput/F15 Data subject requests: access, export, correction and erasure with verification and deadline clock | proposed | 0/7 | [F15-dsar-access-export-erasure.md](apps/greenput/pm/briefs/F15-dsar-access-export-erasure.md) |
+| greenput/F16 Retention schedules and TCPA record retention | proposed | 0/4 | [F16-retention-schedules.md](apps/greenput/pm/briefs/F16-retention-schedules.md) |
+| greenput/F17 Lawful basis register, records of processing, DPAs, subprocessors and service-provider terms | proposed | 0/5 | [F17-lawful-basis-ropa-and-processor-terms.md](apps/greenput/pm/briefs/F17-lawful-basis-ropa-and-processor-terms.md) |
+| greenput/F18 Sensitive personal information limits | proposed | 0/4 | [F18-sensitive-data-limits.md](apps/greenput/pm/briefs/F18-sensitive-data-limits.md) |
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |

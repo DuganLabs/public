@@ -31,4 +31,15 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: duganlabs
   - why: Put a verified cost breakdown on the duganlabs board: subscription and plan limits, local model memory, OpenRouter suggestions (declined for now), monthly cost scenarios, and the usage-tracking gaps.
   - source: Owner request, 2026-12-05
-
+- [proposed] E8 — Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults
+  - apps: all
+  - why: The owner's top compliance priority (via Chief, 2026-12-05). One shared CMP (duganlabs F17, F18) on every site sends Consent Mode v2 signals (ad_storage, analytics_storage, ad_user_data, ad_personalization), honors Global Privacy Control, applies region-aware defaults and stores every choice in the GreenPut consent ledger (greenput F7). The consent platform does not depend on Google Tag Manager and works fully without it. GreenPut adopts it first (greenput F13). Briefs are planning, not legal advice; lawyer-review items need counsel before Ready.
+  - source: Chief, 2026-12-05
+- [proposed] E9 — GreenPut TCPA, CCPA/CPRA and GDPR compliance
+  - apps: greenput
+  - why: GreenPut's revenue is leads that contractors call and text, so TCPA risk (statutory damages per call or text, private right of action) comes right after consent management: written-consent capture, STOP and revocation, quiet hours and DNC, then the audit log, preferences, DSARs, retention and processor terms. Notices (greenput F12, F18) are deferred until DuganLabs tracks more. Briefs greenput F8-F18; not legal advice.
+  - source: Chief, 2026-12-05
+- [proposed] E10 — Google Tag Manager container as code (optional, opt-in per app)
+  - apps: all
+  - why: GTM is optional. An app turns it on through config. The consent platform and the shared loader work fully without GTM. For apps that opt in, keep the container in the repo with a shared base and per-app overrides, consent-gated tags, CI that validates, diffs and publishes through the GTM API with Doppler credentials, dev/stg/prd environments, and drift detection (duganlabs F19-F22). Container-as-code, CI publish and drift checks apply only to opted-in apps.
+  - source: Chief, 2026-12-05

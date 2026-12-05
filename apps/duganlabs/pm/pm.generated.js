@@ -184,6 +184,72 @@ export default {
         }
       },
       {
+        "id": "T19",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Shared consent management platform package",
+        "props": {
+          "brief": "F17",
+          "epic": "E8",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T20",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Consent Mode v2 signals and region-aware defaults",
+        "props": {
+          "brief": "F18",
+          "epic": "E8",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T21",
+        "kind": "task",
+        "status": "proposed",
+        "title": "GTM container as code with shared base and per-app overrides",
+        "props": {
+          "brief": "F19",
+          "epic": "E10",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T22",
+        "kind": "task",
+        "status": "proposed",
+        "title": "GTM CI: validate, diff, publish; dev, stg, prd",
+        "props": {
+          "brief": "F20",
+          "epic": "E10",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T23",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Shared consent and GTM loader package",
+        "props": {
+          "brief": "F21",
+          "epic": "E10",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T24",
+        "kind": "task",
+        "status": "proposed",
+        "title": "GTM drift detection",
+        "props": {
+          "brief": "F22",
+          "epic": "E10",
+          "priority": "P2"
+        }
+      },
+      {
         "id": "T4",
         "kind": "task",
         "status": "accepted",
@@ -1040,6 +1106,306 @@ export default {
         {
           "name": "Links",
           "text": "- CIO usage plan, Dec 5, 2026, section 4\n- CIO `requests/readonly-commands.md`\n\n### What needs connecting\n\nNo new paid tools. Read-only. Secrets stay in Doppler.\n\n| Meter | Intended source | Cadence | Status as of Dec 5, 2026 |\n|---|---|---|---|\n| OpenRouter key usage and credits | OpenRouter `/api/v1/key` and `/api/v1/credits`, run via `doppler run` | Daily, on the Mini | Not connected in this pass. Needed to replace list-price estimates (F15) with real dollars. Only useful if a budget is later approved; there is no OpenRouter budget now. |\n| Hermes usage from the Mini | The same aggregate script already used on the Tower | Weekly or with the Tower read | Not read yet. Tower window was collected Dec 5. |\n| Daily Grok Bot usage snapshot | Grok Bot usage report: pool percent and bot split, appended to the CIO weekly pool series | About twice a day (Chief already planned 9am and 3pm PT checks) | One-off snapshots exist (42.9% at about 2:12 PM PT Dec 5; 79.3% later that day). The series file had not yet been updated with the 79.3% freeze reading when this brief was written. |\n| GitHub billing, private-repo Actions minutes | GitHub billing usage API, org DuganLabs, from the Mini's authenticated `gh` (account stays the owner login) | Weekly | Last measured through about Nov 26, 2026. Post-Nov 26 minutes: unknown. |\n| Nx Cloud credit use | Existing Nx login on the Mini only; do not create a new login or token | Weekly | Team plan confirmed Nov 26, 2026. Current month credits: unknown. Public monorepo CI is `NX_NO_CLOUD`. |\n| Group-chat attribution | Named agent on group work | Ongoing | 17% of 7-day Grok Bot usage was unattributed / group chats / deleted bots as of the Dec 5 2:12 PM PT snapshot. |\n\nThe CIO also asked for a one-off of under $0.05 of OpenRouter for a post-freeze tier 2 eval. That spend is not approved while the OpenRouter budget is declined. The harder local eval (3 repeats) does not need OpenRouter and can run after the weekly pool resets on Wed Dec 9, 2026 at 1:33 PM PT."
+        }
+      ]
+    },
+    {
+      "id": "F17",
+      "kind": "brief",
+      "slug": "shared-consent-management-platform-package",
+      "file": "F17-shared-consent-management-platform-package.md",
+      "title": "Shared consent management platform package",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E8",
+        "cards": "T19",
+        "priority": "P0",
+        "size": "L",
+        "after": "greenput F7",
+        "regulation": "GDPR Art. 7, ePrivacy Art. 5(3); CCPA 1798.135, 11 CCR 7025",
+        "lawyer_review": "yes (default banner copy and category definitions)",
+        "source": "Chief, 2026-12-05 (the owner's scope update: cookie consent management is the core)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Every DuganLabs domain renders from `libs/coming-soon`, but there is no consent management platform (CMP). Without one shared CMP, each app would handle cookies, tags and opt-outs differently. The consent platform does not depend on Google Tag Manager and must work fully without it."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors to every DuganLabs and GreenPut-hosted site; the owner; agents adding tags."
+        },
+        {
+          "name": "Outcome",
+          "text": "A BaseNative package (proposed name `libs/consent`) that renders the banner and preferences layer, keeps consent state, applies region-aware defaults, honors GPC, emits Consent Mode v2 updates (duganlabs F18), and writes every decision to the GreenPut consent ledger (greenput F7) through a service binding. It works with or without GTM."
+        },
+        {
+          "name": "Scope",
+          "text": "In: banner and preferences UI on BaseNative, consent categories config with per-app overrides, a first-party consent cookie holding no personal data, an `onConsentChange` API, ledger writes, server-side region detection from Cloudflare's request country, a GPC check on request and in the browser, a versioned banner text.\nOut: GTM container contents (F19), which are optional and opt-in per app. App adoption (F21, greenput F13)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The package exports one entry point that `libs/coming-soon` renders on every site; apps set categories and copy only through config.\n- [ ] Categories default to necessary only. No pre-ticked boxes, and Reject is as prominent as Accept.\n- [ ] Region defaults come from a reviewed table in the repo (opt-in regions denied by default, opt-out regions per the lawyer); the region is decided on the server and never stored with personal data.\n- [ ] GPC is honored before any script runs and recorded as an opt-out.\n- [ ] Each decision writes to the ledger with the banner version, region, GPC flag and categories. The local cookie holds only the consent state and version.\n- [ ] Consent can be reopened from a footer link on every page.\n- [ ] Works without JavaScript for the \"necessary only\" state (no tags load).\n- [ ] The CMP and Consent Mode defaults work fully when the app has not opted into GTM: no GTM snippet is loaded, and no behavior requires a GTM container.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Metrics",
+          "text": "Sites on the shared CMP (target: every domain app); consent rate by region."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F7 (ledger), `libs/coming-soon` (render.js, security headers/CSP), Turnstile (must keep working under necessary-only)."
+        }
+      ]
+    },
+    {
+      "id": "F18",
+      "kind": "brief",
+      "slug": "consent-mode-v2-signals-and-region-defaults",
+      "file": "F18-consent-mode-v2-signals-and-region-defaults.md",
+      "title": "Google Consent Mode v2 signals and region-aware defaults",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E8",
+        "cards": "T20",
+        "priority": "P0",
+        "size": "M",
+        "after": "F17",
+        "regulation": "GDPR Art. 6-7; ePrivacy Art. 5(3); EU Digital Markets Act (Google's EU user consent policy requires Consent Mode v2 signals for EEA ads and measurement); CCPA 11 CCR 7025 (GPC)",
+        "lawyer_review": "yes (region table)",
+        "source": "Chief, 2026-12-05 (the owner's scope update)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Google tags, when an app uses them, need Consent Mode v2 defaults set before any Google tag or GTM snippet loads, then updated when the visitor chooses. Wrong ordering or missing signals means either unlawful tracking or lost measurement. Consent Mode is part of the consent platform and does not require GTM."
+        },
+        {
+          "name": "Users",
+          "text": "Owner (measurement and ads), visitors, and any Google tags an opted-in app loads."
+        },
+        {
+          "name": "Outcome",
+          "text": "The CMP sets `gtag('consent', 'default', …)` per region before any Google tag or optional GTM snippet, then sends `consent update` on every choice, with a mapping from CMP categories to the four Consent Mode v2 signals. If the app has not opted into GTM, the defaults and updates still run."
+        },
+        {
+          "name": "Scope",
+          "text": "In: category-to-signal mapping (analytics → analytics_storage; advertising → ad_storage, ad_user_data; personalization → ad_personalization), per-region defaults with `region` parameters, `wait_for_update`, GPC overrides, `ads_data_redaction` and `url_passthrough` settings, tests.\nOut: GTM tag configuration (F19), which applies only to apps that opt in."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Default consent is pushed to the dataLayer before any Google tag or GTM container script. If the app has not opted into GTM, the defaults still run and no GTM script is loaded (test checks order and the no-GTM case).\n- [ ] EEA/UK/CH defaults are all four signals denied; other regions follow the reviewed table.\n- [ ] A choice sends one `consent update` with all four signals, and the result matches the ledger record.\n- [ ] GPC sets ad_storage, ad_user_data and ad_personalization to denied, whatever the region default is.\n- [ ] For apps that opt into GTM, Google Tag Assistant shows correct defaults and updates on each environment (dev, stg, prd); screenshots attached to the PR."
+        },
+        {
+          "name": "Metrics",
+          "text": "Pages with consent defaults before any Google tag or GTM, including apps that have not opted into GTM (target 100%)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F17, F21 (loader order)."
+        }
+      ]
+    },
+    {
+      "id": "F19",
+      "kind": "brief",
+      "slug": "gtm-container-as-code",
+      "file": "F19-gtm-container-as-code.md",
+      "title": "Google Tag Manager container as code: shared base, per-app overrides, consent-gated tags",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E10",
+        "cards": "T21",
+        "priority": "P1",
+        "size": "L",
+        "after": "F17, F18",
+        "regulation": "GDPR Art. 5(2) (accountability), Art. 25 (privacy by design)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's scope update: GTM container as code)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "GTM is optional and opt-in per app. For apps that turn it on, containers edited by hand in the web UI drift, can't be reviewed, and can fire tags without consent. Opted-in apps must stay in sync with the consent platform. Apps that do not opt in have no GTM container and are out of scope for this brief."
+        },
+        {
+          "name": "Users",
+          "text": "Owner; agents adding tags; reviewers."
+        },
+        {
+          "name": "Outcome",
+          "text": "For each app that opts in, the GTM container is defined in the repo as versioned JSON (or generated for the GTM API) with one shared base and small per-app overrides, and every non-essential tag is consent-gated."
+        },
+        {
+          "name": "Scope",
+          "text": "In: `libs/gtm` (proposed) with `base/` (variables, consent triggers, shared tags) and `apps/<app>.json` overrides only for apps that opt in, a generator that merges base and override into a GTM API payload, built-in consent checks (Consent Mode \"additional consent\" settings per tag), naming conventions, schema validation, and the per-app opt-in config.\nOut: Publishing and CI (F20), drift detection (F22). Apps that have not opted in."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] One base plus per-app overrides generate a full container per opted-in app and environment, deterministically (same input, same output). Apps that have not opted in are not generated.\n- [ ] Every tag declares required consent (analytics_storage, ad_storage, etc.), and the generator fails on a non-essential tag without consent settings.\n- [ ] Triggers for non-essential tags fire only after consent (consent-initialized and consent-update events from F18).\n- [ ] No secrets, IDs of people, or personal data in container files; container and measurement IDs are config, not secrets.\n- [ ] The README documents how to add a tag in one PR."
+        },
+        {
+          "name": "Metrics",
+          "text": "Tags without consent settings on opted-in apps (target 0); opted-in apps generated from the base (target: all opted-in apps)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F17, F18, F20, F21."
+        }
+      ]
+    },
+    {
+      "id": "F20",
+      "kind": "brief",
+      "slug": "gtm-ci-publish-and-environments",
+      "file": "F20-gtm-ci-publish-and-environments.md",
+      "title": "GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E10",
+        "cards": "T22",
+        "priority": "P1",
+        "size": "M",
+        "after": "F19",
+        "regulation": "GDPR Art. 5(2) (accountability, change history)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's scope update)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "GTM is optional. For apps that opt in, changes to the container in the repo need a safe, reviewable path to live: validated on every PR, diffed against what's live, and published to the right environment without anyone holding credentials by hand. CI publish does not run for apps that have not opted in."
+        },
+        {
+          "name": "Users",
+          "text": "Owner; SEM; reviewers."
+        },
+        {
+          "name": "Outcome",
+          "text": "For opted-in apps, CI validates the generated container on every PR, posts a diff against the live workspace, and publishes through the GTM API to dev, then stg, then prd on merge, with credentials only from Doppler. Other apps are skipped."
+        },
+        {
+          "name": "Scope",
+          "text": "In: GitHub Actions job that runs only for apps that opt in, a GTM API service account (credentials in Doppler, read in CI only), GTM environments dev/stg/prd per opted-in container with snippets wired by the loader (F21) when GTM is on, validate, diff and publish steps, version notes linking the PR, a rollback command.\nOut: Creating the Google accounts (owner step, flagged to Chief)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] PRs that touch `libs/gtm` run validate (schema plus consent rules from F19) and post a human-readable diff of tags, triggers and variables against live, only for opted-in apps.\n- [ ] Merge to main publishes to dev automatically; stg and prd publish from a promotion step, and each version notes the PR URL.\n- [ ] Credentials come only from Doppler; the job fails closed if they're missing, and no credential appears in logs or the repo.\n- [ ] A rollback republishes the previous version in one command.\n- [ ] Google service-account setup and any spend are escalated to Chief before work starts."
+        },
+        {
+          "name": "Metrics",
+          "text": "Publishes with a linked PR (target 100%); failed publishes."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F21, Doppler, GitHub Actions."
+        }
+      ]
+    },
+    {
+      "id": "F21",
+      "kind": "brief",
+      "slug": "shared-consent-and-gtm-loader",
+      "file": "F21-shared-consent-and-gtm-loader.md",
+      "title": "Shared loader package every app imports for the consent platform (GTM optional)",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E10",
+        "cards": "T23",
+        "priority": "P1",
+        "size": "M",
+        "after": "F17, F18, F19",
+        "regulation": "GDPR Art. 25 (privacy by design); ePrivacy Art. 5(3)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's scope update)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "If each app wires the CMP (and, if it opts in, GTM) itself, ordering bugs (tags before consent defaults) and drift between apps are certain. The loader must work fully without GTM."
+        },
+        {
+          "name": "Users",
+          "text": "Every DuganLabs and GreenPut-hosted app; agents scaffolding new apps."
+        },
+        {
+          "name": "Outcome",
+          "text": "One import (rendered by `libs/coming-soon` and seeded by `tools/scripts/new-app.mjs`) loads, in order: consent defaults (F18), the CMP (F17), then, only if the app has opted in through config, the GTM snippet for the app's container and environment (F20). CSP is updated to match. With GTM off, the CMP and Consent Mode still load completely."
+        },
+        {
+          "name": "Scope",
+          "text": "In: loader module, per-app config in content.json (GTM opt-in flag, and only when on: container ID, environment; plus categories override), CSP/nonce handling in the security headers, new-app seeding with GTM off by default, adoption on all domain apps.\nOut: Container contents (F19). An app with GTM off must not load a container snippet."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Every domain app loads the CMP only through the loader, and GTM only through the loader when the app has opted in (CI check: no raw GTM snippet anywhere else; apps with GTM off load no GTM snippet).\n- [ ] Order is enforced: consent defaults, then CMP, then GTM only if opted in; a test fails on any other order, and a no-GTM app still gets defaults and the CMP.\n- [ ] When GTM is on, environment is picked from the deploy target (dev, stg, prd); production never loads a dev container.\n- [ ] CSP allows only the needed origins and the nonce (Google origins only when GTM is on); Turnstile and passkey login keep working.\n- [ ] new-app seeds the loader config for new domains with GTM off by default. An app turns GTM on through config."
+        },
+        {
+          "name": "Metrics",
+          "text": "Apps on the loader (target: all domain apps). GTM loaded only on opted-in apps."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F17, F18, F19, F20; `libs/coming-soon` (render.js, security headers); `tools/scripts/new-app.mjs`; content.json."
+        }
+      ]
+    },
+    {
+      "id": "F22",
+      "kind": "brief",
+      "slug": "gtm-drift-detection",
+      "file": "F22-gtm-drift-detection.md",
+      "title": "Drift detection between the live GTM container and the repo",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E10",
+        "cards": "T24",
+        "priority": "P2",
+        "size": "S",
+        "after": "F20",
+        "regulation": "GDPR Art. 5(2) (accountability)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's scope update)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "For apps that have opted into GTM, someone can still edit a container in the GTM web UI, and a tag added by hand can fire without consent while the repo still looks right. Apps that have not opted in are out of scope."
+        },
+        {
+          "name": "Users",
+          "text": "Owner; CTO (monitoring)."
+        },
+        {
+          "name": "Outcome",
+          "text": "A scheduled job compares each opted-in app's live published container and workspace with the generated container from the repo, and alerts on any difference. It does not run for apps that have not opted in."
+        },
+        {
+          "name": "Scope",
+          "text": "In: a scheduled GitHub Actions or Cloudflare cron job, only for opted-in apps, using the same read-only Doppler credentials, a normalized diff, an alert to the owner and CTO, an optional auto-revert to the repo version for prd.\nOut: Fixing drift automatically without review (off by default)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The job runs at least daily for every opted-in container and environment, and skips apps that have not opted in.\n- [ ] Any difference in tags, triggers, variables or consent settings opens an alert with the diff (no credentials or personal data in it).\n- [ ] A non-essential tag without consent settings found live is flagged as high severity.\n- [ ] A clean run is recorded, so silence means checked, not broken."
+        },
+        {
+          "name": "Metrics",
+          "text": "Days with drift (target 0); time from drift to fix."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F20, Doppler."
         }
       ]
     }

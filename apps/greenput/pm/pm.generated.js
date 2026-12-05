@@ -121,6 +121,138 @@ export default {
         }
       },
       {
+        "id": "T9",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Consent ledger service",
+        "props": {
+          "brief": "F7",
+          "epic": "E8",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T15",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Cookie consent on GreenPut: shared CMP, Consent Mode v2, GPC, Do Not Sell or Share",
+        "props": {
+          "brief": "F13",
+          "epic": "E8",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T10",
+        "kind": "task",
+        "status": "proposed",
+        "title": "TCPA written consent capture with versioned disclosures",
+        "props": {
+          "brief": "F8",
+          "epic": "E9",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T11",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Opt-out, STOP and revocation by any reasonable means",
+        "props": {
+          "brief": "F9",
+          "epic": "E9",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T12",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Quiet hours and Do Not Call gate before outbound",
+        "props": {
+          "brief": "F10",
+          "epic": "E9",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T13",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Compliance audit log",
+        "props": {
+          "brief": "F11",
+          "epic": "E9",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T16",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Privacy and communication preferences center",
+        "props": {
+          "brief": "F14",
+          "epic": "E9",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T17",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Data subject requests with verification and deadline clock",
+        "props": {
+          "brief": "F15",
+          "epic": "E9",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T18",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Retention schedules and TCPA record retention",
+        "props": {
+          "brief": "F16",
+          "epic": "E9",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T19",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Lawful basis, records of processing, DPAs and service-provider terms",
+        "props": {
+          "brief": "F17",
+          "epic": "E9",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T14",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Notice at collection and privacy policy generator (deferred)",
+        "props": {
+          "brief": "F12",
+          "epic": "E9",
+          "priority": "P3"
+        }
+      },
+      {
+        "id": "T20",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Sensitive personal information limits (deferred)",
+        "props": {
+          "brief": "F18",
+          "epic": "E9",
+          "priority": "P3"
+        }
+      },
+      {
         "id": "T3",
         "kind": "task",
         "status": "review",
@@ -417,6 +549,652 @@ export default {
         {
           "name": "Links",
           "text": "- https://github.com/DuganLabs/public/pull/63"
+        }
+      ]
+    },
+    {
+      "id": "F7",
+      "kind": "brief",
+      "slug": "consent-ledger-service",
+      "file": "F7-consent-ledger-service.md",
+      "title": "Consent ledger service",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E8",
+        "cards": "T9",
+        "priority": "P0",
+        "size": "L",
+        "after": "none (foundation)",
+        "regulation": "TCPA 47 CFR 64.1200(a)(2), (f)(9); GDPR Art. 7(1), Art. 5(2); CCPA 11 CCR 7004",
+        "lawyer_review": "yes (record fields, retention)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Leads enter through the shared lead form (`libs/coming-soon`, stored by `dl-leads` in D1 via the `LEADS` binding) and GreenPut signup and waitlist forms. Nothing today records *what* a person agreed to, *which* disclosure they saw, or *when they withdrew*. Every TCPA, CCPA and GDPR feature below needs one append-only source of truth for consent."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut owner (proves consent on dispute), trade contractors (receive only consented leads), consumers (their choices are honored everywhere)."
+        },
+        {
+          "name": "Outcome",
+          "text": "An append-only consent ledger (D1, owned by GreenPut) that every capture surface writes to and every outbound or sharing path reads before acting."
+        },
+        {
+          "name": "Scope",
+          "text": "In: schema, write API (service binding, like `LEADS`), read/check API, event types (grant, revoke, expire, re-consent), disclosure-version table, per-purpose and per-seller rows.\nOut: UI (F8, F14), outbound gating logic (F10), cookie consent storage (F13 writes here)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Each record stores: subject ID (pseudonymous), channel(s) (call, SMS, email), purpose, seller/contractor ID, disclosure version ID, page URL, timestamp (UTC), IP, user agent, capture method, and the Turnstile verification result when present.\n- [ ] Records are append-only. A revocation is a new event, not an update or delete; current state is derived.\n- [ ] `check(subject, channel, purpose, seller)` returns allow/deny plus the record IDs that justify it, under 50 ms p95 inside the Worker.\n- [ ] Disclosure text is stored by version with a content hash; a record can never point at mutable text.\n- [ ] Erasure (F15) removes or irreversibly pseudonymizes contact fields while keeping the minimal proof-of-consent stub that F16 says to retain; documented and lawyer-reviewed.\n- [ ] No raw PII in logs; tests cover grant, revoke, re-grant and expiry."
+        },
+        {
+          "name": "Dependencies",
+          "text": "`apps/leads` (dl-leads D1 and the `LEADS` binding pattern), `libs/coming-soon` lead form, GreenPut signup/waitlist forms, Turnstile on those forms."
+        },
+        {
+          "name": "Metrics",
+          "text": "Share of new leads with a complete consent record (target 100%, source: the ledger vs dl-leads counts)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F8",
+      "kind": "brief",
+      "slug": "tcpa-written-consent-capture",
+      "file": "F8-tcpa-written-consent-capture.md",
+      "title": "TCPA prior express written consent capture with versioned disclosures",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T10",
+        "priority": "P0",
+        "size": "M",
+        "after": "F7",
+        "regulation": "TCPA 47 U.S.C. 227(b); 47 CFR 64.1200(a)(2), (f)(9); E-SIGN Act",
+        "lawyer_review": "yes (disclosure wording, seller naming)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "GreenPut sells or routes homeowner leads to contractors who call and text them. Calls or texts using an autodialer or prerecorded/artificial voice for marketing need prior express written consent (PEWC). Our forms have no TCPA disclosure, no unchecked consent box, and no proof of which seller the person agreed to hear from."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers submitting a quote request; contractors who will contact them; GreenPut owner defending a claim."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every lead form that can lead to a marketing call or text captures PEWC with exact, versioned disclosure text, naming the specific seller(s), and writes a ledger record."
+        },
+        {
+          "name": "Scope",
+          "text": "In: disclosure component in `libs/coming-soon` (BaseNative), unchecked consent checkbox, seller naming, disclosure versioning, e-sign-compliant signature (checkbox + submit), ledger write.\nOut: STOP handling (F9), quiet hours and DNC (F10)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Consent checkbox is unchecked by default and is not a condition of purchase; the disclosure says so.\n- [ ] Disclosure is shown next to the checkbox (no hover or link-only), names each seller that may contact the person (one-to-one: one named seller per consent row, or a per-seller checkbox), the phone number, channels (calls/texts), use of automated technology, and that consent is not required to buy.\n- [ ] Disclosure text comes from a versioned record (F7); changing the text creates a new version and new submissions reference it.\n- [ ] On submit, the ledger stores the version ID, page URL, timestamp, IP, user agent and Turnstile result; the lead in dl-leads references the consent record ID.\n- [ ] A lead without valid PEWC is flagged \"no marketing calls/texts\" and is never routed for outbound marketing.\n- [ ] Screenshot of each form plus the stored record attached to the PR (test data only).\n- [ ] Standard Design ACs (UI briefs) checklist applies; CDO design ACs attached before Ready.\n- [ ] Lawyer approves disclosure wording before Ready.\n\nNote: the FCC's 2023 one-to-one consent rule was vacated by the 11th Circuit in January 2025. This brief keeps per-seller consent as a product choice (lower dispute risk, better lead quality). The lawyer confirms."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F7; `libs/coming-soon` lead form; GreenPut signup and waitlist forms; Turnstile; dl-leads schema (adds consent_record_id)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Leads routed without a PEWC record (target 0)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F9",
+      "kind": "brief",
+      "slug": "opt-out-stop-and-revocation",
+      "file": "F9-opt-out-stop-and-revocation.md",
+      "title": "Opt-out, STOP handling, and revocation by any reasonable means",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T11",
+        "priority": "P0",
+        "size": "M",
+        "after": "F7, F8",
+        "regulation": "TCPA 47 CFR 64.1200(a)(10) (FCC 2024 revocation order), 64.1200(d); CTIA/10DLC messaging principles",
+        "lawyer_review": "yes (keyword list, 10-business-day window)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Consumers can revoke consent in any reasonable way (reply STOP or similar words, email, a voice request, a web form). GreenPut has Twilio in the stack (#62, Verify) but no inbound opt-out handling or propagation to contractors."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers; contractors (must stop contacting); GreenPut owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "Any revocation, on any channel, is recorded in the ledger within minutes and blocks all further marketing contact by GreenPut and every contractor that received the lead, honored within the legal window."
+        },
+        {
+          "name": "Scope",
+          "text": "In: Twilio inbound SMS webhook for opt-out keywords (STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT, REVOKE, OPT OUT, plus reasonable free text flagged for review), one confirmation text, email unsubscribe link, web revoke form, owner-logged manual revocation (voice), propagation to contractors.\nOut: Preferences center UI (F14)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Keyword replies create a revoke event in F7 and send at most one confirmation message with no marketing content.\n- [ ] Free-text replies that may mean opt-out are queued for owner review within 24 hours, and treated as revoked until reviewed.\n- [ ] Revocation propagates to every contractor that received the lead (webhook or portal flag), and the contractor's acknowledgement is logged.\n- [ ] Revocations are honored no later than 10 business days (target: immediately for GreenPut-originated contact).\n- [ ] Internal do-not-contact list is checked by F10 before every outbound.\n- [ ] Twilio webhook signatures are verified; secrets come only from Doppler."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F7, F8; Twilio account/messaging service (greenput-platform API, #62); dl-leads; contractor delivery path."
+        },
+        {
+          "name": "Metrics",
+          "text": "Median time from revocation to block (source: ledger timestamps). Contacts after revocation (target 0)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "kind": "brief",
+      "slug": "quiet-hours-and-dnc-gate",
+      "file": "F10-quiet-hours-and-dnc-gate.md",
+      "title": "Pre-contact compliance gate: quiet hours and Do Not Call scrubbing",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T12",
+        "priority": "P0",
+        "size": "M",
+        "after": "F7, F9",
+        "regulation": "TCPA 47 CFR 64.1200(c)(1) (8am-9pm local), 64.1200(c)(2) (National DNC), state mini-TCPA laws (e.g., FL, OK)",
+        "lawyer_review": "yes (state rules table, DNC vendor terms)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Nothing stops a marketing call or text from going out at 7 a.m. local time or to a number on the National Do Not Call Registry or our internal list."
+        },
+        {
+          "name": "Users",
+          "text": "Contractors and GreenPut staff placing outbound contact; consumers."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every outbound marketing call or text from GreenPut systems passes one gate: valid consent (F7), not revoked (F9), inside allowed hours for the recipient's location, and scrubbed against DNC lists."
+        },
+        {
+          "name": "Scope",
+          "text": "In: gate function in greenput-api, recipient time zone from area code plus address, state-specific hours table, National DNC scrub (subscription required, scrub at least every 31 days), internal DNC list, deny reasons logged to F11.\nOut: Contractors' own dialers (contract terms in F17; we expose the check API)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Outbound outside 8am-9pm recipient local time is blocked; states with stricter windows use the stricter rule from a reviewed table.\n- [ ] Numbers on the National DNC list are blocked unless a valid PEWC or established business relationship applies, and the deciding record is logged.\n- [ ] The DNC data is no more than 31 days old; a stale list blocks all marketing outbound and alerts the owner.\n- [ ] Every allow/deny decision is written to the audit log (F11) with the reason.\n- [ ] The DNC subscription cost is flagged to CFO before purchase (spend needs approval)."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F7, F9, F11; greenput-api outbound paths; Twilio; a DNC data source (SAN subscription, cost TBD)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Outbound attempts blocked by reason (source: audit log)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F11",
+      "kind": "brief",
+      "slug": "audit-log",
+      "file": "F11-audit-log.md",
+      "title": "Compliance audit log",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T13",
+        "priority": "P1",
+        "size": "M",
+        "after": "F7",
+        "regulation": "GDPR Art. 5(2), Art. 30; CCPA 11 CCR 7101 (request records, 24 months); TCPA (defense records)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "When a consumer or regulator asks \"who contacted me, why, and what did you do with my request?\", we have no tamper-evident trail."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut owner; future auditors; DSAR handling (F15)."
+        },
+        {
+          "name": "Outcome",
+          "text": "An append-only, tamper-evident audit log of consent decisions, outbound gate decisions, data-sharing to contractors, DSAR handling, and admin actions."
+        },
+        {
+          "name": "Scope",
+          "text": "In: event schema, hash-chained entries, owner-only read view on private.greenput.com, export.\nOut: General app logging."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Entries are append-only, and each includes the hash of the previous entry; a verifier detects tampering.\n- [ ] Events cover consent grant/revoke, gate allow/deny (F10), lead shared to contractor (who, when, which consent record), DSAR steps (F15), and admin actions.\n- [ ] No raw contact data in entries; pseudonymous subject IDs only.\n- [ ] CCPA request records are kept at least 24 months; the retention period comes from F16.\n- [ ] The owner view is behind the shared passkey gate; Design ACs apply."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F7; greenput-api; private.greenput.com owner area (E3)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Verifier passes daily (source: scheduled check)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F12",
+      "kind": "brief",
+      "slug": "notice-at-collection-and-policy-generator",
+      "file": "F12-notice-at-collection-and-policy-generator.md",
+      "title": "Notice at collection and privacy policy generator",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T14",
+        "priority": "P3",
+        "size": "M",
+        "after": "F7",
+        "regulation": "CCPA 1798.100(b), 1798.130(a)(5), 11 CCR 7010-7012; GDPR Art. 13-14",
+        "lawyer_review": "yes (policy content per jurisdiction)",
+        "deferred": "build later, when DuganLabs starts tracking more (the owner, via Chief, 2026-12-05)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Forms collect personal information without a notice at collection, and each DuganLabs/GreenPut tenant site needs a privacy policy that matches what it actually collects and shares."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers; GreenPut owner; future GreenPut tenants (contractor sites)."
+        },
+        {
+          "name": "Outcome",
+          "text": "A short notice at or before every collection point, linking to a privacy policy generated from one structured data inventory (categories, purposes, retention, sharing, rights), versioned and per-site."
+        },
+        {
+          "name": "Scope",
+          "text": "In: data-inventory file per site (repo, no PII), policy template rendered by `libs/coming-soon`, notice component on every form, version history, \"last updated\" date.\nOut: Legal drafting of the template text (lawyer)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Every form shows a notice at collection listing categories collected, purposes, whether data is sold or shared, retention period, and a link to the full policy.\n- [ ] The policy is generated from the inventory; CI fails if a form collects a field the inventory doesn't list.\n- [ ] The policy covers CCPA rights (know, delete, correct, opt-out of sale/share, limit sensitive, non-discrimination) and GDPR Art. 13 items (controller, lawful basis, recipients, transfers, retention, rights, complaint).\n- [ ] Policy versions are kept, and each consent record references the policy version in force.\n- [ ] Design ACs apply; lawyer approves the template before Ready."
+        },
+        {
+          "name": "Dependencies",
+          "text": "`libs/coming-soon` (render, privacy page), F7, F17 (lawful basis and subprocessors feed the policy)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Forms without a notice (target 0, CI check)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F13",
+      "kind": "brief",
+      "slug": "cookie-banner-gpc-do-not-sell",
+      "file": "F13-cookie-banner-gpc-do-not-sell.md",
+      "title": "Cookie consent on GreenPut: shared consent platform, Consent Mode v2, GPC and Do Not Sell or Share",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E8",
+        "cards": "T15",
+        "priority": "P0",
+        "size": "M",
+        "after": "F7, duganlabs F17, duganlabs F18",
+        "regulation": "GDPR Art. 6-7, ePrivacy Art. 5(3), CJEU Planet49 (no pre-ticked boxes); CCPA 1798.120, 1798.135, 11 CCR 7025-7026 (GPC)",
+        "lawyer_review": "yes (banner copy, which tags count as sale or share, whether lead routing is a sale)",
+        "source": "Chief, 2026-12-05 (the owner's scope update: cookie consent management is the core)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Cookie consent management is the core of the compliance plan. GreenPut sites must not set non-essential cookies before consent where it is required, must send Google Consent Mode v2 signals, must honor Global Privacy Control, and must give California visitors a Do Not Sell or Share choice. GTM is optional: a GreenPut site turns it on through config, and the consent platform must work fully without it. Today none of this exists."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers in the EU/UK, California and elsewhere; GreenPut owner; contractors whose ads and analytics depend on lawful signals."
+        },
+        {
+          "name": "Outcome",
+          "text": "greenput.com and GreenPut tenant sites load the shared consent platform (duganlabs F17) and the shared loader (duganlabs F21). The loader works fully without GTM. A site loads a GTM container only if it has opted in. Every choice is stored in the consent ledger (F7), and lead sharing respects sale/share opt-outs."
+        },
+        {
+          "name": "Scope",
+          "text": "In: adopting the shared package on greenput.com and GreenPut tenant-site templates, GreenPut-specific categories and copy, a footer \"Do Not Sell or Share My Personal Information\" link, a sale/share flag on leads in dl-leads, ledger writes.\nOut: building the shared package (duganlabs F17, duganlabs F18), the optional GTM container (duganlabs F19)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Categories: necessary (always on), analytics, advertising, personalization, each mapped to Consent Mode v2 signals by duganlabs F18 (analytics_storage; ad_storage, ad_user_data, ad_personalization).\n- [ ] Region-aware defaults: denied by default for EU/EEA/UK/CH visitors until they opt in; opt-out regions (e.g., California) follow the lawyer-reviewed defaults table; GPC forces ad_storage, ad_user_data and ad_personalization to denied.\n- [ ] No pre-ticked boxes; Accept all, Reject all and Customize appear on the first layer with equal prominence.\n- [ ] No non-essential cookie or tag fires before consent where consent is required; verified by an automated test. If the site has opted into GTM, the test also uses GTM preview; if it has not, the test confirms no GTM snippet is loaded.\n- [ ] A GPC signal (`Sec-GPC: 1` or `navigator.globalPrivacyControl`) is honored as an opt-out of sale/share, and the page shows \"Opt-out preference signal honored\".\n- [ ] Every choice and change writes a ledger record (F7) with the banner version, region, GPC flag and timestamp; the consumer can reopen choices from the footer at any time (F14).\n- [ ] Leads from opted-out consumers carry a no-sale/share flag in dl-leads, and routing honors it per the lawyer's ruling.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Metrics",
+          "text": "Consent rate by region, GPC signals seen vs honored (target equal), tags fired before consent (target 0)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/coming-soon` (render, security headers); dl-leads; Turnstile forms unaffected."
+        }
+      ]
+    },
+    {
+      "id": "F14",
+      "kind": "brief",
+      "slug": "preferences-center",
+      "file": "F14-preferences-center.md",
+      "title": "Privacy and communication preferences center",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T16",
+        "priority": "P1",
+        "size": "M",
+        "after": "F7, F9, F13",
+        "regulation": "TCPA revocation; CCPA opt-out and limit rights; GDPR Art. 7(3) (withdraw as easily as given)",
+        "lawyer_review": "no",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Consumers have no single place to see and change what they agreed to: channels, sellers, cookies, sale/share and sensitive-data use."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers with a GreenPut lead or consumer account (#61, #63 identity)."
+        },
+        {
+          "name": "Outcome",
+          "text": "A preferences page, reachable from every message and footer, where a consumer can view and change every consent and opt-out, with changes taking effect everywhere via the ledger."
+        },
+        {
+          "name": "Scope",
+          "text": "In: page on greenput.com (signed-in via consumer identity, or by a one-time link sent to the contact on file), per-channel and per-seller toggles, sale/share and limit-sensitive toggles, cookie choices, history of their own consent events.\nOut: DSAR requests (F15 links from here)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Withdrawing is as easy as granting: one action per item, no extra steps.\n- [ ] Changes write to F7 immediately and propagate to contractors via F9.\n- [ ] Access without an account uses a short-lived signed link to the email or phone on file; no other personal data is shown without verification.\n- [ ] Shows the person's consent history (date, disclosure version, seller).\n- [ ] Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F7, F9, F13, consumer identity (#61, #63), Twilio Verify (#62)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Preference changes per month and propagation failures (source: audit log)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F15",
+      "kind": "brief",
+      "slug": "dsar-access-export-erasure",
+      "file": "F15-dsar-access-export-erasure.md",
+      "title": "Data subject requests: access, export, correction and erasure with verification and deadline clock",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T17",
+        "priority": "P1",
+        "size": "L",
+        "after": "F7, F11",
+        "regulation": "CCPA 1798.105, .106, .110, .130 (45 days, +45 extension), 11 CCR 7060-7062 (verification); GDPR Art. 12(3) (one month), 15, 16, 17, 20",
+        "lawyer_review": "yes (verification standards, exceptions)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "There is no way to receive, verify, track, or fulfill a request to know, export, correct or delete personal data, and data is spread across dl-leads, the consent ledger, GreenPut D1s and contractors."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers; GreenPut owner who must answer on time."
+        },
+        {
+          "name": "Outcome",
+          "text": "An intake form plus an owner queue that verifies identity, starts a deadline clock (45 days CCPA, one month GDPR, whichever is shorter applies), gathers data from every store, and fulfills or documents an exception, with contractors instructed to do the same."
+        },
+        {
+          "name": "Scope",
+          "text": "In: intake form and toll-free/email intake path, identity verification (match to contact on file via Twilio Verify/email code), request types, deadline clock with alerts at 15 and 5 days left, data map of stores, export (JSON/CSV, machine-readable), erasure job, correction, contractor/subprocessor deletion notices, audit entries.\nOut: Fully automated erasure in third-party systems (notices only)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Requests are verified to the standard the lawyer sets; unverifiable requests get a documented response.\n- [ ] Each request has a visible clock in the owner view; overdue requests alert the owner, and extensions are recorded with the reason sent to the consumer.\n- [ ] Export covers every store in the data map and is delivered securely (signed link, expiring).\n- [ ] Erasure removes or pseudonymizes personal data in every GreenPut store and sends deletion instructions to each contractor/subprocessor that received it, logging acknowledgements.\n- [ ] Legal exceptions (e.g., keeping a TCPA consent stub, F16) are applied from a reviewed list and recorded.\n- [ ] Every step writes to F11.\n- [ ] Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F7, F11, F16, dl-leads D1, greenput-platform D1s, consumer identity, Twilio Verify (#62), contractor delivery path."
+        },
+        {
+          "name": "Metrics",
+          "text": "Requests completed on time (target 100%), median days to close."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F16",
+      "kind": "brief",
+      "slug": "retention-schedules",
+      "file": "F16-retention-schedules.md",
+      "title": "Retention schedules and TCPA record retention",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T18",
+        "priority": "P2",
+        "size": "S",
+        "after": "F7, F11",
+        "regulation": "GDPR Art. 5(1)(e); CCPA 1798.100(a)(3); TCPA (4-year limitations period, 28 U.S.C. 1658)",
+        "lawyer_review": "yes (periods per data type)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Lead and consent data is kept indefinitely; GDPR and CCPA require stated, limited retention, while TCPA defense needs consent proof kept long enough to cover the limitations period."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut owner; consumers."
+        },
+        {
+          "name": "Outcome",
+          "text": "A reviewed retention schedule per data category, enforced by scheduled jobs, with consent proof kept long enough to defend TCPA claims."
+        },
+        {
+          "name": "Scope",
+          "text": "In: schedule file (repo), scheduled purge/pseudonymize jobs per store, consent-proof stub retention, policy text feed to F12.\nOut: Backups lifecycle (CTO), beyond documenting it."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Each data category in the inventory has a retention period and a trigger (e.g., last contact, lead closed).\n- [ ] Consent records and disclosure versions are retained at least 4 years after last use (proposed; lawyer confirms).\n- [ ] Jobs run on schedule, write counts (never values) to F11, and fail loudly.\n- [ ] The privacy policy (F12) shows the same periods."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F7, F11, F12, all D1 stores, Cloudflare cron triggers."
+        },
+        {
+          "name": "Metrics",
+          "text": "Records past retention (target 0, source: job report)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F17",
+      "kind": "brief",
+      "slug": "lawful-basis-ropa-and-processor-terms",
+      "file": "F17-lawful-basis-ropa-and-processor-terms.md",
+      "title": "Lawful basis register, records of processing, DPAs, subprocessors and service-provider terms",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T19",
+        "priority": "P2",
+        "size": "M",
+        "after": "F12",
+        "regulation": "GDPR Art. 6, 28, 30; CCPA 1798.100(d), 1798.140(ag), 11 CCR 7051 (service-provider contracts)",
+        "lawyer_review": "yes (all contract terms)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "There is no written lawful basis per processing purpose, no record of processing activities, no subprocessor list, and no CCPA service-provider or GDPR DPA terms with contractors and vendors (Cloudflare, Twilio, any email provider)."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut owner; contractors (sign terms); regulators."
+        },
+        {
+          "name": "Outcome",
+          "text": "A maintained register in the repo (no PII): purposes, lawful basis, data categories, recipients, transfers, retention (from F16), security; a public subprocessor list; template DPA and service-provider/contractor terms that contractors accept before receiving leads."
+        },
+        {
+          "name": "Scope",
+          "text": "In: register file and generated ROPA, subprocessor page, contract templates (lawyer-drafted), contractor acceptance tracked in GreenPut (clickwrap) with version, TCPA terms requiring contractors to honor revocations and use the gate (F10).\nOut: Negotiating vendor DPAs (owner executes; links only)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Every purpose in the data inventory has a lawful basis; consent-based purposes link to F7.\n- [ ] The ROPA can be generated on demand and matches the inventory (CI check).\n- [ ] The subprocessor list is public and versioned; changes notify contractors.\n- [ ] Contractors can't receive leads until they've accepted the current terms version, and acceptance is logged in F11.\n- [ ] Lawyer drafts and approves templates before Ready."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F12, F16, F11, contractor onboarding in greenput-platform, dl-leads routing."
+        },
+        {
+          "name": "Metrics",
+          "text": "Contractors receiving leads without current terms (target 0)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F18",
+      "kind": "brief",
+      "slug": "sensitive-data-limits",
+      "file": "F18-sensitive-data-limits.md",
+      "title": "Sensitive personal information limits",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E9",
+        "cards": "T20",
+        "priority": "P3",
+        "size": "S",
+        "after": "F12, F17",
+        "regulation": "CCPA 1798.121, 11 CCR 7027 (Limit the Use); GDPR Art. 9",
+        "lawyer_review": "yes (whether any field is sensitive)",
+        "deferred": "build later, when DuganLabs starts tracking more (the owner, via Chief, 2026-12-05)",
+        "source": "Chief, 2026-12-05 (the owner's compliance direction)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Some verticals may collect sensitive data (precise geolocation from service addresses, financial details for financing offers, account logins). CCPA gives a right to limit its use, and GDPR restricts special categories."
+        },
+        {
+          "name": "Users",
+          "text": "Consumers; GreenPut owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "Sensitive fields are identified, minimized, used only for permitted purposes, and either not collected or covered by a \"Limit the Use of My Sensitive Personal Information\" control."
+        },
+        {
+          "name": "Scope",
+          "text": "In: tag sensitive fields in the data inventory, CI rule against new sensitive fields without review, limit-use toggle (F14) if needed, minimization (e.g., store ZIP, not precise geolocation, unless required).\nOut: Collecting new sensitive categories."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Every field in the inventory has a sensitive yes/no tag reviewed by the lawyer.\n- [ ] Precise geolocation and financial data are collected only when needed to deliver the requested service; otherwise forms use coarse data.\n- [ ] If sensitive data is used beyond permitted purposes, a Limit the Use link and toggle exist and write to F7.\n- [ ] CI fails when a form adds a field tagged sensitive without a linked review."
+        },
+        {
+          "name": "Dependencies",
+          "text": "F12, F14, F17, the data inventory."
+        },
+        {
+          "name": "Metrics",
+          "text": "Sensitive fields collected (count, trending down)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md"
         }
       ]
     }
