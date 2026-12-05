@@ -3916,6 +3916,7 @@ CA_MFJ_2026	export	apps/pendingbusiness-app/workspace/packages/core/src/tax/brac
 Cache	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	33
 CacheInfo	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	91
 CacheInfo	export	apps/basenative-framework/workspace/packages/middleware/types/security-headers.d.ts	29
+cacheKey	export	tools/deploy/plan.mjs	31
 calculateBreakEven	function	apps/basenative-framework/workspace/packages/integrations/src/yield.js	142
 calculateBreakEven	function	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	172
 calculateBreakEven	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	13
@@ -5665,6 +5666,7 @@ findOrCreateRoom	function	apps/greenput-platform/workspace/apps/platform/src/rou
 findPackage	function	apps/basenative-framework/workspace/scripts/bundle-size.js	93
 findStagedItem	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	212
 findStringLiterals	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	189
+fingerprint	function	tools/deploy/fingerprint.mjs	75
 fitsInside	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	137
 fitsInside	function	apps/greenput-platform/workspace/libs/shared/pricing/src/review.ts	121
 fitText	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	65
@@ -5722,6 +5724,8 @@ FORBIDDEN	export	apps/basenative-framework/workspace/packages/mcp/src/directives
 FORBIDDEN	export	apps/basenative-framework/workspace/packages/mcp/src/index.js	3
 FORBIDDEN	export	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	94
 ForbiddenSyntax	export	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	84
+FORCE_LABEL	export	tools/deploy/plan.mjs	26
+forceReason	function	tools/deploy/plan.mjs	40
 FOREIGN_ATTRIBUTES	export	apps/basenative-framework/workspace/packages/validate/src/foreign.js	19
 FOREIGN_BLOCKS	export	apps/basenative-framework/workspace/packages/validate/src/foreign.js	114
 FOREIGN_REACTIVITY	export	apps/basenative-framework/workspace/packages/validate/src/foreign.js	138
@@ -5755,6 +5759,8 @@ formatRelativeTime	function	apps/greenput-platform/workspace/apps/platform/src/l
 formatReleaseSummary	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	227
 formatTimestamp	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/dates.ts	45
 FormRead	export	apps/pendingbusiness-app/workspace/apps/site/src/lib/settings-forms.ts	26
+FP_VERSION	export	tools/deploy/fingerprint.mjs	19
+fpFromKey	function	tools/deploy/plan.mjs	32
 fraction	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/format.ts	121
 fractionToPercent	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/settings-forms.ts	125
 Fragment	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	342
@@ -7127,6 +7133,7 @@ KeyboardHandle	export	apps/basenative-framework/workspace/packages/keyboard/type
 KeyboardOptions	export	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	24
 keyOf	function	apps/basenative-framework/workspace/packages/hmr/src/patch.js	97
 keyOf	function	apps/basenative-framework/workspace/packages/hmr/types/patch.d.ts	25
+keyPrefix	export	tools/deploy/plan.mjs	30
 keyState	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	15
 keyState	function	apps/basenative-framework/workspace/packages/keyboard/src/keyboard.js	280
 keyState	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	64
@@ -7430,6 +7437,7 @@ main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	65
 MAINTENANCE_TYPES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	283
 MaintenanceLog	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	756
 MaintenanceType	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	290
+makeLookup	function	tools/deploy/plan.mjs	105
 makeToaster	function	apps/t4bs-game/src/components/toast.js	61
 manifest	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	56
 manifest	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	21
@@ -7731,6 +7739,7 @@ normaliseBrandOrigin	function	apps/greenput-platform/workspace/libs/shared/desig
 normaliseBrandOrigin	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	51
 normalizeHandle	function	apps/pendingbusiness-app/workspace/worker/src/auth/stores.ts	39
 normalizeItem	function	apps/basenative-framework/workspace/packages/components/src/internal/items.js	8
+normalizeJs	function	tools/deploy/fingerprint.mjs	27
 normalizeKey	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	16
 normalizeKey	function	apps/basenative-framework/workspace/packages/keyboard/src/layouts.js	21
 normalizeKey	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	62
@@ -8241,6 +8250,7 @@ PlaidLinkHandler	export	apps/basenative-framework/workspace/packages/integration
 PlaidLinkSession	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	100
 PlaidLinkSession	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	18
 plaidPost	function	apps/pendingbusiness-app/workspace/worker/src/plaid.ts	71
+plan	function	tools/deploy/plan.mjs	55
 platform	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	88
 PLATFORM_COMPONENTS_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	11
 PLATFORM_COMPONENTS_CSS	export	apps/greenput-platform/workspace/scripts/platform/embed-sheet.mjs	24
@@ -9841,6 +9851,7 @@ stageOfPriced	function	apps/greenput-platform/workspace/libs/shared/pricing/src/
 StageOutcome	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	36
 StageOutcome	export	apps/greenput-platform/workspace/libs/shared/pricing/src/quote-stage.ts	44
 stagePublishArgs	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	133
+STAGES	export	tools/deploy/plan.mjs	25
 stageSessionRenewal	function	apps/greenput-platform/workspace/apps/api/src/lib/session.ts	421
 STAKE_WRONG	export	apps/t4bs-game/shared/pure.js	27
 stamp	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/format.ts	92

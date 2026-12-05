@@ -237,6 +237,28 @@
       "parent": null
     },
     {
+      "name": "deploy-tools",
+      "type": "app",
+      "path": "tools/deploy",
+      "purpose": "Deploy plan and fingerprint: CI skips a deploy when the built bundle is unchanged (tests for tools/deploy).",
+      "domain": null,
+      "tags": [
+        "scope:tools",
+        "type:deploy"
+      ],
+      "entry": [],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "tools/deploy/project.json"
+      ],
+      "test": "node --test 'tools/deploy/test/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "duganlabs",
       "type": "app",
       "path": "apps/duganlabs",
@@ -2107,7 +2129,9 @@
       "files": [
         "tools/deploy/deploy.sh",
         "tools/deploy/build-worker.mjs",
-        "tools/deploy/deploy.schema.json"
+        "tools/deploy/deploy.schema.json",
+        "tools/deploy/plan.mjs",
+        "tools/deploy/fingerprint.mjs"
       ],
       "present": true
     },
@@ -3795,5 +3819,5 @@
       }
     ]
   },
-  "symbolsCount": 10946
+  "symbolsCount": 10957
 }
