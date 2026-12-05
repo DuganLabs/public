@@ -11,8 +11,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --a	css-var	apps/basenative-framework/workspace/packages/theme/src/css.test.js	16
 --a	css-var	apps/basenative-framework/workspace/packages/theme/src/css.test.js	17
 --a	css-var	apps/basenative-framework/workspace/packages/theme/src/css.test.js	26
---a	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	728
---a	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	733
+--a	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	729
+--a	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	734
 --absent	css-var	apps/t4bs-game/src/styles.css	543
 --absent	css-var	apps/t4bs-game/src/styles.css	554
 --absent	css-var	apps/t4bs-game/src/styles.css	564
@@ -934,7 +934,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-bkg-button-hover	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	74
 --color-bkg-button-hover	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	98
 --color-bkg-button-hover	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	290
---color-bkg-button-primary-hover	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	705
+--color-bkg-button-primary-hover	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	706
 --color-bkg-card	css-var	apps/basenative-framework/workspace/packages/components/src/card/styles.css	57
 --color-bkg-card	css-var	apps/basenative-framework/workspace/packages/components/src/card/styles.css	66
 --color-bkg-card	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	170
@@ -1372,7 +1372,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	59
 --color-tint	css-var	apps/basenative-framework/workspace/packages/theme/src/bridge.css	55
 --color-tint	css-var	apps/basenative-framework/workspace/packages/theme/src/bridge.js	80
---color-tint	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	676
+--color-tint	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	677
 --color-tint-fill	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --color-tint-fill	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	69
 --color-tint-fill	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	317
@@ -2206,7 +2206,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --material-ultra-thin-tint	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	337
 --material-ultra-thin-tint	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	413
 --measure	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	289
---measure-field	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	1558
+--measure-field	css-var	apps/basenative-framework/workspace/tests/integration/integration.test.js	1562
 --measure-narrow	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	290
 --mono	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	303
 --motion-base	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
