@@ -1,0 +1,3209 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "name": "audit",
+      "type": "app",
+      "path": "tools/audit",
+      "purpose": "Post-deploy Lighthouse audit (report-only).",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:tools",
+        "type:audit"
+      ],
+      "entry": [],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "tools/audit/package.json",
+        "tools/audit/project.json"
+      ],
+      "test": null,
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "basenative",
+      "type": "app",
+      "path": "apps/basenative",
+      "purpose": "Coming-soon site for basenative.com (BaseNative marketing).",
+      "domain": "basenative.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/basenative/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/basenative/wrangler.toml",
+        "artifact": "dist/apps/basenative/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-basenative-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://basenative.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/basenative/wrangler.toml",
+        "paths": [
+          "apps/basenative/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/basenative/wrangler.toml",
+            "names": [
+              "dl-basenative",
+              "dl-basenative-staging"
+            ],
+            "main": "apps/basenative/src/index.js",
+            "routes": [
+              "basenative.com/*",
+              "www.basenative.com/*",
+              "private.basenative.com/*"
+            ],
+            "bindings": [
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-basenative",
+          "dl-basenative-staging"
+        ],
+        "main": "apps/basenative/src/index.js",
+        "routes": [
+          "basenative.com/*",
+          "www.basenative.com/*",
+          "private.basenative.com/*"
+        ],
+        "bindings": [
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-basenative · routes basenative.com/*, www.basenative.com/*, private.basenative.com/* · production: https://basenative.com; staging: https://dl-basenative-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/basenative/content.json",
+        "apps/basenative/src/index.js",
+        "apps/basenative/package.json",
+        "apps/basenative/project.json",
+        "apps/basenative/wrangler.toml",
+        "apps/basenative/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "boxsized",
+      "type": "app",
+      "path": "apps/boxsized",
+      "purpose": "Coming-soon site for boxsized.com (dev notes).",
+      "domain": "boxsized.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/boxsized/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/boxsized/wrangler.toml",
+        "artifact": "dist/apps/boxsized/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-boxsized-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://boxsized.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/boxsized/wrangler.toml",
+        "paths": [
+          "apps/boxsized/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/boxsized/wrangler.toml",
+            "names": [
+              "dl-boxsized",
+              "dl-boxsized-staging"
+            ],
+            "main": "apps/boxsized/src/index.js",
+            "routes": [
+              "boxsized.com",
+              "www.boxsized.com",
+              "private.boxsized.com"
+            ],
+            "bindings": [
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-boxsized",
+          "dl-boxsized-staging"
+        ],
+        "main": "apps/boxsized/src/index.js",
+        "routes": [
+          "boxsized.com",
+          "www.boxsized.com",
+          "private.boxsized.com"
+        ],
+        "bindings": [
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-boxsized · routes boxsized.com, www.boxsized.com, private.boxsized.com · production: https://boxsized.com; staging: https://dl-boxsized-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/boxsized/content.json",
+        "apps/boxsized/src/index.js",
+        "apps/boxsized/package.json",
+        "apps/boxsized/project.json",
+        "apps/boxsized/wrangler.toml",
+        "apps/boxsized/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "duganlabs",
+      "type": "app",
+      "path": "apps/duganlabs",
+      "purpose": "Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker.",
+      "domain": "duganlabs.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/duganlabs/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/duganlabs/wrangler.toml",
+        "artifact": "dist/apps/duganlabs/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-duganlabs-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://duganlabs.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/duganlabs/wrangler.toml",
+        "paths": [
+          "apps/duganlabs/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/duganlabs/wrangler.toml",
+            "names": [
+              "dl-duganlabs",
+              "dl-duganlabs-staging"
+            ],
+            "main": "apps/duganlabs/src/index.js",
+            "routes": [
+              "duganlabs.com/*",
+              "www.duganlabs.com/*",
+              "private.duganlabs.com/*"
+            ],
+            "bindings": [
+              "LEADS",
+              "UPSTREAM"
+            ],
+            "services": [
+              "dl-leads",
+              "duganlabs",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-duganlabs",
+          "dl-duganlabs-staging"
+        ],
+        "main": "apps/duganlabs/src/index.js",
+        "routes": [
+          "duganlabs.com/*",
+          "www.duganlabs.com/*",
+          "private.duganlabs.com/*"
+        ],
+        "bindings": [
+          "LEADS",
+          "UPSTREAM"
+        ],
+        "services": [
+          "dl-leads",
+          "duganlabs",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-duganlabs · routes duganlabs.com/*, www.duganlabs.com/*, private.duganlabs.com/* · production: https://duganlabs.com; staging: https://dl-duganlabs-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/duganlabs/content.json",
+        "apps/duganlabs/src/index.js",
+        "apps/duganlabs/package.json",
+        "apps/duganlabs/project.json",
+        "apps/duganlabs/wrangler.toml",
+        "apps/duganlabs/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "duganlabs-private",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "duganlabs-pages",
+      "type": "app",
+      "path": "apps/duganlabs-private/pages",
+      "purpose": "Pages assets for the legacy private.duganlabs.com site (part of duganlabs-private).",
+      "domain": null,
+      "tags": [
+        "npm:private"
+      ],
+      "entry": [
+        "apps/duganlabs-private/pages/index.html"
+      ],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "apps/duganlabs-private/pages/package.json"
+      ],
+      "test": null,
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": "duganlabs-private"
+    },
+    {
+      "name": "duganlabs-private",
+      "type": "app",
+      "path": "apps/duganlabs-private",
+      "purpose": "Legacy duganlabs.com site, now served at private.duganlabs.com.",
+      "domain": null,
+      "tags": [
+        "scope:site",
+        "type:private-site"
+      ],
+      "entry": [
+        "apps/duganlabs-private/worker/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/duganlabs-private/worker/wrangler.toml",
+        "artifact": "dist/apps/duganlabs-private/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": null,
+            "url": "https://private.duganlabs.com",
+            "blocked": "no staging env for the legacy site; it deploys straight to production after review"
+          },
+          "production": {
+            "env": null,
+            "url": "https://private.duganlabs.com",
+            "blocked": "cut-over pending: create the Cloudflare Access app for private.duganlabs.com first (infra/cloudflare/access.tf), then remove this line"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/duganlabs-private/worker/wrangler.toml",
+        "paths": [
+          "apps/duganlabs-private/worker/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/duganlabs-private/worker/wrangler.toml",
+            "names": [
+              "duganlabs"
+            ],
+            "main": "apps/duganlabs-private/worker/index.js",
+            "routes": [],
+            "bindings": [
+              "BLOG",
+              "REGISTRY",
+              "ASSETS"
+            ],
+            "services": [],
+            "d1": [],
+            "vars": [],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "duganlabs"
+        ],
+        "main": "apps/duganlabs-private/worker/index.js",
+        "routes": [],
+        "bindings": [
+          "BLOG",
+          "REGISTRY",
+          "ASSETS"
+        ],
+        "services": [],
+        "d1": [],
+        "vars": [],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · duganlabs · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked, production blocked",
+      "keyFiles": [
+        "apps/duganlabs-private/project.json",
+        "apps/duganlabs-private/worker/wrangler.toml",
+        "apps/duganlabs-private/deploy.json",
+        "apps/duganlabs-private/README.md"
+      ],
+      "test": "node --test 'apps/duganlabs-private/tests/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [
+        "duganlabs"
+      ],
+      "parent": null
+    },
+    {
+      "name": "duganlabs-worker",
+      "type": "app",
+      "path": "apps/duganlabs-private/worker",
+      "purpose": "Worker entry for the legacy private.duganlabs.com site (part of duganlabs-private).",
+      "domain": null,
+      "tags": [
+        "npm:private"
+      ],
+      "entry": [
+        "apps/duganlabs-private/worker/index.js"
+      ],
+      "deploy": null,
+      "wrangler": {
+        "path": "apps/duganlabs-private/worker/wrangler.toml",
+        "paths": [
+          "apps/duganlabs-private/worker/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/duganlabs-private/worker/wrangler.toml",
+            "names": [
+              "duganlabs"
+            ],
+            "main": "apps/duganlabs-private/worker/index.js",
+            "routes": [],
+            "bindings": [
+              "BLOG",
+              "REGISTRY",
+              "ASSETS"
+            ],
+            "services": [],
+            "d1": [],
+            "vars": [],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "duganlabs"
+        ],
+        "main": "apps/duganlabs-private/worker/index.js",
+        "routes": [],
+        "bindings": [
+          "BLOG",
+          "REGISTRY",
+          "ASSETS"
+        ],
+        "services": [],
+        "d1": [],
+        "vars": [],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · duganlabs",
+      "keyFiles": [
+        "apps/duganlabs-private/worker/package.json",
+        "apps/duganlabs-private/worker/wrangler.toml"
+      ],
+      "test": null,
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": "duganlabs-private"
+    },
+    {
+      "name": "greenput",
+      "type": "app",
+      "path": "apps/greenput",
+      "purpose": "Coming-soon site for greenput.com, with a private-host gate to the marketing Worker.",
+      "domain": "greenput.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/greenput/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/greenput/wrangler.toml",
+        "artifact": "dist/apps/greenput/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-greenput-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://greenput.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/greenput/wrangler.toml",
+        "paths": [
+          "apps/greenput/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/greenput/wrangler.toml",
+            "names": [
+              "dl-greenput",
+              "dl-greenput-staging"
+            ],
+            "main": "apps/greenput/src/index.js",
+            "routes": [
+              "greenput.com/*",
+              "www.greenput.com/*",
+              "private.greenput.com/*"
+            ],
+            "bindings": [
+              "LEADS",
+              "UPSTREAM"
+            ],
+            "services": [
+              "dl-leads",
+              "greenput-marketing",
+              "dl-leads-staging",
+              "greenput-marketing-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-greenput",
+          "dl-greenput-staging"
+        ],
+        "main": "apps/greenput/src/index.js",
+        "routes": [
+          "greenput.com/*",
+          "www.greenput.com/*",
+          "private.greenput.com/*"
+        ],
+        "bindings": [
+          "LEADS",
+          "UPSTREAM"
+        ],
+        "services": [
+          "dl-leads",
+          "greenput-marketing",
+          "dl-leads-staging",
+          "greenput-marketing-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-greenput · routes greenput.com/*, www.greenput.com/*, private.greenput.com/* · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/greenput/content.json",
+        "apps/greenput/src/index.js",
+        "apps/greenput/package.json",
+        "apps/greenput/project.json",
+        "apps/greenput/wrangler.toml",
+        "apps/greenput/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "greenput-platform",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "greenput-platform",
+      "type": "app",
+      "path": "apps/greenput-platform",
+      "purpose": "GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets.",
+      "domain": null,
+      "tags": [
+        "scope:product",
+        "type:nested-workspace"
+      ],
+      "entry": [
+        "apps/greenput-platform/workspace/apps/api/src/index.ts"
+      ],
+      "deploy": null,
+      "wrangler": {
+        "path": "apps/greenput-platform/workspace/apps/api/wrangler.toml",
+        "paths": [
+          "apps/greenput-platform/workspace/apps/api/wrangler.toml",
+          "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml",
+          "apps/greenput-platform/workspace/apps/marketing/wrangler.toml",
+          "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/greenput-platform/workspace/apps/api/wrangler.toml",
+            "names": [
+              "greenput-api"
+            ],
+            "main": "apps/greenput-platform/workspace/apps/api/src/index.ts",
+            "routes": [
+              "api.greenput.com",
+              "api.greenput.com/*"
+            ],
+            "bindings": [
+              "DB",
+              "SESSIONS",
+              "FILES"
+            ],
+            "services": [],
+            "d1": [
+              "greenput"
+            ],
+            "vars": [
+              "ENVIRONMENT",
+              "BRAND_ORIGIN"
+            ],
+            "pagesOutput": null
+          },
+          {
+            "path": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml",
+            "names": [
+              "greenput-brand"
+            ],
+            "main": "apps/greenput-platform/workspace/apps/brand-assets/src/index.ts",
+            "routes": [
+              "brand.greenput.com",
+              "brand.greenput.com/*"
+            ],
+            "bindings": [
+              "DB"
+            ],
+            "services": [],
+            "d1": [
+              "greenput"
+            ],
+            "vars": [
+              "ENVIRONMENT"
+            ],
+            "pagesOutput": null
+          },
+          {
+            "path": "apps/greenput-platform/workspace/apps/marketing/wrangler.toml",
+            "names": [
+              "greenput-marketing"
+            ],
+            "main": "apps/greenput-platform/workspace/apps/marketing/src/worker/index.ts",
+            "routes": [],
+            "bindings": [
+              "DB"
+            ],
+            "services": [],
+            "d1": [
+              "greenput"
+            ],
+            "vars": [
+              "ENVIRONMENT",
+              "CONTACT_WORKSPACE_SLUG"
+            ],
+            "pagesOutput": null
+          },
+          {
+            "path": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml",
+            "names": [
+              "greenput-tenant"
+            ],
+            "main": "apps/greenput-platform/workspace/apps/tenant-site/src/index.ts",
+            "routes": [
+              "demo.greenput.com",
+              "*.greenput.com/*"
+            ],
+            "bindings": [
+              "DB",
+              "INTAKE_PHOTOS"
+            ],
+            "services": [],
+            "d1": [
+              "greenput"
+            ],
+            "vars": [
+              "ENVIRONMENT",
+              "BRAND_ORIGIN",
+              "API_ORIGIN"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "greenput-api",
+          "greenput-brand",
+          "greenput-marketing",
+          "greenput-tenant"
+        ],
+        "main": "apps/greenput-platform/workspace/apps/api/src/index.ts",
+        "routes": [
+          "api.greenput.com",
+          "api.greenput.com/*",
+          "brand.greenput.com",
+          "brand.greenput.com/*",
+          "demo.greenput.com",
+          "*.greenput.com/*"
+        ],
+        "bindings": [
+          "DB",
+          "SESSIONS",
+          "FILES",
+          "INTAKE_PHOTOS"
+        ],
+        "services": [],
+        "d1": [
+          "greenput"
+        ],
+        "vars": [
+          "ENVIRONMENT",
+          "BRAND_ORIGIN",
+          "CONTACT_WORKSPACE_SLUG",
+          "API_ORIGIN"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · greenput-api · routes api.greenput.com, api.greenput.com/*, brand.greenput.com, brand.greenput.com/*, demo.greenput.com, *.greenput.com/*",
+      "keyFiles": [
+        "apps/greenput-platform/project.json",
+        "apps/greenput-platform/workspace/apps/api/wrangler.toml",
+        "apps/greenput-platform/README.md"
+      ],
+      "test": "NX_NO_CLOUD=true pnpm exec nx run-many -t test --exclude=greenput",
+      "dependsOn": [],
+      "usedBy": [
+        "greenput"
+      ],
+      "parent": null
+    },
+    {
+      "name": "hipowerinc",
+      "type": "app",
+      "path": "apps/hipowerinc",
+      "purpose": "Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed).",
+      "domain": "hipowerinc.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/hipowerinc/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/hipowerinc/wrangler.toml",
+        "artifact": "dist/apps/hipowerinc/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-hipowerinc-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://hipowerinc.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/hipowerinc/wrangler.toml",
+        "paths": [
+          "apps/hipowerinc/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/hipowerinc/wrangler.toml",
+            "names": [
+              "dl-hipowerinc",
+              "dl-hipowerinc-staging"
+            ],
+            "main": "apps/hipowerinc/src/index.js",
+            "routes": [
+              "hipowerinc.com",
+              "www.hipowerinc.com",
+              "private.hipowerinc.com"
+            ],
+            "bindings": [
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-hipowerinc",
+          "dl-hipowerinc-staging"
+        ],
+        "main": "apps/hipowerinc/src/index.js",
+        "routes": [
+          "hipowerinc.com",
+          "www.hipowerinc.com",
+          "private.hipowerinc.com"
+        ],
+        "bindings": [
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://dl-hipowerinc-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/hipowerinc/content.json",
+        "apps/hipowerinc/src/index.js",
+        "apps/hipowerinc/package.json",
+        "apps/hipowerinc/project.json",
+        "apps/hipowerinc/wrangler.toml",
+        "apps/hipowerinc/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "leads",
+      "type": "app",
+      "path": "apps/leads",
+      "purpose": "Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding.",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:shared",
+        "type:worker"
+      ],
+      "entry": [
+        "apps/leads/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/leads/wrangler.toml",
+        "artifact": "dist/apps/leads/index.js",
+        "pagesProject": null,
+        "secrets": [
+          "IP_SALT",
+          "TURNSTILE_SECRETS"
+        ],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "service-binding-only",
+            "d1": {
+              "database": "dl-leads-staging"
+            }
+          },
+          "production": {
+            "env": null,
+            "url": "service-binding-only"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/leads/wrangler.toml",
+        "paths": [
+          "apps/leads/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/leads/wrangler.toml",
+            "names": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "main": "apps/leads/src/index.js",
+            "routes": [],
+            "bindings": [
+              "DB"
+            ],
+            "services": [],
+            "d1": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "vars": [],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "main": "apps/leads/src/index.js",
+        "routes": [],
+        "bindings": [
+          "DB"
+        ],
+        "services": [],
+        "d1": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "vars": [],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-leads · production: service-binding only; staging: service-binding only",
+      "keyFiles": [
+        "apps/leads/src/index.js",
+        "apps/leads/package.json",
+        "apps/leads/project.json",
+        "apps/leads/wrangler.toml",
+        "apps/leads/deploy.json"
+      ],
+      "test": "node --test 'apps/leads/test/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [
+        "basenative",
+        "boxsized",
+        "duganlabs",
+        "greenput",
+        "hipowerinc",
+        "pendingbusiness",
+        "t4bs",
+        "theduganhouse",
+        "visitnorthwood",
+        "warrendugan",
+        "warrenmd"
+      ],
+      "parent": null
+    },
+    {
+      "name": "pendingbusiness",
+      "type": "app",
+      "path": "apps/pendingbusiness",
+      "purpose": "Coming-soon site for pendingbusiness.com, with an APP binding to the private app.",
+      "domain": "pendingbusiness.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/pendingbusiness/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/pendingbusiness/wrangler.toml",
+        "artifact": "dist/apps/pendingbusiness/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-pendingbusiness-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://pendingbusiness.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/pendingbusiness/wrangler.toml",
+        "paths": [
+          "apps/pendingbusiness/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/pendingbusiness/wrangler.toml",
+            "names": [
+              "dl-pendingbusiness",
+              "dl-pendingbusiness-staging"
+            ],
+            "main": "apps/pendingbusiness/src/index.js",
+            "routes": [
+              "pendingbusiness.com/*",
+              "www.pendingbusiness.com/*"
+            ],
+            "bindings": [
+              "LEADS",
+              "APP"
+            ],
+            "services": [
+              "dl-leads",
+              "pending-business",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "OWNER_HANDLES",
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-pendingbusiness",
+          "dl-pendingbusiness-staging"
+        ],
+        "main": "apps/pendingbusiness/src/index.js",
+        "routes": [
+          "pendingbusiness.com/*",
+          "www.pendingbusiness.com/*"
+        ],
+        "bindings": [
+          "LEADS",
+          "APP"
+        ],
+        "services": [
+          "dl-leads",
+          "pending-business",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "OWNER_HANDLES",
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/pendingbusiness/content.json",
+        "apps/pendingbusiness/src/index.js",
+        "apps/pendingbusiness/package.json",
+        "apps/pendingbusiness/project.json",
+        "apps/pendingbusiness/wrangler.toml",
+        "apps/pendingbusiness/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads",
+        "pendingbusiness-app"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "pendingbusiness-app",
+      "type": "app",
+      "path": "apps/pendingbusiness-app",
+      "purpose": "Private PendingBusiness app, served at private.pendingbusiness.com.",
+      "domain": null,
+      "tags": [
+        "access:private",
+        "scope:product",
+        "type:nested-workspace"
+      ],
+      "entry": [
+        "apps/pendingbusiness-app/workspace/worker/src/index.ts"
+      ],
+      "deploy": null,
+      "wrangler": {
+        "path": "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
+        "paths": [
+          "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
+            "names": [
+              "pending-business"
+            ],
+            "main": "apps/pendingbusiness-app/workspace/worker/src/index.ts",
+            "routes": [
+              "private.pendingbusiness.com/*"
+            ],
+            "bindings": [
+              "ASSETS",
+              "DB"
+            ],
+            "services": [],
+            "d1": [
+              "pendingbusiness"
+            ],
+            "vars": [
+              "RP_NAME",
+              "RP_ID",
+              "RP_ORIGIN",
+              "ADMIN_HANDLES",
+              "SESSION_TTL_DAYS",
+              "PLAID_CREDENTIALS_KEK_CURRENT"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "pending-business"
+        ],
+        "main": "apps/pendingbusiness-app/workspace/worker/src/index.ts",
+        "routes": [
+          "private.pendingbusiness.com/*"
+        ],
+        "bindings": [
+          "ASSETS",
+          "DB"
+        ],
+        "services": [],
+        "d1": [
+          "pendingbusiness"
+        ],
+        "vars": [
+          "RP_NAME",
+          "RP_ID",
+          "RP_ORIGIN",
+          "ADMIN_HANDLES",
+          "SESSION_TTL_DAYS",
+          "PLAID_CREDENTIALS_KEK_CURRENT"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · pending-business · routes private.pendingbusiness.com/*",
+      "keyFiles": [
+        "apps/pendingbusiness-app/project.json",
+        "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
+        "apps/pendingbusiness-app/README.md"
+      ],
+      "test": "pnpm nx run-many --target=lint && pnpm nx run-many --target=typecheck && pnpm nx run-many --target=test",
+      "dependsOn": [],
+      "usedBy": [
+        "pendingbusiness"
+      ],
+      "parent": null
+    },
+    {
+      "name": "t4bs",
+      "type": "app",
+      "path": "apps/t4bs",
+      "purpose": "Coming-soon site for t4bs.com.",
+      "domain": "t4bs.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/t4bs/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/t4bs/wrangler.toml",
+        "artifact": "dist/apps/t4bs/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-t4bs-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://t4bs.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/t4bs/wrangler.toml",
+        "paths": [
+          "apps/t4bs/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/t4bs/wrangler.toml",
+            "names": [
+              "dl-t4bs",
+              "dl-t4bs-staging"
+            ],
+            "main": "apps/t4bs/src/index.js",
+            "routes": [
+              "t4bs.com/*",
+              "www.t4bs.com/*"
+            ],
+            "bindings": [
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-t4bs",
+          "dl-t4bs-staging"
+        ],
+        "main": "apps/t4bs/src/index.js",
+        "routes": [
+          "t4bs.com/*",
+          "www.t4bs.com/*"
+        ],
+        "bindings": [
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/t4bs/content.json",
+        "apps/t4bs/src/index.js",
+        "apps/t4bs/package.json",
+        "apps/t4bs/project.json",
+        "apps/t4bs/wrangler.toml",
+        "apps/t4bs/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "t4bs-game",
+      "type": "app",
+      "path": "apps/t4bs-game",
+      "purpose": "T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com.",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:product",
+        "type:pages-app"
+      ],
+      "entry": [
+        "apps/t4bs-game/index.html"
+      ],
+      "deploy": {
+        "kind": "pages",
+        "config": "apps/t4bs-game/wrangler.toml",
+        "artifact": "dist/apps/t4bs-game",
+        "pagesProject": {
+          "staging": "t4bs",
+          "production": "t4bs"
+        },
+        "secrets": [
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN"
+        ],
+        "stages": {
+          "staging": {
+            "env": null,
+            "url": "https://private.t4bs.com",
+            "blocked": "no staging env: the game's wrangler.toml binds the production D1 for every branch, so it deploys straight to production after CI"
+          },
+          "production": {
+            "env": null,
+            "url": "https://private.t4bs.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/t4bs-game/wrangler.toml",
+        "paths": [
+          "apps/t4bs-game/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/t4bs-game/wrangler.toml",
+            "names": [
+              "t4bs"
+            ],
+            "main": null,
+            "routes": [],
+            "bindings": [
+              "DB",
+              "OG_CACHE"
+            ],
+            "services": [],
+            "d1": [
+              "tabs-db"
+            ],
+            "vars": [
+              "RP_NAME",
+              "RP_ID",
+              "RP_ORIGIN",
+              "PUBLIC_ORIGIN",
+              "ADMIN_HANDLES",
+              "SESSION_TTL_DAYS"
+            ],
+            "pagesOutput": "dist"
+          }
+        ],
+        "names": [
+          "t4bs"
+        ],
+        "main": null,
+        "routes": [],
+        "bindings": [
+          "DB",
+          "OG_CACHE"
+        ],
+        "services": [],
+        "d1": [
+          "tabs-db"
+        ],
+        "vars": [
+          "RP_NAME",
+          "RP_ID",
+          "RP_ORIGIN",
+          "PUBLIC_ORIGIN",
+          "ADMIN_HANDLES",
+          "SESSION_TTL_DAYS"
+        ],
+        "pagesOutput": "dist"
+      },
+      "deployLabel": "Pages · t4bs · production: https://private.t4bs.com; staging: https://private.t4bs.com · staging blocked",
+      "keyFiles": [
+        "apps/t4bs-game/package.json",
+        "apps/t4bs-game/project.json",
+        "apps/t4bs-game/wrangler.toml",
+        "apps/t4bs-game/deploy.json",
+        "apps/t4bs-game/README.md"
+      ],
+      "test": "npm test",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "theduganhouse",
+      "type": "app",
+      "path": "apps/theduganhouse",
+      "purpose": "Coming-soon site for theduganhouse.com (family hub).",
+      "domain": "theduganhouse.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/theduganhouse/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/theduganhouse/wrangler.toml",
+        "artifact": "dist/apps/theduganhouse/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-theduganhouse-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://theduganhouse.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/theduganhouse/wrangler.toml",
+        "paths": [
+          "apps/theduganhouse/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/theduganhouse/wrangler.toml",
+            "names": [
+              "dl-theduganhouse",
+              "dl-theduganhouse-staging"
+            ],
+            "main": "apps/theduganhouse/src/index.js",
+            "routes": [
+              "theduganhouse.com",
+              "www.theduganhouse.com",
+              "private.theduganhouse.com"
+            ],
+            "bindings": [
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-theduganhouse",
+          "dl-theduganhouse-staging"
+        ],
+        "main": "apps/theduganhouse/src/index.js",
+        "routes": [
+          "theduganhouse.com",
+          "www.theduganhouse.com",
+          "private.theduganhouse.com"
+        ],
+        "bindings": [
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-theduganhouse · routes theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com · production: https://theduganhouse.com; staging: https://dl-theduganhouse-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/theduganhouse/content.json",
+        "apps/theduganhouse/src/index.js",
+        "apps/theduganhouse/package.json",
+        "apps/theduganhouse/project.json",
+        "apps/theduganhouse/wrangler.toml",
+        "apps/theduganhouse/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "visitnorthwood",
+      "type": "app",
+      "path": "apps/visitnorthwood",
+      "purpose": "Coming-soon site for visitnorthwood.com (local guide).",
+      "domain": "visitnorthwood.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/visitnorthwood/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/visitnorthwood/wrangler.toml",
+        "artifact": "dist/apps/visitnorthwood/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-visitnorthwood-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://visitnorthwood.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/visitnorthwood/wrangler.toml",
+        "paths": [
+          "apps/visitnorthwood/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/visitnorthwood/wrangler.toml",
+            "names": [
+              "dl-visitnorthwood",
+              "dl-visitnorthwood-staging"
+            ],
+            "main": "apps/visitnorthwood/src/index.js",
+            "routes": [
+              "visitnorthwood.com",
+              "www.visitnorthwood.com",
+              "private.visitnorthwood.com"
+            ],
+            "bindings": [
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-visitnorthwood",
+          "dl-visitnorthwood-staging"
+        ],
+        "main": "apps/visitnorthwood/src/index.js",
+        "routes": [
+          "visitnorthwood.com",
+          "www.visitnorthwood.com",
+          "private.visitnorthwood.com"
+        ],
+        "bindings": [
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-visitnorthwood · routes visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com · production: https://visitnorthwood.com; staging: https://dl-visitnorthwood-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/visitnorthwood/content.json",
+        "apps/visitnorthwood/src/index.js",
+        "apps/visitnorthwood/package.json",
+        "apps/visitnorthwood/project.json",
+        "apps/visitnorthwood/wrangler.toml",
+        "apps/visitnorthwood/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "warrendugan",
+      "type": "app",
+      "path": "apps/warrendugan",
+      "purpose": "Coming-soon site for warrendugan.com, with a private-host gate to the legacy site.",
+      "domain": "warrendugan.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/warrendugan/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/warrendugan/wrangler.toml",
+        "artifact": "dist/apps/warrendugan/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-warrendugan-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://warrendugan.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/warrendugan/wrangler.toml",
+        "paths": [
+          "apps/warrendugan/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/warrendugan/wrangler.toml",
+            "names": [
+              "dl-warrendugan",
+              "dl-warrendugan-staging"
+            ],
+            "main": "apps/warrendugan/src/index.js",
+            "routes": [
+              "warrendugan.com/*",
+              "www.warrendugan.com/*",
+              "private.warrendugan.com/*"
+            ],
+            "bindings": [
+              "LEADS",
+              "UPSTREAM"
+            ],
+            "services": [
+              "dl-leads",
+              "warrendugan-www",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-warrendugan",
+          "dl-warrendugan-staging"
+        ],
+        "main": "apps/warrendugan/src/index.js",
+        "routes": [
+          "warrendugan.com/*",
+          "www.warrendugan.com/*",
+          "private.warrendugan.com/*"
+        ],
+        "bindings": [
+          "LEADS",
+          "UPSTREAM"
+        ],
+        "services": [
+          "dl-leads",
+          "warrendugan-www",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-warrendugan · routes warrendugan.com/*, www.warrendugan.com/*, private.warrendugan.com/* · production: https://warrendugan.com; staging: https://dl-warrendugan-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/warrendugan/content.json",
+        "apps/warrendugan/src/index.js",
+        "apps/warrendugan/package.json",
+        "apps/warrendugan/project.json",
+        "apps/warrendugan/wrangler.toml",
+        "apps/warrendugan/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "warrenmd",
+      "type": "app",
+      "path": "apps/warrenmd",
+      "purpose": "Coming-soon site for warrenmd.com (games, builds, side quests).",
+      "domain": "warrenmd.com",
+      "tags": [
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
+      ],
+      "entry": [
+        "apps/warrenmd/src/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/warrenmd/wrangler.toml",
+        "artifact": "dist/apps/warrenmd/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://dl-warrenmd-staging.greenput.workers.dev"
+          },
+          "production": {
+            "env": null,
+            "url": "https://warrenmd.com"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/warrenmd/wrangler.toml",
+        "paths": [
+          "apps/warrenmd/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/warrenmd/wrangler.toml",
+            "names": [
+              "dl-warrenmd",
+              "dl-warrenmd-staging"
+            ],
+            "main": "apps/warrenmd/src/index.js",
+            "routes": [
+              "warrenmd.com",
+              "www.warrenmd.com",
+              "private.warrenmd.com"
+            ],
+            "bindings": [
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [],
+            "vars": [
+              "TURNSTILE_SITE_KEY",
+              "ACCESS_TEAM_DOMAIN",
+              "ACCESS_AUD",
+              "PRIVATE_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "dl-warrenmd",
+          "dl-warrenmd-staging"
+        ],
+        "main": "apps/warrenmd/src/index.js",
+        "routes": [
+          "warrenmd.com",
+          "www.warrenmd.com",
+          "private.warrenmd.com"
+        ],
+        "bindings": [
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [],
+        "vars": [
+          "TURNSTILE_SITE_KEY",
+          "ACCESS_TEAM_DOMAIN",
+          "ACCESS_AUD",
+          "PRIVATE_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · dl-warrenmd · routes warrenmd.com, www.warrenmd.com, private.warrenmd.com · production: https://warrenmd.com; staging: https://dl-warrenmd-staging.greenput.workers.dev",
+      "keyFiles": [
+        "apps/warrenmd/content.json",
+        "apps/warrenmd/src/index.js",
+        "apps/warrenmd/package.json",
+        "apps/warrenmd/project.json",
+        "apps/warrenmd/wrangler.toml",
+        "apps/warrenmd/deploy.json"
+      ],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "leads"
+      ],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "basenative-framework",
+      "type": "lib",
+      "path": "apps/basenative-framework",
+      "purpose": "BaseNative design system and runtime; npm packages under @basenative/*.",
+      "domain": null,
+      "tags": [
+        "scope:product",
+        "type:nested-workspace"
+      ],
+      "entry": [
+        "apps/basenative-framework/workspace/examples/cloudflare-workers/src/worker.js"
+      ],
+      "deploy": null,
+      "wrangler": {
+        "path": "apps/basenative-framework/workspace/examples/cloudflare-workers/wrangler.toml",
+        "paths": [
+          "apps/basenative-framework/workspace/examples/cloudflare-workers/wrangler.toml",
+          "apps/basenative-framework/workspace/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/basenative-framework/workspace/examples/cloudflare-workers/wrangler.toml",
+            "names": [
+              "basenative-worker"
+            ],
+            "main": "apps/basenative-framework/workspace/examples/cloudflare-workers/src/worker.js",
+            "routes": [],
+            "bindings": [],
+            "services": [],
+            "d1": [],
+            "vars": [],
+            "pagesOutput": null
+          },
+          {
+            "path": "apps/basenative-framework/workspace/wrangler.toml",
+            "names": [
+              "basenative"
+            ],
+            "main": null,
+            "routes": [],
+            "bindings": [],
+            "services": [],
+            "d1": [],
+            "vars": [],
+            "pagesOutput": "dist"
+          }
+        ],
+        "names": [
+          "basenative-worker",
+          "basenative"
+        ],
+        "main": "apps/basenative-framework/workspace/examples/cloudflare-workers/src/worker.js",
+        "routes": [],
+        "bindings": [],
+        "services": [],
+        "d1": [],
+        "vars": [],
+        "pagesOutput": "dist"
+      },
+      "deployLabel": "Pages · basenative-worker",
+      "keyFiles": [
+        "apps/basenative-framework/project.json",
+        "apps/basenative-framework/workspace/examples/cloudflare-workers/wrangler.toml",
+        "apps/basenative-framework/README.md"
+      ],
+      "test": "NX_NO_CLOUD=true pnpm exec nx run-many -t test",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
+      "name": "coming-soon",
+      "type": "lib",
+      "path": "libs/coming-soon",
+      "purpose": "Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain.",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:shared",
+        "type:kit"
+      ],
+      "entry": [
+        "libs/coming-soon/src/index.js"
+      ],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "libs/coming-soon/src/index.js",
+        "libs/coming-soon/package.json",
+        "libs/coming-soon/project.json"
+      ],
+      "test": "node --test 'libs/coming-soon/test/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [
+        "basenative",
+        "boxsized",
+        "duganlabs",
+        "greenput",
+        "hipowerinc",
+        "pendingbusiness",
+        "t4bs",
+        "theduganhouse",
+        "visitnorthwood",
+        "warrendugan",
+        "warrenmd"
+      ],
+      "parent": null
+    }
+  ],
+  "hotspots": [
+    {
+      "area": "Cross-site landing, login, owner hub",
+      "path": "libs/coming-soon/src",
+      "change": "UI, copy chrome, passkey login, owner area on private.<domain>, lead form, security headers.",
+      "files": [
+        "libs/coming-soon/src/render.js",
+        "libs/coming-soon/src/styles.js",
+        "libs/coming-soon/src/brand.js",
+        "libs/coming-soon/src/gate.js",
+        "libs/coming-soon/src/webauthn.js",
+        "libs/coming-soon/src/site.js",
+        "libs/coming-soon/src/content.js",
+        "libs/coming-soon/src/access.js"
+      ],
+      "present": true
+    },
+    {
+      "area": "Per-site brand and copy",
+      "path": "apps/<domain>/content.json",
+      "change": "Name, description, colors, OG, logo mark. Do not fork the kit; edit content.json.",
+      "files": [],
+      "present": true
+    },
+    {
+      "area": "New domain app",
+      "path": "tools/scripts/new-app.mjs",
+      "change": "Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project).",
+      "files": [
+        "tools/scripts/new-app.mjs",
+        "tools/nx/coming-soon-site.js"
+      ],
+      "present": true
+    },
+    {
+      "area": "Deploy and routes",
+      "path": "tools/deploy",
+      "change": "Build once, deploy staging then production. Per-app routes and secrets live in wrangler.toml and deploy.json.",
+      "files": [
+        "tools/deploy/deploy.sh",
+        "tools/deploy/build-worker.mjs",
+        "tools/deploy/deploy.schema.json"
+      ],
+      "present": true
+    },
+    {
+      "area": "Brand marks, favicons, OG template",
+      "path": "tools/brand",
+      "change": "Shared brand-sheet tooling and generated marks used by the kit.",
+      "files": [
+        "tools/brand/build.mjs",
+        "tools/brand/lib.mjs",
+        "libs/coming-soon/src/logo.js"
+      ],
+      "present": true
+    },
+    {
+      "area": "BaseNative theme and tokens",
+      "path": "apps/basenative-framework/workspace/packages/theme",
+      "change": "Product UI tokens, fonts, and components. Sites that import @basenative/* change here, not in each app.",
+      "files": [
+        "apps/basenative-framework/workspace/packages/theme",
+        "apps/basenative-framework/workspace/packages/fonts",
+        "apps/basenative-framework/workspace/packages/components"
+      ],
+      "present": true
+    },
+    {
+      "area": "GreenPut product (nested workspace)",
+      "path": "apps/greenput-platform/workspace",
+      "change": "API, platform, marketing, tenant-site, brand-assets. Billing and IaC for GreenPut-hosted apps live here.",
+      "files": [
+        "apps/greenput-platform/workspace/apps/api",
+        "apps/greenput-platform/workspace/apps/platform",
+        "apps/greenput-platform/workspace/apps/marketing"
+      ],
+      "present": true
+    },
+    {
+      "area": "Agent rules and standards",
+      "path": "AGENTS.md",
+      "change": "Standing rules. Detail in standards/. This index does not replace them.",
+      "files": [
+        "AGENTS.md",
+        "standards/README.md"
+      ],
+      "present": true
+    }
+  ],
+  "routes": [
+    {
+      "project": "greenput-platform",
+      "pattern": "*.greenput.com/*",
+      "worker": "greenput-tenant",
+      "stage": "production",
+      "config": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "greenput-platform",
+      "pattern": "api.greenput.com",
+      "worker": "greenput-api",
+      "stage": "production",
+      "config": "apps/greenput-platform/workspace/apps/api/wrangler.toml"
+    },
+    {
+      "project": "greenput-platform",
+      "pattern": "api.greenput.com/*",
+      "worker": "greenput-api",
+      "stage": "production",
+      "config": "apps/greenput-platform/workspace/apps/api/wrangler.toml"
+    },
+    {
+      "project": "basenative",
+      "pattern": "basenative.com/*",
+      "worker": "dl-basenative",
+      "stage": "production",
+      "config": "apps/basenative/wrangler.toml"
+    },
+    {
+      "project": "boxsized",
+      "pattern": "boxsized.com",
+      "worker": "dl-boxsized",
+      "stage": "production",
+      "config": "apps/boxsized/wrangler.toml"
+    },
+    {
+      "project": "greenput-platform",
+      "pattern": "brand.greenput.com",
+      "worker": "greenput-brand",
+      "stage": "production",
+      "config": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml"
+    },
+    {
+      "project": "greenput-platform",
+      "pattern": "brand.greenput.com/*",
+      "worker": "greenput-brand",
+      "stage": "production",
+      "config": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml"
+    },
+    {
+      "project": "greenput-platform",
+      "pattern": "demo.greenput.com",
+      "worker": "greenput-tenant",
+      "stage": "production",
+      "config": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "duganlabs",
+      "pattern": "duganlabs.com/*",
+      "worker": "dl-duganlabs",
+      "stage": "production",
+      "config": "apps/duganlabs/wrangler.toml"
+    },
+    {
+      "project": "greenput",
+      "pattern": "greenput.com/*",
+      "worker": "dl-greenput",
+      "stage": "production",
+      "config": "apps/greenput/wrangler.toml"
+    },
+    {
+      "project": "hipowerinc",
+      "pattern": "hipowerinc.com",
+      "worker": "dl-hipowerinc",
+      "stage": "production",
+      "config": "apps/hipowerinc/wrangler.toml"
+    },
+    {
+      "project": "basenative",
+      "pattern": "https://dl-basenative-staging.greenput.workers.dev",
+      "worker": "dl-basenative-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "boxsized",
+      "pattern": "https://dl-boxsized-staging.greenput.workers.dev",
+      "worker": "dl-boxsized-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "duganlabs",
+      "pattern": "https://dl-duganlabs-staging.greenput.workers.dev",
+      "worker": "dl-duganlabs-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "greenput",
+      "pattern": "https://dl-greenput-staging.greenput.workers.dev",
+      "worker": "dl-greenput-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "hipowerinc",
+      "pattern": "https://dl-hipowerinc-staging.greenput.workers.dev",
+      "worker": "dl-hipowerinc-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "pendingbusiness",
+      "pattern": "https://dl-pendingbusiness-staging.greenput.workers.dev",
+      "worker": "dl-pendingbusiness-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "t4bs",
+      "pattern": "https://dl-t4bs-staging.greenput.workers.dev",
+      "worker": "dl-t4bs-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "theduganhouse",
+      "pattern": "https://dl-theduganhouse-staging.greenput.workers.dev",
+      "worker": "dl-theduganhouse-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "visitnorthwood",
+      "pattern": "https://dl-visitnorthwood-staging.greenput.workers.dev",
+      "worker": "dl-visitnorthwood-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "warrendugan",
+      "pattern": "https://dl-warrendugan-staging.greenput.workers.dev",
+      "worker": "dl-warrendugan-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "warrenmd",
+      "pattern": "https://dl-warrenmd-staging.greenput.workers.dev",
+      "worker": "dl-warrenmd-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "duganlabs-private",
+      "pattern": "https://private.duganlabs.com",
+      "worker": "duganlabs",
+      "stage": "production"
+    },
+    {
+      "project": "t4bs-game",
+      "pattern": "https://private.t4bs.com",
+      "worker": "t4bs",
+      "stage": "production"
+    },
+    {
+      "project": "pendingbusiness",
+      "pattern": "pendingbusiness.com/*",
+      "worker": "dl-pendingbusiness",
+      "stage": "production",
+      "config": "apps/pendingbusiness/wrangler.toml"
+    },
+    {
+      "project": "basenative",
+      "pattern": "private.basenative.com/*",
+      "worker": "dl-basenative",
+      "stage": "production",
+      "config": "apps/basenative/wrangler.toml"
+    },
+    {
+      "project": "boxsized",
+      "pattern": "private.boxsized.com",
+      "worker": "dl-boxsized",
+      "stage": "production",
+      "config": "apps/boxsized/wrangler.toml"
+    },
+    {
+      "project": "duganlabs",
+      "pattern": "private.duganlabs.com/*",
+      "worker": "dl-duganlabs",
+      "stage": "production",
+      "config": "apps/duganlabs/wrangler.toml"
+    },
+    {
+      "project": "greenput",
+      "pattern": "private.greenput.com/*",
+      "worker": "dl-greenput",
+      "stage": "production",
+      "config": "apps/greenput/wrangler.toml"
+    },
+    {
+      "project": "hipowerinc",
+      "pattern": "private.hipowerinc.com",
+      "worker": "dl-hipowerinc",
+      "stage": "production",
+      "config": "apps/hipowerinc/wrangler.toml"
+    },
+    {
+      "project": "pendingbusiness-app",
+      "pattern": "private.pendingbusiness.com/*",
+      "worker": "pending-business",
+      "stage": "production",
+      "config": "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
+    },
+    {
+      "project": "theduganhouse",
+      "pattern": "private.theduganhouse.com",
+      "worker": "dl-theduganhouse",
+      "stage": "production",
+      "config": "apps/theduganhouse/wrangler.toml"
+    },
+    {
+      "project": "visitnorthwood",
+      "pattern": "private.visitnorthwood.com",
+      "worker": "dl-visitnorthwood",
+      "stage": "production",
+      "config": "apps/visitnorthwood/wrangler.toml"
+    },
+    {
+      "project": "warrendugan",
+      "pattern": "private.warrendugan.com/*",
+      "worker": "dl-warrendugan",
+      "stage": "production",
+      "config": "apps/warrendugan/wrangler.toml"
+    },
+    {
+      "project": "warrenmd",
+      "pattern": "private.warrenmd.com",
+      "worker": "dl-warrenmd",
+      "stage": "production",
+      "config": "apps/warrenmd/wrangler.toml"
+    },
+    {
+      "project": "leads",
+      "pattern": "service-binding-only",
+      "worker": "dl-leads",
+      "stage": "production"
+    },
+    {
+      "project": "t4bs",
+      "pattern": "t4bs.com/*",
+      "worker": "dl-t4bs",
+      "stage": "production",
+      "config": "apps/t4bs/wrangler.toml"
+    },
+    {
+      "project": "theduganhouse",
+      "pattern": "theduganhouse.com",
+      "worker": "dl-theduganhouse",
+      "stage": "production",
+      "config": "apps/theduganhouse/wrangler.toml"
+    },
+    {
+      "project": "visitnorthwood",
+      "pattern": "visitnorthwood.com",
+      "worker": "dl-visitnorthwood",
+      "stage": "production",
+      "config": "apps/visitnorthwood/wrangler.toml"
+    },
+    {
+      "project": "warrendugan",
+      "pattern": "warrendugan.com/*",
+      "worker": "dl-warrendugan",
+      "stage": "production",
+      "config": "apps/warrendugan/wrangler.toml"
+    },
+    {
+      "project": "warrenmd",
+      "pattern": "warrenmd.com",
+      "worker": "dl-warrenmd",
+      "stage": "production",
+      "config": "apps/warrenmd/wrangler.toml"
+    },
+    {
+      "project": "basenative",
+      "pattern": "www.basenative.com/*",
+      "worker": "dl-basenative",
+      "stage": "production",
+      "config": "apps/basenative/wrangler.toml"
+    },
+    {
+      "project": "boxsized",
+      "pattern": "www.boxsized.com",
+      "worker": "dl-boxsized",
+      "stage": "production",
+      "config": "apps/boxsized/wrangler.toml"
+    },
+    {
+      "project": "duganlabs",
+      "pattern": "www.duganlabs.com/*",
+      "worker": "dl-duganlabs",
+      "stage": "production",
+      "config": "apps/duganlabs/wrangler.toml"
+    },
+    {
+      "project": "greenput",
+      "pattern": "www.greenput.com/*",
+      "worker": "dl-greenput",
+      "stage": "production",
+      "config": "apps/greenput/wrangler.toml"
+    },
+    {
+      "project": "hipowerinc",
+      "pattern": "www.hipowerinc.com",
+      "worker": "dl-hipowerinc",
+      "stage": "production",
+      "config": "apps/hipowerinc/wrangler.toml"
+    },
+    {
+      "project": "pendingbusiness",
+      "pattern": "www.pendingbusiness.com/*",
+      "worker": "dl-pendingbusiness",
+      "stage": "production",
+      "config": "apps/pendingbusiness/wrangler.toml"
+    },
+    {
+      "project": "t4bs",
+      "pattern": "www.t4bs.com/*",
+      "worker": "dl-t4bs",
+      "stage": "production",
+      "config": "apps/t4bs/wrangler.toml"
+    },
+    {
+      "project": "theduganhouse",
+      "pattern": "www.theduganhouse.com",
+      "worker": "dl-theduganhouse",
+      "stage": "production",
+      "config": "apps/theduganhouse/wrangler.toml"
+    },
+    {
+      "project": "visitnorthwood",
+      "pattern": "www.visitnorthwood.com",
+      "worker": "dl-visitnorthwood",
+      "stage": "production",
+      "config": "apps/visitnorthwood/wrangler.toml"
+    },
+    {
+      "project": "warrendugan",
+      "pattern": "www.warrendugan.com/*",
+      "worker": "dl-warrendugan",
+      "stage": "production",
+      "config": "apps/warrendugan/wrangler.toml"
+    },
+    {
+      "project": "warrenmd",
+      "pattern": "www.warrenmd.com",
+      "worker": "dl-warrenmd",
+      "stage": "production",
+      "config": "apps/warrenmd/wrangler.toml"
+    }
+  ],
+  "secrets": {
+    "secrets": [
+      "ADMIN_SETUP_TOKEN",
+      "APPLE_OAUTH_PRIVATE_KEY",
+      "BN_DEPLOY_TOKEN",
+      "CALLS_APP_SECRET",
+      "CLOUDFLARE_ACCOUNT_ID",
+      "CLOUDFLARE_API_TOKEN",
+      "DOPPLER_TOKEN",
+      "GOOGLE_OAUTH_CLIENT_SECRET",
+      "GREENPUT_ADMIN_SETUP_TOKEN",
+      "GREENPUT_CALLS_APP_SECRET",
+      "GREENPUT_DOPPLER_TOKEN",
+      "IP_SALT",
+      "NODE_AUTH_TOKEN",
+      "NPM_BOOTSTRAP_TOKEN",
+      "NPM_TOKEN",
+      "NX_CLOUD_ACCESS_TOKEN",
+      "OWNER_AUTH_SECRET",
+      "OWNER_EMAILS",
+      "OWNER_SETUP_TOKEN",
+      "PLAID_CREDENTIALS_KEK_CURRENT",
+      "PLAID_CREDENTIALS_KEKS",
+      "SENDGRID_API_KEY",
+      "SESSION_SECRET",
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "TURNSTILE_SECRET_KEY",
+      "TURNSTILE_SECRETS",
+      "TWILIO_API_KEY_SECRET",
+      "TWILIO_API_KEY_SID",
+      "TWILIO_AUTH_TOKEN",
+      "VAPID_PRIVATE_KEY"
+    ],
+    "vars": [
+      "ACCESS_AUD",
+      "ACCESS_TEAM_DOMAIN",
+      "ADMIN_HANDLES",
+      "API_ORIGIN",
+      "APPLE_OAUTH_CLIENT_ID",
+      "APPLE_OAUTH_KEY_ID",
+      "APPLE_OAUTH_TEAM_ID",
+      "AUDIT_ANONYMIZE",
+      "AUDIT_BASE_URL",
+      "AUDIT_CDP_PORT",
+      "AUDIT_LABEL",
+      "AUDIT_ROUTES",
+      "AUDIT_SKIP_CRAWLABLE",
+      "AUDIT_SKIP_GATE",
+      "AUDIT_URL",
+      "BN_DEBUG",
+      "BN_HMR",
+      "BRAND_ORIGIN",
+      "CALLS_APP_ID",
+      "CLOUDFLARE_ZONE_ID",
+      "CONTACT_WORKSPACE_SLUG",
+      "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
+      "DEFAULT_LOCALE",
+      "DEV_ACCESS_EMAIL",
+      "EMAIL_FROM",
+      "ENVIRONMENT",
+      "GOOGLE_OAUTH_CLIENT_ID",
+      "GP_OG_FONT_DIR",
+      "GREENPUT_CALLS_APP_ID",
+      "GREENPUT_MCP_BOOKING_SINK_FILE",
+      "GREENPUT_MCP_DATA_MODE",
+      "GREENPUT_MCP_TELEMETRY_FILE",
+      "LIGHTHOUSE_CATEGORIES",
+      "LIGHTHOUSE_CDP_PORT",
+      "LIGHTHOUSE_MIN_SCORE",
+      "LIGHTHOUSE_PRESETS",
+      "LIGHTHOUSE_TARGETS",
+      "LIGHTHOUSE_URLS",
+      "MIN_ACCESSIBILITY",
+      "MIN_BEST_PRACTICES",
+      "MIN_PERFORMANCE",
+      "MIN_SEO",
+      "NPM_CONFIG_PROVENANCE",
+      "OBSERVATORY_MIN_GRADE",
+      "OWNER_HANDLES",
+      "PRIVATE_HOST",
+      "PUBLIC_ORIGIN",
+      "RP_ID",
+      "RP_NAME",
+      "RP_ORIGIN",
+      "SERVE_STATIC",
+      "SESSION_TTL_DAYS",
+      "SITE_URL",
+      "STATION_FALLBACK_MODEL",
+      "STATION_FALLBACK_URL",
+      "STATION_GPU_URL",
+      "STATION_MODEL",
+      "STATION_QUEUE_DB",
+      "STATION_TUNNEL_URL",
+      "STRIPE_PUBLISHABLE_KEY",
+      "TURNSTILE_SITE_KEY",
+      "TWILIO_ACCOUNT_SID",
+      "TWILIO_FROM_NUMBER",
+      "TWILIO_VERIFY_SERVICE_SID",
+      "VAPID_PUBLIC_KEY",
+      "VAPID_SUBJECT"
+    ],
+    "byProject": {
+      "_repo": {
+        "secrets": [
+          "CLOUDFLARE_ACCOUNT_ID",
+          "CLOUDFLARE_API_TOKEN",
+          "DOPPLER_TOKEN",
+          "GREENPUT_ADMIN_SETUP_TOKEN",
+          "GREENPUT_CALLS_APP_SECRET",
+          "GREENPUT_DOPPLER_TOKEN",
+          "IP_SALT",
+          "NPM_BOOTSTRAP_TOKEN",
+          "NPM_TOKEN",
+          "NX_CLOUD_ACCESS_TOKEN",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TURNSTILE_SECRETS"
+        ],
+        "vars": [
+          "GREENPUT_CALLS_APP_ID"
+        ]
+      },
+      "audit": {
+        "secrets": [],
+        "vars": [
+          "LIGHTHOUSE_CDP_PORT",
+          "LIGHTHOUSE_PRESETS",
+          "LIGHTHOUSE_TARGETS"
+        ]
+      },
+      "basenative": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "basenative-framework": {
+        "secrets": [
+          "BN_DEPLOY_TOKEN",
+          "CLOUDFLARE_API_TOKEN",
+          "DOPPLER_TOKEN",
+          "NODE_AUTH_TOKEN",
+          "NPM_BOOTSTRAP_TOKEN",
+          "SESSION_SECRET"
+        ],
+        "vars": [
+          "ADMIN_HANDLES",
+          "AUDIT_BASE_URL",
+          "BN_DEBUG",
+          "BN_HMR",
+          "DEFAULT_LOCALE",
+          "LIGHTHOUSE_CATEGORIES",
+          "LIGHTHOUSE_CDP_PORT",
+          "LIGHTHOUSE_MIN_SCORE",
+          "LIGHTHOUSE_PRESETS",
+          "LIGHTHOUSE_URLS",
+          "NPM_CONFIG_PROVENANCE",
+          "OBSERVATORY_MIN_GRADE",
+          "PUBLIC_ORIGIN",
+          "RP_ID",
+          "RP_NAME",
+          "RP_ORIGIN",
+          "SITE_URL",
+          "STATION_FALLBACK_MODEL",
+          "STATION_FALLBACK_URL",
+          "STATION_GPU_URL",
+          "STATION_MODEL",
+          "STATION_QUEUE_DB",
+          "STATION_TUNNEL_URL"
+        ]
+      },
+      "boxsized": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "coming-soon": {
+        "secrets": [
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN"
+        ],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "DEV_ACCESS_EMAIL",
+          "OWNER_HANDLES",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "duganlabs": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "duganlabs-private": {
+        "secrets": [],
+        "vars": []
+      },
+      "duganlabs-worker": {
+        "secrets": [],
+        "vars": []
+      },
+      "greenput": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "greenput-platform": {
+        "secrets": [
+          "ADMIN_SETUP_TOKEN",
+          "APPLE_OAUTH_PRIVATE_KEY",
+          "CALLS_APP_SECRET",
+          "CLOUDFLARE_API_TOKEN",
+          "GOOGLE_OAUTH_CLIENT_SECRET",
+          "SENDGRID_API_KEY",
+          "STRIPE_SECRET_KEY",
+          "STRIPE_WEBHOOK_SECRET",
+          "TWILIO_API_KEY_SECRET",
+          "TWILIO_API_KEY_SID",
+          "TWILIO_AUTH_TOKEN",
+          "VAPID_PRIVATE_KEY"
+        ],
+        "vars": [
+          "API_ORIGIN",
+          "APPLE_OAUTH_CLIENT_ID",
+          "APPLE_OAUTH_KEY_ID",
+          "APPLE_OAUTH_TEAM_ID",
+          "AUDIT_ANONYMIZE",
+          "AUDIT_BASE_URL",
+          "AUDIT_CDP_PORT",
+          "AUDIT_LABEL",
+          "AUDIT_ROUTES",
+          "AUDIT_SKIP_CRAWLABLE",
+          "AUDIT_SKIP_GATE",
+          "AUDIT_URL",
+          "BRAND_ORIGIN",
+          "CALLS_APP_ID",
+          "CLOUDFLARE_ZONE_ID",
+          "CONTACT_WORKSPACE_SLUG",
+          "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
+          "EMAIL_FROM",
+          "ENVIRONMENT",
+          "GOOGLE_OAUTH_CLIENT_ID",
+          "GP_OG_FONT_DIR",
+          "GREENPUT_MCP_BOOKING_SINK_FILE",
+          "GREENPUT_MCP_DATA_MODE",
+          "GREENPUT_MCP_TELEMETRY_FILE",
+          "MIN_ACCESSIBILITY",
+          "MIN_BEST_PRACTICES",
+          "MIN_PERFORMANCE",
+          "MIN_SEO",
+          "OBSERVATORY_MIN_GRADE",
+          "SERVE_STATIC",
+          "STRIPE_PUBLISHABLE_KEY",
+          "TWILIO_ACCOUNT_SID",
+          "TWILIO_FROM_NUMBER",
+          "TWILIO_VERIFY_SERVICE_SID",
+          "VAPID_PUBLIC_KEY",
+          "VAPID_SUBJECT"
+        ]
+      },
+      "hipowerinc": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "leads": {
+        "secrets": [
+          "IP_SALT",
+          "TURNSTILE_SECRET_KEY",
+          "TURNSTILE_SECRETS"
+        ],
+        "vars": []
+      },
+      "pendingbusiness": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "OWNER_HANDLES",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "pendingbusiness-app": {
+        "secrets": [
+          "PLAID_CREDENTIALS_KEK_CURRENT",
+          "PLAID_CREDENTIALS_KEKS"
+        ],
+        "vars": [
+          "ADMIN_HANDLES",
+          "RP_ID",
+          "RP_NAME",
+          "RP_ORIGIN",
+          "SESSION_TTL_DAYS"
+        ]
+      },
+      "t4bs": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "t4bs-game": {
+        "secrets": [
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN"
+        ],
+        "vars": [
+          "ADMIN_HANDLES",
+          "PUBLIC_ORIGIN",
+          "RP_ID",
+          "RP_NAME",
+          "RP_ORIGIN",
+          "SESSION_TTL_DAYS"
+        ]
+      },
+      "theduganhouse": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "visitnorthwood": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "warrendugan": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "warrenmd": {
+        "secrets": [],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      }
+    }
+  },
+  "basenativePackages": [
+    {
+      "name": "@basenative/admin",
+      "path": "apps/basenative-framework/workspace/packages/admin",
+      "description": "Pluggable admin & moderation surface — protected-route helpers, role/permission primitives, audit-log middleware, and queue-review UI components for BaseNative apps",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/admin/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/auth",
+      "path": "apps/basenative-framework/workspace/packages/auth",
+      "description": "Authentication, session management, RBAC, and OAuth2/OIDC for BaseNative apps",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/auth/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/auth-webauthn",
+      "path": "apps/basenative-framework/workspace/packages/auth-webauthn",
+      "description": "WebAuthn (passkey) adapter for @basenative/auth — server, client, and Cloudflare Workers/Pages handlers",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js"
+      ]
+    },
+    {
+      "name": "@basenative/builder",
+      "path": "apps/basenative-framework/workspace/packages/builder",
+      "description": "Signal-based drag-and-drop component builder for BaseNative — composes layouts, generates clean BaseNative code",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/builder/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/claude-config",
+      "path": "apps/basenative-framework/workspace/packages/claude-config",
+      "description": "Bundled Claude Code subagents, skills, slash commands, hooks, and settings for DuganLabs / BaseNative projects. Drop in via `bn-claude install`.",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/claude-config/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/cli",
+      "path": "apps/basenative-framework/workspace/packages/cli",
+      "description": "bn CLI: create, deploy, doctor, and from-jsx (React drafts to BaseNative templates)",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/cli/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/combobox",
+      "path": "apps/basenative-framework/workspace/packages/combobox",
+      "description": "Accessible combobox primitive — typeahead input that filters an existing list and lets the user create a new entry. WAI-ARIA combobox listbox pattern.",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/combobox/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/components",
+      "path": "apps/basenative-framework/workspace/packages/components",
+      "description": "The BaseNative design system: 52 accessible components on real HTML elements, each a template, a token sheet and a signal view model, with design tokens and light and dark themes",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/components/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/config",
+      "path": "apps/basenative-framework/workspace/packages/config",
+      "description": "Type-safe environment configuration loading and validation",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/config/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/date",
+      "path": "apps/basenative-framework/workspace/packages/date",
+      "description": "Date utilities, timezone handling, relative time formatting, and date ranges",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/date/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/db",
+      "path": "apps/basenative-framework/workspace/packages/db",
+      "description": "Query builder with SQLite, PostgreSQL, and Cloudflare D1 adapters",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/db/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/doppler",
+      "path": "apps/basenative-framework/workspace/packages/doppler",
+      "description": "Thin developer-experience layer around Doppler — local-dev wrapper, CI helper, project bootstrap, environment validation. BaseNative ships plumbing, never values.",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/doppler/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/eslint-config",
+      "path": "apps/basenative-framework/workspace/packages/eslint-config",
+      "description": "Shared ESLint flat-config for DuganLabs projects — security, hygiene, zero-noise defaults",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/eslint-config/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/evals",
+      "path": "apps/basenative-framework/workspace/packages/evals",
+      "description": "Eval harness measuring whether models actually produce correct BaseNative",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/evals/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/favicon",
+      "path": "apps/basenative-framework/workspace/packages/favicon",
+      "description": "SVG-first favicon generator + design primitives — apple-touch-icon, maskable, manifest, and the right <link> tags for every DuganLabs project",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/favicon/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/fetch",
+      "path": "apps/basenative-framework/workspace/packages/fetch",
+      "description": "Signal-based resource fetching with caching and SSR preload support",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/fetch/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/flags",
+      "path": "apps/basenative-framework/workspace/packages/flags",
+      "description": "Feature flags with percentage rollouts and @feature template directive",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/flags/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/fonts",
+      "path": "apps/basenative-framework/workspace/packages/fonts",
+      "description": "Self-hosted web fonts for BaseNative — the BaseNative Sans, Serif and Mono families plus Inter, JetBrains Mono, Source Serif 4 and DM Serif Display as woff2, with a ready-made @font-face stylesheet",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/fonts/fonts.css"
+      ]
+    },
+    {
+      "name": "@basenative/forms",
+      "path": "apps/basenative-framework/workspace/packages/forms",
+      "description": "Signal-based form state with dirty/touched tracking and schema validation adapters",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/forms/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/hmr",
+      "path": "apps/basenative-framework/workspace/packages/hmr",
+      "description": "Dev-only hot module replacement — state-preserving DOM patching, focus and caret retention, SSE live reload",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/hmr/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/i18n",
+      "path": "apps/basenative-framework/workspace/packages/i18n",
+      "description": "ICU message formatting, locale detection, and @t template directive",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/i18n/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/icons",
+      "path": "apps/basenative-framework/workspace/packages/icons",
+      "description": "SVG icon set and FOUC-preventing reset stylesheet for BaseNative applications",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/icons/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/integrations",
+      "path": "apps/basenative-framework/workspace/packages/integrations",
+      "description": "Headless third-party integration wrappers for BaseNative apps",
+      "private": false,
+      "entry": []
+    },
+    {
+      "name": "@basenative/keyboard",
+      "path": "apps/basenative-framework/workspace/packages/keyboard",
+      "description": "Accessible mobile-first on-screen virtual keyboard primitive — layout-agnostic, signal-driven key state coloring, themable",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/keyboard/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/logger",
+      "path": "apps/basenative-framework/workspace/packages/logger",
+      "description": "Structured logging with multiple transports and child logger support",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/logger/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/markdown",
+      "path": "apps/basenative-framework/workspace/packages/markdown",
+      "description": "Zero-dependency ES module markdown parser and SSR-safe HTML renderer",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/markdown/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/marketplace",
+      "path": "apps/basenative-framework/workspace/packages/marketplace",
+      "description": "Component registry for BaseNative — publishing and discovery infrastructure",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/marketplace/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/mcp",
+      "path": "apps/basenative-framework/workspace/packages/mcp",
+      "description": "MCP server exposing BaseNative validation, SSR preview, and directive reference to any agent",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/mcp/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/middleware",
+      "path": "apps/basenative-framework/workspace/packages/middleware",
+      "description": "Request pipeline middleware — security headers, CORS, rate limiting, CSRF, and adapters",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/middleware/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/notify",
+      "path": "apps/basenative-framework/workspace/packages/notify",
+      "description": "Email notifications via SMTP and SendGrid with template rendering",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/notify/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/og-image",
+      "path": "apps/basenative-framework/workspace/packages/og-image",
+      "description": "Runtime-agnostic OG / social share PNG renderer — SVG card scenes rasterized by resvg-wasm, with CDN+KV-cached fonts; runs on Cloudflare Workers, Node, Deno and Bun",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/og-image/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/persist",
+      "path": "apps/basenative-framework/workspace/packages/persist",
+      "description": "Signal-driven local persistence with TTL, conflict resolution, and a server-rehydrate hook for BaseNative apps",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/persist/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/realtime",
+      "path": "apps/basenative-framework/workspace/packages/realtime",
+      "description": "SSE and WebSocket connections with signal-based reactive message streams",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/realtime/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/router",
+      "path": "apps/basenative-framework/workspace/packages/router",
+      "description": "SSR-aware path routing with named params, wildcards, and history API integration",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/router/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/runtime",
+      "path": "apps/basenative-framework/workspace/packages/runtime",
+      "description": "The signal runtime behind the BaseNative design system: reactive HTML templates, web standards, zero build step and zero production dependencies",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/runtime/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/server",
+      "path": "apps/basenative-framework/workspace/packages/server",
+      "description": "Server-side rendering with streaming support for BaseNative templates",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/server/src/render.js"
+      ]
+    },
+    {
+      "name": "@basenative/share",
+      "path": "apps/basenative-framework/workspace/packages/share",
+      "description": "Native Web Share + clipboard fallback, share-card mint client+server, and OG-redirect landing page generator for BaseNative apps",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/share/src/client.js"
+      ]
+    },
+    {
+      "name": "@basenative/station",
+      "path": "apps/basenative-framework/workspace/packages/station",
+      "description": "Queue-driven local-inference primitive — drives a cloudflared-tunneled vLLM tower (or any OpenAI-compatible endpoint) with an SQLite-backed job queue, iteration loop runtime, fallback to Workers AI, and reusable job templates.",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/station/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/tenant",
+      "path": "apps/basenative-framework/workspace/packages/tenant",
+      "description": "Multi-tenant middleware with subdomain/path resolution and row-level query scoping",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/tenant/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/theme",
+      "path": "apps/basenative-framework/workspace/packages/theme",
+      "description": "The theme layer behind @basenative/components — a four-tier token shape, a WCAG contrast harness that fails the build, a one-grid icon discipline and the CTI+ bridge",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/theme/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/tsconfig",
+      "path": "apps/basenative-framework/workspace/packages/tsconfig",
+      "description": "Shared base tsconfigs for DuganLabs projects — strict, modern, runtime-targeted",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/tsconfig/base.json"
+      ]
+    },
+    {
+      "name": "@basenative/upload",
+      "path": "apps/basenative-framework/workspace/packages/upload",
+      "description": "File upload handling with R2 and S3 adapter support",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/upload/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/validate",
+      "path": "apps/basenative-framework/workspace/packages/validate",
+      "description": "Structured validation for BaseNative templates — machine-actionable errors a model can repair from the error object alone",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/validate/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/visual-builder",
+      "path": "apps/basenative-framework/workspace/packages/visual-builder",
+      "description": "No-code template builder for BaseNative components",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/visual-builder/src/index.js"
+      ]
+    },
+    {
+      "name": "@basenative/wrangler-preset",
+      "path": "apps/basenative-framework/workspace/packages/wrangler-preset",
+      "description": "Pinned Wrangler version + typed wrangler.toml fragment generator. Pin once, every project moves together.",
+      "private": false,
+      "entry": [
+        "apps/basenative-framework/workspace/packages/wrangler-preset/src/index.js"
+      ]
+    }
+  ],
+  "symbolsCount": 10786
+}
