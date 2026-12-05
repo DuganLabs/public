@@ -21,7 +21,7 @@ Local businesses and events in Northwood. A local blog shining a light on the sh
   - pr: https://github.com/DuganLabs/public/pull/86
 - [accepted] R3 — Product board and feature briefs at private.visitnorthwood.com/pm (libs/pm)
   - horizon: now
-  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
+  - why: One kanban + brief system per app, run by TPM and SEM agents through PRs.
 
 ## Metrics
 

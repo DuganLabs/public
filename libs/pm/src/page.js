@@ -20,6 +20,7 @@ export const PM_CSS = String.raw`
 @media (min-width:900px){.pm .board{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .pm .col{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-width:0}
 .pm .col h3{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 10px;font-size:.8125rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pm .col .lane{margin:-6px 4px 10px;font-size:.75rem;color:var(--faint)}
 .pm ul.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pm .item[hidden]{display:none}
 .pm h1{overflow-wrap:anywhere}
@@ -100,10 +101,11 @@ const bar = (c, email) => html`<header class="bar"><div class="wrap">
 </div></header>`;
 
 function board(pm, base) {
+  const COLUMN_OWNER = { Backlog: 'TPM', Ready: 'TPM', 'In Progress': 'SEM', Review: 'SEM', Done: 'SEM' };
   return html`<div class="board" id="board">${COLUMNS.map(([col, states]) => {
     const key = col.replace(/\s/g, '');
     const cards = pm.project.backlog.filter((x) => states.includes(x.status));
-    return html`<section class="col" aria-labelledby="col-${key}"><h3 id="col-${key}"><span>${col}</span><span>${cards.length}</span></h3>
+    return html`<section class="col" aria-labelledby="col-${key}"><h3 id="col-${key}"><span>${col}</span><span>${cards.length}</span></h3><p class="lane">${COLUMN_OWNER[col]}</p>
     ${cards.length ? html`<ul class="items">${cards.map((it) => itemLi(it, base, { showStatus: it.status !== states[0] }))}</ul>` : html`<p class="empty">Empty</p>`}</section>`;
   })}</div>`;
 }
@@ -117,7 +119,7 @@ ${bar(c, email)}
 <style nonce="${nonce}">${raw(PM_CSS)}</style>
 <main id="main" tabindex="-1" class="wrap page pm">
   <h1>Product board</h1>
-  <p class="sub">${pm.product.name}: what we're building, for whom, and what's next. Agents propose through PRs; you decide.</p>
+  <p class="sub">${pm.product.name}: what we're building, for whom, and what's next. The TPM plans Backlog and Ready, the SEM runs In Progress to Done; both propose through PRs, you decide.</p>
   <p class="vision">${pm.product.vision}</p>
   <dl class="stats" aria-label="Board">
     <div class="stat"><dt>Ready</dt><dd>${sum.columns.Ready}</dd></div>
@@ -135,7 +137,7 @@ ${bar(c, email)}
   ${(pm.briefs ?? []).length ? html`<ul class="items">${pm.briefs.map((b) => {
     const p = acProgress(b);
     return html`<li class="item"><span class="id">${b.id}</span><span><a class="t" href="${base}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${p.done}/${p.total}</span>${b.props.cards ? html`<span>cards: ${b.props.cards}</span>` : ''}${b.props.epic ? html`<span>epic: ${b.props.epic}</span>` : ''}</span></li>`;
-  })}</ul>` : html`<p class="empty">No briefs yet. The product-manager agent writes them from the template.</p>`}
+  })}</ul>` : html`<p class="empty">No briefs yet. The TPM agent writes them from the template.</p>`}
   ${pm.project.milestones.length ? html`<h2>Milestones</h2>${list(pm.project.milestones, '', base)}` : ''}
   <h2>Roadmap</h2>
   ${list(pm.product.roadmap, 'No roadmap items yet.', base)}

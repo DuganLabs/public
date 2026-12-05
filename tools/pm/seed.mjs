@@ -2,7 +2,7 @@
 // node tools/pm/seed.mjs [app...]  Starts apps/<app>/pm/ for apps that have none yet:
 // product.md (vision from content.json), BOARD.md (the epic E1 cards) and an empty briefs/.
 // Never overwrites: once seeded, the files belong to the owner and the PM agents.
-// Unknowns stay out (AGENTS.md: don't invent facts); the product-manager agent writes briefs.
+// Unknowns stay out (AGENTS.md: don't invent facts); the TPM agent writes briefs.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { serializeBoard } from '../../libs/pm/src/model.js';
 
@@ -29,7 +29,7 @@ export function seedProduct(c) {
 export function seedCards(app) {
   return [
     { id: 'T1', kind: 'task', status: 'accepted', title: `Serve /pm from the ${app} Worker (pmUpstream behind createPrivateGate)`, props: { epic: 'E1', roadmap: 'R2', size: 'S', lane: 'openclaw@mini' } },
-    { id: 'T2', kind: 'task', status: 'proposed', title: 'First product-manager pass: briefs from content.json and the README/PRD', props: { epic: 'E1', roadmap: 'R2', size: 'S', lane: 'openclaw@mini' } },
+    { id: 'T2', kind: 'task', status: 'proposed', title: 'First TPM pass: briefs from content.json and the README/PRD', props: { epic: 'E1', roadmap: 'R2', size: 'S', lane: 'openclaw@mini' } },
   ];
 }
 

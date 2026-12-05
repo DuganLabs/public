@@ -47,6 +47,9 @@ test('owner sees the board: escaped content, nonce CSP, no-store, filter compone
   for (const col of ['Backlog', 'Ready', 'In Progress', 'Review', 'Done']) assert.match(body, new RegExp(`<span>${col}</span><span>1</span>`));
   assert.match(body, /href="\/pm\/briefs\/F1">Thing<\/a>/);
   assert.match(body, /acceptance: 1\/2/);
+  assert.match(body, /<span>Ready<\/span><span>1<\/span><\/h3><p class="lane">TPM<\/p>/);
+  assert.match(body, /<span>Review<\/span><span>1<\/span><\/h3><p class="lane">SEM<\/p>/);
+  assert.match(body, /The TPM plans Backlog and Ready/);
   assert.match(body, /Ship &lt;b&gt;demos&lt;\/b&gt;\./);
   assert.match(body, /Task &lt;one&gt;/);
   assert.ok(body.includes(`<script nonce="${nonce}">`));

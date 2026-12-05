@@ -57,7 +57,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 export const brief = `# F1 — Thing
 
 - status: accepted
-- owner: product-manager
+- owner: tpm
 - cards: T1, T2
 - prs: 
 

@@ -3804,7 +3804,7 @@ BRIEF_SECTIONS	export	libs/pm/src/model.js	30
 briefFile	export	libs/pm/src/index.js	2
 briefFile	export	libs/pm/src/model.js	132
 briefPage	export	libs/pm/src/index.js	3
-briefPage	function	libs/pm/src/page.js	191
+briefPage	function	libs/pm/src/page.js	193
 browserFeatures	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5476
 browserFeatures	export	apps/basenative-framework/workspace/packages/runtime/src/features.js	30
 browserFeatures	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	3
@@ -7433,7 +7433,7 @@ maxLength	function	apps/basenative-framework/workspace/packages/forms/src/valida
 maxLength	function	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	54
 MCP_TOOLS	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/documents.ts	293
 mdBlock	export	libs/pm/src/index.js	3
-mdBlock	function	libs/pm/src/page.js	169
+mdBlock	function	libs/pm/src/page.js	171
 me	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/client.js	87
 me	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/client.d.ts	19
 measure	function	apps/basenative-framework/workspace/scripts/bundle-size.js	76
@@ -7840,7 +7840,7 @@ onRequestPost	export	apps/t4bs-game/functions/api/share-cards.js	39
 onRequestPost	export	apps/t4bs-game/functions/api/submit.js	5
 onRequestPut	export	apps/t4bs-game/functions/api/admin/schedule.js	44
 onRowAction	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	197
-OPEN	export	libs/pm/src/fsm.js	95
+OPEN	export	libs/pm/src/fsm.js	93
 OPEN	export	libs/pm/src/index.js	1
 OpenAICompatClient	class	apps/basenative-framework/workspace/packages/station/src/client.js	46
 OpenAICompatClient	export	apps/basenative-framework/workspace/packages/station/src/index.js	26
@@ -8217,12 +8217,12 @@ pluginsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/plugin
 PM_CSS	export	libs/pm/src/index.js	3
 PM_CSS	export	libs/pm/src/page.js	12
 PM_FILTER_JS	export	libs/pm/src/index.js	3
-PM_FILTER_JS	export	libs/pm/src/page.js	54
-pm-filter	component	libs/pm/src/page.js	55
+PM_FILTER_JS	export	libs/pm/src/page.js	55
+pm-filter	component	libs/pm/src/page.js	56
 pmApps	function	tools/pm/lib.mjs	10
 pmCommand	function	apps/basenative-framework/workspace/packages/cli/src/lib/pkg-manager.js	57
 pmPage	export	libs/pm/src/index.js	3
-pmPage	function	libs/pm/src/page.js	112
+pmPage	function	libs/pm/src/page.js	114
 pmUpstream	function	libs/pm/src/handler.js	23
 pmUpstream	export	libs/pm/src/index.js	4
 pngHeaders	function	apps/basenative-framework/workspace/packages/og-image/src/index.js	155
@@ -10344,7 +10344,7 @@ TransferSchedule	export	apps/basenative-framework/workspace/packages/integration
 TransferSchedule	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	5
 TransferStatusResult	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	83
 TransferStatusResult	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	15
-transition	function	libs/pm/src/fsm.js	86
+transition	function	libs/pm/src/fsm.js	84
 transition	export	libs/pm/src/index.js	1
 TRANSITIONS	export	libs/pm/src/fsm.js	16
 TRANSITIONS	export	libs/pm/src/index.js	1

@@ -1,7 +1,7 @@
 # F0 — Feature title
 
 - status: proposed
-- owner: product-manager
+- owner: tpm
 - roadmap: R1
 - epic: E1
 - cards: T1, T2

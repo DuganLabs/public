@@ -6,7 +6,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
 
 - [in_progress] E1 — Product board and feature briefs on every app (libs/pm)
   - apps: all
-  - why: Every app gets a product manager and a project manager, in code and as agents, on BaseNative.
+  - why: Every app gets a TPM and a SEM, in code and as agents, on BaseNative.
   - doc: docs/agentic/pm.md
 - [review] E2 — Dec 5 brand sheet on all 11 sites
   - apps: all

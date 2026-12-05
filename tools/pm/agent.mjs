@@ -4,7 +4,7 @@
 //
 //   node tools/pm/agent.mjs <app> status                       # deterministic report, no model
 //   node tools/pm/agent.mjs <app> queue [--lane openclaw@mini] # accepted tasks -> meshq add argv (JSON, not sent)
-//   node tools/pm/agent.mjs <app> propose --role product-manager|project-manager
+//   node tools/pm/agent.mjs <app> propose --role tpm|sem
 //        [--model none|ollama:<model>|openrouter:<model>] [--reply <file>] [--write]
 //
 // Model order (cheap first): ollama:<model> (local, OLLAMA_HOST, default http://127.0.0.1:11434),

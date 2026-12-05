@@ -43,7 +43,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 |---|---|---|---|---|---|---|---|---|
 | basenative-framework | lib | `apps/basenative-framework` | BaseNative design system and runtime; npm packages under @basenative/*. | `apps/basenative-framework/workspace/examples/cloudflare-workers/src/worker.js` | Pages · basenative-worker | `NX_NO_CLOUD=true pnpm exec nx run-many -t test` | — | — |
 | coming-soon | lib | `libs/coming-soon` | Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain. | `libs/coming-soon/src/index.js` | — | `node --test 'libs/coming-soon/test/*.test.mjs'` | — | basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, pm, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd |
-| pm | lib | `libs/pm` | BaseNative product + project manager kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | `libs/pm/src/index.js` | — | `node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check` | coming-soon | basenative |
+| pm | lib | `libs/pm` | BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | `libs/pm/src/index.js` | — | `node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check` | coming-soon | basenative |
 
 ## Nested workspace packages
 
