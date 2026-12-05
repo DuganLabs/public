@@ -109,6 +109,118 @@ export default {
         }
       },
       {
+        "id": "T10",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Light-mode brand fill contrast",
+        "props": {
+          "brief": "F6",
+          "epic": "E6",
+          "priority": "P2",
+          "size": "S",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T11",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Visual QA gate in CI",
+        "props": {
+          "brief": "F7",
+          "epic": "E6",
+          "priority": "P2",
+          "size": "M",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T12",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Hidden WebAuthn field accessible name",
+        "props": {
+          "brief": "F8",
+          "epic": "E6",
+          "priority": "P3",
+          "size": "XS",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T13",
+        "kind": "task",
+        "status": "proposed",
+        "title": "BaseNative docs and component-count consistency",
+        "props": {
+          "brief": "F9",
+          "epic": "E6",
+          "priority": "P3",
+          "size": "S",
+          "lane": "cao",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Design ACs in the brief template",
+        "props": {
+          "brief": "F4",
+          "epic": "E6",
+          "priority": "P0",
+          "size": "S",
+          "lane": "tpm + cdo",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T7",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Map coming-soon tokens onto BaseNative roles",
+        "props": {
+          "brief": "F5",
+          "epic": "E6",
+          "priority": "P1",
+          "size": "S",
+          "lane": "cao",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T8",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Coming-soon consumes BaseNative tokens and components",
+        "props": {
+          "brief": "F5",
+          "epic": "E6",
+          "priority": "P1",
+          "size": "M",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T9",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x",
+        "props": {
+          "brief": "F5",
+          "epic": "E6",
+          "priority": "P1",
+          "size": "S",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
         "id": "T3",
         "kind": "task",
         "status": "in_progress",
@@ -283,6 +395,288 @@ export default {
         {
           "name": "Links",
           "text": "- https://github.com/DuganLabs/public/pull/79\n- https://github.com/DuganLabs/public/pull/83"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "kind": "brief",
+      "slug": "design-acs-in-the-brief-template",
+      "file": "F4-design-acs-in-the-brief-template.md",
+      "title": "Design ACs in the brief template",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T6",
+        "priority": "P0",
+        "size": "S",
+        "lane": "tpm + cdo",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Briefs carry free-form acceptance criteria, so brand, favicon, contrast, responsive, and screenshot checks get skipped. The Dec 5 audit says the mono-favicon fix (PR #98) shipped after a first favicon pass because no standard checklist existed."
+        },
+        {
+          "name": "Users",
+          "text": "Owner. Developer. The TPM, writing the next brief."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every UI brief starts from the same ten design checks, and `docs/agentic/pm.md` points at that checklist."
+        },
+        {
+          "name": "Scope",
+          "text": "In: `libs/pm/templates/brief.md` and the pointer in `docs/agentic/pm.md`.\nOut: a failing lint. A warning when a UI brief omits the checklist is still open. App code and `content.json` stay as they are."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [x] `libs/pm/templates/brief.md` has a \"Design ACs (UI briefs)\" checklist with the ten standard criteria from the Dec 5 audit (brand block, favicon light and dark, meta and OG, WCAG 2.2 AA, contrast, 375/768/1280, light and dark screenshot QA, BaseNative first, owner-surface parity, no secrets or personal data).\n- [ ] `nx run pm:test` still passes, and the pm linter warns (does not fail) when a brief that touches `apps/*/src`, `libs/coming-soon`, or `brand/` omits the checklist.\n- [x] `docs/agentic/pm.md` points at the checklist.\n- [ ] The CDO reviews UI PRs against the checklist."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- `libs/pm/templates/brief.md`\n- `docs/agentic/pm.md`\n- https://github.com/DuganLabs/public/pull/98"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "kind": "brief",
+      "slug": "dogfood-basenative-on-the-duganlabs-sites",
+      "file": "F5-dogfood-basenative-on-the-duganlabs-sites.md",
+      "title": "Dogfood BaseNative on the DuganLabs sites",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T7, T8, T9",
+        "priority": "P1",
+        "size": "L",
+        "lane": "cao then sem",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The Dec 5 audit found the shared landing, login, and owner pages render from `libs/coming-soon/src/styles.js` with their own token names, no `data-bn` markup, and `--bn-*` aliases. `apps/basenative-framework/workspace/DESIGN.md` says `--bn-*` is retired. basenative.com itself does not use BaseNative components. The two real consumers are behind the 3.3.0 workspace: `apps/t4bs-game` depends on `@basenative/components` ^2.3.0, and `apps/pendingbusiness-app/workspace/apps/site` on ^0.11.1. The audit also recorded three dark surfaces in use (`#0b0c0e`, `#0F0E0C`, `#0C0B09`). The sites say \"Built on BaseNative\"."
+        },
+        {
+          "name": "Users",
+          "text": "Developer. Visitor. Owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "The shared chrome uses BaseNative tokens and components, the token names agree with one written rule, and the two app consumers are on the 3.x line."
+        },
+        {
+          "name": "Scope",
+          "text": "In: three cards. T7 maps tokens and resolves the `--bn-*` rule. T8 switches coming-soon onto BaseNative tokens and a first set of components. T9 upgrades t4bs-game and pendingbusiness-app.\nOut: a new visual language. Landing screenshots stay within an agreed tolerance of the brand sheet."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] T7 (S): a token map and a test. Coming-soon tokens map 1:1 onto BaseNative `--color-*` and `--spacing-*` roles, drift is listed, and `--bn-*` aliases are removed or the DESIGN.md / theme README contradiction is one written rule.\n- [ ] T8 (M): coming-soon consumes `@basenative/components/tokens.css` and at least button, field, checkbox, card, and site-footer from BaseNative (fix the component in BaseNative, not the page). Landing screenshots are pixel-compared to the brand sheet with agreed tolerances. Page weight stays one inlined or cached request, at most the current weight plus 10 KB.\n- [ ] T9 (S): t4bs-game and pendingbusiness-app are on the 3.x line, ds-lint DS009 and DS010 are clean for touched files, and a visual diff is attached.\n- [ ] Brand contrast tests in `brand.test.mjs` still pass. No React or JSX. The baseline ds-lint count does not grow."
+        },
+        {
+          "name": "Metrics",
+          "text": "`libs/coming-soon/test/brand.test.mjs` and the ds-lint baseline (`apps/basenative-framework/workspace/design-system.baseline.json`)."
+        },
+        {
+          "name": "Links",
+          "text": "- `libs/coming-soon/src/styles.js`\n- `libs/coming-soon/src/render.js`\n- `apps/basenative-framework/workspace/DESIGN.md`\n- `apps/basenative-framework/workspace/packages/theme/README.md`\n- `apps/t4bs-game/package.json`\n- `apps/pendingbusiness-app/workspace/apps/site/package.json`"
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "kind": "brief",
+      "slug": "light-mode-brand-fill-contrast",
+      "file": "F6-light-mode-brand-fill-contrast.md",
+      "title": "Light-mode brand fill contrast",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T10",
+        "priority": "P2",
+        "size": "S",
+        "lane": "sem",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The Dec 5 audit measured light-mode primary fills against `#fbfbfa`: HiPowerInc `#ffe600` at 1.22:1, BaseNative `#f5c518` at 1.57:1, BoxSized `#c19a6b` at 2.50:1, TheDuganHouse `#7d9a7e` at 2.98:1. Labels pass (7.5:1 to 15:1), so this is visibility and WCAG 1.4.11 hardening, not an outright AA text failure. The same audit found `accent-strong` text on bg only 4.52:1 to 4.64:1 on BoxSized, TheDuganHouse, BaseNative, and HiPowerInc."
+        },
+        {
+          "name": "Users",
+          "text": "Visitor, in light mode, on basenative.com, hipowerinc.com, boxsized.com, and theduganhouse.com."
+        },
+        {
+          "name": "Outcome",
+          "text": "A filled primary control is visible against the page in both schemes, on all 11 brands, and `accent-strong` text keeps headroom above 4.5:1."
+        },
+        {
+          "name": "Scope",
+          "text": "In: `deriveTheme` in `libs/coming-soon/src/brand.js`, the button and field rules in `styles.js`, and `libs/coming-soon/test/brand.test.mjs`. Cross-links on the hipowerinc, boxsized, and theduganhouse boards.\nOut: a new brand hue. The Dec 5 sheet color stays recognisable."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] A rule in `deriveTheme` and `brand.test.mjs`: a filled primary is at least 3:1 against the page in each scheme, or it has a 1 px border or inset ring at at least 3:1. The test fails otherwise, for all 11 brands, light and dark.\n- [ ] `accent-strong` text is at least 4.5:1 on bg and surface, with at least 0.1 headroom. Nudge darker and keep the brand hue.\n- [ ] The brand color stays recognisably the Dec 5 sheet color. The CDO compares before and after at 1280, light.\n- [ ] Light and dark screenshots of the four sites are attached."
+        },
+        {
+          "name": "Metrics",
+          "text": "`libs/coming-soon/test/brand.test.mjs`."
+        },
+        {
+          "name": "Links",
+          "text": "- `libs/coming-soon/src/brand.js`\n- `libs/coming-soon/src/styles.js`\n- Cross-links: hipowerinc/T7, boxsized/T5, theduganhouse/T5"
+        }
+      ]
+    },
+    {
+      "id": "F7",
+      "kind": "brief",
+      "slug": "visual-qa-gate-in-ci",
+      "file": "F7-visual-qa-gate-in-ci.md",
+      "title": "Visual QA gate in CI",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T11",
+        "priority": "P2",
+        "size": "M",
+        "lane": "sem",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The only brand gate is the SVG hash test. Nothing renders pages, so overflow, a missing label, or a wrong favicon can ship. `libs/coming-soon/scripts/ui-screenshots.mjs` exists and is not a gate. CI spend is the owner's money, so the check runs locally first and in few jobs."
+        },
+        {
+          "name": "Users",
+          "text": "Owner. The SEM, reviewing a UI pull request."
+        },
+        {
+          "name": "Outcome",
+          "text": "One local command renders each domain at the three widths in both schemes and fails on the defects the hash test cannot see. CI starts report-only, then fails the job."
+        },
+        {
+          "name": "Scope",
+          "text": "In: `libs/coming-soon/scripts/`, `tools/audit/post-deploy.sh`, `tools/brand/shots.mjs`, and the CI workflow, reusing helpers that already exist.\nOut: a new screenshot service, and a job that runs before the local command works."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] One script renders each live or staging domain at 375, 768, and 1280, light and dark. It fails on horizontal overflow, a missing `lang`, a missing theme-color pair, an absent mono favicon, or an unlabelled control, and it saves PNGs to an artifact path.\n- [ ] It runs locally with one command, and post-deploy (report-only first, then fail), reusing existing helpers.\n- [ ] The script output is what a PR uses for the screenshot QA criterion. Nothing is called done without reading the result."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- `libs/coming-soon/scripts/ui-screenshots.mjs`\n- `tools/audit/post-deploy.sh`\n- `tools/brand/shots.mjs`"
+        }
+      ]
+    },
+    {
+      "id": "F8",
+      "kind": "brief",
+      "slug": "webauthn-field-accessible-name",
+      "file": "F8-webauthn-field-accessible-name.md",
+      "title": "Hidden WebAuthn field accessible name",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T12",
+        "priority": "P3",
+        "size": "XS",
+        "lane": "sem",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The Dec 5 audit found `<input id=\"passkey-user\" class=\"webauthn-fill\" name=\"username\" autocomplete=\"username webauthn\" tabindex=\"-1\">` visually hidden, with no accessible name, on every `private.<d>/login` page. The field is the WebAuthn conditional-UI input in `libs/coming-soon/src/webauthn.js` and `render.js`."
+        },
+        {
+          "name": "Users",
+          "text": "Owner, signing in with a passkey, including with a screen reader."
+        },
+        {
+          "name": "Outcome",
+          "text": "The hidden username field has an accessible name, passkey autofill still works, and the page looks the same."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the shared login field in `libs/coming-soon`.\nOut: a visible label, and any change to the PendingBusiness or T4BS app logins (pendingbusiness/F5)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Add `aria-label=\"Username\"` (or an equivalent name) without breaking passkey autofill. Checked with VoiceOver and a browser conditional-UI run.\n- [ ] No visual change. Screenshots at 375 and 1280 are unchanged."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- `libs/coming-soon/src/webauthn.js`\n- `libs/coming-soon/src/render.js`"
+        }
+      ]
+    },
+    {
+      "id": "F9",
+      "kind": "brief",
+      "slug": "basenative-docs-and-component-count",
+      "file": "F9-basenative-docs-and-component-count.md",
+      "title": "BaseNative docs and component-count consistency",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T13",
+        "priority": "P3",
+        "size": "S",
+        "lane": "cao",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "`apps/basenative-framework/workspace/DESIGN.md` says `--bn-*` is retired. `packages/theme/README.md` still describes a `--bn-*` ladder, and the framework README still calls `@basenative/theme` the `--bn-*` bridge. Coming-soon still ships those aliases (basenative/F5). The public idea line in `apps/basenative/content.json` and the framework README say 47 accessible components. The product vision and the `@basenative/components` description say 52, which matches 52 `index.js` files under `packages/components/src/<name>/`. PR #107 set the vision to 52 and left the other lines. `design-system.baseline.json` records 499 DS009 occurrences."
+        },
+        {
+          "name": "Users",
+          "text": "Developer, reading the docs or basenative.com. Owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "One written rule for `--bn-*`, and one component count that comes from the registry or is tested against it. The DS009 baseline does not grow."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the docs that state the count or the `--bn-*` rule, and a build-time or test check against `packages/components/src/registry.js` (or the component `index.js` files it registers).\nOut: editing `content.json` in this brief's filing. The idea line changes when the count check lands. Burning down all 499 DS009 occurrences."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] One written rule on `--bn-*`: kept as a documented bridge, or removed everywhere.\n- [ ] The component count shown for BaseNative is derived from the components registry at build time, or it is hardcoded and a test checks it against the registry.\n- [ ] The DS009 baseline count shrinks and never grows. The PR reports the numbers."
+        },
+        {
+          "name": "Metrics",
+          "text": "`apps/basenative-framework/workspace/design-system.baseline.json` (`occurrences`)."
+        },
+        {
+          "name": "Links",
+          "text": "- `apps/basenative-framework/workspace/DESIGN.md`\n- `apps/basenative-framework/workspace/packages/theme/README.md`\n- `apps/basenative-framework/workspace/packages/components/src/registry.js`\n- `apps/basenative-framework/workspace/design-system.baseline.json`\n- https://github.com/DuganLabs/public/pull/107"
         }
       ]
     }

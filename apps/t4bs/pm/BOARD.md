@@ -9,6 +9,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T7 — Unify game login with the shared /owner passkey (see pendingbusiness/F5)
+  - epic: E3
+  - see: pendingbusiness/F5
+  - priority: medium
+  - after: T5
+  - source: Chief, 2026-12-05
 
 ## Ready
 
@@ -27,6 +33,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - why: Brand-sheet line on the landing. Drop the v1 pitch (shared lives, unlimited free play, all-in shove).
   - decision: Chief, 2026-12-05
+- T6 — Private T4BS brand shell (see pendingbusiness/F4)
+  - epic: E6
+  - see: pendingbusiness/F4
+  - priority: P1
+  - size: M
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
 
 ## In Progress
 

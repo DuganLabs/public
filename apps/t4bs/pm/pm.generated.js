@@ -96,6 +96,19 @@ export default {
         }
       },
       {
+        "id": "T7",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Unify game login with the shared /owner passkey (see pendingbusiness/F5)",
+        "props": {
+          "epic": "E3",
+          "see": "pendingbusiness/F5",
+          "priority": "medium",
+          "after": "T5",
+          "source": "Chief, 2026-12-05"
+        }
+      },
+      {
         "id": "T2",
         "kind": "task",
         "status": "accepted",
@@ -129,6 +142,20 @@ export default {
           "size": "S",
           "why": "Brand-sheet line on the landing. Drop the v1 pitch (shared lives, unlimited free play, all-in shove).",
           "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Private T4BS brand shell (see pendingbusiness/F4)",
+        "props": {
+          "epic": "E6",
+          "see": "pendingbusiness/F4",
+          "priority": "P1",
+          "size": "M",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
         }
       },
       {

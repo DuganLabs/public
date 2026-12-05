@@ -22,3 +22,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: all
   - why: Serve /pm on every domain app that does not have it, roll every board up at private.duganlabs.com/pm, run the TPM and SEM on local Ollama, let the owner write through pull requests, stamp pr: on merge, and seed PM files from new-app.
   - doc: docs/agentic/pm.md
+- [proposed] E6 — Design baseline
+  - apps: all
+  - why: Dec 5 CDO design audit. Standard design acceptance criteria, the brand shell on the separate PendingBusiness and T4BS owner apps, BaseNative dogfood, light-mode fill contrast, favicon ICO fallback, a visual QA gate, the hidden WebAuthn name, docs and component-count drift, and per-page OG cards (also epic E4). Logo marks are warrenmd/F3 on epic E2 (PR #113): Chief decided small-size glyphs, so this epic does not refile that work as blocked.
+  - source: CDO design audit, 2026-12-05

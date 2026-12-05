@@ -3334,8 +3334,8 @@
         "app": "basenative",
         "board": "apps/basenative/pm/BOARD.md",
         "columns": [
-          1,
-          0,
+          5,
+          4,
           1,
           1,
           2
@@ -3358,6 +3358,42 @@
             "title": "Retire Canon Staging into BaseNative",
             "status": "done",
             "file": "apps/basenative/pm/briefs/F3-retire-canon-staging-into-basenative.md"
+          },
+          {
+            "id": "F4",
+            "title": "Design ACs in the brief template",
+            "status": "accepted",
+            "file": "apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md"
+          },
+          {
+            "id": "F5",
+            "title": "Dogfood BaseNative on the DuganLabs sites",
+            "status": "accepted",
+            "file": "apps/basenative/pm/briefs/F5-dogfood-basenative-on-the-duganlabs-sites.md"
+          },
+          {
+            "id": "F6",
+            "title": "Light-mode brand fill contrast",
+            "status": "proposed",
+            "file": "apps/basenative/pm/briefs/F6-light-mode-brand-fill-contrast.md"
+          },
+          {
+            "id": "F7",
+            "title": "Visual QA gate in CI",
+            "status": "proposed",
+            "file": "apps/basenative/pm/briefs/F7-visual-qa-gate-in-ci.md"
+          },
+          {
+            "id": "F8",
+            "title": "Hidden WebAuthn field accessible name",
+            "status": "proposed",
+            "file": "apps/basenative/pm/briefs/F8-webauthn-field-accessible-name.md"
+          },
+          {
+            "id": "F9",
+            "title": "BaseNative docs and component-count consistency",
+            "status": "proposed",
+            "file": "apps/basenative/pm/briefs/F9-basenative-docs-and-component-count.md"
           }
         ]
       },
@@ -3365,7 +3401,7 @@
         "app": "boxsized",
         "board": "apps/boxsized/pm/BOARD.md",
         "columns": [
-          1,
+          2,
           1,
           0,
           0,
@@ -3390,7 +3426,7 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          1,
+          3,
           7,
           0,
           1,
@@ -3450,6 +3486,18 @@
             "title": "new-app seeds the PM product, board, and briefs",
             "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F9-new-app-seeds-the-pm-product-board-and-briefs.md"
+          },
+          {
+            "id": "F10",
+            "title": "Favicon ICO fallback per color scheme",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F10-favicon-ico-fallback.md"
+          },
+          {
+            "id": "F11",
+            "title": "Per-page branded OG cards",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F11-per-page-branded-og-cards.md"
           }
         ]
       },
@@ -3500,7 +3548,7 @@
         "app": "hipowerinc",
         "board": "apps/hipowerinc/pm/BOARD.md",
         "columns": [
-          1,
+          2,
           1,
           0,
           0,
@@ -3531,8 +3579,8 @@
         "app": "pendingbusiness",
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
-          1,
-          3,
+          2,
+          4,
           0,
           0,
           1
@@ -3555,6 +3603,18 @@
             "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
             "status": "accepted",
             "file": "apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md"
+          },
+          {
+            "id": "F4",
+            "title": "Private PendingBusiness and T4BS brand shell",
+            "status": "accepted",
+            "file": "apps/pendingbusiness/pm/briefs/F4-private-brand-shell.md"
+          },
+          {
+            "id": "F5",
+            "title": "Unify app login with the shared /owner passkey",
+            "status": "proposed",
+            "file": "apps/pendingbusiness/pm/briefs/F5-unify-app-login-with-owner-passkey.md"
           }
         ]
       },
@@ -3562,8 +3622,8 @@
         "app": "t4bs",
         "board": "apps/t4bs/pm/BOARD.md",
         "columns": [
-          1,
-          3,
+          2,
+          4,
           0,
           0,
           1
@@ -3593,7 +3653,7 @@
         "app": "theduganhouse",
         "board": "apps/theduganhouse/pm/BOARD.md",
         "columns": [
-          1,
+          2,
           1,
           0,
           0,
@@ -3725,6 +3785,12 @@
         "id": "E5",
         "title": "PM platform phase 2",
         "status": "accepted",
+        "apps": "all"
+      },
+      {
+        "id": "E6",
+        "title": "Design baseline",
+        "status": "proposed",
         "apps": "all"
       }
     ]

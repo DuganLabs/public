@@ -97,6 +97,20 @@ export default {
         }
       },
       {
+        "id": "T7",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Unify app login with the shared /owner passkey",
+        "props": {
+          "brief": "F5",
+          "epic": "E3",
+          "roadmap": "R2",
+          "priority": "medium",
+          "after": "T5",
+          "source": "Chief, 2026-12-05"
+        }
+      },
+      {
         "id": "T2",
         "kind": "task",
         "status": "accepted",
@@ -130,6 +144,20 @@ export default {
           "size": "S",
           "why": "Remove the invitation lead form so the apex shows the brand line and sign-in.",
           "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Private PendingBusiness and T4BS brand shell",
+        "props": {
+          "brief": "F4",
+          "epic": "E6",
+          "priority": "P1",
+          "size": "M",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
         }
       },
       {
@@ -277,6 +305,99 @@ export default {
         {
           "name": "Links",
           "text": "- `apps/pendingbusiness/content.json`\n- Lead form: `libs/coming-soon/src/render.js` (`signupForm`; `form: false` omits it)\n- Sign-in: footer \"Log in\" and `/login` in `libs/coming-soon/src/render.js`"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "kind": "brief",
+      "slug": "private-brand-shell",
+      "file": "F4-private-brand-shell.md",
+      "title": "Private PendingBusiness and T4BS brand shell",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T6",
+        "priority": "P1",
+        "size": "M",
+        "lane": "sem",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The two owner surfaces that are separate apps do not follow the brand system. The Dec 5 audit found them always dark, with old fixed-color favicons (no `prefers-color-scheme`), `/favicon.ico` 404, an SVG apple-touch icon (iOS ignores it), a single theme-color, and an old OG card. `private.t4bs.com/login` 404s because sign-in is an in-app modal. The PendingBusiness login has an unlabelled username input. The T4BS game overflows horizontally at 375 px (the audit measured scroll width 386). PR #100 mounted the shared owner hub at `/owner` and left each app's own chrome in place. Unifying the session is pendingbusiness/F5, sequenced after the signup cards T5 on both boards."
+        },
+        {
+          "name": "Users",
+          "text": "Owner, on private.pendingbusiness.com. The T4BS player, on private.t4bs.com."
+        },
+        {
+          "name": "Outcome",
+          "text": "Both private hosts use the domain's mono favicon, light and dark theme-color, and branded OG card, with no horizontal scroll at 375, 768, or 1280. Inputs are labelled. Gates stay as they are."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the private PendingBusiness app (`apps/pendingbusiness-app`) and the T4BS game (`apps/t4bs-game`) brand shell. Cross-link: t4bs/T6.\nOut: replacing `pb_auth` or the T4BS modal with the shared passkey session (pendingbusiness/F5). The apex signup copy (pendingbusiness/F3, t4bs/F3)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Mono favicon (black in light, white in dark, transparent) from `apps/<d>/brand/favicon.svg`, plus PNG fallbacks, `/favicon.ico` 200, and a 180x180 PNG apple-touch icon, on both hosts.\n- [ ] Light and dark theme-color pair per brand. The product respects `prefers-color-scheme`. T4BS may keep a dark game board, and may not keep a dark-only shell without a stated reason.\n- [ ] The OG image is the branded 1200x630 card from `apps/<d>/brand/`.\n- [ ] No horizontal scroll at 375, 768, or 1280. T4BS fixes the overflow the audit measured at 375 px. Screenshots in light and dark are attached.\n- [ ] `/login` exists on both or redirects to `/owner/login` (PR #100). Every input is labelled. Contrast pairs are recomputed and are at least 4.5:1 for text and 3:1 for UI.\n- [ ] Gates are unchanged. After deploy, the rendered pages are read, not the merge status."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- https://github.com/DuganLabs/public/pull/100\n- `apps/pendingbusiness-app/workspace/worker/src/index.ts`\n- `apps/t4bs-game/src/components/auth-modal.js`\n- `apps/t4bs-game/src/bn/route-table.js`\n- Cross-link: t4bs/T6\n- Session unification: pendingbusiness/F5"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "kind": "brief",
+      "slug": "unify-app-login-with-owner-passkey",
+      "file": "F5-unify-app-login-with-owner-passkey.md",
+      "title": "Unify app login with the shared /owner passkey",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R2",
+        "epic": "E3",
+        "cards": "T7",
+        "priority": "medium",
+        "source": "Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "PR #100 mounted the shared owner hub at `/owner` on PendingBusiness and T4BS and left each app's own sign-in in place. PendingBusiness (`apps/pendingbusiness-app/workspace/worker/src/index.ts`) has its own D1 database `pendingbusiness`, a `pb_auth` cookie, and a public `/login` page. T4BS (`apps/t4bs-game`) has its own D1 database `tabs-db` and an in-app auth modal (`src/components/auth-modal.js`). Its route table is `/`, `/play`, `/submit`, `/moderate`, and `/admin`, so `/login` 404s. `RP_ID` on the game is already `t4bs.com`. Both app entry comments say unifying that login with the shared BaseNative session is the next step. The shared login from PR #100 is `/owner/login`."
+        },
+        {
+          "name": "Users",
+          "text": "Owner. Invited member. The T4BS player uses the same sign-in on that domain; the card is the t4bs cross-link."
+        },
+        {
+          "name": "Outcome",
+          "text": "Each domain has one passkey sign-in, the shared `/owner` login, with rpId equal to the apex domain. Existing passkeys still work. User and app data stay put, with a documented migration and a rollback."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the PendingBusiness app login and the T4BS in-app modal, brought onto the shared passkey session. Cross-link: t4bs/T7.\nOut: the signup copy already accepted on pendingbusiness/F3 (card T5) and t4bs/F3 (card T5). This brief is sequenced after those cards. The private brand shell (colors, favicon, OG) is pendingbusiness/F4."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] One passkey sign-in per domain, with rpId equal to the apex domain.\n- [ ] Existing passkeys keep working (3 untagged on PendingBusiness, 2 on T4BS), with a migration path for tagging them.\n- [ ] No lost user or app data. A migration is documented with a rollback.\n- [ ] The `pb_auth` cookie, the PendingBusiness `/login` page, and the T4BS in-app modal are retired or redirect to the shared login.\n- [x] CDO design ACs attached before Ready\n\ndecision: CDO, 2026-12-05\n\nThe standard design ACs in `libs/pm/templates/brief.md` (`## Design ACs (UI briefs)`) also apply.\n\n- [ ] Use the shared `/owner` login component unchanged; no per-app login markup or styles. Delete (not hide) the PendingBusiness `/login` page and the T4BS in-app modal UI. `/login` on both domains returns a 301 to the shared route, keeping the return path.\n- [ ] One sign-in per domain: once signed in, the user is never asked again on that domain, and there is never a second sign-in button in the same view.\n- [ ] Brand comes from the domain's `content.json` brand block (mark, wordmark, accent, light and dark); the mono favicon matches the apex.\n- [ ] Design and screenshot each passkey flow state: idle, waiting for the browser prompt, success redirect, cancelled or failed (plain-language retry), and unsupported browser (explain it and point to the fallback, if one exists).\n- [ ] WCAG AA: the username/passkey field has a visible label or aria-label (basenative/F8); errors are announced via aria-live; the submit button gets focus on load; the whole flow works by keyboard only.\n- [ ] No layout shift between states; works at 375 px with no overflow (the 11 px horizontal overflow on private.t4bs.com at 375 px from the Dec 5 audit)."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- https://github.com/DuganLabs/public/pull/100\n- Sequenced after pendingbusiness/T5 (F3) and t4bs/T5 (F3)\n- Cross-link: t4bs/T7\n- `apps/pendingbusiness/src/index.js`\n- `apps/pendingbusiness-app/workspace/worker/src/index.ts`\n- `apps/t4bs/src/index.js`\n- `apps/t4bs-game/src/components/auth-modal.js`\n- `apps/t4bs-game/src/bn/route-table.js`"
         }
       ]
     }

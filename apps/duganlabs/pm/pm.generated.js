@@ -81,6 +81,34 @@ export default {
         }
       },
       {
+        "id": "T12",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Favicon ICO fallback per color scheme",
+        "props": {
+          "brief": "F10",
+          "epic": "E6",
+          "priority": "P2",
+          "size": "S",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T13",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Per-page branded OG cards",
+        "props": {
+          "brief": "F11",
+          "epic": "E6",
+          "priority": "P3",
+          "size": "M",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
         "id": "T4",
         "kind": "task",
         "status": "accepted",
@@ -611,6 +639,100 @@ export default {
         {
           "name": "Links",
           "text": "- tools/scripts/new-app.mjs\n- tools/pm/seed.mjs\n- libs/pm/templates/brief.md\n- docs/agentic/pm.md"
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "kind": "brief",
+      "slug": "favicon-ico-fallback",
+      "file": "F10-favicon-ico-fallback.md",
+      "title": "Favicon ICO fallback per color scheme",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T12",
+        "priority": "P2",
+        "size": "S",
+        "lane": "sem",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "`/favicon.ico` is a black mark only. A browser that picks the ICO, or ignores `media` on `rel=icon`, shows an invisible icon on a dark tab strip. The Dec 5 audit checked the files and the link tags on main and could not test Safari or Firefox tab rendering. Duganlabs ids F4 through F9 and T6 through T11 are reserved by the open PM platform phase 2 pull request, so this brief starts at F10."
+        },
+        {
+          "name": "Users",
+          "text": "Visitor, on a dark tab strip. Owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every browser the owner uses shows a visible mono favicon in light and dark, on the apex and on `private.<d>`, with no branded color in the favicon."
+        },
+        {
+          "name": "Scope",
+          "text": "In: `tools/brand/lib.mjs`, `apps/*/brand/favicon.ico`, and the link tags from `libs/coming-soon/src/site.js`, only if a real browser shows a black icon on dark.\nOut: a new favicon drawing. Logo marks at 16 px are warrenmd/F3."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Real tab rendering is checked in Chrome, Safari, and Firefox, light and dark, on the Mac mini, with screenshots. The brief records which file each browser picks.\n- [ ] If any browser shows a black icon on dark, the ICO becomes a mid-contrast neutral (at least 3:1 on both `#fff` and `#1f1f1f`) or the link tags are reordered. No branded color in favicons.\n- [ ] `brand:build` output is byte-deterministic, the hash test passes, and the apex and `private.<d>` serve the same files."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- `tools/brand/lib.mjs`\n- `libs/coming-soon/src/site.js`\n- https://github.com/DuganLabs/public/pull/98"
+        }
+      ]
+    },
+    {
+      "id": "F11",
+      "kind": "brief",
+      "slug": "per-page-branded-og-cards",
+      "file": "F11-per-page-branded-og-cards.md",
+      "title": "Per-page branded OG cards",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "epic": "E6",
+        "cards": "T13",
+        "priority": "P3",
+        "size": "M",
+        "lane": "sem",
+        "source": "CDO design audit, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Only `/` and `/privacy` have OG cards. The brand sheet asks for per-page titles on a branded template. Epic E4 already tracks that gap. This brief is the design-baseline filing of the same work, so the Dec 5 audit items stay on one epic. Duganlabs ids F4 through F9 and T6 through T11 are reserved by the open PM platform phase 2 pull request."
+        },
+        {
+          "name": "Users",
+          "text": "Visitor, when a page is shared. Owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every indexable page on all 11 sites has its own 1200x630 OG image from the branded template. Login and owner pages stay noindex."
+        },
+        {
+          "name": "Scope",
+          "text": "In: per-page `og:image` generation for the 11 coming-soon sites. Continues epic E4.\nOut: login and owner pages (they stay noindex). A second card system."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Every indexable page on all 11 sites has `og:image` as a 1200x630 PNG under 300 KB, generated from the template with its own title. Login and owner pages stay noindex.\n- [ ] Title and description text is outlined from Inter, with no font dependency at render time. Contrast of that text on the card surface is at least 4.5:1. Truncation uses an ellipsis and does not clip.\n- [ ] Screenshots of three sample cards per brand are attached."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- Epic E4 in `pm/EPICS.md`\n- `libs/coming-soon/src/render.js` (`ogPath`)\n- `tools/brand/`"
         }
       ]
     }
