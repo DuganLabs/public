@@ -396,8 +396,7 @@
           },
           "production": {
             "env": null,
-            "url": "https://private.duganlabs.com",
-            "blocked": "cut-over pending: create the Cloudflare Access app for private.duganlabs.com first (infra/cloudflare/access.tf), then remove this line"
+            "url": "https://private.duganlabs.com"
           }
         }
       },
@@ -410,7 +409,7 @@
           {
             "path": "apps/duganlabs-private/worker/wrangler.toml",
             "names": [
-              "duganlabs"
+              "duganlabs-private"
             ],
             "main": "apps/duganlabs-private/worker/index.js",
             "routes": [],
@@ -426,7 +425,7 @@
           }
         ],
         "names": [
-          "duganlabs"
+          "duganlabs-private"
         ],
         "main": "apps/duganlabs-private/worker/index.js",
         "routes": [],
@@ -440,7 +439,7 @@
         "vars": [],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · duganlabs · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked, production blocked",
+      "deployLabel": "Worker · duganlabs-private · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked",
       "keyFiles": [
         "apps/duganlabs-private/project.json",
         "apps/duganlabs-private/worker/wrangler.toml",
@@ -476,7 +475,7 @@
           {
             "path": "apps/duganlabs-private/worker/wrangler.toml",
             "names": [
-              "duganlabs"
+              "duganlabs-private"
             ],
             "main": "apps/duganlabs-private/worker/index.js",
             "routes": [],
@@ -492,7 +491,7 @@
           }
         ],
         "names": [
-          "duganlabs"
+          "duganlabs-private"
         ],
         "main": "apps/duganlabs-private/worker/index.js",
         "routes": [],
@@ -506,7 +505,7 @@
         "vars": [],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · duganlabs",
+      "deployLabel": "Worker · duganlabs-private",
       "keyFiles": [
         "apps/duganlabs-private/worker/package.json",
         "apps/duganlabs-private/worker/wrangler.toml"
@@ -2218,7 +2217,7 @@
     {
       "project": "duganlabs-private",
       "pattern": "https://private.duganlabs.com",
-      "worker": "duganlabs",
+      "worker": "duganlabs-private",
       "stage": "production"
     },
     {
