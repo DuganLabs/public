@@ -14,6 +14,6 @@ The GreenPut product: `app.greenput.com` (platform, Pages `greenput-app`), `api.
 - **Secrets:** Cloudflare credentials come from Doppler `duganlabs/repository` (GitHub sync).
   Worker runtime secrets (Stripe, Twilio, Calls) are already set on the Workers and persist
   across deploys; to rotate them, set `GREENPUT_DOPPLER_TOKEN` (read-only token for Doppler
-  `greenput/repository`) and the pipeline pushes them again. Nothing secret is in this repo.
+  `duganlabs/prd_greenput_api`) and the pipeline pushes them again. Nothing secret is in this repo.
 - **Nx:** root Nx ignores `workspace/` (`.nxignore`); the wrapper project `greenput-platform`
   exposes `install`, `product-lint`, `product-test`, `product-build`, `serve`.

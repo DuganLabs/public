@@ -1,5 +1,7 @@
-# Pins `doppler run` to the monorepo project and config (duganlabs/repository, GitHub-synced).
-# Plaid is the exception: pendingbusiness-runtime/prd, never synced (docs/PLAID-SECRETS.md).
+# Pins `doppler run` to the monorepo project and the only GitHub-synced
+# config (duganlabs/repository). Runtime secrets live in unsynced branch
+# configs under dev, stg, and prd (docs/org/DOPPLER.md).
+# Plaid key material never belongs in this config (docs/PLAID-SECRETS.md).
 setup:
   project: duganlabs
   config: repository

@@ -1,40 +1,109 @@
 # Doppler convention
 
-Secrets live in Doppler and are dropped into the pipeline where they are
-needed. Nobody pastes values into a dashboard or runs `wrangler secret put`
-by hand as a step in shipping a change.
+Secrets live in one Doppler project, `duganlabs`, and are dropped into the
+pipeline only from there. Nobody pastes values into a Cloudflare or GitHub
+dashboard, and nobody runs `wrangler secret put` by hand as a step in
+shipping a change.
 
-This document is the current model for the DuganLabs monorepo
-(`DuganLabs/public`). It supersedes the old per-repo `DOPPLER_TOKEN` layout
-and matches ADR 0007, with the GreenPut and Plaid notes below.
+**Hard rule:** no secret may sit on Cloudflare Workers, Pages, GitHub, or a
+machine except by coming through `duganlabs`. The only writer of Worker
+secrets is `tools/deploy/push-runtime-secrets.sh`. CI fails if a Worker or
+Pages project has a secret name that is not in its Doppler config
+(`tools/secrets/drift.mjs` and `tools/secrets/manifest.json`).
 
-## Projects and configs
+This is the current model for the DuganLabs monorepo (`DuganLabs/public`).
+It supersedes the old per-repo projects (`basenative`, `greenput`,
+`pendingbusiness`, `t4bs`, `warrendugan`) and the unsynced-sidecar plan in
+ADR 0007.
 
-| Doppler project / config | Sync | What it holds |
+## Developer plan limits (stay inside these)
+
+Official limits for the free Developer plan
+([platform limits](https://docs.doppler.com/docs/platform-limits)):
+
+| Resource | Cap | This project |
 |---|---|---|
-| `duganlabs` / `repository` | GitHub Actions on `DuganLabs/public` (the only sync) | CI and deploy credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the rest of the synced set). Owner-login secrets (`OWNER_EMAILS`, `OWNER_AUTH_SECRET`, `OWNER_SETUP_TOKEN`). Leads secrets under the `DL_LEADS_*` prefix. |
-| `greenput` / `repository` | **None** (unsynced runtime store) | GreenPut Worker runtime secrets: Calls, Stripe, and Twilio. Local secret-push scripts in `apps/greenput-platform` pin this config via that app's `doppler.yaml`. CI deploys GreenPut *code* with the synced `duganlabs` Cloudflare credentials; it does not need a `DOPPLER_TOKEN` on `public`. |
-| `pendingbusiness` / `repository` | **None** | Leftover Plaid *names* (`PLAID_CLIENT_ID`, `PLAID_ENV`, `PLAID_SECRET`). Parked: leave this project as is. Do not create `pendingbusiness-runtime`. Do not touch `PLAID_CREDENTIALS_KEKS` in Doppler, GitHub, or on the `pending-business` Worker. |
-| `basenative` / `repository` | **None** | Leftover project that still holds `NX_CLOUD_ACCESS_TOKEN`. The monorepo config leaves that token unset on purpose, so Nx stays on included-base billing. Leave this project alone. |
+| Projects | 10 | 1 (`duganlabs`) |
+| Environments per project | 4 | 4 (`repository`, `dev`, `stg`, `prd`) |
+| Configs per environment | 10 | at most 7 (dev) |
+| Config syncs | 5 | 1 (`repository` → `DuganLabs/public`) |
+| Service tokens | 50 | 1 (`chief-tower-ro`, read-only on `repository`) |
 
-Deleted: `t4bs` (duplicate Cloudflare names only) and `warrendugan` (empty).
+Config inheritance (a branch or root inheriting another config) and
+cross-config / cross-project secret references are Team-or-higher. On
+Developer, only same-config `${SECRET}` references work. Shared values
+cannot be inherited or referenced across configs without upgrading, so
+they are either kept in one config and fetched with the right `-c`, or
+copied. Do not add `--inherits`.
 
-Root, t4bs-game, BaseNative, and PendingBusiness `doppler.yaml` files pin
-`duganlabs` / `repository`. The GreenPut platform `doppler.yaml` pins the
-unsynced `greenput` / `repository` runtime store.
+A fifth environment named `ci` cannot be added until `repository` is
+renamed or removed. The GitHub sync stays on `repository` until that
+cutover. GitHub secret *names* must stay the same when the sync is
+retargeted (`delete_from_target=false`).
 
-The one service token that remains is `chief-tower-ro` on `duganlabs` /
+Service tokens are per-config on this plan (service accounts are Team-only),
+so one GitHub `DOPPLER_TOKEN` cannot cover every runtime config. There is
+no `DOPPLER_TOKEN` on `DuganLabs/public` today. Push runtime secrets
+locally, or add a token later for a single `workflow_dispatch` target.
+
+## Layout
+
+```
+duganlabs
+├── repository          # env + root; locked; the only GitHub sync
+│                       # CI and deploy credentials, plus the DL_LEADS_*
+│                       # and OWNER_* names CI still reads from GitHub
+├── dev                 # root; locked; no app secrets
+│   ├── dev_gates
+│   ├── dev_leads
+│   ├── dev_greenput_api
+│   ├── dev_greenput_marketing
+│   ├── dev_pending_business
+│   └── dev_nx          # NX_CLOUD_ACCESS_TOKEN vault only; not monorepo CI
+├── stg                 # root; locked; no app secrets
+│   ├── stg_gates
+│   ├── stg_leads
+│   ├── stg_greenput_api
+│   ├── stg_greenput_marketing
+│   └── stg_pending_business
+└── prd                 # root; locked; no app secrets
+    ├── prd_gates
+    ├── prd_leads
+    ├── prd_greenput_api
+    ├── prd_greenput_marketing
+    └── prd_pending_business
+```
+
+| Config | Sync | What it holds (names only) |
+|---|---|---|
+| `repository` | GitHub Actions on `DuganLabs/public` (the only sync) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the rest of the synced CI set. `OWNER_*` and `DL_LEADS_*` remain here until deploy jobs stop reading them from GitHub. `NX_CLOUD_ACCESS_TOKEN` is intentionally unset so Nx stays on included-base billing. |
+| `prd_gates` / `stg_gates` / `dev_gates` | None | Shared owner-gate secrets for every `dl-<site>` Worker: `OWNER_AUTH_SECRET`, `OWNER_EMAIL`, `OWNER_EMAILS`, `OWNER_SETUP_TOKEN`. One config per environment (not one per site) so we stay under 10 configs/env. |
+| `prd_leads` | None | Worker names `TURNSTILE_SECRETS`, `IP_SALT` (copied from the synced `DL_LEADS_*` names). `LEAD_WEBHOOK_SECRET` is generated here. `LEAD_WEBHOOK_URL` is reserved for CTO and is not set yet. |
+| `stg_leads` | None | Same Worker names; Turnstile from `DL_LEADS_TURNSTILE_SECRETS_STAGING`. Own `LEAD_WEBHOOK_SECRET`. `LEAD_WEBHOOK_URL` left for CTO. |
+| `prd_greenput_api` | None | `CALLS_APP_ID`, `CALLS_APP_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`. |
+| `stg_greenput_api` / `dev_greenput_api` | None | Empty of app secrets on purpose. Do not copy production Stripe or Twilio into staging or dev. |
+| `prd_greenput_marketing` / `stg_greenput_marketing` / `dev_greenput_marketing` | None | Ready for `SENDGRID_API_KEY` and `EMAIL_FROM`. Those names are not in any Doppler project today (missing third-party keys), so the marketing Worker still has no mail secrets and lead alerts stay on the console.log fallback. |
+| `prd_pending_business` | None | `PLAID_CLIENT_ID`, `PLAID_ENV`, `PLAID_SECRET`, `OWNER_EMAIL`. Not `PLAID_CREDENTIALS_KEKS` (see Waiting). |
+| `dev_nx` | None | `NX_CLOUD_ACCESS_TOKEN` only, kept out of the synced config. |
+
+The one remaining service token is `chief-tower-ro` on `duganlabs` /
 `repository` (read-only, for the Tower). `public` CI does not use a
 `DOPPLER_TOKEN`; it reads the GitHub-synced secrets directly.
 
+Root, t4bs-game, and BaseNative `doppler.yaml` files pin `duganlabs` /
+`repository`. GreenPut platform pins `duganlabs` / `prd_greenput_api`.
+PendingBusiness pins `duganlabs` / `prd_pending_business`.
+
 ## Naming
 
-- App-scoped values in `duganlabs` / `repository` carry an `<APP>_` prefix.
-  They are mapped to the unprefixed name when pushed to that app's Worker.
-  Example: Doppler / GitHub `DL_LEADS_TURNSTILE_SECRETS` and `DL_LEADS_IP_SALT`
-  become Worker secrets `TURNSTILE_SECRETS` and `IP_SALT` (see
-  `apps/leads/deploy.json` and `apps/leads/src/index.js`). Staging Turnstile
-  uses `DL_LEADS_TURNSTILE_SECRETS_STAGING`.
+- App-scoped values that still live in the synced `repository` config carry
+  an `<APP>_` prefix. They are mapped to the unprefixed name when pushed to
+  that app's Worker. Example: Doppler / GitHub `DL_LEADS_TURNSTILE_SECRETS`
+  and `DL_LEADS_IP_SALT` become Worker secrets `TURNSTILE_SECRETS` and
+  `IP_SALT` (`apps/leads/deploy.json`, `apps/leads/src/index.js`). Staging
+  Turnstile uses `DL_LEADS_TURNSTILE_SECRETS_STAGING`.
+- Per-target runtime configs use the Worker name directly (`TURNSTILE_SECRETS`,
+  `STRIPE_SECRET_KEY`). No prefix.
 - Nobody sets GitHub Actions secrets by hand. The Doppler GitHub integration
   is the only writer for the synced `duganlabs` names.
 - Plaid key material never goes into this repo, into CI, or into the synced
@@ -48,10 +117,52 @@ The one service token that remains is `chief-tower-ro` on `duganlabs` /
 deploys; CI deploys code and re-pushes a secret only when the matching env
 var is present and non-empty.
 
-GreenPut's own workflow may still run `doppler run` against
-`greenput` / `repository` when a token for that project is present, so
-Stripe / Twilio / Calls can be pushed to `greenput-api`. That project stays
-unsynced.
+`tools/secrets/drift.mjs` compares Cloudflare secret *names* to
+`tools/secrets/manifest.json` and fails on unexpected names. The
+`waiting` list is the allowlist for names that are on a Worker but not yet
+in Doppler.
+
+Runtime secrets are pushed with:
+
+```bash
+tools/deploy/push-runtime-secrets.sh prd_greenput_api greenput-api
+tools/deploy/push-runtime-secrets.sh prd_greenput_api greenput-api --dry-run
+```
+
+Values go through a pipe into `wrangler secret bulk` and are never printed.
+This is not wired to every CI deploy.
+
+## Waiting (not in Doppler yet)
+
+- `PLAID_CREDENTIALS_KEKS` is only on the `pending-business` Worker. It
+  envelope-encrypts Plaid client credentials in D1. It cannot be read back
+  from Cloudflare. Do not rotate it without re-wrapping every
+  `plaid_credentials` row (`worker/scripts/rewrap-plaid-credentials.mjs`).
+  Leave it for the owner.
+- `AUTH_PASSWORD` is on `pending-business`. Current repo code does not
+  read it. Not deleted automatically; do not generate and push a new value
+  onto the live Worker.
+- `TURNSTILE_SECRET_KEY` is on `dl-leads-staging` only, as a code fallback
+  when `TURNSTILE_SECRETS` is unset. Do not delete until that path is
+  removed.
+- `TWILIO_FROM_NUMBER` is named in the old `greenput` project but the
+  value is empty; it is not on `greenput-api`.
+- `ADMIN_SETUP_TOKEN` / `GREENPUT_ADMIN_SETUP_TOKEN` are not in Doppler,
+  not in public GitHub secrets, and not on `greenput-api`. The bootstrap
+  route stays closed until a value is created in `prd_greenput_api` and
+  pushed.
+- `NPM_TOKEN` is GitHub-only (npm). Move it into `repository` (synced) if
+  it should come through Doppler; it has not been moved in this pass.
+- `SENDGRID_API_KEY` and `EMAIL_FROM` are missing third-party keys. They
+  are not in `greenput` or any other project. The `greenput-marketing`
+  Worker (and `greenput-api`) need both before lead-email alerts go out.
+  Put them in `prd_greenput_marketing` (and `prd_greenput_api` if the API
+  should send mail), then
+  `tools/deploy/push-runtime-secrets.sh prd_greenput_marketing greenput-marketing`.
+- `LEAD_WEBHOOK_SECRET` is generated in `prd_leads` and `stg_leads`.
+  `LEAD_WEBHOOK_URL` is the name CTO should set on those configs when the
+  endpoint is ready. Do not invent a URL. Push both to `dl-leads` /
+  `dl-leads-staging` together once the Worker reads them.
 
 ## Local use
 
@@ -63,5 +174,11 @@ doppler run --  # from the repo root: injects duganlabs/repository
 For GreenPut runtime secrets (Calls, Stripe, Twilio):
 
 ```bash
-doppler run --  # from apps/greenput-platform/workspace: injects greenput/repository
+doppler run --  # from apps/greenput-platform/workspace: injects duganlabs/prd_greenput_api
+```
+
+For PendingBusiness Plaid *names* (not the KEK):
+
+```bash
+doppler run --  # from apps/pendingbusiness-app/workspace: injects duganlabs/prd_pending_business
 ```

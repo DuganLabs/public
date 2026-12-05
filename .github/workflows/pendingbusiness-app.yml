@@ -227,7 +227,7 @@ jobs:
 
       # Plaid credentials NEVER pass through CI. The Plaid key-encryption key is a
       # Cloudflare Worker runtime secret set once, outside CI, from the
-      # unsynced Doppler project `pendingbusiness-runtime` (docs/PLAID-SECRETS.md).
+      # unsynced Doppler config `duganlabs/prd_pending_business` (docs/PLAID-SECRETS.md).
       # Worker secrets persist across `wrangler deploy`, so this job never needs
       # it. The guard fails the run if any workflow starts referencing one.
       - name: Guard - no Plaid secrets in CI

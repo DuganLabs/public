@@ -17,7 +17,8 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 | `apps/duganlabs-private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
 | `libs/pm/` | Product + project manager kit: a markdown kanban per app (`apps/<app>/pm/BOARD.md`), feature briefs (`pm/briefs/F#-slug.md`, template `libs/pm/templates/brief.md`), `product.md`, a lifecycle FSM and linter, the `/pm` board on private.<domain>, and agent role packs. `tools/pm/` seeds, syncs (root `BOARD.md` rollup + `pm/EPICS.md`) and runs the PM agents. See `docs/agentic/pm.md`. |
 | `libs/coming-soon/` | Landing, login, privacy, private hub, leads view, Access JWT check, security headers. |
-| `tools/deploy/` | `build-worker.mjs` (build once), `deploy.sh <app> <stage>`, `deploy.schema.json`. |
+| `tools/deploy/` | `build-worker.mjs` (build once), `deploy.sh <app> <stage>`, `deploy.schema.json`, `push-runtime-secrets.sh`. |
+| `tools/secrets/` | Names-only manifest and `drift.mjs` (CI fails if a Worker has a secret name Doppler does not). |
 | `tools/ci/guard.sh` | Public-repo guards (Plaid, secret files, PII). |
 | `tools/audit/post-deploy.sh` | Lighthouse on production after deploy (report-only). |
 | `tools/scripts/` | `new-app.mjs` generator, `check-content.mjs`. |
@@ -27,8 +28,14 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 ## Non-negotiables
 1. **No secrets or personal data in the repo, in CI logs, or in commit metadata.** This covers
    config, tests, fixtures, docs, and commit author emails. Secrets live in Doppler.
-   Leads live only in D1. The owner email lives only in the Cloudflare Access policy and
-   Worker secrets. `tools/ci/guard.sh` and gitleaks enforce this.
+   Leads live only in D1. The owner email lives only in Worker secrets.
+   `tools/ci/guard.sh` and gitleaks enforce this.
+   **Hard rule: no secret may sit on Cloudflare Workers, Pages, GitHub, or a machine except
+   by coming through the one Doppler project `duganlabs`.** The only writer of Worker secrets
+   is `tools/deploy/push-runtime-secrets.sh`. `tools/secrets/drift.mjs` fails CI when a Worker
+   or Pages project has a secret name that is not in its Doppler config (`docs/org/DOPPLER.md`).
+   Runtime-only secrets (Stripe, Twilio, Plaid, owner auth) stay in unsynced per-target
+   configs and are never synced to GitHub.
 2. **Plaid is runtime-only.** `PLAID_*` never appears in workflows, GitHub secrets, the
    GitHub-synced Doppler config, or CI logs (`docs/PLAID-SECRETS.md`).
 3. **Commit identity.** Agents commit as the single owner identity

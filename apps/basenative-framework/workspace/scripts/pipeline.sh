@@ -6,7 +6,7 @@
 #   scripts/pipeline.sh all
 #
 # GitHub Actions in this org are manual-only (workflow_dispatch); this is the
-# same pipeline from the same Doppler config (doppler.yaml → basenative/repository).
+# same pipeline from the same Doppler config (doppler.yaml → duganlabs/repository).
 # Publishing packages (release.yml, changesets → npmjs.org) stays a GitHub
 # workflow on purpose: npm trusted publishing only accepts an OIDC token from a
 # GitHub-hosted runner, so no npm token exists to run it from here. The repo is
@@ -19,7 +19,7 @@ WHAT="${1:-check}"
 need_doppler() {
   command -v doppler >/dev/null 2>&1 || export PATH="$HOME/.local/bin:$PATH"
   command -v doppler >/dev/null 2>&1 || { echo "doppler CLI not found." >&2; exit 1; }
-  doppler secrets --only-names >/dev/null 2>&1 || { echo "doppler cannot read basenative/repository from here (doppler.yaml)." >&2; exit 1; }
+  doppler secrets --only-names >/dev/null 2>&1 || { echo "doppler cannot read duganlabs/repository from here (doppler.yaml)." >&2; exit 1; }
 }
 
 check() {

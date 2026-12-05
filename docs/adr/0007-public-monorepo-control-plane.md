@@ -9,7 +9,7 @@
 - The repo is **public** (free CI minutes). No secrets or personal data in code, tests, docs
   or commit metadata; commits use the GitHub noreply identity (`standards/public-repo.md`).
 - **One Doppler project and config** (`duganlabs/repository`) synced to GitHub Actions, with one
-  exception: Plaid key material lives in the unsynced `pendingbusiness-runtime` project and
+  exception: Plaid key material lives in the unsynced `duganlabs/prd_pending_business` config and
   reaches its Worker as a runtime secret (`docs/PLAID-SECRETS.md`). Supersedes ADR 0004.
 - Every site's root is the standard coming-soon page; previous content for live sites moves
   behind Cloudflare Access at `private.<domain>`.

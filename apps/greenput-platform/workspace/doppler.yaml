@@ -1,11 +1,11 @@
 # GreenPut runtime secrets (Calls, Stripe, Twilio) live in the unsynced
-# Doppler project/config greenput/repository. This file pins `doppler run`
+# Doppler config duganlabs/prd_greenput_api. This file pins `doppler run`
 # here so local secret-push scripts hit that store, not the GitHub-synced
 # monorepo config.
 #
 # CI and Cloudflare deploy credentials live in duganlabs/repository, synced
-# to DuganLabs/public. This project has no GitHub sync.
+# to DuganLabs/public. This config has no GitHub sync.
 # See docs/org/DOPPLER.md.
 setup:
-  project: greenput
-  config: repository
+  project: duganlabs
+  config: prd_greenput_api
