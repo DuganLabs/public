@@ -3,13 +3,27 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/coming-soon/src",
-  "tags": ["scope:shared", "type:kit"],
+  "tags": [
+    "scope:shared",
+    "type:kit"
+  ],
   "targets": {
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["{projectRoot}/**/*"],
-      "options": { "command": "node --test 'libs/coming-soon/test/*.test.mjs'" }
+      "inputs": [
+        "{projectRoot}/**/*"
+      ],
+      "options": {
+        "command": "node --test 'libs/coming-soon/test/*.test.mjs'"
+      }
+    },
+    "screenshots": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node libs/coming-soon/scripts/login-screenshots.mjs"
+      }
     }
   }
 }

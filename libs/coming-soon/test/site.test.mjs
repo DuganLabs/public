@@ -257,6 +257,11 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   const loginHtml = await loginPage.text();
   assert.match(loginHtml, /autocomplete="username webauthn"/);
   assert.match(loginHtml, /Secured by DuganLabs Passkeys/);
+  assert.match(loginHtml, /<h1>Sign in<\/h1>/);
+  assert.match(loginHtml, /href="\/owner-setup"/);
+  assert.doesNotMatch(loginHtml, /id="enroll-email"|Enroll a new passkey|Owner email \(optional/);
+  assert.match(loginHtml, /id="auth-status" class="status" role="status"/);
+  assert.doesNotMatch(loginHtml, /is not an allowlisted owner/);
 
   // Generate a real ECDSA P-256 keypair to simulate an authenticator
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
@@ -381,4 +386,186 @@ test('passkey routes name the missing config (never values) when a deployment la
   assert.equal(oj.ok, true);
   assert.equal(oj.rpId, 'demo.com');
   assert.ok(typeof oj.challenge === 'string' && oj.challenge.length >= 16);
+});
+
+
+test('owner-setup is a separate, unlinked-from-nav enrollment page with labeled fields', async () => {
+  const site = createSite(base);
+  const landing = await (await site.fetch(new Request('https://demo.com/'), { LEADS: fakeLeads() })).text();
+  assert.doesNotMatch(landing, /href="\/owner-setup"/);
+  const r = await site.fetch(new Request('https://demo.com/owner-setup'), { LEADS: fakeLeads() });
+  assert.equal(r.status, 200);
+  const html = await r.text();
+  assert.match(html, /<h1>Set up a passkey<\/h1>/);
+  assert.match(html, /<label for="enroll-email">Owner email<\/label>/);
+  assert.match(html, /<label for="setup-token">Setup token<\/label>/);
+  assert.match(html, /class="control"/);
+  assert.match(html, /href="\/login"/);
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  const robots = await (await site.fetch(new Request('https://demo.com/robots.txt'))).text();
+  assert.match(robots, /Disallow: \/owner-setup/);
+});
+
+test('login options use the site domain as rpId and include APP-store credentials', async () => {
+  const { relyingPartyId } = await import('../src/site.js');
+  assert.equal(relyingPartyId(base, new URL('https://www.demo.com/login')), 'demo.com');
+  assert.equal(relyingPartyId(base, new URL('https://demo.com/login')), 'demo.com');
+  const site = createSite(base);
+  const env = {
+    LEADS: { fetch: async (u) => new Response(JSON.stringify(String(u).includes('/auth/passkeys') ? { passkeys: [] } : { ok: true })) },
+    APP: {
+      fetch: async () => new Response(JSON.stringify({
+        passkeys: [{ credential_id: 'cred-app-1', email: 'other@example.com', handle: 'wmd', public_key_spki: 'MFkA', counter: 0 }],
+      })),
+    },
+    OWNER_EMAILS: 'owner@example.com',
+    OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test',
+    OWNER_HANDLES: 'wmd,warren',
+  };
+  const r = await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.ok, true);
+  assert.equal(j.rpId, 'demo.com');
+  assert.deepEqual(j.allowCredentials, [{ id: 'cred-app-1', type: 'public-key' }]);
+});
+
+test('an existing APP-store passkey signs in on /login with no enrollment (fails if only owner_passkeys is consulted)', async () => {
+  const { b64urlEncode } = await import('../src/webauthn.js');
+  const { coseToSpki, b64urlEncode: encCose } = await import('../src/cose.js');
+
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+  const b64 = (s) => { const p = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(p + '='.repeat((4 - p.length % 4) % 4)), (c) => c.charCodeAt(0)); };
+  const x = b64(jwk.x);
+  const y = b64(jwk.y);
+  assert.equal(x.length, 32);
+  assert.equal(y.length, 32);
+  // COSE_Key map(5): kty=2, alg=-7, crv=1, x, y
+  const cose = new Uint8Array(77);
+  cose.set([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20], 0);
+  cose.set(x, 10);
+  cose.set([0x22, 0x58, 0x20], 42);
+  cose.set(y, 45);
+  const coseB64 = encCose(cose);
+  // Sanity: conversion matches WebCrypto SPKI
+  const spki = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey));
+  assert.deepEqual(Buffer.from(coseToSpki(coseB64)), Buffer.from(spki));
+
+  let appCounter = 0;
+  const appCalls = [];
+  const env = {
+    LEADS: {
+      fetch: async (u, init) => {
+        if (String(u).includes('/leads')) {
+          return new Response(JSON.stringify({ leads: [], stats: { total: 0, last7: 0, last1: 0, sources: 0 }, sourceList: [] }));
+        }
+        if (String(u).endsWith('/auth/passkeys') && (!init || init.method === 'GET' || !init.method)) {
+          return new Response(JSON.stringify({ passkeys: [] }));
+        }
+        return new Response(JSON.stringify({ ok: true }));
+      },
+    },
+    APP: {
+      fetch: async (u, init) => {
+        appCalls.push({ url: String(u), method: init?.method, body: init?.body });
+        if (String(u).endsWith('/internal/owner-passkeys')) {
+          return new Response(JSON.stringify({
+            passkeys: [{
+              credential_id: 'cred-wmd-1',
+              email: 'wmd@example.net', // not in OWNER_EMAILS
+              handle: 'wmd',
+              public_key: coseB64,
+              counter: appCounter,
+            }],
+          }));
+        }
+        if (String(u).endsWith('/internal/owner-passkeys/counter')) {
+          appCounter = JSON.parse(init.body).counter;
+          return new Response(JSON.stringify({ ok: true }));
+        }
+        return new Response('no', { status: 404 });
+      },
+    },
+    OWNER_EMAILS: 'owner@example.com',
+    OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test',
+    OWNER_HANDLES: 'wmd,warren',
+  };
+
+  const site = createSite(base);
+  const loginOptRes = await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env);
+  assert.equal(loginOptRes.status, 200);
+  const loginOpt = await loginOptRes.json();
+  assert.equal(loginOpt.rpId, 'demo.com');
+  assert.deepEqual(loginOpt.allowCredentials.map((c) => c.id), ['cred-wmd-1']);
+
+  const clientDataBytes = new TextEncoder().encode(JSON.stringify({
+    type: 'webauthn.get',
+    challenge: loginOpt.challenge,
+    origin: 'https://demo.com',
+  }));
+  const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('demo.com')));
+  const authData = new Uint8Array(37);
+  authData.set(rpHash, 0);
+  authData[32] = 0x05;
+  new DataView(authData.buffer).setUint32(33, 1, false);
+  const clientHash = new Uint8Array(await crypto.subtle.digest('SHA-256', clientDataBytes));
+  const signedPayload = new Uint8Array(authData.length + clientHash.length);
+  signedPayload.set(authData, 0);
+  signedPayload.set(clientHash, authData.length);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, signedPayload));
+
+  const loginVerifyRes = await site.fetch(
+    new Request('https://demo.com/api/auth/login/verify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        credentialId: 'cred-wmd-1',
+        challenge: loginOpt.challenge,
+        clientDataJSON: b64urlEncode(clientDataBytes),
+        authenticatorData: b64urlEncode(authData),
+        signature: b64urlEncode(sig),
+      }),
+    }),
+    env,
+  );
+  assert.equal(loginVerifyRes.status, 200);
+  const body = await loginVerifyRes.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.email, 'owner@example.com');
+  assert.equal(appCounter, 1);
+  assert.ok(appCalls.some((c) => String(c.url).endsWith('/internal/owner-passkeys/counter')));
+  const sessionCookie = loginVerifyRes.headers.get('set-cookie').split(';')[0];
+  const appRes = await site.fetch(new Request('https://demo.com/app/', { headers: { cookie: sessionCookie } }), env);
+  assert.equal(appRes.status, 200);
+  assert.match(await appRes.text(), /owner@example\.com/);
+});
+
+test('an APP passkey for an unknown handle is refused', async () => {
+  const site = createSite(base);
+  const env = {
+    LEADS: { fetch: async (u) => new Response(JSON.stringify(String(u).includes('/auth/passkeys') ? { passkeys: [] } : { ok: true })) },
+    APP: {
+      fetch: async () => new Response(JSON.stringify({
+        passkeys: [{ credential_id: 'cred-stranger', email: 'x@example.com', handle: 'stranger', public_key_spki: 'AAAA', counter: 0 }],
+      })),
+    },
+    OWNER_EMAILS: 'owner@example.com',
+    OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test',
+    OWNER_HANDLES: 'wmd,warren',
+  };
+  const opt = await (await site.fetch(new Request('https://demo.com/api/auth/login/options', { method: 'POST', body: '{}' }), env)).json();
+  const r = await site.fetch(new Request('https://demo.com/api/auth/login/verify', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      credentialId: 'cred-stranger',
+      challenge: opt.challenge,
+      clientDataJSON: 'e30',
+      authenticatorData: 'e30',
+      signature: 'e30',
+    }),
+  }), env);
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).message, "That passkey isn't registered for this site.");
 });

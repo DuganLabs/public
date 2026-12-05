@@ -1,5 +1,6 @@
 import { assertContent } from './content.js';
-import { landing, login, privacy, message, leadsView, hub, monogram, ERRORS } from './render.js';
+import { landing, login, ownerSetup, privacy, message, leadsView, hub, monogram, ERRORS } from './render.js';
+import { coseToSpki, b64urlEncode as coseB64url } from './cose.js';
 import { allowedOwners, requireOwner } from './access.js';
 import {
   b64urlEncode,
@@ -205,7 +206,7 @@ async function handleRequest(c, request, env) {
   if (isRead && path === '/robots.txt') {
     const robots = c.todo || c.noindex
       ? 'User-agent: *\nDisallow: /\n'
-      : 'User-agent: *\nDisallow: /app\nDisallow: /app/\nDisallow: /login\nDisallow: /api/\n';
+      : 'User-agent: *\nDisallow: /app\nDisallow: /app/\nDisallow: /login\nDisallow: /owner-setup\nDisallow: /api/\n';
     return new Response(robots, {
       headers: {
         'content-type': 'text/plain; charset=utf-8',
@@ -224,6 +225,7 @@ async function handleRequest(c, request, env) {
     return submitLead(c, request, env);
   }
   if (isRead && path === '/login') return page(login(c, { nonce }), 200, { allowScript: true });
+  if (isRead && path === '/owner-setup') return page(ownerSetup(c, { nonce }), 200, { allowScript: true });
   if ((isRead || method === 'POST') && (path === '/logout' || path === '/api/auth/logout')) {
     const secure = url.protocol === 'https:';
     const clearCookie = buildOwnerSessionCookie('', { secure, maxAge: 0 });
@@ -243,10 +245,10 @@ async function handleRequest(c, request, env) {
       },
     });
   }
-  if (method === 'POST' && path === '/api/auth/login/options') return authLoginOptions(url, env);
-  if (method === 'POST' && path === '/api/auth/login/verify') return authLoginVerify(url, request, env);
+  if (method === 'POST' && path === '/api/auth/login/options') return authLoginOptions(c, url, env);
+  if (method === 'POST' && path === '/api/auth/login/verify') return authLoginVerify(c, url, request, env);
   if (method === 'POST' && path === '/api/auth/register/options') return authRegisterOptions(c, url, request, env);
-  if (method === 'POST' && path === '/api/auth/register/verify') return authRegisterVerify(url, request, env);
+  if (method === 'POST' && path === '/api/auth/register/verify') return authRegisterVerify(c, url, request, env);
   if (isRead && path === '/privacy') return page(privacy(c, { nonce }));
 
   if (path === '/app' || path.startsWith('/app/')) {
@@ -336,6 +338,112 @@ function missingAuthConfig(env, { needOwners = true } = {}) {
   return missing;
 }
 
+/** WebAuthn rpId is the site's registrable domain so apex, www, and app hosts share credentials. */
+export function relyingPartyId(c, url) {
+  const host = url.hostname;
+  const domain = c?.domain;
+  if (domain && (host === domain || host.endsWith('.' + domain))) return domain;
+  return host;
+}
+
+function ownerHandles(env) {
+  return String(env.OWNER_HANDLES ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function sessionEmailFor(match, env) {
+  const owners = allowedOwners(env);
+  const email = String(match?.email ?? '').trim().toLowerCase();
+  if (email && owners.includes(email)) return email;
+  const handle = String(match?.handle ?? '').trim().toLowerCase();
+  if (handle && ownerHandles(env).includes(handle) && owners[0]) return owners[0];
+  return '';
+}
+
+function spkiOf(passkey) {
+  const raw = passkey.public_key_spki || passkey.public_key;
+  if (!raw) return '';
+  try {
+    return coseB64url(coseToSpki(raw));
+  } catch {
+    return '';
+  }
+}
+
+async function fetchAppPasskeys(env) {
+  if (!env.APP?.fetch) return [];
+  try {
+    const r = await env.APP.fetch('https://app.internal/internal/owner-passkeys');
+    if (!r.ok) return [];
+    const body = await r.json().catch(() => ({}));
+    return (body.passkeys ?? []).flatMap((p) => {
+      const public_key_spki = spkiOf(p);
+      const credential_id = p.credential_id || p.id;
+      if (!public_key_spki || !credential_id) return [];
+      return [{
+        credential_id,
+        email: p.email ?? '',
+        handle: p.handle ?? '',
+        public_key_spki,
+        alg: p.alg ?? -7,
+        counter: Number(p.counter ?? 0),
+        source: 'app',
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function listOwnerPasskeys(env) {
+  const fromLeads = [];
+  if (env.LEADS?.fetch) {
+    try {
+      const pkRes = await env.LEADS.fetch('https://leads.internal/auth/passkeys');
+      if (pkRes.ok) {
+        const { passkeys = [] } = await pkRes.json();
+        for (const p of passkeys) {
+          fromLeads.push({
+            credential_id: p.credential_id,
+            email: p.email ?? '',
+            handle: p.handle ?? '',
+            public_key_spki: p.public_key_spki,
+            alg: p.alg ?? -7,
+            counter: Number(p.counter ?? 0),
+            source: 'leads',
+          });
+        }
+      }
+    } catch { /* soft-fail; APP store may still have the key */ }
+  }
+  const fromApp = await fetchAppPasskeys(env);
+  const seen = new Set(fromLeads.map((p) => p.credential_id));
+  return fromLeads.concat(fromApp.filter((p) => !seen.has(p.credential_id)));
+}
+
+async function bumpPasskeyCounter(env, match, counter) {
+  if (match.source === 'app' && env.APP?.fetch) {
+    try {
+      await env.APP.fetch('https://app.internal/internal/owner-passkeys/counter', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ credentialId: match.credential_id, counter }),
+      });
+    } catch { /* verification already succeeded */ }
+    return;
+  }
+  if (env.LEADS?.fetch) {
+    await env.LEADS.fetch('https://leads.internal/auth/passkeys/counter', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ credentialId: match.credential_id, counter }),
+    });
+  }
+}
+
+
 function notConfigured(missing) {
   return json(
     { ok: false, message: `Passkey auth is not configured on this deployment (missing: ${missing.join(', ')}).`, missing },
@@ -343,22 +451,19 @@ function notConfigured(missing) {
   );
 }
 
-async function authLoginOptions(url, env) {
+async function authLoginOptions(c, url, env) {
   const missing = missingAuthConfig(env);
   if (missing.length) return notConfigured(missing);
-  const rpId = url.hostname;
+  const rpId = relyingPartyId(c, url);
   const challenge = randomChallenge();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-  const [chRes, pkRes] = await Promise.all([
-    env.LEADS.fetch('https://leads.internal/auth/challenge', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ challenge, purpose: 'login', rpId, expiresAt }),
-    }),
-    env.LEADS.fetch('https://leads.internal/auth/passkeys'),
-  ]);
-  if (!chRes.ok || !pkRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
-  const { passkeys = [] } = await pkRes.json();
+  const chRes = await env.LEADS.fetch('https://leads.internal/auth/challenge', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ challenge, purpose: 'login', rpId, expiresAt }),
+  });
+  if (!chRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
+  const passkeys = await listOwnerPasskeys(env);
   return json({
     ok: true,
     challenge,
@@ -367,15 +472,14 @@ async function authLoginOptions(url, env) {
   });
 }
 
-async function authLoginVerify(url, request, env) {
-  const owners = allowedOwners(env);
+async function authLoginVerify(c, url, request, env) {
   const missing = missingAuthConfig(env);
   if (missing.length) return notConfigured(missing);
   const body = await request.json().catch(() => null);
   if (!body?.credentialId || !body?.challenge || !body?.clientDataJSON || !body?.authenticatorData || !body?.signature) {
     return json({ ok: false, message: 'Missing passkey assertion fields.' }, 400);
   }
-  const rpId = url.hostname;
+  const rpId = relyingPartyId(c, url);
   const consumeRes = await env.LEADS.fetch('https://leads.internal/auth/challenge/consume', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -383,12 +487,11 @@ async function authLoginVerify(url, request, env) {
   });
   if (!consumeRes.ok) return json({ ok: false, message: 'Challenge expired or invalid.' }, 401);
 
-  const pkRes = await env.LEADS.fetch('https://leads.internal/auth/passkeys');
-  if (!pkRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
-  const { passkeys = [] } = await pkRes.json();
+  const passkeys = await listOwnerPasskeys(env);
   const match = passkeys.find((p) => p.credential_id === body.credentialId);
-  if (!match || !owners.includes(String(match.email).toLowerCase())) {
-    return json({ ok: false, message: 'Passkey not recognised.' }, 401);
+  const email = sessionEmailFor(match, env);
+  if (!match || !email) {
+    return json({ ok: false, message: "That passkey isn't registered for this site." }, 401);
   }
 
   const verified = await verifyWebAuthnAssertion({
@@ -403,14 +506,10 @@ async function authLoginVerify(url, request, env) {
   });
   if (!verified.ok) return json({ ok: false, message: 'Passkey signature verification failed.' }, 401);
 
-  await env.LEADS.fetch('https://leads.internal/auth/passkeys/counter', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ credentialId: match.credential_id, counter: verified.counter }),
-  });
+  await bumpPasskeyCounter(env, match, verified.counter);
 
-  const token = await signOwnerSession(match.email, env.OWNER_AUTH_SECRET);
-  const res = json({ ok: true, email: match.email, redirect: '/app/' });
+  const token = await signOwnerSession(email, env.OWNER_AUTH_SECRET);
+  const res = json({ ok: true, email, redirect: '/app/' });
   const headers = new Headers(res.headers);
   headers.append('set-cookie', buildOwnerSessionCookie(token, { secure: url.protocol === 'https:' }));
   return new Response(res.body, { status: 200, headers });
@@ -419,13 +518,13 @@ async function authLoginVerify(url, request, env) {
 async function authorizeRegistration(request, env, email, setupToken) {
   const owners = allowedOwners(env);
   const normalized = String(email ?? '').trim().toLowerCase();
-  if (!normalized || !owners.includes(normalized)) return { ok: false, message: 'Email is not an allowlisted owner.' };
+  if (!normalized || !owners.includes(normalized)) return { ok: false, message: "That email isn't authorized to set up a passkey on this site." };
   const existingOwner = await requireOwner(request, env);
   if (!existingOwner.deny) return { ok: true, email: normalized };
   if (env.OWNER_SETUP_TOKEN && setupToken && (await timingSafeEqual(setupToken, env.OWNER_SETUP_TOKEN))) {
     return { ok: true, email: normalized };
   }
-  return { ok: false, message: 'Valid owner session or setup token required.' };
+  return { ok: false, message: "That setup token isn't valid." };
 }
 
 async function authRegisterOptions(c, url, request, env) {
@@ -435,7 +534,7 @@ async function authRegisterOptions(c, url, request, env) {
   const gate = await authorizeRegistration(request, env, body?.email, body?.setupToken);
   if (!gate.ok) return json({ ok: false, message: gate.message }, 403);
 
-  const rpId = url.hostname;
+  const rpId = relyingPartyId(c, url);
   const challenge = randomChallenge();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
   const chRes = await env.LEADS.fetch('https://leads.internal/auth/challenge', {
@@ -453,7 +552,7 @@ async function authRegisterOptions(c, url, request, env) {
   });
 }
 
-async function authRegisterVerify(url, request, env) {
+async function authRegisterVerify(c, url, request, env) {
   const missing = missingAuthConfig(env, { needOwners: false });
   if (missing.length) return notConfigured(missing);
   const body = await request.json().catch(() => null);
@@ -463,7 +562,7 @@ async function authRegisterVerify(url, request, env) {
     return json({ ok: false, message: 'Missing passkey registration fields.' }, 400);
   }
 
-  const rpId = url.hostname;
+  const rpId = relyingPartyId(c, url);
   const consumeRes = await env.LEADS.fetch('https://leads.internal/auth/challenge/consume', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

@@ -160,37 +160,64 @@ ${footer(c)}`;
 }
 
 export function login(c, { nonce }) {
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
   <span class="mark" aria-hidden="true">${monogram(c)}</span>
-  <h1>Private access</h1>
-  <p>This area of ${c.name} is restricted to its owner. Sign in with your passkey to continue.</p>
-  <form id="passkey-login" class="signup" method="post" action="/api/auth/login/verify" novalidate>
-    <div class="field">
-      <label class="sr-only" for="owner-email">Owner email</label>
-      <input id="owner-email" name="email" type="email" autocomplete="username webauthn" placeholder="Owner email (optional for passkey)" maxlength="254">
-      <button id="passkey-btn" class="btn" type="submit">${raw(icon('lock', 16))}<span>Sign in with passkey</span></button>
-    </div>
+  <span class="eyebrow">Owner access</span>
+  <h1>Sign in</h1>
+  <p class="lead">Use the passkey already on this device to continue to ${c.name}.</p>
+  <form id="passkey-login" class="auth-form" method="post" action="/api/auth/login/verify" novalidate>
+    <input id="passkey-user" class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="">
+    <button id="passkey-btn" class="btn" type="submit">
+      <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
+      <span class="btn-label">Sign in with passkey</span>
+    </button>
     <p id="auth-status" class="status" role="status" aria-live="polite"></p>
   </form>
-  <details class="enroll">
-    <summary>Enroll a new passkey</summary>
-    <form id="passkey-enroll" class="signup" method="post" action="/api/auth/register/verify" novalidate>
-      <label class="sr-only" for="enroll-email">Owner email</label>
-      <input id="enroll-email" name="email" type="email" autocomplete="email" placeholder="Owner email" required maxlength="254">
-      <label class="sr-only" for="setup-token">Owner setup token</label>
-      <input id="setup-token" name="setupToken" type="password" autocomplete="one-time-code" placeholder="Owner setup token" required maxlength="256">
-      <button id="enroll-btn" class="btn ghost" type="submit">Register passkey on this device</button>
-    </form>
-  </details>
+  <a class="quiet" href="/owner-setup">Set up a passkey</a>
   <div class="meta">${raw(icon('shield', 14))}<span>Secured by DuganLabs Passkeys</span></div>
   <a class="back" href="/">← Back to ${c.name}</a>
 </div></main>`;
   return layout(c, {
-    title: `Log in · ${c.name}`,
-    description: `Private access to ${c.name}.`,
+    title: `Sign in · ${c.name}`,
+    description: `Sign in to ${c.name} with your passkey.`,
     nonce,
     body,
     path: '/login',
+    noindex: true,
+    scripts: `<script nonce="${esc(nonce)}">${AUTH_CLIENT}</script>`,
+  });
+}
+
+export function ownerSetup(c, { nonce }) {
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
+  <span class="mark" aria-hidden="true">${monogram(c)}</span>
+  <span class="eyebrow">Owner access</span>
+  <h1>Set up a passkey</h1>
+  <p class="lead">This adds a passkey on this device for the owner of ${c.name}. You’ll need the setup token.</p>
+  <form id="passkey-enroll" class="setup-form" method="post" action="/api/auth/register/verify" novalidate>
+    <div class="control">
+      <label for="enroll-email">Owner email</label>
+      <input id="enroll-email" name="email" type="email" autocomplete="username email" required maxlength="254" spellcheck="false">
+    </div>
+    <div class="control">
+      <label for="setup-token">Setup token</label>
+      <input id="setup-token" name="setupToken" type="password" autocomplete="one-time-code" required maxlength="256">
+    </div>
+    <button id="enroll-btn" class="btn" type="submit">
+      <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
+      <span class="btn-label">Create passkey</span>
+    </button>
+    <p id="auth-status" class="status" role="status" aria-live="polite"></p>
+  </form>
+  <a class="quiet" href="/login">Back to sign in</a>
+  <div class="meta">${raw(icon('shield', 14))}<span>Secured by DuganLabs Passkeys</span></div>
+</div></main>`;
+  return layout(c, {
+    title: `Set up a passkey · ${c.name}`,
+    description: `Register an owner passkey for ${c.name}.`,
+    nonce,
+    body,
+    path: '/owner-setup',
     noindex: true,
     scripts: `<script nonce="${esc(nonce)}">${AUTH_CLIENT}</script>`,
   });
@@ -300,25 +327,33 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
 // only when someone starts filling the form, so the landing itself makes no
 // third-party request. Without JS, validation and redirects work via 303;
 // Turnstile verification requires JS when TURNSTILE_SITE_KEY is configured.
-const AUTH_CLIENT = `(()=>{const lf=document.getElementById('passkey-login');const ef=document.getElementById('passkey-enroll');const st=document.getElementById('auth-status');if(!lf||!st)return;
-const say=(m,err)=>{st.className=err?'status err':'status';st.setAttribute('role',err?'alert':'status');st.textContent=m};
+const AUTH_CLIENT = `(()=>{const lf=document.getElementById('passkey-login');const ef=document.getElementById('passkey-enroll');const st=document.getElementById('auth-status');if(!st)return;
+const btnOf=(f)=>f&&f.querySelector('button[type="submit"]');
+const labelOf=(b)=>b&&b.querySelector('.btn-label');
+const say=(m,err)=>{st.className=err?'status err':(m?'status ok':'status');st.setAttribute('role',err?'alert':'status');st.textContent=m||''};
+const human=(msg,fallback)=>{const t=String(msg||'');if(/not recognised|not recognized|not registered/i.test(t))return"That passkey isn't registered for this site.";if(/allowlisted owner/i.test(t))return"That email isn't authorized to set up a passkey on this site.";if(/setup token|owner session/i.test(t))return"That setup token isn't valid.";return t||fallback};
 const dec=(s)=>{const p=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(p+'='.repeat((4-p.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const enc=(buf)=>{const u=new Uint8Array(buf);let b='';for(let i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')};
-async function runLogin(mediation){if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
-try{const optRes=await fetch('/api/auth/login/options',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(opt.message||'Could not start passkey sign-in.',true);return}
+const setBusy=(btn,busy,label,ok)=>{if(!btn)return;btn.disabled=!!busy||!!ok;btn.setAttribute('aria-busy',busy?'true':'false');btn.classList.toggle('ok',!!ok);let spin=btn.querySelector('.spin');if(busy&&!spin){spin=document.createElement('span');spin.className='spin';spin.setAttribute('aria-hidden','true');const ic=btn.querySelector('.btn-ic');if(ic)ic.replaceWith(spin);else btn.prepend(spin)}if(!busy&&spin){const ic=document.createElement('span');ic.className='btn-ic';ic.setAttribute('aria-hidden','true');ic.innerHTML=spin.nextElementSibling?spin.parentNode.querySelector('.btn-ic')?'' : '': '';spin.remove()}if(label&&labelOf(btn))labelOf(btn).textContent=label};
+async function runLogin(mediation){const btn=btnOf(lf);if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
+if(mediation!=='conditional'){setBusy(btn,true,'Waiting for passkey…');say('Waiting for your passkey…',false)}
+try{const optRes=await fetch('/api/auth/login/options',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const opt=await optRes.json();if(!optRes.ok||!opt.ok){if(mediation!=='conditional')say(human(opt.message,'Could not start passkey sign-in.'),true);return}
 const cred=await navigator.credentials.get({mediation,publicKey:{challenge:dec(opt.challenge),rpId:opt.rpId,userVerification:'preferred',allowCredentials:(opt.allowCredentials||[]).map(c=>({id:dec(c.id),type:'public-key'}))}});
-if(!cred)return;const r=cred.response;const vRes=await fetch('/api/auth/login/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,challenge:opt.challenge,clientDataJSON:enc(r.clientDataJSON),authenticatorData:enc(r.authenticatorData),signature:enc(r.signature)})});
-const v=await vRes.json();if(vRes.ok&&v.ok){location.assign(v.redirect||'/app/');return}say(v.message||'Passkey verification failed.',true)}catch(e){if(mediation!=='conditional')say(e&&e.name==='NotAllowedError'?'Passkey prompt dismissed.':'Passkey sign-in failed.',true)}}
-lf.addEventListener('submit',(e)=>{e.preventDefault();say('Waiting for passkey…',false);void runLogin('optional')});
-if(window.PublicKeyCredential&&PublicKeyCredential.isConditionalMediationAvailable){PublicKeyCredential.isConditionalMediationAvailable().then(ok=>{if(ok)void runLogin('conditional')}).catch(()=>{})}
-if(ef){ef.addEventListener('submit',async(e)=>{e.preventDefault();if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
-const email=ef.email.value.trim();const setupToken=ef.setupToken.value.trim();say('Creating passkey…',false);
-try{const optRes=await fetch('/api/auth/register/options',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,setupToken})});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(opt.message||'Cannot register passkey.',true);return}
+if(!cred)return;const r=cred.response;if(mediation==='conditional'&&btn){setBusy(btn,true,'Waiting for passkey…');say('Waiting for your passkey…',false)}
+const vRes=await fetch('/api/auth/login/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,challenge:opt.challenge,clientDataJSON:enc(r.clientDataJSON),authenticatorData:enc(r.authenticatorData),signature:enc(r.signature)})});
+const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Signed in',true);say('Signed in. Taking you through…',false);const go=()=>location.assign(v.redirect||'/app/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,"That passkey isn't registered for this site."),true)}catch(e){if(mediation!=='conditional')say(e&&e.name==='NotAllowedError'?'Passkey prompt was dismissed.':'Sign-in didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn)&&labelOf(btn).textContent!=='Signed in')labelOf(btn).textContent='Sign in with passkey'}}}
+if(lf){lf.addEventListener('submit',(e)=>{e.preventDefault();void runLogin('optional')});
+if(window.PublicKeyCredential&&PublicKeyCredential.isConditionalMediationAvailable){PublicKeyCredential.isConditionalMediationAvailable().then(ok=>{if(ok)void runLogin('conditional')}).catch(()=>{})}}
+if(ef){ef.addEventListener('submit',async(e)=>{e.preventDefault();const btn=btnOf(ef);if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
+const email=ef.email.value.trim();const setupToken=ef.setupToken.value.trim();if(!email||!ef.email.checkValidity()){ef.email.setAttribute('aria-invalid','true');say('Enter the owner email for this site.',true);ef.email.focus();return}ef.email.removeAttribute('aria-invalid');
+if(!setupToken){ef.setupToken.setAttribute('aria-invalid','true');say('Enter the setup token.',true);ef.setupToken.focus();return}ef.setupToken.removeAttribute('aria-invalid');
+setBusy(btn,true,'Creating passkey…');say('Waiting for your device…',false);
+try{const optRes=await fetch('/api/auth/register/options',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,setupToken})});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(human(opt.message,'Cannot register a passkey right now.'),true);return}
 const cred=await navigator.credentials.create({publicKey:{challenge:dec(opt.challenge),rp:{id:opt.rpId,name:opt.rpName},user:{id:dec(opt.userId),name:email,displayName:email},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'preferred',userVerification:'preferred'},attestation:'none'}});
-if(!cred||!cred.response.getPublicKey){say('Browser did not return a WebAuthn public key.',true);return}
+if(!cred||!cred.response.getPublicKey){say('This browser did not return a passkey public key.',true);return}
 const spki=cred.response.getPublicKey();const alg=cred.response.getPublicKeyAlgorithm?cred.response.getPublicKeyAlgorithm():-7;
 const vRes=await fetch('/api/auth/register/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,email,setupToken,challenge:opt.challenge,clientDataJSON:enc(cred.response.clientDataJSON),publicKeySpki:enc(spki),alg})});
-const v=await vRes.json();if(vRes.ok&&v.ok){location.assign(v.redirect||'/app/');return}say(v.message||'Passkey registration failed.',true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation cancelled.':'Passkey registration failed.',true)}})}
+const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(v.redirect||'/app/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
 })();`;
 
 const CLIENT = `(()=>{const f=document.getElementById('lead');if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready;
