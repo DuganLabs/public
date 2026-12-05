@@ -48,3 +48,7 @@ A contributor is any **commit author** of a CI pipeline execution, bots included
 - Nobody pushes to `main`. A repository ruleset requires a pull request and a passing `verify` check; force pushes and deleting `main` are blocked, with no bypass.
 - Flow for every change: branch, pull request, all checks green, merge. Agents merge only their own PRs (branch inside this repo, author `warrendugan`); fork and outside-contributor PRs are never merged by agents.
 - Docs-only PRs (paths `ci.yml` ignores) get their `verify` from `.github/workflows/docs-verify.yml`. Keep its path list identical to `ci.yml`'s `paths-ignore`.
+
+## PM proof on merge
+
+`.github/workflows/pm-merge.yml`. When a pull request merges to `main` and its body has a line `PM: <app>/<T#|F#>` (a title that starts with that token counts too), this workflow opens one follow-up pull request. That pull request sets `pr:` or `prs:` and runs `node tools/pm/sync.mjs`, then squash-merges once `verify` is green. It does not push to `main`. It uses only `GITHUB_TOKEN`. The follow-up title, body, commit message and diff contain no `PM:` line. The card's column does not change.

@@ -141,7 +141,7 @@ TASKS.md into the root board:
     meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"
     ```
 
-  - When the PR merges, the card gets `pr:` and moves to Review or Done.
+  - When the pull request merges, CI sets `pr:` from a `PM: <app>/<id>` line in the body (a title that starts with that token counts too) and leaves the column unchanged. The SEM moves the card.
 
 TASKS.md now carries two lines that point at `BOARD.md` for planning. Its existing meshq
 instructions are unchanged.
@@ -242,7 +242,7 @@ The result ships through the normal PR flow and merges on green.
 1. The TPM writes or accepts briefs, roadmap items and metrics.
 2. The SEM breaks accepted briefs into cards. New cards land in Backlog (`proposed`). The SEM leaves them there: Ready is a TPM accept (`proposed` -> `accepted`).
 3. The TPM accepts cards Backlog -> Ready, or drops them. Only the owner accepts `spend: yes`.
-4. The SEM picks up from Ready and moves Ready -> In Progress -> Review -> Done (`accepted` -> `in_progress` -> `review` -> `done`). Workers may move a card through In Progress and Review. Done needs `pr:` or `prs:` unless the owner closes it; CI or the SEM makes that move.
+4. The SEM picks up from Ready and moves Ready -> In Progress -> Review -> Done (`accepted` -> `in_progress` -> `review` -> `done`). Workers may move a card through In Progress and Review. Done needs `pr:` or `prs:` unless the owner closes it. CI stamps that proof on merge and does not move the column. The SEM makes the Done move.
 5. `node tools/pm/agent.mjs <app> queue` prints JSON of `meshq.py add` argv for Ready cards with no `meshq` id, then exits. Enqueue with `meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"`.
 6. Workers open PRs.
 7. The owner reads `/pm` or the root `BOARD.md` and decides `spend: yes` items and product direction.
@@ -285,6 +285,5 @@ refs lint.
    `propose`, then `node tools/pm/agent.mjs <app> queue`, which prints JSON of `meshq.py add` argv and exits. Enqueue with `meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"`. Open one PR per app, and only when something changed.
 4. Add owner actions on `/pm` (accept, drop, approve spend, move a card). Each opens a PR against the
    markdown, with an optional D1 mirror and event log.
-5. Have CI watch PR bodies for `PM: <app>/T#`. On merge, set `pr:` and move the card to Done.
-6. Wire metrics to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events for
-   vertical services.
+5. Done. `.github/workflows/pm-merge.yml` runs when a pull request merges to main. A body line `PM: <app>/<id>` (or a title that starts with that token; id is an existing T# card or F# brief) makes CI open one follow-up pull request. That pull request sets `pr:` on the card or appends the URL to `prs:` on the brief, then runs `node tools/pm/sync.mjs` so `pm.generated.js`, the root `BOARD.md` and the repo index are regenerated. It squash-merges after `verify` is green. Main stays pull-request only (the ruleset has no bypass, and the workflow uses only `GITHUB_TOKEN`). The column does not change. A body with no `PM:` line changes nothing. An unknown id is not created. The follow-up title, body and diff contain no `PM:` line. The SEM moves the card to Done.
+6. Wire metrics to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events for vertical services.

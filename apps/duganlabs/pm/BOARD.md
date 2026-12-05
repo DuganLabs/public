@@ -55,17 +55,18 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: L
   - lane: openclaw@mini
+
+## In Progress
+
+## Review
+
 - T10 — CI sets pr when the merged PR names the item
   - brief: F8
   - epic: E5
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
-
-## In Progress
-
-## Review
-
+  - last: in_progress -> review by sem 2026-12-05 (implementation in review)
 - T3 — List only GreenPut and BaseNative as products
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/89

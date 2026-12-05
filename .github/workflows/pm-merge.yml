@@ -1,0 +1,62 @@
+# When a pull request merges to main and names a card or brief, record that pull request
+# URL on the item. One follow-up pull request, squash-merged after `verify` is green.
+# Main stays pull-request only: the ruleset has no bypass, so this does not push to main.
+# The follow-up title, body, commit message and diff contain no PM: line, so merging it
+# does not schedule another run. Uses GITHUB_TOKEN only. Logs the summary line from
+# on-merge.mjs (ids and changed/skipped), never the source body and never the token.
+name: PM merge proof
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  checks: read
+
+concurrency:
+  group: pm-merge-proof
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Record proof on named cards and briefs
+        id: apply
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/pm-title.txt"
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pm-body.txt"
+          node tools/pm/on-merge.mjs \
+            --url "$PR_URL" \
+            --title-file "$RUNNER_TEMP/pm-title.txt" \
+            --body-file "$RUNNER_TEMP/pm-body.txt" \
+            --write \
+            --github-output "$GITHUB_OUTPUT" \
+            > "$RUNNER_TEMP/pm-result.json"
+      - name: Open the proof pull request and squash-merge it when verify is green
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_AUTHOR_NAME: Warren Dugan
+          GIT_AUTHOR_EMAIL: 23459839+warrendugan@users.noreply.github.com
+          GIT_COMMITTER_NAME: Warren Dugan
+          GIT_COMMITTER_EMAIL: 23459839+warrendugan@users.noreply.github.com
+        run: bash tools/pm/land-proof.sh "$RUNNER_TEMP/pm-result.json"
