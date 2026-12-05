@@ -11,8 +11,7 @@
     },
     "production": {
       "env": null,
-      "url": "https://private.duganlabs.com",
-      "blocked": "cut-over pending: create the Cloudflare Access app for private.duganlabs.com first (infra/cloudflare/access.tf), then remove this line"
+      "url": "https://private.duganlabs.com"
     }
   },
   "lighthouse": []
