@@ -29,7 +29,9 @@ export async function sendEmail(
     const missing = [
       !env.EMAIL_FROM ? 'EMAIL_FROM' : null,
       !env.SENDGRID_API_KEY ? 'SENDGRID_API_KEY' : null,
-    ].filter(Boolean).join(', ');
+    ]
+      .filter(Boolean)
+      .join(', ');
     const error = `Email is not configured (missing: ${missing}).`;
     console.error(error, { to: payload.to, subject: payload.subject });
     return { success: false, error };

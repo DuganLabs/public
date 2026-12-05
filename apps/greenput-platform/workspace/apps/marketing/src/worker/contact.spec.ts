@@ -137,7 +137,9 @@ describe('marketing POST /contact', () => {
   });
 
   it('persists a submission as a website lead and notifies the workspace', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const { ctx, settle } = makeCtx();
 
     const res = await handler.fetch(

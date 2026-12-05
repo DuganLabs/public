@@ -17,7 +17,9 @@ describe('sendEmail (Twilio SendGrid)', () => {
   });
 
   it('fails when SENDGRID_API_KEY or EMAIL_FROM is not set and does not report a send', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const errorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const env = makeEnv({ EMAIL_FROM: 'noreply@greenput.com' });
 
     const result = await sendEmail(env, {
