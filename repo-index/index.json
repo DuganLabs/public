@@ -1734,6 +1734,84 @@
       "parent": null
     },
     {
+      "name": "warrendugan-private",
+      "type": "app",
+      "path": "apps/warrendugan-private",
+      "purpose": "Legacy warrendugan.com site, now served at private.warrendugan.com/site.",
+      "domain": null,
+      "tags": [
+        "scope:site",
+        "type:private-site"
+      ],
+      "entry": [
+        "apps/warrendugan-private/worker/index.js"
+      ],
+      "deploy": {
+        "kind": "worker",
+        "config": "apps/warrendugan-private/worker/wrangler.toml",
+        "artifact": "dist/apps/warrendugan-private/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": null,
+            "url": "https://private.warrendugan.com/site",
+            "blocked": "no staging env for the legacy site; it deploys straight to production after review"
+          },
+          "production": {
+            "env": null,
+            "url": "https://private.warrendugan.com/site"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "apps/warrendugan-private/worker/wrangler.toml",
+        "paths": [
+          "apps/warrendugan-private/worker/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/warrendugan-private/worker/wrangler.toml",
+            "names": [
+              "warrendugan-private"
+            ],
+            "main": "apps/warrendugan-private/worker/index.js",
+            "routes": [],
+            "bindings": [
+              "ASSETS"
+            ],
+            "services": [],
+            "d1": [],
+            "vars": [],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "warrendugan-private"
+        ],
+        "main": "apps/warrendugan-private/worker/index.js",
+        "routes": [],
+        "bindings": [
+          "ASSETS"
+        ],
+        "services": [],
+        "d1": [],
+        "vars": [],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · warrendugan-private · production: https://private.warrendugan.com/site; staging: https://private.warrendugan.com/site · staging blocked",
+      "keyFiles": [
+        "apps/warrendugan-private/project.json",
+        "apps/warrendugan-private/worker/wrangler.toml",
+        "apps/warrendugan-private/deploy.json",
+        "apps/warrendugan-private/README.md"
+      ],
+      "test": "node --test 'apps/warrendugan-private/tests/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "warrenmd",
       "type": "app",
       "path": "apps/warrenmd",
@@ -2224,6 +2302,12 @@
       "project": "t4bs-game",
       "pattern": "https://private.t4bs.com",
       "worker": "t4bs",
+      "stage": "production"
+    },
+    {
+      "project": "warrendugan-private",
+      "pattern": "https://private.warrendugan.com/site",
+      "worker": "warrendugan-private",
       "stage": "production"
     },
     {
@@ -2812,6 +2896,10 @@
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
+      },
+      "warrendugan-private": {
+        "secrets": [],
+        "vars": []
       },
       "warrenmd": {
         "secrets": [],
@@ -3550,5 +3638,5 @@
       }
     ]
   },
-  "symbolsCount": 10889
+  "symbolsCount": 10944
 }

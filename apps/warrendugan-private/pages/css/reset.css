@@ -1,0 +1,44 @@
+@layer reset {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-block-size: 100svh;
+  }
+
+  img, svg, iframe {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  iframe { border: 0; }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-skip-ink: auto;
+  }
+
+  ul, ol { list-style: none; }
+
+  :focus-visible {
+    outline: 2px solid var(--hue-earth);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}

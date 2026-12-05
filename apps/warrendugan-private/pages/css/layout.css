@@ -1,0 +1,104 @@
+@layer layout {
+  /* Sheet: the typographic column used across hero + chapters */
+  article[data-ritual] > header,
+  article[data-ritual] > main,
+  article[data-ritual] > footer {
+    --sheet-inline: min(var(--measure), 100% - calc(var(--pad-i) * 2));
+  }
+
+  article[data-ritual] > header > *,
+  article[data-ritual] > main > *,
+  article[data-ritual] > footer > * {
+    max-inline-size: var(--sheet-inline);
+    margin-inline: auto;
+    padding-inline: var(--pad-i);
+  }
+
+  /* Hero */
+  article[data-ritual] > header {
+    padding-block: clamp(3rem, 10vw, 6rem) clamp(2rem, 6vw, 4rem);
+    border-block-end: 1px solid var(--rule-strong);
+    display: grid;
+  }
+
+  header[data-hero] {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  header[data-hero] > p[data-bn-eyebrow] {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--ink-whisper);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  header[data-hero] > p[data-bn-eyebrow]::before,
+  header[data-hero] > p[data-bn-eyebrow]::after {
+    content: '';
+    block-size: 1px;
+    background: currentColor;
+    opacity: 0.5;
+  }
+  header[data-hero] > p[data-bn-eyebrow]::before { inline-size: 1.5rem; }
+  header[data-hero] > p[data-bn-eyebrow]::after  { flex: 1; }
+
+  header[data-hero] > h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 9vw, 5.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+
+  header[data-hero] > h1 > em {
+    font-weight: 300;
+    color: var(--ink-soft);
+  }
+
+  header[data-hero] > p[data-bn-dedication] {
+    font-family: var(--display);
+    font-style: italic;
+    font-size: clamp(1.125rem, 2.5vw, 1.375rem);
+    color: var(--ink-soft);
+    max-inline-size: 42ch;
+    line-height: 1.45;
+    padding-inline-start: 1.5rem;
+    border-inline-start: 2px solid var(--hue-earth);
+  }
+
+  header[data-hero] > dl[data-bn-meta] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 1.5rem 2rem;
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-whisper);
+  }
+
+  header[data-hero] > dl[data-bn-meta] > dt {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    margin-block-end: 0.35rem;
+    opacity: 0.7;
+  }
+
+  header[data-hero] > dl[data-bn-meta] > dd {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  /* Main */
+  article[data-ritual] > main {
+    padding-block: clamp(3rem, 8vw, 5rem);
+  }
+}

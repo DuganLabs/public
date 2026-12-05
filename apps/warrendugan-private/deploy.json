@@ -1,0 +1,18 @@
+{
+  "$schema": "../../tools/deploy/deploy.schema.json",
+  "kind": "worker",
+  "config": "apps/warrendugan-private/worker/wrangler.toml",
+  "artifact": "dist/apps/warrendugan-private/index.js",
+  "stages": {
+    "staging": {
+      "env": null,
+      "url": "https://private.warrendugan.com/site",
+      "blocked": "no staging env for the legacy site; it deploys straight to production after review"
+    },
+    "production": {
+      "env": null,
+      "url": "https://private.warrendugan.com/site"
+    }
+  },
+  "lighthouse": []
+}
