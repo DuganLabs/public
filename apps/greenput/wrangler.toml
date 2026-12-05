@@ -17,6 +17,8 @@ observability = { enabled = true }
 routes = [
   { pattern = "greenput.com/*", zone_name = "greenput.com" },
   { pattern = "www.greenput.com/*", zone_name = "greenput.com" },
+  # Owner-only legacy site: passkey gate in this Worker, legacy Worker behind UPSTREAM.
+  { pattern = "private.greenput.com/*", zone_name = "greenput.com" },
 ]
 
 [[services]]

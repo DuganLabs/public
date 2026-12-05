@@ -13,6 +13,8 @@ observability = { enabled = true }
 routes = [
   { pattern = "duganlabs.com/*", zone_name = "duganlabs.com" },
   { pattern = "www.duganlabs.com/*", zone_name = "duganlabs.com" },
+  # Owner-only legacy site: passkey gate in this Worker, legacy Worker behind UPSTREAM.
+  { pattern = "private.duganlabs.com/*", zone_name = "duganlabs.com" },
 ]
 
 [[services]]

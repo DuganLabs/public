@@ -7,9 +7,9 @@ compatibility_flags = ["nodejs_compat"]
 # duganlabs.com + www. This, the previous public site, moves to private.duganlabs.com,
 # protected in full by Cloudflare Access (infra/cloudflare/access.tf). Deploying this
 # BEFORE the Access app exists would publish it unprotected; deploy.json blocks it.
-routes = [
-  { pattern = "private.duganlabs.com", custom_domain = true }
-]
+# private.duganlabs.com/* is owned by dl-duganlabs (apps/duganlabs), which gates it with the
+# owner passkey login and reaches this Worker through its UPSTREAM service binding.
+routes = []
 
 [[kv_namespaces]]
 binding = "BLOG"
