@@ -9,6 +9,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T7 — Unify app login with the shared /owner passkey
+  - brief: F5
+  - epic: E3
+  - roadmap: R2
+  - priority: medium
+  - after: T5
+  - source: Chief, 2026-12-05
 
 ## Ready
 
@@ -27,6 +34,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - why: Remove the invitation lead form so the apex shows the brand line and sign-in.
   - decision: Chief, 2026-12-05
+- T6 — Private PendingBusiness and T4BS brand shell
+  - brief: F4
+  - epic: E6
+  - priority: P1
+  - size: M
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
 
 ## In Progress
 

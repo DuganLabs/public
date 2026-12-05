@@ -9,6 +9,20 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T12 — Favicon ICO fallback per color scheme
+  - brief: F10
+  - epic: E6
+  - priority: P2
+  - size: S
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+- T13 — Per-page branded OG cards
+  - brief: F11
+  - epic: E6
+  - priority: P3
+  - size: M
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
 
 ## Ready
 

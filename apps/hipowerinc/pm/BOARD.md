@@ -9,6 +9,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T7 — Light-mode brand fill contrast (see basenative/F6)
+  - epic: E6
+  - see: basenative/F6
+  - priority: P2
+  - size: S
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
 
 ## Ready
 

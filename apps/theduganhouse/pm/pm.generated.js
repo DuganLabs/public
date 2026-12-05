@@ -64,6 +64,20 @@ export default {
         }
       },
       {
+        "id": "T5",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Light-mode brand fill contrast (see basenative/F6)",
+        "props": {
+          "epic": "E6",
+          "see": "basenative/F6",
+          "priority": "P2",
+          "size": "S",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
         "id": "T3",
         "kind": "task",
         "status": "accepted",

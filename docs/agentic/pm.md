@@ -107,6 +107,7 @@ Each brief has a header and seven sections:
 - `## Outcome`
 - `## Scope` (In / Out)
 - `## Acceptance criteria` (`- [ ]` / `- [x]` checkboxes)
+- UI briefs copy the Design ACs checklist in `libs/pm/templates/brief.md` (`## Design ACs (UI briefs)`).
 - `## Metrics` (name the real source)
 - `## Links`
 

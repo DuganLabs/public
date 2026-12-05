@@ -9,8 +9,65 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T10 — Light-mode brand fill contrast
+  - brief: F6
+  - epic: E6
+  - priority: P2
+  - size: S
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+- T11 — Visual QA gate in CI
+  - brief: F7
+  - epic: E6
+  - priority: P2
+  - size: M
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+- T12 — Hidden WebAuthn field accessible name
+  - brief: F8
+  - epic: E6
+  - priority: P3
+  - size: XS
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+- T13 — BaseNative docs and component-count consistency
+  - brief: F9
+  - epic: E6
+  - priority: P3
+  - size: S
+  - lane: cao
+  - source: CDO design audit, 2026-12-05
 
 ## Ready
+
+- T6 — Design ACs in the brief template
+  - brief: F4
+  - epic: E6
+  - priority: P0
+  - size: S
+  - lane: tpm + cdo
+  - source: CDO design audit, 2026-12-05
+- T7 — Map coming-soon tokens onto BaseNative roles
+  - brief: F5
+  - epic: E6
+  - priority: P1
+  - size: S
+  - lane: cao
+  - source: CDO design audit, 2026-12-05
+- T8 — Coming-soon consumes BaseNative tokens and components
+  - brief: F5
+  - epic: E6
+  - priority: P1
+  - size: M
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+- T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x
+  - brief: F5
+  - epic: E6
+  - priority: P1
+  - size: S
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
 
 ## In Progress
 
