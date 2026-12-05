@@ -19,7 +19,8 @@
         "{workspaceRoot}/apps/*/pm/**/*",
         "{workspaceRoot}/pm/**/*",
         "{workspaceRoot}/BOARD.md",
-        "{workspaceRoot}/tools/pm/*"
+        "{workspaceRoot}/tools/pm/*",
+        "{workspaceRoot}/tools/scripts/new-app.mjs"
       ],
       "options": {
         "command": "node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check"

@@ -2093,10 +2093,11 @@
     {
       "area": "New domain app",
       "path": "tools/scripts/new-app.mjs",
-      "change": "Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project).",
+      "change": "Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project) and seeds apps/<name>/pm (product.md, BOARD.md, briefs/) from tools/pm/seed.mjs.",
       "files": [
         "tools/scripts/new-app.mjs",
-        "tools/nx/coming-soon-site.js"
+        "tools/nx/coming-soon-site.js",
+        "tools/pm/seed.mjs"
       ],
       "present": true
     },
@@ -3795,5 +3796,5 @@
       }
     ]
   },
-  "symbolsCount": 10946
+  "symbolsCount": 10947
 }

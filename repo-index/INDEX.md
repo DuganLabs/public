@@ -8,7 +8,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 
 - Cross-site UI, auth, or lead form: `libs/coming-soon` (see Shared-code hotspots).
 - Per-site name, colors, copy, OG: `apps/<domain>/content.json`.
-- New domain: `node tools/scripts/new-app.mjs example.com`.
+- New domain: `node tools/scripts/new-app.mjs example.com` (also seeds `apps/<name>/pm/`).
 - Routes and Worker/Pages names: Route / domain map below, or each app’s `wrangler.toml`.
 - Secret *names* only (never values): Secret names map below. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).
 - BaseNative packages: table below; source in `apps/basenative-framework/workspace/packages/`.
@@ -59,7 +59,7 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 |---|---|---|---|
 | Cross-site landing, login, owner hub | `libs/coming-soon/src` | UI, copy chrome, passkey login, owner area on private.<domain>, lead form, security headers. | `libs/coming-soon/src/render.js`, `libs/coming-soon/src/styles.js`, `libs/coming-soon/src/brand.js`, `libs/coming-soon/src/gate.js`, `libs/coming-soon/src/webauthn.js`, `libs/coming-soon/src/site.js`, `libs/coming-soon/src/content.js`, `libs/coming-soon/src/access.js` |
 | Per-site brand and copy | `apps/<domain>/content.json` | Name, description, colors, OG, logo mark. Do not fork the kit; edit content.json. | — |
-| New domain app | `tools/scripts/new-app.mjs` | Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project). | `tools/scripts/new-app.mjs`, `tools/nx/coming-soon-site.js` |
+| New domain app | `tools/scripts/new-app.mjs` | Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project) and seeds apps/<name>/pm (product.md, BOARD.md, briefs/) from tools/pm/seed.mjs. | `tools/scripts/new-app.mjs`, `tools/nx/coming-soon-site.js`, `tools/pm/seed.mjs` |
 | Deploy and routes | `tools/deploy` | Build once, deploy staging then production. Per-app routes and secrets live in wrangler.toml and deploy.json. | `tools/deploy/deploy.sh`, `tools/deploy/build-worker.mjs`, `tools/deploy/deploy.schema.json` |
 | Brand marks, favicons, OG template | `tools/brand` | Shared brand-sheet tooling and generated marks used by the kit. | `tools/brand/build.mjs`, `tools/brand/lib.mjs`, `libs/coming-soon/src/logo.js` |
 | BaseNative theme and tokens | `apps/basenative-framework/workspace/packages/theme` | Product UI tokens, fonts, and components. Sites that import @basenative/* change here, not in each app. | `apps/basenative-framework/workspace/packages/theme`, `apps/basenative-framework/workspace/packages/fonts`, `apps/basenative-framework/workspace/packages/components` |
