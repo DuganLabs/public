@@ -11,6 +11,7 @@ This replaces the org's Sep 14 manual-only (`workflow_dispatch`) rule **for this
   - Nx Cloud decision;
   - public-repo guards;
   - gitleaks on the new commits;
+  - `node tools/repo-index/build.mjs --check` (`pnpm repo-index --check`) so the committed map stays current;
   - `nx affected -t check test build` against the last green `main` (`nrwl/nx-set-shas`);
   - upload a single `dist-<sha>` artifact.
 - **e2e** runs only when a project with an `e2e` target is affected.
@@ -18,6 +19,18 @@ This replaces the org's Sep 14 manual-only (`workflow_dispatch`) rule **for this
   - an affected-only matrix using the same artifact;
   - production waits for the `production` environment approval.
 - **audit:** one post-deploy Lighthouse 13.6 job (including Agentic browsing), report-only.
+
+## Local verify (Mac mini / Tower)
+
+Before opening a PR, run the same cheap checks CI will run, including the repo index:
+
+```bash
+bash tools/ci/guard.sh
+pnpm repo-index --check
+pnpm exec nx affected -t check test build
+```
+
+Regenerate the index after adding a project, route, secret name, or shared entry point: `pnpm repo-index`.
 
 ## Nx Cloud (Team plan: $29/mo with a $29 usage credit; $19 per extra contributor)
 A contributor is any **commit author** of a CI pipeline execution, bots included. So:

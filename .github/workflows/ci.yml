@@ -85,6 +85,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Repo index up to date
+        env:
+          NX_NO_CLOUD: 'true'
+          NX_DAEMON: 'false'
+        run: node tools/repo-index/build.mjs --check
       # Base = last successful CI on main, so main only re-checks what changed
       # since the last green deploy.
       - uses: nrwl/nx-set-shas@v5
