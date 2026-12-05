@@ -65,6 +65,8 @@ const PURPOSE = {
   duganlabs: 'Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker.',
   'duganlabs-private':
     'Legacy duganlabs.com site, now served at private.duganlabs.com.',
+  'warrendugan-private':
+    'Legacy warrendugan.com site, now served at private.warrendugan.com/site.',
   warrendugan: 'Coming-soon site for warrendugan.com, with a private-host gate to the legacy site.',
   warrenmd: 'Coming-soon site for warrenmd.com (games, builds, side quests).',
   boxsized: 'Coming-soon site for boxsized.com (dev notes).',
@@ -456,7 +458,8 @@ function serviceToProject(service) {
     'greenput-marketing-staging': 'greenput-platform',
     duganlabs: 'duganlabs-private', // legacy script name (before 2026-12-05)
     'duganlabs-private': 'duganlabs-private',
-    'warrendugan-www': 'warrendugan',
+    'warrendugan-www': 'warrendugan', // legacy script name (before 2026-12-05)
+    'warrendugan-private': 'warrendugan-private',
   };
   return map[service] || null;
 }

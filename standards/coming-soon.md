@@ -22,11 +22,12 @@ Validated by `tools/scripts/check-content.mjs` (Nx `check` target):
 | `leadsScope` | | `self` (default) or `all` (duganlabs: every source) |
 
 ## Assets & Metadata
-- `/favicon.svg`: the logo mark only, transparent, black (`#000000`) in light and white (`#ffffff`) in dark via `prefers-color-scheme`. No brand color.
+- `/favicon.svg`: the logo mark only, transparent, black (`#000000`) in light and white (`#ffffff`) in dark via `prefers-color-scheme`. No brand color. Marks with a `small` glyph (VisitNorthwood, HiPowerInc, WarrenMD) use it here, for 16 to 24 px; see Small glyphs below.
 - `/favicon-light.png` and `/favicon-dark.png`: 32 px monochrome PNG fallbacks, selected with `<link rel="icon" media="(prefers-color-scheme: …)">` for browsers that ignore SVG media queries.
-- `/favicon.ico`: 32 and 48 px PNG entries of the black mark; `/apple-touch-icon.png`: 180 px branded tile (iOS needs an opaque icon).
+- `/favicon.ico`: 32 and 48 px PNG entries of the black mark (plus a 16 px entry for marks with a `small` glyph); `/apple-touch-icon.png`: 180 px branded tile (iOS needs an opaque icon).
 - `/og.png` (1200x630, home) and `/og/privacy.png`: branded card (title, description, domain, mark, wordmark). `/og.svg` redirects to `/og.png`.
 - Binary assets are generated, not hand-made: `pnpm brand:build` (`tools/brand/`) writes `apps/<d>/brand/` (PNGs, ICO, logo lockup SVGs, `assets.generated.js`). Text is converted to outlines from Inter, so output is font-independent. CI does not rasterise; `libs/coming-soon/test/brand.test.mjs` fails if the committed hashes no longer match the SVG sources.
+- Small glyphs: a mark may export `small` (`marks/<key>.js`), a simplified glyph for 16 to 24 px favicons and tabs. 16 grid (1 unit = 1 px at 16 px), integer coordinates, at most 2 shapes, drawn with `fill="currentColor"` (a stroke must say `stroke="currentColor"` itself), no text, no opacity. Used only by the favicon SVG, the light/dark PNG fallbacks and the ICO; header tiles, lockups, apple-touch-icon and OG keep the full mark. Before and after sheet: `node tools/brand/small-marks.mjs [out.png]` (not committed).
 - Logo marks are custom SVG paths on a 64 grid in `libs/coming-soon/src/marks/<key>.js` (no fonts, no glyph icons). The Dec 5, 2026 set is a first draft pending Warren's review.
 - `theme-color`: the brand fill in light, the brand over the dark surface in dark.
 - `/privacy`, `/login`, `/app/*`, 404, and `todo`/`noindex` apps emit `noindex, nofollow` and omit `rel="canonical"`.

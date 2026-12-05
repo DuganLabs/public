@@ -143,3 +143,12 @@ Antigravity reads the full rules from `~/.gemini/GEMINI.global.md` on the Tower.
 - Hermes never commits or pushes. Check its work with `git diff --stat` or the tests, not by reading whole files, then ship it through the normal PR flow.
 - On `TIMEOUT` or `FAILED`, finish the work in Antigravity. Don't retry the same call.
 - Never share Google OAuth tokens or any API key with a delegated model, and never send secrets or personal data to a cloud model.
+
+## Local models (Ollama) and cheap delegation
+Use local models for routine work so cloud tokens go to real thinking. Chief and helpers control Ollama without asking anyone:
+- **Mac mini** (loopback `127.0.0.1:11435`): `/Users/dugan/ai-agent-home/tools/ollama/ollama-on [model] [keep_alive]`, `ollama-off [--hard]`, `ollama-status [--json]`.
+- **Tower** (loopback `127.0.0.1:11434`, `qwen3-coder:30b` on the RTX 5070), verified 2026-12-05: `C:\Users\warre\chief\tools\ollama\ollama-on.cmd [-Model default] [-KeepAlive 10m]`, `ollama-off.cmd [-Hard]`, `ollama-status.cmd [-Json]`. After the pending `chief` → `ai-agent-home` rename (which leaves a junction at `chief`), the same scripts are `C:\Users\warre\ai-agent-home\tools\ollama\`. Do not create `ai-agent-home` ahead of that rename.
+- `off` unloads models and frees VRAM. `-Hard` also stops the :11434 listener and refuses if a request just finished; the official Ollama tray app may start the listener again. None of these touch Hermes or its Ollama on :11435.
+- **Cheap routine work** (summaries, lint fixes, log triage, index refresh), Tower CLI: `C:\Users\warre\chief\tools\mcp-bridge\venv\Scripts\python.exe C:\Users\warre\chief\tools\mcp-bridge\hermes_delegate.py --cli --kind summary|triage|lint|index --task "..." --workdir <repo>`. Local first, auto-starts Ollama if it is off, then falls back to OpenRouter `v4.1-flash`. `--kind index` refreshes the repo index with no model.
+- Set `HD_IDLE_STOP_S` to stop the :11434 service after that many idle seconds. Models also unload on their own after `HD_KEEP_ALIVE` (default 5m).
+- Local output is a draft: check lint and edit results with `git diff --stat` or the tests before they ship.

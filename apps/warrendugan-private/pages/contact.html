@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3ede1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1a1510" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Warren Dugan">
+
+  <title>Contact — Warren Dugan</title>
+  <meta name="description" content="Leave a note for Warren Dugan.">
+  <link rel="canonical" href="https://warrendugan.com/contact">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Contact — Warren Dugan">
+  <meta property="og:description" content="Leave a note for Warren Dugan.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://warrendugan.com/contact">
+  <meta property="og:image" content="https://warrendugan.com/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="Warren Dugan">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Contact — Warren Dugan">
+  <meta name="twitter:description" content="Leave a note for Warren Dugan.">
+  <meta name="twitter:image" content="https://warrendugan.com/og-default.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500&family=Lora:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400&display=swap">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/base.css">
+
+  <style>
+    /* Same measure and rhythm as /ritual — this is a page of the same site,
+       not a form bolted onto it. */
+    main[data-bn-contact-page] {
+      max-inline-size: 34rem;
+      margin-inline: auto;
+      padding: clamp(3rem, 10vh, 6rem) clamp(1.25rem, 5vw, 2rem);
+
+      & > header {
+        margin-block-end: 2.5rem;
+
+        & > p[data-bn-mark] {
+          font-family: var(--font-mono, monospace);
+          font-size: 0.75rem;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          opacity: 0.6;
+          margin-block-end: 0.75rem;
+        }
+
+        & > h1 {
+          font-family: var(--font-display, serif);
+          font-weight: 300;
+          line-height: 1.1;
+          margin-block-end: 0.75rem;
+        }
+
+        & > p[data-bn-note] {
+          opacity: 0.8;
+          line-height: 1.6;
+        }
+      }
+    }
+
+    form[data-bn-contact-form] {
+      display: grid;
+      gap: 1.25rem;
+
+      & label {
+        display: grid;
+        gap: 0.4rem;
+
+        & > span {
+          font-family: var(--font-mono, monospace);
+          font-size: 0.72rem;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          opacity: 0.65;
+        }
+      }
+
+      & :is(input, textarea) {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid currentColor;
+        border-radius: 2px;
+        padding: 0.7rem 0.8rem;
+        /* 44px minimum, so this is usable with a thumb. */
+        min-block-size: 2.75rem;
+        opacity: 0.9;
+
+        &:focus-visible {
+          outline: 2px solid var(--hue-earth, currentColor);
+          outline-offset: 2px;
+        }
+      }
+
+      & textarea {
+        min-block-size: 9rem;
+        resize: vertical;
+      }
+
+      & button {
+        font-family: var(--font-mono, monospace);
+        font-size: 0.78rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: inherit;
+        background: transparent;
+        border: 1px solid currentColor;
+        border-radius: 2px;
+        padding: 0.85rem 1.5rem;
+        min-block-size: 2.75rem;
+        cursor: pointer;
+        justify-self: start;
+        transition: color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+
+        &:is(:hover, :focus-visible) {
+          color: var(--hue-earth);
+          border-color: var(--hue-earth);
+        }
+      }
+    }
+
+    /* The honeypot. Not `display:none` — some bots skip hidden fields and
+       some screen readers announce them; off-screen with aria-hidden and
+       tabindex -1 keeps it away from both a person and assistive tech while
+       staying fillable by anything that fills every input it finds. */
+    [data-bn-hp] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    [data-bn-said] {
+      border-inline-start: 2px solid var(--hue-earth, currentColor);
+      padding-inline-start: 1rem;
+      margin-block-end: 2rem;
+      line-height: 1.6;
+    }
+
+    nav[data-bn-back] {
+      margin-block-start: 3rem;
+      font-family: var(--font-mono, monospace);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+
+      & a {
+        text-decoration: none;
+        border-block-end: 1px solid transparent;
+        transition: color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+
+        &:is(:hover, :focus-visible) {
+          color: var(--hue-earth);
+          border-color: var(--hue-earth);
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main data-bn-contact-page>
+  <header>
+    <p data-bn-mark>Contact</p>
+    <h1>Leave a note</h1>
+    <p data-bn-note>The public contact form lives on the warrendugan.com landing page.</p>
+  </header>
+
+  <p data-bn-said>This page is now owner-only. Notes from visitors come in through the form on <a href="https://warrendugan.com/">warrendugan.com</a>.</p>
+
+  <nav data-bn-back aria-label="Back">
+    <a href="/">← Back</a>
+  </nav>
+</main>
+
+</body>
+</html>

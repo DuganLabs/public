@@ -1,0 +1,117 @@
+@layer chapters {
+  /* Each chapter is a <section data-chapter="..."> — scope the chapter hue */
+  section[data-chapter="arrival"] { --chapter-hue: var(--hue-arrival); }
+  section[data-chapter="earth"]   { --chapter-hue: var(--hue-earth); }
+  section[data-chapter="fire"]    { --chapter-hue: var(--hue-fire); }
+  section[data-chapter="flow"]    { --chapter-hue: var(--hue-flow); }
+  section[data-chapter="still"]   { --chapter-hue: var(--hue-still); }
+
+  section[data-chapter] {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+    border-block-end: 1px solid var(--rule);
+    position: relative;
+  }
+
+  section[data-chapter]:last-of-type { border-block-end: 0; }
+
+  /* Chapter head — semantic: <header>numeral, kind, title, duration</header> */
+  section[data-chapter] > header {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.25rem 1.75rem;
+    align-items: baseline;
+    margin-block-end: 2rem;
+  }
+
+  section[data-chapter] > header > b[data-bn-numeral] {
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1;
+    color: var(--chapter-hue);
+    grid-row: span 2;
+  }
+
+  section[data-chapter] > header > small[data-bn-kind] {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-whisper);
+    align-self: end;
+    font-weight: 400;
+  }
+
+  section[data-chapter] > header > h2 {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(2rem, 6vw, 3rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  section[data-chapter] > header > h2 > em {
+    font-weight: 300;
+    color: var(--chapter-hue);
+  }
+
+  section[data-chapter] > header > time[data-bn-duration] {
+    grid-column: 2;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--ink-whisper);
+    margin-block-start: 0.5rem;
+  }
+
+  section[data-chapter] > header > time[data-bn-duration]::before {
+    content: '◆';
+    color: var(--chapter-hue);
+    margin-inline-end: 0.5rem;
+  }
+
+  /* Chapter body — semantic host, flattened */
+  section[data-chapter] > section[data-body] {
+    display: contents;
+  }
+
+  /* Body prose spacing — targets descendants */
+  section[data-chapter] p + p,
+  section[data-chapter] p + figure,
+  section[data-chapter] p + aside,
+  section[data-chapter] figure + p,
+  section[data-chapter] aside + p {
+    margin-block-start: 1.15rem;
+  }
+
+  section[data-chapter] p[data-bn-lead] {
+    font-family: var(--display);
+    font-size: clamp(1.25rem, 2.8vw, 1.5rem);
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--ink-soft);
+    margin-block-end: 1.5rem;
+  }
+
+  /* Rule-of-chapter callout */
+  aside[data-bn-rule] {
+    margin-block-start: 1.75rem;
+    padding: 1.25rem 1.5rem;
+    background: color-mix(in oklab, var(--chapter-hue) 8%, transparent);
+    border-inline-start: 3px solid var(--chapter-hue);
+    font-size: 0.95em;
+  }
+
+  aside[data-bn-rule] > strong {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--chapter-hue);
+    display: block;
+    margin-block-end: 0.5rem;
+    font-weight: 500;
+  }
+}

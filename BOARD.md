@@ -9,7 +9,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
 | E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 0/23 | basenative/F2 |
-| E2 Dec 5 brand sheet on all 11 sites | review | all | 13/13 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1 |
+| E2 Dec 5 brand sheet on all 11 sites | review | all | 13/13 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/10 | boxsized/F2, duganlabs/F2, greenput/F2, hipowerinc/F2, pendingbusiness/F2, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
 
@@ -27,7 +27,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | theduganhouse | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 1 | 1 | 0 | 0 | 3 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
-| warrenmd | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
+| warrenmd | 1 | 1 | 0 | 0 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
 ## Review (2)
 
@@ -89,3 +89,4 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan/F2 Owner area only on private.warrendugan.com | done | 2/2 | [F2-owner-area-only-on-private-warrendugan-com.md](apps/warrendugan/pm/briefs/F2-owner-area-only-on-private-warrendugan-com.md) |
 | warrenmd/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/warrenmd/pm/briefs/F1-dec-5-brand-sheet.md) |
 | warrenmd/F2 Owner area only on private.warrenmd.com | done | 2/2 | [F2-owner-area-only-on-private-warrenmd-com.md](apps/warrenmd/pm/briefs/F2-owner-area-only-on-private-warrenmd-com.md) |
+| warrenmd/F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD | proposed | 0/6 | [F3-small-size-mark-glyphs.md](apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md) |

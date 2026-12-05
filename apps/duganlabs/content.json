@@ -2,6 +2,7 @@
   "name": "DuganLabs",
   "domain": "duganlabs.com",
   "source": "duganlabs",
+  "analyticsToken": "6981519c3a644291a8fbd89f5fd51fdb",
   "status": "coming-soon",
   "brand": {
     "primary": "#3730a3",

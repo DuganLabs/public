@@ -2,6 +2,7 @@
   "name": "BaseNative",
   "domain": "basenative.com",
   "source": "basenative",
+  "analyticsToken": "bfbc564b877241fcb678e48418b252c1",
   "status": "coming-soon",
   "brand": {
     "primary": "#f5c518",

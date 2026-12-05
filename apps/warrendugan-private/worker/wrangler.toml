@@ -1,0 +1,20 @@
+name = "warrendugan-private"
+main = "index.js"
+compatibility_date = "2026-04-19"
+compatibility_flags = ["nodejs_compat"]
+
+# Legacy warrendugan.com site (was Worker warrendugan-www). private.warrendugan.com/*
+# is owned by dl-warrendugan (apps/warrendugan), which gates it with the owner passkey
+# login and reaches this Worker through its UPSTREAM service binding (home at /site).
+routes = []
+# Reachable only through dl-warrendugan UPSTREAM: never on workers.dev or preview URLs.
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "../pages"
+binding = "ASSETS"
+run_worker_first = true
+
+[observability]
+enabled = true

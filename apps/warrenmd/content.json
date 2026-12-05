@@ -2,6 +2,7 @@
   "name": "WarrenMD",
   "domain": "warrenmd.com",
   "source": "warrenmd",
+  "analyticsToken": "d0ad65bc0f754f27be417a479608ded9",
   "status": "coming-soon",
   "brand": {
     "primary": "#1c5d8c",
