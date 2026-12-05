@@ -23,6 +23,36 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - lane: sem
   - source: CDO design audit, 2026-12-05
+- T14 — Subscription and plan limits
+  - brief: F12
+  - epic: E7
+  - roadmap: R4
+  - size: M
+  - why: Verified service, plan, limit, and usage table, including weekly shares and stop rules.
+- T15 — Local model memory usage
+  - brief: F13
+  - epic: E7
+  - roadmap: R4
+  - size: M
+  - why: Live Tower and Mac mini Ollama and GPU snapshot, plus the 16-task eval.
+- T16 — OpenRouter model suggestions
+  - brief: F14
+  - epic: E7
+  - roadmap: R4
+  - size: S
+  - why: Tier 2 allow-list with Dec 5 live prices. Budget declined; option for later.
+- T17 — OpenRouter cost breakdown
+  - brief: F15
+  - epic: E7
+  - roadmap: R4
+  - size: M
+  - why: Scenarios A, B, and C, Nov 26 to Dec 5 estimate, and assumptions.
+- T18 — Usage tracking that needs connecting
+  - brief: F16
+  - epic: E7
+  - roadmap: R4
+  - size: S
+  - why: Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx).
 
 ## Ready
 
@@ -30,6 +60,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - epic: E1
   - roadmap: R3
   - size: S
+  - lane: openclaw@mini
+- T6 — Serve /pm on the other 10 domain apps
+  - brief: F4
+  - epic: E5
+  - roadmap: R3
+  - size: L
   - lane: openclaw@mini
 - T7 — Portfolio roll-up at private.duganlabs.com/pm
   - brief: F5
@@ -49,27 +85,17 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: L
   - lane: openclaw@mini
-
-## In Progress
-
-## Review
-
 - T10 — CI sets pr when the merged PR names the item
   - brief: F8
   - epic: E5
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
-  - last: in_progress -> review by sem 2026-12-05 (implementation in review)
-  - pr: https://github.com/DuganLabs/public/pull/134
-- T6 — Serve /pm on the other 10 domain apps
-  - brief: F4
-  - epic: E5
-  - roadmap: R3
-  - size: L
-  - lane: openclaw@mini
-  - pr: https://github.com/DuganLabs/public/pull/131
-  - last: in_progress -> review by sem 2026-12-05 (pr opened)
+
+## In Progress
+
+## Review
+
 - T3 — List only GreenPut and BaseNative as products
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/89

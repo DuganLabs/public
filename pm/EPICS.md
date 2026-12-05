@@ -26,3 +26,9 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: all
   - why: Dec 5 CDO design audit. Standard design acceptance criteria, the brand shell on the separate PendingBusiness and T4BS owner apps, BaseNative dogfood, light-mode fill contrast, favicon ICO fallback, a visual QA gate, the hidden WebAuthn name, docs and component-count drift, and per-page OG cards (also epic E4). Logo marks are warrenmd/F3 on epic E2 (PR #113): Chief decided small-size glyphs, so this epic does not refile that work as blocked.
   - source: CDO design audit, 2026-12-05
+
+- [proposed] E7 — Org usage, local models, and cost plan
+  - apps: duganlabs
+  - why: Put a verified cost breakdown on the duganlabs board: subscription and plan limits, local model memory, OpenRouter suggestions (declined for now), monthly cost scenarios, and the usage-tracking gaps.
+  - source: Owner request, 2026-12-05
+
