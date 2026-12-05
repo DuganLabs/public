@@ -1,0 +1,55 @@
+@layer reset, tokens, base, layout, chapters, components, utilities, motion;
+
+@layer tokens {
+  :root {
+    /* paper & ink — light default */
+    --paper: #f3ede1;
+    --paper-deep: #ebe3d2;
+    --paper-card: #faf5e9;
+    --ink: #1a1410;
+    --ink-soft: #3a2e23;
+    --ink-whisper: #74634e; /* 4.95:1 on --paper — WCAG AA for small text */
+    --rule: rgba(26, 20, 16, 0.14);
+    --rule-strong: rgba(26, 20, 16, 0.45);
+
+    /* chapter hues */
+    --hue-arrival: #8a7a5c;
+    --hue-earth:   #a44a1e;
+    --hue-fire:    #c8711a;
+    --hue-flow:    #3d6b6a;
+    --hue-still:   #b8974a;
+
+    /* type */
+    --display: 'Cormorant Garamond', 'Hoefler Text', Georgia, serif;
+    --body: 'Lora', 'Iowan Old Style', Georgia, serif;
+    --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+
+    /* measure & rhythm */
+    --measure: 64ch;
+    --pad-i: clamp(1.25rem, 5vw, 3rem);
+    --pad-b: clamp(2rem, 6vw, 5rem);
+
+    /* timings */
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1a1510;
+      --paper-deep: #14100c;
+      --paper-card: #221c15;
+      --ink: #efe6d4;
+      --ink-soft: #c9bda7;
+      --ink-whisper: #8a7e68;
+      --rule: rgba(239, 230, 212, 0.14);
+      --rule-strong: rgba(239, 230, 212, 0.38);
+      --hue-arrival: #b09a78;
+      --hue-earth:   #d46838;
+      --hue-fire:    #e89347;
+      --hue-flow:    #6fa3a1;
+      --hue-still:   #dab670;
+    }
+
+    html { color-scheme: dark; }
+  }
+}

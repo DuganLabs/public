@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3ede1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1a1510" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Warren Dugan">
+
+  <title>Warren Dugan</title>
+  <meta name="description" content="Warren Dugan — software, music, movement.">
+  <link rel="canonical" href="https://warrendugan.com/">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Warren Dugan">
+  <meta property="og:description" content="Warren Dugan — software, music, movement.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://warrendugan.com/">
+  <meta property="og:image" content="https://warrendugan.com/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="Warren Dugan">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Warren Dugan">
+  <meta name="twitter:description" content="Warren Dugan — software, music, movement.">
+  <meta name="twitter:image" content="https://warrendugan.com/og-default.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500&family=Lora:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400&display=swap">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/reset.css">
+  <link rel="stylesheet" href="/css/base.css">
+
+  <link rel="prefetch" href="/ritual">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://warrendugan.com/#website",
+        "url": "https://warrendugan.com/",
+        "name": "Warren Dugan",
+        "description": "Warren Dugan — software, music, movement.",
+        "inLanguage": "en",
+        "publisher": { "@id": "https://warrendugan.com/#person" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://warrendugan.com/#person",
+        "name": "Warren Dugan",
+        "url": "https://warrendugan.com/",
+        "image": "https://warrendugan.com/favicon.svg"
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    @layer components {
+      main[data-bn-landing] {
+        min-block-size: 100svh;
+        display: grid;
+        place-content: center;
+        padding-inline: var(--pad-i);
+        text-align: center;
+        gap: 2rem;
+        position: relative;
+        z-index: 2;
+
+        & > h1 {
+          font-family: var(--display);
+          font-weight: 400;
+          font-size: clamp(2.5rem, 8vw, 4.5rem);
+          line-height: 1;
+          letter-spacing: -0.02em;
+
+          & > em {
+            font-weight: 300;
+            color: var(--hue-earth);
+          }
+        }
+
+        & > p[data-bn-tagline] {
+          font-family: var(--display);
+          font-style: italic;
+          font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+          color: var(--ink-soft);
+          max-inline-size: 38ch;
+          margin-inline: auto;
+        }
+      }
+
+      nav[data-bn-rooms] {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+
+        & > a {
+          color: var(--ink-whisper);
+          text-decoration: none;
+          padding: 0.5rem 1rem;
+          border: 1px solid var(--rule);
+          border-radius: 2px;
+          transition: color 200ms var(--ease-out), border-color 200ms var(--ease-out);
+
+          &:is(:hover, :focus-visible) {
+            color: var(--hue-earth);
+            border-color: var(--hue-earth);
+          }
+
+          & > small {
+            display: inline-block;
+            margin-inline-start: 0.5em;
+            font-size: 0.85em;
+            opacity: 0.7;
+          }
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main data-bn-landing>
+  <h1>Warren <em>Dugan</em></h1>
+  <p data-bn-tagline>Software, music, movement. Built slowly, on purpose.</p>
+  <nav data-bn-rooms aria-label="Sections">
+    <a href="/ritual" aria-disabled="true">The Morning Ritual <small>Coming soon</small></a>
+  </nav>
+</main>
+
+</body>
+</html>

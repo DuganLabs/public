@@ -1,0 +1,44 @@
+@layer motion {
+  /* 4-4-8 breath: 16s cycle — 25% inhale (scale 0.55→1), 25% hold, 50% exhale (1→0.55) */
+  @keyframes breathe {
+    0%   { transform: scale(0.55); opacity: 0.4; }
+    25%  { transform: scale(1);    opacity: 1; }
+    50%  { transform: scale(1);    opacity: 1; }
+    100% { transform: scale(0.55); opacity: 0.4; }
+  }
+
+  /* Hero entrance */
+  @media (prefers-reduced-motion: no-preference) {
+    header[data-hero] > * {
+      opacity: 0;
+      transform: translateY(0.6rem);
+      animation: rise 800ms var(--ease-out) forwards;
+    }
+    header[data-hero] > :nth-child(1) { animation-delay:  80ms; }
+    header[data-hero] > :nth-child(2) { animation-delay: 200ms; }
+    header[data-hero] > :nth-child(3) { animation-delay: 360ms; }
+    header[data-hero] > :nth-child(4) { animation-delay: 500ms; }
+
+    /* Moves rise as they scroll into view */
+    article[data-bn-move] {
+      opacity: 0;
+      transform: translateY(0.75rem);
+      animation: rise 700ms var(--ease-out) forwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+
+  @keyframes rise {
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Respect reduced motion: freeze breath at full expanded */
+  @media (prefers-reduced-motion: reduce) {
+    figure[data-breath] > svg > circle[data-bn-pulse] {
+      animation: none;
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}

@@ -35,6 +35,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | theduganhouse | app | `apps/theduganhouse` | Coming-soon site for theduganhouse.com (family hub). | `apps/theduganhouse/src/index.js` | Worker · dl-theduganhouse · routes theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com · production: https://theduganhouse.com; staging: https://dl-theduganhouse-staging.greenput.workers.dev | — | coming-soon, leads | — |
 | visitnorthwood | app | `apps/visitnorthwood` | Coming-soon site for visitnorthwood.com (local guide). | `apps/visitnorthwood/src/index.js` | Worker · dl-visitnorthwood · routes visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com · production: https://visitnorthwood.com; staging: https://dl-visitnorthwood-staging.greenput.workers.dev | — | coming-soon, leads | — |
 | warrendugan | app | `apps/warrendugan` | Coming-soon site for warrendugan.com, with a private-host gate to the legacy site. | `apps/warrendugan/src/index.js` | Worker · dl-warrendugan · routes warrendugan.com/*, www.warrendugan.com/*, private.warrendugan.com/* · production: https://warrendugan.com; staging: https://dl-warrendugan-staging.greenput.workers.dev | — | coming-soon, leads | — |
+| warrendugan-private | app | `apps/warrendugan-private` | Legacy warrendugan.com site, now served at private.warrendugan.com/site. | `apps/warrendugan-private/worker/index.js` | Worker · warrendugan-private · production: https://private.warrendugan.com/site; staging: https://private.warrendugan.com/site · staging blocked | `node --test 'apps/warrendugan-private/tests/*.test.mjs'` | — | — |
 | warrenmd | app | `apps/warrenmd` | Coming-soon site for warrenmd.com (games, builds, side quests). | `apps/warrenmd/src/index.js` | Worker · dl-warrenmd · routes warrenmd.com, www.warrenmd.com, private.warrenmd.com · production: https://warrenmd.com; staging: https://dl-warrenmd-staging.greenput.workers.dev | — | coming-soon, leads | — |
 
 ## Libraries
@@ -93,6 +94,7 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 | `https://gp-hipowerinc-staging.greenput.workers.dev` | hipowerinc | `gp-hipowerinc-staging` | staging |
 | `https://private.duganlabs.com` | duganlabs-private | `duganlabs-private` | production |
 | `https://private.t4bs.com` | t4bs-game | `t4bs` | production |
+| `https://private.warrendugan.com/site` | warrendugan-private | `warrendugan-private` | production |
 | `pendingbusiness.com/*` | pendingbusiness | `dl-pendingbusiness` | production |
 | `private.basenative.com/*` | basenative | `dl-basenative` | production |
 | `private.boxsized.com` | boxsized | `dl-boxsized` | production |

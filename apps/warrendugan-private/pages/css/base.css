@@ -1,0 +1,84 @@
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.65;
+    font-feature-settings: "liga" 1, "kern" 1, "onum" 1;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+    overflow-x: hidden;
+
+    /* paper grain */
+    &::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity: 0.35;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+      z-index: 1;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body::before {
+      mix-blend-mode: screen;
+      opacity: 0.18;
+    }
+  }
+
+  main, header, footer, article {
+    position: relative;
+    z-index: 2;
+  }
+
+  a {
+    color: var(--hue-earth);
+    text-underline-offset: 2px;
+
+    &:hover { color: var(--hue-fire); }
+  }
+
+  strong { font-weight: 600; color: var(--ink); }
+  em { font-style: italic; }
+
+  /* Print: ink-saving, link-disclosing, decoration-stripped. */
+  @media print {
+    body {
+      background: #fff;
+      color: #000;
+      overflow: visible;
+
+      &::before { display: none; }
+    }
+
+    nav, [data-bn-rooms], [data-bn-back] { display: none; }
+
+    a {
+      color: #000;
+      text-decoration: underline;
+
+      /* Disclose external URLs after the link text. */
+      &[href^="http"]::after {
+        content: " (" attr(href) ")";
+        font-size: 0.85em;
+        word-break: break-all;
+      }
+    }
+
+    h1, h2, h3 {
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    p, figure {
+      page-break-inside: avoid;
+      break-inside: avoid;
+      orphans: 3;
+      widows: 3;
+    }
+  }
+}
