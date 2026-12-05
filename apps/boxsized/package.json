@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@duganlabs/coming-soon": "workspace:*"
+    "@duganlabs/coming-soon": "workspace:*",
+    "@duganlabs/pm": "workspace:*"
   }
 }

@@ -20,9 +20,10 @@ const SECURITY = {
 const nonceOf = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 const notFound = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY } });
 
-export function pmUpstream({ content, pm, next = notFound, base = '/pm' }) {
+export function pmUpstream({ content, pm, next = notFound, base = '/pm', home = '/', logout = '/logout' }) {
   if (!content || !pm) throw new Error('pmUpstream needs { content, pm }');
   const c = withBrand(content);
+  const paths = { home, logout };
   return async (request, env, who = {}) => {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -37,7 +38,7 @@ export function pmUpstream({ content, pm, next = notFound, base = '/pm' }) {
       return new Response(JSON.stringify(pm), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     }
     const nonce = nonceOf();
-    const page = brief ? briefPage(c, pm, brief, { nonce, email: who.email ?? '', base }) : pmPage(c, pm, { nonce, email: who.email ?? '', base });
+    const page = brief ? briefPage(c, pm, brief, { nonce, email: who.email ?? '', base, ...paths }) : pmPage(c, pm, { nonce, email: who.email ?? '', base, ...paths });
     return new Response(page, {
       headers: {
         'content-type': 'text/html; charset=utf-8',

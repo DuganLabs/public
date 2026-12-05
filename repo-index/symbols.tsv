@@ -3850,7 +3850,7 @@ BRIEF_SECTIONS	export	libs/pm/src/model.js	30
 briefFile	export	libs/pm/src/index.js	2
 briefFile	export	libs/pm/src/model.js	132
 briefPage	export	libs/pm/src/index.js	3
-briefPage	function	libs/pm/src/page.js	193
+briefPage	function	libs/pm/src/page.js	218
 browserFeatures	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5476
 browserFeatures	export	apps/basenative-framework/workspace/packages/runtime/src/features.js	30
 browserFeatures	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	3
@@ -7103,6 +7103,7 @@ js	export	libs/pm/src/index.js	1
 js	export	libs/pm/src/index.js	2
 js	export	libs/pm/src/index.js	3
 js	export	libs/pm/src/index.js	4
+js	export	libs/pm/src/index.js	5
 json	function	apps/greenput-platform/workspace/apps/api/src/lib/response.ts	1
 json	function	apps/greenput-platform/workspace/apps/brand-assets/src/lib/response.ts	6
 json	export	apps/t4bs-game/functions/_shared/util.js	6
@@ -7487,7 +7488,7 @@ maxLength	function	apps/basenative-framework/workspace/packages/forms/src/valida
 maxLength	function	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	54
 MCP_TOOLS	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/documents.ts	293
 mdBlock	export	libs/pm/src/index.js	3
-mdBlock	function	libs/pm/src/page.js	171
+mdBlock	function	libs/pm/src/page.js	196
 me	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/client.js	87
 me	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/client.d.ts	19
 measure	function	apps/basenative-framework/workspace/scripts/bundle-size.js	76
@@ -7603,6 +7604,7 @@ monogram	export	libs/coming-soon/src/render.js	24
 MotionTokens	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	82
 mount	function	apps/basenative-framework/workspace/benchmarks/llm/basenative/task2/app.js	27
 mount	function	apps/t4bs-game/src/lib/dom.js	99
+mount	export	libs/pm/src/index.js	5
 Mount	export	apps/greenput-platform/workspace/apps/platform/src/lib/dom.ts	9
 mountConfirmDialog	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/dialog.ts	153
 MountConfirmDialogOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/dialog.ts	122
@@ -7619,6 +7621,8 @@ mountPagination	function	apps/greenput-platform/workspace/apps/platform/src/rout
 mountPaths	export	libs/coming-soon/src/render.js	304
 mountPipeline	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	115
 MountPipelineOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	75
+mountPmBoard	export	libs/pm/src/index.js	5
+mountPmBoard	function	libs/pm/src/mount.js	71
 mountSelects	function	apps/basenative-framework/workspace/examples/configurator/select-mount.js	25
 mountShareLink	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/share-link.ts	83
 mountTable	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	54
@@ -8274,12 +8278,16 @@ pluginsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/plugin
 PM_CSS	export	libs/pm/src/index.js	3
 PM_CSS	export	libs/pm/src/page.js	12
 PM_FILTER_JS	export	libs/pm/src/index.js	3
-PM_FILTER_JS	export	libs/pm/src/page.js	55
-pm-filter	component	libs/pm/src/page.js	56
+PM_FILTER_JS	export	libs/pm/src/page.js	59
+PM_LINK	export	libs/pm/src/index.js	5
+PM_LINK	export	libs/pm/src/mount.js	8
+pm-filter	component	libs/pm/src/page.js	60
 pmApps	function	tools/pm/lib.mjs	10
 pmCommand	function	apps/basenative-framework/workspace/packages/cli/src/lib/pkg-manager.js	57
+pmLoginLocation	export	libs/pm/src/index.js	5
+pmLoginLocation	function	libs/pm/src/mount.js	25
 pmPage	export	libs/pm/src/index.js	3
-pmPage	function	libs/pm/src/page.js	114
+pmPage	function	libs/pm/src/page.js	139
 pmUpstream	function	libs/pm/src/handler.js	23
 pmUpstream	export	libs/pm/src/index.js	4
 pngHeaders	function	apps/basenative-framework/workspace/packages/og-image/src/index.js	155
