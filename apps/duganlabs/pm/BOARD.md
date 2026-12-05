@@ -31,12 +31,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
-- T6 — Serve /pm on the other 10 domain apps
-  - brief: F4
-  - epic: E5
-  - roadmap: R3
-  - size: L
-  - lane: openclaw@mini
 - T7 — Portfolio roll-up at private.duganlabs.com/pm
   - brief: F5
   - epic: E5
@@ -68,6 +62,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - lane: openclaw@mini
   - last: in_progress -> review by sem 2026-12-05 (implementation in review)
   - pr: https://github.com/DuganLabs/public/pull/134
+- T6 — Serve /pm on the other 10 domain apps
+  - brief: F4
+  - epic: E5
+  - roadmap: R3
+  - size: L
+  - lane: openclaw@mini
+  - pr: https://github.com/DuganLabs/public/pull/131
+  - last: in_progress -> review by sem 2026-12-05 (pr opened)
 - T3 — List only GreenPut and BaseNative as products
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/89

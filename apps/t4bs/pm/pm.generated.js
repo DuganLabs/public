@@ -119,19 +119,6 @@ export default {
         }
       },
       {
-        "id": "T3",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29)",
-        "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini",
-          "decision": "Chief, 2026-12-05"
-        }
-      },
-      {
         "id": "T5",
         "kind": "task",
         "status": "accepted",
@@ -156,6 +143,21 @@ export default {
           "size": "M",
           "lane": "sem",
           "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T3",
+        "kind": "task",
+        "status": "review",
+        "title": "Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29)",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "decision": "Chief, 2026-12-05",
+          "pr": "https://github.com/DuganLabs/public/pull/131",
+          "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
         }
       },
       {

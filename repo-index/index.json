@@ -3421,9 +3421,9 @@
         "board": "apps/boxsized/pm/BOARD.md",
         "columns": [
           2,
+          0,
+          0,
           1,
-          0,
-          0,
           2
         ],
         "briefs": [
@@ -3446,9 +3446,9 @@
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
           3,
-          5,
+          4,
           0,
-          3,
+          4,
           2
         ],
         "briefs": [
@@ -3525,9 +3525,9 @@
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
           1,
+          0,
+          0,
           1,
-          0,
-          0,
           5
         ],
         "briefs": [
@@ -3568,9 +3568,9 @@
         "board": "apps/hipowerinc/pm/BOARD.md",
         "columns": [
           2,
+          0,
+          0,
           1,
-          0,
-          0,
           4
         ],
         "briefs": [
@@ -3599,9 +3599,9 @@
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
           2,
-          4,
+          3,
           0,
-          0,
+          1,
           1
         ],
         "briefs": [
@@ -3642,9 +3642,9 @@
         "board": "apps/t4bs/pm/BOARD.md",
         "columns": [
           2,
-          4,
+          3,
           0,
-          0,
+          1,
           1
         ],
         "briefs": [
@@ -3673,9 +3673,9 @@
         "board": "apps/theduganhouse/pm/BOARD.md",
         "columns": [
           2,
+          0,
+          0,
           1,
-          0,
-          0,
           2
         ],
         "briefs": [
@@ -3698,9 +3698,9 @@
         "board": "apps/visitnorthwood/pm/BOARD.md",
         "columns": [
           1,
+          0,
+          0,
           1,
-          0,
-          0,
           3
         ],
         "briefs": [
@@ -3723,9 +3723,9 @@
         "board": "apps/warrendugan/pm/BOARD.md",
         "columns": [
           1,
+          0,
+          0,
           1,
-          0,
-          0,
           2
         ],
         "briefs": [
@@ -3748,9 +3748,9 @@
         "board": "apps/warrenmd/pm/BOARD.md",
         "columns": [
           1,
+          0,
+          0,
           1,
-          0,
-          0,
           2
         ],
         "briefs": [

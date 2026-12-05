@@ -20,53 +20,53 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
-| boxsized | 2 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 3 | 5 | 0 | 3 | 2 | 9/11 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 1 | 1 | 0 | 0 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
-| hipowerinc | 2 | 1 | 0 | 0 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
-| pendingbusiness | 2 | 4 | 0 | 0 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
-| t4bs | 2 | 4 | 0 | 0 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
-| theduganhouse | 2 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
-| visitnorthwood | 1 | 1 | 0 | 0 | 3 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
-| warrendugan | 1 | 1 | 0 | 0 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
-| warrenmd | 1 | 1 | 0 | 0 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
+| boxsized | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
+| duganlabs | 3 | 4 | 0 | 4 | 2 | 9/11 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| greenput | 1 | 0 | 0 | 1 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| hipowerinc | 2 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
+| pendingbusiness | 2 | 3 | 0 | 1 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
+| t4bs | 2 | 3 | 0 | 1 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
+| theduganhouse | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
+| visitnorthwood | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
+| warrendugan | 1 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
+| warrenmd | 1 | 0 | 0 | 1 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (4)
+## Review (14)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
+- boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5, https://github.com/DuganLabs/public/pull/134)
+- duganlabs/T6 — Serve /pm on the other 10 domain apps (brief F4, epic E5, https://github.com/DuganLabs/public/pull/131)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
 - duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
+- greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- pendingbusiness/T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- t4bs/T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- theduganhouse/T3 — Serve /pm from the theduganhouse Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- visitnorthwood/T4 — Serve /pm from the visitnorthwood Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- warrenmd/T3 — Serve /pm from the warrenmd Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
 ## In Progress (1)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (23)
+## Ready (13)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
-- boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1)
 - duganlabs/T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate) (epic E1)
-- duganlabs/T6 — Serve /pm on the other 10 domain apps (brief F4, epic E5)
 - duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
-- greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1)
-- hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)
-- pendingbusiness/T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29) (epic E1)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
 - pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6)
 - t4bs/T2 — Move the owner hub from the apex /app to private.t4bs.com (brief F2, epic E3)
-- t4bs/T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29) (epic E1)
 - t4bs/T5 — Landing copy is "T4BS. A game. Sign in and play." (brief F3)
 - t4bs/T6 — Private T4BS brand shell (see pendingbusiness/F4) (epic E6)
-- theduganhouse/T3 — Serve /pm from the theduganhouse Worker (pmUpstream behind createPrivateGate) (epic E1)
-- visitnorthwood/T4 — Serve /pm from the visitnorthwood Worker (pmUpstream behind createPrivateGate) (epic E1)
-- warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1)
-- warrenmd/T3 — Serve /pm from the warrenmd Worker (pmUpstream behind createPrivateGate) (epic E1)
 
 ## Briefs
 
