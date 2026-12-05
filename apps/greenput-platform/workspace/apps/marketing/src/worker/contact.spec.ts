@@ -53,6 +53,7 @@ interface NotificationRow {
   event_type: string;
   recipient: string;
   status: string;
+  error_msg: string | null;
 }
 
 interface ErrorBody {
@@ -136,7 +137,7 @@ describe('marketing POST /contact', () => {
   });
 
   it('persists a submission as a website lead and notifies the workspace', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { ctx, settle } = makeCtx();
 
     const res = await handler.fetch(
@@ -194,11 +195,11 @@ describe('marketing POST /contact', () => {
       channel: 'email',
       event_type: 'new_lead',
       recipient: 'owner@greenput.com',
-      status: 'sent',
+      status: 'failed',
     });
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Subject: New lead: Jane Smith'),
-    );
+    expect(notification.error_msg).toMatch(/EMAIL_FROM|SENDGRID_API_KEY/);
+    expect(errorSpy).toHaveBeenCalled();
+    expect(leads[0].status).toBe('new');
   });
 
   it.each([

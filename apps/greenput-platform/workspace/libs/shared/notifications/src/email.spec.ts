@@ -16,8 +16,8 @@ describe('sendEmail (Twilio SendGrid)', () => {
     vi.restoreAllMocks();
   });
 
-  it('falls back to console.log when SENDGRID_API_KEY or EMAIL_FROM is not set', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  it('fails when SENDGRID_API_KEY or EMAIL_FROM is not set and does not report a send', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const env = makeEnv({ EMAIL_FROM: 'noreply@greenput.com' });
 
     const result = await sendEmail(env, {
@@ -26,10 +26,9 @@ describe('sendEmail (Twilio SendGrid)', () => {
       html: '<p>Hello</p>',
     });
 
-    expect(result.success).toBe(true);
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining('test@example.com'),
-    );
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/SENDGRID_API_KEY/);
+    expect(errorSpy).toHaveBeenCalled();
   });
 
   it('calls Twilio SendGrid v3 mail/send API with Bearer auth when configured', async () => {
