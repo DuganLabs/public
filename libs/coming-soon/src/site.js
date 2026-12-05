@@ -224,7 +224,7 @@ async function handleRequest(c, request, env) {
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
     return submitLead(c, request, env);
   }
-  if (isRead && path === '/login') return page(login(c, { nonce }), 200, { allowScript: true });
+  if (isRead && path === '/login') return page(login(c, { nonce, host: url.hostname }), 200, { allowScript: true });
   if (isRead && path === '/owner-setup') return page(ownerSetup(c, { nonce }), 200, { allowScript: true });
   if ((isRead || method === 'POST') && (path === '/logout' || path === '/api/auth/logout')) {
     const secure = url.protocol === 'https:';
@@ -267,8 +267,8 @@ async function handleRequest(c, request, env) {
     }
     if (path === '/app') {
       const r = await env.LEADS.fetch(`https://leads.internal/leads?${new URLSearchParams({ source: c.leadsScope === 'all' ? '' : c.source, format: 'json' })}`);
-      const total = r.ok ? (await r.json()).stats.total : 0;
-      return page(hub(c, { nonce, email: who.email, total }), 200, { cache: 'no-store' });
+      const stats = r.ok ? (await r.json()).stats : { total: 0, last7: 0, last1: 0 };
+      return page(hub(c, { nonce, email: who.email, total: stats.total, stats }), 200, { cache: 'no-store' });
     }
     if (path === '/app/leads' || path === '/app/leads.csv') {
       const scopeAll = c.leadsScope === 'all';
