@@ -3,12 +3,11 @@ main = "src/worker/index.ts"
 compatibility_date = "2026-04-23"
 compatibility_flags = ["nodejs_compat"]
 
-routes = [
-  # greenput.com and www now serve the DuganLabs coming-soon page (Worker
-  # dl-greenput, DuganLabs/public apps/greenput). This marketing site lives
-  # at private.greenput.com behind Cloudflare Access (owner only).
-  { pattern = "private.greenput.com/*", zone_name = "greenput.com" }
-]
+# greenput.com and www serve the DuganLabs coming-soon page (Worker dl-greenput,
+# DuganLabs/public apps/greenput). private.greenput.com/* is owned by dl-greenput,
+# which gates it with the owner passkey login and reaches this Worker through its
+# UPSTREAM service binding, so this Worker has no route of its own.
+routes = []
 
 # Same production database as apps/api: contact-form submissions are written
 # as leads (source "website") in the Greenput-owned workspace below so they
