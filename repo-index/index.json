@@ -84,8 +84,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -111,8 +109,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -194,8 +190,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -221,8 +215,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -305,8 +297,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -334,8 +324,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -590,8 +578,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -620,8 +606,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -865,8 +849,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -892,8 +874,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1080,9 +1060,7 @@
             "d1": [],
             "vars": [
               "OWNER_HANDLES",
-              "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD"
+              "TURNSTILE_SITE_KEY"
             ],
             "pagesOutput": null
           }
@@ -1108,9 +1086,7 @@
         "d1": [],
         "vars": [
           "OWNER_HANDLES",
-          "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD"
+          "TURNSTILE_SITE_KEY"
         ],
         "pagesOutput": null
       },
@@ -1276,9 +1252,7 @@
             ],
             "d1": [],
             "vars": [
-              "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD"
+              "TURNSTILE_SITE_KEY"
             ],
             "pagesOutput": null
           }
@@ -1301,9 +1275,7 @@
         ],
         "d1": [],
         "vars": [
-          "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD"
+          "TURNSTILE_SITE_KEY"
         ],
         "pagesOutput": null
       },
@@ -1489,8 +1461,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1516,8 +1486,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1598,8 +1566,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1625,8 +1591,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1709,8 +1673,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1738,8 +1700,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -1820,8 +1780,6 @@
             "d1": [],
             "vars": [
               "TURNSTILE_SITE_KEY",
-              "ACCESS_TEAM_DOMAIN",
-              "ACCESS_AUD",
               "PRIVATE_HOST"
             ],
             "pagesOutput": null
@@ -1847,8 +1805,6 @@
         "d1": [],
         "vars": [
           "TURNSTILE_SITE_KEY",
-          "ACCESS_TEAM_DOMAIN",
-          "ACCESS_AUD",
           "PRIVATE_HOST"
         ],
         "pagesOutput": null
@@ -2597,8 +2553,6 @@
       "basenative": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2641,8 +2595,6 @@
       "boxsized": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2665,8 +2617,6 @@
       "duganlabs": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2682,8 +2632,6 @@
       "greenput": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2745,8 +2693,6 @@
       "hipowerinc": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2762,8 +2708,6 @@
       "pendingbusiness": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "OWNER_HANDLES",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2784,8 +2728,6 @@
       "t4bs": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "TURNSTILE_SITE_KEY"
         ]
       },
@@ -2806,8 +2748,6 @@
       "theduganhouse": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2815,8 +2755,6 @@
       "visitnorthwood": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2824,8 +2762,6 @@
       "warrendugan": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -2833,8 +2769,6 @@
       "warrenmd": {
         "secrets": [],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
