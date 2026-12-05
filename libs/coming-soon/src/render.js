@@ -46,6 +46,8 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${tc.dark}">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-light.png" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${noindex ? '' : html`<link rel="canonical" href="${pageUrl}">`}

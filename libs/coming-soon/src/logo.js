@@ -4,8 +4,6 @@
 //   glyph   the mark alone on transparent (favicon, logo lockup)
 // All text-free, so output never depends on a font.
 import { marks } from './marks/index.js';
-import { faviconColors } from './brand.js';
-
 const GROUP = 'fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"';
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 
@@ -29,8 +27,10 @@ export function inlineMark(c) {
   return `<svg class="mk" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="mk-t" width="64" height="64" rx="16"/><g class="mk-g" transform="translate(12.16 12.16) scale(.62)" ${GROUP}>${body(c)}</g></svg>`;
 }
 
-/** Favicon: mark only, transparent, light and dark variants via prefers-color-scheme. */
+export const FAVICON_LIGHT = '#000000';
+export const FAVICON_DARK = '#ffffff';
+
+/** Favicon: mark only, transparent, black in light and white in dark. No brand color. */
 export function faviconSvg(c) {
-  const f = faviconColors(c.theme);
-  return `<svg ${NS} viewBox="0 0 64 64"><style>.g{color:${f.light}}@media(prefers-color-scheme:dark){.g{color:${f.dark}}}</style><g class="g" ${GROUP}>${body(c)}</g></svg>`;
+  return `<svg ${NS} viewBox="0 0 64 64"><style>.g{color:${FAVICON_LIGHT}}@media(prefers-color-scheme:dark){.g{color:${FAVICON_DARK}}}</style><g class="g" ${GROUP}>${body(c)}</g></svg>`;
 }

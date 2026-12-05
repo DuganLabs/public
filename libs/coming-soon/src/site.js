@@ -67,11 +67,7 @@ const json = (body, status = 200) =>
   });
 
 export function favicon(c) {
-  const fill = c.theme.accent;
-  const ink = c.theme.accentInk ?? '#ffffff';
-  const dark = c.theme.accentDark ?? fill;
-  const inkDark = c.theme.accentInkDark ?? ink;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>rect{fill:${fill}}text{fill:${ink}}@media(prefers-color-scheme:dark){rect{fill:${dark}}text{fill:${inkDark}}}</style><rect width="64" height="64" rx="16"/><text x="32" y="43" text-anchor="middle" font-family="-apple-system,Segoe UI,Arial,sans-serif" font-size="32" font-weight="700">${esc(monogram(c))}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>text{fill:#000000}@media(prefers-color-scheme:dark){text{fill:#ffffff}}</style><text x="32" y="43" text-anchor="middle" font-family="-apple-system,Segoe UI,Arial,sans-serif" font-size="32" font-weight="700">${esc(monogram(c))}</text></svg>`;
 }
 
 /** Deterministic 16x16 32-bit ICO derived from the brand accent & ink colors. */
@@ -141,6 +137,8 @@ function decodeAssets(assets) {
     'og/privacy.png': bytes(assets.og.privacy),
     'apple-touch-icon.png': bytes(assets.appleTouchIcon),
     'favicon.ico': bytes(assets.faviconIco),
+    'favicon-light.png': bytes(assets.faviconLight),
+    'favicon-dark.png': bytes(assets.faviconDark),
   };
 }
 
@@ -224,6 +222,8 @@ async function handleRequest(c, request, env, assets, options = {}) {
   }
   const asset = {
     '/favicon.ico': ['favicon.ico', 'image/x-icon'],
+    '/favicon-light.png': ['favicon-light.png', 'image/png'],
+    '/favicon-dark.png': ['favicon-dark.png', 'image/png'],
     '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
     '/og.png': ['og.png', 'image/png'],
     '/og/privacy.png': ['og/privacy.png', 'image/png'],

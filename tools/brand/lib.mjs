@@ -124,11 +124,11 @@ export function pagesFor(c) {
 /** Everything generated for one site. `svg` entries are the hash sources. */
 export function buildSite(raw) {
   const c = withBrand(raw);
-  const f = faviconColors(c.theme);
   const svg = {};
   for (const [key, p] of Object.entries(pagesFor(c))) svg[`og-${key}`] = ogSvg(c, p);
   svg['apple-touch-icon'] = tileSvg(c, { fill: c.theme.accent, ink: c.theme.accentInk, size: 180, radius: 0 });
-  svg['favicon-32'] = glyphSvg(c, { color: f.light, size: 32 }).replace(/ role="img" aria-label="[^"]*"/, '');
+  svg['favicon-light'] = glyphSvg(c, { color: '#000000', size: 32 }).replace(/ role="img" aria-label="[^"]*"/, '');
+  svg['favicon-dark'] = glyphSvg(c, { color: '#ffffff', size: 32 }).replace(/ role="img" aria-label="[^"]*"/, '');
   svg['logo-light'] = lockupSvg(c, 'light');
   svg['logo-dark'] = lockupSvg(c, 'dark');
   svg['favicon'] = faviconSvg(c);
@@ -136,7 +136,9 @@ export function buildSite(raw) {
     'og-home.png': png(svg['og-home'], 1200),
     'og-privacy.png': png(svg['og-privacy'], 1200),
     'apple-touch-icon.png': png(svg['apple-touch-icon'], 180),
-    'favicon.ico': ico([32, 48].map((size) => ({ size, data: png(glyphSvg(c, { color: f.light, size }), size) }))),
+    'favicon-light.png': png(svg['favicon-light'], 32),
+    'favicon-dark.png': png(svg['favicon-dark'], 32),
+    'favicon.ico': ico([32, 48].map((size) => ({ size, data: png(glyphSvg(c, { color: '#000000', size }), size) }))),
     'logo-light.svg': svg['logo-light'],
     'logo-dark.svg': svg['logo-dark'],
     'favicon.svg': svg.favicon,
@@ -150,6 +152,8 @@ export default ${JSON.stringify({
     og: { home: files['og-home.png'].toString('base64'), privacy: files['og-privacy.png'].toString('base64') },
     appleTouchIcon: files['apple-touch-icon.png'].toString('base64'),
     faviconIco: files['favicon.ico'].toString('base64'),
+    faviconLight: files['favicon-light.png'].toString('base64'),
+    faviconDark: files['favicon-dark.png'].toString('base64'),
     hashes,
   }, null, 2)};
 `;

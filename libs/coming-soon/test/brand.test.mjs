@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createSite } from '../src/index.js';
 import { validateContent } from '../src/content.js';
 import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '../src/brand.js';
-import { faviconSvg, glyphSvg, tileSvg } from '../src/logo.js';
+import { faviconSvg, glyphSvg, tileSvg, FAVICON_LIGHT, FAVICON_DARK } from '../src/logo.js';
 import { marks, MARK_KEYS } from '../src/marks/index.js';
 
 const SHEET = {
@@ -36,6 +36,9 @@ test('brand sheet: styled name and meta description for all 11 sites, byte for b
     assert.ok(html.includes(`<meta property="og:image" content="https://${raw.domain}/og.png">`), `${app} og:image`);
     assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#[0-9a-f]{6}">/, app);
     assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#[0-9a-f]{6}">/, app);
+    assert.match(html, /<link rel="icon" href="\/favicon.svg" type="image\/svg\+xml">/, app);
+    assert.match(html, /<link rel="icon" href="\/favicon-light.png" type="image\/png" media="\(prefers-color-scheme: light\)">/, app);
+    assert.match(html, /<link rel="icon" href="\/favicon-dark.png" type="image\/png" media="\(prefers-color-scheme: dark\)">/, app);
     assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/, app);
     assert.match(html, /<svg class="mk"/, `${app} renders the logo mark`);
   }
@@ -66,13 +69,22 @@ test('light-primary brands (yellow, electric yellow, tan, sage) use dark ink and
   }
 });
 
-test('favicon: logo mark only, transparent, light and dark; no text, no full-bleed rect', () => {
+test('favicon is monochrome only: black in light, white in dark, transparent, no brand color', () => {
+  assert.equal(FAVICON_LIGHT, '#000000');
+  assert.equal(FAVICON_DARK, '#ffffff');
   for (const app of Object.keys(SHEET)) {
-    const svg = faviconSvg(withBrand(load(app)));
-    assert.match(svg, /prefers-color-scheme:dark/, app);
+    const c = withBrand(load(app));
+    const svg = faviconSvg(c);
+    assert.match(svg, /@media\(prefers-color-scheme:dark\)/, app);
+    assert.match(svg, /\.g\{color:#000000\}/, app);
+    assert.match(svg, /prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
     assert.doesNotMatch(svg, /<text|<image|font-family/, app);
     assert.doesNotMatch(svg, /<rect[^>]*width="64"[^>]*height="64"/, `${app} must be transparent`);
     assert.match(svg, /viewBox="0 0 64 64"/, app);
+    const brandHex = [c.theme.accent, c.theme.accentDark, c.theme.accentStrong, c.brand.primary, c.brand.secondary].filter(Boolean).map((h) => h.toLowerCase());
+    for (const hex of brandHex) {
+      assert.doesNotMatch(svg.toLowerCase(), new RegExp(hex.replace('#', '#?')), `${app} favicon must not use brand color ${hex}`);
+    }
   }
 });
 
@@ -96,7 +108,7 @@ test('generated assets are current: committed hashes match the SVG sources, PNGs
     assert.deepEqual(dims(assets.og.privacy), [1200, 630], `${app} og privacy`);
     assert.deepEqual(dims(assets.appleTouchIcon), [180, 180], `${app} apple-touch`);
     assert.ok(Buffer.from(assets.og.home, 'base64').length < 300 * 1024, `${app} og under 300 KB`);
-    for (const f of ['og-home.png', 'og-privacy.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg', 'logo-light.svg', 'logo-dark.svg']) assert.ok(existsSync(`apps/${app}/brand/${f}`), `${app}/${f}`);
+    for (const f of ['og-home.png', 'og-privacy.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg', 'favicon-light.png', 'favicon-dark.png', 'logo-light.svg', 'logo-dark.svg']) assert.ok(existsSync(`apps/${app}/brand/${f}`), `${app}/${f}`);
   }
 });
 
@@ -104,12 +116,18 @@ test('Worker serves the brand assets with the right types', async () => {
   const raw = load('greenput');
   const assets = (await import('../../../apps/greenput/brand/assets.generated.js')).default;
   const site = createSite(raw, assets);
-  for (const [path, type] of [['/og.png', 'image/png'], ['/og/privacy.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/favicon.ico', 'image/x-icon']]) {
+  for (const [path, type] of [['/og.png', 'image/png'], ['/og/privacy.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/favicon.ico', 'image/x-icon'], ['/favicon-light.png', 'image/png'], ['/favicon-dark.png', 'image/png']]) {
     const r = await site.fetch(new Request(`https://greenput.com${path}`), {});
     assert.equal(r.status, 200, path);
     assert.equal(r.headers.get('content-type'), type, path);
     assert.ok((await r.arrayBuffer()).byteLength > 100, path);
   }
+  const pngSize = (b64OrBuf) => { const b = Buffer.isBuffer(b64OrBuf) ? b64OrBuf : Buffer.from(b64OrBuf, 'base64'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  const pngDims = async (path) => pngSize(Buffer.from(await (await site.fetch(new Request(`https://greenput.com${path}`), {})).arrayBuffer()));
+  assert.deepEqual(await pngDims('/favicon-light.png'), [32, 32]);
+  assert.deepEqual(await pngDims('/favicon-dark.png'), [32, 32]);
+  assert.deepEqual(pngSize(assets.faviconLight), [32, 32]);
+  assert.deepEqual(pngSize(assets.faviconDark), [32, 32]);
   const og = new Uint8Array(await (await site.fetch(new Request('https://greenput.com/og.png'), {})).arrayBuffer());
   assert.deepEqual([...og.subarray(1, 4)], [80, 78, 71]);
 });
