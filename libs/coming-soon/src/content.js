@@ -78,6 +78,7 @@ export function validateContent(c) {
   need(c.noindex === undefined || typeof c.noindex === 'boolean', 'noindex: boolean');
   need(c.parentLabel === undefined || typeof c.parentLabel === 'string', 'parentLabel: string ("" hides it)');
   need(!c.placeholder || (typeof c.placeholder === 'string' && c.placeholder.length <= 40), 'placeholder: <= 40 chars');
+  need(c.analyticsToken === undefined || /^[a-f0-9]{32}$/.test(c.analyticsToken), 'analyticsToken: 32-char hex Cloudflare Web Analytics site token (public); omit for no beacon');
   need(!c.leadsScope || ['self', 'all'].includes(c.leadsScope), 'leadsScope: self | all');
   return errors;
 }

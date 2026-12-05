@@ -2,6 +2,7 @@
   "name": "VisitNorthwood",
   "domain": "visitnorthwood.com",
   "source": "visitnorthwood",
+  "analyticsToken": "d673c33d84e945f6932434c90fd63b50",
   "status": "coming-soon",
   "brand": {
     "primary": "#1e5b3f",

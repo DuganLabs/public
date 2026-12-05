@@ -28,11 +28,28 @@ function baseSecurityHeaders() {
   };
 }
 
-function htmlHeaders(nonce, { allowTurnstile = false, allowScript = false, extra = {} } = {}) {
+/**
+ * Merge `no-transform` into a Cache-Control value. Cloudflare skips on-the-fly HTML injection
+ * (JavaScript Detections' /cdn-cgi/challenge-platform/.../jsd/main.js, which uses the
+ * deprecated Fenced Frame API and costs Lighthouse best-practices 19 points, and the automatic
+ * Web Analytics beacon) when the origin response says no-transform. Analytics is added
+ * explicitly instead (see render.js beacon).
+ */
+export function withNoTransform(value) {
+  const parts = String(value ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+  if (!parts.some((v) => v.toLowerCase() === 'no-transform')) parts.push('no-transform');
+  return parts.join(', ');
+}
+
+const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
+const BEACON_CONNECT = 'https://cloudflareinsights.com';
+
+function htmlHeaders(nonce, { allowTurnstile = false, allowScript = false, analytics = false, extra = {} } = {}) {
+  const beacon = analytics ? ` ${BEACON_SCRIPT}` : '';
   const scriptSrc = allowTurnstile
-    ? `script-src 'nonce-${nonce}' https://challenges.cloudflare.com`
-    : allowScript
-      ? `script-src 'nonce-${nonce}'`
+    ? `script-src 'nonce-${nonce}' https://challenges.cloudflare.com${beacon}`
+    : allowScript || analytics
+      ? `script-src 'nonce-${nonce}'${beacon}`
       : "script-src 'none'";
   const frameSrc = allowTurnstile
     ? 'frame-src https://challenges.cloudflare.com'
@@ -44,7 +61,7 @@ function htmlHeaders(nonce, { allowTurnstile = false, allowScript = false, extra
       scriptSrc,
       `style-src 'nonce-${nonce}'`,
       "img-src 'self' data:",
-      "connect-src 'self'",
+      analytics ? `connect-src 'self' ${BEACON_CONNECT}` : "connect-src 'self'",
       frameSrc,
       "form-action 'self'",
       "base-uri 'none'",
@@ -226,11 +243,14 @@ async function handleRequest(c, request, env, assets, options = {}) {
   }
   const nonce = nonceOf();
   const home = ownerHost ? `https://${c.domain}/` : '/';
-  const page = (body, status = 200, { allowTurnstile = false, allowScript = false, cache = 'private, no-cache', extra = {} } = {}) =>
+  const page = (body, status = 200, { allowTurnstile = false, allowScript = false, analytics = false, cache = 'private, no-cache', extra = {} } = {}) =>
     new Response(body, {
       status,
-      headers: htmlHeaders(nonce, { allowTurnstile, allowScript, extra: { 'cache-control': cache, ...extra } }),
+      headers: htmlHeaders(nonce, { allowTurnstile, allowScript, analytics, extra: { 'cache-control': withNoTransform(cache), ...extra } }),
     });
+  // Cloudflare Web Analytics beacon: public apex pages only (never the owner area), and only
+  // for sites that carry an analyticsToken in content.json.
+  const analytics = !ownerHost && !!c.analyticsToken;
 
   if (isRead && path === '/healthz') return json({ ok: true, app: c.source });
   if (isRead && path === '/favicon.svg') {
@@ -280,7 +300,7 @@ async function handleRequest(c, request, env, assets, options = {}) {
 
   if (isRead && path === '/') {
     const state = { joined: url.searchParams.has('joined'), error: url.searchParams.get('error') };
-    return page(landing(c, env, { nonce, state }), 200, { allowTurnstile: c.form !== false });
+    return page(landing(c, env, { nonce, state, analytics: analytics ? c.analyticsToken : '' }), 200, { allowTurnstile: c.form !== false, analytics });
   }
   if (method === 'POST' && path === '/api/lead') {
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
@@ -317,7 +337,7 @@ async function handleRequest(c, request, env, assets, options = {}) {
   if (method === 'POST' && path === '/api/auth/login/verify') return authLoginVerify(c, url, request, env, options);
   if (method === 'POST' && path === '/api/auth/register/options') return authRegisterOptions(c, url, request, env);
   if (method === 'POST' && path === '/api/auth/register/verify') return authRegisterVerify(c, url, request, env, options);
-  if (isRead && path === '/privacy') return page(privacy(c, { nonce }));
+  if (isRead && path === '/privacy') return page(privacy(c, { nonce, analytics: analytics ? c.analyticsToken : '' }), 200, { analytics });
 
   if (path === '/app' || path.startsWith('/app/')) {
     if (!isRead) {

@@ -2,6 +2,7 @@
   "name": "PendingBusiness",
   "domain": "pendingbusiness.com",
   "source": "pendingbusiness",
+  "analyticsToken": "082de1934002430e9156d3c6e18ab34e",
   "status": "private-beta",
   "brand": {
     "primary": "#475569",
