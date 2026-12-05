@@ -316,9 +316,10 @@ limits`). Its functionality is covered by `apps/api`'s `portalRouter`
   independently-deployed part of the API and are out of scope here — flagged
   separately as a possible follow-up now that no frontend serves that
   origin. The Cloudflare Pages project `greenput-admin` and the
-  `admin.greenput.com` DNS record, if the CI step above ever created them,
-  still exist in the account; deleting them is a manual owner action, not
-  done here. Restore from git `789c719`.
+  `admin.greenput.com` CNAME were retired on 2026-12-05. `/api/admin/*` and
+  its `admin.greenput.com` CORS/WebAuthn-RP allowlist are unchanged until a
+  replacement admin page ships on `private.greenput.com`. Restore the old
+  Angular admin app from git `789c719`.
 
 ### 4.2 Infrastructure
 
@@ -336,12 +337,12 @@ deleted by this change.
 | Worker `greenput-marketing` + routes `greenput.com/*`, `www.greenput.com/*`                              | `apps/marketing/wrangler.toml`                                                                                                |
 | Worker `greenput-tenant`                                                                                 | `apps/tenant-site/wrangler.toml` (deploy only — see gap below)                                                                |
 | Worker `greenput-brand` + custom domain `brand.greenput.com` + exact route `brand.greenput.com/*`        | `apps/brand-assets/wrangler.toml` (`[[routes]]`, both — a Custom Domain alone loses to the tenant wildcard, #159)             |
-| Pages `greenput-app` (platform), `greenput-admin`                                                        | `wrangler pages deploy --project-name=…` in `.github/workflows/ci.yml`; Pages projects have no wrangler.toml                  |
+| Pages `greenput-app` (platform)                                                        | `wrangler pages deploy --project-name=…` in `.github/workflows/ci.yml`; Pages projects have no wrangler.toml                  |
 | R2 `greenput-files` (binding `FILES` in the API, `INTAKE_PHOTOS` in tenant-site — one bucket, two names) | `apps/api/wrangler.toml`, `apps/tenant-site/wrangler.toml`                                                                    |
 
 **Gap, not fixed here:** the `*.greenput.com` wildcard route to `greenput-tenant`, the
-apex/`www` A records, and the `admin.greenput.com`/`app.greenput.com` Pages
-custom-domain attachments were Terraform-managed (`infra/tenant.tf`, `infra/dns.tf`,
+apex/`www` A records, and the `app.greenput.com` Pages
+custom-domain attachment was Terraform-managed (`infra/tenant.tf`, `infra/dns.tf`,
 `infra/pages.tf`, all now deleted) and aren't defined anywhere in CI/wrangler. They keep
 working because the Cloudflare-side resource already exists, but nothing here recreates
 them if they're ever removed — flagging for the owner, not addressed by this change.

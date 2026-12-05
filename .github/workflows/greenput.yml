@@ -1100,7 +1100,8 @@ jobs:
           # www 301s to the apex (marketing Worker), so assert the redirect, not a body.
           check_www
           check "https://greenput.com/" 'GreenPut' "greenput.com serves the coming-soon page"
-          check "https://admin.greenput.com/" 'Greenput Admin' "admin.greenput.com serves the admin app"
+          # admin.greenput.com was retired 2026-12-05 (stale Pages project greenput-admin).
+          # A new admin page on private.greenput.com is a TPM backlog item. Do not assert the old host.
           # And the thing this change is for: a tenant hostname resolves and
           # renders that tenant.
           check "https://demo.greenput.com/" 'Rivertown Electric' "demo.greenput.com serves its tenant"
