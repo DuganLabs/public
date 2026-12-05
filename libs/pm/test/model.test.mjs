@@ -111,6 +111,8 @@ test('queue (Ready column -> meshq argv) and report are deterministic', () => {
   assert.deepEqual(q.map((x) => x.id), ['T1']);
   assert.deepEqual(q[0].argv.slice(0, 6), ['add', '--to', 'openclaw@mini', '--kind', 'work', '--title']);
   assert.match(q[0].argv.at(-1), /BOARD\.md and brief F1/);
+  assert.match(q[0].argv.at(-1), /PM: demo\/T1/);
+  assert.match(q[0].argv.at(-1), /does not move the column/);
   const r = report(pm);
   assert.deepEqual(r.ready, ['T1 Build it']);
   assert.deepEqual(r.blocked, ['T3 Stuck']);

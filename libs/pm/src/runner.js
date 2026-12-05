@@ -133,7 +133,7 @@ export function queueItems(pm, { lane = 'openclaw@mini' } = {}) {
     .map((t) => ({
       id: t.id,
       argv: ['add', '--to', t.props.lane ?? lane, '--kind', 'work', '--title', `[${pm.app}] ${t.id} ${t.title}`,
-        '--body', [`PM task ${t.id} for apps/${pm.app} (see apps/${pm.app}/pm/BOARD.md${t.props.brief ? ` and brief ${t.props.brief}` : ''}).`, t.props.why ? `Why: ${t.props.why}` : '', t.props.roadmap ? `Roadmap: ${t.props.roadmap}` : '', 'Read repo-index/INDEX.md first. When the PR merges, set pr: <url> on the card and move it to Review/Done in BOARD.md.'].filter(Boolean).join('\n')],
+        '--body', [`PM task ${t.id} for apps/${pm.app} (see apps/${pm.app}/pm/BOARD.md${t.props.brief ? ` and brief ${t.props.brief}` : ''}).`, t.props.why ? `Why: ${t.props.why}` : '', t.props.roadmap ? `Roadmap: ${t.props.roadmap}` : '', `Read repo-index/INDEX.md first. In the pull request body, add its own line naming this card: PM: ${pm.app}/${t.id}. On merge, CI sets pr: from that line and does not move the column.`].filter(Boolean).join('\n')],
     }));
 }
 

@@ -5,7 +5,8 @@
 // canTransition), plus role guards so agents can run the loop on their own while the
 // few owner-only moves stay with the owner:
 //   - anything that can spend money (`spend: yes`) is accepted only by the owner;
-//   - `done` needs proof: a merged PR (`pr:`) via CI, or the owner;
+//   - `done` needs proof: a merged PR (`pr:` / `prs:`) or the owner;
+//   - CI stamps that proof when a merged PR names the item, and does not move the column;
 //   - agents never delete history: `dropped` keeps the item, `done` is terminal.
 
 export const STATES = /** @type {const} */ ([

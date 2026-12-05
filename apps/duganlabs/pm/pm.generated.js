@@ -175,14 +175,16 @@ export default {
       {
         "id": "T10",
         "kind": "task",
-        "status": "accepted",
+        "status": "review",
         "title": "CI sets pr when the merged PR names the item",
         "props": {
           "brief": "F8",
           "epic": "E5",
           "roadmap": "R3",
           "size": "S",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "last": "in_progress -> review by sem 2026-12-05 (implementation in review)",
+          "pr": "https://github.com/DuganLabs/public/pull/134"
         }
       },
       {

@@ -3485,6 +3485,7 @@ applyAriaAttributes	export	apps/basenative-framework/workspace/packages/keyboard
 applyAriaAttributes	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	69
 applyBars	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/table.ts	102
 applyDeposit	function	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	643
+applyMergeProof	function	libs/pm/src/merge.js	62
 applyProposals	function	libs/pm/src/runner.js	61
 applySecurityHeaders	function	apps/greenput-platform/workspace/apps/api/src/middleware/security.ts	8
 applySecurityHeaders	function	apps/pendingbusiness-app/workspace/worker/src/middleware/security.ts	77
@@ -3968,7 +3969,7 @@ CANONICAL_URL	export	apps/greenput-platform/workspace/apps/marketing/src/worker/
 canPatch	function	apps/basenative-framework/workspace/packages/hmr/src/patch.js	378
 canPatch	function	apps/basenative-framework/workspace/packages/hmr/types/patch.d.ts	27
 canPatchJobStatus	function	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	124
-canTransition	function	libs/pm/src/fsm.js	52
+canTransition	function	libs/pm/src/fsm.js	53
 canTransition	export	libs/pm/src/index.js	1
 canTransitionJobStatus	function	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	118
 canvas	export	apps/basenative-framework/workspace/packages/builder/src/index.js	10
@@ -5702,6 +5703,7 @@ FoldedEvents	export	apps/greenput-platform/workspace/libs/shared/pricing/src/ind
 FoldedEvents	export	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	529
 foldEvents	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	70
 foldEvents	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	549
+followUpFor	function	libs/pm/src/merge.js	43
 FONT_CSS_ORIGIN	export	apps/t4bs-game/functions/_shared/security.js	154
 FONT_FILE_ORIGIN	export	apps/t4bs-game/functions/_shared/security.js	155
 FONT_SWAP_HANDLER_HASH	export	apps/t4bs-game/functions/_shared/security.js	124
@@ -6671,7 +6673,7 @@ isSlotConflict	export	apps/greenput-platform/workspace/apps/api/src/lib/job-slot
 isSlotConflict	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts	43
 isSlotConflict	function	apps/greenput-platform/workspace/libs/shared/scheduling/src/job-slots.ts	99
 isSlotTaken	function	apps/greenput-platform/workspace/apps/platform/src/lib/slot-taken.ts	11
-isState	export	libs/pm/src/fsm.js	50
+isState	export	libs/pm/src/fsm.js	51
 isState	export	libs/pm/src/index.js	1
 IssuedInvitation	export	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	31
 issueInvitation	function	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	43
@@ -7894,7 +7896,7 @@ onRequestPost	export	apps/t4bs-game/functions/api/share-cards.js	39
 onRequestPost	export	apps/t4bs-game/functions/api/submit.js	5
 onRequestPut	export	apps/t4bs-game/functions/api/admin/schedule.js	44
 onRowAction	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	197
-OPEN	export	libs/pm/src/fsm.js	93
+OPEN	export	libs/pm/src/fsm.js	94
 OPEN	export	libs/pm/src/index.js	1
 OpenAICompatClient	class	apps/basenative-framework/workspace/packages/station/src/client.js	46
 OpenAICompatClient	export	apps/basenative-framework/workspace/packages/station/src/index.js	26
@@ -8112,6 +8114,7 @@ parseListParams	function	apps/greenput-platform/workspace/libs/shared/utils/src/
 parseMultipart	function	apps/basenative-framework/workspace/packages/upload/src/handler.js	7
 parseMultipart	export	apps/basenative-framework/workspace/packages/upload/src/index.js	1
 parseMultipart	function	apps/basenative-framework/workspace/packages/upload/types/index.d.ts	41
+parsePmRefs	function	libs/pm/src/merge.js	16
 parseProduct	export	libs/pm/src/index.js	2
 parseProduct	function	libs/pm/src/model.js	93
 parseProposals	function	libs/pm/src/runner.js	40
@@ -8429,6 +8432,7 @@ PublishTracksInput	export	apps/greenput-platform/workspace/libs/shared/validator
 PublishTracksRequest	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	30
 PublishTracksSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/chat.ts	34
 PublishTracksSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	188
+PULL_URL	export	libs/pm/src/merge.js	11
 PullTracksInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/chat.ts	56
 PullTracksInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	196
 PullTracksRequest	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	36
@@ -8634,7 +8638,7 @@ referenceTenantOrigin	export	apps/greenput-platform/workspace/libs/shared/utils/
 referenceTenantOrigin	function	apps/greenput-platform/workspace/libs/shared/utils/src/share-links.ts	64
 refundLeadFee	function	apps/greenput-platform/workspace/apps/api/src/lib/lead-fee-billing.ts	264
 refundPaymentIntent	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	555
-refusal	function	libs/pm/src/fsm.js	63
+refusal	function	libs/pm/src/fsm.js	64
 refusal	export	libs/pm/src/index.js	1
 refusal	export	libs/pm/src/model.js	321
 regexAllowedAt	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	75
@@ -9165,7 +9169,7 @@ rolePack	function	libs/pm/src/runner.js	13
 roles	export	apps/basenative-framework/workspace/packages/admin/src/index.js	12
 roles	export	apps/basenative-framework/workspace/packages/admin/types/index.d.ts	3
 roles	export	apps/basenative-framework/workspace/packages/admin/types/index.d.ts	9
-ROLES	export	libs/pm/src/fsm.js	27
+ROLES	export	libs/pm/src/fsm.js	28
 ROLES	export	libs/pm/src/index.js	1
 roleSeed	export	apps/basenative-framework/workspace/packages/admin/src/index.js	12
 roleSeed	function	apps/basenative-framework/workspace/packages/admin/src/roles.js	120
@@ -9288,6 +9292,7 @@ run	export	apps/basenative-framework/workspace/packages/station/src/index.js	22
 run	function	apps/basenative-framework/workspace/packages/station/src/runner.js	187
 run	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	8
 run	function	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	47
+run	function	tools/pm/on-merge.mjs	42
 RunCounters	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	25
 RunCounters	export	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	29
 runGit	export	apps/basenative-framework/workspace/packages/cli/src/lib/git.js	69
@@ -9861,7 +9866,7 @@ state	export	apps/basenative-framework/workspace/packages/components/src/index.j
 state	export	apps/basenative-framework/workspace/packages/components/src/index.js	78
 State	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	169
 StateMap	export	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	20
-STATES	export	libs/pm/src/fsm.js	11
+STATES	export	libs/pm/src/fsm.js	12
 STATES	export	libs/pm/src/index.js	1
 staticTasks	export	apps/basenative-framework/workspace/examples/express/site-data.js	174
 station	export	apps/basenative-framework/workspace/packages/station/src/index.js	32
@@ -10404,9 +10409,9 @@ TransferSchedule	export	apps/basenative-framework/workspace/packages/integration
 TransferSchedule	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	5
 TransferStatusResult	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	83
 TransferStatusResult	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	15
-transition	function	libs/pm/src/fsm.js	84
+transition	function	libs/pm/src/fsm.js	85
 transition	export	libs/pm/src/index.js	1
-TRANSITIONS	export	libs/pm/src/fsm.js	16
+TRANSITIONS	export	libs/pm/src/fsm.js	17
 TRANSITIONS	export	libs/pm/src/index.js	1
 transport	export	apps/basenative-framework/workspace/packages/realtime/src/index.js	17
 Transport	export	apps/basenative-framework/workspace/packages/logger/types/index.d.ts	9
@@ -10927,6 +10932,7 @@ wrapToLines	export	apps/basenative-framework/workspace/packages/og-image/src/ind
 wrapToLines	function	apps/basenative-framework/workspace/packages/og-image/src/text.js	306
 wrapToLines	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	96
 WritableLike	export	apps/basenative-framework/workspace/packages/server/types/stream.d.ts	4
+writeChanged	function	tools/pm/on-merge.mjs	25
 writeReleaseState	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	265
 WRONG_TILE	export	apps/t4bs-game/shared/pure.js	26
 ws	export	apps/basenative-framework/workspace/packages/realtime/src/index.js	9
