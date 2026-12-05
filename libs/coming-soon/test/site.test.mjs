@@ -633,6 +633,8 @@ test('login hides "Set up a passkey" once this site has a passkey; /owner-setup 
   assert.match(none, /href="\/owner-setup"/);
   const other = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @other.com', public_key_spki: 'x' }]));
   assert.match(other, /href="\/owner-setup"/, 'a passkey for another site does not count');
+  const legacy = await login(withPasskeys([{ credential_id: 'z', email: 'owner@example.com', label: 'Owner passkey', public_key_spki: 'x' }]));
+  assert.doesNotMatch(legacy, /Set up a passkey/, 'untagged passkeys are offered at login, so they count');
   const enrolled = await login(withPasskeys([{ credential_id: 'a', email: 'owner@example.com', label: 'Owner passkey @demo.com', public_key_spki: 'x' }]));
   assert.doesNotMatch(enrolled, /Set up a passkey/);
   assert.match(enrolled, /Secured by BaseNative/);

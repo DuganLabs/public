@@ -484,12 +484,12 @@ const passkeyFitsRp = (p, rpId) => {
   return rp === null || rp === rpId;
 };
 
-/** True when this site (its rpId) has at least one owner passkey enrolled for it. */
+/** True when at least one owner passkey can sign in here: tagged for this rpId, or untagged (created before tagging; login offers it too). */
 async function hasEnrolledPasskey(c, url, env) {
   try {
     const rpId = relyingPartyId(c, url);
     const list = await listOwnerPasskeys(env);
-    return list.some((p) => (p.source === 'app' ? true : passkeyRp(p) === rpId));
+    return list.some((p) => passkeyFitsRp(p, rpId));
   } catch {
     return false;
   }
