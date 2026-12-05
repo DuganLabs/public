@@ -797,6 +797,7 @@
       "purpose": "Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed).",
       "domain": "hipowerinc.com",
       "tags": [
+        "billing:greenput",
         "npm:private",
         "scope:site",
         "type:coming-soon"
@@ -813,7 +814,7 @@
         "stages": {
           "staging": {
             "env": "staging",
-            "url": "https://dl-hipowerinc-staging.greenput.workers.dev"
+            "url": "https://gp-hipowerinc-staging.greenput.workers.dev"
           },
           "production": {
             "env": null,
@@ -830,8 +831,8 @@
           {
             "path": "apps/hipowerinc/wrangler.toml",
             "names": [
-              "dl-hipowerinc",
-              "dl-hipowerinc-staging"
+              "gp-hipowerinc",
+              "gp-hipowerinc-staging"
             ],
             "main": "apps/hipowerinc/src/index.js",
             "routes": [
@@ -855,8 +856,8 @@
           }
         ],
         "names": [
-          "dl-hipowerinc",
-          "dl-hipowerinc-staging"
+          "gp-hipowerinc",
+          "gp-hipowerinc-staging"
         ],
         "main": "apps/hipowerinc/src/index.js",
         "routes": [
@@ -878,7 +879,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://dl-hipowerinc-staging.greenput.workers.dev",
+      "deployLabel": "Worker · gp-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/hipowerinc/content.json",
         "apps/hipowerinc/src/index.js",
@@ -2144,7 +2145,7 @@
     {
       "project": "hipowerinc",
       "pattern": "hipowerinc.com",
-      "worker": "dl-hipowerinc",
+      "worker": "gp-hipowerinc",
       "stage": "production",
       "config": "apps/hipowerinc/wrangler.toml"
     },
@@ -2170,12 +2171,6 @@
       "project": "greenput",
       "pattern": "https://dl-greenput-staging.greenput.workers.dev",
       "worker": "dl-greenput-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "hipowerinc",
-      "pattern": "https://dl-hipowerinc-staging.greenput.workers.dev",
-      "worker": "dl-hipowerinc-staging",
       "stage": "staging"
     },
     {
@@ -2212,6 +2207,12 @@
       "project": "warrenmd",
       "pattern": "https://dl-warrenmd-staging.greenput.workers.dev",
       "worker": "dl-warrenmd-staging",
+      "stage": "staging"
+    },
+    {
+      "project": "hipowerinc",
+      "pattern": "https://gp-hipowerinc-staging.greenput.workers.dev",
+      "worker": "gp-hipowerinc-staging",
       "stage": "staging"
     },
     {
@@ -2264,7 +2265,7 @@
     {
       "project": "hipowerinc",
       "pattern": "private.hipowerinc.com",
-      "worker": "dl-hipowerinc",
+      "worker": "gp-hipowerinc",
       "stage": "production",
       "config": "apps/hipowerinc/wrangler.toml"
     },
@@ -2403,7 +2404,7 @@
     {
       "project": "hipowerinc",
       "pattern": "www.hipowerinc.com",
-      "worker": "dl-hipowerinc",
+      "worker": "gp-hipowerinc",
       "stage": "production",
       "config": "apps/hipowerinc/wrangler.toml"
     },

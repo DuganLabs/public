@@ -26,7 +26,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | duganlabs-private | app | `apps/duganlabs-private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `apps/duganlabs-private/worker/index.js` | Worker · duganlabs · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked, production blocked | `node --test 'apps/duganlabs-private/tests/*.test.mjs'` | — | duganlabs |
 | greenput | app | `apps/greenput` | Coming-soon site for greenput.com, with a private-host gate to the marketing Worker. | `apps/greenput/src/index.js` | Worker · dl-greenput · routes greenput.com/*, www.greenput.com/*, private.greenput.com/* · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev | — | coming-soon, greenput-platform, leads | — |
 | greenput-platform | app | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `apps/greenput-platform/workspace/apps/api/src/index.ts` | Worker · greenput-api · routes api.greenput.com, api.greenput.com/*, brand.greenput.com, brand.greenput.com/*, demo.greenput.com, *.greenput.com/* | `NX_NO_CLOUD=true pnpm exec nx run-many -t test --exclude=greenput` | — | greenput |
-| hipowerinc | app | `apps/hipowerinc` | Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed). | `apps/hipowerinc/src/index.js` | Worker · dl-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://dl-hipowerinc-staging.greenput.workers.dev | — | coming-soon, leads | — |
+| hipowerinc | app | `apps/hipowerinc` | Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed). | `apps/hipowerinc/src/index.js` | Worker · gp-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev | — | coming-soon, leads | — |
 | leads | app | `apps/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `apps/leads/src/index.js` | Worker · dl-leads · production: service-binding only; staging: service-binding only | `node --test 'apps/leads/test/*.test.mjs'` | — | basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd |
 | pendingbusiness | app | `apps/pendingbusiness` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `apps/pendingbusiness/src/index.js` | Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev | — | coming-soon, leads, pendingbusiness-app | — |
 | pendingbusiness-app | app | `apps/pendingbusiness-app` | Private PendingBusiness app, served at private.pendingbusiness.com. | `apps/pendingbusiness-app/workspace/worker/src/index.ts` | Worker · pending-business · routes private.pendingbusiness.com/* | `pnpm nx run-many --target=lint && pnpm nx run-many --target=typecheck && pnpm nx run-many --target=test` | — | pendingbusiness |
@@ -79,18 +79,18 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 | `demo.greenput.com` | greenput-platform | `greenput-tenant` | production |
 | `duganlabs.com/*` | duganlabs | `dl-duganlabs` | production |
 | `greenput.com/*` | greenput | `dl-greenput` | production |
-| `hipowerinc.com` | hipowerinc | `dl-hipowerinc` | production |
+| `hipowerinc.com` | hipowerinc | `gp-hipowerinc` | production |
 | `https://dl-basenative-staging.greenput.workers.dev` | basenative | `dl-basenative-staging` | staging |
 | `https://dl-boxsized-staging.greenput.workers.dev` | boxsized | `dl-boxsized-staging` | staging |
 | `https://dl-duganlabs-staging.greenput.workers.dev` | duganlabs | `dl-duganlabs-staging` | staging |
 | `https://dl-greenput-staging.greenput.workers.dev` | greenput | `dl-greenput-staging` | staging |
-| `https://dl-hipowerinc-staging.greenput.workers.dev` | hipowerinc | `dl-hipowerinc-staging` | staging |
 | `https://dl-pendingbusiness-staging.greenput.workers.dev` | pendingbusiness | `dl-pendingbusiness-staging` | staging |
 | `https://dl-t4bs-staging.greenput.workers.dev` | t4bs | `dl-t4bs-staging` | staging |
 | `https://dl-theduganhouse-staging.greenput.workers.dev` | theduganhouse | `dl-theduganhouse-staging` | staging |
 | `https://dl-visitnorthwood-staging.greenput.workers.dev` | visitnorthwood | `dl-visitnorthwood-staging` | staging |
 | `https://dl-warrendugan-staging.greenput.workers.dev` | warrendugan | `dl-warrendugan-staging` | staging |
 | `https://dl-warrenmd-staging.greenput.workers.dev` | warrenmd | `dl-warrenmd-staging` | staging |
+| `https://gp-hipowerinc-staging.greenput.workers.dev` | hipowerinc | `gp-hipowerinc-staging` | staging |
 | `https://private.duganlabs.com` | duganlabs-private | `duganlabs` | production |
 | `https://private.t4bs.com` | t4bs-game | `t4bs` | production |
 | `pendingbusiness.com/*` | pendingbusiness | `dl-pendingbusiness` | production |
@@ -98,7 +98,7 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 | `private.boxsized.com` | boxsized | `dl-boxsized` | production |
 | `private.duganlabs.com/*` | duganlabs | `dl-duganlabs` | production |
 | `private.greenput.com/*` | greenput | `dl-greenput` | production |
-| `private.hipowerinc.com` | hipowerinc | `dl-hipowerinc` | production |
+| `private.hipowerinc.com` | hipowerinc | `gp-hipowerinc` | production |
 | `private.pendingbusiness.com/*` | pendingbusiness-app | `pending-business` | production |
 | `private.pendingbusiness.com/owner` | pendingbusiness | `dl-pendingbusiness` | production |
 | `private.pendingbusiness.com/owner/*` | pendingbusiness | `dl-pendingbusiness` | production |
@@ -118,7 +118,7 @@ These are Nx projects inside a parent listed above. Detail is in `index.json`.
 | `www.boxsized.com` | boxsized | `dl-boxsized` | production |
 | `www.duganlabs.com/*` | duganlabs | `dl-duganlabs` | production |
 | `www.greenput.com/*` | greenput | `dl-greenput` | production |
-| `www.hipowerinc.com` | hipowerinc | `dl-hipowerinc` | production |
+| `www.hipowerinc.com` | hipowerinc | `gp-hipowerinc` | production |
 | `www.pendingbusiness.com/*` | pendingbusiness | `dl-pendingbusiness` | production |
 | `www.t4bs.com/*` | t4bs | `dl-t4bs` | production |
 | `www.theduganhouse.com` | theduganhouse | `dl-theduganhouse` | production |

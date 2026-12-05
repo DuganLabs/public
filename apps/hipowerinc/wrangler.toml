@@ -1,7 +1,9 @@
 # hipowerinc.com: standard DuganLabs site Worker (libs/coming-soon).
+# GreenPut-billed: Cloudflare resources paid by GreenPut use the gp- prefix
+# (standards/deploy.md "Naming"). Renamed from dl-hipowerinc on 2026-12-05.
 # Config as code. Nothing here has been deployed; routes go live only with
 # the owner's approval (PLAN.md D2 for live sites).
-name = "dl-hipowerinc"
+name = "gp-hipowerinc"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
@@ -27,12 +29,12 @@ service = "dl-leads"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUwXUM0-4nsXFna" # Turnstile widget "DuganLabs landing pages (new)" (public)
 
 [env.staging]
-name = "dl-hipowerinc-staging"
+name = "gp-hipowerinc-staging"
 workers_dev = true
 routes = []
 [[env.staging.services]]
 binding = "LEADS"
 service = "dl-leads-staging"
 [env.staging.vars]
-PRIVATE_HOST = "dl-hipowerinc-staging.greenput.workers.dev" # staging exercises the private-host owner area
+PRIVATE_HOST = "gp-hipowerinc-staging.greenput.workers.dev" # staging exercises the private-host owner area
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)
