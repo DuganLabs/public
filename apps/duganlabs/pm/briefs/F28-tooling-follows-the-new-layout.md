@@ -26,7 +26,7 @@ Every tool works with both the old and the new layout during the move window, an
 
 ## Scope
 
-In: path resolution in each tool through one helper (domain-stem, subdomain, path), new-app scaffolding `apps/<domain-stem>/www` + `apps/<domain-stem>/pm` (no TLD in the folder; `example.com` becomes `apps/example/www`), repo-index grouping parts under their domain stem, PM sync reading `apps/<domain-stem>/pm`, workflow path filters, an Nx naming check (`<domain-stem>-<subdomain>`), and updates to AGENTS.md, CLAUDE.md and docs/agentic/pm.md.
+In: path resolution in each tool through one helper (domain-stem, subdomain, path), new-app scaffolding `apps/<domain-stem>/www` + `apps/<domain-stem>/pm` (no TLD in the folder; `example.com` becomes `apps/example/www`), repo-index grouping parts under their domain stem, PM sync reading `apps/<domain-stem>/pm`, workflow path filters, an Nx naming check (`<domain-stem>-<subdomain>`), an Nx module-boundary lint with tags `scope:basenative` and `scope:greenput` that allows only greenput → basenative (F30), and updates to AGENTS.md, CLAUDE.md and docs/agentic/pm.md.
 Out: live renames.
 
 ## Acceptance criteria
@@ -36,6 +36,7 @@ Out: live renames.
 - [ ] repo-index lists one row per domain stem with its subdomains, and INDEX.md points to the ADR.
 - [ ] PM sync and the libs/pm test find every board at `apps/<domain-stem>/pm` after the moves (the test's app count stays at 11 or more).
 - [ ] A CI check enforces the Nx naming rule from F26 (`<domain-stem>-<subdomain>`, e.g. `greenput-www`).
+- [ ] An Nx module-boundary lint with tags `scope:basenative` and `scope:greenput` allows only greenput → basenative, never the reverse (F30). CI fails a reverse import.
 - [ ] The AGENTS.md map and CLAUDE.md describe the new layout in the same PR as the last move.
 
 ## Metrics
@@ -45,4 +46,4 @@ CI green through every move PR.
 ## Links
 
 - Epic: pm/EPICS.md
-- Depends on: F26; tools/scripts/new-app.mjs, tools/nx/coming-soon-site.js, tools/repo-index/build.mjs, tools/pm/*.mjs, tools/deploy/*, tools/secrets/drift.mjs, .github/workflows/*.yml, AGENTS.md.
+- Depends on: F26, F30; tools/scripts/new-app.mjs, tools/nx/coming-soon-site.js, tools/repo-index/build.mjs, tools/pm/*.mjs, tools/deploy/*, tools/secrets/drift.mjs, .github/workflows/*.yml, AGENTS.md.

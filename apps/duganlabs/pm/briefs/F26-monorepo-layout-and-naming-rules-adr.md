@@ -52,13 +52,14 @@ Current to target (path only in F27):
 
 - `libs/coming-soon` is not kept as a third long-term root. It is today's assembler of landing chrome plus lead intake. After E11 those concerns split along the two frameworks: chrome, tokens and components fold into `libs/basenative`; the lead form, subscribe flow and consent wiring fold into `libs/greenput`. During the move window it may stay as a thin importer of both, then be retired once the coming-soon rollout (E11 F24) no longer needs it. A third framework root would recreate the split this epic removes.
 - `libs/pm` stays as it is. It is the monorepo's TPM/SEM board and brief kit (model, FSM, /pm page), not a product framework and not GreenPut or BaseNative UI. Folding it into either root would mix org tooling with a shipping product library.
+- `libs/greenput` builds on `libs/basenative` wherever it can (UI components, theme, forms, runtime, auth helpers). Dependencies run one way only, greenput → basenative, never the reverse, enforced by an Nx module-boundary lint with tags `scope:basenative` and `scope:greenput` (F30). GreenPut reimplements no UI primitive that BaseNative already has; any gap becomes a BaseNative card first.
 
 Out: doing any move or rename (F27, F29, F30).
 
 ## Acceptance criteria
 
 - [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.
-- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`, and that library code has two framework roots (`libs/basenative` and `libs/greenput`) with the coming-soon and pm decisions above.
+- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`, that library code has two framework roots (`libs/basenative` and `libs/greenput`) with the coming-soon and pm decisions above, and that greenput depends on basenative one way only (F30).
 - [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.
 - [ ] The Nx naming rule is checkable by a script (used in F28's CI check).
 - [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts.
