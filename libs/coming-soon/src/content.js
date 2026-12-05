@@ -16,6 +16,23 @@ const OPTIONAL_THEME_HEX = ['accentInk', 'accentStrong', 'accentDark', 'accentIn
 
 export { contrast };
 
+/**
+ * Brand-line landing. `brand.description` is the only copy, shaped
+ * "Name. Subline. Action." The action is the sign-in label, without a
+ * trailing period. Returns null unless the lead form, headline, idea and
+ * points are all absent, so every other site keeps the coming-soon hero.
+ */
+export function brandLanding(c) {
+  if (!c || c.todo || c.form !== false || c.headline || c.idea || c.points?.length) return null;
+  const parts = String(c.brand?.description ?? '').split(/(?<=\.)\s+/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 3) return null;
+  const h1 = parts[0];
+  const sub = parts[1];
+  const action = parts.slice(2).join(' ').replace(/\.+$/, '');
+  if (!h1 || !sub || !action) return null;
+  return { h1, sub, action };
+}
+
 export function validateContent(c) {
   const errors = [];
   const need = (cond, msg) => { if (!cond) errors.push(msg); };
@@ -45,10 +62,14 @@ export function validateContent(c) {
       need(contrast(t.accentDark, inkDark) >= 4.5, `theme.accentInkDark (${inkDark}) on theme.accentDark (${t.accentDark}) must be >= 4.5:1 (WCAG AA)`);
     }
   }
+  const line = brandLanding(c);
   if (c.todo) {
     // Placeholder apps: the owner has not given the idea yet. No product copy
     // is allowed, so nothing invented can ship by accident.
     need(!c.headline && !c.idea && !(c.points?.length), 'todo apps must not carry headline/idea/points');
+  } else if (line) {
+    need(line.h1.startsWith(c.name), 'brand.description must start with the product name ("Name. Subline. Action.")');
+    need(line.action.length <= 40, 'brand landing action: <= 40 chars');
   } else {
     need(typeof c.headline === 'string' && c.headline.length > 0 && c.headline.length <= 90, 'headline: 1-90 chars');
     need(typeof c.idea === 'string' && c.idea.length > 0 && c.idea.length <= 220, 'idea: one line, 1-220 chars');

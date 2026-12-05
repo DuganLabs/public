@@ -4,31 +4,13 @@
   "source": "t4bs",
   "analyticsToken": "a6eb162865bb4319b158800e0b97b5cb",
   "status": "coming-soon",
+  "form": false,
   "brand": {
     "primary": "#c4168a",
     "mark": "t4bs",
     "description": "T4BS. A game. Sign in and play."
   },
-  "headline": "One subject. One phrase. No mercy.",
-  "idea": "A daily phrase puzzle with poker mechanics. Pick a category, solve the hidden phrase, and stake your lives tile by tile.",
-  "points": [
-    {
-      "icon": "calendar",
-      "title": "A new daily",
-      "body": "One puzzle every day, plus unlimited free play."
-    },
-    {
-      "icon": "shield",
-      "title": "Four lives",
-      "body": "Four lives for an entire phrase. A staked tile that misses costs one."
-    },
-    {
-      "icon": "trend",
-      "title": "All in",
-      "body": "An all-in shove ends the round one way or the other."
-    }
-  ],
   "privateUrl": "https://private.t4bs.com/",
   "privateLabel": "the game",
-  "_sources": "t4bs.com meta description + t4bs README (2026-11-26)."
+  "_sources": "Brand sheet 2026-12-05: brand.description is the landing copy."
 }

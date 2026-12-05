@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import opentype from 'opentype.js';
 import { Resvg } from '@resvg/resvg-js';
 import { withBrand, faviconColors, themeColors, SURFACE_DARK } from '../../libs/coming-soon/src/brand.js';
+import { brandLanding } from '../../libs/coming-soon/src/content.js';
 import { glyphSvg, tileSvg, faviconSvg, hasSmallMark } from '../../libs/coming-soon/src/logo.js';
 
 const require = createRequire(import.meta.url);
@@ -116,7 +117,7 @@ function ico(pngs) {
 
 export function pagesFor(c) {
   return {
-    home: { title: c.brand.og?.title ?? (c.todo ? c.domain : c.headline), description: c.brand.description },
+    home: { title: c.brand.og?.title ?? (c.todo ? c.domain : (brandLanding(c)?.h1 || c.headline || c.name)), description: c.brand.description },
     privacy: { title: 'Privacy', description: `How ${c.name} handles your data.` },
   };
 }

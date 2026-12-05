@@ -21,14 +21,16 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - lane: openclaw@mini
   - decision: Chief, 2026-12-05
+
+## In Progress
+
 - T5 — Landing copy is "T4BS. A game. Sign in and play."
   - brief: F3
   - roadmap: R4
   - size: S
   - why: Brand-sheet line on the landing. Drop the v1 pitch (shared lives, unlimited free play, all-in shove).
   - decision: Chief, 2026-12-05
-
-## In Progress
+  - last: accepted -> in_progress by sem 2026-12-05 (claimed by sem)
 
 ## Review
 
