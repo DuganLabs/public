@@ -1683,7 +1683,7 @@
             ],
             "services": [
               "dl-leads",
-              "warrendugan-www",
+              "warrendugan-private",
               "dl-leads-staging"
             ],
             "d1": [],
@@ -1710,7 +1710,7 @@
         ],
         "services": [
           "dl-leads",
-          "warrendugan-www",
+          "warrendugan-private",
           "dl-leads-staging"
         ],
         "d1": [],
@@ -1732,7 +1732,8 @@
       "test": null,
       "dependsOn": [
         "coming-soon",
-        "leads"
+        "leads",
+        "warrendugan-private"
       ],
       "usedBy": [],
       "parent": null
@@ -1812,7 +1813,9 @@
       ],
       "test": "node --test 'apps/warrendugan-private/tests/*.test.mjs'",
       "dependsOn": [],
-      "usedBy": [],
+      "usedBy": [
+        "warrendugan"
+      ],
       "parent": null
     },
     {
