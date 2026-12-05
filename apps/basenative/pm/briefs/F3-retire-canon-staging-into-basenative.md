@@ -2,6 +2,8 @@
 
 - status: done
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - cards: T4
 - prs: https://github.com/DuganLabs/public/pull/79, https://github.com/DuganLabs/public/pull/83
 

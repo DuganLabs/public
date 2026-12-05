@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E11
 - cards: T26, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38
 - priority: P1
@@ -44,4 +46,5 @@ Domains migrated out of 11, and re-permission confirmation rate (source: rollout
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: F23; greenput F19-F21; #133; dl-leads (`apps/leads`); each app's content.json.

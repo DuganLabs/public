@@ -183,6 +183,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -228,6 +230,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R2",
         "epic": "E3",
         "cards": "T2",
@@ -273,6 +277,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R4",
         "cards": "T5",
         "decision": "Chief, 2026-12-05"

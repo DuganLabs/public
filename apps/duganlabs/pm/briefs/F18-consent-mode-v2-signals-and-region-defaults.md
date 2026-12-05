@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E8
 - cards: T20
 - priority: P0
@@ -44,4 +46,5 @@ Pages with consent defaults before any Google tag or GTM, including apps that ha
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: F17, F21 (loader order).

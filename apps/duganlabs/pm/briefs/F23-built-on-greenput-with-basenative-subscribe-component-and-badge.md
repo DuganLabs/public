@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E11
 - cards: T25
 - priority: P0
@@ -45,4 +47,5 @@ Sites on the shared component and badge (target: every domain app), and badge cl
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: greenput F19, F20, F21; `libs/coming-soon` (render.js form, footer, content.js); `tools/scripts/new-app.mjs`; Turnstile; dl-leads.

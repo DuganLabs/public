@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E8
 - cards: T15
 - priority: P0
@@ -47,4 +49,5 @@ Consent rate by region, GPC signals seen vs honored (target equal), tags fired b
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/coming-soon` (render, security headers); dl-leads; Turnstile forms unaffected.

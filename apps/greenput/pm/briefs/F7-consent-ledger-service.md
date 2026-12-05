@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E8
 - cards: T9
 - priority: P0
@@ -49,3 +51,4 @@ Share of new leads with a complete consent record (target 100%, source: the ledg
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).

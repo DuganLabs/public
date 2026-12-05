@@ -380,6 +380,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
         "roadmap": "R1",
         "epic": "E2",
         "cards": "T1",
@@ -425,6 +427,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R2",
         "epic": "E3",
         "cards": "T2",
@@ -470,6 +474,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R4",
         "cards": "T5",
         "prs": "https://github.com/DuganLabs/public/pull/61",
@@ -515,6 +521,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R5",
         "cards": "T6",
         "prs": "https://github.com/DuganLabs/public/pull/62",
@@ -560,6 +568,8 @@ export default {
       "status": "done",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "roadmap": "R6",
         "cards": "T7",
         "prs": "https://github.com/DuganLabs/public/pull/63",
@@ -605,6 +615,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E8",
         "cards": "T9",
         "priority": "P0",
@@ -646,7 +658,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md"
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30)."
         }
       ]
     },
@@ -659,6 +671,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T10",
         "priority": "P0",
@@ -713,6 +727,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T11",
         "priority": "P0",
@@ -767,6 +783,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T12",
         "priority": "P0",
@@ -821,6 +839,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T13",
         "priority": "P1",
@@ -875,6 +895,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T14",
         "priority": "P3",
@@ -930,6 +952,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E8",
         "cards": "T15",
         "priority": "P0",
@@ -967,7 +991,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/coming-soon` (render, security headers); dl-leads; Turnstile forms unaffected."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/coming-soon` (render, security headers); dl-leads; Turnstile forms unaffected."
         }
       ]
     },
@@ -980,6 +1004,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T16",
         "priority": "P1",
@@ -1034,6 +1060,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T17",
         "priority": "P1",
@@ -1088,6 +1116,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T18",
         "priority": "P2",
@@ -1142,6 +1172,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T19",
         "priority": "P2",
@@ -1196,6 +1228,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E9",
         "cards": "T20",
         "priority": "P3",
@@ -1251,6 +1285,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T21",
         "priority": "P0",
@@ -1288,7 +1324,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: greenput F7 (ledger), F20 (sending), F21 (unsubscribe); `libs/coming-soon` lead form (`/api/lead`, render.js); `apps/leads` (dl-leads, `LEADS` binding); Turnstile (`infra/cloudflare/turnstile.tf`)."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F7 (ledger), F20 (sending), F21 (unsubscribe); `libs/coming-soon` lead form (`/api/lead`, render.js); `apps/leads` (dl-leads, `LEADS` binding); Turnstile (`infra/cloudflare/turnstile.tf`)."
         }
       ]
     },
@@ -1301,6 +1337,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T22",
         "priority": "P0",
@@ -1338,7 +1376,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F21; `infra/cloudflare` (DNS, Terraform); `@basenative/notify` (`apps/basenative-framework/workspace/packages/notify`, SMTP and SendGrid today, needs a Cloudflare Email Sending transport); Doppler."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: F19, F21; `infra/cloudflare` (DNS, Terraform); `@basenative/notify` (`apps/basenative-framework/workspace/packages/notify`, SMTP and SendGrid today, needs a Cloudflare Email Sending transport); Doppler."
         }
       ]
     },
@@ -1351,6 +1389,8 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T23",
         "priority": "P0",
@@ -1388,7 +1428,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F20; greenput F7, F11, F14, F15; dl-leads."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: F19, F20; greenput F7, F11, F14, F15; dl-leads."
         }
       ]
     },
@@ -1401,6 +1441,8 @@ export default {
       "status": "idea",
       "props": {
         "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +1",
         "epic": "E11",
         "cards": "T24",
         "priority": "P3",

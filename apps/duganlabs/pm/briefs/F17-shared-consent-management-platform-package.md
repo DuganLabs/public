@@ -2,6 +2,8 @@
 
 - status: proposed
 - owner: tpm
+- tier: 0
+- worker: CAO +1
 - epic: E8
 - cards: T19
 - priority: P0
@@ -48,4 +50,5 @@ Sites on the shared CMP (target: every domain app); consent rate by region.
 ## Links
 
 - Epic: pm/EPICS.md
+- Implementation home: `libs/greenput` (E12, duganlabs F30).
 - Depends on: greenput F7 (ledger), `libs/coming-soon` (render.js, security headers/CSP), Turnstile (must keep working under necessary-only).

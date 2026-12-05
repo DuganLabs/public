@@ -27,6 +27,12 @@ export const COLUMNS = [
 ];
 export const columnOf = (status) => COLUMNS.find(([, states]) => states.includes(status))?.[0];
 
+/** Brief execution fields (docs/agentic/brief-dispatch-policy.md). Tier 2 (OpenRouter) is off: Warren declined the budget. */
+export const BRIEF_TIERS = ['0', '1', '3'];
+export const BRIEF_WORKER_ROLES = ['CAO', 'CTO', 'CDO', 'CGO', 'CIO', 'SEM', 'TPM'];
+export const BRIEF_MAX_HELPERS = 2;
+const WORKER = new RegExp(`^(${BRIEF_WORKER_ROLES.join('|')}) \\+([0-${BRIEF_MAX_HELPERS}])$`);
+
 export const BRIEF_SECTIONS = ['Problem', 'Users', 'Outcome', 'Scope', 'Acceptance criteria', 'Metrics', 'Links'];
 export const BOARD_INTRO = 'Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.md). Move a card by moving its line in a PR; agents use `node tools/pm/agent.mjs`. Rolled up into the root BOARD.md.';
 
@@ -150,6 +156,10 @@ export function parseBrief(md, { file = '', where = file || 'brief' } = {}) {
   };
   delete brief.props.status;
   if (!isState(brief.status)) errors.push(`${where}: status '${brief.status}' is not a lifecycle state (${STATES.join(', ')})`);
+  if (!('tier' in brief.props)) errors.push(`${where}: missing "- tier:" (one of ${BRIEF_TIERS.join(', ')}; docs/agentic/brief-dispatch-policy.md)`);
+  else if (!BRIEF_TIERS.includes(brief.props.tier)) errors.push(`${where}: tier '${brief.props.tier}' is not allowed (use ${BRIEF_TIERS.join(', ')}; tier 2 is off)`);
+  if (!('worker' in brief.props)) errors.push(`${where}: missing "- worker:" (e.g. "CAO +1"; roles ${BRIEF_WORKER_ROLES.join(', ')}, helpers 0-${BRIEF_MAX_HELPERS})`);
+  else if (!WORKER.test(brief.props.worker)) errors.push(`${where}: worker '${brief.props.worker}' must be "<ROLE> +<helpers>" (roles ${BRIEF_WORKER_ROLES.join(', ')}, helpers 0-${BRIEF_MAX_HELPERS})`);
   if (file && id && !file.startsWith(`${id}-`)) errors.push(`${where}: file name must start with ${id}-`);
   const names = brief.sections.map((x) => x.name);
   for (const need of BRIEF_SECTIONS) if (!names.includes(need)) errors.push(`${where}: missing ## ${need} (template: libs/pm/templates/brief.md)`);
@@ -286,7 +296,7 @@ export function newBrief({ id, title, props = {}, fill = {} }) {
     Metrics: fill.metrics ?? 'todo',
     Links: fill.links ?? '',
   };
-  return { id, kind: 'brief', title, slug: briefFile(id, title).slice(id.length + 1, -3), file: briefFile(id, title), status: 'proposed', props: { owner: 'tpm', cards: '', prs: '', ...props }, sections: BRIEF_SECTIONS.map((name) => ({ name, text: text[name] })) };
+  return { id, kind: 'brief', title, slug: briefFile(id, title).slice(id.length + 1, -3), file: briefFile(id, title), status: 'proposed', props: { owner: 'tpm', tier: '0', worker: 'SEM +1', cards: '', prs: '', ...props }, sections: BRIEF_SECTIONS.map((name) => ({ name, text: text[name] })) };
 }
 
 /** Next free id for a kind, e.g. nextId(pm, 'task') -> 'T7'. */
