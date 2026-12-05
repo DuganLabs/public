@@ -65,8 +65,10 @@ test('auth surface on the private host is served by the shared site (login, owne
   }
   const opts = await g.fetch(get('private.demo.com', '/api/auth/login/options', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), env);
   assert.notEqual(opts.status, 404);
-  const app = await g.fetch(get('private.demo.com', '/app'), env);
-  assert.equal(app.status, 403);
+  const app = await g.fetch(get('private.demo.com', '/app/leads'), env);
+  assert.equal(app.status, 301);
+  assert.equal(app.headers.get('location'), '/leads');
+  assert.equal((await g.fetch(get('private.demo.com', '/leads.csv'), env)).status, 403);
 });
 
 test('apex host is untouched by the gate', async () => {
@@ -142,14 +144,31 @@ test('owner UI: hub shows signup stats, leads rows carry mobile labels, login na
   const site = createSite(content);
   const leads = { fetch: async () => new Response(JSON.stringify({ leads: [{ email: 'a@b.co', name: null, interest: null, source: 'demo', created_at: '2026-12-01T10:00:00.000Z' }], stats: { total: 9, last7: 4, last1: 2, sources: 1 }, sourceList: ['demo'] })) };
   const dev = { ...env, LEADS: leads, DEV_ACCESS_EMAIL: 'owner@example.org' };
-  const hub = await (await site.fetch(new Request('http://localhost/app/'), dev)).text();
+  const hub = await (await site.fetch(new Request('http://localhost/'), dev)).text();
   assert.match(hub, /Total signups<\/dt><dd>9</);
   assert.match(hub, /Last 7 days<\/dt><dd>4</);
   assert.match(hub, /Last 24 hours<\/dt><dd>2</);
-  const list = await (await site.fetch(new Request('http://localhost/app/leads'), dev)).text();
+  const list = await (await site.fetch(new Request('http://localhost/leads'), dev)).text();
   for (const label of ['Email', 'Name', 'Interested in', 'Site', 'Signed up']) assert.match(list, new RegExp(`data-label="${label}"`));
   const priv = await (await site.fetch(new Request('https://private.demo.com/login'), env)).text();
   assert.match(priv, /continue to private\.demo\.com\./);
-  const apex = await (await site.fetch(new Request('https://demo.com/login'), env)).text();
-  assert.match(apex, /continue to Demo\./);
+  const apex = await site.fetch(new Request('https://demo.com/login'), env);
+  assert.equal(apex.status, 301);
+  assert.equal(apex.headers.get('location'), 'https://private.demo.com/login');
+});
+
+test('signed-in owner reaches the legacy site at its own paths and its home at /site; the hub keeps /', async () => {
+  const calls = [];
+  const g = gate(calls);
+  const LEADS = { fetch: async () => new Response(JSON.stringify({ leads: [], stats: { total: 0, last7: 0, last1: 0 } })) };
+  const owner = { ...env, LEADS, PRIVATE_HOST: 'localhost', DEV_ACCESS_EMAIL: 'dev@example.com' };
+  const site = await g.fetch(new Request('http://localhost/site?x=1'), owner);
+  assert.equal(await site.text(), 'SECRET DOCS');
+  assert.equal(new URL(calls[0].url).pathname, '/');
+  assert.equal(new URL(calls[0].url).search, '?x=1');
+  await g.fetch(new Request('http://localhost/docs/intro'), owner);
+  assert.equal(new URL(calls[1].url).pathname, '/docs/intro');
+  const hubRes = await g.fetch(new Request('http://localhost/'), owner);
+  assert.match(await hubRes.text(), /Welcome back/);
+  assert.equal(calls.length, 2, 'the hub is served by the owner site, not the upstream');
 });

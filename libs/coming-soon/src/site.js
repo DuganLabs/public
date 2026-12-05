@@ -1,7 +1,7 @@
 import { assertContent } from './content.js';
 import { withBrand } from './brand.js';
 import { hasMark, faviconSvg } from './logo.js';
-import { landing, login, ownerSetup, privacy, message, leadsView, hub, monogram, ERRORS } from './render.js';
+import { landing, login, ownerSetup, privacy, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS } from './render.js';
 import { coseToSpki, b64urlEncode as coseB64url } from './cose.js';
 import { allowedOwners, requireOwner } from './access.js';
 import {
@@ -14,6 +14,7 @@ import {
   verifyWebAuthnRegistration,
 } from './webauthn.js';
 import { esc } from './escape.js';
+import { isPrivateHost } from './gate.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
@@ -150,12 +151,12 @@ function decodeAssets(assets) {
  * vars TURNSTILE_SITE_KEY, ACCESS_TEAM_DOMAIN, ACCESS_AUD; secret OWNER_EMAILS
  * (Doppler -> `wrangler secret bulk`; never committed: this repo is public).
  */
-export function createSite(rawContent, brandAssets) {
+export function createSite(rawContent, brandAssets, options = {}) {
   const c = withBrand(assertContent(rawContent));
   const assets = decodeAssets(brandAssets);
   return {
     async fetch(request, env) {
-      const res = await handleRequest(c, request, env, assets);
+      const res = await handleRequest(c, request, env, assets, options);
       if (request.method === 'HEAD') {
         return new Response(null, { status: res.status, headers: res.headers });
       }
@@ -164,16 +165,46 @@ export function createSite(rawContent, brandAssets) {
   };
 }
 
-async function handleRequest(c, request, env, assets) {
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * One owner area per domain, on private.<domain>: the hub at /, leads at /leads and
+ * /leads.csv, login, owner-setup and the passkey API. The apex serves only the public
+ * coming-soon page and its lead form; /app on the apex 301s to private.<domain>.
+ * options.apexOwner keeps the old apex /app layout for sites whose private.<domain> is a
+ * separate real app (PendingBusiness, T4BS). options.links adds hub shortcuts.
+ */
+async function handleRequest(c, request, env, assets, options = {}) {
   const url = new URL(request.url);
   if (url.hostname === `www.${c.domain}`) {
     url.hostname = c.domain;
     return Response.redirect(url.toString(), 301);
   }
-  const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
   const isRead = method === 'GET' || method === 'HEAD';
+  const rawPath = url.pathname.replace(/\/+$/, '') || '/';
+  const ownerHost = !options.apexOwner && (isPrivateHost(url.hostname, c.domain, env) || LOCAL_HOSTS.has(url.hostname));
+  const permanent = (to) =>
+    new Response(null, { status: isRead ? 301 : 308, headers: { location: to, 'cache-control': 'public, max-age=300', ...baseSecurityHeaders() } });
+  let path = rawPath;
+  let paths = LEGACY_PATHS;
+  if (ownerHost) {
+    paths = OWNER_PATHS;
+    if (rawPath === '/app' || rawPath.startsWith('/app/')) {
+      const canonical = { '/app': '/', '/app/leads': '/leads', '/app/leads.csv': '/leads.csv' }[rawPath] ?? '/';
+      return permanent(`${canonical}${url.search}`);
+    }
+    if (rawPath === '/api/lead') return json({ ok: false, error: 'not-found' }, 404);
+    if (rawPath === '/') path = '/app';
+    else if (rawPath === '/leads') path = '/app/leads';
+    else if (rawPath === '/leads.csv') path = '/app/leads.csv';
+  } else if (!options.apexOwner) {
+    const moved = rawPath === '/app' || rawPath.startsWith('/app/') || (isRead && ['/login', '/owner-setup', '/logout'].includes(rawPath));
+    if (moved) return permanent(`https://private.${c.domain}${url.pathname}${url.search}`);
+    if (rawPath.startsWith('/api/auth/')) return json({ ok: false, error: 'not-found', message: `Sign in at https://private.${c.domain}/login.` }, 404);
+  }
   const nonce = nonceOf();
+  const home = ownerHost ? `https://${c.domain}/` : '/';
   const page = (body, status = 200, { allowTurnstile = false, allowScript = false, cache = 'private, no-cache', extra = {} } = {}) =>
     new Response(body, {
       status,
@@ -232,8 +263,14 @@ async function handleRequest(c, request, env, assets) {
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
     return submitLead(c, request, env);
   }
-  if (isRead && path === '/login') return page(login(c, { nonce, host: url.hostname }), 200, { allowScript: true });
-  if (isRead && path === '/owner-setup') return page(ownerSetup(c, { nonce }), 200, { allowScript: true });
+  if (isRead && path === '/login') {
+    const enrolled = await hasEnrolledPasskey(c, url, env);
+    return page(login(c, { nonce, host: url.hostname, enrolled }), 200, { allowScript: true });
+  }
+  if (isRead && path === '/owner-setup') {
+    const who = await requireOwner(request, env);
+    return page(ownerSetup(c, { nonce, signedIn: !who.deny, email: who.deny ? '' : who.email }), 200, { allowScript: true });
+  }
   if ((isRead || method === 'POST') && (path === '/logout' || path === '/api/auth/logout')) {
     const secure = url.protocol === 'https:';
     const clearCookie = buildOwnerSessionCookie('', { secure, maxAge: 0 });
@@ -268,15 +305,18 @@ async function handleRequest(c, request, env, assets) {
     }
     const who = await requireOwner(request, env);
     if (who.deny) {
+      if (ownerHost && who.deny !== 'not-configured' && !path.endsWith('.csv')) {
+        return new Response(null, { status: 302, headers: { location: '/login', 'cache-control': 'no-store', ...baseSecurityHeaders() } });
+      }
       const text = who.deny === 'not-configured'
         ? 'The private area is not configured on this deployment yet.'
         : 'This area is restricted to the owner.';
-      return page(message(c, { nonce, title: 'Access denied', text, status: 'Forbidden', path }), 403, { cache: 'no-store' });
+      return page(message(c, { nonce, title: 'Access denied', text, status: 'Forbidden', path, home }), 403, { cache: 'no-store' });
     }
     if (path === '/app') {
       const r = await env.LEADS.fetch(`https://leads.internal/leads?${new URLSearchParams({ source: c.leadsScope === 'all' ? '' : c.source, format: 'json' })}`);
       const stats = r.ok ? (await r.json()).stats : { total: 0, last7: 0, last1: 0 };
-      return page(hub(c, { nonce, email: who.email, total: stats.total, stats }), 200, { cache: 'no-store' });
+      return page(hub(c, { nonce, email: who.email, total: stats.total, stats, links: options.links ?? [], paths }), 200, { cache: 'no-store' });
     }
     if (path === '/app/leads' || path === '/app/leads.csv') {
       const scopeAll = c.leadsScope === 'all';
@@ -284,7 +324,7 @@ async function handleRequest(c, request, env, assets) {
       const q = url.searchParams.get('q') || '';
       const csv = path.endsWith('.csv');
       const r = await env.LEADS.fetch(`https://leads.internal/leads?${new URLSearchParams({ source, q, format: csv ? 'csv' : 'json' })}`);
-      if (!r.ok) return page(message(c, { nonce, title: 'Leads unavailable', text: 'The leads service did not respond. Try again shortly.', status: 'Error', path }), 502, { cache: 'no-store' });
+      if (!r.ok) return page(message(c, { nonce, title: 'Leads unavailable', text: 'The leads service did not respond. Try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
       if (csv) {
         const safeSource = (source || 'all').replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'all';
         return new Response(r.body, {
@@ -297,10 +337,10 @@ async function handleRequest(c, request, env, assets) {
         });
       }
       const data = await r.json();
-      return page(leadsView(c, { nonce, data, email: who.email, source: scopeAll ? source : '', q, sources: data.sourceList ?? [] }), 200, { cache: 'no-store' });
+      return page(leadsView(c, { nonce, data, email: who.email, source: scopeAll ? source : '', q, sources: data.sourceList ?? [], paths }), 200, { cache: 'no-store' });
     }
   }
-  return page(message(c, { nonce, title: 'Page not found', text: "That page doesn't exist.", path }), 404);
+  return page(message(c, { nonce, title: 'Page not found', text: "That page doesn't exist.", path, home }), 404);
 }
 
 async function submitLead(c, request, env) {
@@ -347,7 +387,7 @@ function missingAuthConfig(env, { needOwners = true } = {}) {
 }
 
 /** Where to send an owner right after sign-in: the proxied site on private.<domain>, the hub elsewhere. */
-export const landingPath = (url, env = {}) => (url.hostname.startsWith('private.') || url.hostname === env.PRIVATE_HOST ? '/' : '/app/');
+export const landingPath = (url, env = {}) => (url.hostname.startsWith('private.') || url.hostname === env.PRIVATE_HOST || LOCAL_HOSTS.has(url.hostname) ? '/' : '/app/');
 
 /** WebAuthn rpId is the site's registrable domain so apex, www, and app hosts share credentials. */
 export function relyingPartyId(c, url) {
@@ -420,6 +460,7 @@ async function listOwnerPasskeys(env) {
             credential_id: p.credential_id,
             email: p.email ?? '',
             handle: p.handle ?? '',
+            label: p.label ?? '',
             public_key_spki: p.public_key_spki,
             alg: p.alg ?? -7,
             counter: Number(p.counter ?? 0),
@@ -432,6 +473,26 @@ async function listOwnerPasskeys(env) {
   const fromApp = await fetchAppPasskeys(env);
   const seen = new Set(fromLeads.map((p) => p.credential_id));
   return fromLeads.concat(fromApp.filter((p) => !seen.has(p.credential_id)));
+}
+
+// owner_passkeys is shared by every site and has no rpId column, but a passkey only works on
+// the rpId it was created under. New passkeys carry their rpId in the label ("... @example.com");
+// older ones don't, so their site is unknown.
+const passkeyRp = (p) => /@([a-z0-9.-]+)$/i.exec(String(p.label ?? ''))?.[1]?.toLowerCase() ?? null;
+const passkeyFitsRp = (p, rpId) => {
+  const rp = p.source === 'app' ? rpId : passkeyRp(p);
+  return rp === null || rp === rpId;
+};
+
+/** True when this site (its rpId) has at least one owner passkey enrolled for it. */
+async function hasEnrolledPasskey(c, url, env) {
+  try {
+    const rpId = relyingPartyId(c, url);
+    const list = await listOwnerPasskeys(env);
+    return list.some((p) => (p.source === 'app' ? true : passkeyRp(p) === rpId));
+  } catch {
+    return false;
+  }
 }
 
 async function bumpPasskeyCounter(env, match, counter) {
@@ -479,7 +540,7 @@ async function authLoginOptions(c, url, env) {
     ok: true,
     challenge,
     rpId,
-    allowCredentials: passkeys.map((p) => ({ id: p.credential_id, type: 'public-key' })),
+    allowCredentials: passkeys.filter((p) => passkeyFitsRp(p, rpId)).map((p) => ({ id: p.credential_id, type: 'public-key' })),
   });
 }
 
@@ -599,7 +660,7 @@ async function authRegisterVerify(c, url, request, env) {
       publicKeySpki: body.publicKeySpki,
       alg: body.alg ?? -7,
       counter: 0,
-      label: body.label ?? 'Owner passkey',
+      label: `${String(body.label ?? 'Owner passkey').slice(0, 60)} @${rpId}`,
     }),
   });
   if (!saveRes.ok) return json({ ok: false, message: 'Could not save passkey.' }, 502);

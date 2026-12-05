@@ -193,7 +193,7 @@ ${footer(c)}`;
   });
 }
 
-export function login(c, { nonce, host }) {
+export function login(c, { nonce, host, enrolled = false }) {
   const target = host && host.startsWith('private.') ? host : c.name;
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
   ${markEl(c)}
@@ -208,9 +208,9 @@ export function login(c, { nonce, host }) {
     </button>
     <p id="auth-status" class="status" role="status" aria-live="polite"></p>
   </form>
-  <a class="quiet" href="/owner-setup">Set up a passkey</a>
-  <div class="meta">${raw(icon('shield', 14))}<span>Secured by DuganLabs Passkeys</span></div>
-  <a class="back" href="/">← Back to ${c.name}</a>
+  ${enrolled ? '' : html`<a class="quiet" href="/owner-setup">Set up a passkey</a>`}
+  <div class="meta">${raw(icon('shield', 14))}<span>Secured by BaseNative</span></div>
+  <a class="back" href="https://${c.domain}/">← Back to ${c.name}</a>
 </div></main>`;
   return layout(c, {
     title: `Sign in · ${c.name}`,
@@ -223,21 +223,21 @@ export function login(c, { nonce, host }) {
   });
 }
 
-export function ownerSetup(c, { nonce }) {
+export function ownerSetup(c, { nonce, signedIn = false, email = '' }) {
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
   ${markEl(c)}
   <span class="eyebrow">Owner access</span>
   <h1>Set up a passkey</h1>
-  <p class="lead">This adds a passkey on this device for the owner of ${c.name}. You’ll need the setup token.</p>
+  <p class="lead">This adds a passkey on this device for the owner of ${c.name}. ${signedIn ? 'You’re already signed in, so no setup token is needed.' : 'You’ll need the setup token.'}</p>
   <form id="passkey-enroll" class="setup-form" method="post" action="/api/auth/register/verify" novalidate>
     <div class="control">
       <label for="enroll-email">Owner email</label>
-      <input id="enroll-email" name="email" type="email" autocomplete="username email" required maxlength="254" spellcheck="false">
+      <input id="enroll-email" name="email" type="email" autocomplete="username email" required maxlength="254" spellcheck="false"${email ? raw(` value="${esc(email)}"`) : ''}>
     </div>
-    <div class="control">
+    ${signedIn ? '' : html`<div class="control">
       <label for="setup-token">Setup token</label>
       <input id="setup-token" name="setupToken" type="password" autocomplete="one-time-code" required maxlength="256">
-    </div>
+    </div>`}
     <button id="enroll-btn" class="btn" type="submit">
       <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
       <span class="btn-label">Create passkey</span>
@@ -245,7 +245,7 @@ export function ownerSetup(c, { nonce }) {
     <p id="auth-status" class="status" role="status" aria-live="polite"></p>
   </form>
   <a class="quiet" href="/login">Back to sign in</a>
-  <div class="meta">${raw(icon('shield', 14))}<span>Secured by DuganLabs Passkeys</span></div>
+  <div class="meta">${raw(icon('shield', 14))}<span>Secured by BaseNative</span></div>
 </div></main>`;
   return layout(c, {
     title: `Set up a passkey · ${c.name}`,
@@ -273,21 +273,25 @@ export function privacy(c, { nonce }) {
   return layout(c, { title: `Privacy · ${c.name}`, description: `How ${c.name} handles your data.`, nonce, body, path: '/privacy', noindex: true });
 }
 
-export function message(c, { nonce, title, text, status = 'Not found', path = '/' }) {
+export function message(c, { nonce, title, text, status = 'Not found', path = '/', home = '/' }) {
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
   ${markEl(c)}
   <h1>${title}</h1><p>${text}</p>
-  <a class="back" href="/">← Back to ${c.name}</a>
+  <a class="back" href="${home}">← Back to ${c.name}</a>
 </div></main>`;
   return layout(c, { title: `${status} · ${c.name}`, description: text, nonce, body, path, noindex: true });
 }
 
-export function hub(c, { nonce, email, total, stats }) {
+/** Owner-area URLs: private.<domain> serves the hub at the root; legacy apex-owner sites keep /app. */
+export const OWNER_PATHS = { hub: '/', leads: '/leads', csv: '/leads.csv' };
+export const LEGACY_PATHS = { hub: '/app/', leads: '/app/leads', csv: '/app/leads.csv' };
+
+export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {
   const st = stats ?? { total, last7: null, last1: null };
   const card = (href, ic, title, text, ext = false) => html`<a class="hubcard" href="${href}"${ext ? raw(' rel="noopener"') : ''}><span class="ic">${raw(icon(ic, 18))}</span><span><b>${title}</b><span>${text}</span></span><span class="go">${raw(icon('arrow', 16))}</span></a>`;
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
-  <a class="brand" href="/app/">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
+  <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
   <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">
@@ -300,12 +304,13 @@ export function hub(c, { nonce, email, total, stats }) {
   </dl>`}
   <h2 class="hub-h">Shortcuts</h2>
   <div class="hub">
-    ${c.form === false && c.leadsScope !== 'all' ? '' : card('/app/leads', 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
-    ${c.privateUrl ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}
-    ${card('/', 'spark', 'View public page', c.domain)}
+    ${c.form === false && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
+    ${links.map((l) => card(l.href, l.icon ?? 'layers', l.title, l.text))}
+    ${c.privateUrl && paths === LEGACY_PATHS ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}
+    ${card(`https://${c.domain}/`, 'spark', 'View public page', c.domain, true)}
   </div>
 </main></div>`;
-  return layout(c, { title: `Private · ${c.name}`, description: 'Private area.', nonce, body, path: '/app/', noindex: true });
+  return layout(c, { title: `Private · ${c.name}`, description: 'Private area.', nonce, body, path: paths.hub, noindex: true });
 }
 
 const fmt = (iso) => {
@@ -313,7 +318,7 @@ const fmt = (iso) => {
   return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
 };
 
-export function leadsView(c, { nonce, data, email, source, q, sources }) {
+export function leadsView(c, { nonce, data, email, source, q, sources, paths = LEGACY_PATHS }) {
   const scopeAll = c.leadsScope === 'all';
   const qs = (s) => {
     const p = new URLSearchParams({ ...(s ? { source: s } : {}), ...(q ? { q } : {}) }).toString();
@@ -322,8 +327,8 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
   const nil = raw('<span class="nil"><span aria-hidden="true">—</span><span class="sr-only">None</span></span>');
   const chips = scopeAll
     ? html`<nav class="chips" aria-label="Filter by site">
-  <a class="chip" href="/app/leads${q ? `?q=${encodeURIComponent(q)}` : ''}"${!source ? raw(' aria-current="page"') : ''}>All</a>
-  ${sources.map((s) => html`<a class="chip" href="/app/leads${qs(s)}"${s === source ? raw(' aria-current="page"') : ''}>${s}</a>`)}
+  <a class="chip" href="${paths.leads}${q ? `?q=${encodeURIComponent(q)}` : ''}"${!source ? raw(' aria-current="page"') : ''}>All</a>
+  ${sources.map((s) => html`<a class="chip" href="${paths.leads}${qs(s)}"${s === source ? raw(' aria-current="page"') : ''}>${s}</a>`)}
 </nav>`
     : html`<span class="sub">Signups on ${c.domain}</span>`;
   const rows = data.leads.length
@@ -331,11 +336,11 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
     : [html`<tr><td colspan="5" class="empty">No signups yet.</td></tr>`];
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
-  <a class="brand" href="/app/">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
+  <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
   <div class="who"><span>${email}</span><a href="/logout">Sign out</a></div>
 </div></header>
 <main id="main" tabindex="-1" class="wrap page">
-  <a class="back-link" href="/app/">← Private hub</a>
+  <a class="back-link" href="${paths.hub}">← Private hub</a>
   <h1>Leads</h1>
   <p class="sub">Interest captured by the coming-soon pages. Times are Pacific.</p>
   <dl class="stats">
@@ -347,12 +352,12 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
   <div class="tools">
     ${chips}
     <search>
-      <form class="search" method="get" action="/app/leads">
+      <form class="search" method="get" action="${paths.leads}">
         ${source ? html`<input type="hidden" name="source" value="${source}">` : ''}
         <label class="sr-only" for="q">Search leads</label>
         <input id="q" name="q" type="search" value="${q ?? ''}" placeholder="Search email or name" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
         <button class="btn ghost" type="submit">Search</button>
-        <a class="btn ghost" href="/app/leads.csv${qs(source)}">Export CSV</a>
+        <a class="btn ghost" href="${paths.csv}${qs(source)}">Export CSV</a>
       </form>
     </search>
   </div>
@@ -362,7 +367,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
     <tbody role="rowgroup">${rows}</tbody>
   </table></div>
 </main></div>`;
-  return layout(c, { title: `Leads · ${c.name}`, description: 'Private leads view.', nonce, body, path: '/app/leads', noindex: true });
+  return layout(c, { title: `Leads · ${c.name}`, description: 'Private leads view.', nonce, body, path: paths.leads, noindex: true });
 }
 
 // Progressive enhancement for the lead form. Turnstile's script is loaded
@@ -383,19 +388,19 @@ try{const optRes=await fetch('/api/auth/login/options',{method:'POST',headers:{'
 const cred=await navigator.credentials.get({mediation,publicKey:{challenge:dec(opt.challenge),rpId:opt.rpId,userVerification:'preferred',allowCredentials:(opt.allowCredentials||[]).map(c=>({id:dec(c.id),type:'public-key'}))}});
 if(!cred)return;const r=cred.response;if(mediation==='conditional'&&btn){setBusy(btn,true,'Waiting for passkey…');say('Waiting for your passkey…',false)}
 const vRes=await fetch('/api/auth/login/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,challenge:opt.challenge,clientDataJSON:enc(r.clientDataJSON),authenticatorData:enc(r.authenticatorData),signature:enc(r.signature)})});
-const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Signed in',true);say('Signed in. Taking you through…',false);const go=()=>location.assign(v.redirect||'/app/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,"That passkey isn't registered for this site."),true)}catch(e){if(mediation!=='conditional')say(e&&e.name==='NotAllowedError'?'Passkey prompt was dismissed.':'Sign-in didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn)&&labelOf(btn).textContent!=='Signed in')labelOf(btn).textContent='Sign in with passkey'}}}
+const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Signed in',true);say('Signed in. Taking you through…',false);const go=()=>location.assign(v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,"That passkey isn't registered for this site."),true)}catch(e){if(mediation!=='conditional')say(e&&e.name==='NotAllowedError'?'Passkey prompt was dismissed.':'Sign-in didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn)&&labelOf(btn).textContent!=='Signed in')labelOf(btn).textContent='Sign in with passkey'}}}
 if(lf){lf.addEventListener('submit',(e)=>{e.preventDefault();void runLogin('optional')});
 if(window.PublicKeyCredential&&PublicKeyCredential.isConditionalMediationAvailable){PublicKeyCredential.isConditionalMediationAvailable().then(ok=>{if(ok)void runLogin('conditional')}).catch(()=>{})}}
 if(ef){ef.addEventListener('submit',async(e)=>{e.preventDefault();const btn=btnOf(ef);if(!window.PublicKeyCredential){say('Passkeys are not supported in this browser.',true);return}
-const email=ef.email.value.trim();const setupToken=ef.setupToken.value.trim();if(!email||!ef.email.checkValidity()){ef.email.setAttribute('aria-invalid','true');say('Enter the owner email for this site.',true);ef.email.focus();return}ef.email.removeAttribute('aria-invalid');
-if(!setupToken){ef.setupToken.setAttribute('aria-invalid','true');say('Enter the setup token.',true);ef.setupToken.focus();return}ef.setupToken.removeAttribute('aria-invalid');
+const email=ef.email.value.trim();const tf=ef.setupToken;const setupToken=tf?tf.value.trim():'';if(!email||!ef.email.checkValidity()){ef.email.setAttribute('aria-invalid','true');say('Enter the owner email for this site.',true);ef.email.focus();return}ef.email.removeAttribute('aria-invalid');
+if(tf){if(!setupToken){tf.setAttribute('aria-invalid','true');say('Enter the setup token.',true);tf.focus();return}tf.removeAttribute('aria-invalid')}
 setBusy(btn,true,'Creating passkey…');say('Waiting for your device…',false);
 try{const optRes=await fetch('/api/auth/register/options',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,setupToken})});const opt=await optRes.json();if(!optRes.ok||!opt.ok){say(human(opt.message,'Cannot register a passkey right now.'),true);return}
 const cred=await navigator.credentials.create({publicKey:{challenge:dec(opt.challenge),rp:{id:opt.rpId,name:opt.rpName},user:{id:dec(opt.userId),name:email,displayName:email},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{residentKey:'preferred',userVerification:'preferred'},attestation:'none'}});
 if(!cred||!cred.response.getPublicKey){say('This browser did not return a passkey public key.',true);return}
 const spki=cred.response.getPublicKey();const alg=cred.response.getPublicKeyAlgorithm?cred.response.getPublicKeyAlgorithm():-7;
 const vRes=await fetch('/api/auth/register/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credentialId:cred.id,email,setupToken,challenge:opt.challenge,clientDataJSON:enc(cred.response.clientDataJSON),publicKeySpki:enc(spki),alg})});
-const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(v.redirect||'/app/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
+const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
 })();`;
 
 const CLIENT = `(()=>{const f=document.getElementById('lead');if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready;
