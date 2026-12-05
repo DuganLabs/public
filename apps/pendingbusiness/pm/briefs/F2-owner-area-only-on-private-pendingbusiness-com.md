@@ -1,7 +1,7 @@
 # F2 — Owner area only on private.pendingbusiness.com
 
 - status: accepted
-- owner: product-manager
+- owner: tpm
 - roadmap: R2
 - epic: E3
 - cards: T2

@@ -66,15 +66,15 @@ test('runner: cards move between columns only by FSM-legal, role-allowed moves; 
     { op: 'add', kind: 'task', title: 'build IT' },
     { op: 'move', id: 'F1', to: 'done' },
   ]) + '\n```';
-  const { pm: next, applied, rejected } = applyProposals(pm, parseProposals(reply), { role: 'project-manager', at: '2026-12-05T10:00:00Z' });
+  const { pm: next, applied, rejected } = applyProposals(pm, parseProposals(reply), { role: 'sem', at: '2026-12-05T10:00:00Z' });
   assert.deepEqual(applied.map((a) => a.id), ['T6', 'T1']);
   const t6 = next.project.backlog.find((t) => t.id === 'T6');
   assert.equal(t6.status, 'proposed');
-  assert.deepEqual(t6.props, { brief: 'F1', by: 'project-manager' });
+  assert.deepEqual(t6.props, { brief: 'F1', by: 'sem' });
   assert.equal(next.briefs[0].props.cards, 'T1, T2, T6', 'brief links the new card back');
-  assert.equal(next.project.backlog.find((t) => t.id === 'T1').props.last, 'accepted -> in_progress by project-manager 2026-12-05 (claimed)');
+  assert.equal(next.project.backlog.find((t) => t.id === 'T1').props.last, 'accepted -> in_progress by sem 2026-12-05 (claimed)');
   assert.deepEqual(rejected.map((r) => r.why.replace(/ \(.*$/, '')), [
-    'project-manager may not add roadmap items',
+    'sem may not add roadmap items',
     'T2: done needs proof: a merged PR',
     'no item T9',
     "duplicate title 'build IT'",
@@ -87,9 +87,9 @@ test('runner: cards move between columns only by FSM-legal, role-allowed moves; 
   assert.equal(pm.project.backlog.length, 5, 'input not mutated');
 });
 
-test('product manager writes a brief from the template', () => {
+test('TPM writes a brief from the template', () => {
   const pm = loadPm({ app: 'demo', product, board, briefs });
-  const { pm: next, applied } = applyProposals(pm, [{ op: 'add', kind: 'brief', title: 'Faster demos!', props: { roadmap: 'R1' }, fill: { problem: 'Slow.', acceptance: 'Under a second' } }], { role: 'product-manager' });
+  const { pm: next, applied } = applyProposals(pm, [{ op: 'add', kind: 'brief', title: 'Faster demos!', props: { roadmap: 'R1' }, fill: { problem: 'Slow.', acceptance: 'Under a second' } }], { role: 'tpm' });
   assert.deepEqual(applied.map((a) => a.id), ['F2']);
   const b = next.briefs[1];
   assert.equal(b.file, 'F2-faster-demos.md');
@@ -114,8 +114,8 @@ test('queue (Ready column -> meshq argv) and report are deterministic', () => {
   const r = report(pm);
   assert.deepEqual(r.ready, ['T1 Build it']);
   assert.deepEqual(r.blocked, ['T3 Stuck']);
-  assert.match(buildPrompt('project-manager', pm).user, /Kinds you may add: milestone, task/);
-  assert.match(buildPrompt('product-manager', pm).user, /Kinds you may add: roadmap, metric, brief/);
+  assert.match(buildPrompt('sem', pm).user, /Kinds you may add: milestone, task/);
+  assert.match(buildPrompt('tpm', pm).user, /Kinds you may add: roadmap, metric, brief/);
   assert.throws(() => buildPrompt('ceo', pm), /no role pack/);
 });
 

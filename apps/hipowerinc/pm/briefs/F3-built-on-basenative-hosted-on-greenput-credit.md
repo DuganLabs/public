@@ -1,7 +1,7 @@
 # F3 — Built on BaseNative, hosted on GreenPut credit
 
 - status: done
-- owner: product-manager
+- owner: tpm
 - cards: T4
 - prs: https://github.com/DuganLabs/public/pull/85
 

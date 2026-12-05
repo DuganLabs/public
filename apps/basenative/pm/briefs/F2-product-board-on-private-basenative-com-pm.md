@@ -1,7 +1,7 @@
 # F2 — Product board on private.basenative.com/pm
 
 - status: in_progress
-- owner: product-manager
+- owner: tpm
 - roadmap: R3
 - epic: E1
 - cards: T2, T3
@@ -13,7 +13,7 @@ Product and project state for BaseNative lived in chat and in heads, so agents c
 
 ## Users
 
-The owner, deciding what is next; the product-manager and project-manager agents, working through PRs.
+The owner, deciding what is next; the TPM and SEM agents, working through PRs.
 
 ## Outcome
 

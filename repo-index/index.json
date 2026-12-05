@@ -1985,7 +1985,7 @@
       "name": "pm",
       "type": "lib",
       "path": "libs/pm",
-      "purpose": "BaseNative product + project manager kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
+      "purpose": "BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
       "domain": null,
       "tags": [
         "npm:private",
