@@ -418,7 +418,7 @@ export default {
         "id": "T40",
         "kind": "task",
         "status": "proposed",
-        "title": "Move basenative-framework to libs/basenative (path only)",
+        "title": "Move basenative-framework to libs/basenative and leads to services/leads (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -429,7 +429,7 @@ export default {
         "id": "T41",
         "kind": "task",
         "status": "proposed",
-        "title": "Move greenput + greenput-platform under apps/greenput (path only)",
+        "title": "Move greenput to apps/greenput/www and greenput-platform to apps/greenput/platform (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -440,7 +440,7 @@ export default {
         "id": "T42",
         "kind": "task",
         "status": "proposed",
-        "title": "Move duganlabs + duganlabs-private under apps/duganlabs (path only)",
+        "title": "Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -451,7 +451,7 @@ export default {
         "id": "T43",
         "kind": "task",
         "status": "proposed",
-        "title": "Move pendingbusiness + pendingbusiness-app under apps/pendingbusiness (path only)",
+        "title": "Move pendingbusiness to apps/pendingbusiness/www and pendingbusiness-app to apps/pendingbusiness/private (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -462,7 +462,7 @@ export default {
         "id": "T44",
         "kind": "task",
         "status": "proposed",
-        "title": "Move t4bs + t4bs-game under apps/t4bs (path only)",
+        "title": "Move t4bs to apps/t4bs/www and t4bs-game to apps/t4bs/private (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -473,7 +473,7 @@ export default {
         "id": "T45",
         "kind": "task",
         "status": "proposed",
-        "title": "Move warrendugan + warrendugan-private under apps/warrendugan (path only)",
+        "title": "Move warrendugan to apps/warrendugan/www and warrendugan-private to apps/warrendugan/private (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -484,7 +484,7 @@ export default {
         "id": "T46",
         "kind": "task",
         "status": "proposed",
-        "title": "Move single-site products to apps/<product>/site (path only)",
+        "title": "Move single-site products to apps/<stem>/www (path only)",
         "props": {
           "brief": "F27",
           "epic": "E12",
@@ -495,7 +495,7 @@ export default {
         "id": "T47",
         "kind": "task",
         "status": "proposed",
-        "title": "Tooling for the new layout: new-app, repo-index, PM sync, CI, AGENTS.md",
+        "title": "Tooling for the new layout: new-app scaffolds apps/<stem>/www, repo-index, PM sync, CI, AGENTS.md",
         "props": {
           "brief": "F28",
           "epic": "E12",
@@ -1950,13 +1950,13 @@ export default {
         "priority": "P1",
         "size": "S",
         "after": "Dec 9 usage reset",
-        "source": "Chief, 2026-12-05 (the owner's direction: one directory per product)",
+        "source": "Chief, 2026-12-05 (the owner's direction: paths mirror URLs, www for the apex, no TLD in folder names)",
         "prs": ""
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "Each product is split across sibling directories under apps/ (greenput + greenput-platform, duganlabs + duganlabs-private, pendingbusiness + pendingbusiness-app, t4bs + t4bs-game, warrendugan + warrendugan-private, and basenative + basenative-framework). basenative-framework is a library that sits under apps/. Nx project names, directory names and Worker names follow three different patterns: `dl-` (most sites), `gp-` (hipowerinc) and no prefix (t4bs, pending-business, greenput-api, basenative-worker, duganlabs-private)."
+          "text": "Each product is split across sibling directories under apps/ (greenput + greenput-platform, duganlabs + duganlabs-private, pendingbusiness + pendingbusiness-app, t4bs + t4bs-game, warrendugan + warrendugan-private, and basenative + basenative-framework). basenative-framework is a library that sits under apps/. Folder names do not follow the URL: the apex site is not `www`, and private apps are siblings instead of a `private` subdirectory. Nx project names, directory names and Worker names follow three different patterns: `dl-` (most sites), `gp-` (hipowerinc) and no prefix (t4bs, pending-business, greenput-api, basenative-worker, duganlabs-private)."
         },
         {
           "name": "Users",
@@ -1968,11 +1968,11 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In: target layout `apps/<product>/{site, private | app | platform, pm}`; libraries under `libs/` (basenative-framework becomes `libs/basenative`, its npm names unchanged); a decision on where the dl-leads service lives (proposed: `apps/greenput/leads`, since GreenPut owns lead intake in E11); the Nx rule `<product>-<part>` (e.g. `greenput-site`, `greenput-platform`, `pendingbusiness-app`); the Worker/Pages rule `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name); and an exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).\nOut: doing any move or rename (F27, F29)."
+          "text": "In: the target layout `apps/<domain-stem>/<subdomain>`, with no TLD in the folder name, `www` for the apex, `private` for `private.<domain>`, and the per-domain board at `apps/<domain-stem>/pm`. Non-site code leaves apps/: `basenative-framework` becomes `libs/basenative` (npm names unchanged; `libs/` already holds coming-soon and pm), and the leads Worker (no public route) becomes `services/leads`. The Nx rule is `<domain-stem>-<subdomain>` (e.g. `greenput-www`, `greenput-private`). The Worker/Pages rule stays `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name). Exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).\n\nCurrent to target (path only in F27):\n\n| Today | Target |\n|---|---|\n| `apps/greenput` | `apps/greenput/www` |\n| `apps/greenput-platform` | `apps/greenput/platform` (the ADR may later use a real subdomain folder such as `api` or `brand` if a part maps to one hostname) |\n| `apps/duganlabs` | `apps/duganlabs/www` |\n| `apps/duganlabs-private` | `apps/duganlabs/private` |\n| `apps/pendingbusiness` | `apps/pendingbusiness/www` |\n| `apps/pendingbusiness-app` | `apps/pendingbusiness/private` |\n| `apps/t4bs` | `apps/t4bs/www` |\n| `apps/t4bs-game` | `apps/t4bs/private` |\n| `apps/warrendugan` | `apps/warrendugan/www` |\n| `apps/warrendugan-private` | `apps/warrendugan/private` |\n| `apps/basenative`, `boxsized`, `hipowerinc`, `theduganhouse`, `visitnorthwood`, `warrenmd` | `apps/<stem>/www` |\n| each domain's `pm/` | `apps/<stem>/pm` |\n| `apps/basenative-framework` | `libs/basenative` |\n| `apps/leads` | `services/leads` |\n\nOut: doing any move or rename (F27, F29)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.\n- [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.\n- [ ] The Nx naming rule is checkable by a script (used in F28's CI check).\n- [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts."
+          "text": "- [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.\n- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, and that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`.\n- [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.\n- [ ] The Nx naming rule is checkable by a script (used in F28's CI check).\n- [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts."
         },
         {
           "name": "Metrics",
@@ -2000,13 +2000,13 @@ export default {
         "priority": "P1",
         "size": "L",
         "after": "F26, F28",
-        "source": "Chief, 2026-12-05 (the owner's direction: one directory per product)",
+        "source": "Chief, 2026-12-05 (the owner's direction: paths mirror URLs, www for the apex, no TLD in folder names)",
         "prs": ""
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "The product pairs (greenput + greenput-platform, duganlabs + duganlabs-private, pendingbusiness + pendingbusiness-app, t4bs + t4bs-game, warrendugan + warrendugan-private, and basenative + basenative-framework) need to move under one directory each, without touching anything live."
+          "text": "The product pairs need to move under one domain-stem directory each, with `www` for the apex and `private` for the private app, without touching anything live. Libraries and the leads Worker still sit under apps/."
         },
         {
           "name": "Users",
@@ -2014,19 +2014,19 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "Every product lives at `apps/<product>/` with `site/`, `private/` or `app/` or `platform/`, and `pm/` subfolders. Libraries live under `libs/`. No Worker, route, binding, D1, Doppler config or secret name changes."
+          "text": "Site code lives at `apps/<domain-stem>/<subdomain>` with no TLD in the folder name (`www` for the apex, `private` for `private.<domain>`). Each domain's board is at `apps/<domain-stem>/pm`. `basenative-framework` is at `libs/basenative`. The leads Worker is at `services/leads`. No Worker, route, binding, D1, Doppler config or secret name changes."
         },
         {
           "name": "Scope",
-          "text": "In: `git mv` per product in one PR each (one card per pair plus one for single-site products), updates to in-repo paths only (project.json roots, deploy.json `config` paths, workflow `paths:` filters, tsconfig and pnpm-workspace globs, docs links), and regenerating repo-index and pm sync.\nOut: any live rename (F29)."
+          "text": "In: `git mv` per product in one PR each (one card per pair plus one for single-site products, plus the library and leads moves), updates to in-repo paths only (project.json roots, deploy.json `config` paths, workflow `paths:` filters, tsconfig and pnpm-workspace globs, docs links), and regenerating repo-index and pm sync.\nOut: any live rename (F29)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Each move PR changes paths only. A CI check confirms no `name =`, `service =`, `binding =`, `database_name`/`database_id`, route or Doppler config value changed in any wrangler.toml, deploy.json or doppler.yaml.\n- [ ] `pnpm repo-index --check`, `node tools/pm/sync.mjs --check` and the full CI pass on each PR.\n- [ ] A deploy dry run (`tools/deploy/build-worker.mjs` for each moved app) produces byte-identical Worker bundles before and after the move.\n- [ ] Order: basenative-framework to libs (no deploys), then greenput, duganlabs, pendingbusiness, t4bs, warrendugan, then the single-site products.\n- [ ] Rollback is `git revert` of the move PR, and nothing live needs undoing."
+          "text": "- [ ] Each move PR changes paths only. A CI check confirms no `name =`, `service =`, `binding =`, `database_name`/`database_id`, route or Doppler config value changed in any wrangler.toml, deploy.json or doppler.yaml.\n- [ ] `pnpm repo-index --check`, `node tools/pm/sync.mjs --check` and the full CI pass on each PR.\n- [ ] A deploy dry run (`tools/deploy/build-worker.mjs` for each moved app) produces byte-identical Worker bundles before and after the move.\n- [ ] Order: basenative-framework to `libs/basenative` and leads to `services/leads` (no public routes), then greenput (`www` + `platform`), duganlabs (`www` + `private`), pendingbusiness (`www` + `private`), t4bs (`www` + `private`), warrendugan (`www` + `private`), then the single-site products to `apps/<stem>/www`.\n- [ ] Rollback is `git revert` of the move PR, and nothing live needs undoing."
         },
         {
           "name": "Metrics",
-          "text": "Products under one directory (target: all), and live-state diffs in move PRs (target 0)."
+          "text": "Products under one domain-stem directory (target: all), and live-state diffs in move PRs (target 0)."
         },
         {
           "name": "Links",
@@ -2050,7 +2050,7 @@ export default {
         "priority": "P1",
         "size": "M",
         "after": "F26",
-        "source": "Chief, 2026-12-05 (the owner's direction: one directory per product)",
+        "source": "Chief, 2026-12-05 (the owner's direction: paths mirror URLs, www for the apex, no TLD in folder names)",
         "prs": ""
       },
       "sections": [
@@ -2064,15 +2064,15 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "Every tool works with both the old and the new layout during the move window, and switches to the new layout only once F27 completes."
+          "text": "Every tool works with both the old and the new layout during the move window, and switches to the new layout only once F27 completes. New apps are scaffolded as `apps/<domain-stem>/www` with the board at `apps/<domain-stem>/pm`."
         },
         {
           "name": "Scope",
-          "text": "In: path resolution in each tool through one helper (product, part, path), new-app scaffolding `apps/<product>/site` + `pm`, repo-index grouping parts under their product, PM sync reading `apps/<product>/pm`, workflow path filters, an Nx naming check, and updates to AGENTS.md, CLAUDE.md and docs/agentic/pm.md.\nOut: live renames."
+          "text": "In: path resolution in each tool through one helper (domain-stem, subdomain, path), new-app scaffolding `apps/<domain-stem>/www` + `apps/<domain-stem>/pm` (no TLD in the folder; `example.com` becomes `apps/example/www`), repo-index grouping parts under their domain stem, PM sync reading `apps/<domain-stem>/pm`, workflow path filters, an Nx naming check (`<domain-stem>-<subdomain>`), and updates to AGENTS.md, CLAUDE.md and docs/agentic/pm.md.\nOut: live renames."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] One shared path helper is used by new-app, repo-index, tools/pm and tools/deploy, with unit tests for the old and new layouts.\n- [ ] `new-app.mjs example.com` creates `apps/example/site` and `apps/example/pm`, and the generated project passes CI.\n- [ ] repo-index lists one row per product with its parts, and INDEX.md points to the ADR.\n- [ ] PM sync and the libs/pm test find every board after the moves (the test's app count stays at 11 or more).\n- [ ] A CI check enforces the Nx naming rule from F26.\n- [ ] The AGENTS.md map and CLAUDE.md describe the new layout in the same PR as the last move."
+          "text": "- [ ] One shared path helper is used by new-app, repo-index, tools/pm and tools/deploy, with unit tests for the old and new layouts.\n- [ ] `new-app.mjs example.com` creates `apps/example/www` and `apps/example/pm` (not `apps/example.com/…` and not `apps/example/site`), and the generated project passes CI.\n- [ ] repo-index lists one row per domain stem with its subdomains, and INDEX.md points to the ADR.\n- [ ] PM sync and the libs/pm test find every board at `apps/<domain-stem>/pm` after the moves (the test's app count stays at 11 or more).\n- [ ] A CI check enforces the Nx naming rule from F26 (`<domain-stem>-<subdomain>`, e.g. `greenput-www`).\n- [ ] The AGENTS.md map and CLAUDE.md describe the new layout in the same PR as the last move."
         },
         {
           "name": "Metrics",
