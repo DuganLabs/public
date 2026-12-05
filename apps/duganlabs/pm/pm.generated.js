@@ -45,6 +45,16 @@ export default {
           "horizon": "now",
           "why": "One kanban + brief system per app, run by TPM and SEM agents through PRs."
         }
+      },
+      {
+        "id": "R4",
+        "kind": "roadmap",
+        "status": "proposed",
+        "title": "Org usage and cost visibility on the product board",
+        "props": {
+          "horizon": "now",
+          "why": "The owner asked for subscription limits, local model memory, OpenRouter suggestions, and cost scenarios as markdown tickets on the kanban."
+        }
       }
     ],
     "specs": [],
@@ -109,6 +119,71 @@ export default {
         }
       },
       {
+        "id": "T14",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Subscription and plan limits",
+        "props": {
+          "brief": "F12",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "M",
+          "why": "Verified service, plan, limit, and usage table, including weekly shares and stop rules."
+        }
+      },
+      {
+        "id": "T15",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Local model memory usage",
+        "props": {
+          "brief": "F13",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "M",
+          "why": "Live Tower and Mac mini Ollama and GPU snapshot, plus the 16-task eval."
+        }
+      },
+      {
+        "id": "T16",
+        "kind": "task",
+        "status": "proposed",
+        "title": "OpenRouter model suggestions",
+        "props": {
+          "brief": "F14",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "S",
+          "why": "Tier 2 allow-list with Dec 5 live prices. Budget declined; option for later."
+        }
+      },
+      {
+        "id": "T17",
+        "kind": "task",
+        "status": "proposed",
+        "title": "OpenRouter cost breakdown",
+        "props": {
+          "brief": "F15",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "M",
+          "why": "Scenarios A, B, and C, Nov 26 to Dec 5 estimate, and assumptions."
+        }
+      },
+      {
+        "id": "T18",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Usage tracking that needs connecting",
+        "props": {
+          "brief": "F16",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "S",
+          "why": "Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx)."
+        }
+      },
+      {
         "id": "T4",
         "kind": "task",
         "status": "accepted",
@@ -117,6 +192,19 @@ export default {
           "epic": "E1",
           "roadmap": "R3",
           "size": "S",
+          "lane": "openclaw@mini"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Serve /pm on the other 10 domain apps",
+        "props": {
+          "brief": "F4",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "L",
           "lane": "openclaw@mini"
         }
       },
@@ -162,31 +250,14 @@ export default {
       {
         "id": "T10",
         "kind": "task",
-        "status": "review",
+        "status": "accepted",
         "title": "CI sets pr when the merged PR names the item",
         "props": {
           "brief": "F8",
           "epic": "E5",
           "roadmap": "R3",
           "size": "S",
-          "lane": "openclaw@mini",
-          "last": "in_progress -> review by sem 2026-12-05 (implementation in review)",
-          "pr": "https://github.com/DuganLabs/public/pull/134"
-        }
-      },
-      {
-        "id": "T6",
-        "kind": "task",
-        "status": "review",
-        "title": "Serve /pm on the other 10 domain apps",
-        "props": {
-          "brief": "F4",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "L",
-          "lane": "openclaw@mini",
-          "pr": "https://github.com/DuganLabs/public/pull/131",
-          "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
+          "lane": "openclaw@mini"
         }
       },
       {
@@ -739,6 +810,236 @@ export default {
         {
           "name": "Links",
           "text": "- Epic E4 in `pm/EPICS.md`\n- `libs/coming-soon/src/render.js` (`ogPath`)\n- `tools/brand/`"
+        }
+      ]
+    },
+    {
+      "id": "F12",
+      "kind": "brief",
+      "slug": "subscription-and-plan-limits",
+      "file": "F12-subscription-and-plan-limits.md",
+      "title": "Subscription and plan limits",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R4",
+        "epic": "E7",
+        "cards": "T14",
+        "prs": "",
+        "source": "Owner request, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The org froze agent work on Dec 5, 2026 after the shared weekly usage pool climbed in one day. Plan limits and current usage were scattered across CIO snapshots, CI standards, and logs. This brief holds a single verified table. Figures that were not measured in this pass are marked unknown. No numbers were invented."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, who wants a clear view of subscription and plan limits. The CIO, who owns org-wide usage management. Chief, who enforces the weekly stop rules."
+        },
+        {
+          "name": "Outcome",
+          "text": "The duganlabs board carries a dated table of each relevant service, its plan or tier, its limit, current usage, and the source. Unknown cells stay labeled unknown until a later measured update."
+        },
+        {
+          "name": "Scope",
+          "text": "In: Grok Bot and the shared weekly pool (including per-agent shares and stop rules), Antigravity / Google AI Pro, Cursor / Grok Build, Claude Code, Nx Cloud, GitHub Actions, Cloudflare Workers and Email Sending, and Turnstile where a limit was already recorded.\nOut: OpenRouter model prices and monthly scenarios (F14, F15). Local model RAM and VRAM (F13). Connecting the missing meters (F16). Personal billing account details."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The service table below is on this brief, with a source for every row and unknown used wherever a live figure was not verified.\n- [ ] The Grok Bot row includes both Dec 5 snapshots (42.9% at about 2:12 PM PT and 79.3% later the same day), the reset at 1:33 PM PT on Wed Dec 9, 2026, $0 extra credits, and the CIO weekly shares and stop rules.\n- [ ] A later update changes this brief through a PR; it does not invent replacement numbers."
+        },
+        {
+          "name": "Metrics",
+          "text": "Weekly pool percent from the Grok Bot usage report, written to the CIO weekly pool series. Other meters are listed in F16."
+        },
+        {
+          "name": "Links",
+          "text": "- CIO usage plan, Dec 5, 2026 (workspace, not in this repo)\n- `standards/ci.md` (Nx Cloud Team plan and public-repo Actions cost)\n- CIO baseline and usage snapshot, Dec 5, 2026\n- CIO weekly pool series and Grok Bot usage JSON, Dec 5, 2026\n\n### Service, plan, limit, and usage\n\nAll times are America/Los_Angeles (PT). Dollar figures are plan prices or measured estimates, not invoices unless the source says so.\n\n| Service | Plan or tier | Limit | Current usage | Source |\n|---|---|---|---|---|\n| Grok Bot (shared weekly pool) | Super | Weekly usage pool; the report gives percent used, not the pool's absolute token or dollar size. The weekly limit is shared with the other apps on the plan. | 42.9% at about 2:12 PM PT on Dec 5, 2026 (CIO usage report). 79.3% later the same day, when the org was frozen (Chief). Extra credits $0. On-demand share under 1%. Resets Wed Dec 9, 2026 at 1:33 PM PT. In the 7 days before the 2:12 PM snapshot, Chief was 67% of Grok Bot usage, unattributed/group was 17%, and the CTO was 9%. The pool had already passed 70% in 4 of the prior 6 weeks (73% to 87% on Nov 1 to 3, 77% on Nov 17, then 79%). | CIO Grok Bot usage report about 2:12 PM PT Dec 5; Chief freeze report later Dec 5; CIO weekly pool series |\n| Antigravity / Google AI Pro | Google AI Pro (stated) | unknown | unknown | In use on the Mini and the Tower (`agy`). Current usage was not read in this pass. |\n| Cursor / Grok Build | Shares the Super weekly pool with Grok Bot | Same shared weekly pool as the Grok Bot row. Cursor-only usage is not split out by that report. | unknown as a Cursor-only figure. The shared pool usage is in the Grok Bot row. | CIO usage snapshot caveats, Dec 5, 2026; CIO baseline (Cursor / Grok Build usage not visible to Grok Bot reports) |\n| Claude Code | unknown | unknown | unknown | Present on the Mini. Plan name, limits, and current usage were not measured in this pass. |\n| Nx Cloud | Team: $29/month with a $29 usage credit; $19 per extra contributor (a contributor is any commit author of a CI pipeline execution, bots included) | Stay on the included Team base; do not tip into overages. Hobby 50k credits/month and 500 credits per CI run are cited only as the reason the monorepo keeps Nx Cloud off. | 0 Nx Cloud credits from public monorepo CI (`NX_NO_CLOUD=true` on those workflows). Current month credits or dollars on the Team plan: unknown (needs an Nx sign-in). `nxCloudId` is not in `nx.json` until the owner approves connecting it. | `standards/ci.md`; Chief log Nov 26, 2026 (Team plan confirmed); CIO baseline Dec 5, 2026 |\n| GitHub Actions | Plan SKU unconfirmed. Public repo `DuganLabs/public` uses standard runners at $0. | Private-repo Actions minutes count toward a 3,000-minute cap (the figure used in the Nov 26 / Dec 5 CI audit). Public-repo minutes do not. | Public monorepo: $0 (free minutes). Private repos: Oct 2026, 2,485 minutes on GreenPut (83% of the 3,000 cap) plus about 25 minutes elsewhere. Nov 2026 through about the 26th, about 738 minutes (GreenPut 682, canon 21, PendingBusiness 18, warrendugan 17). Post-Nov 26 private minutes: unknown (billing API not read in this pass). `DuganLabs/private` had zero Actions runs since Nov 5, 2026 (as of the Dec 5 baseline). | `standards/ci.md`; CIO baseline Dec 5, 2026 |\n| Cloudflare Workers | Account / Workers plan unknown as of the Nov 26, 2026 inventory | unknown for Workers requests, CPU, and duration | unknown | Chief log Nov 26, 2026 (Workers / account plan unknown). No live Workers usage read in this pass. |\n| Cloudflare D1 (Workers Free published limits) | Workers Free (published limits recorded Nov 28, 2026; not a confirmation of the live account plan) | 5 GB storage, 5M reads/day, 100k writes/day | unknown | Internal gap analysis, Nov 28, 2026. Current D1 bytes and daily reads/writes were not measured. |\n| Cloudflare Email Sending | In use for GreenPut marketing lead alerts (`send_email` binding, no API key; sender on `notify.greenput.com`) | Numeric sending limits: unknown | unknown | `docs/org/DOPPLER.md`; `standards/secrets-doppler.md`. Volume and remaining quota were not measured. Destination verification for some addresses may still be pending; that is operational state, not a quota figure. |\n| Cloudflare Turnstile | Free plan | 10 hostnames per widget | 11 sites use 2 widgets | Chief log (Turnstile free plan) |\n\n### Weekly Grok Bot shares and stop rules (CIO plan, Dec 5, 2026)\n\nShares are of the weekly pool. The org ceiling is 70%. The last 30% is reserve for the owner and emergencies. These shares are the plan, not measured usage.\n\n| Agent | Weekly budget (% of pool) |\n|---|---|\n| Chief | 25 |\n| CAO | 10 |\n| CTO | 8 |\n| SEM | 6 |\n| CIO | 4 |\n| TPM | 4 |\n| CDO | 4 |\n| CGO | 3 |\n| CFO | 2 |\n| Group chats and unattributed | 4 |\n| Org ceiling | 70 |\n\nStop rules, to be checked by Chief at about 9am and 3pm PT each day and on any big dispatch:\n\n1. At 80% of its share: the agent warns Chief and works only on in-flight tasks (it starts nothing new without Chief).\n2. At 100% of its share: the agent stops new work and dispatches no subagents, cloud agents, or routines that fan out. It may answer the owner or Chief briefly and finish a merge already on green. Borrowing is only through Chief, from an unused share, and is logged.\n3. Org at 50% before Saturday of the reset week: pacing alarm. Chief cuts helper fan-out to 1 for the rest of the week.\n4. Org at 70%: the whole org freezes until the reset. Only Chief may act, for the owner. Routines skip unless their saved prompt is a tiny summary.\n5. Daily pace cap: no more than 15% of the pool in one day without Chief's approval (Dec 5 jumped from 0.3% to 42.9% in a day, then later to 79.3%).\n6. Fan-out rule: at most 2 helpers by default and 3 at most, one wave, briefs of 150 words or fewer, and local or cheap models for routine subtasks."
+        }
+      ]
+    },
+    {
+      "id": "F13",
+      "kind": "brief",
+      "slug": "local-model-memory-usage",
+      "file": "F13-local-model-memory-usage.md",
+      "title": "Local model memory usage",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R4",
+        "epic": "E7",
+        "cards": "T15",
+        "prs": "",
+        "source": "Owner request, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Local models are the only approved route for routine agent work after the owner declined an OpenRouter budget on Dec 5, 2026. Installed size, what is loaded, and how the 16-task eval used the Tower GPU were not on the board."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, the CIO, and anyone routing work to the Tower or the Mac mini."
+        },
+        {
+          "name": "Outcome",
+          "text": "The board has a dated, read-only snapshot of what is installed and loaded on each Ollama port, plus the 16-task eval of `gemma4:12b` against `qwen3-coder:30b`. No model was started or stopped to take the snapshot, and Hermes was left running."
+        },
+        {
+          "name": "Scope",
+          "text": "In: live `ollama` process and tag lists on the Tower (:11434 and the Hermes instance on :11435) and the Mac mini, Tower `nvidia-smi` memory, OS RAM, and the Dec 5 16-task eval results.\nOut: starting, stopping, or unloading any model. OpenRouter prices (F14). Subscription limits (F12)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The live snapshot table below records GPU and RAM figures with a timestamp in America/Los_Angeles (PT).\n- [ ] Both Tower Ollama ports and the Mac mini ports are listed, including \"no model loaded\" when that was the live state.\n- [ ] The 16-task eval table for `gemma4:12b` and `qwen3-coder:30b` is included, with the regrade caveat."
+        },
+        {
+          "name": "Metrics",
+          "text": "Live GPU MiB used / total, OS RAM free, and eval wall time plus pass rate. Next snapshot should reuse the same columns."
+        },
+        {
+          "name": "Links",
+          "text": "- CIO 16-task eval write-up, Dec 5, 2026 (`RESULTS-2026-12-05.md`)\n- Tower status script `ollama-status` and `nvidia-smi` (read-only)\n- Mac mini `ollama ps` / `ollama list` and `ollama-status`\n\n### Live snapshot\n\nTaken 2026-12-05 at about 2:50 PM PT (America/Los_Angeles). Read-only: HTTP `/api/ps` and `/api/tags`, `nvidia-smi`, OS memory, and the existing status scripts. The Tower `ollama` CLI was not on `PATH`; tag sizes there are from the API `size` field. Mac sizes are from `ollama list`. No model was started or stopped.\n\n| Machine | Endpoint | Server | Loaded now | Hardware |\n|---|---|---|---|---|\n| Tower | `127.0.0.1:11434` (main Ollama) | ON, Ollama v0.40.19, loopback only | no model loaded (`/api/ps` empty; status script: \"no model loaded\") | NVIDIA GeForce RTX 5070: 1162 MiB used, 12227 MiB total, 10782 MiB free. OS RAM 31.9 GB total, 20.69 GB free (status script ram_free 20.6 GB). |\n| Tower | `127.0.0.1:11435` (Hermes Ollama) | Responding | no model loaded (`/api/ps` empty) | Same GPU and RAM as the row above (one GPU). Tag list identical to :11434 (same names, sizes, and digests; shared model store). |\n| Mac mini | `127.0.0.1:11434` | Ollama v0.40.19 | no model loaded (`ollama ps` empty; `/api/ps` empty) | 16 GB unified memory (hw.memsize 17179869184). |\n| Mac mini | `127.0.0.1:11435` | ON, Ollama v0.40.19, loopback only (status script) | no model loaded | Status script: ram_free about 5.3 GB (unified memory). Same tag list as :11434. |\n\nThe 1162 MiB GPU used with no Ollama model loaded matches the earlier CIO eval unload reading (status script \"no model loaded\", GPU 1162 MiB used). That baseline occupancy was not attributed in this pass.\n\n### Tower installed models (:11434 and :11435, identical lists)\n\nSizes are decimal GB from the API `size` in bytes (bytes / 1e9, one decimal), which matches how `ollama list` reports size. All listed models are Q4_K_M except `nomic-embed-text:latest` (F16).\n\n| Name | Size (GB) | Params | Notes |\n|---|---|---|---|\n| gemma4:12b | 8.0 | 11.9B | Eval candidate. Digest `6114515d63c1…`. Library tag `gemma4:12b-it-q4_K_M`. |\n| qwen3.5:9b | 6.6 | 9.0B | Hermes active model as of the Dec 5 usage plan (provider local since Nov 30). Not loaded at snapshot time. |\n| qwen3-coder:30b | 18.6 | 30.5B | Eval candidate. 18.6 GB weights; only about half fits in 12 GB video memory (eval: 9.7 GB on GPU, rest CPU). |\n| hermes-qwen3-8b-64k:latest | 5.2 | 8.2B | |\n| qwen3:8b | 5.2 | 8.2B | |\n| hermes-ministral-8b-64k:latest | 6.0 | 8.9B | |\n| hermes-granite-8b-64k:latest | 5.3 | 8.8B | |\n| nomic-embed-text:latest | 0.3 | 137M | F16 |\n| qwen3:14b | 9.3 | 14.8B | |\n| greenput-builder-v3:latest | 4.8 | 7.6B | |\n| qwen2.5-coder:3b | 1.9 | 3.1B | |\n| qwen2.5vl:7b | 6.0 | 8.3B | |\n| greenput-builder-v2:latest | 4.8 | 7.6B | |\n| greenput-builder:latest | 4.8 | 7.6B | |\n| qwen2.5-coder:7b | 4.7 | 7.6B | |\n| qwen2.5-coder:14b | 9.0 | 14.8B | |\n| granite4.1:8b | 5.3 | 8.8B | |\n| ministral-3:8b | 6.0 | 8.9B | |\n\n### Mac mini installed models (`ollama list`, both ports)\n\n| Name | Size (GB) | Modified (as listed) |\n|---|---|---|\n| qwen3:14b | 9.3 | 5 days before the snapshot |\n| hermes-ministral-8b-64k:latest | 6.0 | 9 days before |\n| ministral-3:8b | 6.0 | 9 days before |\n| hermes-qwen3-8b-64k:latest | 5.2 | 9 days before |\n| qwen3:8b | 5.2 | 9 days before |\n| qwen2.5-coder:14b | 9.0 | 3 months before |\n\nThe Mini does not have `gemma4:12b`, `qwen3.5:9b`, or `qwen3-coder:30b` installed.\n\n### 16-task eval (Tower :11434, 2026-12-05 2:23 to 2:30 PM PT)\n\nInstance: Ollama v0.40.19 on `127.0.0.1:11434` (Hermes :11435 was not used). GPU RTX 5070 12 GB. `num_ctx` 16384, think off, temperature 0, one run, cold prefill, warm-up excluded from wall time. `gemma4:12b` 8.0 GB; `qwen3-coder:30b` 18.6 GB, 9.7 GB on GPU, rest CPU.\n\n| Rubric | Model | Pass | Tokens in | Tokens out | Wall s | Median s/task | Out tok/s | Correct/hour |\n|---|---|---|---|---|---|---|---|---|\n| strict (as first run) | qwen3-coder:30b | 13/16 | 112,139 | 2,121 | 184.1 | 11.96 | 41.9 | 254 |\n| strict | gemma4:12b | 14/16 | 126,425 | 2,549 | 64.2 | 4.01 | 128.1 | 785 |\n| regraded (3 summary + 1 nav check loosened) | qwen3-coder:30b | 16/16 | same | same | 184.1 | 11.96 | 41.9 | 313 |\n| regraded | gemma4:12b | 16/16 | same | same | 64.2 | 4.01 | 128.1 | 897 |\n\nGemma was 2.87x faster on wall time (0.35x), 2.87x on correct/hour, 3.06x on output tok/s, and loaded in 5.7 s vs 20.0 s. After regrading, pass rate was equal (16/16). Caveat: the regrade followed a look at the answers (strict checks had asked for an INDEX mention in a PR summary and an exact package name where a path was a correct answer). The set is now saturated, so it does not separate quality. A harder set with 3 repeats was stopped by the usage freeze."
+        }
+      ]
+    },
+    {
+      "id": "F14",
+      "kind": "brief",
+      "slug": "openrouter-model-suggestions",
+      "file": "F14-openrouter-model-suggestions.md",
+      "title": "OpenRouter model suggestions",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R4",
+        "epic": "E7",
+        "cards": "T16",
+        "prs": "",
+        "source": "Owner request, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The owner asked for OpenRouter model suggestions and costs, limited to high-quality models at about $0.05 to $0.10 per million input tokens. On Dec 5, 2026 the owner declined an OpenRouter budget, so all routine work stays on local models. The allow-list is recorded here as an option for later, not a current spend."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, who may later consider a budget. The CIO, who owns pricing proposals. Chief, who must not move work to OpenRouter until a budget is approved."
+        },
+        {
+          "name": "Outcome",
+          "text": "The board lists the CIO tier 2 allow-list with live prices from Dec 5, 2026, states the default model, and records that OpenRouter spend is not approved."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the tier 2 allow-list, prices, roles, quality evidence, and the declined-budget status.\nOut: monthly dollar scenarios (F15). Connecting an OpenRouter key meter (F16). Sending any secret or personal data to a provider."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The allow-list table uses the Dec 5 live prices and names the default model.\n- [ ] The brief states that the owner declined an OpenRouter budget on Dec 5, 2026 (local models only) and that this is an option for later.\n- [ ] Banned or avoid-list models are named so they are not used if a budget is approved later."
+        },
+        {
+          "name": "Metrics",
+          "text": "None until a budget is approved and real dollar usage can be read from the key. Until then, spend is $0 on OpenRouter for new work."
+        },
+        {
+          "name": "Links",
+          "text": "- CIO usage plan, Dec 5, 2026\n- OpenRouter `/api/v1/models` price list pulled about 2:40 PM PT on Dec 5, 2026\n\n### Status\n\nOn Dec 5, 2026 the owner declined an OpenRouter budget. All routine work stays on local models (tier 1). The table below is a later option only. A $25/month cap was proposed and was not approved.\n\nRouting rule from the CIO plan, if a budget is later approved: use the first tier that can do the job. Tier 0 is scripts and cached files. Tier 1 is local (Hermes `qwen3.5:9b` or Tower Ollama). Tier 2 is OpenRouter, only for models at or under $0.10 per million input tokens (default ceiling $0.05), and only when local cannot do the work. Tier 3 is Grok Bot agents, for coordination and judgment, not bulk generation. Models above $0.50 per million input tokens are banned without Chief's per-use approval, including `google/gemini-4-neon` and `deepseek-v4-pro`.\n\n### Tier 2 allow-list (live prices, Dec 5, 2026, about 2:40 PM PT)\n\nDollars per million tokens. Cache is the cached-input price. Context is the published context window.\n\n| Model | Input | Output | Cache | Context | Role |\n|---|---|---|---|---|---|\n| `deepseek/deepseek-v4.1-flash-1017` (or the `~deepseek/deepseek-flash-latest` alias) | 0.020 | 0.20 | 0.001 | 1M | Default, if a budget is later approved. Already the most-used OpenRouter model in the Nov 26 to Dec 5 window, with about 95% cache hits. Pin the `1017` id in config; the alias may move to a pricier version. |\n| `qwen/qwen3.7-flash` | 0.030 | 0.13 | 0.006 | 1M | Second choice for long-output jobs |\n| `z-ai/glm-5.3-flash:batch` | 0.023 | 0.068 | 0.009 | 1M | Batch jobs only (async) |\n| `deepseek/deepseek-v4-flash-0731` | 0.046 | 0.27 | 0.035 | 1M | Short-term fallback if 1017 degrades. Do not use it as the default at scenario C volume (see F15). |\n| `qwen/qwen3-coder-30b-a3b-instruct` | 0.070 | 0.28 | n/a | 262k | Code when the local `qwen3-coder` times out (same model family) |\n| `google/gemma-4-26b-a4b-it` | 0.068 | 0.225 | 0.0375 | 262k | Bigger sibling of the local `gemma4:12b` |\n\nAvoid `z-ai/glm-5.2`: input looks cheap ($0.007) but output is $5.80.\n\n### Quality evidence so far\n\n- Local 16-task eval: `gemma4:12b` and `qwen3-coder:30b` both scored 16/16 after regrading (14/16 and 13/16 strict). Gemma was 2.87x faster. Detail is in F13. A harder set with 3 repeats was stopped by the freeze.\n- DeepSeek V4.1 Flash carried 499+ Hermes calls on Nov 28 and 29 with no logged quality complaints. That is usage evidence, not an eval.\n- Gap: the cheap OpenRouter models have no head-to-head eval yet. First post-freeze step, only if a budget is approved or a one-off under $0.05 is allowed: run the harder set with 3 repeats on the top 3 tier 2 models. Promote a model only if it matches the local pass rate or beats it on the tasks local fails."
+        }
+      ]
+    },
+    {
+      "id": "F15",
+      "kind": "brief",
+      "slug": "openrouter-cost-breakdown",
+      "file": "F15-openrouter-cost-breakdown.md",
+      "title": "OpenRouter cost breakdown",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R4",
+        "epic": "E7",
+        "cards": "T17",
+        "prs": "",
+        "source": "Owner request, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The owner asked for a cost breakdown of OpenRouter work versus what was already spent. The CIO estimated monthly scenarios A, B, and C, and a Nov 26 to Dec 5 actual-period estimate. Those figures were not on the board. An OpenRouter budget was declined on Dec 5, 2026, so these remain planning numbers, not an approved spend."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, who may later consider a budget. The CIO, who owns the estimates. Chief, who relays budget asks and does not enable OpenRouter until one is approved."
+        },
+        {
+          "name": "Outcome",
+          "text": "The board shows scenarios A, B, and C, the Nov 26 to Dec 5 estimate, and the assumptions behind them, clearly labeled as estimates."
+        },
+        {
+          "name": "Scope",
+          "text": "In: monthly scenarios, the Nov 26 to Dec 5 window, assumptions, and the declined $25/month proposal.\nOut: the model allow-list itself (F14). Grok Bot weekly shares (F12). Live key credits (F16; not yet connected, so these dollars are list-price estimates)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Scenarios A, B, and C are in a table with volume, model, and estimated dollars per month.\n- [ ] The Nov 26 to Dec 5 estimate of about $20.09, including $16.47 from `google/gemini-4-neon`, is included.\n- [ ] Assumptions are written next to the figures, including the 95% cache-hit dependency and that Grok Bot usage is shares, not tokens."
+        },
+        {
+          "name": "Metrics",
+          "text": "List-price estimates from the OpenRouter price list and Hermes `session_model_usage` token counts. `actual_cost_usd` was 0 on every Hermes row, so these are estimates until the key usage API is connected (F16)."
+        },
+        {
+          "name": "Links",
+          "text": "- CIO usage plan, Dec 5, 2026, section 2\n- Hermes Tower usage aggregate, Dec 5, 2026\n\n### Status\n\nOn Dec 5, 2026 the owner declined an OpenRouter budget. Local models only. The $25/month cap recommended for scenario C was not approved. The table is an option for later.\n\n### Nov 26 to Dec 5, 2026 actual-period estimate\n\nWindow: 21-day Hermes Tower database, with usage rows from Nov 26 to Dec 5, 2026. Source: read-only aggregate of `session_model_usage`. Prices from the provider list. `actual_cost_usd` is 0 on every row.\n\n- Window totals: 2,246 API calls. OpenRouter 1,589 calls (70.7%), about **$20.09** estimated. Local 657 calls (29.3%), $0.\n- **$16.47** of that $20.09 (82%) was one Discord session on Nov 29 on `google/gemini-4-neon` (139 calls; $3 per million input tokens, $15 output). That model is now banned without Chief's per-use approval (F14).\n- Other OpenRouter lines in the window: DeepSeek v4-pro about $0.435 + $2.217; DeepSeek V4.1 Flash / Flash 1017 lines about $0.374 + $0.252 + $0.200 + $0.141 (under $1 of Flash work on Nov 28 and 29).\n- Since Nov 30 (after the Nov 29 config restore): 100% local, 0 OpenRouter calls in the database. Active model: `qwen3.5:9b`.\n- Cache read share of the prompt (provider-reported): DeepSeek V4.1 Flash 95.2%, Flash 1017 95.6%, v4-pro 90.3%, gemini-4-neon 85.3%.\n- The Mac mini Hermes usage was not read in this window (F16).\n\n### Monthly scenarios if a budget is later approved (estimates)\n\nMeasured unit, from Nov 28 and 29, the busiest OpenRouter days (DeepSeek Flash and Pro, excluding the gemini-4-neon session): about 2.3M uncached input, 37.7M cached input, and 0.24M output tokens per day.\n\n| Scenario (estimates) | Volume | Model | $ per month |\n|---|---|---|---|\n| A. Today's Hermes overflow | The unit above on about 10 days a month | V4.1 Flash 1017 | ~$1.30 |\n| B. All routine Hermes work on OpenRouter | The unit above every day | V4.1 Flash 1017 | ~$4 |\n| C. Also moving Grok Bot routine work (summaries, research, log reads, about 60% of agent token volume) | 5x the unit every day | V4.1 Flash 1017 | ~$20 |\n| C at the fallback model | 5x the unit every day | V4 Flash 0731 (cache price is 35x higher) | ~$225 |\n| What was estimated on Nov 29 | One gemini-4-neon session | gemini-4-neon | $16.47 in one day |\n\n### Assumptions\n\n- Daily cost at the unit is `2.3 × 0.020 + 37.7 × 0.001 + 0.24 × 0.20`, about $0.13 a day on 1017. That rests on cache hit rates staying around 95%. At 0% caching, scenario B would be about $25 a month.\n- Scenario C's 5x multiplier is an estimate. Grok Bot reports only shares of usage, not tokens, so today's Grok Bot work cannot be converted into token volume with a measured factor.\n- Prices are live as of Dec 5, 2026 and can change. Pin `deepseek-v4.1-flash-1017` in config; the `~deepseek/deepseek-flash-latest` alias may move to a pricier version.\n- The CIO recommendation was to budget for scenario C at $25 a month with a hard credit limit on the key, and to treat 0731 as a short-term fallback only (it would blow a $25 cap at that volume). That budget was declined.\n- Expected real spend under that proposal was $4 to $20 a month once routing was in place, compared with about $20 in the 10 days ending Dec 5, mostly from one expensive model."
+        }
+      ]
+    },
+    {
+      "id": "F16",
+      "kind": "brief",
+      "slug": "usage-tracking-that-needs-connecting",
+      "file": "F16-usage-tracking-that-needs-connecting.md",
+      "title": "Usage tracking that needs connecting",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "roadmap": "R4",
+        "epic": "E7",
+        "cards": "T18",
+        "prs": "",
+        "source": "Owner request, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Several meters the cost tickets rely on are still disconnected. The Nov 26 to Dec 5 OpenRouter dollars are list-price estimates because Hermes logged `actual_cost_usd` as 0. Mini Hermes usage, a daily Grok Bot snapshot series, GitHub private Actions minutes after Nov 26, and Nx Cloud credit use were not read in this pass. The CIO plan (section 4) lists what to connect, using read-only access and no new paid tools."
+        },
+        {
+          "name": "Users",
+          "text": "The CIO, who owns usage management. Chief, who already takes some of the Grok Bot readings. The owner, who should see real dollars and minutes rather than gaps labeled unknown."
+        },
+        {
+          "name": "Outcome",
+          "text": "Each missing meter has a named, read-only source and a cadence. After they are connected, F12 and F15 can replace unknown and estimated cells with measured ones, through a later PR."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the five connections in the CIO plan section 4, plus per-agent attribution for group chats.\nOut: approving or spending an OpenRouter budget (declined Dec 5, 2026). Building a new paid dashboard. Writing secret values into this repo."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The connection table below lists each meter, the intended read-only source, cadence, and current status.\n- [ ] Secrets stay in Doppler; this brief names only secret *names* and APIs, never values.\n- [ ] Until a meter is connected, the related cell in F12 or F15 stays unknown or is labeled as a list-price estimate."
+        },
+        {
+          "name": "Metrics",
+          "text": "Once connected: real OpenRouter dollars from the key API (not list-price estimates), a daily weekly-pool percent series, Mini Hermes token totals, private-repo Actions minutes after Nov 26, and Nx Cloud credits used in the current month."
+        },
+        {
+          "name": "Links",
+          "text": "- CIO usage plan, Dec 5, 2026, section 4\n- CIO `requests/readonly-commands.md`\n\n### What needs connecting\n\nNo new paid tools. Read-only. Secrets stay in Doppler.\n\n| Meter | Intended source | Cadence | Status as of Dec 5, 2026 |\n|---|---|---|---|\n| OpenRouter key usage and credits | OpenRouter `/api/v1/key` and `/api/v1/credits`, run via `doppler run` | Daily, on the Mini | Not connected in this pass. Needed to replace list-price estimates (F15) with real dollars. Only useful if a budget is later approved; there is no OpenRouter budget now. |\n| Hermes usage from the Mini | The same aggregate script already used on the Tower | Weekly or with the Tower read | Not read yet. Tower window was collected Dec 5. |\n| Daily Grok Bot usage snapshot | Grok Bot usage report: pool percent and bot split, appended to the CIO weekly pool series | About twice a day (Chief already planned 9am and 3pm PT checks) | One-off snapshots exist (42.9% at about 2:12 PM PT Dec 5; 79.3% later that day). The series file had not yet been updated with the 79.3% freeze reading when this brief was written. |\n| GitHub billing, private-repo Actions minutes | GitHub billing usage API, org DuganLabs, from the Mini's authenticated `gh` (account stays the owner login) | Weekly | Last measured through about Nov 26, 2026. Post-Nov 26 minutes: unknown. |\n| Nx Cloud credit use | Existing Nx login on the Mini only; do not create a new login or token | Weekly | Team plan confirmed Nov 26, 2026. Current month credits: unknown. Public monorepo CI is `NX_NO_CLOUD`. |\n| Group-chat attribution | Named agent on group work | Ongoing | 17% of 7-day Grok Bot usage was unattributed / group chats / deleted bots as of the Dec 5 2:12 PM PT snapshot. |\n\nThe CIO also asked for a one-off of under $0.05 of OpenRouter for a post-freeze tier 2 eval. That spend is not approved while the OpenRouter budget is declined. The harder local eval (3 repeats) does not need OpenRouter and can run after the weekly pool resets on Wed Dec 9, 2026 at 1:33 PM PT."
         }
       ]
     }

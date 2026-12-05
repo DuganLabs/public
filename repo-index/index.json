@@ -3445,10 +3445,10 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          3,
-          4,
+          8,
+          6,
           0,
-          4,
+          2,
           2
         ],
         "briefs": [
@@ -3517,6 +3517,36 @@
             "title": "Per-page branded OG cards",
             "status": "proposed",
             "file": "apps/duganlabs/pm/briefs/F11-per-page-branded-og-cards.md"
+          },
+          {
+            "id": "F12",
+            "title": "Subscription and plan limits",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md"
+          },
+          {
+            "id": "F13",
+            "title": "Local model memory usage",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F13-local-model-memory-usage.md"
+          },
+          {
+            "id": "F14",
+            "title": "OpenRouter model suggestions",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F14-openrouter-model-suggestions.md"
+          },
+          {
+            "id": "F15",
+            "title": "OpenRouter cost breakdown",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F15-openrouter-cost-breakdown.md"
+          },
+          {
+            "id": "F16",
+            "title": "Usage tracking that needs connecting",
+            "status": "proposed",
+            "file": "apps/duganlabs/pm/briefs/F16-usage-tracking-that-needs-connecting.md"
           }
         ]
       },
@@ -3811,6 +3841,12 @@
         "title": "Design baseline",
         "status": "proposed",
         "apps": "all"
+      },
+      {
+        "id": "E7",
+        "title": "Org usage, local models, and cost plan",
+        "status": "proposed",
+        "apps": "duganlabs"
       }
     ]
   },

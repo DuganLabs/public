@@ -14,6 +14,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
 | E5 PM platform phase 2 | accepted | all | 0/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
 | E6 Design baseline | proposed | all | 1/15 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, duganlabs/F10, duganlabs/F11, pendingbusiness/F4 |
+| E7 Org usage, local models, and cost plan | proposed | duganlabs | 0/5 | duganlabs/F12, duganlabs/F13, duganlabs/F14, duganlabs/F15, duganlabs/F16 |
 
 ## Apps
 
@@ -21,7 +22,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 3 | 4 | 0 | 4 | 2 | 9/11 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 8 | 6 | 0 | 2 | 2 | 14/16 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 1 | 0 | 0 | 1 | 5 | 0/5 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 2 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -31,12 +32,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 1 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 1 | 0 | 0 | 1 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (14)
+## Review (12)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5, https://github.com/DuganLabs/public/pull/134)
-- duganlabs/T6 — Serve /pm on the other 10 domain apps (brief F4, epic E5, https://github.com/DuganLabs/public/pull/131)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
 - duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
@@ -52,15 +51,17 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (13)
+## Ready (15)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - duganlabs/T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate) (epic E1)
+- duganlabs/T6 — Serve /pm on the other 10 domain apps (brief F4, epic E5)
 - duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
+- duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
 - pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6)
@@ -94,6 +95,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F9 new-app seeds the PM product, board, and briefs | accepted | 0/5 | [F9-new-app-seeds-the-pm-product-board-and-briefs.md](apps/duganlabs/pm/briefs/F9-new-app-seeds-the-pm-product-board-and-briefs.md) |
 | duganlabs/F10 Favicon ICO fallback per color scheme | proposed | 0/3 | [F10-favicon-ico-fallback.md](apps/duganlabs/pm/briefs/F10-favicon-ico-fallback.md) |
 | duganlabs/F11 Per-page branded OG cards | proposed | 0/3 | [F11-per-page-branded-og-cards.md](apps/duganlabs/pm/briefs/F11-per-page-branded-og-cards.md) |
+| duganlabs/F12 Subscription and plan limits | proposed | 0/3 | [F12-subscription-and-plan-limits.md](apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md) |
+| duganlabs/F13 Local model memory usage | proposed | 0/3 | [F13-local-model-memory-usage.md](apps/duganlabs/pm/briefs/F13-local-model-memory-usage.md) |
+| duganlabs/F14 OpenRouter model suggestions | proposed | 0/3 | [F14-openrouter-model-suggestions.md](apps/duganlabs/pm/briefs/F14-openrouter-model-suggestions.md) |
+| duganlabs/F15 OpenRouter cost breakdown | proposed | 0/3 | [F15-openrouter-cost-breakdown.md](apps/duganlabs/pm/briefs/F15-openrouter-cost-breakdown.md) |
+| duganlabs/F16 Usage tracking that needs connecting | proposed | 0/3 | [F16-usage-tracking-that-needs-connecting.md](apps/duganlabs/pm/briefs/F16-usage-tracking-that-needs-connecting.md) |
 | greenput/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/greenput/pm/briefs/F1-dec-5-brand-sheet.md) |
 | greenput/F2 Owner area only on private.greenput.com | done | 2/2 | [F2-owner-area-only-on-private-greenput-com.md](apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md) |
 | greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |

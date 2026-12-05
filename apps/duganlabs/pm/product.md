@@ -21,6 +21,9 @@ Building tools for real problems. DuganLabs is the product studio behind GreenPu
 - [accepted] R3 — Product board and feature briefs at private.duganlabs.com/pm (libs/pm)
   - horizon: now
   - why: One kanban + brief system per app, run by TPM and SEM agents through PRs.
+- [proposed] R4 — Org usage and cost visibility on the product board
+  - horizon: now
+  - why: The owner asked for subscription limits, local model memory, OpenRouter suggestions, and cost scenarios as markdown tickets on the kanban.
 
 ## Metrics
 
