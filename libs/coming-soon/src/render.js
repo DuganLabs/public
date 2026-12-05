@@ -159,12 +159,13 @@ ${footer(c)}`;
   });
 }
 
-export function login(c, { nonce }) {
+export function login(c, { nonce, host }) {
+  const target = host && host.startsWith('private.') ? host : c.name;
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
   <span class="mark" aria-hidden="true">${monogram(c)}</span>
   <span class="eyebrow">Owner access</span>
   <h1>Sign in</h1>
-  <p class="lead">Use the passkey already on this device to continue to ${c.name}.</p>
+  <p class="lead">Use the passkey already on this device to continue to ${target}.</p>
   <form id="passkey-login" class="auth-form" method="post" action="/api/auth/login/verify" novalidate>
     <input id="passkey-user" class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="">
     <button id="passkey-btn" class="btn" type="submit">
@@ -247,7 +248,8 @@ export function message(c, { nonce, title, text, status = 'Not found', path = '/
   return layout(c, { title: `${status} · ${c.name}`, description: text, nonce, body, path, noindex: true });
 }
 
-export function hub(c, { nonce, email, total }) {
+export function hub(c, { nonce, email, total, stats }) {
+  const st = stats ?? { total, last7: null, last1: null };
   const card = (href, ic, title, text, ext = false) => html`<a class="hubcard" href="${href}"${ext ? raw(' rel="noopener"') : ''}><span class="ic">${raw(icon(ic, 18))}</span><span><b>${title}</b><span>${text}</span></span><span class="go">${raw(icon('arrow', 16))}</span></a>`;
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
@@ -257,6 +259,12 @@ export function hub(c, { nonce, email, total }) {
 <main id="main" tabindex="-1" class="wrap page">
   <h1>Welcome back</h1>
   <p class="sub">Only you can see this. The public sees the coming-soon page.</p>
+  ${st.last7 === null ? '' : html`<dl class="stats" aria-label="Signups">
+    <div class="stat"><dt>Total signups</dt><dd>${st.total}</dd></div>
+    <div class="stat"><dt>Last 7 days</dt><dd>${st.last7}</dd></div>
+    <div class="stat"><dt>Last 24 hours</dt><dd>${st.last1}</dd></div>
+  </dl>`}
+  <h2 class="hub-h">Shortcuts</h2>
   <div class="hub">
     ${c.form === false && c.leadsScope !== 'all' ? '' : card('/app/leads', 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
     ${c.privateUrl ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}
@@ -285,7 +293,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
 </nav>`
     : html`<span class="sub">Signups on ${c.domain}</span>`;
   const rows = data.leads.length
-    ? data.leads.map((l) => html`<tr><td>${l.email}</td><td>${l.name || nil}</td><td>${l.interest || nil}</td><td><span class="src">${l.source}</span></td><td><time datetime="${l.created_at}">${fmt(l.created_at)}</time></td></tr>`)
+    ? data.leads.map((l) => html`<tr role="row"><td role="cell" data-label="Email">${l.email}</td><td role="cell" data-label="Name">${l.name || nil}</td><td role="cell" data-label="Interested in">${l.interest || nil}</td><td role="cell" data-label="Site"><span class="src">${l.source}</span></td><td role="cell" data-label="Signed up"><time datetime="${l.created_at}">${fmt(l.created_at)}</time></td></tr>`)
     : [html`<tr><td colspan="5" class="empty">No signups yet.</td></tr>`];
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
@@ -314,10 +322,10 @@ export function leadsView(c, { nonce, data, email, source, q, sources }) {
       </form>
     </search>
   </div>
-  <div class="scroll" tabindex="0" role="region" aria-label="Leads table"><table class="table">
+  <div class="scroll" tabindex="0" role="region" aria-label="Leads table"><table class="table" role="table">
     <caption class="sr-only">Leads, newest first</caption>
-    <thead><tr><th scope="col">Email</th><th scope="col">Name</th><th scope="col">Interested in</th><th scope="col">Site</th><th scope="col">Signed up</th></tr></thead>
-    <tbody>${rows}</tbody>
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Email</th><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Interested in</th><th scope="col" role="columnheader">Site</th><th scope="col" role="columnheader">Signed up</th></tr></thead>
+    <tbody role="rowgroup">${rows}</tbody>
   </table></div>
 </main></div>`;
   return layout(c, { title: `Leads · ${c.name}`, description: 'Private leads view.', nonce, body, path: '/app/leads', noindex: true });

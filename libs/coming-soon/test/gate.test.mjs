@@ -137,3 +137,19 @@ test('serviceUpstream: owner session reaches the bound Worker with credentials s
   const missing = await serviceUpstream('NOPE')(get('private.demo.com', '/'), {});
   assert.equal(missing.status, 502);
 });
+
+test('owner UI: hub shows signup stats, leads rows carry mobile labels, login names the private host', async () => {
+  const site = createSite(content);
+  const leads = { fetch: async () => new Response(JSON.stringify({ leads: [{ email: 'a@b.co', name: null, interest: null, source: 'demo', created_at: '2026-12-01T10:00:00.000Z' }], stats: { total: 9, last7: 4, last1: 2, sources: 1 }, sourceList: ['demo'] })) };
+  const dev = { ...env, LEADS: leads, DEV_ACCESS_EMAIL: 'owner@example.org' };
+  const hub = await (await site.fetch(new Request('http://localhost/app/'), dev)).text();
+  assert.match(hub, /Total signups<\/dt><dd>9</);
+  assert.match(hub, /Last 7 days<\/dt><dd>4</);
+  assert.match(hub, /Last 24 hours<\/dt><dd>2</);
+  const list = await (await site.fetch(new Request('http://localhost/app/leads'), dev)).text();
+  for (const label of ['Email', 'Name', 'Interested in', 'Site', 'Signed up']) assert.match(list, new RegExp(`data-label="${label}"`));
+  const priv = await (await site.fetch(new Request('https://private.demo.com/login'), env)).text();
+  assert.match(priv, /continue to private\.demo\.com\./);
+  const apex = await (await site.fetch(new Request('https://demo.com/login'), env)).text();
+  assert.match(apex, /continue to Demo\./);
+});
