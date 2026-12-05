@@ -15,6 +15,7 @@ database_id = "18f13f55-ba7d-4323-ac39-0b67e5703d79"
 migrations_dir = "migrations"
 
 # Secrets (Doppler duganlabs/repository -> `wrangler secret bulk` at deploy):
+#   LEAD_WEBHOOK_URL + LEAD_WEBHOOK_SECRET (optional new-lead ping; no-op when unset)
 #   TURNSTILE_SECRETS (JSON {sitekey: secret}, one entry per Turnstile widget), IP_SALT
 #   (local dev: TURNSTILE_SECRET_KEY in .dev.vars, Cloudflare's always-pass test secret)
 

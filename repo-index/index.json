@@ -2467,6 +2467,7 @@
       "GREENPUT_CALLS_APP_SECRET",
       "GREENPUT_DOPPLER_TOKEN",
       "IP_SALT",
+      "LEAD_WEBHOOK_SECRET",
       "NODE_AUTH_TOKEN",
       "NPM_BOOTSTRAP_TOKEN",
       "NPM_TOKEN",
@@ -2521,6 +2522,7 @@
       "GREENPUT_MCP_BOOKING_SINK_FILE",
       "GREENPUT_MCP_DATA_MODE",
       "GREENPUT_MCP_TELEMETRY_FILE",
+      "LEAD_WEBHOOK_URL",
       "LIGHTHOUSE_CATEGORIES",
       "LIGHTHOUSE_CDP_PORT",
       "LIGHTHOUSE_MIN_SCORE",
@@ -2740,10 +2742,13 @@
       "leads": {
         "secrets": [
           "IP_SALT",
+          "LEAD_WEBHOOK_SECRET",
           "TURNSTILE_SECRET_KEY",
           "TURNSTILE_SECRETS"
         ],
-        "vars": []
+        "vars": [
+          "LEAD_WEBHOOK_URL"
+        ]
       },
       "pendingbusiness": {
         "secrets": [],
@@ -3545,5 +3550,5 @@
       }
     ]
   },
-  "symbolsCount": 10886
+  "symbolsCount": 10887
 }
