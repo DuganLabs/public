@@ -77,10 +77,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |
 | pendingbusiness/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/pendingbusiness/pm/briefs/F1-dec-5-brand-sheet.md) |
 | pendingbusiness/F2 Owner area only on private.pendingbusiness.com | accepted | 0/3 | [F2-owner-area-only-on-private-pendingbusiness-com.md](apps/pendingbusiness/pm/briefs/F2-owner-area-only-on-private-pendingbusiness-com.md) |
-| pendingbusiness/F3 Apex shows "PendingBusiness. Private." plus sign-in | accepted | 0/2 | [F3-apex-shows-pendingbusiness-private-plus-sign-in.md](apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md) |
+| pendingbusiness/F3 Apex shows "PendingBusiness. Private." plus sign-in | accepted | 0/10 | [F3-apex-shows-pendingbusiness-private-plus-sign-in.md](apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md) |
 | t4bs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/t4bs/pm/briefs/F1-dec-5-brand-sheet.md) |
 | t4bs/F2 Owner area only on private.t4bs.com | accepted | 0/3 | [F2-owner-area-only-on-private-t4bs-com.md](apps/t4bs/pm/briefs/F2-owner-area-only-on-private-t4bs-com.md) |
-| t4bs/F3 Landing copy is "T4BS. A game. Sign in and play." | accepted | 0/2 | [F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md](apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md) |
+| t4bs/F3 Landing copy is "T4BS. A game. Sign in and play." | accepted | 0/10 | [F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md](apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md) |
 | theduganhouse/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/theduganhouse/pm/briefs/F1-dec-5-brand-sheet.md) |
 | theduganhouse/F2 Owner area only on private.theduganhouse.com | done | 2/2 | [F2-owner-area-only-on-private-theduganhouse-com.md](apps/theduganhouse/pm/briefs/F2-owner-area-only-on-private-theduganhouse-com.md) |
 | visitnorthwood/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/visitnorthwood/pm/briefs/F1-dec-5-brand-sheet.md) |

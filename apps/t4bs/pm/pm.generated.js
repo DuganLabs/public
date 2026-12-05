@@ -263,11 +263,11 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In: public landing copy on t4bs.com (`apps/t4bs/content.json` headline, idea, and points).\nOut: the game in `apps/t4bs-game`, and per-page OG titles (epic E4)."
+          "text": "In: the t4bs.com landing. Copy comes only from the brand block in `apps/t4bs/content.json`. Layout, header, tokens, favicon, and meta follow the acceptance criteria below.\nOut: the game in `apps/t4bs-game`, and per-page OG titles (epic E4)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] The t4bs.com landing shows \"T4BS. A game. Sign in and play.\"\n- [ ] The landing does not mention shared lives, unlimited free play, or an all-in shove"
+          "text": "- [ ] The t4bs.com landing shows \"T4BS. A game. Sign in and play.\"\n- [ ] The landing does not mention shared lives, unlimited free play, or an all-in shove\n\ndecision: CDO, 2026-12-05\n\n- [ ] Use the existing BaseNative layout, header (mark, wordmark, Log in) and tokens; no hand-rolled replacements. The brand block in apps/t4bs/content.json is the only copy source; commit the pnpm brand:build output.\n- [ ] Hero centered vertically in the viewport; no empty card grid or leftover sections; no horizontal scroll at 375, 768 or 1280px.\n- [ ] WCAG AA: one h1 with the product name; sign-in is a real link or button with an accessible name and a visible focus ring; contrast at least 4.5:1 for text and 3:1 for the button outline in both color schemes; html lang set; tab order header, hero, sign-in.\n- [ ] Mono favicon switches white/black with prefers-color-scheme; theme-color, og:title and og:description match the new copy; no v1 pitch left in meta.\n- [ ] PR includes screenshots at 375 and 1280, light and dark (4 per app).\n- [ ] Visible copy is exactly \"T4BS. A game. Sign in and play.\": h1 \"T4BS.\", subline \"A game.\", primary button \"Sign in and play\" linking to the existing sign-in route, magenta accent kept.\n- [ ] Remove the Coming soon pill, the \"One subject…\" headline, the early-access email form and consent checkbox, and the three feature cards (daily/free play, four lives, all-in shove). Move the privacy link to the footer.\n- [ ] grep finds no \"shared lives\", \"unlimited free\", \"all-in\" or \"early access\" in the app or its content.json."
         },
         {
           "name": "Metrics",
