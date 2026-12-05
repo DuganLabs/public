@@ -25,7 +25,8 @@ if bad=$(git ls-files | grep -E '(^|/)(\.dev\.vars|\.env(\..*)?|.*\.pem|.*\.key|
 fi
 
 # 3. No real email addresses in app config.
-allow='you@(example|company)\.com|@example\.(com|org|net)'
+# leads@notify.greenput.com is the Email Sending from-address on a send-only subdomain (no mailbox).
+allow='you@(example|company)\.com|@example\.(com|org|net)|leads@notify\.greenput\.com'
 if em=$(git grep -nI -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'apps/*/content.json' 'apps/*/wrangler.toml' 'apps/*/deploy.json' 'apps/*/*/wrangler.toml' | grep -v -E "$allow"); then
   err "email address in app config (public repo: use secrets / Access policy):"; echo "$em"
 fi
