@@ -13,30 +13,34 @@ export const PM_CSS = String.raw`
 .pm h2{font-size:1.125rem;letter-spacing:-.01em;margin:36px 0 12px}
 .pm .vision{font-size:1.0625rem;max-width:68ch;margin:12px 0 0}
 .pm .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
-.pm .pcard{text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.pm .pcard{text-align:start;background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
 .pm .pcard b{display:block}
 .pm .pcard p{margin:4px 0 0;color:var(--muted);font-size:.9375rem}
-.pm .board{display:grid;gap:12px;grid-template-columns:1fr}
+/* One column through 768px (the 375 and 768 checks). Five columns only from 900px, each allowed to shrink. */
+.pm .board{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);min-inline-size:0}
 @media (min-width:900px){.pm .board{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.pm .col{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-width:0}
+.pm .col{background:var(--bn-bg,var(--bg));border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-inline-size:0}
 .pm .col h3{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 10px;font-size:.8125rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .pm .col .lane{margin:-6px 4px 10px;font-size:.75rem;color:var(--faint)}
 .pm ul.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pm .item[hidden]{display:none}
 .pm h1{overflow-wrap:anywhere}
-.pm .item{display:grid;grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere;gap:2px 10px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pm .item{display:grid;grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere;gap:2px 10px;align-items:baseline;background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-inline-size:0}
 .pm .item .id{font-variant-numeric:tabular-nums;color:var(--faint);font-size:.8125rem;font-weight:600}
 .pm .item .t{font-weight:600}
 .pm .item .meta{grid-column:2;min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:.8125rem;display:flex;flex-wrap:wrap;gap:4px 12px}
 .pm .item a{color:inherit}
-.pm .st{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line-strong);white-space:nowrap}
+.pm .st,.pm .pri{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line-strong);background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));white-space:nowrap}
+.pm .pri-p0{color:var(--err);border-color:var(--err)}
+.pm .pri-p1{color:var(--accent-strong,var(--bn-accent,var(--accent)));border-color:currentColor}
+.pm .pri-p2,.pm .pri-none{color:var(--bn-muted,var(--muted))}
 .pm .st-accepted,.pm .st-in_progress,.pm .st-review{background:var(--accent-soft);color:var(--accent-strong,var(--accent));border-color:transparent}
 .pm .st-done{color:var(--ok)}
 .pm .st-blocked{color:var(--err)}
 .pm .st-dropped,.pm .st-idea{color:var(--faint)}
 .pm pm-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.pm pm-filter button{font:inherit;font-size:.8125rem;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control-border);background:var(--surface);color:var(--fg);cursor:pointer}
-.pm pm-filter button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pm pm-filter button{font:inherit;font-size:.8125rem;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bn-border,var(--control-border));background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));cursor:pointer}
+.pm pm-filter button[aria-pressed="true"]{background:var(--bn-accent,var(--accent));color:var(--bn-accent-ink,var(--accent-ink));border-color:var(--bn-accent,var(--accent))}
 .pm .empty{color:var(--muted);font-size:.875rem;margin:4px}
 .pm .src{overflow-wrap:anywhere;color:var(--faint);font-size:.8125rem;margin-top:40px}
 .pm code{font-size:.8125rem}
@@ -74,16 +78,34 @@ customElements.define('pm-filter', class extends HTMLElement {
 `;
 
 const status = (s) => html`<span class="st st-${s}">${LABEL[s] ?? s}</span>`;
-const META_KEYS = ['brief', 'epic', 'horizon', 'milestone', 'roadmap', 'owner', 'lane', 'size', 'source', 'target', 'pr', 'prs', 'meshq', 'why'];
+const META_KEYS = ['brief', 'horizon', 'milestone', 'roadmap', 'lane', 'size', 'source', 'target', 'pr', 'prs', 'meshq', 'why'];
+const PORTFOLIO = 'https://private.duganlabs.com/pm';
 
-function itemLi(it, base, { showStatus = true } = {}) {
-  const meta = META_KEYS.filter((k) => it.props[k]).map((k) => (k === 'brief'
+function priorityOf(it, pm) {
+  if (it.props.priority) return String(it.props.priority);
+  const brief = (pm.briefs ?? []).find((b) => b.id === it.props.brief);
+  return brief?.props?.priority ? String(brief.props.priority) : '';
+}
+
+function priChip(priority) {
+  const label = priority || 'none';
+  const slug = /^p\d+$/i.test(label) ? label.toLowerCase() : 'none';
+  return html`<span class="pri pri-${slug}">${label}</span>`;
+}
+
+function itemLi(it, base, { showStatus = true, owner = '', priority = '', anatomy = false } = {}) {
+  const metaKeys = anatomy ? META_KEYS : ['brief', 'epic', 'horizon', 'milestone', 'roadmap', 'owner', 'lane', 'size', 'source', 'target', 'pr', 'prs', 'meshq', 'why'];
+  const meta = metaKeys.filter((k) => it.props[k]).map((k) => (k === 'brief'
     ? html`<span>brief: <a href="${base}/briefs/${it.props.brief}">${it.props.brief}</a></span>`
     : html`<span>${k}: ${it.props[k]}</span>`));
   const open = !['done', 'dropped'].includes(it.status);
+  const who = it.props.owner || owner;
+  const anatomyMeta = anatomy
+    ? html`<span class="epic">Epic ${it.props.epic || 'none'}</span>${priChip(priority)}<span class="owner">Owner ${who || 'none'}</span>`
+    : '';
   return html`<li class="item" data-status="${it.status}" data-open="${String(open)}">
   <span class="id">${it.id}</span><span><span class="t">${it.title}</span>${showStatus ? html` ${status(it.status)}` : ''}</span>
-  ${meta.length ? html`<span class="meta">${meta}</span>` : ''}
+  ${anatomy || meta.length ? html`<span class="meta">${anatomyMeta}${meta}</span>` : ''}
 </li>`;
 }
 
@@ -95,27 +117,30 @@ const brandEl = (c) => (hasMark(c)
   ? raw(`<span class="mark mark-svg" aria-hidden="true">${inlineMark(c)}</span>`)
   : html`<span class="mark" aria-hidden="true">${monogram(c)}</span>`);
 
-const bar = (c, email) => html`<header class="bar"><div class="wrap">
-  <a class="brand" href="/">${brandEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who">${email ? html`<span>${email}</span>` : ''}<a href="/">Hub</a><a href="/logout">Sign out</a></div>
+const bar = (c, email, { home = '/', logout = '/logout' } = {}) => html`<header class="bar"><div class="wrap">
+  <a class="brand" href="${home}">${brandEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
+  <div class="who">${email ? html`<span>${email}</span>` : ''}<a href="${home}">Hub</a><a href="${logout}">Sign out</a></div>
 </div></header>`;
 
 function board(pm, base) {
+  if (!pm.project.backlog.length) {
+    return html`<p class="empty">This app has no cards yet. <a href="${PORTFOLIO}">Open the portfolio</a>.</p>`;
+  }
   const COLUMN_OWNER = { Backlog: 'TPM', Ready: 'TPM', 'In Progress': 'SEM', Review: 'SEM', Done: 'SEM' };
   return html`<div class="board" id="board">${COLUMNS.map(([col, states]) => {
     const key = col.replace(/\s/g, '');
     const cards = pm.project.backlog.filter((x) => states.includes(x.status));
     return html`<section class="col" aria-labelledby="col-${key}"><h3 id="col-${key}"><span>${col}</span><span>${cards.length}</span></h3><p class="lane">${COLUMN_OWNER[col]}</p>
-    ${cards.length ? html`<ul class="items">${cards.map((it) => itemLi(it, base, { showStatus: it.status !== states[0] }))}</ul>` : html`<p class="empty">Empty</p>`}</section>`;
+    ${cards.length ? html`<ul class="items">${cards.map((it) => itemLi(it, base, { showStatus: true, owner: COLUMN_OWNER[col], priority: priorityOf(it, pm), anatomy: true }))}</ul>` : html`<p class="empty">Empty</p>`}</section>`;
   })}</div>`;
 }
 
 /** Full HTML for /pm. `c` is the site's content (withBrand applied). */
-export function pmPage(c, pm, { nonce, email = '', base = '/pm' }) {
+export function pmPage(c, pm, { nonce, email = '', base = '/pm', home = '/', logout = '/logout' }) {
   const sum = summary(pm);
   const openBriefs = (pm.briefs ?? []).filter((b) => !['done', 'dropped'].includes(b.status)).length;
   const body = html`<div class="app">
-${bar(c, email)}
+${bar(c, email, { home, logout })}
 <style nonce="${nonce}">${raw(PM_CSS)}</style>
 <main id="main" tabindex="-1" class="wrap page pm">
   <h1>Product board</h1>
@@ -128,10 +153,10 @@ ${bar(c, email)}
     <div class="stat"><dt>Open briefs</dt><dd>${openBriefs}</dd></div>
   </dl>
   <h2 id="board-h">Board</h2>
-  <pm-filter for="board" role="group" aria-labelledby="board-h" hidden>
+  ${pm.project.backlog.length ? html`<pm-filter for="board" role="group" aria-labelledby="board-h" hidden>
     <button type="button" data-show="all" aria-pressed="true">Everything</button>
     <button type="button" data-show="open" aria-pressed="false">Open work</button>
-  </pm-filter><p id="board-live" class="sr-only" role="status" aria-live="polite"></p>
+  </pm-filter><p id="board-live" class="sr-only" role="status" aria-live="polite"></p>` : ''}
   ${board(pm, base)}
   <h2>Feature briefs</h2>
   ${(pm.briefs ?? []).length ? html`<ul class="items">${pm.briefs.map((b) => {
@@ -190,11 +215,11 @@ export function mdBlock(text) {
   return raw(out.map(String).join('\n'));
 }
 
-export function briefPage(c, pm, brief, { nonce, email = '', base = '/pm' }) {
+export function briefPage(c, pm, brief, { nonce, email = '', base = '/pm', home = '/', logout = '/logout' }) {
   const p = acProgress(brief);
   const meta = Object.entries(brief.props).filter(([, v]) => v);
   const body = html`<div class="app">
-${bar(c, email)}
+${bar(c, email, { home, logout })}
 <style nonce="${nonce}">${raw(PM_CSS)}</style>
 <main id="main" tabindex="-1" class="wrap page pm">
   <a class="back" href="${base}">← Product board</a>

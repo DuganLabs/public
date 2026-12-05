@@ -19,15 +19,17 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+## In Progress
+
+## Review
+
 - T3 — Serve /pm from the theduganhouse Worker (pmUpstream behind createPrivateGate)
   - epic: E1
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
-
-## In Progress
-
-## Review
+  - pr: https://github.com/DuganLabs/public/pull/131
+  - last: in_progress -> review by sem 2026-12-05 (pr opened)
 
 ## Done
 

@@ -95,13 +95,15 @@ export default {
       {
         "id": "T5",
         "kind": "task",
-        "status": "accepted",
+        "status": "review",
         "title": "Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate)",
         "props": {
           "epic": "E1",
           "roadmap": "R3",
           "size": "S",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "pr": "https://github.com/DuganLabs/public/pull/131",
+          "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
         }
       },
       {

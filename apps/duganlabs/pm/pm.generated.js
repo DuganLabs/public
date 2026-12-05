@@ -121,19 +121,6 @@ export default {
         }
       },
       {
-        "id": "T6",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Serve /pm on the other 10 domain apps",
-        "props": {
-          "brief": "F4",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "L",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
         "id": "T7",
         "kind": "task",
         "status": "accepted",
@@ -185,6 +172,21 @@ export default {
           "lane": "openclaw@mini",
           "last": "in_progress -> review by sem 2026-12-05 (implementation in review)",
           "pr": "https://github.com/DuganLabs/public/pull/134"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "review",
+        "title": "Serve /pm on the other 10 domain apps",
+        "props": {
+          "brief": "F4",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "L",
+          "lane": "openclaw@mini",
+          "pr": "https://github.com/DuganLabs/public/pull/131",
+          "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
         }
       },
       {

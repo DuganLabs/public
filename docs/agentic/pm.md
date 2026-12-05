@@ -203,8 +203,7 @@ nonce CSP, no inline style attributes, `private, no-store` and `noindex`.
 **Writing.** In phase 1 the page is read-only. Owner actions come in phase 2 and will open a PR, so
 the repo stays the truth. Agents write through the runner.
 
-**Rollout.** Wired today: **basenative**. Every other app has a Ready card to wire it. That's about
-five lines in `src/index.js`; see `apps/basenative/src/index.js`.
+**Rollout.** `mountPmBoard` in `libs/pm/src/mount.js` is the one wiring. It is used by basenative and by boxsized, greenput, hipowerinc, pendingbusiness (`/owner/pm`), t4bs (`/owner/pm`), theduganhouse, visitnorthwood, warrendugan and warrenmd. duganlabs does not mount a second board: `private.duganlabs.com/pm` is the portfolio.
 
 ## Agents
 
@@ -278,7 +277,7 @@ refs lint.
 
 ## Phase 2
 
-1. Wire `/pm` on the other 10 apps. Each app's Ready card is sized for local models.
+1. Wire `/pm` on the other domain apps. Done for the nine apps whose private host can carry a single-app board. `private.duganlabs.com/pm` stays the portfolio (item 2).
 2. Build a portfolio view on private.duganlabs.com/pm that renders the root `BOARD.md` data across
    apps, with epics.
 3. Run a scheduled PM loop on Hermes with local models by default: `status`, then a SEM

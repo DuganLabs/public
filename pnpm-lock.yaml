@@ -22,7 +22,7 @@ importers:
         version: 2.0.0
       wrangler:
         specifier: ^4.151.0
-        version: 4.168.0
+        version: 4.168.0(@types/node@18.19.130)
 
   apps/basenative:
     dependencies:
@@ -38,6 +38,9 @@ importers:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/duganlabs:
     dependencies:
@@ -58,19 +61,25 @@ importers:
     devDependencies:
       wrangler:
         specifier: ^4
-        version: 4.168.0
+        version: 4.168.0(@types/node@18.19.130)
 
   apps/greenput:
     dependencies:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/hipowerinc:
     dependencies:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/leads: {}
 
@@ -79,36 +88,54 @@ importers:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/t4bs:
     dependencies:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/theduganhouse:
     dependencies:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/visitnorthwood:
     dependencies:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/warrendugan:
     dependencies:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   apps/warrenmd:
     dependencies:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../../libs/coming-soon
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   libs/coming-soon: {}
 
@@ -122,7 +149,7 @@ importers:
     devDependencies:
       lighthouse:
         specifier: ^13.6.0
-        version: 13.6.0
+        version: 13.6.0(supports-color@10.2.2)
       playwright:
         specifier: ^1.63.0
         version: 1.65.1
@@ -902,6 +929,9 @@ packages:
       ajv:
         optional: true
 
+  ajv@8.20.0:
+    resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
+
   ansi-colors@4.1.3:
     resolution: {integrity: sha512-/6w/C21Pm1A7aZitlI5Ni/2J6FFQN8i1Cvz3kHABAAbw93v/NlvKdVOqz7CCWz/3iv/JplRSEEZ83XION15ovw==}
     engines: {node: '>=6'}
@@ -1158,11 +1188,17 @@ packages:
     resolution: {integrity: sha512-i/2XbnSz/uxRCU6+NdVJgKWDTM427+MqYbkQzD321DuCQJUqOuJKIA0IM2+W2xtYHdKOmZ4dR6fExsd4SXL+WQ==}
     engines: {node: '>=6'}
 
+  fast-deep-equal@3.1.3:
+    resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+
   fast-string-truncated-width@3.0.3:
     resolution: {integrity: sha512-0jjjIEL6+0jag3l2XWWizO64/aZVtpiGE3t0Zgqxv0DPuxiMjvB3M24fCyhZUO4KomJQPj3LTSUnDP3GpdwC0g==}
 
   fast-string-width@3.0.2:
     resolution: {integrity: sha512-gX8LrtNEI5hq8DVUfRQMbr5lpaS4nMIWV+7XEbXk2b8kiQIizgnlr12B4dA3ZEx3308ze0O4Q1R+cHts8kyUJg==}
+
+  fast-uri@3.1.9:
+    resolution: {integrity: sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==}
 
   fast-wrap-ansi@0.2.0:
     resolution: {integrity: sha512-rLV8JHxTyhVmFYhBJuMujcrHqOT2cnO5Zxj37qROj23CP39GXubJRBUFF0z8KFK77Uc0SukZUf7JZhsVEQ6n8w==}
@@ -1314,6 +1350,9 @@ packages:
   js-library-detector@6.7.0:
     resolution: {integrity: sha512-c80Qupofp43y4cJ7+8TTDN/AsDwLi5oOm/plBrWI+iQt485vKXCco+yVmOwEgdo9VOdsYTuV0UlTeetVPTriXA==}
     engines: {node: '>=12'}
+
+  json-schema-traverse@1.0.0:
+    resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
 
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
@@ -1503,6 +1542,10 @@ packages:
 
   require-directory@2.1.1:
     resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
+    engines: {node: '>=0.10.0'}
+
+  require-from-string@2.0.2:
+    resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
 
   resolve.exports@2.0.3:
@@ -2320,7 +2363,16 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  ajv-formats@3.0.1: {}
+  ajv-formats@3.0.1:
+    dependencies:
+      ajv: 8.20.0
+
+  ajv@8.20.0:
+    dependencies:
+      fast-deep-equal: 3.1.3
+      fast-uri: 3.1.9
+      json-schema-traverse: 1.0.0
+      require-from-string: 2.0.2
 
   ansi-colors@4.1.3: {}
 
@@ -2386,12 +2438,12 @@ snapshots:
 
   chalk@5.3.0: {}
 
-  chrome-launcher@1.2.3:
+  chrome-launcher@1.2.3(supports-color@10.2.2):
     dependencies:
       '@types/node': 18.19.130
       escape-string-regexp: 4.0.0
       is-wsl: 2.2.0
-      lighthouse-logger: 2.0.2
+      lighthouse-logger: 2.0.2(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -2455,9 +2507,11 @@ snapshots:
 
   csp_evaluator@1.1.8: {}
 
-  debug@4.4.3:
+  debug@4.4.3(supports-color@10.2.2):
     dependencies:
       ms: 2.1.3
+    optionalDependencies:
+      supports-color: 10.2.2
 
   decimal.js@10.6.0: {}
 
@@ -2573,11 +2627,15 @@ snapshots:
 
   event-target-shim@5.0.1: {}
 
+  fast-deep-equal@3.1.3: {}
+
   fast-string-truncated-width@3.0.3: {}
 
   fast-string-width@3.0.2:
     dependencies:
       fast-string-truncated-width: 3.0.3
+
+  fast-uri@3.1.9: {}
 
   fast-wrap-ansi@0.2.0:
     dependencies:
@@ -2708,28 +2766,30 @@ snapshots:
 
   js-library-detector@6.7.0: {}
 
+  json-schema-traverse@1.0.0: {}
+
   json5@2.2.3: {}
 
   jsonc-parser@3.3.1: {}
 
   kleur@4.1.5: {}
 
-  lighthouse-logger@2.0.2:
+  lighthouse-logger@2.0.2(supports-color@10.2.2):
     dependencies:
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@10.2.2)
       marky: 1.3.0
     transitivePeerDependencies:
       - supports-color
 
   lighthouse-stack-packs@1.12.3: {}
 
-  lighthouse@13.6.0:
+  lighthouse@13.6.0(supports-color@10.2.2):
     dependencies:
       '@paulirish/trace_engine': 0.0.67
       '@sentry/node': 11.17.0
       ajv-formats: 3.0.1
       axe-core: 4.14.0
-      chrome-launcher: 1.2.3
+      chrome-launcher: 1.2.3(supports-color@10.2.2)
       configstore: 8.0.0
       csp_evaluator: 1.1.8
       devtools-protocol: 0.0.1727723
@@ -2737,7 +2797,7 @@ snapshots:
       http-link-header: 1.1.4
       intl-messageformat: 10.7.18
       js-library-detector: 6.7.0
-      lighthouse-logger: 2.0.2
+      lighthouse-logger: 2.0.2(supports-color@10.2.2)
       lighthouse-stack-packs: 1.12.3
       open: 11.0.4
       puppeteer-core: 25.18.1
@@ -2748,7 +2808,6 @@ snapshots:
       yargs: 18.2.0
       yargs-parser: 22.0.0
     transitivePeerDependencies:
-      - ajv
       - bufferutil
       - proxy-agent
       - rollup
@@ -2782,10 +2841,10 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
-  miniflare@5.20261123.1-beta:
+  miniflare@5.20261123.1-beta(@types/node@18.19.130):
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
-      sharp: 0.35.5
+      sharp: 0.35.5(@types/node@18.19.130)
       undici: 7.30.2
       workerd: 1.20261123.1
       ws: 8.21.0
@@ -3026,6 +3085,8 @@ snapshots:
 
   require-directory@2.1.1: {}
 
+  require-from-string@2.0.2: {}
+
   resolve.exports@2.0.3: {}
 
   restore-cursor@3.1.0:
@@ -3045,7 +3106,7 @@ snapshots:
 
   sentry@0.50.0: {}
 
-  sharp@0.35.5:
+  sharp@0.35.5(@types/node@18.19.130):
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
@@ -3076,6 +3137,7 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.5
       '@img/sharp-win32-ia32': 0.35.5
       '@img/sharp-win32-x64': 0.35.5
+      '@types/node': 18.19.130
 
   signal-exit@3.0.7: {}
 
@@ -3211,7 +3273,7 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20261123.1
       '@cloudflare/workerd-windows-64': 1.20261123.1
 
-  wrangler@4.168.0:
+  wrangler@4.168.0(@types/node@18.19.130):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261123.1)
@@ -3221,7 +3283,7 @@ snapshots:
       cloudflare: 5.2.0
       devtools-protocol: 0.0.1182435
       esbuild: 0.28.2
-      miniflare: 5.20261123.1-beta
+      miniflare: 5.20261123.1-beta(@types/node@18.19.130)
       path-to-regexp: 6.3.0
       undici: 7.30.2
       unenv: 2.0.0-rc.24
