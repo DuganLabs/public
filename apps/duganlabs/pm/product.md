@@ -18,17 +18,16 @@ Building tools for real problems. DuganLabs is the product studio behind GreenPu
   - horizon: now
   - why: Replaced Cloudflare Access; nothing private lives on the apex.
   - pr: https://github.com/DuganLabs/public/pull/86
-- [accepted] R3 — Product + project board at private.duganlabs.com/pm (libs/pm)
+- [accepted] R3 — Product board and feature briefs at private.duganlabs.com/pm (libs/pm)
   - horizon: now
-  - why: One PM model per app, run by product- and project-manager agents through PRs.
-
-## Specs
-
-- [accepted] S1 — Previous duganlabs.com site (private.duganlabs.com)
-  - doc: apps/duganlabs-private/README.md
+  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
 
 ## Metrics
 
 - [accepted] K1 — Lead signups
   - source: dl-leads D1, all sources (private.duganlabs.com/leads)
   - target: todo
+
+## Links
+
+- Previous duganlabs.com site (private.duganlabs.com): `apps/duganlabs-private/README.md`

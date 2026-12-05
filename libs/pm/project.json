@@ -16,7 +16,9 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*",
-        "{workspaceRoot}/apps/*/pm/*",
+        "{workspaceRoot}/apps/*/pm/**/*",
+        "{workspaceRoot}/pm/**/*",
+        "{workspaceRoot}/BOARD.md",
         "{workspaceRoot}/tools/pm/*"
       ],
       "options": {

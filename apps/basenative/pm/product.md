@@ -19,17 +19,16 @@ Apple-grade design, all in code. An open-source design system kit: 47 accessible
   - horizon: now
   - why: Replaced Cloudflare Access; nothing private lives on the apex.
   - pr: https://github.com/DuganLabs/public/pull/86
-- [review] R3 — Product + project board at private.basenative.com/pm (libs/pm)
+- [in_progress] R3 — Product board and feature briefs at private.basenative.com/pm (libs/pm)
   - horizon: now
-  - why: One PM model per app, run by product- and project-manager agents through PRs.
-
-## Specs
-
-- [accepted] S1 — BaseNative framework (packages, docs site)
-  - doc: apps/basenative-framework/workspace/docs/PRD.md
+  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
 
 ## Metrics
 
 - [accepted] K1 — Lead signups
   - source: dl-leads D1, source=basenative (private.basenative.com/leads)
   - target: todo
+
+## Links
+
+- BaseNative framework (packages, docs site): `apps/basenative-framework/workspace/docs/PRD.md`

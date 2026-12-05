@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// PM agent runner. Reads apps/<app>/pm/*.md, runs a role, applies only FSM-legal moves.
+// PM agent runner. Reads apps/<app>/pm/ (product.md, BOARD.md, briefs/), runs a role, applies only
+// FSM-legal moves, and with --write rewrites the files + the root BOARD.md rollup.
 //
 //   node tools/pm/agent.mjs <app> status                       # deterministic report, no model
 //   node tools/pm/agent.mjs <app> queue [--lane openclaw@mini] # accepted tasks -> meshq add argv (JSON, not sent)
@@ -10,22 +11,23 @@
 // then openrouter:<model> (needs OPENROUTER_API_KEY in the environment, e.g. `doppler run --`;
 // the key is never printed). --model none prints the prompt so any agent (Hermes, Antigravity,
 // Chief) can answer it and hand the reply back with --reply. --write rewrites the markdown and
-// regenerates pm.generated.js; ship it through the normal PR flow.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+// regenerates pm.generated.js and BOARD.md; ship it through the normal PR flow.
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { loadPm, parseProduct, parseProject, serializeProduct, serializeProject } from '../../libs/pm/src/model.js';
+import { parseProduct, serializeProduct, serializeBoard, serializeBrief } from '../../libs/pm/src/model.js';
+import { readApp, readEpics } from './lib.mjs';
 import { buildPrompt, parseProposals, applyProposals, queueItems, report } from '../../libs/pm/src/runner.js';
 
 const [app, cmd = 'status', ...rest] = process.argv.slice(2);
 const opt = (name, def) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : def; };
 const flag = (name) => rest.includes(`--${name}`);
-if (!app || !existsSync(`apps/${app}/pm/product.md`)) {
+if (!app || !existsSync(`apps/${app}/pm/BOARD.md`)) {
   console.error('usage: node tools/pm/agent.mjs <app> status|queue|propose [...] (run from the repo root; app needs apps/<app>/pm/)');
   process.exit(2);
 }
 const dir = `apps/${app}/pm`;
-const files = { product: readFileSync(`${dir}/product.md`, 'utf8'), project: readFileSync(`${dir}/project.md`, 'utf8') };
-const pm = loadPm({ app, ...files });
+const productMd = readFileSync(`${dir}/product.md`, 'utf8');
+const pm = readApp(app, { epics: readEpics().epics });
 
 async function callModel(model, { system, user }) {
   const [provider, ...rest] = model.split(':');
@@ -70,9 +72,11 @@ if (cmd === 'status') {
   const { pm: next, applied, rejected } = applyProposals(pm, parseProposals(reply), { role });
   console.log(JSON.stringify({ role, model: replyFile ? 'reply-file' : model, applied, rejected: rejected.map((r) => ({ proposal: r.p, why: r.why })) }, null, 2));
   if (flag('write') && applied.length) {
-    writeFileSync(`${dir}/product.md`, serializeProduct(next.product, parseProduct(files.product).doc.order));
-    writeFileSync(`${dir}/project.md`, serializeProject(next.project, parseProject(files.project).doc.order));
-    execFileSync(process.execPath, ['tools/pm/sync.mjs', app], { stdio: 'inherit' });
+    writeFileSync(`${dir}/product.md`, serializeProduct(next.product, parseProduct(productMd).doc.order));
+    writeFileSync(`${dir}/BOARD.md`, serializeBoard({ name: next.project.name, milestones: next.project.milestones, cards: next.project.backlog }));
+    mkdirSync(`${dir}/briefs`, { recursive: true });
+    for (const b of next.briefs ?? []) writeFileSync(`${dir}/briefs/${b.file}`, serializeBrief(b));
+    execFileSync(process.execPath, ['tools/pm/sync.mjs'], { stdio: 'inherit' });
   }
 } else {
   console.error(`unknown command '${cmd}'`);

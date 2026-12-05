@@ -18,17 +18,16 @@ A treasury operating system for one. Float capture, last-responsible-moment paym
 - [accepted] R2 — Owner area only on private.pendingbusiness.com behind the shared passkey login
   - horizon: now
   - why: private.pendingbusiness.com is still a separate app; the apex /app owner hub moves to private.* when they merge.
-- [accepted] R3 — Product + project board at private.pendingbusiness.com/pm (libs/pm)
+- [accepted] R3 — Product board and feature briefs at private.pendingbusiness.com/pm (libs/pm)
   - horizon: now
-  - why: One PM model per app, run by product- and project-manager agents through PRs.
-
-## Specs
-
-- [accepted] S1 — PendingBusiness app (private.pendingbusiness.com)
-  - doc: apps/pendingbusiness-app/workspace/docs/PRD.md
+  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
 
 ## Metrics
 
 - [accepted] K1 — Lead signups
   - source: dl-leads D1, source=pendingbusiness (private.pendingbusiness.com/leads)
   - target: todo
+
+## Links
+
+- PendingBusiness app (private.pendingbusiness.com): `apps/pendingbusiness-app/workspace/docs/PRD.md`

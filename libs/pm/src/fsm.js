@@ -1,4 +1,5 @@
-// Lifecycle FSM for every PM item (roadmap item, spec, metric, milestone, task).
+// Lifecycle FSM for every PM item: kanban cards, feature briefs, roadmap items, metrics,
+// milestones and cross-app epics.
 //
 // Same shape as GreenPut's settled status tables (explicit row per state + a pure
 // canTransition), plus role guards so agents can run the loop on their own while the
@@ -44,7 +45,7 @@ const ENTER = Object.freeze({
 });
 
 /** Product-level kinds belong to the product manager; delivery kinds to the project manager. */
-const PRODUCT_KINDS = new Set(['roadmap', 'spec', 'metric']);
+const PRODUCT_KINDS = new Set(['roadmap', 'spec', 'metric', 'brief']);
 
 export const isState = (s) => STATES.includes(s);
 
@@ -75,7 +76,7 @@ export function refusal(item, to, { role }) {
   if (to === 'accepted' && /^(yes|true)$/i.test(props.spend ?? '') && role !== 'owner') {
     return 'item can spend money (spend: yes); only the owner accepts it';
   }
-  if (to === 'done' && role !== 'owner' && !props.pr) {
+  if (to === 'done' && role !== 'owner' && !props.pr && !props.prs) {
     return 'done needs proof: a merged PR (pr: <url>) or the owner';
   }
   return null;

@@ -18,17 +18,16 @@ One subject. One phrase. No mercy. A daily phrase puzzle with poker mechanics. P
 - [accepted] R2 — Owner area only on private.t4bs.com behind the shared passkey login
   - horizon: now
   - why: private.t4bs.com is still a separate app; the apex /app owner hub moves to private.* when they merge.
-- [accepted] R3 — Product + project board at private.t4bs.com/pm (libs/pm)
+- [accepted] R3 — Product board and feature briefs at private.t4bs.com/pm (libs/pm)
   - horizon: now
-  - why: One PM model per app, run by product- and project-manager agents through PRs.
-
-## Specs
-
-- [accepted] S1 — T4BS game
-  - doc: apps/t4bs-game/docs/PRD.md
+  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
 
 ## Metrics
 
 - [accepted] K1 — Lead signups
   - source: dl-leads D1, source=t4bs (private.t4bs.com/leads)
   - target: todo
+
+## Links
+
+- T4BS game: `apps/t4bs-game/docs/PRD.md`

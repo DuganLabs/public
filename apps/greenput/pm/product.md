@@ -19,17 +19,16 @@ The operating system for trade contractors. A lead-to-payment platform that char
   - horizon: now
   - why: Replaced Cloudflare Access; nothing private lives on the apex.
   - pr: https://github.com/DuganLabs/public/pull/86
-- [accepted] R3 — Product + project board at private.greenput.com/pm (libs/pm)
+- [accepted] R3 — Product board and feature briefs at private.greenput.com/pm (libs/pm)
   - horizon: now
-  - why: One PM model per app, run by product- and project-manager agents through PRs.
-
-## Specs
-
-- [accepted] S1 — GreenPut platform (app, api, tenant sites)
-  - doc: apps/greenput-platform/workspace/docs/PRD.md
+  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
 
 ## Metrics
 
 - [accepted] K1 — Lead signups
   - source: dl-leads D1, source=greenput (private.greenput.com/leads)
   - target: todo
+
+## Links
+
+- GreenPut platform (app, api, tenant sites): `apps/greenput-platform/workspace/docs/PRD.md`

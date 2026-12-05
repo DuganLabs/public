@@ -3,9 +3,10 @@
 //
 //   createPrivateGate(site, { domain, upstream: pmUpstream({ content, pm, next: originUpstream(...) }) })
 //
-// GET /pm -> board, GET /pm.json -> the model. Anything else goes to `next`.
+// GET /pm -> kanban + briefs, /pm/briefs/<F#> -> one brief, /pm.json -> the model.
+// Anything else goes to `next`.
 import { withBrand } from '@duganlabs/coming-soon/brand';
-import { pmPage } from './page.js';
+import { pmPage, briefPage } from './page.js';
 
 const SECURITY = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -25,7 +26,10 @@ export function pmUpstream({ content, pm, next = notFound, base = '/pm' }) {
   return async (request, env, who = {}) => {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
-    if (path !== base && path !== `${base}.json`) return next(request, env, who);
+    const briefId = path.startsWith(`${base}/briefs/`) ? path.slice(base.length + 8) : null;
+    const brief = briefId ? (pm.briefs ?? []).find((b) => b.id === briefId) : null;
+    if (path !== base && path !== `${base}.json` && !briefId) return next(request, env, who);
+    if (briefId && !brief) return notFound();
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD', ...SECURITY } });
     }
@@ -33,7 +37,8 @@ export function pmUpstream({ content, pm, next = notFound, base = '/pm' }) {
       return new Response(JSON.stringify(pm), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     }
     const nonce = nonceOf();
-    return new Response(pmPage(c, pm, { nonce, email: who.email ?? '', base }), {
+    const page = brief ? briefPage(c, pm, brief, { nonce, email: who.email ?? '', base }) : pmPage(c, pm, { nonce, email: who.email ?? '', base });
+    return new Response(page, {
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': [

@@ -13,6 +13,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 - Secret *names* only (never values): Secret names map below. Values live in Doppler (`duganlabs` / `repository`).
 - BaseNative packages: table below; source in `apps/basenative-framework/workspace/packages/`.
 - Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.
+- What to work on next: root `BOARD.md` (generated rollup), each app’s `apps/<app>/pm/BOARD.md` and `pm/briefs/`; see Product boards below.
 
 ## Apps
 
@@ -201,6 +202,26 @@ Source of truth: `apps/basenative-framework`. Published to npm as `@basenative/*
 | `@basenative/validate` | `apps/basenative-framework/workspace/packages/validate` | Structured validation for BaseNative templates — machine-actionable errors a model can repair from the error object alone |
 | `@basenative/visual-builder` | `apps/basenative-framework/workspace/packages/visual-builder` | No-code template builder for BaseNative components |
 | `@basenative/wrangler-preset` | `apps/basenative-framework/workspace/packages/wrangler-preset` | Pinned Wrangler version + typed wrangler.toml fragment generator. Pin once, every project moves together. |
+
+## Product boards
+
+Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOARD.md`. Cross-app epics: `pm/EPICS.md`. Agents: `node tools/pm/agent.mjs <app> status|queue|propose`.
+
+| App | Board | Backlog / Ready / In Progress / Review / Done | Briefs |
+|---|---|---|---|
+| basenative | `apps/basenative/pm/BOARD.md` | 1 / 0 / 1 / 1 / 2 | F1 Dec 5 brand sheet (done); F2 Product board on private.basenative.com/pm (in_progress); F3 Retire Canon Staging into BaseNative (done) |
+| boxsized | `apps/boxsized/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.boxsized.com (done) |
+| duganlabs | `apps/duganlabs/pm/BOARD.md` | 1 / 1 / 0 / 1 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.duganlabs.com (done); F3 Products list shows only GreenPut and BaseNative (review) |
+| greenput | `apps/greenput/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.greenput.com (done) |
+| hipowerinc | `apps/hipowerinc/pm/BOARD.md` | 1 / 1 / 0 / 1 / 3 | F1 Dec 5 brand sheet (review); F2 Owner area only on private.hipowerinc.com (done); F3 Built on BaseNative, hosted on GreenPut credit (done) |
+| pendingbusiness | `apps/pendingbusiness/pm/BOARD.md` | 1 / 2 / 0 / 0 / 1 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.pendingbusiness.com (accepted) |
+| t4bs | `apps/t4bs/pm/BOARD.md` | 1 / 2 / 0 / 0 / 1 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.t4bs.com (accepted) |
+| theduganhouse | `apps/theduganhouse/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.theduganhouse.com (done) |
+| visitnorthwood | `apps/visitnorthwood/pm/BOARD.md` | 1 / 1 / 0 / 1 / 2 | F1 Dec 5 brand sheet (review); F2 Owner area only on private.visitnorthwood.com (done) |
+| warrendugan | `apps/warrendugan/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrendugan.com (done) |
+| warrenmd | `apps/warrenmd/pm/BOARD.md` | 1 / 1 / 0 / 0 / 2 | F1 Dec 5 brand sheet (done); F2 Owner area only on private.warrenmd.com (done) |
+
+Epics: E1 Product board and feature briefs on every app (libs/pm) (in_progress); E2 Dec 5 brand sheet on all 11 sites (review); E3 Owner area only on private.<domain>, behind the shared passkey login (in_progress); E4 Per-page Open Graph cards on the branded template (proposed)
 
 ## Architecture notes
 

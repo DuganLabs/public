@@ -19,12 +19,9 @@ A development blog. Notes and essays from the work of building software.
   - horizon: now
   - why: Replaced Cloudflare Access; nothing private lives on the apex.
   - pr: https://github.com/DuganLabs/public/pull/86
-- [accepted] R3 — Product + project board at private.boxsized.com/pm (libs/pm)
+- [accepted] R3 — Product board and feature briefs at private.boxsized.com/pm (libs/pm)
   - horizon: now
-  - why: One PM model per app, run by product- and project-manager agents through PRs.
-
-## Specs
-
+  - why: One kanban + brief system per app, run by product- and project-manager agents through PRs.
 
 ## Metrics
 

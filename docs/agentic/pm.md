@@ -1,70 +1,136 @@
-# Product + project manager for every DuganLabs app (libs/pm)
+# Product + project management for every DuganLabs app (libs/pm)
 
-Status: phase 1 (model, lifecycle FSM, `/pm` board on private.basenative.com, agent role packs,
-runner, seeded PM files for all 11 domain apps). Phase 2 list at the end.
+Status: phase 1. The following are on main:
+
+- the PM model and lifecycle FSM;
+- a markdown kanban and feature briefs per app;
+- the root `BOARD.md` rollup and cross-app epics;
+- a CI linter;
+- `/pm` on private.basenative.com;
+- agent role packs and the runner;
+- boards and briefs seeded for all 11 domain apps.
+
+Phase 2 is listed at the end.
 
 ## Why
 
 Every app gets a product manager (what and why) and a project manager (how and when), both as
-**code** (`libs/pm`: model, FSM, UI) and as **agents** (role packs plus a runner that local models
-can run). The repo is the memory, so any agent can pick up any app cold and a human can read the
+**code** (`libs/pm`: model, FSM, lint, UI) and as **agents** (role packs plus a runner that local
+models can run). The repo is the memory. Any agent can pick up any app cold, and a human reads the
 same files.
 
-## Source of truth: repo markdown
+## Files: repo markdown is the source of truth
 
 ```
-apps/<app>/pm/product.md      vision, personas, roadmap, specs, metrics
-apps/<app>/pm/project.md      milestones, backlog (tasks)
-apps/<app>/pm/pm.generated.js parsed + validated model the Worker imports (node tools/pm/sync.mjs)
+BOARD.md                                generated monorepo rollup (do not edit)
+pm/EPICS.md                             cross-app epics E# (hand-written)
+apps/<app>/pm/product.md                vision, personas, roadmap R#, metrics K#, notes
+apps/<app>/pm/BOARD.md                  kanban: Backlog / Ready / In Progress / Review / Done
+apps/<app>/pm/briefs/F#-<slug>.md       feature briefs (template: libs/pm/templates/brief.md)
+apps/<app>/pm/pm.generated.js           parsed + linted model the Worker imports (generated)
 ```
 
-- Agents change PM state only through PRs, which gives review, history and CI validation.
-- `pnpm exec nx run pm:test` runs `tools/pm/sync.mjs --check`, which fails on invalid PM files or a stale
-  `pm.generated.js`.
+- `node tools/pm/sync.mjs` lints everything and writes `pm.generated.js`, the root `BOARD.md` and the
+  repo index.
+- `node tools/pm/sync.mjs --check` runs in `nx run pm:test` in CI, and `pnpm repo-index --check`
+  runs there too. Each fails on any lint error or stale output, and names the file and the check
+  that failed.
+- Agents change these files only through PRs, so every change gets review, history and CI.
 - D1 is a **mirror** for the UI (phase 2), never the source of truth.
 
-### Format (round-trip safe; `libs/pm/src/model.js`)
+### App board: `apps/<app>/pm/BOARD.md`
 
 ```md
-# BaseNative — product
+# BaseNative — board
 
-## Vision
+<one-line intro>
 
-One paragraph.
+## Backlog
 
-## Personas
+- T5 — Product-manager pass: next briefs
+  - epic: E1
+  - size: S
 
-- **Developer**: who they are and what they need.
+## Ready
 
-## Roadmap
+## In Progress
 
-- [accepted] R3 — Product + project board at private.basenative.com/pm
-  - horizon: now
-  - why: ...
+- T3 — Kanban and feature briefs on /pm
+  - brief: F2
+
+## Review
+
+- T2 — Serve /pm from the basenative Worker
+  - brief: F2
+  - pr: https://github.com/DuganLabs/public/pull/91
+
+## Done
 ```
 
-- Item line: `- [status] ID — Title`. Props: `  - key: value`, one per line.
-- ID prefixes: `R` roadmap, `S` spec, `K` metric, `M` milestone, `T` task.
-- Common props: `horizon` (now|next|later), `why`, `size` (S|M|L), `roadmap`, `milestone`, `spec`
-  (references are validated), `doc`, `source`, `target`, `lane` (meshq lane), `meshq` (queue id),
-  `pr` (merged PR URL), `spend` (yes when it can cost money), `by`, `last` (last move, written by the runner).
-- Unknown `## Sections` are kept verbatim as notes.
+- Cards are `- T# — Title` with `  - key: value` props. IDs are stable per app and never reused.
+  The global ID is `<app>/T#`.
+- The column *is* the status: Backlog = `proposed`, Ready = `accepted`, In Progress = `in_progress`,
+  Review = `review`, Done = `done`. Some columns allow a second state, which the card records with
+  `state:`:
 
-### Model
+  | Column | Second state |
+  |---|---|
+  | Backlog | `idea` |
+  | In Progress | `blocked` |
+  | Done | `dropped` |
 
-| Kind | Lives in | Owner role | Notes |
-|---|---|---|---|
-| vision, personas | product.md | product-manager | text / `- **Name**: need` |
-| roadmap (R) | product.md | product-manager | horizon, why, size |
-| spec (S) | product.md | product-manager | doc path, roadmap ref |
-| metric (K) | product.md | product-manager | source (where the number really comes from), target |
-| milestone (M) | project.md | project-manager | roadmap ref, due |
-| task (T) | project.md | project-manager | roadmap, milestone, size, lane, meshq, pr |
+- Card props: `brief` (F#), `epic` (E#), `roadmap` (R#), `milestone` (M#), `size`, `lane` (meshq lane),
+  `meshq`, `pr`, `why`, `by`, `last` (last move, written by the runner).
+- An optional `## Milestones` section (`- [status] M# — Title`) can sit above the columns.
+
+### Feature brief: `apps/<app>/pm/briefs/F#-<slug>.md`
+
+Each brief has a header and seven sections:
+
+- Header: `status` (an FSM state), `owner`, `roadmap`, `epic`, `cards` (T# list) and `prs`.
+- `## Problem`
+- `## Users` (personas from product.md)
+- `## Outcome`
+- `## Scope` (In / Out)
+- `## Acceptance criteria` (`- [ ]` / `- [x]` checkboxes)
+- `## Metrics` (name the real source)
+- `## Links`
+
+Seeded briefs come only from repo facts and the owner's Dec 5 brand sheet. Unknowns stay `todo`.
+
+### Root `BOARD.md` and `pm/EPICS.md`
+
+- `pm/EPICS.md` holds the hand-written cross-app epics (`- [status] E# — Title` with `apps:` and `why:`).
+  Cards and briefs join an epic with `epic: E#`.
+- The root `BOARD.md` is generated. It has:
+  - an epic table (cards done/total and the briefs in each epic);
+  - a per-app column count table;
+  - Review, In Progress and Ready across all apps;
+  - every brief with its acceptance progress.
+
+### Decision: TASKS.md stays the claim queue's pointer, fed from the boards
+
+We **keep** the TASKS.md → meshq claim flow and feed it from Ready cards. We do not fold
+TASKS.md into the root board:
+
+- **The queue does a different job.** meshq gives atomic claims, leases, the pusher and rejection
+  notes. A markdown board can't do any of that without merge races, and a claim per PR would be slow.
+- **Agents already depend on it.** Hermes, OpenClaw, Antigravity and the pusher read TASKS.md and
+  use meshq today. Changing what they read would break them for no gain.
+- **Each layer has one job.** The boards are the **plan** (what and why, visible to the owner).
+  meshq is **execution** (who is doing it right now).
+  - `node tools/pm/agent.mjs <app> queue` turns Ready cards into `meshq.py add` argv.
+  - When the PR merges, the card gets `pr:` and moves to Review or Done.
+
+TASKS.md now carries two lines that point at `BOARD.md` for planning. Its existing meshq
+instructions are unchanged.
 
 ## Lifecycle FSM (`libs/pm/src/fsm.js`)
 
-`idea → proposed → accepted → in_progress → review → done`, plus `blocked` and `dropped`.
-It has an explicit transition table (GreenPut's settled-table shape) and a pure `canTransition`.
+The FSM governs cards, briefs, roadmap items, metrics, milestones and epics.
+
+`idea → proposed → accepted → in_progress → review → done`, plus `blocked` and `dropped`. It uses
+an explicit transition table (GreenPut's settled-table shape) and a pure `canTransition`.
 
 | from | to |
 |---|---|
@@ -77,66 +143,89 @@ It has an explicit transition table (GreenPut's settled-table shape) and a pure 
 | done | (terminal) |
 | dropped | idea |
 
-Role guards (`refusal()` returns the exact failed check, never just "no"):
+`refusal()` returns the exact check that failed, never just "no". The guards:
 
-- **Lanes.** The product manager accepts only roadmap, spec and metric items. The project manager
-  accepts only milestones and tasks, and only *proposes* product items.
-- **Money.** `spend: yes` items are accepted **only by the owner**. Agents can't commit DuganLabs
-  to a charge.
-- **Proof.** `done` needs a merged PR (`pr:`) or the owner. Nothing is done on a promise.
-- **Adds.** New items always enter as `proposed`. An agent can't add something already accepted.
+- **Lanes.** The product manager accepts briefs, roadmap items and metrics. The project manager
+  accepts cards and milestones, and only *proposes* product items.
+- **Money.** `spend: yes` is accepted **only by the owner**. Agents can't commit DuganLabs to a
+  charge.
+- **Proof.** `done` needs a merged PR (`pr:` / `prs:`) or the owner.
+- **New items.** New cards and briefs always enter as `proposed`.
+
+The linter (`lint()` in `model.js`) adds cross-file rules:
+
+- IDs are unique and the prefix matches the kind (R, K, M, T, F, E).
+- Every reference resolves: brief, epic, roadmap and milestone.
+- Each brief's `cards:` list and each card's `brief:` must point at each other.
+- A card in Done needs `pr:`.
+- A done brief needs `prs:`, every acceptance criterion checked and all of its cards in Done.
+- Board columns must be exactly the five, in order.
+- Briefs need all seven sections and at least one checkbox.
 
 ## UI: `private.<domain>/pm` (`libs/pm/src/page.js`, `handler.js`)
 
-- It is served by `pmUpstream({ content, pm, next })`, passed as the `upstream` of the existing
-  `createPrivateGate`. The passkey gate runs first and fails closed. Without an owner session,
-  `/pm` and `/pm.json` return 302 to `/login`. Nothing is served on the apex.
-- It is server-rendered with the shared coming-soon `layout` and tokens, so light/dark and 320px up
-  match the rest of the owner area.
-- The page shows vision, personas, open-work stats, the roadmap, milestones, a backlog with the
-  native `<pm-filter>` web component (Open / All / per-status buttons, `aria-pressed`, live count;
-  without JS everything is listed), specs and metrics.
-- It sets a nonce CSP, `private, no-store` and `noindex`. `/pm.json` returns the same model for agents
-  and dashboards.
-- The hub at `/` gets a "Product & project" shortcut.
-- Wired in phase 1: **basenative** (`apps/basenative/src/index.js`). Every other app has
-  task `T1` to do the same (≈5 lines).
+**Gate.** `pmUpstream({ content, pm, next })` is the `upstream` of the existing
+`createPrivateGate`. The passkey gate runs first and fails closed: with no owner session, `/pm`,
+`/pm/briefs/<F#>` and `/pm.json` return 302 to `/login`. Nothing is served on the apex.
+
+**Routes.**
+- `/pm` has the stats, the five-column kanban (stacked on narrow screens), and a brief list with
+  acceptance progress. Below that come milestones, the roadmap, personas and metrics.
+  - It includes the native `<pm-filter>` web component ("Everything" / "Open work", with
+    `aria-pressed` and a live count). Without JS everything is listed.
+- `/pm/briefs/F#` renders one brief with an escape-everything markdown subset: paragraphs, lists,
+  checkboxes, `code`, and http(s) links only.
+- `/pm.json` returns the model.
+
+**Page rules.** It is server-rendered with the shared coming-soon `layout` and tokens. It uses a
+nonce CSP, no inline style attributes, `private, no-store` and `noindex`.
+
+**Writing.** In phase 1 the page is read-only. Owner actions come in phase 2 and will open a PR, so
+the repo stays the truth. Agents write through the runner.
+
+**Rollout.** Wired today: **basenative**. Every other app has a Ready card to wire it. That's about
+five lines in `src/index.js`; see `apps/basenative/src/index.js`.
 
 ## Agents
 
-Role packs: `libs/pm/agents/product-manager.md` and `project-manager.md`. They are short on purpose
-so they fit local models.
+**Role packs.**
+- `libs/pm/agents/product-manager.md` covers briefs, roadmap and metrics.
+- `libs/pm/agents/project-manager.md` covers board cards and milestones.
 
-Runner (`tools/pm/agent.mjs`, logic in `libs/pm/src/runner.js`, no side effects except `--write`):
+Both are short on purpose so they fit local models.
+
+**Runner.** The CLI is `tools/pm/agent.mjs`, with its logic in `libs/pm/src/runner.js`. It has no side
+effects except `--write`.
 
 ```bash
-node tools/pm/agent.mjs basenative status                    # deterministic: ready / blocked / review / roadmap without tasks
-node tools/pm/agent.mjs basenative queue                     # accepted tasks without meshq id -> `meshq.py add` argv (JSON; not sent)
+node tools/pm/agent.mjs basenative status        # deterministic: ready / blocked / review / briefs without cards
+node tools/pm/agent.mjs basenative queue         # Ready cards without meshq id -> `meshq.py add` argv (JSON; not sent)
 node tools/pm/agent.mjs basenative propose --role project-manager --model ollama:qwen3-coder:30b --write
 node tools/pm/agent.mjs basenative propose --role product-manager --model none   # print prompt for Hermes/Antigravity/Chief
 node tools/pm/agent.mjs basenative propose --role product-manager --reply reply.json --write
 ```
 
-- **Models, cheapest first.**
-  1. `ollama:<model>`: local, via `OLLAMA_HOST`.
-  2. `openrouter:<model>`: DeepSeek, with `OPENROUTER_API_KEY` from `doppler run --`. The key is never printed.
-  3. `none`: prints the prompt so any agent can answer it, then pass the reply back with `--reply`.
-- **Hermes.** `hermes_delegate` can run the same command on the Mini or the Tower.
-- **Applying proposals.** The model returns a JSON array of `add` / `move` proposals (at most 5). The
-  runner applies only FSM-legal, role-allowed ones, and every rejection says which check failed.
-  `--write` rewrites the markdown and regenerates `pm.generated.js`. The change then ships through
-  the normal PR flow (merge on green).
-- **Queue.** Accepted tasks become meshq `work` items, by default on the local lane `openclaw@mini`.
-  When a PR merges, the worker sets `pr:` and moves the task to `review`/`done`.
+**Models, cheapest first.**
+1. `ollama:<model>`: local, via `OLLAMA_HOST`.
+2. `openrouter:<model>`: DeepSeek, run under `doppler run --` so the key comes from Doppler. The
+   key is never printed.
+3. `none`: prints the prompt so any agent can answer it.
 
-The loop, per app:
+`hermes_delegate` can run the same command on the Mini or the Tower.
 
-1. **Product manager.** Proposes or accepts roadmap, specs and metrics.
-2. **Project manager.** Breaks accepted roadmap items into tasks.
-3. **Queue.** Tasks go to meshq.
-4. **Workers.** Open PRs.
-5. **CI / project manager.** Move tasks to done with proof.
-6. **Owner.** Sees it all on `/pm` and decides only `spend: yes` and product direction.
+**Proposals.** The model returns at most five `add` / `move` proposals as JSON. A brief `add` fills
+the template sections. The runner applies only FSM-legal, role-allowed moves and gives a reason
+for every rejection. `--write` rewrites `product.md`, `BOARD.md` and the briefs, then runs `sync.mjs`.
+The result ships through the normal PR flow and merges on green.
+
+**The loop, per app:**
+1. The product manager writes or accepts briefs.
+2. The project manager breaks accepted briefs into cards and moves them to Ready.
+3. `queue` sends Ready cards to meshq.
+4. Workers open PRs.
+5. CI or the project manager moves cards to Done, with `pr:` as proof.
+6. The owner reads `/pm` or the root `BOARD.md` and decides only `spend: yes` items and product
+   direction.
 
 ## D1 mirror (phase 2 design, not applied)
 
@@ -147,25 +236,22 @@ CREATE TABLE pm_event (app TEXT NOT NULL, id TEXT NOT NULL, from_status TEXT, to
   role TEXT NOT NULL, at TEXT NOT NULL, note TEXT);
 ```
 
-- CI upserts from `pm.generated.js` on deploy, so the UI can show cross-app views and history.
-- Owner actions on `/pm` (accept, drop) would write a `pm_event` **and** open a PR that edits the
-  markdown. The repo stays the truth.
-
 ## New apps
 
-Run `node tools/pm/seed.mjs <app>` (seeds from `content.json` and the app's PRD/README, and never
-overwrites), then `node tools/pm/sync.mjs <app>`.
+`node tools/pm/seed.mjs <app>` writes `product.md` from `content.json`, a `BOARD.md` with the E1
+cards, and an empty `briefs/`. It never overwrites existing files. Then run
+`node tools/pm/sync.mjs`.
 
 ## Phase 2
 
-1. Wire `/pm` on the other 10 apps (task T1 in each `project.md`; local-model sized).
-2. A cross-app portfolio board on private.duganlabs.com/pm, reading every app's `pm.generated.js`.
-3. A scheduled PM loop: run `status`, then the project-manager `propose` on local Ollama, then `queue`
-   to meshq, opening one PR per app only when something changed (Hermes, no paid tokens by default).
-4. Owner actions on `/pm` (accept/drop/spend-approve). These open a PR against the markdown, with
-   an optional D1 mirror and event log.
-5. CI: when a PR body names `PM: <app>/<T#>`, set `pr:` and move the task to done on merge.
-6. Call `seed.mjs` from `tools/scripts/new-app.mjs` so every new domain starts with PM files.
-7. Product-manager first pass for each app from its PRD (task T2), reviewed on `/pm`.
-8. Metrics wired to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events
-   for vertical services.
+1. Wire `/pm` on the other 10 apps. Each app's Ready card is sized for local models.
+2. Build a portfolio view on private.duganlabs.com/pm that renders the root `BOARD.md` data across
+   apps, with epics.
+3. Run a scheduled PM loop on Hermes with local models by default: `status`, then a project-manager
+   `propose`, then `queue` to meshq. Open one PR per app, and only when something changed.
+4. Add owner actions on `/pm` (accept, drop, approve spend, move a card). Each opens a PR against the
+   markdown, with an optional D1 mirror and event log.
+5. Have CI watch PR bodies for `PM: <app>/T#`. On merge, set `pr:` and move the card to Done.
+6. Call `seed.mjs` from `tools/scripts/new-app.mjs` so every new domain starts with a board.
+7. Wire metrics to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events for
+   vertical services.

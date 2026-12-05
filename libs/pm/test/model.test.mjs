@@ -1,111 +1,103 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { parseProduct, parseProject, serializeProduct, serializeProject, loadPm, nextId, summary } from '../src/model.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { parseProduct, parseBoard, parseBrief, serializeProduct, serializeBoard, serializeBrief, loadPm, nextId, summary, acProgress, parseEpics } from '../src/model.js';
 import { applyProposals, parseProposals, queueItems, report, buildPrompt } from '../src/runner.js';
+import { product, board, brief } from './fixtures.mjs';
 
-const product = `# Demo — product
+const briefs = { 'F1-thing.md': brief };
 
-## Vision
-
-Make demos easy.
-
-## Personas
-
-- **Owner**: Decides what's next.
-
-## Roadmap
-
-- [accepted] R1 — Ship the thing
-  - horizon: now
-  - why: Because.
-
-## Specs
-
-- [idea] S1 — Thing spec
-  - roadmap: R1
-
-## Metrics
-
-- [accepted] K1 — Signups
-  - source: dl-leads D1
-`;
-const project = `# Demo — project
-
-## Milestones
-
-- [proposed] M1 — First cut
-  - roadmap: R1
-
-## Backlog
-
-- [accepted] T1 — Build it
-  - roadmap: R1
-  - milestone: M1
-- [review] T2 — Test it
-  - milestone: M1
-
-## Notes
-
-Free text stays.
-`;
-
-test('parses product and project markdown into the model', () => {
-  const pm = loadPm({ app: 'demo', product, project });
+test('parses product, board columns and briefs into the model', () => {
+  const pm = loadPm({ app: 'demo', product, board, briefs });
   assert.equal(pm.product.name, 'Demo');
-  assert.equal(pm.product.vision, 'Make demos easy.');
-  assert.deepEqual(pm.product.personas, [{ name: 'Owner', need: "Decides what's next." }]);
-  assert.deepEqual(pm.product.roadmap[0], { id: 'R1', kind: 'roadmap', status: 'accepted', title: 'Ship the thing', props: { horizon: 'now', why: 'Because.' } });
-  assert.equal(pm.project.backlog.length, 2);
-  assert.equal(pm.project.notes.Notes, 'Free text stays.');
-  assert.equal(nextId(pm, 'task'), 'T3');
-  assert.equal(summary(pm).backlog.accepted, 1);
+  assert.equal(pm.product.notes.Links, '- Free text stays.');
+  const st = Object.fromEntries(pm.project.backlog.map((c) => [c.id, c.status]));
+  assert.deepEqual(st, { T4: 'idea', T1: 'accepted', T3: 'blocked', T2: 'review', T5: 'done' });
+  assert.equal(pm.briefs[0].id, 'F1');
+  assert.equal(pm.briefs[0].status, 'accepted');
+  assert.deepEqual(acProgress(pm.briefs[0]), { done: 1, total: 2 });
+  assert.equal(nextId(pm, 'task'), 'T6');
+  assert.equal(nextId(pm, 'brief'), 'F2');
+  assert.deepEqual(summary(pm).columns, { Backlog: 1, Ready: 1, 'In Progress': 1, Review: 1, Done: 1 });
 });
 
 test('round-trips byte for byte', () => {
   const a = parseProduct(product);
-  const b = parseProject(project);
   assert.equal(serializeProduct(a.doc, a.doc.order), product);
-  assert.equal(serializeProject(b.doc, b.doc.order), project);
+  const b = parseBoard(board).doc;
+  assert.equal(serializeBoard({ name: b.name, milestones: b.milestones, cards: b.cards }), board);
+  assert.equal(serializeBrief(parseBrief(brief, { file: 'F1-thing.md' }).doc), brief);
 });
 
-test('reports every error at once: bad status, bad line, broken refs, duplicate ids', () => {
-  const bad = project.replace('[accepted] T1', '[wip] T1').replace('  - milestone: M1\n- [review]', '  - milestone: M9\n- [idea] T2 — dup\n- [review]');
-  assert.throws(() => loadPm({ app: 'demo', product, project: bad.replace('Free text stays.', 'Free text stays.') }), (e) => {
-    assert.match(e.message, /unknown status 'wip'/);
-    assert.match(e.message, /milestone M9 does not exist/);
-    assert.match(e.message, /duplicate id T2/);
+test('lint reports every problem at once and names the check', () => {
+  const badBoard = board
+    .replace('- T5 — Shipped\n  - pr: https://github.com/DuganLabs/public/pull/1', '- T5 — Shipped')
+    .replace('  - state: blocked', '  - state: done')
+    .replace('- T1 — Build it\n  - brief: F1', '- T1 — Build it\n  - brief: F9');
+  assert.throws(() => loadPm({ app: 'demo', product, board: badBoard, briefs }), (e) => {
+    assert.match(e.message, /T5: a card in Done needs pr:/);
+    assert.match(e.message, /T3 state 'done' does not belong in this column/);
+    assert.match(e.message, /T1: brief F9 does not exist/);
+    assert.match(e.message, /F1: card T1 must link back with brief: F1/);
     return true;
   });
-  assert.throws(() => loadPm({ product: product.replace('Make demos easy.', ''), project }), /needs a ## Vision/);
-  assert.throws(() => loadPm({ product, project: project.replace('## Backlog\n', '## Backlog\nrandom text\n') }), /not an item/);
+  assert.throws(() => loadPm({ app: 'demo', product, board: board.replace('## Review\n', '## Doing\n'), briefs }), /columns must be exactly/);
+  const doneBrief = brief.replace('status: accepted', 'status: done');
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': doneBrief } }), (e) => {
+    assert.match(e.message, /done brief needs prs/);
+    assert.match(e.message, /1 acceptance criteria are unchecked/);
+    assert.match(e.message, /done but card T1 is accepted/);
+    return true;
+  });
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('## Users\n\nOwner.\n\n', '') } }), /missing ## Users/);
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace(/- \[[ x]\] .*\n/g, 'text\n') } }), /needs at least one/);
+  assert.throws(() => loadPm({ app: 'demo', product, board, briefs: { 'F1-thing.md': brief.replace('status: accepted', 'status: wip') } }), /status 'wip'/);
+  assert.throws(() => loadPm({ app: 'demo', product, board: board.replace('  - brief: F1\n  - roadmap: R1', '  - brief: F1\n  - epic: E9'), briefs, epics: [] }), /epic E9 is not in pm\/EPICS.md/);
 });
 
-test('runner applies only legal, role-allowed proposals and says why the rest failed', () => {
-  const pm = loadPm({ app: 'demo', product, project });
+test('runner: cards move between columns only by FSM-legal, role-allowed moves; rejections say why', () => {
+  const pm = loadPm({ app: 'demo', product, board, briefs });
   const reply = 'Sure! ```json\n' + JSON.stringify([
-    { op: 'add', kind: 'task', title: 'Write docs', props: { milestone: 'M1', roadmap: 'R1', pr: 'x', 'Bad Key': 1 } },
+    { op: 'add', kind: 'task', title: 'Write docs', props: { brief: 'F1', pr: 'x', state: 'done', 'Bad Key': 1 } },
     { op: 'add', kind: 'roadmap', title: 'Not mine' },
     { op: 'move', id: 'T1', to: 'in_progress', note: 'claimed' },
     { op: 'move', id: 'T2', to: 'done' },
     { op: 'move', id: 'T9', to: 'done' },
     { op: 'add', kind: 'task', title: 'build IT' },
+    { op: 'move', id: 'F1', to: 'done' },
   ]) + '\n```';
   const { pm: next, applied, rejected } = applyProposals(pm, parseProposals(reply), { role: 'project-manager', at: '2026-12-05T10:00:00Z' });
-  assert.deepEqual(applied.map((a) => a.id), ['T3', 'T1']);
-  const t3 = next.project.backlog.find((t) => t.id === 'T3');
-  assert.equal(t3.status, 'proposed');
-  assert.deepEqual(t3.props, { milestone: 'M1', roadmap: 'R1', by: 'project-manager' });
+  assert.deepEqual(applied.map((a) => a.id), ['T6', 'T1']);
+  const t6 = next.project.backlog.find((t) => t.id === 'T6');
+  assert.equal(t6.status, 'proposed');
+  assert.deepEqual(t6.props, { brief: 'F1', by: 'project-manager' });
+  assert.equal(next.briefs[0].props.cards, 'T1, T2, T6', 'brief links the new card back');
   assert.equal(next.project.backlog.find((t) => t.id === 'T1').props.last, 'accepted -> in_progress by project-manager 2026-12-05 (claimed)');
-  assert.equal(rejected.length, 4);
-  assert.match(rejected[0].why, /may not add roadmap/);
-  assert.match(rejected[1].why, /merged PR/);
-  assert.match(rejected[2].why, /no item T9/);
-  assert.match(rejected[3].why, /duplicate title/);
-  assert.equal(pm.project.backlog.length, 2, 'input not mutated');
-  // and the result still serializes to valid PM markdown
-  const again = loadPm({ app: 'demo', product: serializeProduct(next.product), project: serializeProject(next.project) });
-  assert.equal(again.project.backlog.length, 3);
+  assert.deepEqual(rejected.map((r) => r.why.replace(/ \(.*$/, '')), [
+    'project-manager may not add roadmap items',
+    'T2: done needs proof: a merged PR',
+    'no item T9',
+    "duplicate title 'build IT'",
+    'F1: accepted -> done is not a lifecycle move',
+  ]);
+  const out = serializeBoard({ name: next.project.name, milestones: [], cards: next.project.backlog });
+  assert.match(out, /## In Progress\n\n- T1 — Build it/);
+  const again = loadPm({ app: 'demo', product, board: out, briefs: { 'F1-thing.md': serializeBrief(next.briefs[0]) } });
+  assert.equal(again.project.backlog.length, 6);
+  assert.equal(pm.project.backlog.length, 5, 'input not mutated');
+});
+
+test('product manager writes a brief from the template', () => {
+  const pm = loadPm({ app: 'demo', product, board, briefs });
+  const { pm: next, applied } = applyProposals(pm, [{ op: 'add', kind: 'brief', title: 'Faster demos!', props: { roadmap: 'R1' }, fill: { problem: 'Slow.', acceptance: 'Under a second' } }], { role: 'product-manager' });
+  assert.deepEqual(applied.map((a) => a.id), ['F2']);
+  const b = next.briefs[1];
+  assert.equal(b.file, 'F2-faster-demos.md');
+  const md = serializeBrief(b);
+  assert.match(md, /- status: proposed/);
+  assert.match(md, /## Problem\n\nSlow\./);
+  assert.match(md, /- \[ \] Under a second/);
+  loadPm({ app: 'demo', product, board, briefs: { ...briefs, [b.file]: md } });
 });
 
 test('garbage model output applies nothing', () => {
@@ -113,30 +105,41 @@ test('garbage model output applies nothing', () => {
   assert.deepEqual(parseProposals('[not json'), []);
 });
 
-test('queue + report are deterministic', () => {
-  const pm = loadPm({ app: 'demo', product, project });
+test('queue (Ready column -> meshq argv) and report are deterministic', () => {
+  const pm = loadPm({ app: 'demo', product, board, briefs });
   const q = queueItems(pm);
-  assert.equal(q.length, 1);
+  assert.deepEqual(q.map((x) => x.id), ['T1']);
   assert.deepEqual(q[0].argv.slice(0, 6), ['add', '--to', 'openclaw@mini', '--kind', 'work', '--title']);
+  assert.match(q[0].argv.at(-1), /BOARD\.md and brief F1/);
   const r = report(pm);
   assert.deepEqual(r.ready, ['T1 Build it']);
-  assert.deepEqual(r.review, ['T2 Test it']);
-  const p = buildPrompt('project-manager', pm);
-  assert.match(p.system, /project manager/);
-  assert.match(p.user, /Kinds you may add: milestone, task/);
+  assert.deepEqual(r.blocked, ['T3 Stuck']);
+  assert.match(buildPrompt('project-manager', pm).user, /Kinds you may add: milestone, task/);
+  assert.match(buildPrompt('product-manager', pm).user, /Kinds you may add: roadmap, metric, brief/);
   assert.throws(() => buildPrompt('ceo', pm), /no role pack/);
 });
 
-test('every seeded app PM file is valid and free of emails', () => {
-  const root = new URL('../../../apps/', import.meta.url);
-  const apps = readdirSync(root).filter((a) => existsSync(new URL(`${a}/pm/product.md`, root)));
-  assert.ok(apps.length >= 11, `expected every domain app seeded, got ${apps.length}`);
-  for (const app of apps) {
-    const files = { product: readFileSync(new URL(`${app}/pm/product.md`, root), 'utf8'), project: readFileSync(new URL(`${app}/pm/project.md`, root), 'utf8') };
-    loadPm({ app, ...files });
-    const a = parseProduct(files.product); const b = parseProject(files.project);
-    assert.equal(serializeProduct(a.doc, a.doc.order), files.product, `${app} product.md round-trips`);
-    assert.equal(serializeProject(b.doc, b.doc.order), files.project, `${app} project.md round-trips`);
-    assert.doesNotMatch(files.product + files.project, /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, app);
+test('every app board, brief and the epics file lint clean, round-trip, and hold no emails', async () => {
+  const root = new URL('../../../', import.meta.url);
+  const { readAll } = await import(new URL('tools/pm/lib.mjs', root));
+  const { pms, epics, errors } = readAll(new URL('.', root).pathname);
+  assert.deepEqual(errors, []);
+  assert.ok(pms.length >= 11, `expected every domain app, got ${pms.length}`);
+  assert.ok(epics.length >= 1);
+  for (const pm of pms) {
+    const dir = new URL(`apps/${pm.app}/pm/`, root);
+    const files = [readFileSync(new URL('product.md', dir), 'utf8'), readFileSync(new URL('BOARD.md', dir), 'utf8')];
+    const b = parseBoard(files[1]).doc;
+    assert.equal(serializeBoard({ name: b.name, milestones: b.milestones, cards: b.cards }), files[1], `${pm.app} BOARD.md round-trips`);
+    const p = parseProduct(files[0]).doc;
+    assert.equal(serializeProduct(p, p.order), files[0], `${pm.app} product.md round-trips`);
+    for (const f of readdirSync(new URL('briefs/', dir)).filter((x) => x.endsWith('.md'))) {
+      const md = readFileSync(new URL(`briefs/${f}`, dir), 'utf8');
+      assert.equal(serializeBrief(parseBrief(md, { file: f }).doc), md, `${pm.app}/${f} round-trips`);
+      files.push(md);
+    }
+    assert.ok(pm.briefs.length >= 1 && pm.briefs.length <= 3, `${pm.app} has 1-3 seeded briefs`);
+    assert.doesNotMatch(files.join('\n'), /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, pm.app);
   }
+  assert.equal(parseEpics(readFileSync(new URL('pm/EPICS.md', root), 'utf8')).errors.length, 0);
 });
