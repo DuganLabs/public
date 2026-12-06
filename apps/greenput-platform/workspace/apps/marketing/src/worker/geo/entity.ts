@@ -35,7 +35,7 @@ export const CANONICAL_NAME = 'Greenput';
  * and Organization JSON-LD legalName). GreenPut operates as a sole
  * proprietorship — no LLC suffix or business entity registration numbers.
  */
-export const OPERATOR_LEGAL_NAME = "Warren Michael Dugan";
+export const OPERATOR_LEGAL_NAME = 'Warren Michael Dugan';
 
 /** Public support email displayed on landing, pricing, privacy, and terms pages. */
 export const SUPPORT_EMAIL = 'support@greenput.com';

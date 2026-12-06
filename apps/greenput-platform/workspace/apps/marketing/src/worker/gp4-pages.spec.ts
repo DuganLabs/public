@@ -82,7 +82,14 @@ describe('v4 marketing pages', () => {
       expect(html).toContain('popover="auto"');
       expect(html).not.toContain('type="checkbox"');
       expect(html).toContain(operatorByline());
-      expect(html).not.toContain('Warren');
+      // Warren approved publishing his name as operator. It may appear only
+      // in the operator line, the footer, and JSON-LD legalName.
+      const remainder = html
+        .replaceAll(operatorByline(), '')
+        .replace(/"legalName"\s*:\s*"[^"]*"/g, '"legalName":""');
+      expect(remainder).not.toContain('Warren');
+      expect(html).not.toContain('Sheen');
+      expect(html).not.toContain('Oshin');
       expect(html).not.toContain('7 Ninos');
     }
   });
