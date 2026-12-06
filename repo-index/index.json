@@ -949,6 +949,7 @@
             "path": "services/leads/wrangler.toml",
             "names": [
               "dl-leads",
+              "EMAIL",
               "dl-leads-staging"
             ],
             "main": "services/leads/src/index.js",
@@ -961,12 +962,15 @@
               "dl-leads",
               "dl-leads-staging"
             ],
-            "vars": [],
+            "vars": [
+              "EMAIL_FROM"
+            ],
             "pagesOutput": null
           }
         ],
         "names": [
           "dl-leads",
+          "EMAIL",
           "dl-leads-staging"
         ],
         "main": "services/leads/src/index.js",
@@ -979,7 +983,9 @@
           "dl-leads",
           "dl-leads-staging"
         ],
-        "vars": [],
+        "vars": [
+          "EMAIL_FROM"
+        ],
         "pagesOutput": null
       },
       "deployLabel": "Worker · dl-leads · production: service-binding only; staging: service-binding only",
@@ -2883,10 +2889,14 @@
           "IP_SALT",
           "LEAD_WEBHOOK_SECRET",
           "TURNSTILE_SECRET_KEY",
-          "TURNSTILE_SECRETS"
+          "TURNSTILE_SECRETS",
+          "TWILIO_AUTH_TOKEN"
         ],
         "vars": [
-          "LEAD_WEBHOOK_URL"
+          "EMAIL_FROM",
+          "LEAD_WEBHOOK_URL",
+          "TWILIO_ACCOUNT_SID",
+          "TWILIO_FROM_NUMBER"
         ]
       },
       "pendingbusiness": {
@@ -4119,5 +4129,5 @@
       }
     ]
   },
-  "symbolsCount": 10972
+  "symbolsCount": 10979
 }
