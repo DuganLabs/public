@@ -40,7 +40,7 @@ export type { Vertical };
  * Rates and classification live in the shared lead-rate-card.ts
  * (libs/shared/models, re-exported by ./lead-rate-card.ts), the single
  * rate-card file: an explicit service→vertical map with placeholder
- * rates pending the Sheen pilot. Classification used to be a substring
+ * rates pending the pilot. Classification used to be a substring
  * guess over free text with a silent $0 fallback for anything unknown;
  * an unmapped service now throws UnmappedLeadServiceError, and the
  * booking path checks the mapping BEFORE writing the booking, so a lead
