@@ -12,7 +12,9 @@ const STRIPE_API = 'https://api.stripe.com/v1';
 
 export function assertStripeTestMode(
   env: Pick<Env, 'STRIPE_SECRET_KEY' | 'STRIPE_PUBLISHABLE_KEY'>,
+  opts?: { readonly allowLive?: boolean },
 ): void {
+  if (opts?.allowLive) return;
   const secret = env.STRIPE_SECRET_KEY ?? '';
   const publishable = env.STRIPE_PUBLISHABLE_KEY ?? '';
   if (secret.startsWith('sk_live_') || secret.startsWith('rk_live_')) {
@@ -49,6 +51,8 @@ interface StripeRequestOptions {
   env: Env;
   /** Stripe idempotency key. Retries within 24h return the original object. */
   idempotencyKey?: string;
+  /** Skip the live-key guard. Callers must already have checked the tenant is allowed. */
+  allowLive?: boolean;
 }
 
 async function stripeRequest<T>(opts: StripeRequestOptions): Promise<T> {
@@ -57,7 +61,7 @@ async function stripeRequest<T>(opts: StripeRequestOptions): Promise<T> {
   if (!env.STRIPE_SECRET_KEY) {
     throw new Error('STRIPE_SECRET_KEY is not configured');
   }
-  assertStripeTestMode(env);
+  assertStripeTestMode(env, { allowLive: opts.allowLive });
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
@@ -746,9 +750,13 @@ export async function createStripeInvoiceItem(
     readonly amountCents: number;
     readonly currency?: string;
     readonly description: string;
+    /** Stripe idempotency key: a retry within 24h returns the original item. */
+    readonly idempotencyKey?: string;
+    /** Skip the live-key guard. Only billing.js sets this, and only for hipowerinc with stripe_live_allowed = 1. */
+    readonly allowLive?: boolean;
   },
 ): Promise<{ id: string }> {
-  assertStripeTestMode(env);
+  assertStripeTestMode(env, { allowLive: params.allowLive });
   return stripeRequest<{ id: string }>({
     method: 'POST',
     path: '/invoiceitems',
@@ -760,6 +768,8 @@ export async function createStripeInvoiceItem(
       description: params.description,
     },
     env,
+    idempotencyKey: params.idempotencyKey,
+    allowLive: params.allowLive,
   });
 }
 

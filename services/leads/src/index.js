@@ -6,8 +6,12 @@
 //                  consentVersion, token, siteKey, source, host, ip, ua }
 //   A new lead is routed (src/routing.js): tenant -> rule -> contractor, events in lead_events, email via
 //   the shared notifications lib.
+//   POST /booking { token, act }  signed-link confirm / cancel / spam (src/booking.js)
+//   POST /stripe/webhook          invoice.paid | voided | payment_failed -> invoices (src/billing.js)
 //   GET  /leads?source=&q=&format=json|csv
 import { routeLead } from './routing.js';
+import { viewLink, applyLink } from './booking.js';
+import { handleStripeWebhook } from './billing.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -217,6 +221,17 @@ export default {
     const url = new URL(request.url);
     try {
       if (request.method === 'POST' && url.pathname === '/lead') return await addLead(request, env, ctx);
+      if (request.method === 'POST' && url.pathname === '/booking') {
+        // { token, act } from the site Worker's /b/<token> page: act=false only describes, act=true performs.
+        const b = await request.json().catch(() => null);
+        if (!b || typeof b.token !== 'string') return json({ ok: false, code: 'invalid' }, 400);
+        const r = b.act === true ? await applyLink(env, b.token) : await viewLink(env, b.token);
+        return json(r, r.ok ? 200 : r.code === 'invalid' || r.code === 'not-found' ? 404 : 409);
+      }
+      if (request.method === 'POST' && url.pathname === '/stripe/webhook') {
+        const r = await handleStripeWebhook(env, await request.text(), request.headers.get('stripe-signature') ?? '');
+        return json(r.body, r.status);
+      }
       if (request.method === 'GET' && url.pathname === '/leads') return await listLeads(url, env);
       if (request.method === 'POST' && url.pathname === '/auth/challenge') return await createChallenge(request, env);
       if (request.method === 'POST' && url.pathname === '/auth/challenge/consume') return await consumeChallenge(request, env);
