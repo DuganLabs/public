@@ -70,8 +70,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5)
 - greenput/T25 — W1: Live Turnstile and a real lead in D1 from hipowerinc.com (brief F23, epic E13)
 - greenput/T29 — Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags (brief F27, epic E13)
-- greenput/T26 — W2: Routing lookup and email notification to the pilot contractor (brief F24, epic E13)
-- greenput/T27 — W3: Bilateral confirm, $1 booking fee, invoice preview and payment path (brief F25, epic E13)
+- greenput/T26 — W2: Routing lookup and email + SMS notification to the pilot operator (brief F24, epic E13)
+- greenput/T27 — W3: Bilateral confirm, $1 booking fee, and Stripe invoice (brief F25, epic E13)
 - greenput/T28 — W4: One real lead through the whole path to a paid invoice (brief F26, epic E13)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
@@ -147,8 +147,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F21 One-click unsubscribe, suppression list, and bounce and complaint handling | proposed | 0/6 | [F21-one-click-unsubscribe-suppression-bounces-complaints.md](apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md) |
 | greenput/F22 Lead flows for private subdomains (TBD) | idea | 0/1 | [F22-lead-flows-for-private-subdomains-tbd.md](apps/greenput/pm/briefs/F22-lead-flows-for-private-subdomains-tbd.md) |
 | greenput/F23 W1: Live Turnstile and a real lead in D1 from hipowerinc.com | accepted | 0/5 | [F23-live-turnstile-and-first-real-lead.md](apps/greenput/pm/briefs/F23-live-turnstile-and-first-real-lead.md) |
-| greenput/F24 W2: Routing lookup and email notification to the pilot contractor | accepted | 0/5 | [F24-routing-lookup-and-contractor-email.md](apps/greenput/pm/briefs/F24-routing-lookup-and-contractor-email.md) |
-| greenput/F25 W3: Bilateral confirm, booking fee, invoice preview and payment path | accepted | 0/6 | [F25-bilateral-confirm-booking-fee-and-invoice.md](apps/greenput/pm/briefs/F25-bilateral-confirm-booking-fee-and-invoice.md) |
+| greenput/F24 W2: Routing lookup and email + SMS notification to the pilot operator | accepted | 0/6 | [F24-routing-lookup-and-contractor-email.md](apps/greenput/pm/briefs/F24-routing-lookup-and-contractor-email.md) |
+| greenput/F25 W3: Bilateral confirm, booking fee, and Stripe invoice | accepted | 0/7 | [F25-bilateral-confirm-booking-fee-and-invoice.md](apps/greenput/pm/briefs/F25-bilateral-confirm-booking-fee-and-invoice.md) |
 | greenput/F26 W4: One real lead through the whole path to a paid invoice | accepted | 0/4 | [F26-first-lead-to-paid-invoice.md](apps/greenput/pm/briefs/F26-first-lead-to-paid-invoice.md) |
 | greenput/F27 Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags | accepted | 0/5 | [F27-revenue-path-guards.md](apps/greenput/pm/briefs/F27-revenue-path-guards.md) |
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |

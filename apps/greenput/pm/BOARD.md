@@ -86,12 +86,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - epic: E13
   - size: M
   - why: Runs alongside W1. CAO executing.
-- T26 — W2: Routing lookup and email notification to the pilot contractor
+- T26 — W2: Routing lookup and email + SMS notification to the pilot operator
   - brief: F24
   - epic: E13
   - size: M
   - why: After W1. CAO executing.
-- T27 — W3: Bilateral confirm, $1 booking fee, invoice preview and payment path
+- T27 — W3: Bilateral confirm, $1 booking fee, and Stripe invoice
   - brief: F25
   - epic: E13
   - size: L

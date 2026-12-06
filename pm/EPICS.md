@@ -58,5 +58,5 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - deferred: the rest of E12 (after the slices already merged) waits until the first GreenPut invoice is paid (E13); kept, not dropped (Chief, 2026-12-05)
 - [in_progress] E13 — First paid invoice
   - apps: greenput, hipowerinc
-  - why: The owner's revenue-first plan (via Chief, 2026-12-05). One real lead from hipowerinc.com goes through live Turnstile, routing to the pilot contractor, bilateral confirmation and a $1 pilot booking fee to a paid invoice, behind the protected-paths gate, the gemma4 default, a usage ledger, and dedup and spam flags (greenput F23-F27). CAO executes; SEM tracks. E8, E9, E10, E11 and the rest of E12 are deferred until this is done.
+  - why: The owner's revenue-first plan (via Chief, 2026-12-05). One real lead from hipowerinc.com goes through live Turnstile, routing to the pilot operator with email and Twilio SMS, bilateral confirmation, and a $1 pilot booking fee to a paid Stripe invoice (webhook to D1), behind the protected-paths gate, the gemma4 default, a usage ledger, and dedup and spam flags (greenput F23-F27). Reuses the existing greenput-platform API Twilio and Stripe integrations. CAO executes; SEM tracks. E8, E9, E10, E11 and the rest of E12 are deferred until this is done.
   - source: Chief, 2026-12-05 (the owner's direction)

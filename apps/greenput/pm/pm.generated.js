@@ -324,7 +324,7 @@ export default {
         "id": "T26",
         "kind": "task",
         "status": "accepted",
-        "title": "W2: Routing lookup and email notification to the pilot contractor",
+        "title": "W2: Routing lookup and email + SMS notification to the pilot operator",
         "props": {
           "brief": "F24",
           "epic": "E13",
@@ -336,7 +336,7 @@ export default {
         "id": "T27",
         "kind": "task",
         "status": "accepted",
-        "title": "W3: Bilateral confirm, $1 booking fee, invoice preview and payment path",
+        "title": "W3: Bilateral confirm, $1 booking fee, and Stripe invoice",
         "props": {
           "brief": "F25",
           "epic": "E13",
@@ -1599,7 +1599,7 @@ export default {
       "kind": "brief",
       "slug": "routing-lookup-and-contractor-email",
       "file": "F24-routing-lookup-and-contractor-email.md",
-      "title": "W2: Routing lookup and email notification to the pilot contractor",
+      "title": "W2: Routing lookup and email + SMS notification to the pilot operator",
       "status": "accepted",
       "props": {
         "owner": "tpm",
@@ -1610,37 +1610,37 @@ export default {
         "priority": "P0",
         "size": "M",
         "after": "F23",
-        "source": "Chief, 2026-12-05 (the owner's revenue-first plan)",
+        "source": "Chief, 2026-12-05 (the owner's revenue-first plan: Twilio and Stripe at launch)",
         "prs": ""
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "A stored lead earns nothing until it reaches a contractor. GreenPut needs a routing lookup that picks the pilot contractor for a lead and tells them by email."
+          "text": "A stored lead earns nothing until it reaches a contractor. GreenPut needs a routing lookup that picks the pilot operator for a lead and tells them by email and SMS the moment it routes."
         },
         {
           "name": "Users",
-          "text": "Pilot contractor (receives the lead), GreenPut owner."
+          "text": "The pilot operator (the only lead recipient for HiPowerInc during the pilot), GreenPut owner."
         },
         {
           "name": "Outcome",
-          "text": "Each new eligible lead is matched to the pilot contractor by a routing lookup, and the contractor gets one email notification for it."
+          "text": "Each new eligible lead is matched to the pilot operator by a routing lookup. The operator gets one email and one Twilio SMS for it, the moment it routes. This reuses the existing greenput-platform API Twilio integration; no new SMS stack."
         },
         {
           "name": "Scope",
-          "text": "In: routing lookup (lead to pilot contractor), one email notification per routed lead, a routed status on the lead.\nOut: multi-contractor routing, SMS or calls (TCPA work in E9 is deferred), confirmation and fees (F25)."
+          "text": "In: routing lookup (lead to the pilot operator), one email and one Twilio SMS per routed lead, a routed status on the lead, and a check that `TWILIO_FROM_NUMBER` is registered for A2P 10DLC or toll-free before any live send. Reuse the existing greenput-platform API Twilio integration.\nOut: multi-operator routing, voice calls (the TCPA engine in E9 stays deferred), confirmation and fees (F25)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] A routing lookup maps an eligible lead to the pilot contractor and records the match on the lead.\n- [ ] The pilot contractor receives exactly one email per routed lead; a retry does not send a duplicate.\n- [ ] A lead that matches no contractor is marked unrouted and sends nothing.\n- [ ] The pilot contractor's contact details live only in config or Doppler, never in the repo, PRs or logs.\n- [ ] Tests cover match, no match and retry without a duplicate email."
+          "text": "- [ ] A routing lookup maps an eligible lead to the pilot operator and records the match on the lead.\n- [ ] The moment a lead routes, the pilot operator receives exactly one email and exactly one Twilio SMS; a retry does not send a duplicate of either.\n- [ ] A lead that matches no operator is marked unrouted and sends nothing.\n- [ ] Before the first live SMS, CAO verifies that `TWILIO_FROM_NUMBER` has A2P 10DLC or toll-free registration, and records the result in the brief. If registration is missing or pending, that is a stop-list item for the owner; no unregistered number is used to send.\n- [ ] The pilot operator's contact details live only in config or Doppler, never in the repo, PRs or logs.\n- [ ] Tests cover match, no match and retry without a duplicate email or SMS, using the existing greenput-platform API Twilio integration."
         },
         {
           "name": "Metrics",
-          "text": "Routed leads and emails sent per lead (source: D1 lead status and the send log)."
+          "text": "Routed leads, emails sent per lead, and SMS sent per lead (source: D1 lead status and the send log)."
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md (E13)\n- Tier 3: owner-direction revenue path that needs judgment (brief-dispatch-policy rule 2)."
+          "text": "- Epic: pm/EPICS.md (E13)\n- Reuses: greenput-platform API Twilio integration.\n- Tier 3: owner-direction revenue path that needs judgment (brief-dispatch-policy rule 2)."
         }
       ]
     },
@@ -1649,7 +1649,7 @@ export default {
       "kind": "brief",
       "slug": "bilateral-confirm-booking-fee-and-invoice",
       "file": "F25-bilateral-confirm-booking-fee-and-invoice.md",
-      "title": "W3: Bilateral confirm, booking fee, invoice preview and payment path",
+      "title": "W3: Bilateral confirm, booking fee, and Stripe invoice",
       "status": "accepted",
       "props": {
         "owner": "tpm",
@@ -1660,37 +1660,37 @@ export default {
         "priority": "P0",
         "size": "L",
         "after": "F24",
-        "source": "Chief, 2026-12-05 (the owner's revenue-first plan)",
+        "source": "Chief, 2026-12-05 (the owner's revenue-first plan: Twilio and Stripe at launch)",
         "prs": ""
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "GreenPut makes money when a booking is confirmed by both sides. Today there is no confirmation, no fee and no invoice."
+          "text": "GreenPut makes money when a booking is confirmed by both sides. Today there is no confirmation, no fee and no invoice. Launch requires Stripe end to end; a manual payment path is not enough."
         },
         {
           "name": "Users",
-          "text": "Homeowner and pilot contractor (both confirm), GreenPut owner (collects the fee)."
+          "text": "Homeowner and the pilot operator (both confirm), GreenPut owner (collects the fee)."
         },
         {
           "name": "Outcome",
-          "text": "A booking commits only when both the homeowner and the contractor confirm it. At commit, exactly one fee is created ($1 during the pilot), and the contractor can preview the invoice and pay it."
+          "text": "A booking commits only when both the homeowner and the pilot operator confirm it. At commit, exactly one $1 fee is created for the pilot, added as a Stripe invoice item along with any pass-through infra lines, and the operator pays from a hosted Stripe invoice link. Webhook-confirmed payment is written to D1. This reuses the existing greenput-platform API Stripe integration; no new billing stack."
         },
         {
           "name": "Scope",
-          "text": "In: bilateral confirmation, the booking-commit fee ($1 pilot, exactly one per confirmed booking), an invoice preview and a payment path.\nOut: pricing beyond the $1 pilot, refunds and disputes, tax handling (todo after the first paid invoice)."
+          "text": "In: bilateral confirmation; the booking-commit fee ($1 pilot, exactly one per confirmed booking); a Stripe Customer for HiPowerInc; a $1 invoice item per confirmed booking plus pass-through infra lines; a hosted Stripe invoice link; a webhook that records payment in D1 only after Stripe confirms it. Reuse the existing greenput-platform API Stripe integration.\nOut: pricing beyond the $1 pilot, refunds and disputes, tax handling (todo after the first paid invoice)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] A booking commits only after both the homeowner and the contractor confirm; one-sided confirmation never commits.\n- [ ] Commit creates exactly one fee per confirmed booking; repeat confirms, retries and races never create a second fee (idempotent, covered by tests).\n- [ ] The pilot fee is $1, set in config, not hard-coded in more than one place.\n- [ ] The contractor can see an invoice preview showing the booking and the $1 fee before paying.\n- [ ] A payment path exists from the invoice to a recorded payment, and the invoice shows paid only after the payment provider confirms it.\n- [ ] Payment keys come only from Doppler `duganlabs`; no card data touches DuganLabs code or logs."
+          "text": "- [ ] A booking commits only after both the homeowner and the pilot operator confirm; one-sided confirmation never commits.\n- [ ] Commit creates exactly one fee per confirmed booking; repeat confirms, retries and races never create a second fee (idempotent, covered by tests).\n- [ ] The pilot fee is $1, set in config, not hard-coded in more than one place.\n- [ ] A Stripe Customer exists for HiPowerInc (created once, reused).\n- [ ] Each confirmed booking adds one $1 invoice item to that Customer, plus any pass-through infra lines for the period, and the pilot operator receives a hosted Stripe invoice link.\n- [ ] A Stripe webhook writes payment confirmation to D1; the invoice shows paid only after that webhook, never from a client callback alone.\n- [ ] Payment keys come only from Doppler `duganlabs`; no card data touches DuganLabs code or logs. The existing greenput-platform API Stripe integration is reused."
         },
         {
           "name": "Metrics",
-          "text": "Confirmed bookings, fees created per confirmed booking (must be 1), invoices paid (source: D1 booking, fee and invoice records)."
+          "text": "Confirmed bookings, fees created per confirmed booking (must be 1), Stripe invoices paid (source: D1 booking, fee and invoice records plus Stripe webhook log)."
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md (E13)\n- Payment provider: todo (CAO proposes; anything that costs money goes to Chief first).\n- Tier 3: money path that needs judgment (brief-dispatch-policy rule 2)."
+          "text": "- Epic: pm/EPICS.md (E13)\n- Reuses: greenput-platform API Stripe integration.\n- Payment path: Stripe (Customer, invoice items, hosted invoice link, webhook to D1).\n- Tier 3: money path that needs judgment (brief-dispatch-policy rule 2)."
         }
       ]
     },
@@ -1732,7 +1732,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] One real lead has a recorded trail: intake (F23), routing and email (F24), bilateral confirm, one fee and a paid invoice (F25).\n- [ ] The invoice is marked paid only from the payment provider's confirmation.\n- [ ] The evidence (record ids and timestamps, no PII) is linked from this brief.\n- [ ] Once this is done, the SEM tells Chief, and the deferred epics (E8, E9, E10, E11, the rest of E12) come back for TPM review."
+          "text": "- [ ] One real lead has a recorded trail: intake (F23), routing plus email and Twilio SMS (F24), bilateral confirm, one fee and a Stripe-paid invoice written to D1 by webhook (F25).\n- [ ] The invoice is marked paid only from a Stripe webhook confirmation written to D1.\n- [ ] The evidence (record ids and timestamps, no PII) is linked from this brief.\n- [ ] Once this is done, the SEM tells Chief, and the deferred epics (E8, E9, E10, E11, the rest of E12) come back for TPM review."
         },
         {
           "name": "Metrics",

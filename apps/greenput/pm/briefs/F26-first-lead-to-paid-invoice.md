@@ -31,8 +31,8 @@ Out: volume, marketing, more contractors.
 
 ## Acceptance criteria
 
-- [ ] One real lead has a recorded trail: intake (F23), routing and email (F24), bilateral confirm, one fee and a paid invoice (F25).
-- [ ] The invoice is marked paid only from the payment provider's confirmation.
+- [ ] One real lead has a recorded trail: intake (F23), routing plus email and Twilio SMS (F24), bilateral confirm, one fee and a Stripe-paid invoice written to D1 by webhook (F25).
+- [ ] The invoice is marked paid only from a Stripe webhook confirmation written to D1.
 - [ ] The evidence (record ids and timestamps, no PII) is linked from this brief.
 - [ ] Once this is done, the SEM tells Chief, and the deferred epics (E8, E9, E10, E11, the rest of E12) come back for TPM review.
 
