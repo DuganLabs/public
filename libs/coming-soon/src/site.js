@@ -1,7 +1,7 @@
 import { assertContent } from './content.js';
 import { withBrand } from './brand.js';
 import { hasMark, faviconSvg } from './logo.js';
-import { landing, login, ownerSetup, privacy, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
+import { bookingPage, landing, login, ownerSetup, privacy, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
 import { coseToSpki, b64urlEncode as coseB64url } from './cose.js';
 import { allowedOwners, requireOwner } from './access.js';
 import {
@@ -305,6 +305,22 @@ async function handleRequest(c, request, env, assets, options = {}) {
   if (method === 'POST' && path === '/api/lead') {
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
     return submitLead(c, request, env);
+  }
+  if (c.leadForm && env.LEADS) {
+    // Pilot booking links (signed in dl-leads) and the Stripe invoice webhook. GET only describes; POST acts,
+    // so a mail scanner that prefetches the link cannot confirm, cancel or flag anything.
+    const m = path.match(/^\/b\/([A-Za-z0-9_.-]{10,400})$/);
+    if (m && (isRead || method === 'POST')) {
+      const act = method === 'POST';
+      const r = await env.LEADS.fetch('https://leads.internal/booking', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: m[1], act }) }).catch(() => null);
+      const d = r ? await r.json().catch(() => null) : null;
+      if (!d) return page(message(c, { nonce, title: 'Try again later', text: 'We could not reach the booking service.', status: 'Error', path, home }), 502, { cache: 'no-store' });
+      return page(bookingPage(c, { nonce, path, home, token: m[1], act, d }), d.ok || act ? 200 : 404, { cache: 'no-store' });
+    }
+    if (method === 'POST' && path === '/api/stripe/webhook') {
+      const r = await env.LEADS.fetch('https://leads.internal/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': request.headers.get('stripe-signature') ?? '' }, body: await request.text() }).catch(() => null);
+      return new Response(r ? await r.text() : '{"error":"unavailable"}', { status: r ? r.status : 502, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
   }
   if (isRead && path === '/login') {
     const enrolled = await hasEnrolledPasskey(c, url, env);
