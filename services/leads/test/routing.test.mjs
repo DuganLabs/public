@@ -1,22 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { d1 } from './_d1.mjs';
 import { routeLead, matchRule, zipMatches, leadEmail, smsHook } from '../src/routing.js';
 
-// Real SQLite with the real migrations behind a D1-shaped shim.
-function d1() {
-  const db = new DatabaseSync(':memory:');
-  const dir = new URL('../migrations/', import.meta.url);
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
-  const stmt = (sql, args = []) => ({
-    bind: (...a) => stmt(sql, a),
-    first: async () => db.prepare(sql).get(...args) ?? null,
-    all: async () => ({ results: db.prepare(sql).all(...args) }),
-    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; },
-  });
-  return { db, DB: { prepare: (sql) => stmt(sql) } };
-}
 const seedLead = (db, extra = {}) => Number(db.prepare(`INSERT INTO leads (email, name, source, host, consent_version) VALUES ('a@x.io', 'Ann', 'hipowerinc', 'hipowerinc.com', 'v1')`).run().lastInsertRowid) + (extra.n ?? 0);
 const lead = (id, o = {}) => ({ id, source: 'hipowerinc', host: 'hipowerinc.com', email: 'a@x.io', name: 'Ann', phone: '+15551230000', service: 'Panel upgrade', zip: '92101', smsConsent: true, ...o });
 const activate = (db) => db.prepare(`UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1`).run();
