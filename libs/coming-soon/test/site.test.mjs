@@ -760,7 +760,6 @@ test('analyticsToken must be a 32-char hex site token', () => {
   assert.deepEqual(validateContent({ ...base, analyticsToken: TOKEN }), []);
   assert.ok(validateContent({ ...base, analyticsToken: 'nope' }).some((e) => e.includes('analyticsToken')));
 });
-
 const lfContent = {
   ...base,
   leadForm: {
@@ -804,4 +803,38 @@ test('leadForm POST: validates server-side, normalises phone, sets sms consent v
     assert.equal(x.r.status, 400);
     assert.equal((await x.r.json()).error, code);
   }
+});
+
+test('booking links: GET describes only, POST acts, webhook is proxied raw; sites without leadForm have neither', async () => {
+  const calls = [];
+  const LEADS = { fetch: async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith('/booking')) {
+      const b = JSON.parse(init.body);
+      return new Response(JSON.stringify(b.act ? { ok: true, status: 'open', title: 'Booking accepted', text: 'Thanks.', next: { action: 'cancel_contractor', token: 'next-token-123456' } } : { ok: true, action: 'confirm_contractor', status: 'open', service: 'Lighting', zip: '92101', tenant: 'Demo' }));
+    }
+    return new Response('{"ok":true}', { status: 200 });
+  } };
+  const site = createSite(lfContent);
+  const g = await site.fetch(new Request('https://demo.com/b/abcdefghij.klmnop'), { LEADS });
+  const gh = await g.text();
+  assert.equal(g.status, 200);
+  assert.deepEqual(JSON.parse(calls[0].init.body), { token: 'abcdefghij.klmnop', act: false });
+  assert.match(gh, /Lighting in 92101/);
+  assert.match(gh, /<form method="post" action="\/b\/abcdefghij.klmnop"><button class="btn" type="submit">Accept this booking/);
+  assert.match(g.headers.get('cache-control'), /no-store/);
+  const p = await site.fetch(new Request('https://demo.com/b/abcdefghij.klmnop', { method: 'POST' }), { LEADS });
+  const ph = await p.text();
+  assert.deepEqual(JSON.parse(calls[1].init.body), { token: 'abcdefghij.klmnop', act: true });
+  assert.match(ph, /Booking accepted/);
+  assert.match(ph, /action="\/b\/next-token-123456"[\s\S]*Cancel this booking/);
+  const w = await site.fetch(new Request('https://demo.com/api/stripe/webhook', { method: 'POST', body: '{"raw":1}', headers: { 'stripe-signature': 't=1,v1=ab' } }), { LEADS });
+  assert.equal(w.status, 200);
+  assert.equal(calls[2].url, 'https://leads.internal/stripe/webhook');
+  assert.equal(calls[2].init.body, '{"raw":1}');
+  assert.equal(calls[2].init.headers['stripe-signature'], 't=1,v1=ab');
+  const plain = createSite(base);
+  assert.equal((await plain.fetch(new Request('https://demo.com/b/abcdefghij.klmnop'), { LEADS })).status, 404);
+  assert.equal((await plain.fetch(new Request('https://demo.com/api/stripe/webhook', { method: 'POST', body: '{}' }), { LEADS })).status, 404);
+  assert.equal(calls.length, 3, 'plain sites never reach dl-leads for these paths');
 });
