@@ -7,7 +7,8 @@ import {
   TWILIO_US_SMS_SEGMENT_MICRO_USD,
 } from '@greenput/shared/notifications';
 import { renderMarketingPage } from './index.js';
-import { operatorByline } from './geo/entity.js';
+import { OPERATOR_LEGAL_NAME, operatorByline } from './geo/entity.js';
+import { withoutAllowedOperatorName } from './operator-name.testutil.js';
 
 const sms = (TWILIO_US_SMS_SEGMENT_MICRO_USD / 1_000_000).toFixed(4);
 const topUp = DEFAULT_USAGE_TOPUP_CENTS / 100;
@@ -82,7 +83,19 @@ describe('v4 marketing pages', () => {
       expect(html).toContain('popover="auto"');
       expect(html).not.toContain('type="checkbox"');
       expect(html).toContain(operatorByline());
-      expect(html).not.toContain('Warren');
+      // The operator name is allowed only in the footer byline and the
+      // Organization JSON-LD legalName; never in body copy.
+      const footer = html.slice(
+        html.indexOf('<footer'),
+        html.indexOf('</footer>'),
+      );
+      expect(footer).toContain(operatorByline());
+      expect(withoutAllowedOperatorName(html)).not.toContain('Warren');
+      expect(withoutAllowedOperatorName(html)).not.toContain(
+        OPERATOR_LEGAL_NAME,
+      );
+      expect(html).not.toContain('Sheen');
+      expect(html).not.toContain('Oshin');
       expect(html).not.toContain('7 Ninos');
     }
   });

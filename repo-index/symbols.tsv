@@ -3406,7 +3406,7 @@ age	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/format.ts	105
 agentCard	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/documents.ts	314
 agentHandlers	export	apps/greenput-platform/workspace/mocks/handlers/agent.handlers.ts	40
 AI_CRAWLER_NAMES	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/documents.ts	180
-AI_DISCLOSURE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	94
+AI_DISCLOSURE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	108
 aiContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	782
 AiContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	770
 aiTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	332
@@ -3974,11 +3974,11 @@ canCompileWasmFromBytes	function	apps/basenative-framework/workspace/packages/og
 canCompileWasmFromBytes	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	12
 canDeleteRecords	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	435
 CANONICAL_NAME	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	31
-CANONICAL_ONE_SENTENCE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	60
-CANONICAL_SAME_AS	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	76
-CANONICAL_STAGE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	66
-CANONICAL_TAGLINE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	63
-CANONICAL_URL	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	58
+CANONICAL_ONE_SENTENCE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	74
+CANONICAL_SAME_AS	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	90
+CANONICAL_STAGE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	80
+CANONICAL_TAGLINE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	77
+CANONICAL_URL	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	72
 canPatch	function	apps/basenative-framework/workspace/packages/hmr/src/patch.js	378
 canPatch	function	apps/basenative-framework/workspace/packages/hmr/types/patch.d.ts	27
 canPatchJobStatus	function	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	124
@@ -5828,7 +5828,7 @@ generateUuidV7	function	apps/basenative-framework/workspace/packages/realtime/sr
 generateUuidV7	function	apps/basenative-framework/workspace/packages/realtime/types/index.d.ts	130
 generateUuidV7	function	apps/greenput-platform/workspace/libs/shared/comms/src/uuidv7.ts	22
 GENERIC_ERROR_MESSAGE	export	apps/t4bs-game/src/lib/api.js	46
-GEO_UPDATED	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	87
+GEO_UPDATED	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	101
 GEOMETRY_DEFAULTS	export	apps/basenative-framework/workspace/packages/theme/src/index.js	31
 GEOMETRY_DEFAULTS	export	apps/basenative-framework/workspace/packages/theme/src/theme.js	93
 getAccounts	function	apps/basenative-framework/workspace/packages/integrations/src/plaid.js	260
@@ -7942,9 +7942,11 @@ OpenPlaidLinkOptions	export	apps/basenative-framework/workspace/packages/integra
 OpenPlaidLinkOptions	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	10
 openSlots	function	apps/t4bs-game/shared/pure.js	63
 openSlots	function	apps/t4bs-game/src/lib/game.js	13
+OPERATOR_BODY_NAME	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	56
 OPERATOR_LEGAL_NAME	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	38
 OPERATOR_MAILING_ADDRESS	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	49
-operatorByline	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	52
+operatorBodyByline	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	59
+operatorByline	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	66
 OpportunitiesApi	export	apps/greenput-platform/workspace/apps/platform/src/api/opportunities.ts	10
 opportunitiesResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	289
 opportunitiesRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/opportunities.ts	22
@@ -7966,7 +7968,7 @@ optional	function	apps/basenative-framework/workspace/packages/config/types/inde
 order	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	37
 order	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	42
 order	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	139
-ORGANIZATION_ID	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	78
+ORGANIZATION_ID	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	92
 organizationLd	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/schema.ts	31
 originUpstream	function	libs/coming-soon/src/gate.js	24
 originUpstream	export	libs/coming-soon/src/index.js	5
@@ -10264,7 +10266,7 @@ Terminal	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.t
 TerminalNextStep	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	431
 termsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	178
 termsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	71
-TESLA_DISCLAIMER	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	69
+TESLA_DISCLAIMER	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	83
 test	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	70
 test	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	150
 TestCase	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	27
@@ -10842,7 +10844,7 @@ WebhookPayload	export	apps/greenput-platform/workspace/apps/api/src/lib/webhooks
 WebhooksApi	export	apps/greenput-platform/workspace/apps/platform/src/api/webhooks.ts	4
 webhooksRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/webhooks.ts	13
 WebPushSendResult	export	apps/greenput-platform/workspace/apps/api/src/lib/web-push.ts	34
-WEBSITE_ID	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	80
+WEBSITE_ID	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	94
 websiteLd	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/schema.ts	45
 WeekdayHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/availability.ts	12
 WeekdayHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	68
@@ -10917,6 +10919,7 @@ withGuards	function	apps/basenative-framework/workspace/packages/router/types/gu
 withGuards	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	108
 withNoTransform	function	libs/coming-soon/src/site.js	38
 withOptionHints	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	104
+withoutAllowedOperatorName	function	apps/greenput-platform/workspace/apps/marketing/src/worker/operator-name.testutil.ts	6
 withPhotoReadings	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	122
 withPhotoReadings	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	378
 withSlug	function	apps/greenput-platform/workspace/apps/tenant-site/src/preview-slug.ts	20

@@ -6,8 +6,8 @@ import {
   type PricingPlan,
 } from './page-data.js';
 import {
-  OPERATOR_LEGAL_NAME,
-  operatorByline,
+  OPERATOR_BODY_NAME,
+  operatorBodyByline,
   SUPPORT_EMAIL,
 } from './geo/entity.js';
 
@@ -137,7 +137,7 @@ export const privacyTemplate = `${hero({
   title: 'Privacy Policy',
   lead: 'Last updated November 28, 2026.',
 })}
-${passage(`<p>${OPERATOR_LEGAL_NAME} ("we", "us"), operating as a sole proprietorship at greenput.com, builds browser-native operations and communications software for trade contractors. This policy explains what personal data we collect, how we use and protect it, and how you can exercise your privacy rights.</p>`)}
+${passage(`<p>${OPERATOR_BODY_NAME} ("we", "us"), operating as a sole proprietorship at greenput.com, builds browser-native operations and communications software for trade contractors. This policy explains what personal data we collect, how we use and protect it, and how you can exercise your privacy rights.</p>`)}
 ${prose(
   'privacy-collect',
   'What we collect',
@@ -156,7 +156,7 @@ ${prose(
 ${prose(
   'privacy-texts',
   'Mobile information and SMS verification',
-  `<p>${OPERATOR_LEGAL_NAME} uses SMS strictly for one-time onboarding and account phone verification via Twilio Verify. We do not send SMS marketing messages or ongoing outbound SMS promotions. Message frequency varies. Message and data rates may apply. Reply STOP to opt out and HELP for help.</p>
+  `<p>${OPERATOR_BODY_NAME} uses SMS strictly for one-time onboarding and account phone verification via Twilio Verify. We do not send SMS marketing messages or ongoing outbound SMS promotions. Message frequency varies. Message and data rates may apply. Reply STOP to opt out and HELP for help.</p>
 <p><strong>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. All the above categories exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.</strong></p>`,
 )}
 ${prose(
@@ -172,7 +172,7 @@ ${prose(
 ${prose(
   'privacy-contact',
   'Contact us',
-  `<p>Questions about this Privacy Policy? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or use our <a href="/contact">contact form</a>. ${operatorByline()}.</p>`,
+  `<p>Questions about this Privacy Policy? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or use our <a href="/contact">contact form</a>. ${operatorBodyByline()}.</p>`,
 )}`;
 
 export const termsTemplate = `${hero({
@@ -182,7 +182,7 @@ export const termsTemplate = `${hero({
   lead: 'Last updated November 28, 2026.',
 })}
 ${passage(
-  `<p>These Terms of Service govern your access to and use of greenput.com and the GreenPut platform operated by ${OPERATOR_LEGAL_NAME} as a sole proprietorship. By creating an account or using the site, you agree to these terms and our <a href="/privacy">Privacy Policy</a>.</p>`,
+  `<p>These Terms of Service govern your access to and use of greenput.com and the GreenPut platform operated by ${OPERATOR_BODY_NAME} as a sole proprietorship. By creating an account or using the site, you agree to these terms and our <a href="/privacy">Privacy Policy</a>.</p>`,
 )}
 ${prose(
   'terms-using',
@@ -192,7 +192,7 @@ ${prose(
 ${prose(
   'terms-texts',
   'SMS One-Time Verification Program',
-  `<p>${operatorByline()}. GreenPut sends SMS messages strictly for one-time onboarding and account phone verification codes via Twilio Verify. We do not send marketing texts or promotional SMS campaigns. By checking the separate SMS verification consent box during onboarding, you opt in to receive one-time verification text messages at the mobile number you provide.</p>
+  `<p>${operatorBodyByline()}. GreenPut sends SMS messages strictly for one-time onboarding and account phone verification codes via Twilio Verify. We do not send marketing texts or promotional SMS campaigns. By checking the separate SMS verification consent box during onboarding, you opt in to receive one-time verification text messages at the mobile number you provide.</p>
 <ul>
 <li><strong>Opt-out:</strong> Reply <strong>STOP</strong> at any time to opt out of SMS verification messages.</li>
 <li><strong>Help:</strong> Reply <strong>HELP</strong> for assistance, or email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</li>
@@ -224,7 +224,7 @@ ${prose(
 ${prose(
   'terms-contact',
   'Contact us',
-  `<p>Questions about these terms, SMS verification, or billing? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or use our <a href="/contact">contact form</a>. ${operatorByline()}.</p>`,
+  `<p>Questions about these terms, SMS verification, or billing? Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or use our <a href="/contact">contact form</a>. ${operatorBodyByline()}.</p>`,
 )}`;
 
 export const technologyTemplate = `${hero({
