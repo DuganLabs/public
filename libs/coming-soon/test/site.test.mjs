@@ -104,6 +104,30 @@ test('privacy page has noindex, omits canonical, sets explicit og:url, and inclu
   assert.match(body, /class="skip" href="#main"/);
 });
 
+test('legalName: footer and JSON-LD carry the operator line; body copy and sites without legalName do not', async () => {
+  const named = { ...base, name: 'GreenPut', legalName: 'Ada Test Operator' };
+  const stripAllowed = (html) => html
+    .replace(/<footer\b[\s\S]*?<\/footer>/g, '<footer></footer>')
+    .replace(/<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g, '<script></script>');
+  const site = createSite(named);
+  for (const path of ['/', '/privacy', '/terms']) {
+    const r = await site.fetch(new Request(`https://demo.com${path}`), {});
+    assert.equal(r.status, 200, path);
+    const html = await r.text();
+    assert.match(html, /GreenPut is operated by Ada Test Operator, a sole proprietorship/);
+    assert.match(html, /"legalName":"Ada Test Operator"/);
+    assert.doesNotMatch(stripAllowed(html), /Ada Test Operator/);
+    assert.match(html, /href="\/terms"/);
+  }
+  const terms = await (await site.fetch(new Request('https://demo.com/terms'), {})).text();
+  assert.match(terms, />Terms of Service</);
+  const plain = createSite(base);
+  const home = await (await plain.fetch(new Request('https://demo.com/'), {})).text();
+  assert.doesNotMatch(home, /operated by/);
+  assert.equal((await plain.fetch(new Request('https://demo.com/terms'), {})).status, 404);
+});
+
+
 test('form:false hides lead form, omits client script and Turnstile CSP, and rejects POST /api/lead', async () => {
   const site = createSite({ ...base, form: false });
   const r = await site.fetch(new Request('https://demo.com/'), {});
