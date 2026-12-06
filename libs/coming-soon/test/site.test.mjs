@@ -760,3 +760,81 @@ test('analyticsToken must be a 32-char hex site token', () => {
   assert.deepEqual(validateContent({ ...base, analyticsToken: TOKEN }), []);
   assert.ok(validateContent({ ...base, analyticsToken: 'nope' }).some((e) => e.includes('analyticsToken')));
 });
+const lfContent = {
+  ...base,
+  leadForm: {
+    fields: ['name', 'phone', 'service', 'zip'],
+    services: ['Lighting', 'Other'],
+    smsConsent: { version: 'sms-v1', text: 'Text me. Message and data rates may apply. Reply STOP to opt out.' },
+  },
+};
+
+test('leadForm content is validated', () => {
+  assert.deepEqual(validateContent(lfContent), []);
+  assert.ok(validateContent({ ...lfContent, leadForm: { ...lfContent.leadForm, fields: ['ssn'] } }).length);
+  assert.ok(validateContent({ ...lfContent, leadForm: { ...lfContent.leadForm, services: [] } }).length);
+  assert.ok(validateContent({ ...lfContent, leadForm: { ...lfContent.leadForm, smsConsent: { version: 'v1', text: 'Text me.' } } }).length, 'sms text must mention rates and STOP');
+  assert.ok(validateContent({ ...lfContent, form: false }).length);
+});
+
+test('leadForm renders fields, an unchecked SMS box separate from the required consent, and keeps Turnstile', async () => {
+  const r = await createSite(lfContent).fetch(new Request('https://demo.com/'), { TURNSTILE_SITE_KEY: '0xKEY' });
+  const h = await r.text();
+  for (const id of ['name', 'phone', 'email', 'service', 'zip', 'consent', 'sms_consent']) assert.match(h, new RegExp(`id="${id}"`), id);
+  assert.match(h, /data-sitekey="0xKEY"/);
+  assert.match(h, /<input id="sms_consent" type="checkbox" name="sms_consent" value="yes">/, 'not required, not pre-checked');
+  assert.match(h, /<option value="Lighting">/);
+});
+
+test('leadForm POST: validates server-side, normalises phone, sets sms consent version from content, not the browser', async () => {
+  const post = async (fields, calls = []) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ email: 'a@b.co', consent: 'yes', name: 'Ann', phone: '(202) 555-0143', service: 'Lighting', zip: '92101', ...fields })) if (v !== undefined) fd.set(k, v);
+    const r = await createSite(lfContent).fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: fd, headers: { accept: 'application/json' } }), { LEADS: fakeLeads(calls) });
+    return { r, body: calls[0] ? JSON.parse(calls[0].init.body) : null };
+  };
+  const ok = await post({ sms_consent: 'yes', sms_consent_version: 'evil' });
+  assert.equal(ok.r.status, 200);
+  assert.deepEqual([ok.body.phone, ok.body.service, ok.body.zip, ok.body.smsConsent, ok.body.smsConsentVersion], ['+12025550143', 'Lighting', '92101', true, 'sms-v1']);
+  const no = await post({});
+  assert.equal(no.body.smsConsent, undefined, 'unticked box = no SMS opt-in');
+  for (const [bad, code] of [[{ name: ' ' }, 'name'], [{ phone: '123' }, 'phone'], [{ service: 'Hacking' }, 'service'], [{ zip: '9210' }, 'zip']]) {
+    const x = await post(bad);
+    assert.equal(x.r.status, 400);
+    assert.equal((await x.r.json()).error, code);
+  }
+});
+
+test('booking links: GET describes only, POST acts, webhook is proxied raw; sites without leadForm have neither', async () => {
+  const calls = [];
+  const LEADS = { fetch: async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).endsWith('/booking')) {
+      const b = JSON.parse(init.body);
+      return new Response(JSON.stringify(b.act ? { ok: true, status: 'open', title: 'Booking accepted', text: 'Thanks.', next: { action: 'cancel_contractor', token: 'next-token-123456' } } : { ok: true, action: 'confirm_contractor', status: 'open', service: 'Lighting', zip: '92101', tenant: 'Demo' }));
+    }
+    return new Response('{"ok":true}', { status: 200 });
+  } };
+  const site = createSite(lfContent);
+  const g = await site.fetch(new Request('https://demo.com/b/abcdefghij.klmnop'), { LEADS });
+  const gh = await g.text();
+  assert.equal(g.status, 200);
+  assert.deepEqual(JSON.parse(calls[0].init.body), { token: 'abcdefghij.klmnop', act: false });
+  assert.match(gh, /Lighting in 92101/);
+  assert.match(gh, /<form method="post" action="\/b\/abcdefghij.klmnop"><button class="btn" type="submit">Accept this booking/);
+  assert.match(g.headers.get('cache-control'), /no-store/);
+  const p = await site.fetch(new Request('https://demo.com/b/abcdefghij.klmnop', { method: 'POST' }), { LEADS });
+  const ph = await p.text();
+  assert.deepEqual(JSON.parse(calls[1].init.body), { token: 'abcdefghij.klmnop', act: true });
+  assert.match(ph, /Booking accepted/);
+  assert.match(ph, /action="\/b\/next-token-123456"[\s\S]*Cancel this booking/);
+  const w = await site.fetch(new Request('https://demo.com/api/stripe/webhook', { method: 'POST', body: '{"raw":1}', headers: { 'stripe-signature': 't=1,v1=ab' } }), { LEADS });
+  assert.equal(w.status, 200);
+  assert.equal(calls[2].url, 'https://leads.internal/stripe/webhook');
+  assert.equal(calls[2].init.body, '{"raw":1}');
+  assert.equal(calls[2].init.headers['stripe-signature'], 't=1,v1=ab');
+  const plain = createSite(base);
+  assert.equal((await plain.fetch(new Request('https://demo.com/b/abcdefghij.klmnop'), { LEADS })).status, 404);
+  assert.equal((await plain.fetch(new Request('https://demo.com/api/stripe/webhook', { method: 'POST', body: '{}' }), { LEADS })).status, 404);
+  assert.equal(calls.length, 3, 'plain sites never reach dl-leads for these paths');
+});
