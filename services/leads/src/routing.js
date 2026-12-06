@@ -4,11 +4,13 @@
 import { sendEmail } from '../../../apps/greenput-platform/workspace/libs/shared/notifications/src/email.ts';
 import { sendSms } from '../../../apps/greenput-platform/workspace/libs/shared/notifications/src/sms.ts';
 
+import { createBooking, bookingLink } from './booking.js';
+
 const stripHost = (h) => String(h ?? '').toLowerCase().replace(/^(www|private)\./, '');
 
 export async function resolveTenant(env, { source, host }) {
   return (await env.DB.prepare(
-    'SELECT id, name, slug, domain FROM tenants WHERE slug = ? OR (domain IS NOT NULL AND domain = ?) ORDER BY slug = ? DESC LIMIT 1',
+    'SELECT id, name, slug, domain, stripe_customer_id, lead_fee_cents, infra_lines, dedup_days FROM tenants WHERE slug = ? OR (domain IS NOT NULL AND domain = ?) ORDER BY slug = ? DESC LIMIT 1',
   ).bind(source, stripHost(host), source).first()) ?? null;
 }
 
@@ -36,12 +38,23 @@ export async function recordEvent(env, leadId, tenantId, type, meta = null) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
-export function leadEmail(tenant, lead) {
+export function leadEmail(tenant, lead, links = {}) {
   const link = tenant.domain ? `https://private.${tenant.domain}/leads` : null;
   const rows = [['Name', lead.name], ['Phone', lead.phone], ['Email', lead.email], ['Service', lead.service], ['ZIP', lead.zip]];
-  const text = [`New ${tenant.name} lead`, ...rows.map(([k, v]) => `${k}: ${v || '-'}`), lead.smsConsent ? 'Texting: customer opted in to SMS' : 'Texting: no SMS opt-in, call or email only', link ? `All leads: ${link}` : ''].filter(Boolean).join('\n');
-  const html = `<p><strong>New ${esc(tenant.name)} lead</strong></p><table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v) || '-'}</td></tr>`).join('')}</table><p>${lead.smsConsent ? 'The customer opted in to text messages.' : 'No SMS opt-in: call or email only.'}</p>${link ? `<p><a href="${esc(link)}">Open the lead in your private area</a></p>` : ''}`;
+  const text = [`New ${tenant.name} lead`, ...rows.map(([k, v]) => `${k}: ${v || '-'}`), lead.smsConsent ? 'Texting: customer opted in to SMS' : 'Texting: no SMS opt-in, call or email only', links.confirm ? `Confirm this booking: ${links.confirm}` : '', links.spam ? `Not a real lead? Flag as spam (no fee): ${links.spam}` : '', link ? `All leads: ${link}` : ''].filter(Boolean).join('\n');
+  const html = `<p><strong>New ${esc(tenant.name)} lead</strong></p><table>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v) || '-'}</td></tr>`).join('')}</table><p>${lead.smsConsent ? 'The customer opted in to text messages.' : 'No SMS opt-in: call or email only.'}</p>${links.confirm ? `<p><a href="${esc(links.confirm)}">Confirm this booking</a></p>` : ''}${links.spam ? `<p><a href="${esc(links.spam)}">Not a real lead? Flag as spam (no fee)</a></p>` : ''}${link ? `<p><a href="${esc(link)}">Open the lead in your private area</a></p>` : ''}`;
   return { subject: `New ${tenant.name} lead: ${lead.service || 'request'}${lead.zip ? ` (${lead.zip})` : ''}`, text, html };
+}
+
+/** Earlier non-duplicate lead of this tenant with the same phone or email inside tenant.dedup_days; its id or null. */
+export async function findDuplicate(env, tenant, lead) {
+  const days = Number.isInteger(tenant.dedup_days) && tenant.dedup_days > 0 ? tenant.dedup_days : 30;
+  const row = await env.DB.prepare(
+    `SELECT id FROM leads WHERE tenant_id = ? AND id < ? AND duplicate_of IS NULL
+       AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?) AND ((phone IS NOT NULL AND phone = ?) OR email = ?)
+     ORDER BY id LIMIT 1`,
+  ).bind(tenant.id, lead.id, `-${days} days`, lead.phone ?? null, lead.email).first();
+  return row?.id ?? null;
 }
 
 /** SMS to the contractor. No-op until TWILIO_FROM_NUMBER (plus the account creds) exist. */
@@ -58,11 +71,26 @@ export async function routeLead(env, lead, deps = {}) {
     if (!tenant) return { routed: false, reason: 'no-tenant' };
     await env.DB.prepare('UPDATE leads SET tenant_id = ? WHERE id = ?').bind(tenant.id, lead.id).run();
     await recordEvent(env, lead.id, tenant.id, 'created');
+    const dup = await findDuplicate(env, tenant, lead);
+    if (dup) {
+      // Same phone or email inside the tenant's dedup window: link to the original, no booking, no fee.
+      await env.DB.prepare('UPDATE leads SET duplicate_of = ? WHERE id = ?').bind(dup, lead.id).run();
+      await recordEvent(env, lead.id, tenant.id, 'duplicate', { of: dup });
+      const d = await matchRule(env, tenant.id, lead);
+      if (d?.notify_email) {
+        const link = tenant.domain ? `https://private.${tenant.domain}/leads` : '';
+        const r = await email(env, { to: d.notify_email, subject: `Repeat ${tenant.name} request (not billed again)`, text: `A customer who already contacted you in the last ${tenant.dedup_days} days sent another request (${lead.service || 'request'}, ${lead.zip || '-'}). It is linked to the original (lead #${dup}) and will not be billed again.${link ? `\nAll leads: ${link}` : ''}`, html: `<p>A customer who already contacted you in the last ${tenant.dedup_days} days sent another request. It is linked to the original (lead #${dup}) and will not be billed again.</p>${link ? `<p><a href="${esc(link)}">Open your leads</a></p>` : ''}` });
+        await recordEvent(env, lead.id, tenant.id, r.success ? 'notified' : 'notify_failed', { channel: 'email', kind: 'duplicate' });
+      }
+      return { routed: false, duplicate: true, duplicateOf: dup, tenantId: tenant.id };
+    }
     const rule = await matchRule(env, tenant.id, lead);
     if (!rule) { await recordEvent(env, lead.id, tenant.id, 'unrouted'); return { routed: false, reason: 'no-rule', tenantId: tenant.id }; }
     await recordEvent(env, lead.id, tenant.id, 'routed', { contractorId: rule.contractor_id, ruleId: rule.rule_id });
     if (!rule.notify_email) { await recordEvent(env, lead.id, tenant.id, 'notify_failed', { channel: 'email', error: 'no notify_email' }); return { routed: true, notified: false, tenantId: tenant.id, contractorId: rule.contractor_id }; }
-    const msg = leadEmail(tenant, lead);
+    await createBooking(env, { leadId: lead.id, tenantId: tenant.id, contractorId: rule.contractor_id });
+    const links = { confirm: await bookingLink(env, tenant, lead.id, 'confirm_contractor'), spam: await bookingLink(env, tenant, lead.id, 'spam') };
+    const msg = leadEmail(tenant, lead, links);
     const r = await email(env, { to: rule.notify_email, ...msg });
     await recordEvent(env, lead.id, tenant.id, r.success ? 'notified' : 'notify_failed', { channel: 'email', contractorId: rule.contractor_id, ...(r.success ? {} : { error: String(r.error).slice(0, 200) }) });
     const s = await sms(env, rule, lead).catch(() => ({ success: false }));

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../env';
 import {
   createStripeCustomer,
+  createStripeInvoiceItem,
   invoiceSubscriptionId,
   STRIPE_API_VERSION,
   StripeError,
@@ -204,6 +205,20 @@ describe('Stripe API version and removed fields', () => {
     expect(headers['Stripe-Version']).toBe(STRIPE_API_VERSION);
     expect(STRIPE_API_VERSION).toBe('2025-02-24.acacia');
     expect(String(init.body)).toContain('metadata%5Bworkspace_id%5D=ws-1');
+  });
+
+  it('invoice items pass an idempotency key and still refuse live keys', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ id: 'ii_1' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const params = { customerId: 'cus_1', amountCents: -100, description: 'x', idempotencyKey: 'ledger-7' };
+    await createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_test' } as Env, params);
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe('ledger-7');
+    expect(String(init.body)).toContain('amount=-100');
+    await expect(createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_live_x' } as Env, params)).rejects.toThrow(/live keys are disabled/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('reads the billing period from the subscription or from the first item', () => {

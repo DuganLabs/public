@@ -4,7 +4,7 @@
   "config": "services/leads/wrangler.toml",
   "artifact": "dist/apps/leads/index.js",
   "d1": { "database": "dl-leads" },
-  "secrets": ["TURNSTILE_SECRETS", "IP_SALT"],
+  "secrets": ["TURNSTILE_SECRETS", "IP_SALT", "BOOKING_LINK_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
   "stages": {
     "staging": {
       "env": "staging",

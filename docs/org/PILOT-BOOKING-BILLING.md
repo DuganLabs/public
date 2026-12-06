@@ -1,0 +1,12 @@
+# Pilot booking and billing (HiPowerInc)
+
+Decisions for `services/leads` (dl-leads), pilot rate $1 per committed booking.
+
+- **Booking.** One `bookings` row per routed lead. The contractor accepts from a signed link in the alert email, which emails the homeowner a signed confirm link. The booking is `committed` only when both have confirmed, in either order. GET on a link only describes it; POST acts, so mail scanners cannot confirm. Each step writes `lead_events`.
+- **Links.** HMAC-SHA256 over `{lead, action, expiry}` with `BOOKING_LINK_SECRET` (Doppler `duganlabs`, `prd_leads` and `stg_leads`), 14 day expiry, one action each: `confirm_contractor`, `confirm_homeowner`, `cancel_contractor`, `cancel_homeowner`, `spam`.
+- **Fee.** Recorded once at commit: `usage_ledger` has a unique `(lead_id, kind)` index, so a replay or a race cannot add a second fee. Amount is `tenants.lead_fee_cents` (100 for hipowerinc). Pass-through lines come from `tenants.infra_lines` and are recorded at commit too.
+- **Cancel.** Before commit: no fee, ever. After commit: one `lead_fee_reversal` row (qty -1) cancels the fee and a negative Stripe invoice item credits it. Pass-through lines stay, because that cost was incurred. Spam is allowed before commit only.
+- **Dedup.** Same phone or email for the same tenant inside `tenants.dedup_days` (30) links the new lead to the original (`leads.duplicate_of`), creates no booking and no fee, and tells the contractor. A cancelled or spam original still counts as the original.
+- **Stripe.** Ledger rows are pushed as invoice items on `tenants.stripe_customer_id` with the shared client (`apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts`), idempotency key `ledger-<id>`. While the id is NULL nothing is sent and fees accrue; setting it pushes the backlog on the next fee. That client refuses live keys (`assertStripeTestMode`); a live key logs `fee_sync_failed` (`live_mode_blocked`) and the row stays unsynced. Lifting the guard is a separate, explicit decision.
+- **Webhook.** `POST /api/stripe/webhook` on a pilot site is forwarded raw to dl-leads, verified with `verifyWebhookSignature` and `STRIPE_WEBHOOK_SECRET`, and upserts `invoices` (paid, void, payment_failed). Older events never overwrite newer ones.
+- **Preview.** `node services/leads/scripts/invoice-preview.mjs --tenant hipowerinc [--period YYYY-MM]` runs one SELECT and prints lines and total; it never calls Stripe.
