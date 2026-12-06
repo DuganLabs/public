@@ -8,11 +8,13 @@
 /AGENTS.md @warrendugan
 /standards/ @warrendugan
 
-# Protected paths (Warren via Chief, Dec 5 2026): changes here must have an approving
-# review from @warrendugan. tools/ci/protected-paths.mjs (workflow Protected paths)
-# fails the check — and therefore blocks auto-merge — until that approval is on the
-# current head SHA. This file itself is under .github/, so the first landing PR
-# needs Warren's approval.
+# Protected paths (Warren via Chief, Dec 5 2026): changes here need the
+# warren-approved label applied by @warrendugan on the current head.
+# tools/ci/protected-paths.mjs (workflow Protected paths) fails the check —
+# and therefore blocks auto-merge — if the label is missing, was not applied
+# by warrendugan, was removed, or new commits landed after it was applied.
+# Self-approving reviews 422, so the gate does not use review approvals.
+# This file itself is under .github/, so the first landing PR needs the label.
 /services/leads/ @warrendugan
 /**/auth/ @warrendugan
 /**/wrangler.* @warrendugan

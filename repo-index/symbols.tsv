@@ -3507,6 +3507,7 @@ applySecurityHeaders	function	apps/pendingbusiness-app/workspace/worker/src/midd
 applySessionRenewal	function	apps/greenput-platform/workspace/apps/api/src/lib/session.ts	426
 applyTheme	function	apps/basenative-framework/workspace/packages/components/src/theme-toggle/index.js	24
 appOrigin	function	apps/greenput-platform/workspace/apps/api/src/lib/origins.ts	42
+APPROVAL_LABEL	export	tools/ci/protected-paths.mjs	11
 approvalNote	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	216
 appShell	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	15
 appShell	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5469
@@ -5638,6 +5639,7 @@ evaluate	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.t
 EvaluatedAddon	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	410
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/src/shared/expression.js	684
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	43
+evaluateProtectedPaths	function	tools/ci/protected-paths.mjs	50
 EvaluationResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	438
 evalWord	function	apps/t4bs-game/shared/pure.js	31
 eventKind	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	69
@@ -6253,6 +6255,7 @@ haptic	function	apps/basenative-framework/workspace/packages/keyboard/src/a11y.j
 haptic	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	21
 haptic	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	79
 harden	export	apps/t4bs-game/functions/_shared/security.js	169
+hasApprovalLabel	function	tools/ci/protected-paths.mjs	20
 hasFilesystem	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	43
 hasFilesystem	function	apps/basenative-framework/workspace/packages/og-image/src/runtime.js	96
 hasFilesystem	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	11
@@ -6263,6 +6266,7 @@ hashPassword	function	apps/basenative-framework/workspace/packages/auth/types/in
 hashPassword	function	apps/greenput-platform/workspace/apps/api/src/lib/password.ts	12
 hasMark	export	libs/basenative/src/index.js	12
 hasMark	export	libs/basenative/src/logo.js	11
+hasNewerHeadThanLabel	function	tools/ci/protected-paths.mjs	33
 hasRole	export	apps/basenative-framework/workspace/packages/admin/src/index.js	12
 hasRole	function	apps/basenative-framework/workspace/packages/admin/src/roles.js	70
 hasRole	export	apps/basenative-framework/workspace/packages/admin/types/index.d.ts	3
@@ -6781,7 +6785,7 @@ isPreviouslyPublishedOutput	function	apps/basenative-framework/workspace/scripts
 isPrivateHost	export	libs/basenative/src/auth/gate.js	20
 isPrivateHost	export	libs/basenative/src/index.js	15
 isPrivateHost	export	libs/coming-soon/src/index.js	5
-isProtected	export	tools/ci/protected-paths.mjs	9
+isProtected	export	tools/ci/protected-paths.mjs	13
 isPublicDocumentPath	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	43
 isPublicDocumentPath	function	apps/greenput-platform/workspace/libs/shared/utils/src/share-links.ts	36
 isQuotePath	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake-routes.ts	117
@@ -7310,6 +7314,7 @@ landingPath	export	libs/basenative/src/auth/passkeys.js	22
 landingPath	export	libs/basenative/src/index.js	7
 landingPath	export	libs/basenative/src/site.js	17
 landingPath	export	libs/coming-soon/src/site.js	4
+latestApprovalLabelEvent	function	tools/ci/protected-paths.mjs	25
 layout	export	apps/basenative-framework/workspace/packages/components/src/index.js	84
 layout	export	libs/basenative/src/index.js	6
 layout	function	libs/basenative/src/render.js	62
@@ -8156,7 +8161,7 @@ OtpVerifySchema	export	apps/greenput-platform/workspace/libs/shared/validators/s
 OutboxItem	export	apps/basenative-framework/workspace/packages/realtime/types/index.d.ts	86
 OutboxItem	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	20
 OUTSTANDING_LEAD_FEES_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	20
-OWNER	export	tools/ci/protected-paths.mjs	8
+OWNER	export	tools/ci/protected-paths.mjs	10
 OWNER_HANDLE	export	apps/t4bs-game/functions/_shared/register-gate.js	9
 OWNER_PATHS	export	libs/basenative/src/render.js	394
 OWNER_SESSION_COOKIE	export	libs/basenative/src/auth/webauthn.js	9
