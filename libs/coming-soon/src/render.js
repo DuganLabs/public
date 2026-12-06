@@ -129,6 +129,7 @@ function signupForm(c, env, state) {
   const err = state.error ? ERRORS[state.error] ?? ERRORS.server : '';
   const emailInvalid = state.error === 'email';
   const consentInvalid = state.error === 'consent';
+  if (c.leadForm) return leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid });
   return html`<form id="lead" class="signup" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
   <div class="field">
     <label class="sr-only" for="email">Email address</label>
@@ -146,6 +147,34 @@ function signupForm(c, env, state) {
 <template id="joined-tpl">${joined(c)}</template>`;
 }
 
+/** Pilot lead form (name, phone, service, ZIP, optional SMS opt-in). Same Turnstile + /api/lead flow as the email form. */
+function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid }) {
+  const lf = c.leadForm;
+  const has = (f) => lf.fields.includes(f);
+  const bad = (k) => (state.error === k ? raw(' aria-invalid="true"') : '');
+  const sms = lf.smsConsent;
+  return html`<form id="lead" class="signup lf" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
+  ${has('name') ? html`<div class="lf-row"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" enterkeyhint="next" required maxlength="120"${bad('name')}></div>` : ''}
+  ${has('phone') ? html`<div class="lf-row"><label for="phone">Mobile phone</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" required maxlength="20"${bad('phone')}></div>` : ''}
+  <div class="lf-row"><label for="email">Email</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}></div>
+  ${has('service') ? html`<div class="lf-row"><label for="service">Service needed</label><select id="service" name="service" required${bad('service')}><option value="">Choose a service</option>${lf.services.map((x) => html`<option value="${x}">${x}</option>`)}</select></div>` : ''}
+  ${has('zip') ? html`<div class="lf-row"><label for="zip">ZIP code</label><input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" enterkeyhint="done" required maxlength="5"${bad('zip')}></div>` : ''}
+  <input type="hidden" name="consent_version" value="${CONSENT_VERSION}">
+  <div class="consent">
+    <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''}>
+    <span class="consent-text"><label for="consent">${consent.replace('Email me about', 'Contact me about my request with')}</label> <a href="/privacy">Privacy policy</a>.</span>
+  </div>
+  ${sms ? html`<div class="consent">
+    <input id="sms_consent" type="checkbox" name="sms_consent" value="yes">
+    <span class="consent-text"><label for="sms_consent">${sms.text}</label></span>
+  </div>` : ''}
+  <div id="ts"></div>
+  <button class="btn" type="submit">${cta}</button>
+  <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
+</form>
+<template id="joined-tpl">${joined(c)}</template>`;
+}
+
 function joined(c) {
   return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>You're on the list.</strong><br><span class="muted">We'll email you when ${c.name} opens up.</span></div></div>`;
 }
@@ -153,6 +182,10 @@ function joined(c) {
 export const ERRORS = {
   email: 'Please enter a valid email address.',
   consent: 'Please tick the box so we can email you.',
+  name: 'Please enter your name.',
+  phone: 'Please enter a valid US phone number.',
+  service: 'Please choose a service.',
+  zip: 'Please enter a 5-digit ZIP code.',
   verify: 'We could not confirm you are human. If a “Verify you are human” box appears, tick it, then send again. JavaScript must be on.',
   // Shown while Turnstile needs a tap (interactive challenge, common in privacy browsers such as Brave).
   verifyPrompt: 'Tick “Verify you are human” below to finish.',
@@ -354,8 +387,8 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
 </nav>`
     : html`<span class="sub">Signups on ${c.domain}</span>`;
   const rows = data.leads.length
-    ? data.leads.map((l) => html`<tr role="row"><td role="cell" data-label="Email">${l.email}</td><td role="cell" data-label="Name">${l.name || nil}</td><td role="cell" data-label="Interested in">${l.interest || nil}</td><td role="cell" data-label="Site"><span class="src">${l.source}</span></td><td role="cell" data-label="Signed up"><time datetime="${l.created_at}">${fmt(l.created_at)}</time></td></tr>`)
-    : [html`<tr><td colspan="5" class="empty">No signups yet.</td></tr>`];
+    ? data.leads.map((l) => html`<tr role="row"><td role="cell" data-label="Email">${l.email}</td><td role="cell" data-label="Name">${l.name || nil}</td><td role="cell" data-label="Phone">${l.phone || nil}</td><td role="cell" data-label="ZIP">${l.zip || nil}</td><td role="cell" data-label="Interested in">${l.interest || nil}</td><td role="cell" data-label="Site"><span class="src">${l.source}</span></td><td role="cell" data-label="Signed up"><time datetime="${l.created_at}">${fmt(l.created_at)}</time></td></tr>`)
+    : [html`<tr><td colspan="7" class="empty">No signups yet.</td></tr>`];
   const body = html`<div class="app">
 <header class="bar"><div class="wrap">
   <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
@@ -385,7 +418,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
   </div>
   <div class="scroll" tabindex="0" role="region" aria-label="Leads table"><table class="table" role="table">
     <caption class="sr-only">Leads, newest first</caption>
-    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Email</th><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Interested in</th><th scope="col" role="columnheader">Site</th><th scope="col" role="columnheader">Signed up</th></tr></thead>
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Email</th><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Phone</th><th scope="col" role="columnheader">ZIP</th><th scope="col" role="columnheader">Interested in</th><th scope="col" role="columnheader">Site</th><th scope="col" role="columnheader">Signed up</th></tr></thead>
     <tbody role="rowgroup">${rows}</tbody>
   </table></div>
 </main></div>`;
@@ -426,7 +459,7 @@ const vRes=await fetch(AUTH+'/register/verify',{method:'POST',headers:{'content-
 const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(back()||v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
 })();`;
 
-const CLIENT = `(()=>{const f=document.getElementById('lead');if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false;
+const CLIENT = `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(ERRORS)};if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false;
 const say=(msg,isErr)=>{s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
 const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{inter=true;say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false},'error-callback':()=>{tsErr=true;return true},'expired-callback':()=>{tsErr=false}});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
 const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;const t=setInterval(()=>{const v=turnstile.getResponse(wid);if(v){clearInterval(t);res(v)}else if(tsErr||++n>(inter?1200:150)){clearInterval(t);rej(new Error('verify'))}},100)});
@@ -435,11 +468,12 @@ co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classL
 f.addEventListener('focusin',()=>{load().catch(()=>{})},{once:true});
 f.addEventListener('submit',async(e)=>{e.preventDefault();em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
 if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();return}
+for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?(d.length===10||(d.length===11&&d[0]==='1')):n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
 if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();return}
 const b=f.querySelector('button[type="submit"]');b.disabled=true;say('Sending…',false);
 try{await load();const tk=await token();const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
 const r=await fetch(f.action,{method:'POST',body:fd,headers:{accept:'application/json'}});const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){const tpl=document.getElementById('joined-tpl');f.replaceWith(tpl.content.cloneNode(true));document.querySelector('.joined').focus();return}
-if(j.error==='email')em.setAttribute('aria-invalid','true');if(j.error==='consent')co.setAttribute('aria-invalid','true');
+if(f.elements[j.error]&&j.error!=='consent')f.elements[j.error].setAttribute('aria-invalid','true');if(j.error==='consent')co.setAttribute('aria-invalid','true');
 say(j.message||${JSON.stringify(ERRORS.server)},true);if(key&&wid!==undefined)turnstile.reset(wid)}
 catch{say(${JSON.stringify(ERRORS.verify)},true);if(key&&wid!==undefined&&!inter){tsErr=false;turnstile.reset(wid)}}finally{b.disabled=false}});})();`;

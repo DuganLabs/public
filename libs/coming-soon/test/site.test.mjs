@@ -760,3 +760,48 @@ test('analyticsToken must be a 32-char hex site token', () => {
   assert.deepEqual(validateContent({ ...base, analyticsToken: TOKEN }), []);
   assert.ok(validateContent({ ...base, analyticsToken: 'nope' }).some((e) => e.includes('analyticsToken')));
 });
+
+const lfContent = {
+  ...base,
+  leadForm: {
+    fields: ['name', 'phone', 'service', 'zip'],
+    services: ['Lighting', 'Other'],
+    smsConsent: { version: 'sms-v1', text: 'Text me. Message and data rates may apply. Reply STOP to opt out.' },
+  },
+};
+
+test('leadForm content is validated', () => {
+  assert.deepEqual(validateContent(lfContent), []);
+  assert.ok(validateContent({ ...lfContent, leadForm: { ...lfContent.leadForm, fields: ['ssn'] } }).length);
+  assert.ok(validateContent({ ...lfContent, leadForm: { ...lfContent.leadForm, services: [] } }).length);
+  assert.ok(validateContent({ ...lfContent, leadForm: { ...lfContent.leadForm, smsConsent: { version: 'v1', text: 'Text me.' } } }).length, 'sms text must mention rates and STOP');
+  assert.ok(validateContent({ ...lfContent, form: false }).length);
+});
+
+test('leadForm renders fields, an unchecked SMS box separate from the required consent, and keeps Turnstile', async () => {
+  const r = await createSite(lfContent).fetch(new Request('https://demo.com/'), { TURNSTILE_SITE_KEY: '0xKEY' });
+  const h = await r.text();
+  for (const id of ['name', 'phone', 'email', 'service', 'zip', 'consent', 'sms_consent']) assert.match(h, new RegExp(`id="${id}"`), id);
+  assert.match(h, /data-sitekey="0xKEY"/);
+  assert.match(h, /<input id="sms_consent" type="checkbox" name="sms_consent" value="yes">/, 'not required, not pre-checked');
+  assert.match(h, /<option value="Lighting">/);
+});
+
+test('leadForm POST: validates server-side, normalises phone, sets sms consent version from content, not the browser', async () => {
+  const post = async (fields, calls = []) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ email: 'a@b.co', consent: 'yes', name: 'Ann', phone: '(202) 555-0143', service: 'Lighting', zip: '92101', ...fields })) if (v !== undefined) fd.set(k, v);
+    const r = await createSite(lfContent).fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: fd, headers: { accept: 'application/json' } }), { LEADS: fakeLeads(calls) });
+    return { r, body: calls[0] ? JSON.parse(calls[0].init.body) : null };
+  };
+  const ok = await post({ sms_consent: 'yes', sms_consent_version: 'evil' });
+  assert.equal(ok.r.status, 200);
+  assert.deepEqual([ok.body.phone, ok.body.service, ok.body.zip, ok.body.smsConsent, ok.body.smsConsentVersion], ['+12025550143', 'Lighting', '92101', true, 'sms-v1']);
+  const no = await post({});
+  assert.equal(no.body.smsConsent, undefined, 'unticked box = no SMS opt-in');
+  for (const [bad, code] of [[{ name: ' ' }, 'name'], [{ phone: '123' }, 'phone'], [{ service: 'Hacking' }, 'service'], [{ zip: '9210' }, 'zip']]) {
+    const x = await post(bad);
+    assert.equal(x.r.status, 400);
+    assert.equal((await x.r.json()).error, code);
+  }
+});

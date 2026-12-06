@@ -219,7 +219,7 @@ effects except `--write`.
 ```bash
 node tools/pm/agent.mjs basenative status        # deterministic: ready / blocked / review / briefs without cards
 node tools/pm/agent.mjs basenative queue         # prints JSON of `meshq.py add` argv for Ready cards with no meshq id, then exits
-node tools/pm/agent.mjs basenative propose --role sem --model ollama:qwen3-coder:30b --write
+node tools/pm/agent.mjs basenative propose --role sem --model ollama:gemma4:12b --write
 node tools/pm/agent.mjs basenative propose --role tpm --model none   # print prompt for Hermes/Antigravity/Chief
 node tools/pm/agent.mjs basenative propose --role tpm --reply reply.json --write
 ```
