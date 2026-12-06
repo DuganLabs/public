@@ -397,7 +397,33 @@ async function submitLead(c, request, env) {
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   if (!EMAIL.test(email) || email.length > 254) return done(false, 'email');
   if (form.get('consent') !== 'yes') return done(false, 'consent');
+  const lf = c.leadForm;
+  const extra = {};
+  if (lf) {
+    // Required fields come from the site's own content.json; the browser cannot loosen them.
+    const name = String(form.get('name') ?? '').trim().slice(0, 120);
+    if (lf.fields.includes('name') && !name) return done(false, 'name');
+    if (lf.fields.includes('phone')) {
+      const d = String(form.get('phone') ?? '').replace(/\D/g, '');
+      const ten = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+      if (!/^[2-9]\d{9}$/.test(ten)) return done(false, 'phone');
+      extra.phone = `+1${ten}`;
+      // The consent version is the one this site's content.json shows; the posted value is only the checkbox.
+      if (lf.smsConsent && form.get('sms_consent') === 'yes') { extra.smsConsent = true; extra.smsConsentVersion = lf.smsConsent.version; }
+    }
+    if (lf.fields.includes('service')) {
+      const service = String(form.get('service') ?? '');
+      if (!lf.services.includes(service)) return done(false, 'service');
+      extra.service = service;
+    }
+    if (lf.fields.includes('zip')) {
+      const zip = String(form.get('zip') ?? '').trim();
+      if (!/^\d{5}$/.test(zip)) return done(false, 'zip');
+      extra.zip = zip;
+    }
+  }
   const body = {
+    ...extra,
     email,
     name: String(form.get('name') ?? '').trim().slice(0, 120) || null,
     interest: String(form.get('interest') ?? '').trim().slice(0, 280) || null,
@@ -416,7 +442,7 @@ async function submitLead(c, request, env) {
   } catch { return done(false, 'server'); }
   if (r.ok) return done(true);
   const { error } = await r.json().catch(() => ({ error: 'server' }));
-  return done(false, ['verify', 'rate', 'email', 'consent'].includes(error) ? error : 'server');
+  return done(false, ['verify', 'rate', 'email', 'consent', 'phone', 'zip'].includes(error) ? error : 'server');
 }
 
 // Names (never values) of the Worker config passkey auth needs but this deployment lacks.

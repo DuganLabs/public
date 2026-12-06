@@ -18,9 +18,29 @@
   },
   "eyebrow": "GreenPut pilot",
   "headline": "A new site is on the way",
-  "idea": "A new site built on GreenPut — leave your email to hear when it launches.",
-  "cta": "Notify me",
+  "idea": "Tell us what you need and we will be in touch.",
+  "cta": "Send request",
   "noindex": true,
-  "_sources": "Owner: hipowerinc = pilot customer URL for a friend's company using Greenput (a Greenput tenant pilot, not a separate product). Company details intentionally omitted until the customer approves copy.",
-  "placeholder": "you@example.com"
+  "_sources": "Owner: hipowerinc = pilot customer URL for a friend's company using Greenput (a Greenput tenant pilot, not a separate product). Company details intentionally omitted until the customer approves copy. leadForm.services is a PROVISIONAL list for the pilot; the owner must confirm it. smsConsent.version must change whenever smsConsent.text changes.",
+  "placeholder": "you@example.com",
+  "leadForm": {
+    "fields": [
+      "name",
+      "phone",
+      "service",
+      "zip"
+    ],
+    "services": [
+      "Electrical repair",
+      "Panel upgrade",
+      "EV charger install",
+      "Lighting",
+      "Generator or backup power",
+      "Other"
+    ],
+    "smsConsent": {
+      "version": "sms-v1",
+      "text": "Text me about my request at the number above. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of service."
+    }
+  }
 }
