@@ -1,0 +1,71 @@
+# Synthetic signup check: every public lead form on every DuganLabs domain, every 6 hours.
+# No Turnstile bypass in production: each site job proves the form renders with the right
+# sitekey, the CSP lets Turnstile load, and a dummy-token POST reaches dl-leads and comes
+# back 400 "verify" (not 404/5xx/"server"). The config job proves dl-leads has its secret
+# names and that every live sitekey's secret in Doppler (duganlabs/repository ->
+# DL_LEADS_TURNSTILE_SECRETS) is accepted by siteverify. Nothing is written to D1.
+# One red job per broken domain. Script: tools/synthetic/signup-check.mjs.
+name: Signup synthetic
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/synthetic/**'
+      - '.github/workflows/signup-synthetic.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signup-synthetic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      domains: ${{ steps.list.outputs.domains }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: list
+        run: echo "domains=$(node tools/synthetic/signup-check.mjs --list)" >> "$GITHUB_OUTPUT"
+
+  site:
+    name: signup (${{ matrix.domain }})
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        domain: ${{ fromJSON(needs.discover.outputs.domains) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node tools/synthetic/signup-check.mjs --site "${{ matrix.domain }}"
+
+  config:
+    name: signup config (dl-leads secrets, Turnstile keys)
+    # Secrets are unavailable to fork PRs; the scheduled run is the real gate.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node tools/synthetic/signup-check.mjs --config
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DL_LEADS_TURNSTILE_SECRETS: ${{ secrets.DL_LEADS_TURNSTILE_SECRETS }}
