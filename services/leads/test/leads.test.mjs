@@ -79,7 +79,7 @@ test('addLead pings the webhook via waitUntil only for a new row', async () => {
   const ctx = { waitUntil: (p) => pending.push(p) };
   const fresh = await postLead(leadEnv(1, hook), ctx);
   assert.equal(fresh.res.status, 200);
-  assert.equal(pending.length, 1);
+  assert.equal(pending.length, 2, "webhook ping + routing");
   await Promise.all(pending);
   assert.equal(fresh.calls.filter((c) => c.u === 'https://hook.example/x').length, 1);
 
