@@ -4,6 +4,7 @@
 // real 16 px render. Output is not committed (like preview.mjs); pass a path to keep a copy.
 //   node tools/brand/small-marks.mjs [out.png]
 import { Resvg } from '@resvg/resvg-js';
+import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { withBrand, TAB_LIGHT, TAB_DARK } from '../../libs/coming-soon/src/brand.js';
@@ -24,7 +25,7 @@ const ROW_H = 210;
 const HEAD = 64;
 let body = '';
 apps.forEach((app, i) => {
-  const c = withBrand(JSON.parse(readFileSync(`apps/${app}/content.json`, 'utf8')));
+  const c = withBrand(JSON.parse(readFileSync(`${appDir(app)}/content.json`, 'utf8')));
   if (!hasSmallMark(c)) throw new Error(`${app} has no small glyph`);
   const y0 = HEAD + i * ROW_H;
   body += text(14, y0 + 24, c.name, '#111', 15, 700);

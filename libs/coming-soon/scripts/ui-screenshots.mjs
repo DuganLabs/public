@@ -6,10 +6,11 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createSite } from '../src/index.js';
+import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const app = process.argv[3] ?? 'basenative';
 const outDir = process.argv[2] ?? 'libs/coming-soon/test/screenshots';
-const c = JSON.parse(readFileSync(new URL(`../../../apps/${app}/content.json`, import.meta.url), 'utf8'));
+const c = JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8'));
 const site = createSite(c);
 const leads = [
   ['ada@lovelace.dev', 'Ada Lovelace', 'Design system for our internal tools'],

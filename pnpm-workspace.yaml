@@ -1,7 +1,9 @@
 packages:
   - 'apps/*'
-  - 'apps/duganlabs-private/worker'
-  - 'apps/duganlabs-private/pages'
+  - 'apps/duganlabs/www'
+  - 'apps/duganlabs/private/worker'
+  - 'apps/duganlabs/private/pages'
+  - 'services/*'
   - 'libs/*'
   - 'tools/audit'
   # t4bs-game keeps its own npm lockfile (imported product, installed by its Nx `install` target)

@@ -22,12 +22,12 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | audit | `tools/audit` | Post-deploy Lighthouse audit (report-only). | — | — |
 | basenative | `apps/basenative` | Coming-soon site for basenative.com (BaseNative marketing). | `dl-basenative` | basenative.com |
 | boxsized | `apps/boxsized` | Coming-soon site for boxsized.com (dev notes). | `dl-boxsized` | boxsized.com |
-| duganlabs | `apps/duganlabs` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `dl-duganlabs` | duganlabs.com |
-| duganlabs-private | `apps/duganlabs-private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `duganlabs-private` | private.duganlabs.com |
+| duganlabs | `apps/duganlabs/www` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `dl-duganlabs` | duganlabs.com |
+| duganlabs-private | `apps/duganlabs/private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `duganlabs-private` | private.duganlabs.com |
 | greenput | `apps/greenput` | Coming-soon site for greenput.com, with a private-host gate to the marketing Worker. | `dl-greenput` | greenput.com |
 | greenput-platform | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `greenput-api` | — |
 | hipowerinc | `apps/hipowerinc` | Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed). | `gp-hipowerinc` | hipowerinc.com |
-| leads | `apps/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
+| leads | `services/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
 | pendingbusiness | `apps/pendingbusiness` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `dl-pendingbusiness` | pendingbusiness.com |
 | pendingbusiness-app | `apps/pendingbusiness-app` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |
 | t4bs | `apps/t4bs` | Coming-soon site for t4bs.com. | `dl-t4bs` | t4bs.com |
@@ -44,6 +44,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 |---|---|---|---|---|
 | basenative-framework | `apps/basenative-framework` | BaseNative design system and runtime; npm packages under @basenative/*. | `basenative-worker` | — |
 | coming-soon | `libs/coming-soon` | Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain. | — | — |
+| greenput-framework | `libs/greenput` | No description found. | — | — |
 | pm | `libs/pm` | BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | — | — |
 
 ## Shared-code hotspots
@@ -74,6 +75,6 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 - Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site chrome is `libs/coming-soon`. Anything that involves billing or hosting runs through GreenPut.
 - Placement in the single DuganLabs Cloudflare account follows billing: DuganLabs-paid apps sit alongside GreenPut; GreenPut-billed apps (for example HiPowerInc) sit under GreenPut. Hosting is at cost; revenue is from the leads architecture.
 - `private.<domain>` is the owner area. The public apex is the coming-soon page and lead form. `/app` on the apex redirects to `private.`.
-- `apps/leads` has no public route. Sites reach it through the `LEADS` service binding.
+- `services/leads` has no public route. Sites reach it through the `LEADS` service binding.
 - Archive D1 `pendingbusiness-legacy` (the former YieldPay database, renamed Dec 5 2026) holds old PendingBusiness finance tables. It is not bound to any Worker. The live PendingBusiness D1 is `pendingbusiness` (`apps/pendingbusiness-app`).
 

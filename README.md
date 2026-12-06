@@ -4,7 +4,7 @@ Every Dugan Labs domain lives here as `apps/<domain>` and runs on Cloudflare Wor
 greenput, pendingbusiness, basenative, t4bs, warrendugan, duganlabs, boxsized,
 hipowerinc, theduganhouse, visitnorthwood and warrenmd.
 The repo also holds the shared coming-soon kit (`libs/coming-soon`), the lead store
-(`apps/leads`), and the standards and control plane for all of them.
+(`services/leads`), and the standards and control plane for all of them.
 
 - **Map:** [repo-index/INDEX.md](repo-index/INDEX.md) (read this first; regenerate with `pnpm repo-index`)
 - **Rules:** [AGENTS.md](AGENTS.md) and [standards/](standards/README.md)

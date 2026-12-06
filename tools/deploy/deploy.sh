@@ -8,7 +8,8 @@ app="${1:?usage: deploy.sh <app> <stage> [--dry-run]}"
 stage="${2:?usage: deploy.sh <app> <stage> [--dry-run]}"
 dry="${3:-}"
 case "$stage" in staging|production) ;; *) echo "stage must be staging|production" >&2; exit 2 ;; esac
-cfg="apps/${app}/deploy.json"
+appdir="$(node tools/deploy/app-dir.mjs "$app")" || { echo "no directory for $app" >&2; exit 2; }
+cfg="$appdir/deploy.json"
 [[ -f "$cfg" ]] || { echo "no $cfg" >&2; exit 2; }
 
 j() { node -e 'const c=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o==null?o:o[k],c);process.stdout.write(v==null?"":String(v))' "./$cfg" "$1"; }
@@ -38,7 +39,7 @@ if [[ "$kind" == "worker" ]]; then
   # Sync optional Worker secrets when present in the environment (never writes empty values).
   # Coming-soon sites default to OWNER_EMAILS, OWNER_AUTH_SECRET, OWNER_SETUP_TOKEN if not listed.
   secret_names=$(j_list secrets)
-  if [[ -z "$secret_names" && -f "apps/${app}/content.json" ]]; then
+  if [[ -z "$secret_names" && -f "$appdir/content.json" ]]; then
     secret_names=$'OWNER_EMAILS\nOWNER_AUTH_SECRET\nOWNER_SETUP_TOKEN'
   fi
   if [[ -n "$secret_names" ]]; then
@@ -59,7 +60,7 @@ if [[ "$kind" == "worker" ]]; then
   fi
   # Coming-soon passkey login (libs/coming-soon) answers 503 "not configured" without these.
   # Say so in the run instead of shipping a silently broken /login.
-  if [[ -f "apps/${app}/content.json" ]]; then
+  if [[ -f "$appdir/content.json" ]]; then
     for sname in OWNER_EMAILS OWNER_AUTH_SECRET; do
       if [[ -z "${!sname:-}" ]]; then
         echo "::warning::${app} (${stage}): ${sname} is not set in the deploy environment; /login passkey auth will answer 503 until it exists in Doppler duganlabs/repository"
@@ -71,7 +72,7 @@ if [[ "$kind" == "worker" ]]; then
   # OWNER_EMAILS (OWNER_AUTH_SECRET was never a GitHub secret), so every site's
   # /login answered "Passkey auth is not configured" (503) and nothing noticed.
   # A 503 from login options now fails a production deploy and warns on staging.
-  if [[ -f "apps/${app}/content.json" && "$dry" != "--dry-run" && "$url" == https://* ]]; then
+  if [[ -f "$appdir/content.json" && "$dry" != "--dry-run" && "$url" == https://* ]]; then
     code=""
     for _ in 1 2 3; do
       code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST \

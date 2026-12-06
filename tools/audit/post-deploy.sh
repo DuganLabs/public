@@ -15,7 +15,8 @@ const apps = JSON.parse(process.argv[1] || "[]");
 const targets = [];
 
 for (const app of apps) {
-  const cfgPath = `apps/${app}/deploy.json`;
+  let cfgPath;
+  try { cfgPath = `${require("node:child_process").execFileSync("node", ["tools/deploy/app-dir.mjs", app]).toString().trim()}/deploy.json`; } catch { continue; }
   if (!fs.existsSync(cfgPath)) continue;
   const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
   const prod = cfg && cfg.stages && cfg.stages.production;

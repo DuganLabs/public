@@ -7,6 +7,7 @@ import { validateContent } from '../src/content.js';
 import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '../src/brand.js';
 import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID, FAVICON_LIGHT, FAVICON_DARK } from '../src/logo.js';
 import { marks, MARK_KEYS } from '../src/marks/index.js';
+import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const SHEET = {
   duganlabs: ['DuganLabs', 'DuganLabs is the product studio behind GreenPut and BaseNative.'],
@@ -21,7 +22,7 @@ const SHEET = {
   theduganhouse: ['TheDuganHouse', 'TheDuganHouse: our home, run on BaseNative.'],
   visitnorthwood: ['VisitNorthwood', "VisitNorthwood: local businesses, events and what's happening in Northwood."],
 };
-const load = (a) => JSON.parse(readFileSync(`apps/${a}/content.json`, 'utf8'));
+const load = (a) => JSON.parse(readFileSync(`${appDir(a)}/content.json`, 'utf8'));
 
 test('brand sheet: styled name and meta description for all 11 sites, byte for byte', async () => {
   for (const [app, [name, description]] of Object.entries(SHEET)) {
@@ -30,7 +31,7 @@ test('brand sheet: styled name and meta description for all 11 sites, byte for b
     assert.equal(raw.brand.description, description, app);
     assert.equal(raw.brand.mark, app, app);
     assert.deepEqual(validateContent(raw), [], app);
-    const assets = (await import(`../../../apps/${app}/brand/assets.generated.js`)).default;
+    const assets = (await import(`../../../${appDir(app)}/brand/assets.generated.js`)).default;
     const html = await (await createSite(raw, assets).fetch(new Request(`https://${raw.domain}/`), {})).text();
     assert.ok(html.includes(`<meta name="description" content="${description.replace(/'/g, '&#39;')}">`), `${app} meta description`);
     assert.ok(html.includes(`<meta property="og:image" content="https://${raw.domain}/og.png">`), `${app} og:image`);
@@ -100,7 +101,7 @@ test('every mark is custom paths: no text, no fonts, no external references, fit
 test('generated assets are current: committed hashes match the SVG sources, PNGs are 1200x630 / 180x180', async () => {
   const { buildSite, sha } = await import('../../../tools/brand/lib.mjs');
   for (const app of Object.keys(SHEET)) {
-    const assets = (await import(`../../../apps/${app}/brand/assets.generated.js`)).default;
+    const assets = (await import(`../../../${appDir(app)}/brand/assets.generated.js`)).default;
     const { svg } = buildSite(load(app));
     for (const [k, v] of Object.entries(svg)) assert.equal(assets.hashes[k], sha(v), `${app}: ${k} is stale, run pnpm brand:build`);
     const dims = (b64) => { const b = Buffer.from(b64, 'base64'); assert.equal(b.subarray(1, 4).toString(), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
@@ -108,7 +109,7 @@ test('generated assets are current: committed hashes match the SVG sources, PNGs
     assert.deepEqual(dims(assets.og.privacy), [1200, 630], `${app} og privacy`);
     assert.deepEqual(dims(assets.appleTouchIcon), [180, 180], `${app} apple-touch`);
     assert.ok(Buffer.from(assets.og.home, 'base64').length < 300 * 1024, `${app} og under 300 KB`);
-    for (const f of ['og-home.png', 'og-privacy.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg', 'favicon-light.png', 'favicon-dark.png', 'logo-light.svg', 'logo-dark.svg']) assert.ok(existsSync(`apps/${app}/brand/${f}`), `${app}/${f}`);
+    for (const f of ['og-home.png', 'og-privacy.png', 'apple-touch-icon.png', 'favicon.ico', 'favicon.svg', 'favicon-light.png', 'favicon-dark.png', 'logo-light.svg', 'logo-dark.svg']) assert.ok(existsSync(`${appDir(app)}/brand/${f}`), `${app}/${f}`);
   }
 });
 
@@ -179,7 +180,7 @@ test('small-size glyphs (16-24 px): VisitNorthwood, HiPowerInc, WarrenMD only; 1
   }
   // Raster fallbacks and the ICO come from the small glyph: the ICO gains a 16 px entry for these three only.
   for (const app of Object.keys(SHEET)) {
-    const ico = readFileSync(`apps/${app}/brand/favicon.ico`);
+    const ico = readFileSync(`${appDir(app)}/brand/favicon.ico`);
     assert.equal(ico.readUInt16LE(4), SMALL.includes(app) ? 3 : 2, `${app} ICO entries`);
     assert.equal(ico[6], SMALL.includes(app) ? 16 : 32, `${app} first ICO entry`);
   }

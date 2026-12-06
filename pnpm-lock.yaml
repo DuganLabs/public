@@ -42,15 +42,9 @@ importers:
         specifier: workspace:*
         version: link:../../libs/pm
 
-  apps/duganlabs:
-    dependencies:
-      '@duganlabs/coming-soon':
-        specifier: workspace:*
-        version: link:../../libs/coming-soon
+  apps/duganlabs/private/pages: {}
 
-  apps/duganlabs-private/pages: {}
-
-  apps/duganlabs-private/worker:
+  apps/duganlabs/private/worker:
     dependencies:
       '@basenative/markdown':
         specifier: ^2.4.0
@@ -62,6 +56,12 @@ importers:
       wrangler:
         specifier: ^4
         version: 4.168.0(@types/node@18.19.130)
+
+  apps/duganlabs/www:
+    dependencies:
+      '@duganlabs/coming-soon':
+        specifier: workspace:*
+        version: link:../../../libs/coming-soon
 
   apps/greenput:
     dependencies:
@@ -80,8 +80,6 @@ importers:
       '@duganlabs/pm':
         specifier: workspace:*
         version: link:../../libs/pm
-
-  apps/leads: {}
 
   apps/pendingbusiness:
     dependencies:
@@ -144,6 +142,8 @@ importers:
       '@duganlabs/coming-soon':
         specifier: workspace:*
         version: link:../coming-soon
+
+  services/leads: {}
 
   tools/audit:
     devDependencies:

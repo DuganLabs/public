@@ -1,5 +1,5 @@
 import { AutoRouter, error } from 'itty-router';
-import { requireOwner } from '../../../libs/coming-soon/src/access.js';
+import { requireOwner } from '../../../../libs/coming-soon/src/access.js';
 import { parse } from '@basenative/markdown';
 import { parseBlogFrontmatter, readingMinutes, indexEntry } from './blog-content.js';
 // The SSR tree renders through exactly the modules the browser renders

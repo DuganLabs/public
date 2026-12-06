@@ -1,8 +1,8 @@
 {
   "name": "duganlabs",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/duganlabs/src",
+  "sourceRoot": "apps/duganlabs/www/src",
   "tags": [
     "scope:site",
     "type:coming-soon"
