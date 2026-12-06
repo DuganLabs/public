@@ -210,18 +210,43 @@ describe('Stripe API version and removed fields', () => {
   it('invoice items pass an idempotency key and still refuse live keys', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(new Response(JSON.stringify({ id: 'ii_1' }), { status: 200 }));
+      .mockImplementation(
+        () => new Response(JSON.stringify({ id: 'ii_1' }), { status: 200 }),
+      );
     vi.stubGlobal('fetch', fetchMock);
-    const params = { customerId: 'cus_1', amountCents: -100, description: 'x', idempotencyKey: 'ledger-7' };
-    await createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_test' } as Env, params);
+    const params = {
+      customerId: 'cus_1',
+      amountCents: -100,
+      description: 'x',
+      idempotencyKey: 'ledger-7',
+    };
+    await createStripeInvoiceItem(
+      { STRIPE_SECRET_KEY: 'sk_test' } as Env,
+      params,
+    );
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
-    expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe('ledger-7');
+    expect((init.headers as Record<string, string>)['Idempotency-Key']).toBe(
+      'ledger-7',
+    );
     expect(String(init.body)).toContain('amount=-100');
-    await expect(createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_live_x' } as Env, params)).rejects.toThrow(/live keys are disabled/);
+    await expect(
+      createStripeInvoiceItem(
+        { STRIPE_SECRET_KEY: 'sk_live_x' } as Env,
+        params,
+      ),
+    ).rejects.toThrow(/live keys are disabled/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_live_x' } as Env, { ...params, allowLive: true });
+    await createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_live_x' } as Env, {
+      ...params,
+      allowLive: true,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect((fetchMock.mock.calls[1]?.[1] as RequestInit).headers as Record<string, string>).toMatchObject({
+    expect(
+      (fetchMock.mock.calls[1]?.[1] as RequestInit).headers as Record<
+        string,
+        string
+      >,
+    ).toMatchObject({
       Authorization: 'Bearer sk_live_x',
     });
   });
