@@ -1,5 +1,5 @@
 -- Pilot routing: tenants, contractors, routing rules, per-lead events and a usage ledger.
--- No contact details live in this file (public repo). The pilot contractor row is seeded
+-- No contact details live in this file (public repo). The pilot operator row is seeded
 -- INACTIVE with NULL notify_email / notify_phone; services/leads/scripts/set-contractor.mjs
 -- fills them from env (Doppler) and flips active = 1.
 
@@ -69,6 +69,6 @@ CREATE INDEX IF NOT EXISTS usage_ledger_tenant ON usage_ledger (tenant_id, at);
 -- HiPowerInc pilot tenant, one inactive contractor placeholder and a catch-all rule.
 INSERT INTO tenants (name, slug, domain) VALUES ('HiPowerInc', 'hipowerinc', 'hipowerinc.com');
 INSERT INTO contractors (tenant_id, name, notify_email, notify_phone, active)
-  VALUES ((SELECT id FROM tenants WHERE slug = 'hipowerinc'), 'Pilot contractor', NULL, NULL, 0);
+  VALUES ((SELECT id FROM tenants WHERE slug = 'hipowerinc'), 'Pilot operator', NULL, NULL, 0);
 INSERT INTO routing_rules (tenant_id, contractor_id, service, zip_pattern, priority)
   VALUES ((SELECT id FROM tenants WHERE slug = 'hipowerinc'), (SELECT MAX(id) FROM contractors), NULL, '*', 100);
