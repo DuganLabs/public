@@ -2679,6 +2679,7 @@
       "OBSERVATORY_MIN_GRADE",
       "OLLAMA_HOST",
       "OWNER_HANDLES",
+      "PR_NUMBER",
       "PRIVATE_HOST",
       "PUBLIC_ORIGIN",
       "RP_ID",
@@ -2725,7 +2726,8 @@
         ],
         "vars": [
           "GREENPUT_CALLS_APP_ID",
-          "OLLAMA_HOST"
+          "OLLAMA_HOST",
+          "PR_NUMBER"
         ]
       },
       "audit": {
@@ -4129,5 +4131,5 @@
       }
     ]
   },
-  "symbolsCount": 10979
+  "symbolsCount": 10981
 }
