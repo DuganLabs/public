@@ -6658,6 +6658,7 @@ isPortOpen	function	apps/basenative-framework/workspace/packages/hmr/types/index
 isPreviouslyPublishedOutput	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	173
 isPrivateHost	export	libs/coming-soon/src/gate.js	16
 isPrivateHost	export	libs/coming-soon/src/index.js	5
+isProtected	export	tools/ci/protected-paths.mjs	9
 isPublicDocumentPath	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	43
 isPublicDocumentPath	function	apps/greenput-platform/workspace/libs/shared/utils/src/share-links.ts	36
 isQuotePath	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake-routes.ts	117
@@ -7966,6 +7967,7 @@ OtpVerifySchema	export	apps/greenput-platform/workspace/libs/shared/validators/s
 OutboxItem	export	apps/basenative-framework/workspace/packages/realtime/types/index.d.ts	86
 OutboxItem	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	20
 OUTSTANDING_LEAD_FEES_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	20
+OWNER	export	tools/ci/protected-paths.mjs	8
 OWNER_HANDLE	export	apps/t4bs-game/functions/_shared/register-gate.js	9
 OWNER_PATHS	export	libs/coming-soon/src/render.js	300
 OWNER_SESSION_COOKIE	export	libs/coming-soon/src/webauthn.js	9

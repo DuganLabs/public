@@ -7,3 +7,14 @@
 /tools/ci/ @warrendugan
 /AGENTS.md @warrendugan
 /standards/ @warrendugan
+
+# Protected paths (Warren via Chief, Dec 5 2026): changes here must have an approving
+# review from @warrendugan. tools/ci/protected-paths.mjs (workflow Protected paths)
+# fails the check — and therefore blocks auto-merge — until that approval is on the
+# current head SHA. This file itself is under .github/, so the first landing PR
+# needs Warren's approval.
+/services/leads/ @warrendugan
+/**/auth/ @warrendugan
+/**/wrangler.* @warrendugan
+/**/deploy.json @warrendugan
+/.github/ @warrendugan
