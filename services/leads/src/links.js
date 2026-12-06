@@ -1,0 +1,31 @@
+// Signed, expiring, single-purpose links (contractor confirm, homeowner confirm, cancel, spam).
+// HMAC-SHA256 over the payload with BOOKING_LINK_SECRET (Doppler duganlabs/prd_leads). Verification uses
+// crypto.subtle.verify, which compares in constant time. The token is a capability: it names a lead and ONE action.
+export const ACTIONS = ['confirm_contractor', 'confirm_homeowner', 'cancel_contractor', 'cancel_homeowner', 'spam'];
+export const LINK_TTL_S = 14 * 24 * 3600;
+
+const enc = new TextEncoder();
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const hmacKey = (secret, usage) => crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
+
+export async function signLink(env, leadId, action, now = Date.now()) {
+  if (!env.BOOKING_LINK_SECRET || !ACTIONS.includes(action)) return null;
+  const body = b64u(enc.encode(JSON.stringify({ l: leadId, a: action, x: Math.floor(now / 1000) + LINK_TTL_S })));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env.BOOKING_LINK_SECRET, 'sign'), enc.encode(body));
+  return `${body}.${b64u(sig)}`;
+}
+
+/** { leadId, action } for a valid, unexpired token; null otherwise. */
+export async function verifyLink(env, token, now = Date.now()) {
+  if (!env.BOOKING_LINK_SECRET || typeof token !== 'string' || token.length > 400) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(env.BOOKING_LINK_SECRET, 'verify'), unb64u(sig), enc.encode(body));
+    if (!ok) return null;
+    const p = JSON.parse(new TextDecoder().decode(unb64u(body)));
+    if (!Number.isInteger(p.l) || !ACTIONS.includes(p.a) || !(p.x * 1000 > now)) return null;
+    return { leadId: p.l, action: p.a };
+  } catch { return null; }
+}

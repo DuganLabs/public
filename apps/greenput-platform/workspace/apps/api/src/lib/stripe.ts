@@ -746,6 +746,8 @@ export async function createStripeInvoiceItem(
     readonly amountCents: number;
     readonly currency?: string;
     readonly description: string;
+    /** Stripe idempotency key: a retry within 24h returns the original item. */
+    readonly idempotencyKey?: string;
   },
 ): Promise<{ id: string }> {
   assertStripeTestMode(env);
@@ -760,6 +762,7 @@ export async function createStripeInvoiceItem(
       description: params.description,
     },
     env,
+    idempotencyKey: params.idempotencyKey,
   });
 }
 
