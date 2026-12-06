@@ -129,7 +129,7 @@ VALUES ('${WS}', 'Hi Power Electric', 'hi-power', 'electrical', '9495550100',
         'shop@hipower.example', '1 Main St', 'Irvine', 'CA', '92620', 'America/Los_Angeles', '${ACCT}', '2026-01-01T00:00:00.000Z');
 
 INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash, created_at, updated_at)
-VALUES ('${OWNER}', '${WS}', 'Sheen', 'Oshin', 'sheen@hipower.example', 'owner', '',
+VALUES ('${OWNER}', '${WS}', 'Pilot', 'Operator', 'pilot-operator@hipower.example', 'owner', '',
         '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z');
 
 INSERT INTO customers (id, workspace_id, first_name, last_name, email, phone, preferred_contact, street, city, state, zip, notes, total_job_value, job_count, created_at, updated_at, created_by)
