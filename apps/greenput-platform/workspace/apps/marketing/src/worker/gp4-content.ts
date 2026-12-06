@@ -137,7 +137,7 @@ export const privacyTemplate = `${hero({
   title: 'Privacy Policy',
   lead: 'Last updated November 28, 2026.',
 })}
-${passage(`<p>${OPERATOR_LEGAL_NAME} ("we", "us"), operating as a sole proprietorship at greenput.com, builds browser-native operations and communications software for trade contractors. This policy explains what personal data we collect, how we use and protect it, and how you can exercise your privacy rights.</p>`)}
+${passage(`<p>GreenPut is operated by ${OPERATOR_LEGAL_NAME}, a sole proprietorship.</p>`)}${passage(`<p>${OPERATOR_LEGAL_NAME} ("we", "us"), operating as a sole proprietorship at greenput.com, builds browser-native operations and communications software for trade contractors. This policy explains what personal data we collect, how we use and protect it, and how you can exercise your privacy rights.</p>`)}
 ${prose(
   'privacy-collect',
   'What we collect',
@@ -181,6 +181,7 @@ export const termsTemplate = `${hero({
   title: 'Terms of Service',
   lead: 'Last updated November 28, 2026.',
 })}
+${passage(`<p>GreenPut is operated by ${OPERATOR_LEGAL_NAME}, a sole proprietorship.</p>`)}
 ${passage(
   `<p>These Terms of Service govern your access to and use of greenput.com and the GreenPut platform operated by ${OPERATOR_LEGAL_NAME} as a sole proprietorship. By creating an account or using the site, you agree to these terms and our <a href="/privacy">Privacy Policy</a>.</p>`,
 )}

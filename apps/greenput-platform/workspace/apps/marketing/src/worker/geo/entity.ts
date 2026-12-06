@@ -35,7 +35,7 @@ export const CANONICAL_NAME = 'Greenput';
  * and Organization JSON-LD legalName). GreenPut operates as a sole
  * proprietorship — no LLC suffix or business entity registration numbers.
  */
-export const OPERATOR_LEGAL_NAME = 'GreenPut';
+export const OPERATOR_LEGAL_NAME = "Warren Michael Dugan";
 
 /** Public support email displayed on landing, pricing, privacy, and terms pages. */
 export const SUPPORT_EMAIL = 'support@greenput.com';
@@ -48,9 +48,9 @@ export const SUPPORT_EMAIL = 'support@greenput.com';
  */
 export const OPERATOR_MAILING_ADDRESS = '';
 
-/** "Operated by GreenPut (sole proprietorship)", plus the mailing address when set. */
+/** "GreenPut is operated by <legal name>, a sole proprietorship", plus the mailing address when set. */
 export function operatorByline(): string {
-  const name = `Operated by ${OPERATOR_LEGAL_NAME} (sole proprietorship)`;
+  const name = `GreenPut is operated by ${OPERATOR_LEGAL_NAME}, a sole proprietorship`;
   if (!OPERATOR_MAILING_ADDRESS) return name;
   return `${name}, ${OPERATOR_MAILING_ADDRESS}`;
 }

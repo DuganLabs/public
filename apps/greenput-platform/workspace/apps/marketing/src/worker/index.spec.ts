@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import handler from './index.js';
 import type { Env } from './env.js';
+import { OPERATOR_LEGAL_NAME, operatorByline } from './geo/entity.js';
 
 const env: Env = { DB: {} as D1Database, ENVIRONMENT: 'test' };
 const ctx = {
@@ -73,9 +74,8 @@ describe('marketing worker', () => {
     const data = JSON.parse(payload ?? '{}') as Record<string, unknown>;
     expect(data['@type']).toBe('Organization');
     expect(data.name).toBe('Greenput');
-    expect(data.legalName).toBe('GreenPut');
+    expect(data.legalName).toBe(OPERATOR_LEGAL_NAME);
     expect(JSON.stringify(data)).not.toContain('LLC');
-    expect(JSON.stringify(data)).not.toContain('Warren Michael Dugan');
     expect(data.url).toBe('https://greenput.com');
     // No public mailing address. OPERATOR_MAILING_ADDRESS is empty, and
     // Organization JSON-LD must not grow a streetAddress.
@@ -90,15 +90,13 @@ describe('marketing worker', () => {
     const home = await (await fetchUrl('/')).text();
     expect(home).toContain('href="/privacy"');
     expect(home).toContain('href="/terms"');
-    expect(home).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(home).toContain(operatorByline());
     expect(home).toContain('support@greenput.com');
     expect(home).not.toContain('Greenput LLC');
     expect(home).not.toContain('GreenPut LLC');
-    expect(home).not.toContain('Warren Michael Dugan');
     expect(home).not.toContain('7 Ninos');
     expect(home).not.toContain('92620');
     const llms = await (await fetchUrl('/llms.txt')).text();
-    expect(llms).not.toContain('Warren Michael Dugan');
     expect(llms).not.toContain('7 Ninos');
     expect(llms).not.toContain('92620');
 
@@ -109,10 +107,10 @@ describe('marketing worker', () => {
     expect(privacyText).toContain('>Privacy Policy</h1>');
     expect(privacyText).toContain('We never sell your personal information');
     expect(privacyText).toContain('only with your separate permission');
-    expect(privacyText).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(privacyText).toContain(`<p>${operatorByline()}</p>`);
+    expect(privacyText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(privacyText).toContain('support@greenput.com');
     expect(privacyText).not.toContain('Greenput LLC');
-    expect(privacyText).not.toContain('Warren Michael Dugan');
     expect(privacyText).not.toContain('7 Ninos');
     // Verbatim carrier-required non-sharing clause for Twilio A2P 10DLC review
     expect(privacyText).toContain(
@@ -126,10 +124,10 @@ describe('marketing worker', () => {
     const termsText = await terms.text();
     expect(termsText).toContain('id="terms-heading"');
     expect(termsText).toContain('>Terms of Service</h1>');
-    expect(termsText).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(termsText).toContain(`<p>${operatorByline()}</p>`);
+    expect(termsText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(termsText).toContain('support@greenput.com');
     expect(termsText).not.toContain('Greenput LLC');
-    expect(termsText).not.toContain('Warren Michael Dugan');
     expect(termsText).not.toContain('7 Ninos');
     expect(termsText).not.toContain('92620');
     expect(termsText).toContain(
@@ -153,9 +151,8 @@ describe('marketing worker', () => {
     expect(html).toContain(
       '<form id="contact-form" data-bn="bn-form" method="post" action="/contact" novalidate>',
     );
-    expect(html).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(html).toContain(operatorByline());
     expect(html).toContain('support@greenput.com');
-    expect(html).not.toContain('Warren Michael Dugan');
     expect(html).toContain('contact form');
     expect(html).not.toContain('7 Ninos');
     expect(html).not.toContain('92620');

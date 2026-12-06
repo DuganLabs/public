@@ -3408,7 +3408,7 @@ AI_CRAWLER_NAMES	export	apps/greenput-platform/workspace/apps/marketing/src/work
 AI_DISCLOSURE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	94
 aiContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	782
 AiContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	770
-aiTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	332
+aiTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	333
 aiTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	73
 AiTool	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	761
 alert	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	13
@@ -6542,7 +6542,7 @@ InventoryTransactionType	export	apps/greenput-platform/workspace/libs/shared/mod
 InvestorPoint	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	811
 investorsContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	823
 InvestorsContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	816
-investorsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	391
+investorsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	392
 investorsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	74
 INVITATION_TTL_MS	export	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	16
 InvitationPreview	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	589
@@ -7769,7 +7769,7 @@ note	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/table.ts	124
 notFound	function	apps/greenput-platform/workspace/apps/api/src/lib/response.ts	15
 notFound	function	apps/greenput-platform/workspace/apps/brand-assets/src/lib/response.ts	21
 notFoundPage	function	apps/greenput-platform/workspace/apps/tenant-site/src/surface-pages.ts	517
-notFoundTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	415
+notFoundTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	416
 notFoundTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	75
 notification	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	152
 Notification	export	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	74
@@ -10142,7 +10142,7 @@ TechnicianReport	export	apps/greenput-platform/workspace/apps/platform/src/api/r
 TechnicianReportItem	export	apps/greenput-platform/workspace/apps/platform/src/api/reports.ts	82
 technologyContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	683
 TechnologyContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	677
-technologyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	230
+technologyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	231
 technologyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	72
 TelemetryRecord	export	apps/greenput-platform/workspace/apps/mcp/src/telemetry.ts	13
 TelemetrySink	class	apps/greenput-platform/workspace/apps/mcp/src/telemetry.ts	23
