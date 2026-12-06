@@ -297,6 +297,66 @@ export default {
         }
       },
       {
+        "id": "T25",
+        "kind": "task",
+        "status": "accepted",
+        "title": "W1: Live Turnstile and a real lead in D1 from hipowerinc.com",
+        "props": {
+          "brief": "F23",
+          "epic": "E13",
+          "size": "S",
+          "why": "First paid invoice, step 1. CAO executing."
+        }
+      },
+      {
+        "id": "T29",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags",
+        "props": {
+          "brief": "F27",
+          "epic": "E13",
+          "size": "M",
+          "why": "Runs alongside W1. CAO executing."
+        }
+      },
+      {
+        "id": "T26",
+        "kind": "task",
+        "status": "accepted",
+        "title": "W2: Routing lookup and email + SMS notification to the pilot operator",
+        "props": {
+          "brief": "F24",
+          "epic": "E13",
+          "size": "M",
+          "why": "After W1. CAO executing."
+        }
+      },
+      {
+        "id": "T27",
+        "kind": "task",
+        "status": "accepted",
+        "title": "W3: Bilateral confirm, $1 booking fee, and Stripe invoice",
+        "props": {
+          "brief": "F25",
+          "epic": "E13",
+          "size": "L",
+          "why": "After W2. CAO executing."
+        }
+      },
+      {
+        "id": "T28",
+        "kind": "task",
+        "status": "accepted",
+        "title": "W4: One real lead through the whole path to a paid invoice",
+        "props": {
+          "brief": "F26",
+          "epic": "E13",
+          "size": "S",
+          "why": "After W3. Closes E13."
+        }
+      },
+      {
         "id": "T3",
         "kind": "task",
         "status": "review",
@@ -1481,6 +1541,256 @@ export default {
         {
           "name": "Links",
           "text": "- Epic: pm/EPICS.md\n- Depends on: F19, F21; E3 (owner area on private.<domain>); #133 (PB waitlist through dl-leads)."
+        }
+      ]
+    },
+    {
+      "id": "F23",
+      "kind": "brief",
+      "slug": "live-turnstile-and-first-real-lead",
+      "file": "F23-live-turnstile-and-first-real-lead.md",
+      "title": "W1: Live Turnstile and a real lead in D1 from hipowerinc.com",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E13",
+        "cards": "T25",
+        "priority": "P0",
+        "size": "S",
+        "after": "none (first step)",
+        "source": "Chief, 2026-12-05 (the owner's revenue-first plan)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The revenue-first plan needs one real homeowner lead before anything can be routed, confirmed or invoiced. Lead intake must be protected by a live Turnstile check, and the first lead must come from hipowerinc.com into D1 (the `LEADS` binding behind `dl-leads`)."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut owner (sees the first real lead), the homeowner who submits it."
+        },
+        {
+          "name": "Outcome",
+          "text": "hipowerinc.com accepts a lead only after a live Turnstile verification, and at least one real lead from hipowerinc.com is stored in D1."
+        },
+        {
+          "name": "Scope",
+          "text": "In: live Turnstile site key and server-side verification on the hipowerinc.com lead form; storing the verification result with the lead in D1; proof that one real lead landed.\nOut: routing (F24), confirmation and fees (F25), consent ledger (E8, deferred)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The hipowerinc.com lead form renders a live (non-test) Turnstile widget, and the Worker verifies the token server-side before writing.\n- [ ] A submission with a missing or failed token is rejected and never written to D1.\n- [ ] The Turnstile result is stored with each lead row in D1.\n- [ ] At least one real (non-test) lead from hipowerinc.com is present in D1, shown by row id and timestamp only, with no PII in the PR or logs.\n- [ ] Keys come only from the Doppler `duganlabs` project; no secret values in code, PRs or logs."
+        },
+        {
+          "name": "Metrics",
+          "text": "Count of real hipowerinc.com leads in D1 (source: the `LEADS` D1 table)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md (E13)\n- Tier 3 because it is owner-direction work that needs judgment and live verification across Workers and Cloudflare (brief-dispatch-policy rule 2)."
+        }
+      ]
+    },
+    {
+      "id": "F24",
+      "kind": "brief",
+      "slug": "routing-lookup-and-contractor-email",
+      "file": "F24-routing-lookup-and-contractor-email.md",
+      "title": "W2: Routing lookup and email + SMS notification to the pilot operator",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E13",
+        "cards": "T26",
+        "priority": "P0",
+        "size": "M",
+        "after": "F23",
+        "source": "Chief, 2026-12-05 (the owner's revenue-first plan: Twilio and Stripe at launch)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "A stored lead earns nothing until it reaches a contractor. GreenPut needs a routing lookup that picks the pilot operator for a lead and tells them by email and SMS the moment it routes."
+        },
+        {
+          "name": "Users",
+          "text": "The pilot operator (the only lead recipient for HiPowerInc during the pilot), GreenPut owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "Each new eligible lead is matched to the pilot operator by a routing lookup. The operator gets one email and one Twilio SMS for it, the moment it routes. This reuses the existing greenput-platform API Twilio integration; no new SMS stack."
+        },
+        {
+          "name": "Scope",
+          "text": "In: routing lookup (lead to the pilot operator), one email and one Twilio SMS per routed lead, a routed status on the lead, and a check that `TWILIO_FROM_NUMBER` is registered for A2P 10DLC or toll-free before any live send. Reuse the existing greenput-platform API Twilio integration.\nOut: multi-operator routing, voice calls (the TCPA engine in E9 stays deferred), confirmation and fees (F25)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] A routing lookup maps an eligible lead to the pilot operator and records the match on the lead.\n- [ ] The moment a lead routes, the pilot operator receives exactly one email and exactly one Twilio SMS; a retry does not send a duplicate of either.\n- [ ] A lead that matches no operator is marked unrouted and sends nothing.\n- [ ] Before the first live SMS, CAO verifies that `TWILIO_FROM_NUMBER` has A2P 10DLC or toll-free registration, and records the result in the brief. If registration is missing or pending, that is a stop-list item for the owner; no unregistered number is used to send.\n- [ ] The pilot operator's contact details live only in config or Doppler, never in the repo, PRs or logs.\n- [ ] Tests cover match, no match and retry without a duplicate email or SMS, using the existing greenput-platform API Twilio integration."
+        },
+        {
+          "name": "Metrics",
+          "text": "Routed leads, emails sent per lead, and SMS sent per lead (source: D1 lead status and the send log)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md (E13)\n- Reuses: greenput-platform API Twilio integration.\n- Tier 3: owner-direction revenue path that needs judgment (brief-dispatch-policy rule 2)."
+        }
+      ]
+    },
+    {
+      "id": "F25",
+      "kind": "brief",
+      "slug": "bilateral-confirm-booking-fee-and-invoice",
+      "file": "F25-bilateral-confirm-booking-fee-and-invoice.md",
+      "title": "W3: Bilateral confirm, booking fee, and Stripe invoice",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E13",
+        "cards": "T27",
+        "priority": "P0",
+        "size": "L",
+        "after": "F24",
+        "source": "Chief, 2026-12-05 (the owner's revenue-first plan: Twilio and Stripe at launch)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "GreenPut makes money when a booking is confirmed by both sides. Today there is no confirmation, no fee and no invoice. Launch requires Stripe end to end; a manual payment path is not enough."
+        },
+        {
+          "name": "Users",
+          "text": "Homeowner and the pilot operator (both confirm), GreenPut owner (collects the fee)."
+        },
+        {
+          "name": "Outcome",
+          "text": "A booking commits only when both the homeowner and the pilot operator confirm it. At commit, exactly one $1 fee is created for the pilot, added as a Stripe invoice item along with any pass-through infra lines, and the operator pays from a hosted Stripe invoice link. Webhook-confirmed payment is written to D1. This reuses the existing greenput-platform API Stripe integration; no new billing stack."
+        },
+        {
+          "name": "Scope",
+          "text": "In: bilateral confirmation; the booking-commit fee ($1 pilot, exactly one per confirmed booking); a Stripe Customer for HiPowerInc; a $1 invoice item per confirmed booking plus pass-through infra lines; a hosted Stripe invoice link; a webhook that records payment in D1 only after Stripe confirms it. Reuse the existing greenput-platform API Stripe integration.\nOut: pricing beyond the $1 pilot, refunds and disputes, tax handling (todo after the first paid invoice)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] A booking commits only after both the homeowner and the pilot operator confirm; one-sided confirmation never commits.\n- [ ] Commit creates exactly one fee per confirmed booking; repeat confirms, retries and races never create a second fee (idempotent, covered by tests).\n- [ ] The pilot fee is $1, set in config, not hard-coded in more than one place.\n- [ ] A Stripe Customer exists for HiPowerInc (created once, reused).\n- [ ] Each confirmed booking adds one $1 invoice item to that Customer, plus any pass-through infra lines for the period, and the pilot operator receives a hosted Stripe invoice link.\n- [ ] A Stripe webhook writes payment confirmation to D1; the invoice shows paid only after that webhook, never from a client callback alone.\n- [ ] Payment keys come only from Doppler `duganlabs`; no card data touches DuganLabs code or logs. The existing greenput-platform API Stripe integration is reused."
+        },
+        {
+          "name": "Metrics",
+          "text": "Confirmed bookings, fees created per confirmed booking (must be 1), Stripe invoices paid (source: D1 booking, fee and invoice records plus Stripe webhook log)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md (E13)\n- Reuses: greenput-platform API Stripe integration.\n- Payment path: Stripe (Customer, invoice items, hosted invoice link, webhook to D1).\n- Tier 3: money path that needs judgment (brief-dispatch-policy rule 2)."
+        }
+      ]
+    },
+    {
+      "id": "F26",
+      "kind": "brief",
+      "slug": "first-lead-to-paid-invoice",
+      "file": "F26-first-lead-to-paid-invoice.md",
+      "title": "W4: One real lead through the whole path to a paid invoice",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E13",
+        "cards": "T28",
+        "priority": "P0",
+        "size": "S",
+        "after": "F23, F24, F25",
+        "source": "Chief, 2026-12-05 (the owner's revenue-first plan)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The plan succeeds only when one real lead has gone end to end and produced a paid invoice."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut owner."
+        },
+        {
+          "name": "Outcome",
+          "text": "One real lead went from hipowerinc.com intake through routing and bilateral confirmation to a paid $1 invoice, with every step recorded."
+        },
+        {
+          "name": "Scope",
+          "text": "In: one real end-to-end run on production and the evidence trail.\nOut: volume, marketing, more contractors."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] One real lead has a recorded trail: intake (F23), routing plus email and Twilio SMS (F24), bilateral confirm, one fee and a Stripe-paid invoice written to D1 by webhook (F25).\n- [ ] The invoice is marked paid only from a Stripe webhook confirmation written to D1.\n- [ ] The evidence (record ids and timestamps, no PII) is linked from this brief.\n- [ ] Once this is done, the SEM tells Chief, and the deferred epics (E8, E9, E10, E11, the rest of E12) come back for TPM review."
+        },
+        {
+          "name": "Metrics",
+          "text": "First paid invoice: yes or no (source: the F25 invoice record)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md (E13)\n- Tier 3: production verification and judgment (brief-dispatch-policy rule 2)."
+        }
+      ]
+    },
+    {
+      "id": "F27",
+      "kind": "brief",
+      "slug": "revenue-path-guards",
+      "file": "F27-revenue-path-guards.md",
+      "title": "Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E13",
+        "cards": "T29",
+        "priority": "P0",
+        "size": "M",
+        "after": "none (runs alongside F23)",
+        "source": "Chief, 2026-12-05 (the owner's revenue-first plan)",
+        "prs": ""
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The revenue path must not break protected code, overspend on models or count junk leads."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut owner, CAO, SEM."
+        },
+        {
+          "name": "Outcome",
+          "text": "The revenue work runs behind four guards: a protected-paths gate, `gemma4` as the default model, a usage ledger, and dedup and spam flags on leads."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the protected-paths gate, `gemma4` as the default local model for this work, a usage ledger, and dedup and spam flags on leads.\nOut: the full consent platform (E8, deferred), TCPA tooling (E9, deferred)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] A protected-paths gate in CI fails a PR that touches a protected path without the required approval; the list of protected paths lives in the repo.\n- [ ] `gemma4` is the default model for agent work on this epic unless a brief justifies a higher tier.\n- [ ] A usage ledger records model and usage per run for this epic, with no secrets or PII.\n- [ ] Duplicate leads (same contact within a window) are flagged and not routed twice; spam (failed Turnstile or other spam signals) is flagged and never routed or billed.\n- [ ] Tests cover each guard."
+        },
+        {
+          "name": "Metrics",
+          "text": "Blocked protected-path changes, share of runs on `gemma4`, duplicate and spam leads flagged (sources: CI, the usage ledger, D1 lead flags)."
+        },
+        {
+          "name": "Links",
+          "text": "- Epic: pm/EPICS.md (E13)\n- Tier 3: cross-cutting guardrails that need judgment (brief-dispatch-policy rule 2)."
         }
       ]
     }

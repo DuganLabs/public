@@ -20,6 +20,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E10 Google Tag Manager container as code (optional, opt-in per app) | proposed | all | 0/4 | duganlabs/F19, duganlabs/F20, duganlabs/F21, duganlabs/F22 |
 | E11 Built on GreenPut with BaseNative: email subscribe everywhere | proposed | all | 0/18 | duganlabs/F23, duganlabs/F24, duganlabs/F25, greenput/F19, greenput/F20, greenput/F21, greenput/F22 |
 | E12 Standard naming and one directory per product | proposed | all | 0/16 | duganlabs/F26, duganlabs/F27, duganlabs/F28, duganlabs/F29, duganlabs/F30 |
+| E13 First paid invoice | in_progress | greenput, hipowerinc | 0/5 | greenput/F23, greenput/F24, greenput/F25, greenput/F26, greenput/F27 |
 
 ## Apps
 
@@ -28,7 +29,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative | 5 | 3 | 1 | 1 | 3 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 44 | 6 | 0 | 2 | 2 | 28/30 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 17 | 0 | 0 | 1 | 5 | 16/21 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| greenput | 17 | 5 | 0 | 1 | 5 | 21/26 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 2 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 2 | 3 | 0 | 1 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -56,7 +57,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (15)
+## Ready (20)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -67,6 +68,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5)
+- greenput/T25 — W1: Live Turnstile and a real lead in D1 from hipowerinc.com (brief F23, epic E13)
+- greenput/T29 — Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags (brief F27, epic E13)
+- greenput/T26 — W2: Routing lookup and email + SMS notification to the pilot operator (brief F24, epic E13)
+- greenput/T27 — W3: Bilateral confirm, $1 booking fee, and Stripe invoice (brief F25, epic E13)
+- greenput/T28 — W4: One real lead through the whole path to a paid invoice (brief F26, epic E13)
 - pendingbusiness/T2 — Move the owner hub from the apex /app to private.pendingbusiness.com (brief F2, epic E3)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
 - pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6)
@@ -140,6 +146,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F20 Email sending through Cloudflare Email Sending from notify.greenput.com | proposed | 0/6 | [F20-email-sending-from-notify-greenput-com.md](apps/greenput/pm/briefs/F20-email-sending-from-notify-greenput-com.md) |
 | greenput/F21 One-click unsubscribe, suppression list, and bounce and complaint handling | proposed | 0/6 | [F21-one-click-unsubscribe-suppression-bounces-complaints.md](apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md) |
 | greenput/F22 Lead flows for private subdomains (TBD) | idea | 0/1 | [F22-lead-flows-for-private-subdomains-tbd.md](apps/greenput/pm/briefs/F22-lead-flows-for-private-subdomains-tbd.md) |
+| greenput/F23 W1: Live Turnstile and a real lead in D1 from hipowerinc.com | accepted | 0/5 | [F23-live-turnstile-and-first-real-lead.md](apps/greenput/pm/briefs/F23-live-turnstile-and-first-real-lead.md) |
+| greenput/F24 W2: Routing lookup and email + SMS notification to the pilot operator | accepted | 0/6 | [F24-routing-lookup-and-contractor-email.md](apps/greenput/pm/briefs/F24-routing-lookup-and-contractor-email.md) |
+| greenput/F25 W3: Bilateral confirm, booking fee, and Stripe invoice | accepted | 0/7 | [F25-bilateral-confirm-booking-fee-and-invoice.md](apps/greenput/pm/briefs/F25-bilateral-confirm-booking-fee-and-invoice.md) |
+| greenput/F26 W4: One real lead through the whole path to a paid invoice | accepted | 0/4 | [F26-first-lead-to-paid-invoice.md](apps/greenput/pm/briefs/F26-first-lead-to-paid-invoice.md) |
+| greenput/F27 Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags | accepted | 0/5 | [F27-revenue-path-guards.md](apps/greenput/pm/briefs/F27-revenue-path-guards.md) |
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |
