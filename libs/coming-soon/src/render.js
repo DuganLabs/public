@@ -331,6 +331,27 @@ export function message(c, { nonce, title, text, status = 'Not found', path = '/
   return layout(c, { title: `${status} · ${c.name}`, description: text, nonce, body, path, noindex: true });
 }
 
+const ACTION_LABEL = { confirm_contractor: 'Accept this booking', confirm_homeowner: 'Confirm my booking', cancel_contractor: 'Cancel this booking', cancel_homeowner: 'Cancel this booking', spam: 'Flag as spam' };
+/** Signed booking-link page. d is dl-leads' /booking answer: GET shows what the link does, POST shows the result. */
+export function bookingPage(c, { nonce, path, home, token, act, d }) {
+  let title; let text; let forms = '';
+  const form = (t, action) => html`<form method="post" action="/b/${t}"><button class="btn" type="submit">${ACTION_LABEL[action]}</button></form>`;
+  if (act) {
+    title = d.title ?? 'No change'; text = d.text ?? 'This link is not valid.';
+    if (d.ok && d.next?.token) forms = html`<p class="muted">Changed your mind?</p>${form(d.next.token, d.next.action)}`;
+  } else if (d.ok) {
+    title = c.name; text = `${d.tenant}: ${d.service || 'service request'}${d.zip ? ` in ${d.zip}` : ''}. ${d.status === 'open' ? 'Press the button to continue.' : d.status === 'committed' ? 'This booking is already confirmed.' : `This booking is ${d.status}.`}`;
+    if (d.status === 'open' || (d.status === 'committed' && d.action.startsWith('cancel'))) forms = form(token, d.action);
+  } else { title = 'Link not valid'; text = 'This link is invalid or has expired.'; }
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  ${markEl(c)}
+  <h1>${title}</h1><p>${text}</p>
+  ${forms}
+  <a class="back" href="${home}">← Back to ${c.name}</a>
+</div></main>`;
+  return layout(c, { title: `${title} · ${c.name}`, description: text, nonce, body, path, noindex: true });
+}
+
 /** Owner-area URLs: private.<domain> serves the hub at the root; legacy apex-owner sites keep /app. */
 export const OWNER_PATHS = { hub: '/', leads: '/leads', csv: '/leads.csv', login: '/login', setup: '/owner-setup', logout: '/logout', auth: '/api/auth' };
 export const LEGACY_PATHS = { hub: '/app/', leads: '/app/leads', csv: '/app/leads.csv', login: '/login', setup: '/owner-setup', logout: '/logout', auth: '/api/auth' };
