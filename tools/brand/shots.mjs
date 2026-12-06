@@ -3,6 +3,7 @@
 //   node tools/brand/shots.mjs <outDir> [local|live] [app...]
 // local: renders through createSite in-process (pre-ship QA); live: https://<domain>/.
 import { createServer } from 'node:http';
+import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createSite } from '../../libs/coming-soon/src/index.js';
@@ -11,15 +12,15 @@ const [outDir = 'dist/brand-shots', mode = 'local', ...only] = process.argv.slic
 mkdirSync(outDir, { recursive: true });
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || '../audit/node_modules/playwright');
-const apps = readdirSync('apps').filter((a) => existsSync(`apps/${a}/content.json`) && (!only.length || only.includes(a)))
-  .filter((a) => JSON.parse(readFileSync(`apps/${a}/content.json`, 'utf8')).brand);
+const apps = siteNames().filter((a) => (!only.length || only.includes(a)))
+  .filter((a) => JSON.parse(readFileSync(`${appDir(a)}/content.json`, 'utf8')).brand);
 const browser = await chromium.launch();
 for (const app of apps) {
-  const content = JSON.parse(readFileSync(`apps/${app}/content.json`, 'utf8'));
+  const content = JSON.parse(readFileSync(`${appDir(app)}/content.json`, 'utf8'));
   let base = `https://${content.domain}`;
   let server;
   if (mode === 'local') {
-    const assets = (await import(`../../apps/${app}/brand/assets.generated.js`)).default;
+    const assets = (await import(`../../${appDir(app)}/brand/assets.generated.js`)).default;
     const site = createSite(content, assets);
     server = createServer(async (req, res) => {
       const r = await site.fetch(new Request(`https://${content.domain}${req.url}`), {});

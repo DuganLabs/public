@@ -1,4 +1,4 @@
-# Leads live only here (never in the repo). Schema: apps/leads/migrations.
+# Leads live only here (never in the repo). Schema: services/leads/migrations.
 resource "cloudflare_d1_database" "leads" {
   account_id = var.account_id
   name       = "dl-leads"
@@ -16,7 +16,7 @@ resource "cloudflare_d1_database" "leads_staging" {
 }
 
 output "d1_ids" {
-  description = "-> database_id in apps/leads/wrangler.toml (prod and env.staging)."
+  description = "-> database_id in services/leads/wrangler.toml (prod and env.staging)."
   value = {
     production = cloudflare_d1_database.leads.id
     staging    = cloudflare_d1_database.leads_staging.id

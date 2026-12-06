@@ -8,6 +8,7 @@ import { PM_CSS } from '../src/page.js';
 import { loadPm } from '../src/model.js';
 import { product, board, brief } from './fixtures.mjs';
 import { transition } from '../src/fsm.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
 const content = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#2255aa' } };
 const env = {
@@ -212,19 +213,19 @@ test('each domain worker is wired once, and duganlabs does not mount a second bo
   const upstream = ['greenput', 'warrendugan'];
   const mounted = ['pendingbusiness', 't4bs'];
   for (const app of [...gate, ...upstream, ...mounted, 'basenative']) {
-    const src = readFileSync(`apps/${app}/src/index.js`, 'utf8');
+    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
     assert.match(src, /mountPmBoard\(/, app);
     assert.equal((src.match(/pmUpstream\(/g) ?? []).length, 0, app);
   }
   for (const app of upstream) {
-    const src = readFileSync(`apps/${app}/src/index.js`, 'utf8');
+    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
     assert.match(src, /serviceUpstream\('UPSTREAM'\)/, app);
   }
   for (const app of mounted) {
-    const src = readFileSync(`apps/${app}/src/index.js`, 'utf8');
+    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
     assert.match(src, /ownerMount: '\/owner'/, app);
   }
-  const dugan = readFileSync('apps/duganlabs/src/index.js', 'utf8');
+  const dugan = readFileSync(`${appDir('duganlabs')}/src/index.js`, 'utf8');
   assert.doesNotMatch(dugan, /mountPmBoard|pmUpstream/);
   assert.match(dugan, /serviceUpstream\('UPSTREAM'\)/);
 });

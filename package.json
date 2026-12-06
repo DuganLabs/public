@@ -15,7 +15,7 @@
     "new-app": "node tools/scripts/new-app.mjs",
     "repo-index": "node tools/repo-index/build.mjs",
     "secrets:drift": "node tools/secrets/drift.mjs",
-    "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c apps/leads/wrangler.toml --persist-to .wrangler/state",
+    "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c services/leads/wrangler.toml --persist-to .wrangler/state",
     "brand:build": "node tools/brand/build.mjs"
   },
   "devDependencies": {

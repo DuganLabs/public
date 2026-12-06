@@ -1,7 +1,7 @@
 {
   "$schema": "../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/leads/wrangler.toml",
+  "config": "services/leads/wrangler.toml",
   "artifact": "dist/apps/leads/index.js",
   "d1": { "database": "dl-leads" },
   "secrets": ["TURNSTILE_SECRETS", "IP_SALT"],

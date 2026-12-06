@@ -240,7 +240,7 @@
     {
       "name": "duganlabs",
       "type": "app",
-      "path": "apps/duganlabs",
+      "path": "apps/duganlabs/www",
       "purpose": "Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker.",
       "domain": "duganlabs.com",
       "tags": [
@@ -249,11 +249,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/duganlabs/src/index.js"
+        "apps/duganlabs/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/duganlabs/wrangler.toml",
+        "config": "apps/duganlabs/www/wrangler.toml",
         "artifact": "dist/apps/duganlabs/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -269,18 +269,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/duganlabs/wrangler.toml",
+        "path": "apps/duganlabs/www/wrangler.toml",
         "paths": [
-          "apps/duganlabs/wrangler.toml"
+          "apps/duganlabs/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/duganlabs/wrangler.toml",
+            "path": "apps/duganlabs/www/wrangler.toml",
             "names": [
               "dl-duganlabs",
               "dl-duganlabs-staging"
             ],
-            "main": "apps/duganlabs/src/index.js",
+            "main": "apps/duganlabs/www/src/index.js",
             "routes": [
               "duganlabs.com/*",
               "www.duganlabs.com/*",
@@ -307,7 +307,7 @@
           "dl-duganlabs",
           "dl-duganlabs-staging"
         ],
-        "main": "apps/duganlabs/src/index.js",
+        "main": "apps/duganlabs/www/src/index.js",
         "routes": [
           "duganlabs.com/*",
           "www.duganlabs.com/*",
@@ -331,12 +331,12 @@
       },
       "deployLabel": "Worker · dl-duganlabs · routes duganlabs.com/*, www.duganlabs.com/*, private.duganlabs.com/* · production: https://duganlabs.com; staging: https://dl-duganlabs-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/duganlabs/content.json",
-        "apps/duganlabs/src/index.js",
-        "apps/duganlabs/package.json",
-        "apps/duganlabs/project.json",
-        "apps/duganlabs/wrangler.toml",
-        "apps/duganlabs/deploy.json"
+        "apps/duganlabs/www/content.json",
+        "apps/duganlabs/www/src/index.js",
+        "apps/duganlabs/www/package.json",
+        "apps/duganlabs/www/project.json",
+        "apps/duganlabs/www/wrangler.toml",
+        "apps/duganlabs/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -350,20 +350,20 @@
     {
       "name": "duganlabs-pages",
       "type": "app",
-      "path": "apps/duganlabs-private/pages",
+      "path": "apps/duganlabs/private/pages",
       "purpose": "Pages assets for the legacy private.duganlabs.com site (part of duganlabs-private).",
       "domain": null,
       "tags": [
         "npm:private"
       ],
       "entry": [
-        "apps/duganlabs-private/pages/index.html"
+        "apps/duganlabs/private/pages/index.html"
       ],
       "deploy": null,
       "wrangler": null,
       "deployLabel": "",
       "keyFiles": [
-        "apps/duganlabs-private/pages/package.json"
+        "apps/duganlabs/private/pages/package.json"
       ],
       "test": null,
       "dependsOn": [],
@@ -373,7 +373,7 @@
     {
       "name": "duganlabs-private",
       "type": "app",
-      "path": "apps/duganlabs-private",
+      "path": "apps/duganlabs/private",
       "purpose": "Legacy duganlabs.com site, now served at private.duganlabs.com.",
       "domain": null,
       "tags": [
@@ -381,11 +381,11 @@
         "type:private-site"
       ],
       "entry": [
-        "apps/duganlabs-private/worker/index.js"
+        "apps/duganlabs/private/worker/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/duganlabs-private/worker/wrangler.toml",
+        "config": "apps/duganlabs/private/worker/wrangler.toml",
         "artifact": "dist/apps/duganlabs-private/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -402,17 +402,17 @@
         }
       },
       "wrangler": {
-        "path": "apps/duganlabs-private/worker/wrangler.toml",
+        "path": "apps/duganlabs/private/worker/wrangler.toml",
         "paths": [
-          "apps/duganlabs-private/worker/wrangler.toml"
+          "apps/duganlabs/private/worker/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/duganlabs-private/worker/wrangler.toml",
+            "path": "apps/duganlabs/private/worker/wrangler.toml",
             "names": [
               "duganlabs-private"
             ],
-            "main": "apps/duganlabs-private/worker/index.js",
+            "main": "apps/duganlabs/private/worker/index.js",
             "routes": [],
             "bindings": [
               "BLOG",
@@ -428,7 +428,7 @@
         "names": [
           "duganlabs-private"
         ],
-        "main": "apps/duganlabs-private/worker/index.js",
+        "main": "apps/duganlabs/private/worker/index.js",
         "routes": [],
         "bindings": [
           "BLOG",
@@ -442,12 +442,12 @@
       },
       "deployLabel": "Worker · duganlabs-private · production: https://private.duganlabs.com; staging: https://private.duganlabs.com · staging blocked",
       "keyFiles": [
-        "apps/duganlabs-private/project.json",
-        "apps/duganlabs-private/worker/wrangler.toml",
-        "apps/duganlabs-private/deploy.json",
-        "apps/duganlabs-private/README.md"
+        "apps/duganlabs/private/project.json",
+        "apps/duganlabs/private/worker/wrangler.toml",
+        "apps/duganlabs/private/deploy.json",
+        "apps/duganlabs/private/README.md"
       ],
-      "test": "node --test 'apps/duganlabs-private/tests/*.test.mjs'",
+      "test": "node --test 'apps/duganlabs/private/tests/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
         "duganlabs"
@@ -457,28 +457,28 @@
     {
       "name": "duganlabs-worker",
       "type": "app",
-      "path": "apps/duganlabs-private/worker",
+      "path": "apps/duganlabs/private/worker",
       "purpose": "Worker entry for the legacy private.duganlabs.com site (part of duganlabs-private).",
       "domain": null,
       "tags": [
         "npm:private"
       ],
       "entry": [
-        "apps/duganlabs-private/worker/index.js"
+        "apps/duganlabs/private/worker/index.js"
       ],
       "deploy": null,
       "wrangler": {
-        "path": "apps/duganlabs-private/worker/wrangler.toml",
+        "path": "apps/duganlabs/private/worker/wrangler.toml",
         "paths": [
-          "apps/duganlabs-private/worker/wrangler.toml"
+          "apps/duganlabs/private/worker/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/duganlabs-private/worker/wrangler.toml",
+            "path": "apps/duganlabs/private/worker/wrangler.toml",
             "names": [
               "duganlabs-private"
             ],
-            "main": "apps/duganlabs-private/worker/index.js",
+            "main": "apps/duganlabs/private/worker/index.js",
             "routes": [],
             "bindings": [
               "BLOG",
@@ -494,7 +494,7 @@
         "names": [
           "duganlabs-private"
         ],
-        "main": "apps/duganlabs-private/worker/index.js",
+        "main": "apps/duganlabs/private/worker/index.js",
         "routes": [],
         "bindings": [
           "BLOG",
@@ -508,8 +508,8 @@
       },
       "deployLabel": "Worker · duganlabs-private",
       "keyFiles": [
-        "apps/duganlabs-private/worker/package.json",
-        "apps/duganlabs-private/worker/wrangler.toml"
+        "apps/duganlabs/private/worker/package.json",
+        "apps/duganlabs/private/worker/wrangler.toml"
       ],
       "test": null,
       "dependsOn": [],
@@ -905,7 +905,7 @@
     {
       "name": "leads",
       "type": "app",
-      "path": "apps/leads",
+      "path": "services/leads",
       "purpose": "Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding.",
       "domain": null,
       "tags": [
@@ -914,11 +914,11 @@
         "type:worker"
       ],
       "entry": [
-        "apps/leads/src/index.js"
+        "services/leads/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/leads/wrangler.toml",
+        "config": "services/leads/wrangler.toml",
         "artifact": "dist/apps/leads/index.js",
         "pagesProject": null,
         "secrets": [
@@ -940,18 +940,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/leads/wrangler.toml",
+        "path": "services/leads/wrangler.toml",
         "paths": [
-          "apps/leads/wrangler.toml"
+          "services/leads/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/leads/wrangler.toml",
+            "path": "services/leads/wrangler.toml",
             "names": [
               "dl-leads",
               "dl-leads-staging"
             ],
-            "main": "apps/leads/src/index.js",
+            "main": "services/leads/src/index.js",
             "routes": [],
             "bindings": [
               "DB"
@@ -969,7 +969,7 @@
           "dl-leads",
           "dl-leads-staging"
         ],
-        "main": "apps/leads/src/index.js",
+        "main": "services/leads/src/index.js",
         "routes": [],
         "bindings": [
           "DB"
@@ -984,13 +984,13 @@
       },
       "deployLabel": "Worker · dl-leads · production: service-binding only; staging: service-binding only",
       "keyFiles": [
-        "apps/leads/src/index.js",
-        "apps/leads/package.json",
-        "apps/leads/project.json",
-        "apps/leads/wrangler.toml",
-        "apps/leads/deploy.json"
+        "services/leads/src/index.js",
+        "services/leads/package.json",
+        "services/leads/project.json",
+        "services/leads/wrangler.toml",
+        "services/leads/deploy.json"
       ],
-      "test": "node --test 'apps/leads/test/*.test.mjs'",
+      "test": "node --test 'services/leads/test/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
         "basenative",
@@ -2044,6 +2044,29 @@
       "parent": null
     },
     {
+      "name": "greenput-framework",
+      "type": "lib",
+      "path": "libs/greenput",
+      "purpose": "No description found.",
+      "domain": null,
+      "tags": [
+        "scope:greenput",
+        "type:framework"
+      ],
+      "entry": [],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "libs/greenput/project.json",
+        "libs/greenput/README.md"
+      ],
+      "test": null,
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "pm",
       "type": "lib",
       "path": "libs/pm",
@@ -2236,7 +2259,7 @@
       "pattern": "duganlabs.com/*",
       "worker": "dl-duganlabs",
       "stage": "production",
-      "config": "apps/duganlabs/wrangler.toml"
+      "config": "apps/duganlabs/www/wrangler.toml"
     },
     {
       "project": "greenput",
@@ -2362,7 +2385,7 @@
       "pattern": "private.duganlabs.com/*",
       "worker": "dl-duganlabs",
       "stage": "production",
-      "config": "apps/duganlabs/wrangler.toml"
+      "config": "apps/duganlabs/www/wrangler.toml"
     },
     {
       "project": "greenput",
@@ -2501,7 +2524,7 @@
       "pattern": "www.duganlabs.com/*",
       "worker": "dl-duganlabs",
       "stage": "production",
-      "config": "apps/duganlabs/wrangler.toml"
+      "config": "apps/duganlabs/www/wrangler.toml"
     },
     {
       "project": "greenput",
@@ -4060,5 +4083,5 @@
       }
     ]
   },
-  "symbolsCount": 10967
+  "symbolsCount": 10969
 }

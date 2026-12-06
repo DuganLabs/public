@@ -1,5 +1,6 @@
 // Dev preview: render every mark (tile + glyph, light + dark) to one PNG sheet.
 import { Resvg } from '@resvg/resvg-js';
+import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { withBrand } from '../../libs/coming-soon/src/brand.js';
 import { glyphSvg, tileSvg, faviconSvg } from '../../libs/coming-soon/src/logo.js';
@@ -10,7 +11,7 @@ const apps = ['duganlabs','greenput','basenative','warrendugan','warrenmd','hipo
 const cell = 220;
 let svg = '';
 apps.forEach((a, i) => {
-  const c = withBrand(JSON.parse(readFileSync(`apps/${a}/content.json`, 'utf8')));
+  const c = withBrand(JSON.parse(readFileSync(`${appDir(a)}/content.json`, 'utf8')));
   const f = faviconColors(c.theme);
   const x = (i % 4) * cell, y = Math.floor(i / 4) * 2 * cell;
   svg += `<g transform="translate(${x} ${y})"><rect width="${cell}" height="${cell}" fill="#fbfbfa"/><g transform="translate(14 14)">${tileSvg(c, { fill: c.theme.accent, ink: c.theme.accentInk, size: 96 })}</g><g transform="translate(120 14)">${glyphSvg(c, { color: f.light, size: 80 })}</g><g transform="translate(120 110)">${glyphSvg(c, { color: f.light, size: 16 })}</g><text x="14" y="140" font-size="13" font-family="Helvetica" fill="#333">${a}</text></g>`;

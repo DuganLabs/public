@@ -104,7 +104,7 @@ PendingBusiness pins `duganlabs` / `prd_pending_business`.
   an `<APP>_` prefix. They are mapped to the unprefixed name when pushed to
   that app's Worker. Example: Doppler / GitHub `DL_LEADS_TURNSTILE_SECRETS`
   and `DL_LEADS_IP_SALT` become Worker secrets `TURNSTILE_SECRETS` and
-  `IP_SALT` (`apps/leads/deploy.json`, `apps/leads/src/index.js`). Staging
+  `IP_SALT` (`services/leads/deploy.json`, `services/leads/src/index.js`). Staging
   Turnstile uses `DL_LEADS_TURNSTILE_SECRETS_STAGING`.
 - Per-target runtime configs use the Worker name directly (`TURNSTILE_SECRETS`,
   `STRIPE_SECRET_KEY`). No prefix.
@@ -164,7 +164,7 @@ This is not wired to every CI deploy.
   should send mail), then
   `tools/deploy/push-runtime-secrets.sh prd_greenput_marketing greenput-marketing`.
 - `LEAD_WEBHOOK_URL` and `LEAD_WEBHOOK_SECRET` live in `prd_leads` and
-  `stg_leads` and are now read by `apps/leads/src/index.js`: `addLead()` POSTs
+  `stg_leads` and are now read by `services/leads/src/index.js`: `addLead()` POSTs
   a non-blocking `lead.created` event (Bearer secret) to the URL for each new,
   non-duplicate row, and does nothing when either is unset. Push both to
   `dl-leads` / `dl-leads-staging` with

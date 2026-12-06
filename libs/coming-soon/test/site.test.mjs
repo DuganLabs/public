@@ -5,6 +5,7 @@ import { createSite, validateContent } from '../src/index.js';
 import { withNoTransform } from '../src/site.js';
 import { esc } from '../src/escape.js';
 import { CSS } from '../src/styles.js';
+import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const base = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
 const fakeLeads = (calls = []) => ({
@@ -17,17 +18,17 @@ const fakeLeads = (calls = []) => ({
 });
 
 test('every app content.json passes the kit contract', () => {
-  for (const app of readdirSync('apps')) {
-    const f = `apps/${app}/content.json`;
+  for (const app of siteNames()) {
+    const f = `${appDir(app)}/content.json`;
     if (!existsSync(f)) continue;
     assert.deepEqual(validateContent(JSON.parse(readFileSync(f, 'utf8'))), [], f);
   }
 });
 
 test('no owner email or other PII is committed in app config (public repo)', () => {
-  for (const app of readdirSync('apps')) {
+  for (const app of siteNames()) {
     for (const f of ['content.json', 'wrangler.toml', 'deploy.json']) {
-      const p = `apps/${app}/${f}`;
+      const p = `${appDir(app)}/${f}`;
       if (!existsSync(p)) continue;
       // Generic form placeholders (you@example.com, you@company.com) are allowed; real addresses are not.
       const text = readFileSync(p, 'utf8').replace(/\byou@(example|company)\.com\b/g, '');
@@ -202,8 +203,8 @@ test('dev bypass works only on localhost; leads view escapes data, fixes .nil AR
 
 test('accent/ink pairs meet WCAG AA in every app theme', async () => {
   const { contrast } = await import('../src/content.js');
-  for (const app of readdirSync('apps')) {
-    const p = `apps/${app}/content.json`;
+  for (const app of siteNames()) {
+    const p = `${appDir(app)}/content.json`;
     if (!existsSync(p)) continue;
     const t = JSON.parse(readFileSync(p, 'utf8')).theme || {};
     for (const [bg, fg] of [['accent', 'accentInk'], ['accentDark', 'accentInkDark']]) {

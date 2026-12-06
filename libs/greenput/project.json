@@ -1,0 +1,8 @@
+{
+  "name": "greenput-framework",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/greenput/src",
+  "tags": ["scope:greenput", "type:framework"],
+  "implicitDependencies": []
+}

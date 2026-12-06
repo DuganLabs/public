@@ -14,7 +14,7 @@ err() { echo "::error::$*"; fail=1; }
 # 1. No Plaid secret names in workflows, deploy tooling, or app deploy config.
 #    Allowed: comment lines, and the non-secret KEK selector var PLAID_CREDENTIALS_KEK_CURRENT
 #    (an index into the runtime-only PLAID_CREDENTIALS_KEKS secret) in the app's wrangler.toml.
-if hits=$(git grep -nI -E 'PLAID_[A-Z_]+' -- .github tools/deploy tools/audit 'apps/*/deploy.json' 'apps/*/wrangler.toml' 2>/dev/null \
+if hits=$(git grep -nI -E 'PLAID_[A-Z_]+' -- .github tools/deploy tools/audit 'apps/*/deploy.json' 'services/*/deploy.json' 'apps/*/wrangler.toml' 'services/*/wrangler.toml' 2>/dev/null \
     | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*#|^[^:]+wrangler\.toml:[0-9]+:PLAID_CREDENTIALS_KEK_CURRENT = "[0-9]+"$'); then
   err "PLAID_* referenced in CI/deploy paths (must stay runtime-only, see docs/PLAID-SECRETS.md):"; echo "$hits"
 fi
@@ -27,7 +27,7 @@ fi
 # 3. No real email addresses in app config.
 # leads@notify.greenput.com is the Email Sending from-address on a send-only subdomain (no mailbox).
 allow='you@(example|company)\.com|@example\.(com|org|net)|leads@notify\.greenput\.com'
-if em=$(git grep -nI -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'apps/*/content.json' 'apps/*/wrangler.toml' 'apps/*/deploy.json' 'apps/*/*/wrangler.toml' | grep -v -E "$allow"); then
+if em=$(git grep -nI -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'apps/*/content.json' 'apps/*/wrangler.toml' 'services/*/wrangler.toml' 'apps/*/deploy.json' 'services/*/deploy.json' 'apps/*/*/wrangler.toml' | grep -v -E "$allow"); then
   err "email address in app config (public repo: use secrets / Access policy):"; echo "$em"
 fi
 

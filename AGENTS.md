@@ -13,8 +13,8 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 |---|---|
 | `repo-index/` | Generated map: `INDEX.md` (read first, slim), sub-indexes `apps.md` `routes.md` `secrets.md` `basenative.md` `boards.md` (on demand), `index.json`, `symbols.tsv`. |
 | `apps/<domain>/` | One per domain. `content.json` + `src/index.js` (coming-soon kit), `wrangler.toml`, `deploy.json`, `project.json` (identity only; targets inferred by `tools/nx/coming-soon-site.js`). |
-| `apps/leads/` | `dl-leads` Worker + D1: the one lead store. No public route; reached only via the `LEADS` service binding. |
-| `apps/duganlabs-private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
+| `services/leads/` | `dl-leads` Worker + D1: the one lead store. No public route; reached only via the `LEADS` service binding. |
+| `apps/duganlabs/private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
 | `libs/pm/` | TPM + SEM kit: a markdown kanban per app (`apps/<app>/pm/BOARD.md`), feature briefs (`pm/briefs/F#-slug.md`, template `libs/pm/templates/brief.md`), `product.md`, a lifecycle FSM and linter, the `/pm` board on private.<domain>, and agent role packs. `tools/pm/` seeds, syncs (root `BOARD.md` rollup + `pm/EPICS.md`) and runs the PM agents. See `docs/agentic/pm.md`. |
 | `libs/coming-soon/` | Landing, login, privacy, private hub, leads view, Access JWT check, security headers. |
 | `tools/deploy/` | `build-worker.mjs` (build once), `deploy.sh <app> <stage>`, `deploy.schema.json`, `push-runtime-secrets.sh`. |
@@ -65,13 +65,13 @@ bash tools/ci/guard.sh                          # public-repo guards
 pnpm repo-index --check                         # committed repo index is current
 pnpm repo-index                                 # regenerate repo-index/
 pnpm run dev:leads:migrate                      # local D1 schema
-pnpm exec wrangler dev -c apps/leads/wrangler.toml --persist-to .wrangler/state --port 8700
+pnpm exec wrangler dev -c services/leads/wrangler.toml --persist-to .wrangler/state --port 8700
 pnpm exec wrangler dev -c apps/greenput/wrangler.toml --port 8701 \
   --var TURNSTILE_SITE_KEY:1x00000000000000000000AA --var DEV_ACCESS_EMAIL:dev@example.com
 node tools/scripts/new-app.mjs example.com [--todo|--live]
 bash tools/deploy/deploy.sh greenput staging --dry-run
 ```
-`apps/leads/.dev.vars` (gitignored) holds Cloudflare's always-pass Turnstile **test**
+`services/leads/.dev.vars` (gitignored) holds Cloudflare's always-pass Turnstile **test**
 secret and a local salt. `DEV_ACCESS_EMAIL` works only on localhost.
 
 ## Browser support: Baseline target

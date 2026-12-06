@@ -7,11 +7,11 @@ const { dirname, basename } = require('node:path');
 
 /** @type {import('nx/src/project-graph/plugins').CreateNodes} */
 exports.createNodes = [
-  'apps/*/content.json',
+  '{apps/*,apps/*/www}/content.json',
   async (files) =>
     files.map((file) => {
       const root = dirname(file);
-      const name = basename(root);
+      const name = basename(root) === 'www' ? basename(dirname(root)) : basename(root);
       return [
         file,
         {
@@ -39,7 +39,7 @@ exports.createNodes = [
                   executor: 'nx:run-commands',
                   continuous: true,
                   options: {
-                    command: `pnpm exec wrangler dev -c ${root}/wrangler.toml -c apps/leads/wrangler.toml --persist-to .wrangler/state`,
+                    command: `pnpm exec wrangler dev -c ${root}/wrangler.toml -c services/leads/wrangler.toml --persist-to .wrangler/state`,
                   },
                 },
                 deploy: {
