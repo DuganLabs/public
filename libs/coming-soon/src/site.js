@@ -1,7 +1,7 @@
 import { assertContent } from './content.js';
 import { withBrand } from './brand.js';
 import { hasMark, faviconSvg } from './logo.js';
-import { bookingPage, landing, login, ownerSetup, privacy, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
+import { bookingPage, landing, login, ownerSetup, privacy, terms, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
 import { coseToSpki, b64urlEncode as coseB64url } from './cose.js';
 import { allowedOwners, requireOwner } from './access.js';
 import {
@@ -354,6 +354,7 @@ async function handleRequest(c, request, env, assets, options = {}) {
   if (method === 'POST' && path === '/api/auth/register/options') return authRegisterOptions(c, url, request, env);
   if (method === 'POST' && path === '/api/auth/register/verify') return authRegisterVerify(c, url, request, env, options);
   if (isRead && path === '/privacy') return page(privacy(c, { nonce, analytics: analytics ? c.analyticsToken : '' }), 200, { analytics });
+  if (isRead && path === '/terms' && c.legalName) return page(terms(c, { nonce, analytics: analytics ? c.analyticsToken : '' }), 200, { analytics });
 
   if (path === '/app' || path.startsWith('/app/')) {
     if (!isRead) {

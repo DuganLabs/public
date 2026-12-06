@@ -31,6 +31,25 @@ const markEl = (c) => (hasMark(c)
 /** og:image path per page: the home card, a privacy card, and the home card for everything else. */
 export const ogPath = (path) => (path === '/privacy' ? '/og/privacy.png' : '/og.png');
 
+/** Public operator byline, used in the footer. Empty when the site has no legalName. */
+export function operatorByline(c) {
+  if (!c.legalName) return '';
+  return `${c.name} is operated by ${c.legalName}, a sole proprietorship`;
+}
+
+function orgJsonLd(c) {
+  if (!c.legalName) return '';
+  const payload = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: c.name,
+    legalName: c.legalName,
+    url: `https://${c.domain}`,
+  });
+  return `<script type="application/ld+json">${payload}</script>`;
+}
+
+
 /**
  * Cloudflare Web Analytics beacon, added explicitly because pages send `no-transform`
  * (so Cloudflare does not auto-inject it). The token is the public site token.
@@ -75,6 +94,7 @@ ${noindex ? '' : html`<link rel="canonical" href="${pageUrl}">`}
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${ogUrl}">
 <style nonce="${nonce}">${raw(CSS)}${raw(themeVars(c.theme))}</style>
+${raw(orgJsonLd(c))}
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
@@ -111,9 +131,12 @@ function footer(c) {
     : c.parentLabel ? html` · <a href="${c.parentUrl ?? 'https://duganlabs.com'}">${c.parentLabel}</a>` : html` · A <a href="https://duganlabs.com">DuganLabs</a> project`;
   // brand.attribution: small credit line for sites hosted for a client ("Built on X, hosted on Y").
   const attrib = c.brand?.attribution ? attribution(c.brand.attribution) : '';
+  const byline = operatorByline(c);
+  const bylineBit = byline ? html`. ${byline}.` : '';
+  const termsLink = byline ? html`<a href="/terms">Terms</a>` : '';
   return html`<footer class="foot"><div class="wrap">
-  <span>© ${year} ${c.name}${attrib ? '' : parent}${attrib}</span>
-  <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/login">Log in</a></nav>
+  <span>© ${year} ${c.name}${bylineBit}${attrib ? '' : parent}${attrib}</span>
+  <nav aria-label="Footer"><a href="/privacy">Privacy</a>${termsLink}<a href="/login">Log in</a></nav>
 </div></footer>`;
 }
 
@@ -321,6 +344,16 @@ export function privacy(c, { nonce, analytics = '' }) {
 </main>${footer(c)}`;
   return layout(c, { title: `Privacy · ${c.name}`, description: `How ${c.name} handles your data.`, nonce, body, path: '/privacy', noindex: true, scripts: beaconTag(analytics, nonce) });
 }
+
+export function terms(c, { nonce, analytics = '' }) {
+  const body = html`${nav(c)}<main id="main" tabindex="-1" class="wrap prose">
+  <h1>Terms of Service</h1>
+  <p>These terms govern your use of ${c.domain} and the ${c.name} service, which is operated as a sole proprietorship.</p>
+  <p>By using the site you agree to these terms and our <a href="/privacy">Privacy policy</a>.</p>
+</main>${footer(c)}`;
+  return layout(c, { title: `Terms · ${c.name}`, description: `Terms of service for ${c.name}.`, nonce, body, path: '/terms', noindex: true, scripts: beaconTag(analytics, nonce) });
+}
+
 
 export function message(c, { nonce, title, text, status = 'Not found', path = '/', home = '/' }) {
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card">

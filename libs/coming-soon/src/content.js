@@ -77,6 +77,7 @@ export function validateContent(c) {
   need(!c.eyebrow || (typeof c.eyebrow === 'string' && c.eyebrow.length <= 32), 'eyebrow: <= 32 chars');
   need(c.noindex === undefined || typeof c.noindex === 'boolean', 'noindex: boolean');
   need(c.parentLabel === undefined || typeof c.parentLabel === 'string', 'parentLabel: string ("" hides it)');
+  need(c.legalName === undefined || (typeof c.legalName === 'string' && c.legalName.length >= 3 && c.legalName.length <= 80), 'legalName: 3-80 chars');
   need(!c.placeholder || (typeof c.placeholder === 'string' && c.placeholder.length <= 40), 'placeholder: <= 40 chars');
   need(c.analyticsToken === undefined || /^[a-f0-9]{32}$/.test(c.analyticsToken), 'analyticsToken: 32-char hex Cloudflare Web Analytics site token (public); omit for no beacon');
   if (c.leadForm !== undefined) {
