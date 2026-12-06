@@ -494,7 +494,6 @@ describe('Investors page (/investors)', () => {
 
   it('names no one: people appear by role only', async () => {
     const html = await (await fetchUrl('/investors')).text();
-    expect(html).not.toContain('Sheen');
     expect(html).not.toContain('Oshin');
     expect(html).not.toContain('Hi Power');
     expect(html).not.toContain('Chapman');

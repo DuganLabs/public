@@ -949,6 +949,7 @@
             "path": "services/leads/wrangler.toml",
             "names": [
               "dl-leads",
+              "EMAIL",
               "dl-leads-staging"
             ],
             "main": "services/leads/src/index.js",
@@ -961,12 +962,15 @@
               "dl-leads",
               "dl-leads-staging"
             ],
-            "vars": [],
+            "vars": [
+              "EMAIL_FROM"
+            ],
             "pagesOutput": null
           }
         ],
         "names": [
           "dl-leads",
+          "EMAIL",
           "dl-leads-staging"
         ],
         "main": "services/leads/src/index.js",
@@ -979,7 +983,9 @@
           "dl-leads",
           "dl-leads-staging"
         ],
-        "vars": [],
+        "vars": [
+          "EMAIL_FROM"
+        ],
         "pagesOutput": null
       },
       "deployLabel": "Worker · dl-leads · production: service-binding only; staging: service-binding only",
@@ -2885,10 +2891,14 @@
           "IP_SALT",
           "LEAD_WEBHOOK_SECRET",
           "TURNSTILE_SECRET_KEY",
-          "TURNSTILE_SECRETS"
+          "TURNSTILE_SECRETS",
+          "TWILIO_AUTH_TOKEN"
         ],
         "vars": [
-          "LEAD_WEBHOOK_URL"
+          "EMAIL_FROM",
+          "LEAD_WEBHOOK_URL",
+          "TWILIO_ACCOUNT_SID",
+          "TWILIO_FROM_NUMBER"
         ]
       },
       "pendingbusiness": {
@@ -3664,7 +3674,7 @@
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
           17,
-          0,
+          5,
           0,
           1,
           5
@@ -3795,6 +3805,36 @@
             "title": "Lead flows for private subdomains (TBD)",
             "status": "idea",
             "file": "apps/greenput/pm/briefs/F22-lead-flows-for-private-subdomains-tbd.md"
+          },
+          {
+            "id": "F23",
+            "title": "W1: Live Turnstile and a real lead in D1 from hipowerinc.com",
+            "status": "accepted",
+            "file": "apps/greenput/pm/briefs/F23-live-turnstile-and-first-real-lead.md"
+          },
+          {
+            "id": "F24",
+            "title": "W2: Routing lookup and email + SMS notification to the pilot operator",
+            "status": "accepted",
+            "file": "apps/greenput/pm/briefs/F24-routing-lookup-and-contractor-email.md"
+          },
+          {
+            "id": "F25",
+            "title": "W3: Bilateral confirm, booking fee, and Stripe invoice",
+            "status": "accepted",
+            "file": "apps/greenput/pm/briefs/F25-bilateral-confirm-booking-fee-and-invoice.md"
+          },
+          {
+            "id": "F26",
+            "title": "W4: One real lead through the whole path to a paid invoice",
+            "status": "accepted",
+            "file": "apps/greenput/pm/briefs/F26-first-lead-to-paid-invoice.md"
+          },
+          {
+            "id": "F27",
+            "title": "Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags",
+            "status": "accepted",
+            "file": "apps/greenput/pm/briefs/F27-revenue-path-guards.md"
           }
         ]
       },
@@ -4082,8 +4122,14 @@
         "title": "Standard naming and one directory per product",
         "status": "proposed",
         "apps": "all"
+      },
+      {
+        "id": "E13",
+        "title": "First paid invoice",
+        "status": "in_progress",
+        "apps": "greenput, hipowerinc"
       }
     ]
   },
-  "symbolsCount": 10971
+  "symbolsCount": 10981
 }

@@ -8,6 +8,15 @@ preview_urls = false
 
 observability = { enabled = true }
 
+# Contractor lead email: Cloudflare Email Sending, same sender and binding as greenput-marketing (#109).
+# EMAIL_FROM is on notify.greenput.com, a send-only subdomain. SMS to the contractor stays a no-op
+# until TWILIO_FROM_NUMBER (+ TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN) are set from Doppler.
+[vars]
+EMAIL_FROM = "leads@notify.greenput.com"
+
+[[send_email]]
+name = "EMAIL"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "dl-leads"
@@ -21,6 +30,10 @@ migrations_dir = "migrations"
 
 [env.staging]
 name = "dl-leads-staging"
+[env.staging.vars]
+EMAIL_FROM = "leads@notify.greenput.com"
+[[env.staging.send_email]]
+name = "EMAIL"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "dl-leads-staging"

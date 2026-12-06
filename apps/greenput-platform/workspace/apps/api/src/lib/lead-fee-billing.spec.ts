@@ -175,7 +175,7 @@ describe('chargeBookedLeadFee', () => {
     sqlite.raw
       .prepare(
         `INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash, created_at, updated_at)
-         VALUES (?, ?, 'Sheen', 'Pilot', 'pilot@example.com', 'owner', '', ?, ?)`,
+         VALUES (?, ?, 'Pilot', 'Operator', 'pilot@example.com', 'owner', '', ?, ?)`,
       )
       .run(userId, workspaceId, now, now);
     sqlite.raw
@@ -454,7 +454,7 @@ describe('lead-fee and subscription webhooks', () => {
     sqlite.raw
       .prepare(
         `INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash, created_at, updated_at)
-         VALUES (?, ?, 'Sheen', 'Pilot', 'pilot@example.com', 'owner', '', ?, ?)`,
+         VALUES (?, ?, 'Pilot', 'Operator', 'pilot@example.com', 'owner', '', ?, ?)`,
       )
       .run(userId, workspaceId, now, now);
 

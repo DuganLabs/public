@@ -2,8 +2,12 @@
 // It has NO public route (workers_dev = false, no routes): it is reachable
 // only through the LEADS service binding of the site Workers, which set the
 // source tag and client IP server-side.
-//   POST /lead   { email, name?, interest?, consentVersion, token, siteKey, source, host, ip, ua }
+//   POST /lead   { email, name?, interest?, phone? (+1XXXXXXXXXX), service?, zip?, smsConsent?, smsConsentVersion?,
+//                  consentVersion, token, siteKey, source, host, ip, ua }
+//   A new lead is routed (src/routing.js): tenant -> rule -> contractor, events in lead_events, email via
+//   the shared notifications lib.
 //   GET  /leads?source=&q=&format=json|csv
+import { routeLead } from './routing.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -61,9 +65,14 @@ export async function notifyNewLead(env, lead, fetchImpl = fetch) {
   }
 }
 
+const PHONE = /^\+1[2-9]\d{9}$/;
+const ZIP = /^\d{5}$/;
+
 async function addLead(request, env, ctx) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b.email !== 'string' || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(b.source ?? '')) return json({ error: 'email' }, 400);
+  if (b.phone != null && !PHONE.test(b.phone)) return json({ error: 'phone' }, 400);
+  if (b.zip != null && !ZIP.test(b.zip)) return json({ error: 'zip' }, 400);
   if (!(await verifyTurnstile(env, b.token, b.ip, fetch, b.siteKey))) return json({ error: 'verify' }, 400);
   const ipHash = b.ip ? await sha256(`${env.IP_SALT ?? 'dl'}:${b.ip}`) : null;
   if (ipHash) {
@@ -73,11 +82,15 @@ async function addLead(request, env, ctx) {
     if (n >= RATE_MAX) return json({ error: 'rate' }, 429);
   }
   // Duplicate (same email, same site) is a silent success: no enumeration.
+  const service = typeof b.service === 'string' ? b.service.slice(0, 60) : null;
+  const smsConsent = b.smsConsent === true && !!b.phone && typeof b.smsConsentVersion === 'string' && b.smsConsentVersion.length > 0;
   const res = await env.DB.prepare(
-    `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (email, source) DO NOTHING`,
-  ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null).run();
-  // Ping only for a genuinely new row (a duplicate changes 0 rows).
+    `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, phone, service, zip, consent_at, sms_consent, sms_consent_version, sms_consent_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?, ?, CASE WHEN ? = 1 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END)
+     ON CONFLICT (email, source) DO NOTHING`,
+  ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null,
+    b.phone ?? null, service, b.zip ?? null, smsConsent ? 1 : 0, smsConsent ? b.smsConsentVersion.slice(0, 20) : null, smsConsent ? 1 : 0).run();
+  // Ping and route only for a genuinely new row (a duplicate changes 0 rows).
   if (res?.meta?.changes > 0) {
     const ping = notifyNewLead(env, {
       source: b.source,
@@ -88,7 +101,11 @@ async function addLead(request, env, ctx) {
       userAgent: b.ua ?? null,
       createdAt: new Date().toISOString(),
     });
-    if (ctx?.waitUntil) ctx.waitUntil(ping);
+    const routed = routeLead(env, {
+      id: res.meta.last_row_id, source: b.source, host: b.host ?? null, email: b.email, name: b.name ?? null,
+      phone: b.phone ?? null, service, zip: b.zip ?? null, smsConsent,
+    });
+    if (ctx?.waitUntil) { ctx.waitUntil(ping); ctx.waitUntil(routed); }
   }
   return json({ ok: true });
 }
@@ -108,11 +125,11 @@ async function listLeads(url, env) {
   if (q) { where.push('(email LIKE ? OR lower(name) LIKE ?)'); args.push(`%${q}%`, `%${q}%`); }
   const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const { results: leads } = await env.DB.prepare(
-    `SELECT id, email, name, interest, source, host, created_at FROM leads ${w} ORDER BY created_at DESC LIMIT 500`,
+    `SELECT id, email, name, COALESCE(service, interest) AS interest, phone, zip, source, host, created_at FROM leads ${w} ORDER BY created_at DESC LIMIT 500`,
   ).bind(...args).all();
   if (url.searchParams.get('format') === 'csv') {
-    const head = 'email,name,interest,source,host,created_at\n';
-    return new Response(head + leads.map((l) => [l.email, l.name, l.interest, l.source, l.host, l.created_at].map(csvCell).join(',')).join('\n') + '\n', { headers: { 'content-type': 'text/csv' } });
+    const head = 'email,name,phone,zip,interest,source,host,created_at\n';
+    return new Response(head + leads.map((l) => [l.email, l.name, l.phone, l.zip, l.interest, l.source, l.host, l.created_at].map(csvCell).join(',')).join('\n') + '\n', { headers: { 'content-type': 'text/csv' } });
   }
   const sw = source ? 'WHERE source = ?' : '';
   const sa = source ? [source] : [];
