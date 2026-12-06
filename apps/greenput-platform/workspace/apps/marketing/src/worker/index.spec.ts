@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import handler from './index.js';
 import type { Env } from './env.js';
 import { OPERATOR_LEGAL_NAME, operatorByline } from './geo/entity.js';
+import { withoutAllowedOperatorName } from './operator-name.testutil.js';
 
 const env: Env = { DB: {} as D1Database, ENVIRONMENT: 'test' };
 const ctx = {
@@ -107,7 +108,10 @@ describe('marketing worker', () => {
     expect(privacyText).toContain('>Privacy Policy</h1>');
     expect(privacyText).toContain('We never sell your personal information');
     expect(privacyText).toContain('only with your separate permission');
-    expect(privacyText).toContain(`<p>${operatorByline()}.</p>`);
+    expect(privacyText).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(withoutAllowedOperatorName(privacyText)).not.toContain(
+      OPERATOR_LEGAL_NAME,
+    );
     expect(privacyText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(privacyText).toContain('support@greenput.com');
     expect(privacyText).not.toContain('Greenput LLC');
@@ -124,7 +128,10 @@ describe('marketing worker', () => {
     const termsText = await terms.text();
     expect(termsText).toContain('id="terms-heading"');
     expect(termsText).toContain('>Terms of Service</h1>');
-    expect(termsText).toContain(`<p>${operatorByline()}.</p>`);
+    expect(termsText).toContain('Operated by GreenPut (sole proprietorship)');
+    expect(withoutAllowedOperatorName(termsText)).not.toContain(
+      OPERATOR_LEGAL_NAME,
+    );
     expect(termsText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(termsText).toContain('support@greenput.com');
     expect(termsText).not.toContain('Greenput LLC');
@@ -495,10 +502,7 @@ describe('Investors page (/investors)', () => {
     expect(html).not.toContain('Oshin');
     expect(html).not.toContain('Hi Power');
     expect(html).not.toContain('Chapman');
-    const remainder = html
-      .replaceAll(operatorByline(), '')
-      .replace(/"legalName"\s*:\s*"[^"]*"/g, '"legalName":""');
-    expect(remainder).not.toContain('Warren');
+    expect(withoutAllowedOperatorName(html)).not.toContain('Warren');
   });
 
   it('is in the sitemap, the footer and llms.txt — but not the top nav', async () => {
