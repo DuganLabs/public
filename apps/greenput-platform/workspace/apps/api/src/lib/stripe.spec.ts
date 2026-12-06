@@ -219,6 +219,11 @@ describe('Stripe API version and removed fields', () => {
     expect(String(init.body)).toContain('amount=-100');
     await expect(createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_live_x' } as Env, params)).rejects.toThrow(/live keys are disabled/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    await createStripeInvoiceItem({ STRIPE_SECRET_KEY: 'sk_live_x' } as Env, { ...params, allowLive: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit).headers as Record<string, string>).toMatchObject({
+      Authorization: 'Bearer sk_live_x',
+    });
   });
 
   it('reads the billing period from the subscription or from the first item', () => {

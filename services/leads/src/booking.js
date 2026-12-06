@@ -16,11 +16,11 @@ export async function createBooking(env, { leadId, tenantId, contractorId }) {
 const load = (env, leadId) => env.DB.prepare(
   `SELECT b.id, b.lead_id, b.status, b.contractor_confirmed_at, b.homeowner_confirmed_at,
           l.email, l.service, l.zip, l.name,
-          t.id AS tenant_id, t.name AS tenant_name, t.domain, t.stripe_customer_id, t.lead_fee_cents, t.infra_lines
+          t.id AS tenant_id, t.name AS tenant_name, t.slug, t.domain, t.stripe_customer_id, t.lead_fee_cents, t.infra_lines, t.stripe_live_allowed
    FROM bookings b JOIN leads l ON l.id = b.lead_id JOIN tenants t ON t.id = b.tenant_id WHERE b.lead_id = ?`,
 ).bind(leadId).first();
 
-const asTenant = (r) => ({ id: r.tenant_id, name: r.tenant_name, domain: r.domain, stripe_customer_id: r.stripe_customer_id, lead_fee_cents: r.lead_fee_cents, infra_lines: r.infra_lines });
+const asTenant = (r) => ({ id: r.tenant_id, name: r.tenant_name, slug: r.slug, domain: r.domain, stripe_customer_id: r.stripe_customer_id, lead_fee_cents: r.lead_fee_cents, infra_lines: r.infra_lines, stripe_live_allowed: r.stripe_live_allowed });
 const asBooking = (r) => ({ id: r.id, lead_id: r.lead_id });
 
 async function inviteHomeowner(env, r, email) {

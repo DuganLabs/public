@@ -5,7 +5,7 @@ import { d1 } from './_d1.mjs';
 import { signLink, verifyLink } from '../src/links.js';
 import { routeLead } from '../src/routing.js';
 import { applyLink, viewLink } from '../src/booking.js';
-import { recordFee, syncLedger, handleStripeWebhook, loadStripe } from '../src/billing.js';
+import { recordFee, syncLedger, handleStripeWebhook, loadStripe, liveStripeAllowed } from '../src/billing.js';
 import { previewLines, renderPreview } from '../src/preview.js';
 
 const SECRET = 'link-secret-for-tests';
@@ -182,7 +182,19 @@ test('stripe failure is an event, the row stays unsynced, and the next sync push
   assert.equal(ledger(x, id)[0].s, 'ii_1');
 });
 
-test('REAL stripe.ts: item has Idempotency-Key and signed amount; a live key is blocked before any request', async () => {
+
+test('migration leaves stripe_live_allowed at 0 for hipowerinc; only hipowerinc + flag 1 is allowed', () => {
+  const { db } = d1();
+  const t = db.prepare(`SELECT slug, stripe_live_allowed AS f FROM tenants WHERE slug = 'hipowerinc'`).get();
+  assert.deepEqual([t.slug, t.f], ['hipowerinc', 0]);
+  assert.equal(liveStripeAllowed(t), false);
+  assert.equal(liveStripeAllowed({ slug: 'hipowerinc', stripe_live_allowed: 1 }), true);
+  assert.equal(liveStripeAllowed({ slug: 'other', stripe_live_allowed: 1 }), false);
+  assert.equal(liveStripeAllowed({ slug: 'hipowerinc', stripe_live_allowed: '1' }), true);
+  assert.equal(liveStripeAllowed({ slug: 'hipowerinc', stripe_live_allowed: 2 }), false);
+});
+
+test('REAL stripe.ts: item has Idempotency-Key and signed amount; live keys stay blocked unless hipowerinc and stripe_live_allowed is 1', async () => {
   const x = setup({ customer: true });
   const t = x.db.prepare(`SELECT * FROM tenants`).get();
   x.db.prepare(`INSERT INTO leads (email, source, consent_version) VALUES ('z@example.org', 'hipowerinc', 'v1')`).run();
@@ -192,10 +204,15 @@ test('REAL stripe.ts: item has Idempotency-Key and signed amount; a live key is 
   globalThis.fetch = async (url, init) => { seen.push({ url, init }); return new Response(JSON.stringify({ id: 'ii_real' }), { status: 200 }); };
   try {
     await syncLedger({ ...x.env, STRIPE_SECRET_KEY: 'sk_live_not_used' }, t, loadStripe);
-    assert.equal(seen.length, 0, 'live key: no network call');
+    assert.equal(seen.length, 0, 'live key with flag 0: no network call');
     assert.ok(x.db.prepare(`SELECT meta FROM lead_events WHERE type = 'fee_sync_failed'`).get().meta.includes('live_mode_blocked'));
-    assert.deepEqual(await syncLedger({ ...x.env, STRIPE_SECRET_KEY: 'sk_test_fake' }, t, loadStripe), { synced: 1 });
+    x.db.prepare(`UPDATE tenants SET stripe_live_allowed = 1, slug = 'other'`).run();
+    await syncLedger({ ...x.env, STRIPE_SECRET_KEY: 'sk_live_not_used' }, x.db.prepare(`SELECT * FROM tenants`).get(), loadStripe);
+    assert.equal(seen.length, 0, 'flag 1 on a non-hipowerinc tenant stays blocked');
+    x.db.prepare(`UPDATE tenants SET slug = 'hipowerinc'`).run();
+    assert.deepEqual(await syncLedger({ ...x.env, STRIPE_SECRET_KEY: 'sk_live_allowed_in_test' }, x.db.prepare(`SELECT * FROM tenants`).get(), loadStripe), { synced: 1 });
     assert.equal(seen[0].url, 'https://api.stripe.com/v1/invoiceitems');
+    assert.equal(seen[0].init.headers.Authorization, 'Bearer sk_live_allowed_in_test');
     assert.equal(seen[0].init.headers['Idempotency-Key'], 'ledger-1');
     assert.match(String(seen[0].init.body), /customer=cus_TEST&amount=-100&currency=usd/);
   } finally { globalThis.fetch = real; }

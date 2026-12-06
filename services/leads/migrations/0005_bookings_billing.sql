@@ -8,6 +8,9 @@ ALTER TABLE tenants ADD COLUMN stripe_customer_id TEXT;
 ALTER TABLE tenants ADD COLUMN lead_fee_cents INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE tenants ADD COLUMN infra_lines TEXT NOT NULL DEFAULT '[]';
 ALTER TABLE tenants ADD COLUMN dedup_days INTEGER NOT NULL DEFAULT 30;
+-- Live Stripe keys are allowed only when this is 1 AND the tenant slug is hipowerinc.
+-- Left 0 for every tenant, including hipowerinc; flip it with a one-off D1 update after the $1 self-test.
+ALTER TABLE tenants ADD COLUMN stripe_live_allowed INTEGER NOT NULL DEFAULT 0;
 UPDATE tenants SET lead_fee_cents = 100 WHERE slug = 'hipowerinc';
 
 ALTER TABLE leads ADD COLUMN duplicate_of INTEGER;

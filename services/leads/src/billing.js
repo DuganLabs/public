@@ -1,11 +1,17 @@
 // Fees, ledger -> Stripe sync and the invoice webhook. Stripe calls reuse GreenPut's api client
-// (apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts): same request code, same live-key guard,
-// same webhook signature check. Loaded lazily so unit tests and the Workers that never bill stay light.
+// (apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts): same request code, same live-key guard
+// (lifted only for hipowerinc when tenants.stripe_live_allowed = 1), same webhook signature check.
+// Loaded lazily so unit tests and the Workers that never bill stay light.
 import { recordEvent } from './routing.js';
 
 export const loadStripe = () => import('../../../apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts');
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+
+/** Live keys only for hipowerinc, and only when tenants.stripe_live_allowed is explicitly 1 (default 0). */
+export function liveStripeAllowed(tenant) {
+  return tenant?.slug === 'hipowerinc' && Number(tenant.stripe_live_allowed) === 1;
+}
 
 /** Valid pass-through lines from tenants.infra_lines; bad entries are ignored, never thrown on. */
 export function infraLines(tenant) {
@@ -60,6 +66,7 @@ export async function syncLedger(env, tenant, loader = loadStripe) {
         amountCents: row.qty * row.unit_amount_cents,
         description: row.description || 'Usage',
         idempotencyKey: `ledger-${row.id}`,
+        allowLive: liveStripeAllowed(tenant),
       });
       await env.DB.prepare('UPDATE usage_ledger SET stripe_item_id = ? WHERE id = ? AND stripe_item_id IS NULL').bind(item.id, row.id).run();
       synced++;
