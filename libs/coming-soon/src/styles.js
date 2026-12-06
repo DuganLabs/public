@@ -64,6 +64,11 @@ h1{margin:0;font-size:clamp(2.25rem,1.4rem + 4vw,4.25rem);line-height:1.05;lette
 .joined{display:flex;gap:12px;align-items:center;margin-top:36px;padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);max-width:520px}
 .joined svg{flex:none;color:var(--ok)}
 #ts{margin-top:12px}
+.lf{display:grid;gap:14px}.lf-row label{display:block;margin:0 2px 6px;font-size:.875rem;font-weight:500;color:var(--muted)}
+.lf-row input,.lf-row select{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--control-border);color:var(--fg);font:inherit;font-size:max(1rem,1em);box-shadow:var(--shadow)}
+.lf-row input:focus,.lf-row select:focus{outline:2px solid var(--accent-strong,var(--accent));outline-offset:2px}
+.lf-row [aria-invalid=true]{border-color:var(--err)}
+.lf .consent{margin-top:0}.lf .btn{width:100%}
 @media (max-width:520px){.field{flex-direction:column;padding:6px}.field .btn{width:100%}}
 /* visual */
 .visual{position:relative;display:none}
