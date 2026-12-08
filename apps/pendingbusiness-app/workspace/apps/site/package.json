@@ -1,26 +1,12 @@
 {
-  "name": "@pendingbusiness/site",
-  "version": "0.1.0",
-  "license": "Apache-2.0",
-  "private": true,
+  "name": "@pendingbusiness-app/site",
+  "version": "1.0.0",
   "type": "module",
-  "scripts": {
-    "build": "node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
-    "lint": "prettier --check .",
-    "test": "vitest run"
-  },
   "dependencies": {
-    "@basenative/auth-webauthn": "^1.1.2",
-    "@basenative/components": "^0.11.1",
-    "@basenative/favicon": "^1.0.4",
-    "@basenative/router": "^0.5.2",
-    "@basenative/runtime": "^0.6.4",
-    "@pendingbusiness/core": "workspace:*",
-    "@simplewebauthn/browser": "^11.0.0"
+    "@basenative/components": "^3.0.0",
+    "@basenative/core": "^3.0.0"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
-    "jsdom": "^25.0.0"
+    "eslint": "^8.57.0"
   }
 }

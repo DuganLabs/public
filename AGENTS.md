@@ -153,4 +153,89 @@ Use local models for routine work so cloud tokens go to real thinking. Chief and
 - `off` unloads models and frees VRAM. `-Hard` also stops the :11434 listener and refuses if a request just finished; the official Ollama tray app may start the listener again. None of these touch Hermes or its Ollama on :11435.
 - **Cheap routine work** (summaries, lint fixes, log triage, index refresh), Tower CLI: `C:\Users\warre\chief\tools\mcp-bridge\venv\Scripts\python.exe C:\Users\warre\chief\tools\mcp-bridge\hermes_delegate.py --cli --kind summary|triage|lint|index --task "..." --workdir <repo>`. Local first, auto-starts Ollama if it is off, then falls back to OpenRouter `v4.1-flash`. `--kind index` refreshes the repo index with no model.
 - Set `HD_IDLE_STOP_S` to stop the :11434 service after that many idle seconds. Models also unload on their own after `HD_KEEP_ALIVE` (default 5m).
-- Local output is a draft: check lint and edit results with `git diff --stat` or the tests before they ship.
+|- Local output is a draft: check lint and edit results with `git diff --stat` or the tests before they ship.
+
+## Escalation to Antigravity (AGY)
+
+**Default to `gemma4:12b` locally on Tower Ollama (`http://localhost:11434/v1`).**  
+
+Escalate to unmodified `agy -p` (Google Antigravity CLI v1.5.20, MCP plugins enabled) **ONLY** when:
+- Explicitly asked for Antigravity/frontier features.
+- `gemma4:12b` fails verification twice.
+- A task needs heavy multi-file architecture / WebMCP / Modern Web Guidance / Chrome DevTools MCP checks.
+
+**Never** proxy OAuth tokens or run `agy -p` in background/cron loops.
+
+### AGY verification
+
+After any AGY installation or config change, verify with:
+```bash
+agy --version    # Should return 1.5.20
+agy plugin list  # Confirm chrome-devtools-plugin and modern-web-guidance-plugin enabled
+```
+
+### MCP server configuration
+
+AGY only permits MCP tool calls with `permissions.allow: ["mcp(*)"]` in `~/.gemini/antigravity-cli/settings.json`. Do not enable `mcp(hermes)`, `mcp(hermes_delegate)`, `call_mcp_tool` — they are soft-denied.
+
+## 3-Tier Model Routing Architecture
+
+### Tier 1 — Local Ollama on Tower (Default, $0/token)
+**Primary:** `gemma4:12b` via `http://localhost:11434/v1`  
+**Backup:** `qwen3.5:9b` (lightweight, same endpoint)  
+**Future stage:** `gemma4:26b-a4b` / `gemma4:31b` after +32GB DDR4-3200 upgrade
+
+**Hardware constraints:**
+- RTX 5070 12GB VRAM ceiling
+- PCIe Gen 3 x16 / DDR4-3200 offload characteristics
+- MoE `26b-a4b` spills faster than dense 30B–70B models
+
+**Hermes config keys (current values):**
+```yaml
+model:
+  default: gemma4:12b
+  api_key: ollama
+  base_url: http://localhost:11434/v1
+delegation:
+  model: gemma4:12b
+  provider: ollama-launch
+providers.ollama-launch:
+  default_model: gemma4:12b
+```
+
+### Tier 2 — OpenRouter Cloud Burst (Within $50/mo cap)
+**Primary cheap cloud coding:** `deepseek/deepseek-v4.1-flash-1017`  
+**Free fallback:** `google/gemma-4-31b-it:free` when available
+
+**Escalation triggers:**
+- Local `gemma4:12b` gets stuck or times out
+- Batch/Kanban queue overflow
+- Token budget approaching limit on local models
+
+**Context windows:** Enforce >=64K on all routed requests  
+**Auxiliary mode:** `auxiliary.free_only` cost controls active
+
+### Tier 3 — Subscriptions & Frontier Escalation ($20/mo Google AI Pro via AGY)
+**Tool:** `agy -p` (v1.5.20, MCP plugins enabled) from repo root `C:/Users/warre/chief/DuganLabs/.gemini/bin/agy.exe`
+
+**Escalation rules (ONLY when):**
+1. Explicitly asked for Antigravity/frontier features
+2. `gemma4:12b` fails verification twice in a row
+3. Task needs heavy multi-file architecture / WebMCP / Modern Web Guidance / Chrome DevTools MCP checks
+
+**Restrictions (NON-NEGOTIABLE):**
+- NEVER proxy OAuth tokens or run `agy -p` in background/cron loops
+- Real-time web/marketplace search → GrokBot/Meta Muse only (not OpenRouter/AGY loops)
+
+### Apply Summary
+Tier 1 is already configured and active. Tier 2 (OpenRouter) is used when escalation rules trigger. Tier 3 (AGY) follows the explicit escalation rules above — never for routine work or OAuth proxying.
+
+**Verify local:** `ollama show gemma4:12b`  
+**Verify AGY:** `agy --version` and `agy plugin list`
+
+## Discord Output Format
+
+✅ [App] Card — 1-line result (N files, verify: PASS/FAIL)
+⏭️ Next: [App] Card | 🚫 Blocked: none (or 1-line reason)
+No narration of tool calls, intermediate steps, or file-by-file recaps.
+Keep `#general` updates under 8 lines total.

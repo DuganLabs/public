@@ -23,7 +23,7 @@
     "seed:sql": "node scripts/gen-seed-sql.mjs"
   },
   "overrides": {
-    "@basenative/runtime": "^2.3.0"
+    "@basenative/runtime": "^3.0.0"
   },
   "imports": {
     "#og-wasm-init": {
@@ -33,23 +33,23 @@
     }
   },
   "dependencies": {
-    "@basenative/admin": "^2.3.0",
-    "@basenative/auth-webauthn": "^2.3.0",
-    "@basenative/combobox": "^2.3.0",
-    "@basenative/components": "^2.3.0",
-    "@basenative/keyboard": "^2.3.0",
-    "@basenative/middleware": "^2.3.0",
-    "@basenative/persist": "^2.3.0",
-    "@basenative/router": "^2.3.0",
-    "@basenative/runtime": "^2.3.0",
-    "@basenative/server": "^2.3.0",
-    "@basenative/share": "^2.3.0",
+    "@basenative/admin": "^3.0.0",
+    "@basenative/auth-webauthn": "^3.0.0",
+    "@basenative/combobox": "^3.0.0",
+    "@basenative/components": "^3.0.0",
+    "@basenative/keyboard": "^3.0.0",
+    "@basenative/middleware": "^3.0.0",
+    "@basenative/persist": "^3.0.0",
+    "@basenative/router": "^3.0.0",
+    "@basenative/runtime": "^3.0.0",
+    "@basenative/server": "^3.0.0",
+    "@basenative/share": "^3.0.0",
     "@resvg/resvg-wasm": "^2.6.2",
     "@simplewebauthn/server": "^14.0.1"
   },
   "devDependencies": {
-    "@basenative/eslint-config": "^3.3.0",
-    "@basenative/tsconfig": "^3.3.0",
+    "@basenative/eslint-config": "^4.0.0",
+    "@basenative/tsconfig": "^4.0.0",
     "@cloudflare/workers-types": "^5.20260911.1",
     "eslint": "^10.10.0",
     "typescript": "^7.0.2",

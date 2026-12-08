@@ -1,0 +1,7 @@
+{
+  "rules": {
+    "bn4-design-system-convention": "strict",
+    "base-native-via-bn-registry-only": true,
+    "no-inline-css-or-js": false
+  }
+}
