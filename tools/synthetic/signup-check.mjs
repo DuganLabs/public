@@ -18,6 +18,8 @@
 // never printed. Exit code 1 on any failure.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { CONSENT_VERSION } from '../../libs/coming-soon/src/content.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const TS = 'https://challenges.cloudflare.com';
@@ -37,9 +39,28 @@ export function sites() {
     // Top-level (production) var only: stop at the first [env.*] table.
     const top = w.split(/^\[env\./m)[0];
     const sitekey = top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1] ?? null;
-    out.push({ app, domain: c.domain, source: c.source ?? app, sitekey });
+    out.push({ app, domain: c.domain, source: c.source ?? app, sitekey, leadForm: c.leadForm ?? null });
   }
   return out.sort((a, b) => a.domain.localeCompare(b.domain));
+}
+
+// Required lead-form fields come from the site's own apps/<app>/content.json (leadForm.fields),
+// the same config the site Worker validates against before it checks Turnstile. Placeholder
+// values pass that validation so a dummy token reaches siteverify and is rejected there
+// (400 {"error":"verify"}); nothing is ever stored. SMS consent is never sent.
+const PLACEHOLDER = { name: 'Synthetic Test', phone: '2025550143', zip: '90210' };
+export function syntheticPayload(s) {
+  const fd = new FormData();
+  fd.set('email', `synthetic+${s.source}@duganlabs.com`);
+  fd.set('consent', 'yes');
+  fd.set('consent_version', CONSENT_VERSION);
+  const lf = s.leadForm;
+  for (const f of lf?.fields ?? []) {
+    if (f === 'service') { if (lf.services?.length) fd.set('service', lf.services[0]); }
+    else if (PLACEHOLDER[f]) fd.set(f, PLACEHOLDER[f]);
+  }
+  fd.set('cf-turnstile-response', 'synthetic-invalid-token');
+  return fd;
 }
 
 const isEdgeChallenge = (r, body) => r.headers.get('cf-mitigated') === 'challenge' || /<title>Just a moment|cf-chl-|Attention Required! \| Cloudflare/i.test(body);
@@ -76,11 +97,8 @@ async function checkSite(domain) {
     if (v && !v.includes(TS) && !/\s\*(\s|$)/.test(v)) fail(`${domain}: CSP ${d} blocks ${TS} (${v})`);
     else ok(`${domain}: CSP ${d} allows Turnstile`);
   }
-  const fd = new FormData();
-  fd.set('email', `synthetic+${s.source}@duganlabs.com`);
-  fd.set('consent', 'yes');
-  fd.set('consent_version', 'synthetic');
-  fd.set('cf-turnstile-response', 'synthetic-invalid-token');
+  const fd = syntheticPayload(s);
+
   let p;
   try { p = await fetch(`https://${domain}/api/lead`, { method: 'POST', body: fd, headers: { accept: 'application/json', 'user-agent': ua } }); } catch (e) { fail(`${domain}: POST /api/lead failed (${e.message})`); return; }
   const pText = await p.text();
@@ -138,8 +156,10 @@ async function checkConfig() {
 }
 
 const [mode, arg] = process.argv.slice(2);
-if (mode === '--list') console.log(JSON.stringify(sites().map((s) => s.domain)));
-else if (mode === '--site' && arg) await checkSite(arg);
-else if (mode === '--config') await checkConfig();
-else { console.error('usage: signup-check.mjs --list | --site <domain> | --config'); process.exit(2); }
-if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (mode === '--list') console.log(JSON.stringify(sites().map((s) => s.domain)));
+  else if (mode === '--site' && arg) await checkSite(arg);
+  else if (mode === '--config') await checkConfig();
+  else { console.error('usage: signup-check.mjs --list | --site <domain> | --config'); process.exit(2); }
+  if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }
+}
