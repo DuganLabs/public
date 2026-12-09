@@ -114,12 +114,13 @@ export default {
         "id": "T8",
         "kind": "task",
         "status": "proposed",
-        "title": "Re-wrap Plaid KEKs in Doppler and rename Worker",
+        "title": "Re-wrap Plaid KEKs into Doppler",
         "props": {
           "brief": "F6",
-          "priority": "medium",
+          "priority": "low",
+          "after": "T5, T7",
           "source": "CTO per Chief, 2026-12-05",
-          "escalate": "chief"
+          "decision": "Chief, 2026-12-05"
         }
       },
       {
@@ -416,37 +417,37 @@ export default {
     {
       "id": "F6",
       "kind": "brief",
-      "slug": "re-wrap-plaid-keks-in-doppler-and-rename-worker",
-      "file": "F6-re-wrap-plaid-keks-in-doppler-and-rename-worker.md",
-      "title": "Re-wrap Plaid KEKs in Doppler and rename Worker",
+      "slug": "re-wrap-plaid-keks-into-doppler",
+      "file": "F6-re-wrap-plaid-keks-into-doppler.md",
+      "title": "Re-wrap Plaid KEKs into Doppler",
       "status": "proposed",
       "props": {
         "owner": "tpm",
         "cards": "T8",
-        "priority": "medium",
+        "priority": "low",
         "source": "CTO per Chief, 2026-12-05",
-        "escalate": "chief"
+        "decision": "Chief, 2026-12-05"
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "The private app Worker script is still `pending-business` (`apps/pendingbusiness-app/workspace/worker/wrangler.toml`). It serves `private.pendingbusiness.com/*`, with D1 binding `DB` on database `pendingbusiness` and an `ASSETS` binding. `dl-pendingbusiness` binds to that script as service `APP` (`service = \"pending-business\"` in `apps/pendingbusiness/wrangler.toml`). The same host's `/owner` and `/owner/*` routes stay on `dl-pendingbusiness` (CHI-29, card T3, roadmap R3).\n\n`PLAID_CREDENTIALS_KEKS` is on the secrets waiting list. It exists only as a Worker secret. Cloudflare cannot read it back. It is not in Doppler `duganlabs/prd_pending_business`. `PLAID_CLIENT_ID`, `PLAID_ENV`, and `PLAID_SECRET` are already in that config. `PLAID_CREDENTIALS_KEK_CURRENT` is the non-secret var `\"1\"` in `wrangler.toml`. The manifest pushes `OWNER_EMAIL` from `prd_pending_business`. `AUTH_PASSWORD` is also on the Worker and current repo code does not read it.\n\nPlaid `client_id` and `secret` sit in D1 table `plaid_credentials`, envelope-encrypted (`pbenc:v1` in `worker/src/crypto/plaidCredentials.ts`). A rotation re-wraps the data-encryption key (`rewrapField`, `worker/scripts/rewrap-plaid-credentials.mjs`) and leaves the field ciphertext in place. The script defaults to `--remote`, which writes the live database. It has no dry-run flag.\n\nWorker secrets are allowed only when they come from Doppler project `duganlabs`, and the only writer is `tools/deploy/push-runtime-secrets.sh` (`docs/org/DOPPLER.md`)."
+          "text": "`PLAID_CREDENTIALS_KEKS` is on the secrets waiting list. It exists only as a secret on the Worker `pending-business`. Cloudflare cannot read it back, and it is not in Doppler `duganlabs/prd_pending_business`. `PLAID_CLIENT_ID`, `PLAID_ENV`, and `PLAID_SECRET` are already in that config. `PLAID_CREDENTIALS_KEK_CURRENT` is the non-secret var `\"1\"` in `apps/pendingbusiness-app/workspace/worker/wrangler.toml`.\n\nPlaid `client_id` and `secret` sit in D1 table `plaid_credentials`, envelope-encrypted (`pbenc:v1` in `worker/src/crypto/plaidCredentials.ts`). The offline script `worker/scripts/rewrap-plaid-credentials.mjs` defaults to `--remote`, which writes the live database.\n\nChief, 2026-12-05: do the re-wrap inside the deployed Worker. It already holds the current key binding, so it can decrypt with that binding and write under a new key that comes from Doppler project `duganlabs`. That decision satisfies the charter escalation for irreplaceable data. The backup, rollback, and log rules below still apply.\n\nThe script name stays `pending-business`. `dl-pendingbusiness` keeps `service = \"pending-business\"` on the `APP` binding (`apps/pendingbusiness/wrangler.toml`)."
         },
         {
           "name": "Users",
-          "text": "Owner. An invited member feels this only if a bad rotation leaves the stored Plaid credentials undecryptable."
+          "text": "Owner. An invited member feels this only if a bad re-wrap leaves the stored Plaid credentials undecryptable."
         },
         {
           "name": "Outcome",
-          "text": "The Worker reads its secrets from `duganlabs/prd_pending_business`, the stored `plaid_credentials` row decrypts under the new KEK version, the old version is retired only after that check, and the script name is `pendingbusiness-app` with the same routes, bindings, and D1 database."
+          "text": "The deployed Worker reads each stored `plaid_credentials` row with the existing key binding or the new Doppler key, and writes only under the new key from Doppler project `duganlabs`. The Worker script stays `pending-business`."
         },
         {
           "name": "Scope",
-          "text": "In: place the existing KEK material in `duganlabs/prd_pending_business` without printing it; add a new KEK version and re-wrap the stored row's DEK; verify decrypt; retire the old version only after that; rename the script from `pending-business` to `pendingbusiness-app`, including the `APP` service binding, the secrets manifest, and the health `service` field. Push with `tools/deploy/push-runtime-secrets.sh`.\n\nOut: a second Doppler project. `AUTH_PASSWORD` (leave it; this brief does not rotate or delete it). Changing D1 database `pendingbusiness`, binding `DB`, or the `ASSETS` binding. Moving the CHI-29 `/owner` and `/owner/*` routes off `dl-pendingbusiness`. Rewriting the field ciphertext. The rotation path re-wraps the DEK only.\n\nChief escalation before any execution step. The stored rows cannot be rebuilt from Cloudflare: the current KEK cannot be read back, and a new key without that value makes `plaid_credentials` undecryptable. That is the charter rule for irreplaceable data."
+          "text": "In: a private D1 backup of `plaid_credentials` before any write; an in-Worker re-wrap that tries the old binding and the new Doppler key on read, and writes only with the new key; an idempotent run that reports counts only; a check that every row decrypts under the new key before the old binding is removed; secrets pushed only from Doppler project `duganlabs`.\n\nOut: any Worker rename. The script stays `pending-business` and the `APP` binding stays `service = \"pending-business\"`. The offline `--remote` re-wrap script is not this migration. A second Doppler project. `AUTH_PASSWORD`. Changing D1 database `pendingbusiness`, binding `DB`, or the `ASSETS` binding. Moving the CHI-29 `/owner` and `/owner/*` routes off `dl-pendingbusiness`.\n\nSequenced after pendingbusiness T5 (apex sign-in) and T7 (unified login)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Chief escalation is recorded before any execution step, because a wrong key makes the stored Plaid rows undecryptable.\n- [ ] A verified backup or export of the encrypted `plaid_credentials` data exists before any re-wrap. The check is on ciphertext (the row is present and uses the `pbenc:v1` prefix). The export note holds no key and no plaintext.\n- [ ] A dry run on a copy of that encrypted data succeeds before any write to the live D1 database. `--remote` writes production, so it is not the dry run.\n- [ ] The old KEK version stays configured until a decrypt under the new version is verified, and is retired only after that.\n- [ ] A rollback path is written down before the live re-wrap: the old version still decrypts the backup, and the live row can be restored from that backup.\n- [ ] Logs, the repo, and messages contain no plaintext Plaid credentials and no key material.\n- [ ] The Worker rename keeps routes, bindings, and D1 intact. `private.pendingbusiness.com/*` stays on this Worker. The CHI-29 `/owner` and `/owner/*` routes stay on `dl-pendingbusiness`. The `APP` binding follows the new script name in the same change. Any downtime stays inside the window the execution plan states before the cut.\n- [ ] After the cut, every secret on the Worker is one Doppler `duganlabs` holds and `tools/deploy/push-runtime-secrets.sh` pushed."
+          "text": "- [ ] A private D1 backup or export of `plaid_credentials` is taken before anything runs, verified on ciphertext (the row is present and uses the `pbenc:v1` prefix), and never stored in a repo or shared location.\n- [ ] During the migration the Worker reads with both the old key binding and the new Doppler key, and writes only with the new Doppler key.\n- [ ] The re-wrap is idempotent and reports only counts (rows seen, re-wrapped, failed), never values, key material, or plaintext.\n- [ ] Every row decrypts with the new key before the old binding is removed.\n- [ ] A rollback path is written down before the live re-wrap: the old key still decrypts the private backup, and the live rows can be restored from that backup.\n- [ ] Logs, the repo, and messages contain no plaintext Plaid credentials and no key material. Worker secrets come only from Doppler project `duganlabs` through `tools/deploy/push-runtime-secrets.sh`.\n- [ ] No Worker rename. The script stays `pending-business`. The `APP` service binding stays `service = \"pending-business\"`."
         },
         {
           "name": "Metrics",
@@ -454,7 +455,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- `apps/pendingbusiness-app/workspace/worker/src/crypto/plaidCredentials.ts`\n- `apps/pendingbusiness-app/workspace/worker/scripts/rewrap-plaid-credentials.mjs`\n- `apps/pendingbusiness-app/workspace/worker/wrangler.toml`\n- `apps/pendingbusiness/wrangler.toml`\n- `docs/PLAID-SECRETS.md`\n- `docs/org/DOPPLER.md`\n- `tools/secrets/manifest.json`\n- CHI-29: pendingbusiness/T3, roadmap R3"
+          "text": "- `apps/pendingbusiness-app/workspace/worker/src/crypto/plaidCredentials.ts`\n- `apps/pendingbusiness-app/workspace/worker/wrangler.toml`\n- `apps/pendingbusiness/wrangler.toml`\n- `docs/PLAID-SECRETS.md`\n- `docs/org/DOPPLER.md`\n- `docs/adr/0007-public-monorepo-control-plane.md`\n- Sequenced after pendingbusiness/T5 and pendingbusiness/T7\n- decision: Chief, 2026-12-05"
         }
       ]
     }

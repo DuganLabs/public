@@ -108,7 +108,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | pendingbusiness/F3 Apex shows "PendingBusiness. Private." plus sign-in | accepted | 0/10 | [F3-apex-shows-pendingbusiness-private-plus-sign-in.md](apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md) |
 | pendingbusiness/F4 Private PendingBusiness and T4BS brand shell | accepted | 0/6 | [F4-private-brand-shell.md](apps/pendingbusiness/pm/briefs/F4-private-brand-shell.md) |
 | pendingbusiness/F5 Unify app login with the shared /owner passkey | proposed | 1/11 | [F5-unify-app-login-with-owner-passkey.md](apps/pendingbusiness/pm/briefs/F5-unify-app-login-with-owner-passkey.md) |
-| pendingbusiness/F6 Re-wrap Plaid KEKs in Doppler and rename Worker | proposed | 0/8 | [F6-re-wrap-plaid-keks-in-doppler-and-rename-worker.md](apps/pendingbusiness/pm/briefs/F6-re-wrap-plaid-keks-in-doppler-and-rename-worker.md) |
+| pendingbusiness/F6 Re-wrap Plaid KEKs into Doppler | proposed | 0/7 | [F6-re-wrap-plaid-keks-into-doppler.md](apps/pendingbusiness/pm/briefs/F6-re-wrap-plaid-keks-into-doppler.md) |
 | t4bs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/t4bs/pm/briefs/F1-dec-5-brand-sheet.md) |
 | t4bs/F2 Owner area only on private.t4bs.com | accepted | 0/3 | [F2-owner-area-only-on-private-t4bs-com.md](apps/t4bs/pm/briefs/F2-owner-area-only-on-private-t4bs-com.md) |
 | t4bs/F3 Landing copy is "T4BS. A game. Sign in and play." | accepted | 0/10 | [F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md](apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md) |
