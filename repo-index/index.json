@@ -8,6 +8,7 @@
       "purpose": "Post-deploy Lighthouse audit (report-only).",
       "domain": null,
       "tags": [
+        "npm:private",
         "scope:tools",
         "type:audit"
       ],
@@ -31,6 +32,7 @@
       "purpose": "Coming-soon site for basenative.com (BaseNative marketing).",
       "domain": "basenative.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -122,7 +124,9 @@
       ],
       "test": null,
       "dependsOn": [
-        "leads"
+        "coming-soon",
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -134,6 +138,7 @@
       "purpose": "Coming-soon site for boxsized.com (dev notes).",
       "domain": "boxsized.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -225,7 +230,9 @@
       ],
       "test": null,
       "dependsOn": [
-        "leads"
+        "coming-soon",
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -237,6 +244,7 @@
       "purpose": "Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker.",
       "domain": "duganlabs.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -332,11 +340,35 @@
       ],
       "test": null,
       "dependsOn": [
+        "coming-soon",
         "duganlabs-private",
         "leads"
       ],
       "usedBy": [],
       "parent": null
+    },
+    {
+      "name": "duganlabs-pages",
+      "type": "app",
+      "path": "apps/duganlabs/private/pages",
+      "purpose": "Pages assets for the legacy private.duganlabs.com site (part of duganlabs-private).",
+      "domain": null,
+      "tags": [
+        "npm:private"
+      ],
+      "entry": [
+        "apps/duganlabs/private/pages/index.html"
+      ],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "apps/duganlabs/private/pages/package.json"
+      ],
+      "test": null,
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": "duganlabs-private"
     },
     {
       "name": "duganlabs-private",
@@ -423,35 +455,80 @@
       "parent": null
     },
     {
-      "name": "e2e",
+      "name": "duganlabs-worker",
       "type": "app",
-      "path": "apps/greenput-platform/workspace/e2e",
-      "purpose": "No description found.",
+      "path": "apps/duganlabs/private/worker",
+      "purpose": "Worker entry for the legacy private.duganlabs.com site (part of duganlabs-private).",
       "domain": null,
-      "tags": [],
-      "entry": [],
+      "tags": [
+        "npm:private"
+      ],
+      "entry": [
+        "apps/duganlabs/private/worker/index.js"
+      ],
       "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
+      "wrangler": {
+        "path": "apps/duganlabs/private/worker/wrangler.toml",
+        "paths": [
+          "apps/duganlabs/private/worker/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "apps/duganlabs/private/worker/wrangler.toml",
+            "names": [
+              "duganlabs-private"
+            ],
+            "main": "apps/duganlabs/private/worker/index.js",
+            "routes": [],
+            "bindings": [
+              "BLOG",
+              "REGISTRY",
+              "ASSETS"
+            ],
+            "services": [],
+            "d1": [],
+            "vars": [],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "duganlabs-private"
+        ],
+        "main": "apps/duganlabs/private/worker/index.js",
+        "routes": [],
+        "bindings": [
+          "BLOG",
+          "REGISTRY",
+          "ASSETS"
+        ],
+        "services": [],
+        "d1": [],
+        "vars": [],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · duganlabs-private",
       "keyFiles": [
-        "apps/greenput-platform/workspace/e2e/project.json"
+        "apps/duganlabs/private/worker/package.json",
+        "apps/duganlabs/private/worker/wrangler.toml"
       ],
       "test": null,
       "dependsOn": [],
       "usedBy": [],
-      "parent": "greenput"
+      "parent": "duganlabs-private"
     },
     {
       "name": "greenput",
       "type": "app",
-      "path": "apps/greenput-platform/workspace",
+      "path": "apps/greenput",
       "purpose": "Coming-soon site for greenput.com, with a private-host gate to the marketing Worker.",
-      "domain": null,
+      "domain": "greenput.com",
       "tags": [
-        "scope:root"
+        "npm:private",
+        "scope:site",
+        "type:coming-soon"
       ],
       "entry": [
-        "apps/greenput-platform/workspace/apps/api/src/index.ts"
+        "apps/greenput/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
@@ -471,156 +548,86 @@
         }
       },
       "wrangler": {
-        "path": "apps/greenput-platform/workspace/apps/api/wrangler.toml",
+        "path": "apps/greenput/wrangler.toml",
         "paths": [
-          "apps/greenput-platform/workspace/apps/api/wrangler.toml",
-          "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml",
-          "apps/greenput-platform/workspace/apps/marketing/wrangler.toml",
-          "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
+          "apps/greenput/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/greenput-platform/workspace/apps/api/wrangler.toml",
+            "path": "apps/greenput/wrangler.toml",
             "names": [
-              "greenput-api"
+              "dl-greenput",
+              "dl-greenput-staging"
             ],
-            "main": "apps/greenput-platform/workspace/apps/api/src/index.ts",
+            "main": "apps/greenput/src/index.js",
             "routes": [
-              "api.greenput.com",
-              "api.greenput.com/*"
+              "greenput.com/*",
+              "www.greenput.com/*",
+              "private.greenput.com/*"
             ],
             "bindings": [
-              "DB",
-              "SESSIONS",
-              "FILES"
+              "LEADS",
+              "UPSTREAM"
             ],
-            "services": [],
-            "d1": [
-              "greenput"
-            ],
-            "vars": [
-              "ENVIRONMENT",
-              "BRAND_ORIGIN"
-            ],
-            "pagesOutput": null
-          },
-          {
-            "path": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml",
-            "names": [
-              "greenput-brand"
-            ],
-            "main": "apps/greenput-platform/workspace/apps/brand-assets/src/index.ts",
-            "routes": [
-              "brand.greenput.com",
-              "brand.greenput.com/*"
-            ],
-            "bindings": [
-              "DB"
-            ],
-            "services": [],
-            "d1": [
-              "greenput"
-            ],
-            "vars": [
-              "ENVIRONMENT"
-            ],
-            "pagesOutput": null
-          },
-          {
-            "path": "apps/greenput-platform/workspace/apps/marketing/wrangler.toml",
-            "names": [
+            "services": [
+              "dl-leads",
               "greenput-marketing",
-              "EMAIL"
+              "dl-leads-staging",
+              "greenput-marketing-staging"
             ],
-            "main": "apps/greenput-platform/workspace/apps/marketing/src/worker/index.ts",
-            "routes": [],
-            "bindings": [
-              "DB"
-            ],
-            "services": [],
-            "d1": [
-              "greenput"
-            ],
+            "d1": [],
             "vars": [
-              "ENVIRONMENT",
-              "EMAIL_FROM",
-              "CONTACT_WORKSPACE_SLUG"
-            ],
-            "pagesOutput": null
-          },
-          {
-            "path": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml",
-            "names": [
-              "greenput-tenant"
-            ],
-            "main": "apps/greenput-platform/workspace/apps/tenant-site/src/index.ts",
-            "routes": [
-              "demo.greenput.com",
-              "*.greenput.com/*"
-            ],
-            "bindings": [
-              "DB",
-              "INTAKE_PHOTOS"
-            ],
-            "services": [],
-            "d1": [
-              "greenput"
-            ],
-            "vars": [
-              "ENVIRONMENT",
-              "BRAND_ORIGIN",
-              "API_ORIGIN"
+              "TURNSTILE_SITE_KEY",
+              "PRIVATE_HOST"
             ],
             "pagesOutput": null
           }
         ],
         "names": [
-          "greenput-api",
-          "greenput-brand",
-          "greenput-marketing",
-          "EMAIL",
-          "greenput-tenant"
+          "dl-greenput",
+          "dl-greenput-staging"
         ],
-        "main": "apps/greenput-platform/workspace/apps/api/src/index.ts",
+        "main": "apps/greenput/src/index.js",
         "routes": [
-          "api.greenput.com",
-          "api.greenput.com/*",
-          "brand.greenput.com",
-          "brand.greenput.com/*",
-          "demo.greenput.com",
-          "*.greenput.com/*"
+          "greenput.com/*",
+          "www.greenput.com/*",
+          "private.greenput.com/*"
         ],
         "bindings": [
-          "DB",
-          "SESSIONS",
-          "FILES",
-          "INTAKE_PHOTOS"
+          "LEADS",
+          "UPSTREAM"
         ],
-        "services": [],
-        "d1": [
-          "greenput"
+        "services": [
+          "dl-leads",
+          "greenput-marketing",
+          "dl-leads-staging",
+          "greenput-marketing-staging"
         ],
+        "d1": [],
         "vars": [
-          "ENVIRONMENT",
-          "BRAND_ORIGIN",
-          "EMAIL_FROM",
-          "CONTACT_WORKSPACE_SLUG",
-          "API_ORIGIN"
+          "TURNSTILE_SITE_KEY",
+          "PRIVATE_HOST"
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · greenput-api · routes api.greenput.com, api.greenput.com/*, brand.greenput.com, brand.greenput.com/*, demo.greenput.com, *.greenput.com/* · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-greenput · routes greenput.com/*, www.greenput.com/*, private.greenput.com/* · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/greenput-platform/workspace/package.json",
-        "apps/greenput-platform/workspace/project.json",
-        "apps/greenput-platform/workspace/apps/api/wrangler.toml",
-        "apps/greenput/deploy.json",
-        "apps/greenput-platform/workspace/README.md"
+        "apps/greenput/content.json",
+        "apps/greenput/src/index.js",
+        "apps/greenput/package.json",
+        "apps/greenput/project.json",
+        "apps/greenput/wrangler.toml",
+        "apps/greenput/deploy.json"
       ],
-      "test": "pnpm exec nx run platform:test",
-      "dependsOn": [],
+      "test": null,
+      "dependsOn": [
+        "coming-soon",
+        "greenput-platform",
+        "leads",
+        "pm"
+      ],
       "usedBy": [],
-      "parent": "greenput-platform"
+      "parent": null
     },
     {
       "name": "greenput-platform",
@@ -783,7 +790,9 @@
       ],
       "test": "NX_NO_CLOUD=true pnpm exec nx run-many -t test --exclude=greenput",
       "dependsOn": [],
-      "usedBy": [],
+      "usedBy": [
+        "greenput"
+      ],
       "parent": null
     },
     {
@@ -794,6 +803,7 @@
       "domain": "hipowerinc.com",
       "tags": [
         "billing:greenput",
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -885,7 +895,9 @@
       ],
       "test": null,
       "dependsOn": [
-        "leads"
+        "coming-soon",
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -897,6 +909,7 @@
       "purpose": "Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding.",
       "domain": null,
       "tags": [
+        "npm:private",
         "scope:shared",
         "type:worker"
       ],
@@ -992,6 +1005,7 @@
         "basenative",
         "boxsized",
         "duganlabs",
+        "greenput",
         "hipowerinc",
         "pendingbusiness",
         "t4bs",
@@ -1009,6 +1023,7 @@
       "purpose": "Coming-soon site for pendingbusiness.com, with an APP binding to the private app.",
       "domain": "pendingbusiness.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -1108,8 +1123,10 @@
       ],
       "test": null,
       "dependsOn": [
+        "coming-soon",
         "leads",
-        "pendingbusiness-app"
+        "pendingbusiness-app",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -1202,34 +1219,13 @@
       "parent": null
     },
     {
-      "name": "site",
-      "type": "app",
-      "path": "apps/pendingbusiness-app/workspace/apps/site",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [],
-      "entry": [
-        "apps/pendingbusiness-app/workspace/apps/site/index.html"
-      ],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/pendingbusiness-app/workspace/apps/site/package.json",
-        "apps/pendingbusiness-app/workspace/apps/site/project.json"
-      ],
-      "test": "pnpm exec vitest run",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "pendingbusiness-app"
-    },
-    {
       "name": "t4bs",
       "type": "app",
       "path": "apps/t4bs",
       "purpose": "Coming-soon site for t4bs.com.",
       "domain": "t4bs.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -1323,7 +1319,9 @@
       ],
       "test": null,
       "dependsOn": [
-        "leads"
+        "coming-soon",
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -1335,6 +1333,7 @@
       "purpose": "T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com.",
       "domain": null,
       "tags": [
+        "npm:private",
         "scope:product",
         "type:pages-app"
       ],
@@ -1440,6 +1439,7 @@
       "purpose": "Coming-soon site for theduganhouse.com (family hub).",
       "domain": "theduganhouse.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -1531,7 +1531,9 @@
       ],
       "test": null,
       "dependsOn": [
-        "leads"
+        "coming-soon",
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -1543,6 +1545,7 @@
       "purpose": "Coming-soon site for visitnorthwood.com (local guide).",
       "domain": "visitnorthwood.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -1634,7 +1637,9 @@
       ],
       "test": null,
       "dependsOn": [
-        "leads"
+        "coming-soon",
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -1646,6 +1651,7 @@
       "purpose": "Coming-soon site for warrendugan.com, with a private-host gate to the legacy site.",
       "domain": "warrendugan.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -1741,7 +1747,9 @@
       ],
       "test": null,
       "dependsOn": [
+        "coming-soon",
         "leads",
+        "pm",
         "warrendugan-private"
       ],
       "usedBy": [],
@@ -1834,6 +1842,7 @@
       "purpose": "Coming-soon site for warrenmd.com (games, builds, side quests).",
       "domain": "warrenmd.com",
       "tags": [
+        "npm:private",
         "scope:site",
         "type:coming-soon"
       ],
@@ -1925,157 +1934,12 @@
       ],
       "test": null,
       "dependsOn": [
-        "leads"
+        "coming-soon",
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
-    },
-    {
-      "name": "worker",
-      "type": "app",
-      "path": "apps/pendingbusiness-app/workspace/worker",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [],
-      "entry": [
-        "apps/pendingbusiness-app/workspace/worker/src/index.ts"
-      ],
-      "deploy": null,
-      "wrangler": {
-        "path": "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
-        "paths": [
-          "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
-            "names": [
-              "pending-business"
-            ],
-            "main": "apps/pendingbusiness-app/workspace/worker/src/index.ts",
-            "routes": [
-              "private.pendingbusiness.com/*"
-            ],
-            "bindings": [
-              "ASSETS",
-              "DB"
-            ],
-            "services": [],
-            "d1": [
-              "pendingbusiness"
-            ],
-            "vars": [
-              "RP_NAME",
-              "RP_ID",
-              "RP_ORIGIN",
-              "ADMIN_HANDLES",
-              "SESSION_TTL_DAYS",
-              "PLAID_CREDENTIALS_KEK_CURRENT"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "pending-business"
-        ],
-        "main": "apps/pendingbusiness-app/workspace/worker/src/index.ts",
-        "routes": [
-          "private.pendingbusiness.com/*"
-        ],
-        "bindings": [
-          "ASSETS",
-          "DB"
-        ],
-        "services": [],
-        "d1": [
-          "pendingbusiness"
-        ],
-        "vars": [
-          "RP_NAME",
-          "RP_ID",
-          "RP_ORIGIN",
-          "ADMIN_HANDLES",
-          "SESSION_TTL_DAYS",
-          "PLAID_CREDENTIALS_KEK_CURRENT"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · pending-business · routes private.pendingbusiness.com/*",
-      "keyFiles": [
-        "apps/pendingbusiness-app/workspace/worker/src/index.ts",
-        "apps/pendingbusiness-app/workspace/worker/package.json",
-        "apps/pendingbusiness-app/workspace/worker/project.json",
-        "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
-      ],
-      "test": "pnpm exec vitest run",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "pendingbusiness-app"
-    },
-    {
-      "name": "basenative-auth-webauthn",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/basenative/auth-webauthn",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:basenative",
-        "type:auth"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts",
-        "apps/greenput-platform/workspace/libs/basenative/auth-webauthn/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/basenative/auth-webauthn/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "basenative-design-system",
-      "type": "lib",
-      "path": "apps/basenative-framework/workspace/scripts",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/basenative-framework/workspace/scripts/project.json"
-      ],
-      "test": null,
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "basenative-framework"
-    },
-    {
-      "name": "basenative-fetch",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/basenative/fetch",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:basenative",
-        "type:fetch"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts",
-        "apps/greenput-platform/workspace/libs/basenative/fetch/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/basenative/fetch/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
     },
     {
       "name": "basenative-framework",
@@ -2155,6 +2019,7 @@
       "purpose": "Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain.",
       "domain": null,
       "tags": [
+        "npm:private",
         "scope:shared",
         "type:kit"
       ],
@@ -2171,7 +2036,20 @@
       ],
       "test": "node --test 'libs/coming-soon/test/*.test.mjs'",
       "dependsOn": [],
-      "usedBy": [],
+      "usedBy": [
+        "basenative",
+        "boxsized",
+        "duganlabs",
+        "greenput",
+        "hipowerinc",
+        "pendingbusiness",
+        "pm",
+        "t4bs",
+        "theduganhouse",
+        "visitnorthwood",
+        "warrendugan",
+        "warrenmd"
+      ],
       "parent": null
     },
     {
@@ -2204,6 +2082,7 @@
       "purpose": "BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs.",
       "domain": null,
       "tags": [
+        "npm:private",
         "scope:shared",
         "type:kit"
       ],
@@ -2219,243 +2098,22 @@
         "libs/pm/project.json"
       ],
       "test": "node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check",
-      "dependsOn": [],
-      "usedBy": [],
+      "dependsOn": [
+        "coming-soon"
+      ],
+      "usedBy": [
+        "basenative",
+        "boxsized",
+        "greenput",
+        "hipowerinc",
+        "pendingbusiness",
+        "t4bs",
+        "theduganhouse",
+        "visitnorthwood",
+        "warrendugan",
+        "warrenmd"
+      ],
       "parent": null
-    },
-    {
-      "name": "shared-consent",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/consent",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:consent"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/consent/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/consent/package.json",
-        "apps/greenput-platform/workspace/libs/shared/consent/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/consent/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-design",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/design",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:design"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/design/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/design/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/design/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-documents",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/documents",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:documents"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/documents/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/documents/package.json",
-        "apps/greenput-platform/workspace/libs/shared/documents/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/documents/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-models",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/models",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:models"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/models/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/models/project.json"
-      ],
-      "test": "pnpm exec tsc -p libs/shared/models/tsconfig.json --noEmit && pnpm exec vitest run --config libs/shared/models/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-notifications",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/notifications",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:notifications"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/notifications/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/notifications/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-pricing",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/pricing",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:pricing"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/pricing/package.json",
-        "apps/greenput-platform/workspace/libs/shared/pricing/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/pricing/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-scheduling",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/scheduling",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:scheduling"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/scheduling/package.json",
-        "apps/greenput-platform/workspace/libs/shared/scheduling/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/scheduling/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-testing",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/testing",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:testing"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/testing/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/testing/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/testing/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-utils",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/utils",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:utils"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/utils/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/utils/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/utils/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
-    },
-    {
-      "name": "shared-validators",
-      "type": "lib",
-      "path": "apps/greenput-platform/workspace/libs/shared/validators",
-      "purpose": "No description found.",
-      "domain": null,
-      "tags": [
-        "scope:shared",
-        "type:validators"
-      ],
-      "entry": [],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "apps/greenput-platform/workspace/libs/shared/validators/src/index.ts",
-        "apps/greenput-platform/workspace/libs/shared/validators/project.json"
-      ],
-      "test": "pnpm exec vitest run --config libs/shared/validators/vitest.config.ts",
-      "dependsOn": [],
-      "usedBy": [],
-      "parent": "greenput"
     }
   ],
   "hotspots": [
@@ -2550,13 +2208,6 @@
   ],
   "routes": [
     {
-      "project": "greenput",
-      "pattern": "*.greenput.com/*",
-      "worker": "greenput-tenant",
-      "stage": "production",
-      "config": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
-    },
-    {
       "project": "greenput-platform",
       "pattern": "*.greenput.com/*",
       "worker": "greenput-tenant",
@@ -2564,22 +2215,8 @@
       "config": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
     },
     {
-      "project": "greenput",
-      "pattern": "api.greenput.com",
-      "worker": "greenput-api",
-      "stage": "production",
-      "config": "apps/greenput-platform/workspace/apps/api/wrangler.toml"
-    },
-    {
       "project": "greenput-platform",
       "pattern": "api.greenput.com",
-      "worker": "greenput-api",
-      "stage": "production",
-      "config": "apps/greenput-platform/workspace/apps/api/wrangler.toml"
-    },
-    {
-      "project": "greenput",
-      "pattern": "api.greenput.com/*",
       "worker": "greenput-api",
       "stage": "production",
       "config": "apps/greenput-platform/workspace/apps/api/wrangler.toml"
@@ -2606,22 +2243,8 @@
       "config": "apps/boxsized/wrangler.toml"
     },
     {
-      "project": "greenput",
-      "pattern": "brand.greenput.com",
-      "worker": "greenput-brand",
-      "stage": "production",
-      "config": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml"
-    },
-    {
       "project": "greenput-platform",
       "pattern": "brand.greenput.com",
-      "worker": "greenput-brand",
-      "stage": "production",
-      "config": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml"
-    },
-    {
-      "project": "greenput",
-      "pattern": "brand.greenput.com/*",
       "worker": "greenput-brand",
       "stage": "production",
       "config": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml"
@@ -2632,13 +2255,6 @@
       "worker": "greenput-brand",
       "stage": "production",
       "config": "apps/greenput-platform/workspace/apps/brand-assets/wrangler.toml"
-    },
-    {
-      "project": "greenput",
-      "pattern": "demo.greenput.com",
-      "worker": "greenput-tenant",
-      "stage": "production",
-      "config": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
     },
     {
       "project": "greenput-platform",
@@ -2653,6 +2269,13 @@
       "worker": "dl-duganlabs",
       "stage": "production",
       "config": "apps/duganlabs/www/wrangler.toml"
+    },
+    {
+      "project": "greenput",
+      "pattern": "greenput.com/*",
+      "worker": "dl-greenput",
+      "stage": "production",
+      "config": "apps/greenput/wrangler.toml"
     },
     {
       "project": "hipowerinc",
@@ -2682,7 +2305,7 @@
     {
       "project": "greenput",
       "pattern": "https://dl-greenput-staging.greenput.workers.dev",
-      "worker": "greenput-api",
+      "worker": "dl-greenput-staging",
       "stage": "staging"
     },
     {
@@ -2774,6 +2397,13 @@
       "config": "apps/duganlabs/www/wrangler.toml"
     },
     {
+      "project": "greenput",
+      "pattern": "private.greenput.com/*",
+      "worker": "dl-greenput",
+      "stage": "production",
+      "config": "apps/greenput/wrangler.toml"
+    },
+    {
       "project": "hipowerinc",
       "pattern": "private.hipowerinc.com",
       "worker": "gp-hipowerinc",
@@ -2782,13 +2412,6 @@
     },
     {
       "project": "pendingbusiness-app",
-      "pattern": "private.pendingbusiness.com/*",
-      "worker": "pending-business",
-      "stage": "production",
-      "config": "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
-    },
-    {
-      "project": "worker",
       "pattern": "private.pendingbusiness.com/*",
       "worker": "pending-business",
       "stage": "production",
@@ -2911,6 +2534,13 @@
       "worker": "dl-duganlabs",
       "stage": "production",
       "config": "apps/duganlabs/www/wrangler.toml"
+    },
+    {
+      "project": "greenput",
+      "pattern": "www.greenput.com/*",
+      "worker": "dl-greenput",
+      "stage": "production",
+      "config": "apps/greenput/wrangler.toml"
     },
     {
       "project": "hipowerinc",
@@ -3105,9 +2735,7 @@
           "GREENPUT_CALLS_APP_ID",
           "HOMEPATH",
           "OLLAMA_HOST",
-          "PR_NUMBER",
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
+          "PR_NUMBER"
         ]
       },
       "audit": {
@@ -3125,13 +2753,21 @@
           "TURNSTILE_SITE_KEY"
         ]
       },
-      "basenative-design-system": {
+      "basenative-framework": {
         "secrets": [
+          "BN_DEPLOY_TOKEN",
+          "CLOUDFLARE_API_TOKEN",
+          "DOPPLER_TOKEN",
           "NODE_AUTH_TOKEN",
-          "NPM_BOOTSTRAP_TOKEN"
+          "NPM_BOOTSTRAP_TOKEN",
+          "SESSION_SECRET"
         ],
         "vars": [
+          "ADMIN_HANDLES",
           "AUDIT_BASE_URL",
+          "BN_DEBUG",
+          "BN_HMR",
+          "DEFAULT_LOCALE",
           "LIGHTHOUSE_CATEGORIES",
           "LIGHTHOUSE_CDP_PORT",
           "LIGHTHOUSE_MIN_SCORE",
@@ -3139,21 +2775,6 @@
           "LIGHTHOUSE_URLS",
           "NPM_CONFIG_PROVENANCE",
           "OBSERVATORY_MIN_GRADE",
-          "SITE_URL"
-        ]
-      },
-      "basenative-framework": {
-        "secrets": [
-          "BN_DEPLOY_TOKEN",
-          "CLOUDFLARE_API_TOKEN",
-          "DOPPLER_TOKEN",
-          "SESSION_SECRET"
-        ],
-        "vars": [
-          "ADMIN_HANDLES",
-          "BN_DEBUG",
-          "BN_HMR",
-          "DEFAULT_LOCALE",
           "PUBLIC_ORIGIN",
           "RP_ID",
           "RP_NAME",
@@ -3200,13 +2821,18 @@
         "secrets": [],
         "vars": []
       },
-      "e2e": {
+      "duganlabs-worker": {
         "secrets": [],
-        "vars": [
-          "SERVE_STATIC"
-        ]
+        "vars": []
       },
       "greenput": {
+        "secrets": [],
+        "vars": [
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "greenput-platform": {
         "secrets": [
           "ADMIN_SETUP_TOKEN",
           "APPLE_OAUTH_PRIVATE_KEY",
@@ -3240,6 +2866,7 @@
           "CONTACT_WORKSPACE_SLUG",
           "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
           "DATABASE",
+          "EMAIL",
           "EMAIL_FROM",
           "ENVIRONMENT",
           "GOOGLE_OAUTH_CLIENT_ID",
@@ -3253,22 +2880,13 @@
           "MIN_PERFORMANCE",
           "MIN_SEO",
           "OBSERVATORY_MIN_GRADE",
+          "SERVE_STATIC",
           "STRIPE_PUBLISHABLE_KEY",
           "TWILIO_ACCOUNT_SID",
           "TWILIO_FROM_NUMBER",
           "TWILIO_VERIFY_SERVICE_SID",
           "VAPID_PUBLIC_KEY",
           "VAPID_SUBJECT"
-        ]
-      },
-      "greenput-platform": {
-        "secrets": [],
-        "vars": [
-          "API_ORIGIN",
-          "BRAND_ORIGIN",
-          "CONTACT_WORKSPACE_SLUG",
-          "EMAIL_FROM",
-          "ENVIRONMENT"
         ]
       },
       "hipowerinc": {
@@ -3306,7 +2924,8 @@
       },
       "pendingbusiness-app": {
         "secrets": [
-          "PLAID_CREDENTIALS_KEK_CURRENT"
+          "PLAID_CREDENTIALS_KEK_CURRENT",
+          "PLAID_CREDENTIALS_KEKS"
         ],
         "vars": [
           "ADMIN_HANDLES",
@@ -3315,22 +2934,6 @@
           "RP_ORIGIN",
           "SESSION_TTL_DAYS"
         ]
-      },
-      "shared-notifications": {
-        "secrets": [
-          "SENDGRID_API_KEY",
-          "TWILIO_AUTH_TOKEN"
-        ],
-        "vars": [
-          "EMAIL",
-          "EMAIL_FROM",
-          "TWILIO_ACCOUNT_SID",
-          "TWILIO_FROM_NUMBER"
-        ]
-      },
-      "shared-pricing": {
-        "secrets": [],
-        "vars": []
       },
       "t4bs": {
         "secrets": [],
@@ -3383,19 +2986,6 @@
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
-        ]
-      },
-      "worker": {
-        "secrets": [
-          "PLAID_CREDENTIALS_KEK_CURRENT",
-          "PLAID_CREDENTIALS_KEKS"
-        ],
-        "vars": [
-          "ADMIN_HANDLES",
-          "RP_ID",
-          "RP_NAME",
-          "RP_ORIGIN",
-          "SESSION_TTL_DAYS"
         ]
       }
     }

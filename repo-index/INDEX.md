@@ -24,6 +24,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | boxsized | `apps/boxsized` | Coming-soon site for boxsized.com (dev notes). | `dl-boxsized` | boxsized.com |
 | duganlabs | `apps/duganlabs/www` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `dl-duganlabs` | duganlabs.com |
 | duganlabs-private | `apps/duganlabs/private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `duganlabs-private` | private.duganlabs.com |
+| greenput | `apps/greenput` | Coming-soon site for greenput.com, with a private-host gate to the marketing Worker. | `dl-greenput` | greenput.com |
 | greenput-platform | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `greenput-api` | — |
 | hipowerinc | `apps/hipowerinc` | Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed). | `gp-hipowerinc` | hipowerinc.com |
 | leads | `services/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
