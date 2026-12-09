@@ -130,6 +130,17 @@ jobs:
           else
             pnpm exec nx affected -t check test build --parallel=3
           fi
+      
+      # Run PM verification scripts for T25-T29 after successful checks
+      - name: Execute PM verification scripts (T25-T29)
+        run: |
+          set -e
+          for script in tools/pm/verify-t*.mjs; do
+            if [[ -f "$script" ]]; then
+              echo "=== Running $(basename $script) ==="
+              node "$script" || exit 1
+            fi
+          done
       - id: affected
         env:
           DISPATCH_APPS: ${{ inputs.deploy_apps || '' }}
