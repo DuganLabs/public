@@ -1,7 +1,7 @@
 import { assertContent } from './content.js';
 import { withBrand } from './brand.js';
 import { hasMark, faviconSvg } from './logo.js';
-import { bookingPage, landing, login, ownerSetup, privacy, terms, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
+import { bookingPage, landing, leadFormPage, login, ownerSetup, privacy, terms, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
 import { coseToSpki, b64urlEncode as coseB64url } from './cose.js';
 import { allowedOwners, requireOwner } from './access.js';
 import {
@@ -14,7 +14,7 @@ import {
   verifyWebAuthnRegistration,
 } from './webauthn.js';
 import { esc } from './escape.js';
-import { isPrivateHost } from './gate.js';
+import { isPrivateHost, PRIVATE_FORM_PATH } from './gate.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
@@ -168,6 +168,7 @@ function decodeAssets(assets) {
  */
 export function createSite(rawContent, brandAssets, options = {}) {
   const c = withBrand(assertContent(rawContent));
+  if (c.privateForm && (options.ownerMount || options.apexOwner)) throw new Error('privateForm needs the default owner layout (private.<domain>/), not ownerMount or apexOwner');
   const assets = decodeAssets(brandAssets);
   return {
     async fetch(request, env) {
@@ -232,7 +233,8 @@ async function handleRequest(c, request, env, assets, options = {}) {
       const canonical = { '/app': '/', '/app/leads': '/leads', '/app/leads.csv': '/leads.csv' }[rawPath] ?? '/';
       return permanent(`${canonical}${url.search}`);
     }
-    if (rawPath === '/api/lead') return json({ ok: false, error: 'not-found' }, 404);
+    // The owner host never takes public intake. A privateForm site takes it here only from the signed-in owner (checked below).
+    if (rawPath === '/api/lead' && !(c.privateForm && method === 'POST')) return json({ ok: false, error: 'not-found' }, 404);
     if (rawPath === '/') path = '/app';
     else if (rawPath === '/leads') path = '/app/leads';
     else if (rawPath === '/leads.csv') path = '/app/leads.csv';
@@ -298,11 +300,25 @@ async function handleRequest(c, request, env, assets, options = {}) {
     });
   }
 
+  if (c.privateForm && ownerHost && isRead && path === PRIVATE_FORM_PATH) {
+    const who = await requireOwner(request, env);
+    if (who.deny) {
+      if (who.deny !== 'not-configured') return new Response(null, { status: 302, headers: { location: paths.login, 'cache-control': 'no-store', ...baseSecurityHeaders() } });
+      return page(message(c, { nonce, title: 'Access denied', text: 'The private area is not configured on this deployment yet.', status: 'Forbidden', path, home }), 403, { cache: 'no-store' });
+    }
+    const state = { joined: url.searchParams.has('joined'), error: url.searchParams.get('error') };
+    return page(leadFormPage(c, env, { nonce, state, email: who.email, paths }), 200, { allowTurnstile: true, cache: 'no-store' });
+  }
   if (isRead && path === '/') {
     const state = { joined: url.searchParams.has('joined'), error: url.searchParams.get('error') };
     return page(landing(c, env, { nonce, state, analytics: analytics ? c.analyticsToken : '' }), 200, { allowTurnstile: c.form !== false, analytics });
   }
   if (method === 'POST' && path === '/api/lead') {
+    if (c.privateForm && ownerHost) {
+      const who = await requireOwner(request, env);
+      if (who.deny) return json({ ok: false, error: 'unauthorized', message: 'Sign in again to send a lead.' }, 401);
+      return submitLead(c, request, env, PRIVATE_FORM_PATH);
+    }
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
     return submitLead(c, request, env);
   }
@@ -403,11 +419,11 @@ async function handleRequest(c, request, env, assets, options = {}) {
   return page(message(c, { nonce, title: 'Page not found', text: "That page doesn't exist.", path, home }), 404);
 }
 
-async function submitLead(c, request, env) {
+async function submitLead(c, request, env, back = '/') {
   const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
   const done = (ok, code) => {
     if (wantsJson) return json(ok ? { ok: true } : { ok: false, error: code, message: ERRORS[code] }, ok ? 200 : code === 'rate' ? 429 : 400);
-    return Response.redirect(new URL(ok ? '/?joined=1' : `/?error=${code}#lead`, request.url).toString(), 303);
+    return Response.redirect(new URL(ok ? `${back}?joined=1` : `${back}?error=${code}#lead`, request.url).toString(), 303);
   };
   let form;
   try { form = await request.formData(); } catch { return done(false, 'email'); }

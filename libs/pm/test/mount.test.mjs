@@ -238,3 +238,17 @@ test('sem can move a Ready card to Review only through In Progress', () => {
   assert.equal(reviewing.status, 'review');
   assert.throws(() => transition(card, 'in_progress', { role: 'tpm' }), /tpm may not move an item to in_progress/);
 });
+
+test('privateForm site: the board mount serves /lead-form and its intake from the site on the private host, not the upstream', async () => {
+  const calls = [];
+  const pilot = { ...content, form: false, privateForm: true, leadForm: { fields: ['name', 'phone'], services: [] } };
+  const app = mountPmBoard({ content: pilot, pm, next: async (request) => { calls.push(request.url); return new Response('UPSTREAM'); } });
+  const e = { ...env, TURNSTILE_SITE_KEY: 'k' };
+  const page = await app.fetch(new Request('https://private.demo.com/lead-form', { headers: { cookie: await cookie() } }), e);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /id="lead"/);
+  const anon = await app.fetch(new Request('https://private.demo.com/api/lead', { method: 'POST', body: new FormData() }), e);
+  assert.equal(anon.status, 401);
+  assert.equal((await app.fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: new FormData() }), e)).status, 404);
+  assert.deepEqual(calls, []);
+});

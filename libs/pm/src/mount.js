@@ -2,7 +2,7 @@
 // instead of copying createPrivateGate + pmUpstream. Owner auth is the same check
 // the basenative gate uses (requireOwner, fail closed, 302 to login on navigation,
 // 403 otherwise). Nothing here is served on the apex.
-import { createSite, createPrivateGate, isPrivateHost, requireOwner } from '@duganlabs/coming-soon';
+import { createSite, createPrivateGate, isPrivateHost, requireOwner, PRIVATE_FORM_SITE_PATHS } from '@duganlabs/coming-soon';
 import { pmUpstream } from './handler.js';
 
 export const PM_LINK = {
@@ -89,7 +89,7 @@ export function mountPmBoard({ content, brandAssets, pm, links = [], next, siteO
   });
 
   if (!mount) {
-    const gated = createPrivateGate(site, { domain: content.domain, upstream: board });
+    const gated = createPrivateGate(site, { domain: content.domain, upstream: board, sitePaths: content.privateForm ? PRIVATE_FORM_SITE_PATHS : [] });
     return {
       async fetch(request, env, ctx) {
         const url = new URL(request.url);

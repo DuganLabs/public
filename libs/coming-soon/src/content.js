@@ -70,6 +70,7 @@ export function validateContent(c) {
   }
   need(!c.cta || (typeof c.cta === 'string' && c.cta.length <= 28), 'cta: <= 28 chars');
   need(c.form === undefined || typeof c.form === 'boolean', 'form: boolean (false = no public lead form)');
+  need(c.privateForm === undefined || (c.privateForm === true && c.form === false && c.leadForm !== undefined), 'privateForm: true only with form:false and a leadForm (the form is served to the owner on private.<domain>/lead-form, never on the apex)');
   need(c.privateUrl === undefined || HTTPS_URL.test(c.privateUrl), 'privateUrl: https URL of the content moved behind the login');
   need(c.privateLabel === undefined || (typeof c.privateLabel === 'string' && c.privateLabel.length > 0 && c.privateLabel.length <= 48), 'privateLabel: 1-48 chars');
   need(c.parentUrl === undefined || HTTPS_URL.test(c.parentUrl), 'parentUrl: https URL');
@@ -82,7 +83,7 @@ export function validateContent(c) {
   need(c.analyticsToken === undefined || /^[a-f0-9]{32}$/.test(c.analyticsToken), 'analyticsToken: 32-char hex Cloudflare Web Analytics site token (public); omit for no beacon');
   if (c.leadForm !== undefined) {
     const lf = c.leadForm;
-    need(lf && typeof lf === 'object' && !c.todo && c.form !== false, 'leadForm: object, on a live form');
+    need(lf && typeof lf === 'object' && !c.todo && (c.form !== false || c.privateForm === true), 'leadForm: object, on a live form (public or privateForm)');
     need(Array.isArray(lf?.fields) && lf.fields.every((f) => ['name', 'phone', 'service', 'zip'].includes(f)), 'leadForm.fields: any of name, phone, service, zip');
     if (lf?.fields?.includes('service')) need(Array.isArray(lf.services) && lf.services.length >= 1 && lf.services.length <= 12 && lf.services.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 60), 'leadForm.services: 1-12 strings (<= 60 chars)');
     if (lf?.smsConsent !== undefined) {

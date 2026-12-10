@@ -9,14 +9,18 @@
 import { requireOwner } from './access.js';
 
 const AUTH_PATHS = new Set(['/', '/leads', '/leads.csv', '/login', '/owner-setup', '/logout', '/healthz', '/favicon.svg', '/favicon.ico', '/favicon-light.png', '/favicon-dark.png', '/apple-touch-icon.png', '/robots.txt']);
+// Owner-only lead form (content.privateForm): the page and its intake endpoint are served by createSite
+// on private.<domain>, so a gate that fronts that host must hand them to the site instead of the upstream.
+export const PRIVATE_FORM_PATH = '/lead-form';
+export const PRIVATE_FORM_SITE_PATHS = [PRIVATE_FORM_PATH, '/api/lead'];
 const SITE_PREFIXES = ['/api/auth/', '/app'];
 
 // env.PRIVATE_HOST (a plain var) overrides the host so a staging Worker on workers.dev
 // can be gated and tested end to end; production uses private.<domain>.
 export const isPrivateHost = (hostname, domain, env = {}) => hostname === (env.PRIVATE_HOST || `private.${domain}`);
 
-function isSitePath(path) {
-  if (AUTH_PATHS.has(path)) return true;
+function isSitePath(path, extra = []) {
+  if (AUTH_PATHS.has(path) || extra.includes(path)) return true;
   return SITE_PREFIXES.some((p) => path === p.replace(/\/$/, '') || path.startsWith(p.endsWith('/') ? p : `${p}/`));
 }
 
@@ -75,16 +79,17 @@ export function serviceUpstream(binding) {
 
 /**
  * Wrap a createSite() handler so private.<domain> is owner-only.
- * Requests for any other host go to the site handler untouched.
+ * Requests for any other host go to the site handler untouched. `sitePaths` adds exact paths the site
+ * handler (not the upstream) must answer on the private host, e.g. PRIVATE_FORM_SITE_PATHS.
  */
-export function createPrivateGate(site, { domain, upstream, home = '/site' }) {
+export function createPrivateGate(site, { domain, upstream, home = '/site', sitePaths = [] }) {
   if (!domain || typeof upstream !== 'function') throw new Error('createPrivateGate needs { domain, upstream }');
   return {
     async fetch(request, env, ctx) {
       const url = new URL(request.url);
       if (!isPrivateHost(url.hostname, domain, env)) return site.fetch(request, env, ctx);
       const path = url.pathname.replace(/\/+$/, '') || '/';
-      if (isSitePath(path)) return site.fetch(request, env, ctx);
+      if (isSitePath(path, sitePaths)) return site.fetch(request, env, ctx);
       const who = await requireOwner(request, env);
       if (who.deny) {
         const nav = request.method === 'GET' || request.method === 'HEAD';

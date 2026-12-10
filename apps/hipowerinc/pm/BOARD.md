@@ -30,6 +30,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/131
   - last: in_progress -> review by sem 2026-12-05 (pr opened)
+- T8 — Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon)
+  - brief: F4
+  - epic: E1
+  - size: M
+  - lane: cao
+  - last: in_progress -> review by cao 2026-12-09 (patch for Chief to push)
 
 ## Done
 

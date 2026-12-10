@@ -3858,7 +3858,7 @@
           2,
           0,
           0,
-          1,
+          2,
           4
         ],
         "briefs": [
@@ -3879,6 +3879,12 @@
             "title": "Built on BaseNative, hosted on GreenPut credit",
             "status": "done",
             "file": "apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md"
+          },
+          {
+            "id": "F4",
+            "title": "Pilot lead form only behind the private.hipowerinc.com login",
+            "status": "review",
+            "file": "apps/hipowerinc/pm/briefs/F4-pilot-lead-form-private-only.md"
           }
         ]
       },
@@ -4144,5 +4150,5 @@
       }
     ]
   },
-  "symbolsCount": 11007
+  "symbolsCount": 11013
 }

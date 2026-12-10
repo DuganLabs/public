@@ -862,3 +862,108 @@ test('booking links: GET describes only, POST acts, webhook is proxied raw; site
   assert.equal((await plain.fetch(new Request('https://demo.com/api/stripe/webhook', { method: 'POST', body: '{}' }), { LEADS })).status, 404);
   assert.equal(calls.length, 3, 'plain sites never reach dl-leads for these paths');
 });
+
+// privateForm: the lead form is owner-only on private.<domain>/lead-form; the apex is plain coming-soon.
+const pilot = {
+  ...base,
+  form: false,
+  privateForm: true,
+  leadForm: {
+    fields: ['name', 'phone', 'service', 'zip'],
+    services: ['Electrical repair', 'Other'],
+    smsConsent: { version: 'sms-v1', text: 'Text me about my request. Message and data rates may apply. Reply STOP to opt out.' },
+  },
+};
+const ownerEnv = (calls = []) => ({ LEADS: fakeLeads(calls), OWNER_EMAILS: 'o@example.com', OWNER_AUTH_SECRET: 'local-test-hmac-secret-for-unit-test', TURNSTILE_SITE_KEY: 'k' });
+const ownerCookie = async () => {
+  const { signOwnerSession, OWNER_SESSION_COOKIE } = await import('../src/webauthn.js');
+  return `${OWNER_SESSION_COOKIE}=${await signOwnerSession('o@example.com', 'local-test-hmac-secret-for-unit-test')}`;
+};
+const leadFd = () => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries({ email: 'a@example.com', name: 'A Tester', phone: '2025550143', service: 'Other', zip: '90210', consent: 'yes', consent_version: 'v1', 'cf-turnstile-response': 'tok' })) fd.set(k, v);
+  return fd;
+};
+
+test('privateForm validation: needs form:false and a leadForm; leadForm still rejected on a plain closed site', () => {
+  assert.deepEqual(validateContent(pilot), []);
+  assert.ok(validateContent({ ...pilot, form: undefined }).some((e) => e.includes('privateForm')));
+  assert.ok(validateContent({ ...pilot, leadForm: undefined }).some((e) => e.includes('privateForm')));
+  assert.ok(validateContent({ ...pilot, privateForm: false }).some((e) => e.includes('privateForm')));
+  assert.ok(validateContent({ ...pilot, privateForm: undefined }).some((e) => e.includes('leadForm')));
+});
+
+test('privateForm apex: plain coming-soon page, no form, no Turnstile, POST /api/lead is 404 and never reaches LEADS', async () => {
+  const calls = [];
+  const site = createSite(pilot);
+  const r = await site.fetch(new Request('https://demo.com/'), ownerEnv(calls));
+  assert.equal(r.status, 200);
+  const body = await r.text();
+  assert.doesNotMatch(body, /id="lead"|data-sitekey|<script/);
+  assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
+  assert.doesNotMatch(r.headers.get('content-security-policy'), /challenges\.cloudflare\.com/);
+  for (const path of ['/api/lead', '/lead-form']) {
+    const p = await site.fetch(new Request(`https://demo.com${path}`, { method: 'POST', body: leadFd(), headers: { accept: 'application/json', cookie: await ownerCookie() } }), ownerEnv(calls));
+    assert.equal(p.status, 404, path);
+  }
+  assert.equal((await site.fetch(new Request('https://demo.com/lead-form'), ownerEnv(calls))).status, 404);
+  assert.equal(calls.length, 0, 'nothing reached dl-leads');
+});
+
+test('privateForm owner host: signed-out is bounced, signed-in gets the form with Turnstile and a hub card', async () => {
+  const site = createSite(pilot);
+  const out = await site.fetch(new Request('https://private.demo.com/lead-form'), ownerEnv());
+  assert.equal(out.status, 302);
+  assert.equal(out.headers.get('location'), '/login');
+  const cookie = await ownerCookie();
+  const r = await site.fetch(new Request('https://private.demo.com/lead-form', { headers: { cookie } }), ownerEnv());
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('cache-control'), 'no-store, no-transform');
+  const csp = r.headers.get('content-security-policy');
+  assert.match(csp, /script-src 'nonce-[^']+' https:\/\/challenges\.cloudflare\.com/);
+  assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com/);
+  const body = await r.text();
+  assert.match(body, /<form[^>]*id="lead"[^>]*action="\/api\/lead"[^>]*data-sitekey="k"/);
+  for (const f of ['name', 'phone', 'service', 'zip', 'email', 'consent', 'sms_consent']) assert.match(body, new RegExp(`name="${f}"`), f);
+  assert.match(body, /noindex/);
+  assert.doesNotMatch(body, /Coming soon<\/p>/);
+  const hub = await (await site.fetch(new Request('https://private.demo.com/', { headers: { cookie } }), ownerEnv())).text();
+  assert.match(hub, /href="\/lead-form"/);
+  assert.match(hub, /href="\/leads"/, 'leads card stays on a privateForm site');
+  const plain = await (await createSite(base).fetch(new Request('https://private.demo.com/', { headers: { cookie } }), ownerEnv())).text();
+  assert.doesNotMatch(plain, /lead-form/);
+  const joined = await (await site.fetch(new Request('https://private.demo.com/lead-form?joined=1', { headers: { cookie } }), ownerEnv())).text();
+  assert.match(joined, /Lead sent\./);
+});
+
+test('privateForm intake: owner session required, then the same lead pipeline (source and host set server-side)', async () => {
+  const calls = [];
+  const site = createSite(pilot);
+  const anon = await site.fetch(new Request('https://private.demo.com/api/lead', { method: 'POST', body: leadFd(), headers: { accept: 'application/json' } }), ownerEnv(calls));
+  assert.equal(anon.status, 401);
+  assert.equal(calls.length, 0);
+  const cookie = await ownerCookie();
+  const ok = await site.fetch(new Request('https://private.demo.com/api/lead', { method: 'POST', body: leadFd(), headers: { accept: 'application/json', cookie, 'cf-connecting-ip': '1.2.3.4' } }), ownerEnv(calls));
+  assert.equal(ok.status, 200);
+  const sent = JSON.parse(calls.at(-1).init.body);
+  assert.equal(sent.source, 'demo');
+  assert.equal(sent.host, 'private.demo.com');
+  assert.equal(sent.siteKey, 'k');
+  assert.equal(sent.token, 'tok');
+  assert.equal(sent.phone, '+12025550143');
+  assert.equal(sent.service, 'Other');
+  assert.equal(sent.zip, '90210');
+  assert.ok(calls.at(-1).url.endsWith('/lead'));
+  const noJs = await site.fetch(new Request('https://private.demo.com/api/lead', { method: 'POST', body: leadFd(), headers: { cookie } }), ownerEnv(calls));
+  assert.equal(noJs.status, 303);
+  assert.equal(noJs.headers.get('location'), 'https://private.demo.com/lead-form?joined=1');
+  const bad = leadFd(); bad.set('zip', 'abc');
+  const err = await site.fetch(new Request('https://private.demo.com/api/lead', { method: 'POST', body: bad, headers: { cookie } }), ownerEnv(calls));
+  assert.equal(err.headers.get('location'), 'https://private.demo.com/lead-form?error=zip#lead');
+  assert.equal((await site.fetch(new Request('https://private.demo.com/api/lead', { method: 'POST', body: leadFd(), headers: { cookie } }), { LEADS: fakeLeads() })).status, 401, 'fails closed without owner config');
+});
+
+test('privateForm is rejected with ownerMount or apexOwner (the form path needs the default owner layout)', () => {
+  assert.throws(() => createSite(pilot, undefined, { ownerMount: '/owner' }), /privateForm/);
+  assert.throws(() => createSite(pilot, undefined, { apexOwner: true }), /privateForm/);
+});
