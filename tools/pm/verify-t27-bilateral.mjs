@@ -4,7 +4,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 
-const dir = 'C:/Users/warre/chief/DuganLabs';
+const dir = decodeURIComponent(new URL('../..', import.meta.url).pathname).replace(/\/$/, '');
 
 console.log('T27 Verification — W3: Bilateral confirm, booking fee ($1), Stripe invoice\n');
 

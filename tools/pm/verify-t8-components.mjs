@@ -4,7 +4,7 @@
 import { readFileSync, existsSync } from 'fs';
 import path from 'path';
 
-const dir = 'C:/Users/warre/chief/DuganLabs';
+const dir = decodeURIComponent(new URL('../..', import.meta.url).pathname).replace(/\/$/, '');
 
 console.log('T8 Verification — coming-soon consumes BaseNative components\n');
 
