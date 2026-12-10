@@ -172,3 +172,20 @@ test('signed-in owner reaches the legacy site at its own paths and its home at /
   assert.match(await hubRes.text(), /Welcome back/);
   assert.equal(calls.length, 2, 'the hub is served by the owner site, not the upstream');
 });
+
+test('sitePaths hands the owner-only lead form and its intake to the site, not the upstream', async () => {
+  const { PRIVATE_FORM_SITE_PATHS } = await import('../src/index.js');
+  const calls = [];
+  const upstream = async (request) => { calls.push(request.url); return new Response('UP'); };
+  const pilot = { ...content, form: false, privateForm: true, leadForm: { fields: ['name'], services: [] } };
+  const cookie = `${OWNER_SESSION_COOKIE}=${await signOwnerSession('owner@example.org', env.OWNER_AUTH_SECRET)}`;
+  const withPaths = createPrivateGate(createSite(pilot), { domain: 'demo.com', upstream, sitePaths: PRIVATE_FORM_SITE_PATHS });
+  const page = await withPaths.fetch(get('private.demo.com', '/lead-form', { headers: { cookie } }), { ...env, TURNSTILE_SITE_KEY: 'k' });
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /id="lead"/);
+  assert.equal((await withPaths.fetch(get('private.demo.com', '/lead-form'), env)).headers.get('location'), '/login');
+  assert.equal(calls.length, 0);
+  const without = createPrivateGate(createSite(pilot), { domain: 'demo.com', upstream });
+  await without.fetch(get('private.demo.com', '/lead-form', { headers: { cookie } }), env);
+  assert.equal(calls.length, 1, 'without sitePaths the path still goes to the upstream (other sites unchanged)');
+});

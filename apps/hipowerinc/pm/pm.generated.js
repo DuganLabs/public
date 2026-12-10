@@ -107,6 +107,19 @@ export default {
         }
       },
       {
+        "id": "T8",
+        "kind": "task",
+        "status": "review",
+        "title": "Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon)",
+        "props": {
+          "brief": "F4",
+          "epic": "E1",
+          "size": "M",
+          "lane": "cao",
+          "last": "in_progress -> review by cao 2026-12-09 (patch for Chief to push)"
+        }
+      },
+      {
         "id": "T1",
         "kind": "task",
         "status": "done",
@@ -290,6 +303,50 @@ export default {
         {
           "name": "Links",
           "text": "- https://github.com/DuganLabs/public/pull/85"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "kind": "brief",
+      "slug": "pilot-lead-form-private-only",
+      "file": "F4-pilot-lead-form-private-only.md",
+      "title": "Pilot lead form only behind the private.hipowerinc.com login",
+      "status": "review",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +0",
+        "cards": "T8"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The GreenPut pilot lead form sat on the public apex while GreenPut is in private alpha."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, testing the pilot end to end before the pilot operator is onboarded."
+        },
+        {
+          "name": "Outcome",
+          "text": "hipowerinc.com is the plain coming-soon page: no form, no badge, no public route into the lead pipeline. The same form (name, phone, service, ZIP, email, consent, SMS opt-in, Turnstile) is served at private.hipowerinc.com/lead-form behind the owner passkey login and posts to the same dl-leads pipeline."
+        },
+        {
+          "name": "Scope",
+          "text": "In: content.privateForm in libs/coming-soon (page, intake, hub card, gate paths), hipowerinc content.json, the signup synthetic (closed-apex check).\nOut: Turnstile widget changes (the widget already covers private.hipowerinc.com), the onboarding flow for the pilot operator."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] hipowerinc.com/ serves no form#lead, no Turnstile and no pilot badge\n- [ ] POST hipowerinc.com/api/lead answers 404\n- [ ] private.hipowerinc.com/lead-form redirects to /login when signed out and shows the form when signed in\n- [ ] A submission from the private form reaches dl-leads with source hipowerinc"
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- https://github.com/DuganLabs/public/pulls"
         }
       ]
     }

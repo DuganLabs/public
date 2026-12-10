@@ -8,7 +8,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
-| E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 0/23 | basenative/F2 |
+| E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 0/24 | basenative/F2 |
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 13/13 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/12 | boxsized/F2, duganlabs/F2, greenput/F2, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | boxsized | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 44 | 6 | 0 | 2 | 2 | 28/30 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 17 | 5 | 0 | 1 | 5 | 21/26 | [BOARD.md](apps/greenput/pm/BOARD.md) |
-| hipowerinc | 2 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
+| hipowerinc | 2 | 0 | 0 | 2 | 4 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 1 | 4/5 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 2 | 3 | 0 | 1 | 1 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 2 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
@@ -38,7 +38,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 1 | 0 | 0 | 1 | 2 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 1 | 0 | 0 | 1 | 2 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (12)
+## Review (13)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
@@ -46,6 +46,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- hipowerinc/T8 — Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon) (brief F4, epic E1)
 - pendingbusiness/T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - t4bs/T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - theduganhouse/T3 — Serve /pm from the theduganhouse Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
@@ -154,6 +155,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |
+| hipowerinc/F4 Pilot lead form only behind the private.hipowerinc.com login | review | 0/4 | [F4-pilot-lead-form-private-only.md](apps/hipowerinc/pm/briefs/F4-pilot-lead-form-private-only.md) |
 | pendingbusiness/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/pendingbusiness/pm/briefs/F1-dec-5-brand-sheet.md) |
 | pendingbusiness/F2 Owner area only on private.pendingbusiness.com | accepted | 0/3 | [F2-owner-area-only-on-private-pendingbusiness-com.md](apps/pendingbusiness/pm/briefs/F2-owner-area-only-on-private-pendingbusiness-com.md) |
 | pendingbusiness/F3 Apex shows "PendingBusiness. Private." plus sign-in | accepted | 0/10 | [F3-apex-shows-pendingbusiness-private-plus-sign-in.md](apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md) |

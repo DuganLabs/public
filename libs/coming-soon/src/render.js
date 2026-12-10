@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { CONSENT_VERSION } from './content.js';
 import { themeColors } from './brand.js';
 import { hasMark, inlineMark } from './logo.js';
+import { PRIVATE_FORM_PATH } from './gate.js';
 
 const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -143,16 +144,16 @@ function footer(c) {
 const STATUS_LABEL = { 'coming-soon': 'Coming soon', 'private-beta': 'Private beta' };
 const eyebrow = (c) => c.eyebrow ?? STATUS_LABEL[c.status];
 
-function signupForm(c, env, state) {
+function signupForm(c, env, state, priv = false) {
   const cta = c.cta ?? (c.status === 'private-beta' ? 'Request access' : 'Get early access');
   const consent = c.todo
     ? `Email me when ${c.domain} launches. No spam; unsubscribe anytime.`
     : `Email me about ${c.name}. No spam; unsubscribe anytime.`;
-  if (state.joined) return joined(c);
+  if (state.joined) return joined(c, priv);
   const err = state.error ? ERRORS[state.error] ?? ERRORS.server : '';
   const emailInvalid = state.error === 'email';
   const consentInvalid = state.error === 'consent';
-  if (c.leadForm) return leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid });
+  if (c.leadForm) return leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv });
   return html`<form id="lead" class="signup" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
   <div class="field">
     <label class="sr-only" for="email">Email address</label>
@@ -167,11 +168,11 @@ function signupForm(c, env, state) {
   <div id="ts"></div>
   <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
 </form>
-<template id="joined-tpl">${joined(c)}</template>`;
+<template id="joined-tpl">${joined(c, priv)}</template>`;
 }
 
 /** Pilot lead form (name, phone, service, ZIP, optional SMS opt-in). Same Turnstile + /api/lead flow as the email form. */
-function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid }) {
+function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv = false }) {
   const lf = c.leadForm;
   const has = (f) => lf.fields.includes(f);
   const bad = (k) => (state.error === k ? raw(' aria-invalid="true"') : '');
@@ -195,10 +196,11 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
   <button class="btn" type="submit">${cta}</button>
   <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
 </form>
-<template id="joined-tpl">${joined(c)}</template>`;
+<template id="joined-tpl">${joined(c, priv)}</template>`;
 }
 
-function joined(c) {
+function joined(c, priv = false) {
+  if (priv) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>Lead sent.</strong><br><span class="muted">It went through the same pipeline as a real lead. See it under Leads in the hub.</span></div></div>`;
   return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>You're on the list.</strong><br><span class="muted">We'll email you when ${c.name} opens up.</span></div></div>`;
 }
 
@@ -413,13 +415,29 @@ export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_
   </dl>`}
   <h2 class="hub-h">Shortcuts</h2>
   <div class="hub">
-    ${c.form === false && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
+    ${c.form === false && !c.privateForm && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
+    ${c.privateForm && paths === OWNER_PATHS ? card(PRIVATE_FORM_PATH, 'spark', 'Pilot lead form', 'Send a test lead through the live pipeline') : ''}
     ${links.map((l) => card(l.href, l.icon ?? 'layers', l.title, l.text))}
     ${c.privateUrl && paths === LEGACY_PATHS ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}
     ${card(`https://${c.domain}/`, 'spark', 'View public page', c.domain, true)}
   </div>
 </main></div>`;
   return layout(c, { title: `Private · ${c.name}`, description: 'Private area.', nonce, body, path: paths.hub, noindex: true });
+}
+
+/** Owner-only pilot lead form (content.privateForm): the public form, behind the owner login on private.<domain>. */
+export function leadFormPage(c, env, { nonce, state = {}, email, paths = OWNER_PATHS }) {
+  const body = html`<div class="app">
+<header class="bar"><div class="wrap">
+  <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
+  <div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>
+</div></header>
+<main id="main" tabindex="-1" class="wrap page">
+  <h1>Pilot lead form</h1>
+  <p class="sub">Only you can see this. A submission is a real lead: same Turnstile check, same routing and alerts. Use an address you control. <a href="${paths.hub}">Back to the hub</a></p>
+  ${signupForm(c, env, state, true)}
+</main></div>`;
+  return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${CLIENT}</script>` });
 }
 
 const fmt = (iso) => {
