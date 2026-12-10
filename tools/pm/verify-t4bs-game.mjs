@@ -4,7 +4,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 
-const dir = 'C:/Users/warre/chief/DuganLabs';
+const dir = decodeURIComponent(new URL('../..', import.meta.url).pathname).replace(/\/$/, '');
 
 console.log('T4BS Game Validation — BaseNative 3.x integration\n');
 

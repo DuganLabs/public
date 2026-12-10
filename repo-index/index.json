@@ -2657,6 +2657,7 @@
       "CLOUDFLARE_ZONE_ID",
       "CONTACT_WORKSPACE_SLUG",
       "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
+      "DATABASE",
       "DEFAULT_LOCALE",
       "DEV_ACCESS_EMAIL",
       "EMAIL",
@@ -2668,6 +2669,7 @@
       "GREENPUT_MCP_BOOKING_SINK_FILE",
       "GREENPUT_MCP_DATA_MODE",
       "GREENPUT_MCP_TELEMETRY_FILE",
+      "HOMEPATH",
       "LEAD_WEBHOOK_URL",
       "LIGHTHOUSE_CATEGORIES",
       "LIGHTHOUSE_CDP_PORT",
@@ -2729,7 +2731,9 @@
           "OWNER_SETUP_TOKEN"
         ],
         "vars": [
+          "DATABASE",
           "GREENPUT_CALLS_APP_ID",
+          "HOMEPATH",
           "OLLAMA_HOST",
           "PR_NUMBER"
         ]
@@ -2861,6 +2865,7 @@
           "CLOUDFLARE_ZONE_ID",
           "CONTACT_WORKSPACE_SLUG",
           "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
+          "DATABASE",
           "EMAIL",
           "EMAIL_FROM",
           "ENVIRONMENT",
@@ -2869,6 +2874,7 @@
           "GREENPUT_MCP_BOOKING_SINK_FILE",
           "GREENPUT_MCP_DATA_MODE",
           "GREENPUT_MCP_TELEMETRY_FILE",
+          "HOMEPATH",
           "MIN_ACCESSIBILITY",
           "MIN_BEST_PRACTICES",
           "MIN_PERFORMANCE",
