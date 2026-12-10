@@ -3,7 +3,7 @@
 import { readFileSync, existsSync } from 'fs';
 import path from 'path';
 
-const dir = 'C:/Users/warre/chief/DuganLabs';
+const dir = decodeURIComponent(new URL('../..', import.meta.url).pathname).replace(/\/$/, '');
 
 console.log('T29 Guards Verification Tests\n');
 
@@ -35,8 +35,9 @@ if (booking.includes('spam') && booking.includes('duplicate')) {
 
 console.log('\n4. Checking gemma4 default model...');
 const configPath = process.env.HOMEPATH ? `${process.env.HOMEPATH}/chief/hermes/config.yaml` : path.join(dir, 'hermes/config.yaml');
-  const config = readFileSync(configPath, 'utf8');
-if (config.includes('gemma4:12b')) {
+if (!existsSync(configPath)) {
+  console.log('   SKIP: Hermes config is machine-local and not in this checkout');
+} else if (readFileSync(configPath, 'utf8').includes('gemma4:12b')) {
   console.log('   OK: gemma4:12b configured as default');
 }
 

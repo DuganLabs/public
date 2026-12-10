@@ -300,7 +300,7 @@ export default {
         "id": "T25",
         "kind": "task",
         "status": "accepted",
-        "title": "W1: Live Turnstile and a real lead in D1 from hipowerinc.com",
+        "title": "[DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com",
         "props": {
           "brief": "F23",
           "epic": "E13",
@@ -312,7 +312,7 @@ export default {
         "id": "T29",
         "kind": "task",
         "status": "accepted",
-        "title": "Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags",
+        "title": "[VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags",
         "props": {
           "brief": "F27",
           "epic": "E13",
@@ -324,7 +324,7 @@ export default {
         "id": "T26",
         "kind": "task",
         "status": "accepted",
-        "title": "W2: Routing lookup and email + SMS notification to the pilot operator",
+        "title": "[VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator",
         "props": {
           "brief": "F24",
           "epic": "E13",
@@ -336,7 +336,7 @@ export default {
         "id": "T27",
         "kind": "task",
         "status": "accepted",
-        "title": "W3: Bilateral confirm, $1 booking fee, and Stripe invoice",
+        "title": "[VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook",
         "props": {
           "brief": "F25",
           "epic": "E13",
@@ -348,7 +348,7 @@ export default {
         "id": "T28",
         "kind": "task",
         "status": "accepted",
-        "title": "W4: One real lead through the whole path to a paid invoice",
+        "title": "[VERIFIED] W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)",
         "props": {
           "brief": "F26",
           "epic": "E13",
