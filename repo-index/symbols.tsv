@@ -9716,7 +9716,7 @@ SitemapEntry	export	apps/greenput-platform/workspace/apps/marketing/src/worker/g
 sitemapXml	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/documents.ts	136
 siteNames	function	tools/deploy/app-dir.mjs	20
 siteRoutes	export	apps/basenative-framework/workspace/examples/express/page.js	408
-sites	function	tools/synthetic/signup-check.mjs	28
+sites	function	tools/synthetic/signup-check.mjs	30
 siteScript	export	apps/greenput-platform/workspace/apps/marketing/src/worker/styles.ts	40
 siteSecurityHeaders	function	apps/basenative-framework/workspace/examples/express/page.js	371
 siteShellHtml	function	apps/greenput-platform/workspace/apps/marketing/src/worker/chrome.ts	135
@@ -10120,6 +10120,7 @@ sync	export	apps/basenative-framework/workspace/packages/realtime/src/index.js	1
 SyncDeltaResponse	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	36
 syncLedger	function	services/leads/src/billing.js	57
 SyncMetaRecord	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	30
+syntheticPayload	function	tools/synthetic/signup-check.mjs	52
 tab	export	apps/basenative-framework/workspace/packages/realtime/src/index.js	16
 TAB_DARK	export	libs/coming-soon/src/brand.js	9
 TAB_LIGHT	export	libs/coming-soon/src/brand.js	8
