@@ -13,5 +13,8 @@
     "./brand": "./src/brand.js",
     "./logo": "./src/logo.js",
     "./icons": "./src/icons.js"
+  },
+  "dependencies": {
+    "@duganlabs/basenative": "workspace:*"
   }
 }

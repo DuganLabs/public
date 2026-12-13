@@ -1,9 +1,11 @@
 import { assertContent } from './content.js';
-import { withBrand } from './brand.js';
-import { hasMark, faviconSvg } from './logo.js';
-import { bookingPage, landing, leadFormPage, login, ownerSetup, privacy, terms, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
-import { coseToSpki, b64urlEncode as coseB64url } from './cose.js';
-import { allowedOwners, requireOwner } from './access.js';
+import { leadsPasskeyStore } from './leads-store.js';
+import { withBrand } from '@duganlabs/basenative/brand';
+import { hasMark, faviconSvg } from '@duganlabs/basenative/logo';
+import { bookingPage, landing, leadFormPage, login, ownerSetup, privacy, terms, message, leadsView, hub, monogram, ERRORS, OWNER_PATHS, LEGACY_PATHS, mountPaths } from '@duganlabs/basenative/render';
+import { baseSecurityHeaders, htmlHeaders, withNoTransform } from '@duganlabs/basenative/headers';
+import { coseToSpki, b64urlEncode as coseB64url } from '@duganlabs/basenative/auth/cose';
+import { allowedOwners, requireOwner } from '@duganlabs/basenative/auth/access';
 import {
   b64urlEncode,
   buildOwnerSessionCookie,
@@ -12,65 +14,13 @@ import {
   timingSafeEqual,
   verifyWebAuthnAssertion,
   verifyWebAuthnRegistration,
-} from './webauthn.js';
-import { esc } from './escape.js';
-import { isPrivateHost, PRIVATE_FORM_PATH } from './gate.js';
+} from '@duganlabs/basenative/auth/webauthn';
+import { esc } from '@duganlabs/basenative/escape';
+import { isPrivateHost, PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
+
+export { withNoTransform };
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
-
-function baseSecurityHeaders() {
-  return {
-    'strict-transport-security': 'max-age=31536000; includeSubDomains',
-    'x-content-type-options': 'nosniff',
-    'referrer-policy': 'strict-origin-when-cross-origin',
-    'permissions-policy': 'camera=(), microphone=(), geolocation=()',
-    'cross-origin-opener-policy': 'same-origin',
-  };
-}
-
-/**
- * Merge `no-transform` into a Cache-Control value. Cloudflare skips on-the-fly HTML injection
- * (JavaScript Detections' /cdn-cgi/challenge-platform/.../jsd/main.js, which uses the
- * deprecated Fenced Frame API and costs Lighthouse best-practices 19 points, and the automatic
- * Web Analytics beacon) when the origin response says no-transform. Analytics is added
- * explicitly instead (see render.js beacon).
- */
-export function withNoTransform(value) {
-  const parts = String(value ?? '').split(',').map((v) => v.trim()).filter(Boolean);
-  if (!parts.some((v) => v.toLowerCase() === 'no-transform')) parts.push('no-transform');
-  return parts.join(', ');
-}
-
-const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
-const BEACON_CONNECT = 'https://cloudflareinsights.com';
-
-function htmlHeaders(nonce, { allowTurnstile = false, allowScript = false, analytics = false, extra = {} } = {}) {
-  const beacon = analytics ? ` ${BEACON_SCRIPT}` : '';
-  const scriptSrc = allowTurnstile
-    ? `script-src 'nonce-${nonce}' https://challenges.cloudflare.com${beacon}`
-    : allowScript || analytics
-      ? `script-src 'nonce-${nonce}'${beacon}`
-      : "script-src 'none'";
-  const frameSrc = allowTurnstile
-    ? 'frame-src https://challenges.cloudflare.com'
-    : "frame-src 'none'";
-  return {
-    'content-type': 'text/html; charset=utf-8',
-    'content-security-policy': [
-      "default-src 'none'",
-      scriptSrc,
-      `style-src 'nonce-${nonce}'`,
-      "img-src 'self' data:",
-      analytics ? `connect-src 'self' ${BEACON_CONNECT}` : "connect-src 'self'",
-      frameSrc,
-      "form-action 'self'",
-      "base-uri 'none'",
-      "frame-ancestors 'none'",
-    ].join('; '),
-    ...baseSecurityHeaders(),
-    ...extra,
-  };
-}
 
 const nonceOf = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 const json = (body, status = 200) =>
@@ -553,26 +503,27 @@ async function fetchAppPasskeys(env) {
   }
 }
 
+// Owner passkeys and challenges live behind the BaseNative PasskeyStore contract
+// (@duganlabs/basenative/auth-store); on these sites it is backed by the LEADS binding.
+const passkeyStore = (env) => (env.LEADS?.fetch ? leadsPasskeyStore(env.LEADS) : null);
+
 async function listOwnerPasskeys(env) {
   const fromLeads = [];
-  if (env.LEADS?.fetch) {
+  const store = passkeyStore(env);
+  if (store) {
     try {
-      const pkRes = await env.LEADS.fetch('https://leads.internal/auth/passkeys');
-      if (pkRes.ok) {
-        const { passkeys = [] } = await pkRes.json();
-        for (const p of passkeys) {
-          fromLeads.push({
-            credential_id: p.credential_id,
-            email: p.email ?? '',
-            handle: p.handle ?? '',
-            label: p.label ?? '',
-            rp_id: p.rp_id ?? '',
-            public_key_spki: p.public_key_spki,
-            alg: p.alg ?? -7,
-            counter: Number(p.counter ?? 0),
-            source: 'leads',
-          });
-        }
+      for (const p of await store.listPasskeys()) {
+        fromLeads.push({
+          credential_id: p.credential_id,
+          email: p.email ?? '',
+          handle: p.handle ?? '',
+          label: p.label ?? '',
+          rp_id: p.rp_id ?? '',
+          public_key_spki: p.public_key_spki,
+          alg: p.alg ?? -7,
+          counter: Number(p.counter ?? 0),
+          source: 'leads',
+        });
       }
     } catch { /* soft-fail; APP store may still have the key */ }
   }
@@ -620,13 +571,8 @@ async function bumpPasskeyCounter(env, match, counter, rpId) {
     } catch { /* verification already succeeded */ }
     return;
   }
-  if (env.LEADS?.fetch) {
-    await env.LEADS.fetch('https://leads.internal/auth/passkeys/counter', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ credentialId: match.credential_id, counter, rpId }),
-    });
-  }
+  const store = passkeyStore(env);
+  if (store) await store.updateCounter({ credentialId: match.credential_id, counter, rpId });
 }
 
 
@@ -643,12 +589,8 @@ async function authLoginOptions(c, url, env) {
   const rpId = relyingPartyId(c, url);
   const challenge = randomChallenge();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-  const chRes = await env.LEADS.fetch('https://leads.internal/auth/challenge', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ challenge, purpose: 'login', rpId, expiresAt }),
-  });
-  if (!chRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
+  const stored = await passkeyStore(env).createChallenge({ challenge, purpose: 'login', rpId, expiresAt });
+  if (!stored) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
   const passkeys = await listOwnerPasskeys(env);
   return json({
     ok: true,
@@ -666,12 +608,8 @@ async function authLoginVerify(c, url, request, env, options = {}) {
     return json({ ok: false, message: 'Missing passkey assertion fields.' }, 400);
   }
   const rpId = relyingPartyId(c, url);
-  const consumeRes = await env.LEADS.fetch('https://leads.internal/auth/challenge/consume', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ challenge: body.challenge, purpose: 'login', rpId }),
-  });
-  if (!consumeRes.ok) return json({ ok: false, message: 'Challenge expired or invalid.' }, 401);
+  const consumed = await passkeyStore(env).consumeChallenge({ challenge: body.challenge, purpose: 'login', rpId });
+  if (!consumed) return json({ ok: false, message: 'Challenge expired or invalid.' }, 401);
 
   const passkeys = await listOwnerPasskeys(env);
   const match = passkeys.find((p) => p.credential_id === body.credentialId);
@@ -723,12 +661,8 @@ async function authRegisterOptions(c, url, request, env) {
   const rpId = relyingPartyId(c, url);
   const challenge = randomChallenge();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-  const chRes = await env.LEADS.fetch('https://leads.internal/auth/challenge', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ challenge, purpose: 'register', email: gate.email, rpId, expiresAt }),
-  });
-  if (!chRes.ok) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
+  const stored = await passkeyStore(env).createChallenge({ challenge, purpose: 'register', email: gate.email, rpId, expiresAt });
+  if (!stored) return json({ ok: false, message: 'Auth service unavailable.' }, 502);
   return json({
     ok: true,
     challenge,
@@ -749,12 +683,8 @@ async function authRegisterVerify(c, url, request, env, options = {}) {
   }
 
   const rpId = relyingPartyId(c, url);
-  const consumeRes = await env.LEADS.fetch('https://leads.internal/auth/challenge/consume', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ challenge: body.challenge, purpose: 'register', rpId }),
-  });
-  if (!consumeRes.ok) return json({ ok: false, message: 'Challenge expired or invalid.' }, 401);
+  const consumed = await passkeyStore(env).consumeChallenge({ challenge: body.challenge, purpose: 'register', rpId });
+  if (!consumed) return json({ ok: false, message: 'Challenge expired or invalid.' }, 401);
 
   const verified = await verifyWebAuthnRegistration({
     clientDataJSON: body.clientDataJSON,
@@ -765,10 +695,7 @@ async function authRegisterVerify(c, url, request, env, options = {}) {
   });
   if (!verified.ok) return json({ ok: false, message: 'Passkey registration check failed.' }, 400);
 
-  const saveRes = await env.LEADS.fetch('https://leads.internal/auth/passkeys', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
+  const saved = await passkeyStore(env).savePasskey({
       credentialId: body.credentialId,
       email: gate.email,
       publicKeySpki: body.publicKeySpki,
@@ -776,9 +703,8 @@ async function authRegisterVerify(c, url, request, env, options = {}) {
       counter: 0,
       label: `${String(body.label ?? 'Owner passkey').slice(0, 60)} @${rpId}`,
       rpId,
-    }),
   });
-  if (!saveRes.ok) return json({ ok: false, message: 'Could not save passkey.' }, 502);
+  if (!saved) return json({ ok: false, message: 'Could not save passkey.' }, 502);
 
   const token = await signOwnerSession(gate.email, env.OWNER_AUTH_SECRET);
   const res = json({ ok: true, email: gate.email, redirect: landingPath(url, env, options) }, 201);

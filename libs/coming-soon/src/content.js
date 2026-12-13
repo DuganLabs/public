@@ -1,11 +1,12 @@
 // Per-app content contract (apps/<domain>/content.json). Validated at build
 // (nx run <app>:check) and again when the Worker starts, so a malformed file
 // fails CI instead of shipping a broken page.
-import { icons } from './icons.js';
-import { validateBrand, contrast } from './brand.js';
-import { MARK_KEYS } from './marks/index.js';
+import { icons } from '@duganlabs/basenative/icons';
+import { validateBrand, contrast } from '@duganlabs/basenative/brand';
+import { MARK_KEYS } from '@duganlabs/basenative/marks/index';
+import { CONSENT_VERSION } from '@duganlabs/basenative/render';
 
-export const CONSENT_VERSION = 'v1';
+export { CONSENT_VERSION };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const SOURCE = /^[a-z0-9][a-z0-9-]{1,40}$/;

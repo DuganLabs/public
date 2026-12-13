@@ -25,5 +25,8 @@
         "command": "node libs/coming-soon/scripts/login-screenshots.mjs"
       }
     }
-  }
+  },
+  "implicitDependencies": [
+    "basenative-kit"
+  ]
 }

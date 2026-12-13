@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PASSKEY_STORE_METHODS, assertPasskeyStore, memoryPasskeyStore } from '../src/auth-store.js';
 
+const soon = (ms) => new Date(Date.now() + ms).toISOString();
+
 test('assertPasskeyStore names every missing method', () => {
   assert.throws(() => assertPasskeyStore({ listPasskeys() {} }), /savePasskey, updateCounter, createChallenge, consumeChallenge/);
   assert.throws(() => assertPasskeyStore(null), /missing/);
@@ -9,29 +11,33 @@ test('assertPasskeyStore names every missing method', () => {
   assert.equal(assertPasskeyStore(full), full);
 });
 
-test('challenges are single-use, purpose-bound and expire', async () => {
-  let t = 1000;
-  const s = memoryPasskeyStore({ now: () => t, ttlMs: 100 });
-  const c = await s.createChallenge('login');
-  assert.match(c, /^[A-Za-z0-9_-]{43}$/);
-  assert.equal(await s.consumeChallenge(c, 'login'), true);
-  assert.equal(await s.consumeChallenge(c, 'login'), false);
-  assert.equal(await s.consumeChallenge(await s.createChallenge('register'), 'login'), false);
-  const late = await s.createChallenge('login');
+test('challenges are single-use and bound to purpose, rpId and expiry', async () => {
+  let t = Date.now();
+  const s = memoryPasskeyStore({ now: () => t });
+  assert.equal(await s.createChallenge({ challenge: 'c1', purpose: 'login', rpId: 'private.example.com', expiresAt: soon(60_000) }), true);
+  assert.equal(await s.consumeChallenge({ challenge: 'c1', purpose: 'login', rpId: 'private.example.com' }), true);
+  assert.equal(await s.consumeChallenge({ challenge: 'c1', purpose: 'login', rpId: 'private.example.com' }), false);
+  await s.createChallenge({ challenge: 'c2', purpose: 'register', email: 'o@example.com', rpId: 'private.example.com', expiresAt: soon(60_000) });
+  assert.equal(await s.consumeChallenge({ challenge: 'c2', purpose: 'login', rpId: 'private.example.com' }), false);
+  await s.createChallenge({ challenge: 'c3', purpose: 'login', rpId: 'private.example.com', expiresAt: soon(60_000) });
+  assert.equal(await s.consumeChallenge({ challenge: 'c3', purpose: 'login', rpId: 'other.example.com' }), false);
+  await s.createChallenge({ challenge: 'c4', purpose: 'login', rpId: 'private.example.com', expiresAt: soon(100) });
   t += 101;
-  assert.equal(await s.consumeChallenge(late, 'login'), false);
+  assert.equal(await s.consumeChallenge({ challenge: 'c4', purpose: 'login', rpId: 'private.example.com' }), false);
+  assert.equal(await s.createChallenge({ challenge: 'c5', purpose: 'login', rpId: 'x', expiresAt: 'never' }), false);
 });
 
-test('passkeys are scoped by rpId and sign counters only move forward', async () => {
+test('passkeys use the stored row shape and sign counters only move forward', async () => {
   const s = memoryPasskeyStore();
-  await s.savePasskey({ id: 'a', publicKey: 'pk', rpId: 'private.example.com' });
-  await s.savePasskey({ id: 'b', publicKey: 'pk', rpId: 'other.example.com' });
-  assert.deepEqual((await s.listPasskeys('private.example.com')).map((p) => p.id), ['a']);
-  assert.equal((await s.listPasskeys()).length, 2);
-  assert.equal(await s.updateCounter('a', 0), true);
-  assert.equal(await s.updateCounter('a', 5), true);
-  assert.equal(await s.updateCounter('a', 5), false);
-  assert.equal(await s.updateCounter('a', 3), false);
-  assert.equal(await s.updateCounter('missing', 9), false);
-  await assert.rejects(() => s.savePasskey({ id: 'c' }), /publicKey/);
+  assert.equal(await s.savePasskey({ credentialId: 'a', email: 'o@example.com', publicKeySpki: 'pk', label: 'Mac @private.example.com', rpId: 'private.example.com' }), true);
+  assert.equal(await s.savePasskey({ credentialId: 'b' }), false);
+  const [row] = await s.listPasskeys();
+  assert.deepEqual(row, { credential_id: 'a', email: 'o@example.com', handle: '', label: 'Mac @private.example.com', rp_id: 'private.example.com', public_key_spki: 'pk', alg: -7, counter: 0 });
+  const counter = async () => (await s.listPasskeys())[0].counter;
+  await s.updateCounter({ credentialId: 'a', counter: 5, rpId: 'private.example.com' });
+  assert.equal(await counter(), 5);
+  await s.updateCounter({ credentialId: 'a', counter: 3 });
+  assert.equal(await counter(), 5);
+  await s.updateCounter({ credentialId: 'missing', counter: 9 });
+  assert.equal((await s.listPasskeys()).length, 1);
 });

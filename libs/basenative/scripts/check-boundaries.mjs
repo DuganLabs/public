@@ -3,7 +3,9 @@
 // Run by `nx run basenative-kit:check`, so PR CI (nx affected -t check) runs it
 // whenever anything in libs/basenative changes. Fails on an import, export-from,
 // dynamic import or require of a GreenPut package or of a path into
-// libs/greenput, and on a GreenPut package dependency or Nx implicit dependency.
+// libs/greenput, on a GreenPut package dependency or Nx implicit dependency, and
+// on dl-leads internals (the LEADS service binding or its internal host): hosts
+// reach storage through adapters such as the PasskeyStore contract instead.
 // Only <root>/test/fixtures is skipped: it holds the intentional violations the
 // checker's own tests feed it.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -23,6 +25,7 @@ const SPECIFIERS = [
   /\bimport\s*(['"])([^'"]+)\1/g, // import '...'
   /\b(?:import|require)\s*\(\s*(['"`])([^'"`]+)\1\s*\)/g, // import('...'), require('...')
 ];
+const LEADS_INTERNALS = /leads\.internal|\benv\.LEADS\b/g;
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
 function* walk(dir, skip) {
@@ -75,6 +78,7 @@ export function findViolations({ root = DEFAULT_ROOT, greenputRoot = DEFAULT_GRE
         if (reason) out.push({ file, line: lineOf(text, m.index), spec: m[2], reason });
       }
     }
+    for (const m of text.matchAll(LEADS_INTERNALS)) out.push({ file, line: lineOf(text, m.index), spec: m[0], reason: 'dl-leads internal' });
   }
   return Object.assign(out, { scanned });
 }
@@ -83,7 +87,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const [root = DEFAULT_ROOT, greenputRoot = DEFAULT_GREENPUT_ROOT] = process.argv.slice(2);
   const v = findViolations({ root, greenputRoot });
   if (v.length) {
-    console.error(`basenative boundary: ${v.length} violation(s). BaseNative must never depend on GreenPut (ADR 0008); move the piece into libs/basenative instead.`);
+    console.error(`basenative boundary: ${v.length} violation(s). BaseNative must never depend on GreenPut or dl-leads (ADR 0008); move the piece into libs/basenative or behind an adapter instead.`);
     for (const x of v) console.error(`  ${relative(process.cwd(), x.file)}:${x.line}  ${x.spec}  (${x.reason})`);
     process.exit(1);
   }
