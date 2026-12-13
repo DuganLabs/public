@@ -1,8 +1,27 @@
 {
-  "name": "greenput-framework",
+  "name": "greenput-kit",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
   "sourceRoot": "libs/greenput/src",
-  "tags": ["scope:greenput", "type:framework"],
-  "implicitDependencies": []
+  "tags": [
+    "scope:greenput",
+    "type:kit"
+  ],
+  "implicitDependencies": [
+    "basenative-kit"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/apps/*/content.json",
+        "{workspaceRoot}/apps/*/www/content.json"
+      ],
+      "options": {
+        "command": "node --test 'libs/greenput/test/*.test.mjs'"
+      }
+    }
+  }
 }

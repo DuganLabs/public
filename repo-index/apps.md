@@ -30,8 +30,9 @@ Entry points, deploy labels, tests, and dependency edges for every Nx project. G
 | Project | Type | Path | Purpose | Entry | Deploy | Test | Depends on | Used by |
 |---|---|---|---|---|---|---|---|---|
 | basenative-framework | lib | `apps/basenative-framework` | BaseNative design system and runtime; npm packages under @basenative/*. | `apps/basenative-framework/workspace/examples/cloudflare-workers/src/worker.js` | Pages · basenative-worker | `NX_NO_CLOUD=true pnpm exec nx run-many -t test` | — | — |
+| basenative-kit | lib | `libs/basenative` | BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell, credit line, and the owner passkey store contract. Never imports GreenPut (ADR 0008). | `libs/basenative/src/index.js` | — | `node --test 'libs/basenative/test/*.test.mjs'` | — | greenput-kit |
 | coming-soon | lib | `libs/coming-soon` | Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain. | `libs/coming-soon/src/index.js` | — | `node --test 'libs/coming-soon/test/*.test.mjs'` | — | basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, pm, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd |
-| greenput-framework | lib | `libs/greenput` | No description found. | — | — | — | — | — |
+| greenput-kit | lib | `libs/greenput` | GreenPut tenant hosting for every DuganLabs site: tenant contract and validator, footer credit, and the home of lead flows, consent, email subscribe and billing. Builds on @duganlabs/basenative only (ADR 0008). | `libs/greenput/src/index.js` | — | `node --test 'libs/greenput/test/*.test.mjs'` | basenative-kit | — |
 | pm | lib | `libs/pm` | BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | `libs/pm/src/index.js` | — | `node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check` | coming-soon | basenative, boxsized, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd |
 
 ## Nested workspace packages

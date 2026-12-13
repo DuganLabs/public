@@ -1,0 +1,15 @@
+{
+  "name": "@duganlabs/basenative",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell, credit line, and the owner passkey store contract. Never imports GreenPut (ADR 0008).",
+  "exports": {
+    ".": "./src/index.js",
+    "./escape": "./src/escape.js",
+    "./tokens": "./src/tokens.js",
+    "./shell": "./src/shell.js",
+    "./auth-store": "./src/auth-store.js"
+  }
+}

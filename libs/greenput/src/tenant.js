@@ -1,0 +1,66 @@
+import { footerCredit } from './footer.js';
+
+// GreenPut tenant contract (ADR 0008). Validates the hosting keys of
+// apps/<domain>/content.json; page copy and brand stay validated by the kit.
+export const BILLING = Object.freeze(['duganlabs', 'greenput']);
+export const LEAD_FIELDS = Object.freeze(['name', 'phone', 'service', 'zip']);
+export const PRIVATE_FORM_PATH = '/lead-form';
+
+const DOMAIN = /^(?!-)[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,}$/;
+const SOURCE = /^[a-z0-9][a-z0-9-]{1,40}$/;
+
+export function validateTenant(t) {
+  const errors = [];
+  const need = (ok, msg) => { if (!ok) errors.push(msg); };
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return ['tenant must be an object'];
+  need(typeof t.domain === 'string' && DOMAIN.test(t.domain) && !t.domain.startsWith('private.'), 'domain: bare apex hostname (private.<domain> is derived)');
+  need(SOURCE.test(t.source ?? ''), 'source: lowercase slug (the lead source tag)');
+  need(t.billing === undefined || BILLING.includes(t.billing), `billing: ${BILLING.join(' | ')}`);
+  need(t.form === undefined || typeof t.form === 'boolean', 'form: boolean (false = no public lead form)');
+  need(t.privateForm === undefined || (t.privateForm === true && t.form === false && t.leadForm !== undefined),
+    'privateForm: true only with form:false and a leadForm (served at private.<domain>/lead-form, never on the apex)');
+  if (t.leadForm !== undefined) {
+    const lf = t.leadForm;
+    need(lf && typeof lf === 'object' && (t.form !== false || t.privateForm === true), 'leadForm: object, on a live form (public or privateForm)');
+    const fields = Array.isArray(lf?.fields) ? lf.fields : null;
+    need(fields && fields.length > 0 && fields.every((x) => LEAD_FIELDS.includes(x)) && new Set(fields).size === fields.length, `leadForm.fields: 1+ unique of ${LEAD_FIELDS.join(', ')}`);
+    if (fields?.includes('service')) need(Array.isArray(lf.services) && lf.services.length >= 1 && lf.services.length <= 12 && lf.services.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 60), 'leadForm.services: 1-12 strings (<= 60 chars)');
+    if (fields?.includes('phone')) {
+      const sc = lf.smsConsent;
+      need(sc && typeof sc === 'object', 'leadForm.smsConsent: required when the form collects a phone number');
+      need(typeof sc?.version === 'string' && /^[a-z0-9-]{1,20}$/.test(sc.version), 'leadForm.smsConsent.version: 1-20 chars [a-z0-9-]');
+      need(typeof sc?.text === 'string' && /STOP/.test(sc.text) && /rates/i.test(sc.text) && sc.text.length <= 500, 'leadForm.smsConsent.text: <= 500 chars, must mention message/data rates and STOP');
+    } else {
+      need(lf?.smsConsent === undefined, 'leadForm.smsConsent needs the phone field');
+    }
+  }
+  return errors;
+}
+
+export function assertTenant(t) {
+  const errors = validateTenant(t);
+  if (errors.length) throw new Error(`tenant ${t?.domain ?? '?'} is invalid:\n- ${errors.join('\n- ')}`);
+  return t;
+}
+
+/**
+ * Normalized, frozen tenant descriptor: the contract the P3 tenant Worker is
+ * built from. The apex is public coming-soon; private.<domain> is the owner
+ * area; a privateForm tenant serves its lead form only at /lead-form there.
+ */
+export function createTenant(config) {
+  assertTenant(config);
+  const privateForm = config.privateForm === true;
+  return Object.freeze({
+    domain: config.domain,
+    source: config.source,
+    billing: config.billing ?? 'duganlabs',
+    apex: config.domain,
+    privateHost: `private.${config.domain}`,
+    publicForm: config.form !== false && !privateForm,
+    leadFormPath: privateForm ? PRIVATE_FORM_PATH : null,
+    leadFields: Object.freeze([...(config.leadForm?.fields ?? [])]),
+    smsConsentVersion: config.leadForm?.smsConsent?.version ?? null,
+    credit: footerCredit().toString(),
+  });
+}
