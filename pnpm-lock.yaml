@@ -135,7 +135,15 @@ importers:
         specifier: workspace:*
         version: link:../../libs/pm
 
+  libs/basenative: {}
+
   libs/coming-soon: {}
+
+  libs/greenput:
+    dependencies:
+      '@duganlabs/basenative':
+        specifier: workspace:*
+        version: link:../basenative
 
   libs/pm:
     dependencies:

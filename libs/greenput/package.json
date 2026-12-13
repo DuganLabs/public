@@ -1,0 +1,16 @@
+{
+  "name": "@duganlabs/greenput",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "GreenPut tenant hosting for every DuganLabs site: tenant contract and validator, footer credit, and the home of lead flows, consent, email subscribe and billing. Builds on @duganlabs/basenative only (ADR 0008).",
+  "exports": {
+    ".": "./src/index.js",
+    "./tenant": "./src/tenant.js",
+    "./footer": "./src/footer.js"
+  },
+  "dependencies": {
+    "@duganlabs/basenative": "workspace:*"
+  }
+}

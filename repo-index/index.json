@@ -2013,6 +2013,36 @@
       "parent": null
     },
     {
+      "name": "basenative-kit",
+      "type": "lib",
+      "path": "libs/basenative",
+      "purpose": "BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell, credit line, and the owner passkey store contract. Never imports GreenPut (ADR 0008).",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:basenative",
+        "type:kit"
+      ],
+      "entry": [
+        "libs/basenative/src/index.js"
+      ],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "libs/basenative/src/index.js",
+        "libs/basenative/package.json",
+        "libs/basenative/project.json",
+        "libs/basenative/README.md"
+      ],
+      "test": "node --test 'libs/basenative/test/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [
+        "greenput-kit"
+      ],
+      "parent": null
+    },
+    {
       "name": "coming-soon",
       "type": "lib",
       "path": "libs/coming-soon",
@@ -2053,25 +2083,32 @@
       "parent": null
     },
     {
-      "name": "greenput-framework",
+      "name": "greenput-kit",
       "type": "lib",
       "path": "libs/greenput",
-      "purpose": "No description found.",
+      "purpose": "GreenPut tenant hosting for every DuganLabs site: tenant contract and validator, footer credit, and the home of lead flows, consent, email subscribe and billing. Builds on @duganlabs/basenative only (ADR 0008).",
       "domain": null,
       "tags": [
+        "npm:private",
         "scope:greenput",
-        "type:framework"
+        "type:kit"
       ],
-      "entry": [],
+      "entry": [
+        "libs/greenput/src/index.js"
+      ],
       "deploy": null,
       "wrangler": null,
       "deployLabel": "",
       "keyFiles": [
+        "libs/greenput/src/index.js",
+        "libs/greenput/package.json",
         "libs/greenput/project.json",
         "libs/greenput/README.md"
       ],
-      "test": null,
-      "dependsOn": [],
+      "test": "node --test 'libs/greenput/test/*.test.mjs'",
+      "dependsOn": [
+        "basenative-kit"
+      ],
       "usedBy": [],
       "parent": null
     },
@@ -4150,5 +4187,5 @@
       }
     ]
   },
-  "symbolsCount": 11013
+  "symbolsCount": 11080
 }

@@ -43,8 +43,9 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | Project | Path | Purpose | Worker / Pages | Production |
 |---|---|---|---|---|
 | basenative-framework | `apps/basenative-framework` | BaseNative design system and runtime; npm packages under @basenative/*. | `basenative-worker` | — |
+| basenative-kit | `libs/basenative` | BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell, credit line, and the owner passkey store contract. Never imports GreenPut (ADR 0008). | — | — |
 | coming-soon | `libs/coming-soon` | Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain. | — | — |
-| greenput-framework | `libs/greenput` | No description found. | — | — |
+| greenput-kit | `libs/greenput` | GreenPut tenant hosting for every DuganLabs site: tenant contract and validator, footer credit, and the home of lead flows, consent, email subscribe and billing. Builds on @duganlabs/basenative only (ADR 0008). | — | — |
 | pm | `libs/pm` | BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | — | — |
 
 ## Shared-code hotspots

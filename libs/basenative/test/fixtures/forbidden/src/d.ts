@@ -1,0 +1,1 @@
+import '@greenput/consent';

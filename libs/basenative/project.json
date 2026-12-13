@@ -1,0 +1,32 @@
+{
+  "name": "basenative-kit",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/basenative/src",
+  "tags": [
+    "scope:basenative",
+    "type:kit"
+  ],
+  "targets": {
+    "check": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*"
+      ],
+      "options": {
+        "command": "node libs/basenative/scripts/check-boundaries.mjs"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*"
+      ],
+      "options": {
+        "command": "node --test 'libs/basenative/test/*.test.mjs'"
+      }
+    }
+  }
+}
