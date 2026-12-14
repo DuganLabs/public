@@ -121,6 +121,10 @@ PendingBusiness pins `duganlabs` / `prd_pending_business`.
 deploys; CI deploys code and re-pushes a secret only when the matching env
 var is present and non-empty.
 
+Because CI skips a deploy when a site's bundle is unchanged (`standards/ci.md`), a
+rotated secret reaches a Worker only on the next deploy. After rotating one, run the
+CI workflow with `force_deploy` checked (or use `push-runtime-secrets.sh`).
+
 `tools/secrets/drift.mjs` compares Cloudflare secret *names* to
 `tools/secrets/manifest.json` and fails on unexpected names. The
 `waiting` list is the allowlist for names that are on a Worker but not yet
