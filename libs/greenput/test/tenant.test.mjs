@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { validateTenant, assertTenant, createTenant, PRIVATE_FORM_PATH, CREDIT_TEXT } from '../src/index.js';
+import { validateTenant, assertTenant, describeTenant, PRIVATE_FORM_PATH, CREDIT_TEXT } from '../src/index.js';
 
 const SITES = ['basenative', 'boxsized', 'duganlabs/www', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const load = (s) => JSON.parse(readFileSync(new URL(`../../../apps/${s}/content.json`, import.meta.url), 'utf8'));
@@ -15,7 +15,7 @@ test('all 11 DuganLabs sites satisfy the tenant contract', () => {
 });
 
 test('hipowerinc is the reference tenant: public apex, private lead form, SMS consent', () => {
-  const t = createTenant({ ...pilot(), billing: 'greenput' });
+  const t = describeTenant({ ...pilot(), billing: 'greenput' });
   assert.equal(t.apex, 'hipowerinc.com');
   assert.equal(t.privateHost, 'private.hipowerinc.com');
   assert.equal(t.publicForm, false);
@@ -28,7 +28,7 @@ test('hipowerinc is the reference tenant: public apex, private lead form, SMS co
 });
 
 test('every tenant carries the footer credit; billing defaults to duganlabs', () => {
-  const t = createTenant(load('boxsized'));
+  const t = describeTenant(load('boxsized'));
   assert.equal(t.billing, 'duganlabs');
   assert.equal(t.publicForm, true);
   assert.equal(t.leadFormPath, null);
@@ -54,5 +54,5 @@ test('the contract rejects unsafe or inconsistent tenants', () => {
   bad({ leadForm: { fields: ['zip'], smsConsent: { version: 'v1', text: 'Rates apply. STOP' } } }, /needs the phone field/);
   assert.deepEqual(validateTenant(null), ['tenant must be an object']);
   assert.throws(() => assertTenant({ domain: 'x' }), /tenant x is invalid/);
-  assert.throws(() => createTenant({ ...pilot(), privateForm: true, form: undefined }), /privateForm/);
+  assert.throws(() => describeTenant({ ...pilot(), privateForm: true, form: undefined }), /privateForm/);
 });

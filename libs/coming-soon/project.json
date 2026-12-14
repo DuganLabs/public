@@ -27,6 +27,7 @@
     }
   },
   "implicitDependencies": [
-    "basenative-kit"
+    "basenative-kit",
+    "greenput-kit"
   ]
 }

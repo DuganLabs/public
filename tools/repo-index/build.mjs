@@ -90,14 +90,16 @@ const PURPOSE = {
  */
 const HOTSPOTS = [
   {
-    area: 'Shared UI, runtime, owner login (BaseNative)',
+    area: 'Shared UI, runtime, site Worker, owner login (BaseNative)',
     path: 'libs/basenative/src',
-    change: 'Page layouts and stylesheet, brand and marks, security headers, tokens, page shell. Owner passkey login and the private-host gate live in src/auth/ (protected path). Never imports GreenPut (ADR 0008).',
+    change: 'createSite (the site Worker), page layouts and stylesheet, brand and marks, security headers, tokens, page shell. Owner passkey login, its HTTP handlers and the private-host gate live in src/auth/ (protected path). Never imports GreenPut (ADR 0008).',
     files: [
+      'libs/basenative/src/site.js',
       'libs/basenative/src/render.js',
       'libs/basenative/src/styles.js',
       'libs/basenative/src/brand.js',
       'libs/basenative/src/headers.js',
+      'libs/basenative/src/auth/passkeys.js',
       'libs/basenative/src/auth/gate.js',
       'libs/basenative/src/auth/webauthn.js',
       'libs/basenative/src/auth/access.js',
@@ -105,13 +107,25 @@ const HOTSPOTS = [
     ],
   },
   {
-    area: 'Site kit: routing, lead form, leads view',
-    path: 'libs/coming-soon/src',
-    change: 'createSite routing, lead form and leads view over the LEADS binding, content.json contract. Re-exports the modules that moved to libs/basenative until P6; GreenPut concerns move to libs/greenput in P3.',
+    area: 'Tenant hosting: lead flow, consent, booking, billing (GreenPut)',
+    path: 'libs/greenput/src',
+    change: 'createTenant (BaseNative createSite plus GreenPut), /api/lead and email subscribe, private lead form, consent version, booking links, Stripe webhook proxy, leads view, dl-leads passkey storage, content.json contract, footer credit. Lead routing changes need Warren.',
     files: [
+      'libs/greenput/src/tenant.js',
+      'libs/greenput/src/site.js',
+      'libs/greenput/src/consent.js',
+      'libs/greenput/src/content.js',
+      'libs/greenput/src/leads-store.js',
+      'libs/greenput/src/footer.js',
+    ],
+  },
+  {
+    area: 'Site kit shim',
+    path: 'libs/coming-soon/src',
+    change: 'Re-exports BaseNative and GreenPut so the 11 site Workers and libs/pm keep importing @duganlabs/coming-soon until P6. Do not add code here.',
+    files: [
+      'libs/coming-soon/src/index.js',
       'libs/coming-soon/src/site.js',
-      'libs/coming-soon/src/content.js',
-      'libs/coming-soon/src/leads-store.js',
     ],
   },
   {

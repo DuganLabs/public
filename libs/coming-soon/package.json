@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
-  "description": "The one standard landing for every DuganLabs domain: coming-soon page, lead form, private login, leads view.",
+  "description": "Shim until P6: re-exports @duganlabs/basenative (site Worker, UI, owner login) and @duganlabs/greenput (tenant, lead flow, consent, billing) for the 11 site Workers and libs/pm.",
   "exports": {
     ".": "./src/index.js",
     "./content": "./src/content.js",
@@ -15,6 +15,7 @@
     "./icons": "./src/icons.js"
   },
   "dependencies": {
-    "@duganlabs/basenative": "workspace:*"
+    "@duganlabs/basenative": "workspace:*",
+    "@duganlabs/greenput": "workspace:*"
   }
 }

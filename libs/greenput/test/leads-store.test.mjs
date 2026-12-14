@@ -1,19 +1,8 @@
-// The LEADS passkey adapter must send dl-leads exactly the requests site.js sent
-// before P2, and the moved modules must be the same objects through the shims.
+// The dl-leads PasskeyStore adapter must send dl-leads exactly the requests
+// site.js sent before P2 (moved here from libs/coming-soon in ADR 0008 P3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { leadsPasskeyStore } from '../src/leads-store.js';
-import * as shimRender from '../src/render.js';
-import * as shimWebauthn from '../src/webauthn.js';
-import * as shimGate from '../src/gate.js';
-import * as shimEscape from '../src/escape.js';
-import shimMark from '../src/marks/hipowerinc.js';
-import * as bnRender from '@duganlabs/basenative/render';
-import * as bnWebauthn from '@duganlabs/basenative/auth/webauthn';
-import * as bnGate from '@duganlabs/basenative/auth/gate';
-import * as bnEscape from '@duganlabs/basenative/escape';
-import bnMark from '@duganlabs/basenative/marks/hipowerinc';
-import { CONSENT_VERSION } from '../src/content.js';
 
 function fakeLeads(responses = {}) {
   const calls = [];
@@ -52,15 +41,4 @@ test('adapter reports dl-leads failures as false / empty', async () => {
   assert.equal(await s.createChallenge({ challenge: 'x', purpose: 'login', rpId: 'r', expiresAt: 'e' }), false);
   assert.equal(await s.consumeChallenge({ challenge: 'x', purpose: 'login', rpId: 'r' }), false);
   assert.equal(await s.savePasskey({}), false);
-});
-
-test('shims re-export the very same BaseNative modules', () => {
-  assert.equal(shimRender.landing, bnRender.landing);
-  assert.equal(shimRender.layout, bnRender.layout);
-  assert.equal(shimWebauthn.verifyWebAuthnAssertion, bnWebauthn.verifyWebAuthnAssertion);
-  assert.equal(shimGate.createPrivateGate, bnGate.createPrivateGate);
-  assert.equal(shimEscape.Raw, bnEscape.Raw, 'one Raw class, so html() trusts markup across both paths');
-  assert.equal(shimMark, bnMark);
-  assert.equal(CONSENT_VERSION, bnRender.CONSENT_VERSION);
-  assert.deepEqual(Object.keys(shimRender).sort(), Object.keys(bnRender).sort());
 });

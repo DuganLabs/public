@@ -140,17 +140,15 @@ test('deriveTheme keeps light-mode text readable for a yellow primary and dark-m
   assert.ok(contrast(i.accentDark, SURFACE_DARK) >= 4.5);
 });
 
-test('brand.attribution: HiPowerInc footer credits BaseNative and GreenPut; DuganLabs-owned sites carry no hosted-on credit', async () => {
+test('footer credit: all 11 sites say "Built on BaseNative, Grown on GreenPut"; only HiPowerInc (a client brand) drops the DuganLabs project line', async () => {
   for (const app of Object.keys(SHEET)) {
     const raw = load(app);
     const html = await (await createSite(raw).fetch(new Request(`https://${raw.domain}/`), {})).text();
-    if (app === 'hipowerinc') {
-      assert.match(html, /<small class="attrib">Built on <a href="https:\/\/basenative\.com">BaseNative<\/a>, hosted on <a href="https:\/\/greenput\.com">GreenPut<\/a><\/small>/);
-      assert.doesNotMatch(html, /A <a href="https:\/\/duganlabs\.com">DuganLabs<\/a> project/);
-    } else {
-      assert.equal(raw.brand.attribution, undefined, app);
-      assert.doesNotMatch(html, /class="attrib"|hosted on/i, app);
-    }
+    assert.match(html, /<small class="attrib">Built on <a href="https:\/\/basenative\.com">BaseNative<\/a>, Grown on <a href="https:\/\/greenput\.com">GreenPut<\/a><\/small><\/span>/, app);
+    assert.equal(html.match(/class="attrib"/g).length, 1, app);
+    assert.doesNotMatch(html, /hosted on/i, app);
+    if (app === 'hipowerinc') assert.doesNotMatch(html, /A <a href="https:\/\/duganlabs\.com">DuganLabs<\/a> project/);
+    else assert.equal(raw.brand.attribution, undefined, app);
   }
   assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { Y: 'https://y.com' } } } }).some((e) => e.includes('attribution')));
   assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { X: 'javascript:1' } } } }).some((e) => e.includes('attribution')));
