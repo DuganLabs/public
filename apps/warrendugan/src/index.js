@@ -1,4 +1,5 @@
-import { serviceUpstream } from '@duganlabs/coming-soon';
+import { serviceUpstream } from '@duganlabs/basenative';
+import { createTenant } from '@duganlabs/greenput';
 import { mountPmBoard } from '@duganlabs/pm';
 import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
@@ -13,6 +14,7 @@ export default mountPmBoard({
   content,
   brandAssets,
   pm,
+  createSite: createTenant,
   links,
   next: serviceUpstream('UPSTREAM'),
 });
