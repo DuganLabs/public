@@ -29,3 +29,28 @@ export async function verifyLink(env, token, now = Date.now()) {
     return { leadId: p.l, action: p.a };
   } catch { return null; }
 }
+// Double opt-in confirmation links (T21). Same HMAC key and envelope, but a separate action that is NOT in ACTIONS,
+// so a confirmation token can never be replayed as a booking link and the reverse. The nonce makes it single-use:
+// dl-leads keeps the live nonce on the lead row and clears it on use or when a resend replaces it.
+export const DOI_ACTION = 'confirm_email';
+
+export async function signDoi(env, leadId, nonce, ttlDays, now = Date.now()) {
+  if (!env.BOOKING_LINK_SECRET || !Number.isInteger(leadId) || typeof nonce !== 'string' || !nonce) return null;
+  const body = b64u(enc.encode(JSON.stringify({ l: leadId, a: DOI_ACTION, n: nonce, x: Math.floor(now / 1000) + ttlDays * 24 * 3600 })));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env.BOOKING_LINK_SECRET, 'sign'), enc.encode(body));
+  return body + '.' + b64u(sig);
+}
+
+/** { leadId, nonce, expired } for a correctly signed confirmation token (expired ones still verify, so they can offer a resend); null otherwise. */
+export async function verifyDoi(env, token, now = Date.now()) {
+  if (!env.BOOKING_LINK_SECRET || typeof token !== 'string' || token.length > 400) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(env.BOOKING_LINK_SECRET, 'verify'), unb64u(sig), enc.encode(body));
+    if (!ok) return null;
+    const p = JSON.parse(new TextDecoder().decode(unb64u(body)));
+    if (!Number.isInteger(p.l) || p.a !== DOI_ACTION || typeof p.n !== 'string' || !Number.isInteger(p.x)) return null;
+    return { leadId: p.l, nonce: p.n, expired: !(p.x * 1000 > now) };
+  } catch { return null; }
+}

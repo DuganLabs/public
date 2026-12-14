@@ -7,11 +7,14 @@
 //   A new lead is routed (src/routing.js): tenant -> rule -> contractor, events in lead_events, email via
 //   the shared notifications lib.
 //   POST /booking { token, act }  signed-link confirm / cancel / spam (src/booking.js)
+//   POST /lead with doi:{...}     plain email signup of a double opt-in tenant: stored 'pending' (src/doi.js), not a lead until confirmed
+//   POST /doi { token, act?, resend? }  confirmation link: describe / confirm / resend (src/doi.js)
 //   POST /stripe/webhook          invoice.paid | voided | payment_failed -> invoices (src/billing.js)
 //   GET  /leads?source=&q=&format=json|csv
 import { routeLead } from './routing.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
+import { requestDoi, doiAction } from './doi.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -85,6 +88,9 @@ async function addLead(request, env, ctx) {
     ).bind(ipHash, `-${RATE_WINDOW_MIN} minutes`).first();
     if (n >= RATE_MAX) return json({ error: 'rate' }, 429);
   }
+  // A double opt-in tenant's plain email signup is stored pending and confirmed by link (src/doi.js). Pilot requests
+  // (phone, service or ZIP) never take this path, so pilot routing is untouched.
+  if (b.doi && typeof b.doi === 'object' && b.phone == null && b.zip == null && b.service == null) return requestDoi(env, b, ipHash);
   // Duplicate (same email, same site) is a silent success: no enumeration.
   const service = typeof b.service === 'string' ? b.service.slice(0, 60) : null;
   const smsConsent = b.smsConsent === true && !!b.phone && typeof b.smsConsentVersion === 'string' && b.smsConsentVersion.length > 0;
@@ -126,7 +132,7 @@ const csvCell = (v) => {
 async function listLeads(url, env) {
   const source = url.searchParams.get('source') || '';
   const q = (url.searchParams.get('q') || '').trim().toLowerCase();
-  const where = [];
+  const where = ["status = 'confirmed'"]; // pending / unsubscribed / suppressed addresses are not leads (T21)
   const args = [];
   if (source) { where.push('source = ?'); args.push(source); }
   if (q) { where.push('(email LIKE ? OR lower(name) LIKE ?)'); args.push(`%${q}%`, `%${q}%`); }
@@ -138,7 +144,7 @@ async function listLeads(url, env) {
     const head = 'email,name,phone,zip,interest,source,host,created_at\n';
     return new Response(head + leads.map((l) => [l.email, l.name, l.phone, l.zip, l.interest, l.source, l.host, l.created_at].map(csvCell).join(',')).join('\n') + '\n', { headers: { 'content-type': 'text/csv' } });
   }
-  const sw = source ? 'WHERE source = ?' : '';
+  const sw = source ? "WHERE status = 'confirmed' AND source = ?" : "WHERE status = 'confirmed'";
   const sa = source ? [source] : [];
   const stats = await env.DB.prepare(
     `SELECT COUNT(*) AS total,
@@ -147,11 +153,13 @@ async function listLeads(url, env) {
             COUNT(DISTINCT source) AS sources
      FROM leads ${sw}`,
   ).bind(...sa).first();
-  const { results: srcRows } = await env.DB.prepare('SELECT DISTINCT source FROM leads ORDER BY source').all();
+  const { results: srcRows } = await env.DB.prepare("SELECT DISTINCT source FROM leads WHERE status = 'confirmed' ORDER BY source").all();
+  const { results: stateRows } = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM leads ' + (source ? 'WHERE source = ? ' : '') + 'GROUP BY status').bind(...sa).all();
   return json({
     leads,
     stats: { total: stats.total ?? 0, last7: stats.last7 ?? 0, last1: stats.last1 ?? 0, sources: stats.sources ?? 0 },
     sourceList: srcRows.map((r) => r.source),
+    states: Object.fromEntries(stateRows.map((r) => [r.status, r.n])),
   });
 }
 
@@ -230,6 +238,16 @@ export default {
         if (!b || typeof b.token !== 'string') return json({ ok: false, code: 'invalid' }, 400);
         const r = b.act === true ? await applyLink(env, b.token) : await viewLink(env, b.token);
         return json(r, r.ok ? 200 : r.code === 'invalid' || r.code === 'not-found' ? 404 : 409);
+      }
+      if (request.method === 'POST' && url.pathname === '/doi') {
+        const b = await request.json().catch(() => null);
+        if (!b || typeof b.token !== 'string') return json({ ok: false, code: 'invalid' }, 400);
+        const ipHash = typeof b.ip === 'string' && b.ip ? await sha256((env.IP_SALT ?? 'dl') + ':' + b.ip) : null;
+        const notify = (row) => {
+          const p = notifyNewLead(env, { source: row.source, host: row.host ?? null, email: row.email, name: row.name ?? null, interest: row.interest ?? null, userAgent: row.user_agent ?? null, createdAt: new Date().toISOString() });
+          ctx?.waitUntil?.(p);
+        };
+        return await doiAction(env, b, ipHash, notify);
       }
       if (request.method === 'POST' && url.pathname === '/stripe/webhook') {
         const r = await handleStripeWebhook(env, await request.text(), request.headers.get('stripe-signature') ?? '');

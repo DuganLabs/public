@@ -204,6 +204,8 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
 
 function joined(c, priv = false) {
   if (priv) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>Lead sent.</strong><br><span class="muted">It went through the same pipeline as a real lead. See it under Leads in the hub.</span></div></div>`;
+  // c.joinedNote ({ title, text }) lets a host replace the confirmation, e.g. a tenant that confirms signups by email first.
+  if (c.joinedNote) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>${c.joinedNote.title}</strong><br><span class="muted">${c.joinedNote.text}</span></div></div>`;
   return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>You're on the list.</strong><br><span class="muted">We'll email you when ${c.name} opens up.</span></div></div>`;
 }
 
@@ -371,6 +373,18 @@ export function message(c, { nonce, title, text, status = 'Not found', path = '/
 
 const ACTION_LABEL = { confirm_contractor: 'Accept this booking', confirm_homeowner: 'Confirm my booking', cancel_contractor: 'Cancel this booking', cancel_homeowner: 'Cancel this booking', spam: 'Flag as spam' };
 /** Signed booking-link page. d is dl-leads' /booking answer: GET shows what the link does, POST shows the result. */
+/** A notice page with at most one POST button (e.g. confirm your email, send a new link). Nothing happens on GET. */
+export function actionPage(c, { nonce, title, text, path = '/', home = '/', action = null }) {
+  const form = action ? html`<form method="post" action="${action.href}"><button class="btn" type="submit">${action.label}</button></form>` : '';
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  ${markEl(c)}
+  <h1>${title}</h1><p>${text}</p>
+  ${form}
+  <a class="back" href="${home}">← Back to ${c.name}</a>
+</div></main>`;
+  return layout(c, { title: title + ' · ' + c.name, description: text, nonce, body, path, noindex: true });
+}
+
 export function bookingPage(c, { nonce, path, home, token, act, d }) {
   let title; let text; let forms = '';
   const form = (t, action) => html`<form method="post" action="/b/${t}"><button class="btn" type="submit">${ACTION_LABEL[action]}</button></form>`;
@@ -448,6 +462,14 @@ const fmt = (iso) => {
   return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
 };
 
+// Subscribers by state (double opt-in). Shown only when some signup is not confirmed, so other tenants' views do not change.
+const STATE_LABELS = { confirmed: 'Confirmed', pending: 'Pending confirmation', unsubscribed: 'Unsubscribed', suppressed: 'Suppressed' };
+const stateLine = (states) => {
+  const entries = Object.entries(states ?? {});
+  if (!entries.some(([k, n]) => k !== 'confirmed' && n > 0)) return '';
+  return html`<p class="sub" id="by-state">By state: ${entries.map(([k, n]) => (STATE_LABELS[k] ?? k) + ' ' + n).join(' · ')}. Only confirmed signups are counted and listed below.</p>`;
+};
+
 export function leadsView(c, { nonce, data, email, source, q, sources, paths = LEGACY_PATHS }) {
   const scopeAll = c.leadsScope === 'all';
   const qs = (s) => {
@@ -473,6 +495,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
   <a class="back-link" href="${paths.hub}">← Private hub</a>
   <h1>Leads</h1>
   <p class="sub">Interest captured by the coming-soon pages. Times are Pacific.</p>
+  ${stateLine(data.states)}
   <dl class="stats">
     <div class="stat"><dt>Total signups</dt><dd>${data.stats.total}</dd></div>
     <div class="stat"><dt>Last 7 days</dt><dd>${data.stats.last7}</dd></div>

@@ -5,6 +5,7 @@ import { CONSENT_VERSION } from './consent.js';
 import { leadsPasskeyStore } from './leads-store.js';
 import { leadRoutes, ownerRoutes, hubStats } from './site.js';
 import { validateSignup, describeSignup } from './signup.js';
+import { resolveDoubleOptIn, noopMailer, assertMailer } from './doi.js';
 
 // GreenPut tenant contract (ADR 0008). Validates the hosting keys of
 // apps/<domain>/content.json; page copy and brand stay validated by the kit.
@@ -94,9 +95,14 @@ export function createTenant(rawContent, brandAssets, options = {}) {
   if (content.privateForm && (options.ownerMount || options.apexOwner)) throw new Error('privateForm needs the default owner layout (private.<domain>/), not ownerMount or apexOwner');
   // The signup vertical is on unless the tenant switches it off (which validateTenant rejects).
   const form = content.signup?.enabled === false ? false : content.form;
-  return createSite({ ...content, form, consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS } }, brandAssets, {
-    ...options,
-    routes: leadRoutes,
+  // Double opt-in (off by default): the mailer is injected, never imported; T22 supplies the real sender.
+  const { mailer: injected, ...siteOptions } = options;
+  const mailer = assertMailer(injected ?? noopMailer);
+  const doi = resolveDoubleOptIn(content.signup).enabled;
+  const joinedNote = doi ? { title: 'Check your inbox.', text: 'We sent a link to confirm your email. You are not on the list until you click it.' } : undefined;
+  return createSite({ ...content, form, ...(joinedNote ? { joinedNote } : {}), consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS } }, brandAssets, {
+    ...siteOptions,
+    routes: (ctx) => leadRoutes({ ...ctx, mailer }),
     ownerRoutes,
     hubStats,
     passkeyStore,

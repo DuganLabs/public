@@ -13,7 +13,8 @@
     "./content": "./src/content.js",
     "./leads-store": "./src/leads-store.js",
     "./site": "./src/site.js",
-    "./signup": "./src/signup.js"
+    "./signup": "./src/signup.js",
+    "./doi": "./src/doi.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

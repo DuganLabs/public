@@ -4,7 +4,11 @@
 //   "signup": { "enabled": true, "turnstileSitekey": "<public sitekey of a widget that lists the domain>" }
 // and the validator fails any tenant whose apex would not take signups. No site carries form code;
 // the form is rendered by @duganlabs/basenative/render and the intake is submitLead (./site.js).
+// Optional double opt-in (T21): "signup": { ..., "doubleOptIn": { "enabled": true } } makes the form send a confirmation email
+// and counts a signup as a lead only after the link is used (./doi.js). Off unless a tenant enables it, and it needs a
+// mailer passed to createTenant({ mailer }) (none exists until notify.greenput.com, T22: the default mailer fails closed).
 // Onboarding a new micro site: docs/greenput/onboarding-micro-site.md.
+import { validateDoubleOptIn, resolveDoubleOptIn } from './doi.js';
 
 /**
  * Public Turnstile sitekeys -> hostnames each widget allows (Cloudflare challenges/widgets,
@@ -45,8 +49,15 @@ export function validateSignup(t, { widgets = TURNSTILE_WIDGETS } = {}) {
   if (t.form === false) errors.push('form: false turns the apex signup off; remove it (the pilot form belongs in privateForm)');
   if (typeof s.turnstileSitekey !== 'string' || !SITEKEY.test(s.turnstileSitekey)) errors.push('signup.turnstileSitekey: the public Turnstile sitekey (0x...) the apex form uses');
   else if (typeof t.domain === 'string' && !sitekeyAllows(s.turnstileSitekey, t.domain, widgets)) errors.push(`signup.turnstileSitekey: widget ${s.turnstileSitekey} does not allow ${t.domain} (add the hostname to the widget, then to TURNSTILE_WIDGETS)`);
+  errors.push(...validateDoubleOptIn(s));
   return errors;
 }
 
 /** The signup part of the tenant descriptor. */
-export const describeSignup = (t) => Object.freeze({ enabled: t.signup?.enabled === true, turnstileSitekey: t.signup?.turnstileSitekey ?? null, path: '/api/lead', formId: 'lead' });
+export const describeSignup = (t) => Object.freeze({
+  enabled: t.signup?.enabled === true,
+  turnstileSitekey: t.signup?.turnstileSitekey ?? null,
+  path: '/api/lead',
+  formId: 'lead',
+  ...(resolveDoubleOptIn(t.signup).enabled ? { doubleOptIn: resolveDoubleOptIn(t.signup) } : {}),
+});
