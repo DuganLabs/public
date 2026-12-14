@@ -43,7 +43,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- duganlabs/T25 — Built on GreenPut with BaseNative: subscribe component and footer badge (brief F23, epic E14, https://github.com/DuganLabs/public/pull/186)
+- duganlabs/T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge (brief F23, epic E14, https://github.com/DuganLabs/public/pull/186)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
 - duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
@@ -124,7 +124,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F20 GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments | proposed | 0/5 | [F20-gtm-ci-publish-and-environments.md](apps/duganlabs/pm/briefs/F20-gtm-ci-publish-and-environments.md) |
 | duganlabs/F21 Shared loader package every app imports for the consent platform (GTM optional) | proposed | 0/5 | [F21-shared-consent-and-gtm-loader.md](apps/duganlabs/pm/briefs/F21-shared-consent-and-gtm-loader.md) |
 | duganlabs/F22 Drift detection between the live GTM container and the repo | proposed | 0/4 | [F22-gtm-drift-detection.md](apps/duganlabs/pm/briefs/F22-gtm-drift-detection.md) |
-| duganlabs/F23 Built on GreenPut with BaseNative: shared subscribe component and footer badge | accepted | 0/6 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
+| duganlabs/F23 Built on BaseNative, Grown on GreenPut: shared subscribe component and footer badge | accepted | 0/6 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
 | duganlabs/F24 Every coming-soon page moves to the GreenPut email-subscribe flow | proposed | 0/5 | [F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md](apps/duganlabs/pm/briefs/F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md) |
 | duganlabs/F25 Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate | accepted | 0/4 | [F25-validate-greenput-and-basenative-operations-by-dogfooding.md](apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md) |
 | duganlabs/F26 Monorepo layout and naming rules (ADR): one directory per product | proposed | 0/5 | [F26-monorepo-layout-and-naming-rules-adr.md](apps/duganlabs/pm/briefs/F26-monorepo-layout-and-naming-rules-adr.md) |

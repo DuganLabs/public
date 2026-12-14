@@ -22,8 +22,7 @@ test('client brand: GreenPut badge only, no DuganLabs line, no brand.attribution
   assert.equal(content.parentLabel, '');
   assert.deepEqual(validateTenant(content), []);
   const html = await (await createTenant(content).fetch(new Request('https://hipowerinc.com/'), {})).text();
-  assert.match(html, /<span>© \d{4} HiPowerInc<small class="attrib gp-badge">.*Built on <a href="https:\/\/greenput\.com\/\?utm_source=hipowerinc\.com&amp;utm_medium=badge&amp;utm_campaign=built-on-greenput" rel="noopener">GreenPut<\/a> with <a href="https:\/\/basenative\.com\//);
-  assert.doesNotMatch(html, /DuganLabs<\/a> project|hosted on/i);
+  assert.match(html, /<span>© \d{4} HiPowerInc<small class="attrib gp-badge">.*Built on <a href="https:\/\/basenative\.com\/\?utm_source=hipowerinc\.com&amp;utm_medium=badge&amp;utm_campaign=built-on-greenput">BaseNative<\/a>, Grown on <a href="https:\/\/greenput\.com\/\?utm_source=hipowerinc\.com/);  assert.doesNotMatch(html, /DuganLabs<\/a> project|hosted on/i);
 });
 
 test('tenant contract rejects brand.attribution (the footer credit is GreenPut\'s)', () => {

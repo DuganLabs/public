@@ -670,7 +670,7 @@ export default {
         "id": "T25",
         "kind": "task",
         "status": "review",
-        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
+        "title": "Built on BaseNative, Grown on GreenPut: subscribe component and footer badge",
         "props": {
           "brief": "F23",
           "epic": "E14",
@@ -1871,7 +1871,7 @@ export default {
       "kind": "brief",
       "slug": "built-on-greenput-with-basenative-subscribe-component-and-badge",
       "file": "F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md",
-      "title": "Built on GreenPut with BaseNative: shared subscribe component and footer badge",
+      "title": "Built on BaseNative, Grown on GreenPut: shared subscribe component and footer badge",
       "status": "accepted",
       "props": {
         "owner": "tpm",
@@ -1898,7 +1898,7 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "One BaseNative subscribe component in `libs/coming-soon` that talks only to the GreenPut email-subscribe flow (greenput F19), plus a \"Built on GreenPut with BaseNative\" footer badge on every site linking to both products."
+          "text": "One BaseNative subscribe component in `libs/coming-soon` that talks only to the GreenPut email-subscribe flow (greenput F19), plus a \"Built on BaseNative, Grown on GreenPut\" footer badge on every site linking to both products."
         },
         {
           "name": "Scope",
@@ -1910,7 +1910,7 @@ export default {
         },
         {
           "name": "Design acceptance criteria",
-          "text": "- [ ] It's one shared BaseNative component used on all 11 apexes, with no per-site forks. The accent, copy and list ID come from the brand block.\n- [ ] It implements every F19 state and works with JS off: plain form POST, falling back to a full-page result.\n- [ ] It's responsive at 375, 768 and 1280px, and the field and button stack at 375px. Target size is at least 24x24 (WCAG 2.2), and the field and button are at least 44px tall.\n- [ ] The badge is a small mono mark plus the text \"Built on GreenPut\" in the footer, switches light and dark, and has at least 4.5:1 text contrast. It links to https://greenput.com with a UTM tag naming the source site, and has no layout shift.\n- [ ] The badge is not shown on the greenput.com apex.\n- [ ] PR screenshots cover all 11 sites at 375 and 1280, in light and dark."
+          "text": "- [ ] It's one shared BaseNative component used on all 11 apexes, with no per-site forks. The accent, copy and list ID come from the brand block.\n- [ ] It implements every F19 state and works with JS off: plain form POST, falling back to a full-page result.\n- [ ] It's responsive at 375, 768 and 1280px, and the field and button stack at 375px. Target size is at least 24x24 (WCAG 2.2), and the field and button are at least 44px tall.\n- [ ] The badge is a small mono mark plus the text \"Built on BaseNative, Grown on GreenPut\" in the footer, switches light and dark, and has at least 4.5:1 text contrast. It links to https://greenput.com with a UTM tag naming the source site, and has no layout shift.\n- [ ] The badge is not shown on the greenput.com apex.\n- [ ] PR screenshots cover all 11 sites at 375 and 1280, in light and dark."
         },
         {
           "name": "Metrics",

@@ -18,8 +18,7 @@ test('tenant landing stamps the GreenPut consent version and the footer credit',
   assert.match(html, new RegExp(`name="consent_version" value="${CONSENT_VERSION}"`));
   assert.equal(CREDIT_TEXT, 'Built on BaseNative, Grown on GreenPut');
   assert.ok(html.includes('A <a href="https://duganlabs.com">DuganLabs</a> project<small class="attrib gp-badge">'));
-  assert.doesNotMatch(html, /Grown on GreenPut/);
-});
+  assert.match(html, /Grown on <a href="https:\/\/greenput\.com\/\?utm_source=demo\.com/);});
 
 test('createTenant validates content and keeps the privateForm layout rule', () => {
   assert.throws(() => createTenant({ ...base, domain: '' }), /domain/);
