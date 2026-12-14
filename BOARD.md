@@ -8,7 +8,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
-| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 0/22 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, greenput/F19, greenput/F20, greenput/F21, greenput/F22 |
+| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 2/22 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, greenput/F19, greenput/F20, greenput/F21, greenput/F22 |
 | E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 0/24 | basenative/F2 |
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 14/14 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
@@ -29,7 +29,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 4 | 3 | 1 | 1 | 4 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 42 | 11 | 0 | 2 | 3 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 42 | 9 | 0 | 2 | 5 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 15 | 8 | 0 | 1 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 2 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -59,15 +59,13 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (28)
+## Ready (26)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - duganlabs/T25 — Built on GreenPut with BaseNative: subscribe component and footer badge (brief F23, epic E14)
 - duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
-- duganlabs/T55 — Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b) (brief F31, epic E14)
-- duganlabs/T56 — Move duganlabs onto createTenant (P5c) (brief F31, epic E14)
 - duganlabs/T58 — new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist (brief F33, epic E14)
 - duganlabs/T6 — Serve /pm on the other 10 domain apps (brief F4, epic E5)
 - duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)

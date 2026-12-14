@@ -3581,10 +3581,10 @@
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
           42,
-          11,
+          9,
           0,
           2,
-          3
+          5
         ],
         "briefs": [
           {

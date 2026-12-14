@@ -5,7 +5,7 @@
 - tier: 3
 - worker: CAO +2
 - cards: T55, T56
-- prs: 
+- prs: https://github.com/DuganLabs/public/pull/178, https://github.com/DuganLabs/public/pull/174
 - epic: E14
 - priority: P0
 - size: L
