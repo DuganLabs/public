@@ -1,6 +1,6 @@
 # F3 — Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD
 
-- status: review
+- status: done
 - tier: 0
 - worker: CDO +1
 - owner: tpm

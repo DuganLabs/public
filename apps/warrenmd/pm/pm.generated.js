@@ -232,7 +232,7 @@ export default {
       "slug": "small-size-mark-glyphs",
       "file": "F3-small-size-mark-glyphs.md",
       "title": "Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD",
-      "status": "review",
+      "status": "done",
       "props": {
         "tier": "0",
         "worker": "CDO +1",

@@ -37,7 +37,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | theduganhouse | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 0 | 0 | 0 | 1 | 4 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
-| warrenmd | 0 | 0 | 0 | 1 | 4 | 1/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
+| warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
 ## Review (13)
 
@@ -186,4 +186,4 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan/F2 Owner area only on private.warrendugan.com | done | 2/2 | [F2-owner-area-only-on-private-warrendugan-com.md](apps/warrendugan/pm/briefs/F2-owner-area-only-on-private-warrendugan-com.md) |
 | warrenmd/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/warrenmd/pm/briefs/F1-dec-5-brand-sheet.md) |
 | warrenmd/F2 Owner area only on private.warrenmd.com | done | 2/2 | [F2-owner-area-only-on-private-warrenmd-com.md](apps/warrenmd/pm/briefs/F2-owner-area-only-on-private-warrenmd-com.md) |
-| warrenmd/F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD | review | 6/6 | [F3-small-size-mark-glyphs.md](apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md) |
+| warrenmd/F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD | done | 6/6 | [F3-small-size-mark-glyphs.md](apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md) |
