@@ -252,3 +252,19 @@ test('privateForm site: the board mount serves /lead-form and its intake from th
   assert.equal((await app.fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: new FormData() }), e)).status, 404);
   assert.deepEqual(calls, []);
 });
+
+test('createSite option: the board composes with a host site factory (GreenPut createTenant on hipowerinc)', async () => {
+  const seen = [];
+  const factory = (c, assets, options) => {
+    seen.push({ domain: c.domain, links: options.links.map((l) => l.href) });
+    return { fetch: async () => new Response('HOST SITE') };
+  };
+  const app = mountPmBoard({ content, pm, createSite: factory });
+  assert.deepEqual(seen, [{ domain: 'demo.com', links: ['/pm'] }]);
+  assert.equal(await (await app.fetch(new Request('https://demo.com/'), env)).text(), 'HOST SITE');
+  const signedOut = await app.fetch(new Request('https://private.demo.com/pm'), env);
+  assert.equal(signedOut.status, 302);
+  const board = await app.fetch(new Request('https://private.demo.com/pm', { headers: { cookie: await cookie() } }), env);
+  assert.equal(board.status, 200);
+  assert.doesNotMatch(await board.text(), /HOST SITE/);
+});

@@ -799,7 +799,7 @@
       "name": "hipowerinc",
       "type": "app",
       "path": "apps/hipowerinc",
-      "purpose": "Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed).",
+      "purpose": "Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed).",
       "domain": "hipowerinc.com",
       "tags": [
         "billing:greenput",
@@ -895,7 +895,7 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "greenput-kit",
         "leads",
         "pm"
       ],
@@ -2075,7 +2075,6 @@
         "boxsized",
         "duganlabs",
         "greenput",
-        "hipowerinc",
         "pendingbusiness",
         "pm",
         "t4bs",
@@ -2114,7 +2113,8 @@
         "basenative-kit"
       ],
       "usedBy": [
-        "coming-soon"
+        "coming-soon",
+        "hipowerinc"
       ],
       "parent": null
     },

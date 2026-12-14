@@ -22,6 +22,7 @@ export function validateTenant(t) {
   need(SOURCE.test(t.source ?? ''), 'source: lowercase slug (the lead source tag)');
   need(t.billing === undefined || BILLING.includes(t.billing), `billing: ${BILLING.join(' | ')}`);
   need(t.form === undefined || typeof t.form === 'boolean', 'form: boolean (false = no public lead form)');
+  need(t.brand?.attribution === undefined, 'brand.attribution: tenants carry the GreenPut footer credit; a client brand drops the DuganLabs line with parentLabel: ""');
   need(t.privateForm === undefined || (t.privateForm === true && t.form === false && t.leadForm !== undefined),
     'privateForm: true only with form:false and a leadForm (served at private.<domain>/lead-form, never on the apex)');
   if (t.leadForm !== undefined) {

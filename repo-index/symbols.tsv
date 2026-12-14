@@ -3547,7 +3547,7 @@ assertPasskeyStore	function	libs/basenative/src/auth-store.js	17
 assertPasskeyStore	export	libs/basenative/src/index.js	4
 assertStripeTestMode	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	13
 assertTenant	export	libs/greenput/src/index.js	2
-assertTenant	function	libs/greenput/src/tenant.js	45
+assertTenant	function	libs/greenput/src/tenant.js	46
 assertThemeContrast	function	apps/basenative-framework/workspace/packages/theme/src/audit.js	182
 assertTimezone	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts	9
 assertTimezone	function	apps/greenput-platform/workspace/libs/shared/scheduling/src/timezone.ts	40
@@ -4942,7 +4942,7 @@ createSubdomainResolver	function	apps/basenative-framework/workspace/packages/te
 createSubmit	function	apps/t4bs-game/src/views/submit.js	16
 createSubscription	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	360
 createTenant	export	libs/greenput/src/index.js	2
-createTenant	function	libs/greenput/src/tenant.js	86
+createTenant	function	libs/greenput/src/tenant.js	87
 createThemeManager	export	apps/basenative-framework/workspace/packages/marketplace/src/index.js	3
 createThemeManager	function	apps/basenative-framework/workspace/packages/marketplace/src/theme.js	13
 createThemeManager	function	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	88
@@ -5305,7 +5305,7 @@ derToP1363	function	libs/basenative/src/auth/webauthn.js	114
 describeAuthError	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/auth-errors.ts	34
 describedBy	function	apps/basenative-framework/workspace/packages/components/src/internal/field.js	13
 describeTenant	export	libs/greenput/src/index.js	2
-describeTenant	function	libs/greenput/src/tenant.js	56
+describeTenant	function	libs/greenput/src/tenant.js	57
 describeWireProblems	function	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	1265
 deserialize	export	apps/basenative-framework/workspace/packages/visual-builder/src/index.js	3
 deserialize	function	apps/basenative-framework/workspace/packages/visual-builder/src/serializer.js	25
@@ -7811,7 +7811,7 @@ mountPaths	export	libs/basenative/src/render.js	397
 mountPipeline	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	115
 MountPipelineOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	75
 mountPmBoard	export	libs/pm/src/index.js	5
-mountPmBoard	function	libs/pm/src/mount.js	71
+mountPmBoard	function	libs/pm/src/mount.js	74
 mountSelects	function	apps/basenative-framework/workspace/examples/configurator/select-mount.js	25
 mountShareLink	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/share-link.ts	83
 mountTable	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	54

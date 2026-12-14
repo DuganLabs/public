@@ -76,7 +76,7 @@ const PURPOSE = {
   warrenmd: 'Coming-soon site for warrenmd.com (games, builds, side quests).',
   boxsized: 'Coming-soon site for boxsized.com (dev notes).',
   hipowerinc:
-    'Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed).',
+    'Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed).',
   theduganhouse: 'Coming-soon site for theduganhouse.com (family hub).',
   visitnorthwood: 'Coming-soon site for visitnorthwood.com (local guide).',
   audit: 'Post-deploy Lighthouse audit (report-only).',

@@ -9,7 +9,7 @@
     "billing:greenput"
   ],
   "implicitDependencies": [
-    "coming-soon",
+    "greenput-kit",
     "pm"
   ]
 }

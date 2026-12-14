@@ -9,19 +9,13 @@
   "brand": {
     "primary": "#ffe600",
     "mark": "hipowerinc",
-    "description": "HiPowerInc, powered by GreenPut. Coming soon.",
-    "attribution": {
-      "text": "Built on BaseNative, hosted on GreenPut",
-      "links": {
-        "BaseNative": "https://basenative.com",
-        "GreenPut": "https://greenput.com"
-      }
-    }
+    "description": "HiPowerInc, powered by GreenPut. Coming soon."
   },
   "headline": "A new site is on the way",
   "idea": "More details are coming soon.",
   "cta": "Send request",
   "noindex": true,
+  "parentLabel": "",
   "_sources": "Owner: hipowerinc = pilot customer URL for a friend's company using Greenput (a Greenput tenant pilot, not a separate product). Company details intentionally omitted until the customer approves copy. The public page is coming-soon only (form:false). The pilot lead form is served to the owner at private.hipowerinc.com/lead-form (privateForm:true), behind the passkey login, and posts to the same dl-leads pipeline. leadForm.services is a PROVISIONAL list for the pilot; the owner must confirm it. smsConsent.version must change whenever smsConsent.text changes.",
   "leadForm": {
     "fields": [
