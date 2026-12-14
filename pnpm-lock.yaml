@@ -35,9 +35,9 @@ importers:
 
   apps/boxsized:
     dependencies:
-      '@duganlabs/coming-soon':
+      '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/coming-soon
+        version: link:../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
         version: link:../../libs/pm
@@ -101,18 +101,18 @@ importers:
 
   apps/theduganhouse:
     dependencies:
-      '@duganlabs/coming-soon':
+      '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/coming-soon
+        version: link:../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
         version: link:../../libs/pm
 
   apps/visitnorthwood:
     dependencies:
-      '@duganlabs/coming-soon':
+      '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/coming-soon
+        version: link:../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
         version: link:../../libs/pm
@@ -128,9 +128,9 @@ importers:
 
   apps/warrenmd:
     dependencies:
-      '@duganlabs/coming-soon':
+      '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/coming-soon
+        version: link:../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
         version: link:../../libs/pm
