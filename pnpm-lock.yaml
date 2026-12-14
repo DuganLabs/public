@@ -62,9 +62,12 @@ importers:
 
   apps/duganlabs/www:
     dependencies:
-      '@duganlabs/coming-soon':
+      '@duganlabs/basenative':
         specifier: workspace:*
-        version: link:../../../libs/coming-soon
+        version: link:../../../libs/basenative
+      '@duganlabs/greenput':
+        specifier: workspace:*
+        version: link:../../../libs/greenput
 
   apps/greenput:
     dependencies:
