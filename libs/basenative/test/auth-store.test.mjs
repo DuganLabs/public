@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PASSKEY_STORE_METHODS, assertPasskeyStore, memoryPasskeyStore } from '../src/auth-store.js';
 
-const soon = (ms) => new Date(Date.now() + ms).toISOString();
-
 test('assertPasskeyStore names every missing method', () => {
   assert.throws(() => assertPasskeyStore({ listPasskeys() {} }), /savePasskey, updateCounter, createChallenge, consumeChallenge/);
   assert.throws(() => assertPasskeyStore(null), /missing/);
@@ -12,7 +10,10 @@ test('assertPasskeyStore names every missing method', () => {
 });
 
 test('challenges are single-use and bound to purpose, rpId and expiry', async () => {
-  let t = Date.now();
+  // One injected clock for the store and for every expiry (never Date.now(): a slow runner
+  // between the two reads made c4 outlive the 101ms step and consume() returned true).
+  let t = Date.parse('2026-12-01T00:00:00.000Z');
+  const soon = (ms) => new Date(t + ms).toISOString();
   const s = memoryPasskeyStore({ now: () => t });
   assert.equal(await s.createChallenge({ challenge: 'c1', purpose: 'login', rpId: 'private.example.com', expiresAt: soon(60_000) }), true);
   assert.equal(await s.consumeChallenge({ challenge: 'c1', purpose: 'login', rpId: 'private.example.com' }), true);
