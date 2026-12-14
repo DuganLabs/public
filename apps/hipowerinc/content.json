@@ -1,10 +1,10 @@
 {
   "name": "HiPowerInc",
   "domain": "hipowerinc.com",
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna" },
   "source": "hipowerinc",
   "analyticsToken": "03b4b51cd2da4710825184277c2b9475",
   "status": "coming-soon",
-  "form": false,
   "privateForm": true,
   "brand": {
     "primary": "#ffe600",
@@ -16,7 +16,7 @@
   "cta": "Send request",
   "noindex": true,
   "parentLabel": "",
-  "_sources": "Owner: hipowerinc = pilot customer URL for a friend's company using Greenput (a Greenput tenant pilot, not a separate product). Company details intentionally omitted until the customer approves copy. The public page is coming-soon only (form:false). The pilot lead form is served to the owner at private.hipowerinc.com/lead-form (privateForm:true), behind the passkey login, and posts to the same dl-leads pipeline. leadForm.services is a PROVISIONAL list for the pilot; the owner must confirm it. smsConsent.version must change whenever smsConsent.text changes.",
+  "_sources": "Owner: hipowerinc = pilot customer URL for a friend's company using Greenput (a Greenput tenant pilot, not a separate product). Company details intentionally omitted until the customer approves copy. The public apex keeps the standard coming-soon email signup like every other site (restored Dec 14, 2026). The pilot lead form is served to the owner at private.hipowerinc.com/lead-form (privateForm:true), behind the passkey login, and posts to the same dl-leads pipeline. leadForm.services is a PROVISIONAL list for the pilot; the owner must confirm it. smsConsent.version must change whenever smsConsent.text changes.",
   "leadForm": {
     "fields": [
       "name",

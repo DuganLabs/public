@@ -57,48 +57,57 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F18
   - epic: E9
   - priority: P3
-- T21 — Email subscribe flow type with double opt-in
-  - brief: F19
-  - epic: E11
-  - priority: P0
-- T22 — Email sending from notify.greenput.com
-  - brief: F20
-  - epic: E11
-  - priority: P0
-- T23 — One-click unsubscribe, suppression, bounces and complaints
-  - brief: F21
-  - epic: E11
-  - priority: P0
 - T24 — Lead flows for private subdomains (TBD)
   - brief: F22
-  - epic: E11
+  - epic: E14
   - priority: P3
+- T30 — Admin page on private.greenput.com
+  - brief: F6
+  - epic: E3
+  - priority: P2
 
 ## Ready
 
+- T21 — Email subscribe flow type with double opt-in
+  - brief: F19
+  - epic: E14
+  - priority: P0
+- T22 — Email sending from notify.greenput.com
+  - brief: F20
+  - epic: E14
+  - priority: P0
+- T23 — One-click unsubscribe, suppression, bounces and complaints
+  - brief: F21
+  - epic: E14
+  - priority: P0
 - T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com
   - brief: F23
   - epic: E13
+  - priority: P1
   - size: S
   - why: First paid invoice, step 1. CAO executing.
 - T29 — [VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags
   - brief: F27
   - epic: E13
+  - priority: P1
   - size: M
   - why: Runs alongside W1. CAO executing.
 - T26 — [VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator
   - brief: F24
   - epic: E13
+  - priority: P1
   - size: M
   - why: After W1. CAO executing.
 - T27 — [VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook
   - brief: F25
   - epic: E13
+  - priority: P1
   - size: L
   - why: After W2. CAO executing.
 - T28 — [VERIFIED] W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)
   - brief: F26
   - epic: E13
+  - priority: P1
   - size: S
   - why: After W3. Closes E13.
 

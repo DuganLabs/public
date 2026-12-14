@@ -12,7 +12,8 @@
     "./consent": "./src/consent.js",
     "./content": "./src/content.js",
     "./leads-store": "./src/leads-store.js",
-    "./site": "./src/site.js"
+    "./site": "./src/site.js",
+    "./signup": "./src/signup.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

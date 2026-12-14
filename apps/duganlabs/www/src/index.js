@@ -1,4 +1,5 @@
-import { createSite, createPrivateGate, serviceUpstream } from '@duganlabs/coming-soon';
+import { createPrivateGate, serviceUpstream } from '@duganlabs/basenative';
+import { createTenant } from '@duganlabs/greenput';
 import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
 
@@ -9,7 +10,7 @@ import brandAssets from '../brand/assets.generated.js';
 // second single-app board in front of that URL.
 const links = [{ href: '/site', icon: 'layers', title: 'DuganLabs blog and legacy site', text: 'Legacy site · behind the same login' }];
 
-export default createPrivateGate(createSite(content, brandAssets, { links }), {
+export default createPrivateGate(createTenant(content, brandAssets, { links }), {
   domain: content.domain,
   upstream: serviceUpstream('UPSTREAM'),
 });

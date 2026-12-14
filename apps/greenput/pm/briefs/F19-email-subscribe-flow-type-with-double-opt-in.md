@@ -1,10 +1,10 @@
 # F19 — Email subscribe flow type with double opt-in
 
-- status: proposed
+- status: accepted
 - owner: tpm
-- tier: 0
+- tier: 3
 - worker: CAO +1
-- epic: E11
+- epic: E14
 - cards: T21
 - priority: P0
 - size: M
@@ -40,6 +40,15 @@ Out: sending infrastructure (F20), unsubscribe and suppression (F21), site rollo
 - [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.
 - [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.
 - [ ] Standard Design ACs apply; CDO design ACs attached before Ready.
+
+## Design acceptance criteria
+
+- [ ] Each state has a designed, screenshotted view: idle, submitting (button disabled, label "Subscribing…"), check your inbox, invalid email, rate-limited, and server error.
+- [ ] A new address and an already-subscribed address get the identical "Check your inbox" message, so nobody can test which emails are subscribed.
+- [ ] Errors appear inline under the field, are tied to it with aria-describedby, and are announced with aria-live. The email field keeps its value after an error.
+- [ ] The confirm link lands on a branded page with three states: confirmed, link expired, and link already used. Expired and used each offer a single "Send a new link" button.
+- [ ] The form uses no CAPTCHA UI. Any bot check is invisible (honeypot or Turnstile managed).
+- [ ] The consent line and privacy link sit visibly next to the button, with no pre-checked boxes.
 
 ## Metrics
 

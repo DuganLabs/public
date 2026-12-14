@@ -4,55 +4,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T5 — TPM pass: next briefs from content.json and the README/PRD
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
-- T12 — Favicon ICO fallback per color scheme
-  - brief: F10
-  - epic: E6
-  - priority: P2
-  - size: S
-  - lane: sem
-  - source: CDO design audit, 2026-12-05
-- T13 — Per-page branded OG cards
-  - brief: F11
-  - epic: E6
-  - priority: P3
+- T57 — Retire libs/coming-soon and repoint Nx plugin, new-app, pm, synthetic and repo-index (P6)
+  - brief: F32
+  - epic: E14
+  - priority: P1
   - size: M
-  - lane: sem
-  - source: CDO design audit, 2026-12-05
-- T14 — Subscription and plan limits
-  - brief: F12
-  - epic: E7
-  - roadmap: R4
-  - size: M
-  - why: Verified service, plan, limit, and usage table, including weekly shares and stop rules.
-- T15 — Local model memory usage
-  - brief: F13
-  - epic: E7
-  - roadmap: R4
-  - size: M
-  - why: Live Tower and Mac mini Ollama and GPU snapshot, plus the 16-task eval.
-- T16 — OpenRouter model suggestions
-  - brief: F14
-  - epic: E7
-  - roadmap: R4
-  - size: S
-  - why: Tier 2 allow-list with Dec 5 live prices. Budget declined; option for later.
-- T17 — OpenRouter cost breakdown
-  - brief: F15
-  - epic: E7
-  - roadmap: R4
-  - size: M
-  - why: Scenarios A, B, and C, Nov 26 to Dec 5 estimate, and assumptions.
-- T18 — Usage tracking that needs connecting
-  - brief: F16
-  - epic: E7
-  - roadmap: R4
-  - size: S
-  - why: Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx).
+  - after: T55, T56
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
 - T19 — Shared consent management platform package
   - brief: F17
   - epic: E8
@@ -61,88 +19,63 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F18
   - epic: E8
   - priority: P0
-- T21 — GTM container as code with shared base and per-app overrides
-  - brief: F19
-  - epic: E10
-  - priority: P1
-- T22 — GTM CI: validate, diff, publish; dev, stg, prd
-  - brief: F20
-  - epic: E10
-  - priority: P1
-- T23 — Shared consent and GTM loader package
-  - brief: F21
-  - epic: E10
-  - priority: P1
-- T24 — GTM drift detection
-  - brief: F22
-  - epic: E10
-  - priority: P2
-- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
-  - brief: F23
-  - epic: E11
-  - priority: P0
-- T26 — Migrate existing dl-leads signups and retire ad hoc lead forms
-  - brief: F24
-  - epic: E11
-  - priority: P1
-- T27 — Dogfooding scorecard, runbook and acceptance gate
-  - brief: F25
-  - epic: E11
-  - priority: P1
 - T28 — Rollout: greenput coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P1
+  - epic: E14
+  - priority: P0
+  - after: T25
 - T29 — Rollout: duganlabs coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P1
+  - epic: E14
+  - priority: P0
+  - after: T25
 - T30 — Rollout: basenative coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P1
+  - epic: E14
+  - priority: P0
+  - after: T25
 - T31 — Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
 - T32 — Rollout: t4bs coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
 - T33 — Rollout: boxsized coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
 - T34 — Rollout: hipowerinc coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
 - T35 — Rollout: theduganhouse coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
 - T36 — Rollout: visitnorthwood coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
 - T37 — Rollout: warrendugan coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
 - T38 — Rollout: warrenmd coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
-  - epic: E11
-  - priority: P2
+  - epic: E14
+  - priority: P1
+- T54 — Create libs/greenput and move reusable framework parts from greenput-platform (path only)
+  - brief: F30
+  - epic: E12
+  - priority: P1
 - T39 — ADR: target layout, Nx rule, Worker naming
   - brief: F26
   - epic: E12
   - priority: P1
 - T40 — Move basenative-framework to libs/basenative and leads to services/leads (path only)
   - brief: F27
-  - epic: E12
-  - priority: P1
-- T54 — Create libs/greenput and move reusable framework parts from greenput-platform (path only)
-  - brief: F30
   - epic: E12
   - priority: P1
 - T41 — Move GreenPut coming-soon to apps/greenput/www and deployable platform apps to apps/greenput/<subdomain> (path only)
@@ -168,11 +101,30 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T46 — Move single-site products to apps/<stem>/www (path only)
   - brief: F27
   - epic: E12
-  - priority: P2
+  - priority: P1
 - T47 — Tooling for the new layout: new-app scaffolds apps/<stem>/www, repo-index, PM sync, CI, AGENTS.md
   - brief: F28
   - epic: E12
   - priority: P1
+- T12 — Favicon ICO fallback per color scheme
+  - brief: F10
+  - epic: E6
+  - priority: P2
+  - size: S
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+- T21 — GTM container as code with shared base and per-app overrides
+  - brief: F19
+  - epic: E10
+  - priority: P2
+- T22 — GTM CI: validate, diff, publish; dev, stg, prd
+  - brief: F20
+  - epic: E10
+  - priority: P2
+- T23 — Shared consent and GTM loader package
+  - brief: F21
+  - epic: E10
+  - priority: P2
 - T48 — Live-name inventory and sign-off
   - brief: F29
   - epic: E12
@@ -203,41 +155,104 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - epic: E12
   - priority: P3
   - live: yes
+- T24 — GTM drift detection
+  - brief: F22
+  - epic: E10
+  - priority: P3
+- T13 — Per-page branded OG cards
+  - brief: F11
+  - epic: E6
+  - priority: P3
+  - size: M
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+- T14 — Subscription and plan limits
+  - brief: F12
+  - epic: E7
+  - roadmap: R4
+  - size: M
+  - why: Verified service, plan, limit, and usage table, including weekly shares and stop rules.
+  - priority: P3
+- T15 — Local model memory usage
+  - brief: F13
+  - epic: E7
+  - roadmap: R4
+  - size: M
+  - why: Live Tower and Mac mini Ollama and GPU snapshot, plus the 16-task eval.
+  - priority: P3
+- T16 — OpenRouter model suggestions
+  - brief: F14
+  - epic: E7
+  - roadmap: R4
+  - size: S
+  - why: Tier 2 allow-list with Dec 5 live prices. Budget declined; option for later.
+  - priority: P3
+- T17 — OpenRouter cost breakdown
+  - brief: F15
+  - epic: E7
+  - roadmap: R4
+  - size: M
+  - why: Scenarios A, B, and C, Nov 26 to Dec 5 estimate, and assumptions.
+  - priority: P3
+- T18 — Usage tracking that needs connecting
+  - brief: F16
+  - epic: E7
+  - roadmap: R4
+  - size: S
+  - why: Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx).
+  - priority: P3
+- T26 — Migrate existing dl-leads signups and retire ad hoc lead forms
+  - brief: F24
+  - epic: E14
+  - priority: P1
 
 ## Ready
 
-- T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
+- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
+  - brief: F23
+  - epic: E14
+  - priority: P0
+- T27 — Dogfooding scorecard, runbook and acceptance gate
+  - brief: F25
+  - epic: E14
+  - priority: P1
 - T6 — Serve /pm on the other 10 domain apps
   - brief: F4
   - epic: E5
   - roadmap: R3
   - size: L
   - lane: openclaw@mini
+  - priority: P2
 - T7 — Portfolio roll-up at private.duganlabs.com/pm
   - brief: F5
   - epic: E5
   - roadmap: R3
   - size: M
   - lane: openclaw@mini
+  - priority: P2
 - T8 — Scheduled TPM and SEM loop on local Ollama
   - brief: F6
   - epic: E5
   - roadmap: R3
   - size: M
   - lane: openclaw@mini
+  - priority: P2
 - T9 — Owner actions on /pm open a pull request
   - brief: F7
   - epic: E5
   - roadmap: R3
   - size: L
   - lane: openclaw@mini
+  - priority: P2
 - T10 — CI sets pr when the merged PR names the item
   - brief: F8
   - epic: E5
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - priority: P2
+- T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)
+  - epic: E1
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
@@ -260,6 +275,38 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T58 — new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist
+  - brief: F33
+  - epic: E14
+  - priority: P0
+  - size: M
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - pr: https://github.com/DuganLabs/public/pull/182
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (T58 merged as #182 19d6670; main CI green; live checks passed on all 11 apexes)
+- T55 — Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)
+  - brief: F31
+  - epic: E14
+  - priority: P0
+  - size: L
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - pr: https://github.com/DuganLabs/public/pull/178
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (P5b merged 5029ef7; main CI and all production deploys green; live checks passed on all 11 apexes)
+- T56 — Move duganlabs onto createTenant (P5c)
+  - brief: F31
+  - epic: E14
+  - priority: P0
+  - size: M
+  - after: T55
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - pr: https://github.com/DuganLabs/public/pull/174
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (P5c merged 8a80e5c; main CI and all production deploys green; live checks passed on all 11 apexes)
+- T5 — TPM pass: next briefs from content.json and the README/PRD
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - why: Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.
+  - state: dropped
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
   - brief: F1
   - epic: E2
