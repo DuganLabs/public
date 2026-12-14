@@ -46,6 +46,13 @@ const leadFd = () => {
   return fd;
 };
 
+test('signup.enabled:false switches the vertical off at runtime (validateTenant rejects it for real tenants)', async () => {
+  const site = createSite({ ...base, signup: { enabled: false } });
+  const body = await (await site.fetch(new Request('https://demo.com/'), {})).text();
+  assert.doesNotMatch(body, /id="lead"/);
+  assert.equal((await site.fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: new FormData() }), { LEADS: fakeLeads() })).status, 404);
+});
+
 test('form:false hides lead form, omits client script and Turnstile CSP, and rejects POST /api/lead', async () => {
   const site = createSite({ ...base, form: false });
   const r = await site.fetch(new Request('https://demo.com/'), {});
@@ -152,9 +159,9 @@ test('booking links: GET describes only, POST acts, webhook is proxied raw; site
 });
 
 // privateForm: the lead form is owner-only on private.<domain>/lead-form; the apex is plain coming-soon.
-test('privateForm validation: needs form:false and a leadForm; leadForm still rejected on a plain closed site', () => {
+test('privateForm validation: needs a leadForm; works with a public apex or form:false; leadForm still rejected on a plain closed site', () => {
   assert.deepEqual(validateContent(pilot), []);
-  assert.ok(validateContent({ ...pilot, form: undefined }).some((e) => e.includes('privateForm')));
+  assert.deepEqual(validateContent({ ...pilot, form: undefined }), [], 'apex email signup + private pilot form (hipowerinc)');
   assert.ok(validateContent({ ...pilot, leadForm: undefined }).some((e) => e.includes('privateForm')));
   assert.ok(validateContent({ ...pilot, privateForm: false }).some((e) => e.includes('privateForm')));
   assert.ok(validateContent({ ...pilot, privateForm: undefined }).some((e) => e.includes('leadForm')));
@@ -175,6 +182,34 @@ test('privateForm apex: plain coming-soon page, no form, no Turnstile, POST /api
   }
   assert.equal((await site.fetch(new Request('https://demo.com/lead-form'), ownerEnv(calls))).status, 404);
   assert.equal(calls.length, 0, 'nothing reached dl-leads');
+});
+
+// hipowerinc since Dec 14, 2026: privateForm without form:false keeps the standard email signup on the apex.
+test('privateForm with a public apex: apex serves the plain email form (no pilot fields) and POST /api/lead takes email-only signups', async () => {
+  const calls = [];
+  const site = createSite({ ...pilot, form: undefined });
+  const r = await site.fetch(new Request('https://demo.com/'), ownerEnv(calls));
+  assert.equal(r.status, 200);
+  const body = await r.text();
+  assert.match(body, /<form[^>]*id="lead"[^>]*action="\/api\/lead"[^>]*data-sitekey="k"/);
+  assert.match(body, /<input id="email" name="email" type="email"/);
+  assert.match(body, /name="consent"/);
+  for (const f of ['name', 'phone', 'service', 'zip', 'sms_consent']) assert.doesNotMatch(body, new RegExp(`name="${f}"`), `apex must not show pilot field ${f}`);
+  assert.match(r.headers.get('content-security-policy'), /frame-src https:\/\/challenges\.cloudflare\.com/);
+  const fd = new FormData();
+  for (const [k, v] of Object.entries({ email: 'a@example.com', consent: 'yes', consent_version: 'v1', 'cf-turnstile-response': 'tok' })) fd.set(k, v);
+  const p = await site.fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: fd }), ownerEnv(calls));
+  assert.equal(p.status, 303);
+  assert.equal(p.headers.get('location'), 'https://demo.com/?joined=1');
+  const sent = JSON.parse(calls.at(-1).init.body);
+  assert.equal(sent.email, 'a@example.com');
+  assert.equal(sent.host, 'demo.com');
+  for (const f of ['phone', 'service', 'zip', 'smsConsent']) assert.equal(sent[f], undefined, `apex signup carries no ${f}`);
+  const out = await site.fetch(new Request('https://private.demo.com/lead-form'), ownerEnv());
+  assert.equal(out.status, 302, 'pilot form stays owner-only');
+  const cookie = await ownerCookie();
+  const priv = await (await site.fetch(new Request('https://private.demo.com/lead-form', { headers: { cookie } }), ownerEnv())).text();
+  for (const f of ['name', 'phone', 'service', 'zip', 'sms_consent']) assert.match(priv, new RegExp(`name="${f}"`), `private pilot field ${f}`);
 });
 
 test('privateForm owner host: signed-out is bounced, signed-in gets the form with Turnstile and a hub card', async () => {

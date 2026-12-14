@@ -8,7 +8,8 @@
     "type:coming-soon"
   ],
   "implicitDependencies": [
-    "coming-soon",
+    "basenative-kit",
+    "greenput-kit",
     "pm"
   ]
 }

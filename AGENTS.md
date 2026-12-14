@@ -21,7 +21,7 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 | `tools/secrets/` | Names-only manifest and `drift.mjs` (CI fails if a Worker has a secret name Doppler does not). |
 | `tools/ci/guard.sh` | Public-repo guards (Plaid, secret files, PII). |
 | `tools/audit/post-deploy.sh` | Lighthouse on production after deploy (report-only). |
-| `tools/scripts/` | `new-app.mjs` generator, `check-content.mjs`. |
+| `tools/scripts/` | `new-app.mjs` GreenPut tenant scaffold (see New micro-site), `check-content.mjs`. |
 | `infra/cloudflare/` | Terraform: Access, Turnstile, D1. Applied only with Warren's yes. |
 | `standards/` | Design, accessibility, web platform, CI, deploy, secrets, public repo, feedback loop. |
 
@@ -68,11 +68,21 @@ pnpm run dev:leads:migrate                      # local D1 schema
 pnpm exec wrangler dev -c services/leads/wrangler.toml --persist-to .wrangler/state --port 8700
 pnpm exec wrangler dev -c apps/greenput/wrangler.toml --port 8701 \
   --var TURNSTILE_SITE_KEY:1x00000000000000000000AA --var DEV_ACCESS_EMAIL:dev@example.com
-node tools/scripts/new-app.mjs example.com [--todo|--live]
+node tools/scripts/new-app.mjs example.com [--ready|--live|--prod|--checklist]
 bash tools/deploy/deploy.sh greenput staging --dry-run
 ```
 `services/leads/.dev.vars` (gitignored) holds Cloudflare's always-pass Turnstile **test**
 secret and a local salt. `DEV_ACCESS_EMAIL` works only on localhost.
+
+## New micro-site (GreenPut tenant)
+1. `node tools/scripts/new-app.mjs example.com` writes `apps/<name>/`: content.json (tenant contract), a createTenant
+   `src/index.js` with the owner /pm board, wrangler.toml, deploy.json (production blocked), project.json and
+   package.json; it seeds `pm/` and runs `tools/pm/sync.mjs`. It never overwrites a file.
+2. `pnpm install`; once the Turnstile widget lists the domain, `pnpm exec nx run <name>:build`; open the PR.
+3. The printed checklist (`--checklist` reprints it) names every live step and its owner: zone, custom domains,
+   D1 tenant row, Doppler OWNER_EMAILS, Turnstile widget hostname, brand. new-app does none of them.
+4. Go live: a PR that removes `stages.production.blocked` from deploy.json once the checklist is done.
+5. Signup is on from the start (content.json `signup`, docs/greenput/onboarding-micro-site.md); no form code in apps.
 
 ## Browser support: Baseline target
 

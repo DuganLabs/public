@@ -84,18 +84,6 @@ export default {
     "milestones": [],
     "backlog": [
       {
-        "id": "T4",
-        "kind": "task",
-        "status": "proposed",
-        "title": "TPM pass: next briefs from content.json and the README/PRD",
-        "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
         "id": "T7",
         "kind": "task",
         "status": "proposed",
@@ -103,7 +91,7 @@ export default {
         "props": {
           "epic": "E3",
           "see": "pendingbusiness/F5",
-          "priority": "medium",
+          "priority": "P2",
           "after": "T5",
           "source": "Chief, 2026-12-05"
         }
@@ -158,6 +146,20 @@ export default {
           "decision": "Chief, 2026-12-05",
           "pr": "https://github.com/DuganLabs/public/pull/131",
           "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
+        }
+      },
+      {
+        "id": "T4",
+        "kind": "task",
+        "status": "dropped",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "why": "Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.",
+          "state": "dropped"
         }
       },
       {
@@ -230,7 +232,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "roadmap": "R2",
         "epic": "E3",
@@ -277,7 +279,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "1",
         "worker": "CAO +1",
         "roadmap": "R4",
         "cards": "T5",

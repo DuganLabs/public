@@ -1,6 +1,7 @@
 export { CREDIT_TEXT, CREDIT_LINKS, footerCredit } from './footer.js';
 export { BILLING, LEAD_FIELDS, PRIVATE_FORM_PATH, validateTenant, assertTenant, describeTenant, createTenant } from './tenant.js';
 export { CONSENT_VERSION } from './consent.js';
+export { TURNSTILE_WIDGETS, sitekeyAllows, validateSignup, describeSignup } from './signup.js';
 export { validateContent, assertContent } from './content.js';
 export { leadsPasskeyStore } from './leads-store.js';
 export { leadRoutes, ownerRoutes, hubStats, submitLead } from './site.js';

@@ -85,18 +85,6 @@ export default {
     "milestones": [],
     "backlog": [
       {
-        "id": "T4",
-        "kind": "task",
-        "status": "proposed",
-        "title": "TPM pass: next briefs from content.json and the README/PRD",
-        "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
         "id": "T7",
         "kind": "task",
         "status": "proposed",
@@ -105,19 +93,22 @@ export default {
           "brief": "F5",
           "epic": "E3",
           "roadmap": "R2",
-          "priority": "medium",
+          "priority": "P2",
           "after": "T5",
           "source": "Chief, 2026-12-05"
         }
       },
       {
-        "id": "T2",
+        "id": "T8",
         "kind": "task",
-        "status": "accepted",
-        "title": "Move the owner hub from the apex /app to private.pendingbusiness.com",
+        "status": "proposed",
+        "title": "Re-wrap Plaid KEKs into Doppler",
         "props": {
-          "brief": "F2",
-          "epic": "E3"
+          "brief": "F6",
+          "priority": "P3",
+          "after": "T5, T7",
+          "source": "CTO per Chief, 2026-12-05",
+          "decision": "Chief, 2026-12-05 (no Worker rename; low priority; after T5 and T7)"
         }
       },
       {
@@ -131,6 +122,16 @@ export default {
           "size": "S",
           "why": "Remove the invitation lead form so the apex shows the brand line and sign-in.",
           "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
+        "id": "T2",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Move the owner hub from the apex /app to private.pendingbusiness.com",
+        "props": {
+          "brief": "F2",
+          "epic": "E3"
         }
       },
       {
@@ -160,6 +161,20 @@ export default {
           "decision": "Chief, 2026-12-05",
           "pr": "https://github.com/DuganLabs/public/pull/131",
           "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
+        }
+      },
+      {
+        "id": "T4",
+        "kind": "task",
+        "status": "dropped",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "why": "Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.",
+          "state": "dropped"
         }
       },
       {
@@ -232,7 +247,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "roadmap": "R2",
         "epic": "E3",
@@ -279,7 +294,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "1",
         "worker": "CAO +1",
         "roadmap": "R4",
         "cards": "T5",
@@ -325,7 +340,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CDO +1",
         "epic": "E6",
         "cards": "T6",
@@ -374,7 +389,7 @@ export default {
       "status": "proposed",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "roadmap": "R2",
         "epic": "E3",
@@ -410,6 +425,53 @@ export default {
         {
           "name": "Links",
           "text": "- https://github.com/DuganLabs/public/pull/100\n- Sequenced after pendingbusiness/T5 (F3) and t4bs/T5 (F3)\n- Cross-link: t4bs/T7\n- `apps/pendingbusiness/src/index.js`\n- `apps/pendingbusiness-app/workspace/worker/src/index.ts`\n- `apps/t4bs/src/index.js`\n- `apps/t4bs-game/src/components/auth-modal.js`\n- `apps/t4bs-game/src/bn/route-table.js`"
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "kind": "brief",
+      "slug": "re-wrap-plaid-keks-into-doppler",
+      "file": "F6-re-wrap-plaid-keks-into-doppler.md",
+      "title": "Re-wrap Plaid KEKs into Doppler",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CTO +1",
+        "cards": "T8",
+        "priority": "P3",
+        "source": "CTO per Chief, 2026-12-05",
+        "decision": "Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "`PLAID_CREDENTIALS_KEKS` is on the secrets waiting list. It exists only as a secret on the Worker `pending-business`. Cloudflare cannot read it back, and it is not in Doppler `duganlabs/prd_pending_business`. `PLAID_CLIENT_ID`, `PLAID_ENV`, and `PLAID_SECRET` are already in that config. `PLAID_CREDENTIALS_KEK_CURRENT` is the non-secret var `\"1\"` in `apps/pendingbusiness-app/workspace/worker/wrangler.toml`.\n\nPlaid `client_id` and `secret` sit in D1 table `plaid_credentials`, envelope-encrypted (`pbenc:v1` in `worker/src/crypto/plaidCredentials.ts`). The offline script `worker/scripts/rewrap-plaid-credentials.mjs` defaults to `--remote`, which writes the live database.\n\nChief, 2026-12-05: do the re-wrap inside the deployed Worker. It already holds the current key binding, so it can decrypt with that binding and write under a new key that comes from Doppler project `duganlabs`. That decision satisfies the charter escalation for irreplaceable data. The backup, rollback, and log rules below still apply.\n\nThe script name stays `pending-business`. `dl-pendingbusiness` keeps `service = \"pending-business\"` on the `APP` binding (`apps/pendingbusiness/wrangler.toml`)."
+        },
+        {
+          "name": "Users",
+          "text": "Owner. An invited member feels this only if a bad re-wrap leaves the stored Plaid credentials undecryptable."
+        },
+        {
+          "name": "Outcome",
+          "text": "The deployed Worker reads each stored `plaid_credentials` row with the existing key binding or the new Doppler key, and writes only under the new key from Doppler project `duganlabs`. The Worker script stays `pending-business`."
+        },
+        {
+          "name": "Scope",
+          "text": "In: a private D1 backup of `plaid_credentials` before any write; an in-Worker re-wrap that tries the old binding and the new Doppler key on read, and writes only with the new key; an idempotent run that reports counts only; a check that every row decrypts under the new key before the old binding is removed; secrets pushed only from Doppler project `duganlabs`.\n\nOut: any Worker rename. The script stays `pending-business` and the `APP` binding stays `service = \"pending-business\"`. The offline `--remote` re-wrap script is not this migration. A second Doppler project. `AUTH_PASSWORD`. Changing D1 database `pendingbusiness`, binding `DB`, or the `ASSETS` binding. Moving the CHI-29 `/owner` and `/owner/*` routes off `dl-pendingbusiness`.\n\nSequenced after pendingbusiness T5 (apex sign-in) and T7 (unified login)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] A private D1 backup or export of `plaid_credentials` is taken before anything runs, verified on ciphertext (the row is present and uses the `pbenc:v1` prefix), and never stored in a repo or shared location.\n- [ ] During the migration the Worker reads with both the old key binding and the new Doppler key, and writes only with the new Doppler key.\n- [ ] The re-wrap is idempotent and reports only counts (rows seen, re-wrapped, failed), never values, key material, or plaintext.\n- [ ] Every row decrypts with the new key before the old binding is removed.\n- [ ] A rollback path is written down before the live re-wrap: the old key still decrypts the private backup, and the live rows can be restored from that backup.\n- [ ] Logs, the repo, and messages contain no plaintext Plaid credentials and no key material. Worker secrets come only from Doppler project `duganlabs` through `tools/deploy/push-runtime-secrets.sh`.\n- [ ] No Worker rename. The script stays `pending-business`. The `APP` service binding stays `service = \"pending-business\"`."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- `apps/pendingbusiness-app/workspace/worker/src/crypto/plaidCredentials.ts`\n- `apps/pendingbusiness-app/workspace/worker/wrangler.toml`\n- `apps/pendingbusiness/wrangler.toml`\n- `docs/PLAID-SECRETS.md`\n- `docs/org/DOPPLER.md`\n- `docs/adr/0007-public-monorepo-control-plane.md`\n- Sequenced after pendingbusiness/T5 and pendingbusiness/T7\n- decision: Chief, 2026-12-05"
         }
       ]
     }

@@ -105,11 +105,14 @@ async function addLead(request, env, ctx) {
       userAgent: b.ua ?? null,
       createdAt: new Date().toISOString(),
     });
-    const routed = routeLead(env, {
+    // Only a pilot request (phone, service or ZIP from a leadForm) is routed to a contractor; a plain
+    // email signup is stored but never becomes a contractor lead, booking or fee.
+    const pilot = b.phone != null || service != null || b.zip != null;
+    const routed = pilot ? routeLead(env, {
       id: res.meta.last_row_id, source: b.source, host: b.host ?? null, email: b.email, name: b.name ?? null,
       phone: b.phone ?? null, service, zip: b.zip ?? null, smsConsent,
-    });
-    if (ctx?.waitUntil) { ctx.waitUntil(ping); ctx.waitUntil(routed); }
+    }) : null;
+    if (ctx?.waitUntil) { ctx.waitUntil(ping); if (routed) ctx.waitUntil(routed); }
   }
   return json({ ok: true });
 }

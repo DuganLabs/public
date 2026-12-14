@@ -124,7 +124,8 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "basenative-kit",
+        "greenput-kit",
         "leads",
         "pm"
       ],
@@ -340,8 +341,9 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "basenative-kit",
         "duganlabs-private",
+        "greenput-kit",
         "leads"
       ],
       "usedBy": [],
@@ -621,7 +623,8 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "basenative-kit",
+        "greenput-kit",
         "greenput-platform",
         "leads",
         "pm"
@@ -1123,7 +1126,7 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "greenput-kit",
         "leads",
         "pendingbusiness-app",
         "pm"
@@ -1319,7 +1322,7 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "greenput-kit",
         "leads",
         "pm"
       ],
@@ -1747,7 +1750,8 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "basenative-kit",
+        "greenput-kit",
         "leads",
         "pm",
         "warrendugan-private"
@@ -2038,8 +2042,12 @@
       "test": "node --test 'libs/basenative/test/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
+        "basenative",
         "coming-soon",
-        "greenput-kit"
+        "duganlabs",
+        "greenput",
+        "greenput-kit",
+        "warrendugan"
       ],
       "parent": null
     },
@@ -2071,13 +2079,7 @@
         "greenput-kit"
       ],
       "usedBy": [
-        "basenative",
-        "duganlabs",
-        "greenput",
-        "pendingbusiness",
-        "pm",
-        "t4bs",
-        "warrendugan"
+        "pm"
       ],
       "parent": null
     },
@@ -2109,11 +2111,17 @@
         "basenative-kit"
       ],
       "usedBy": [
+        "basenative",
         "boxsized",
         "coming-soon",
+        "duganlabs",
+        "greenput",
         "hipowerinc",
+        "pendingbusiness",
+        "t4bs",
         "theduganhouse",
         "visitnorthwood",
+        "warrendugan",
         "warrenmd"
       ],
       "parent": null
@@ -2212,7 +2220,7 @@
     {
       "area": "New domain app",
       "path": "tools/scripts/new-app.mjs",
-      "change": "Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project) and seeds apps/<name>/pm (product.md, BOARD.md, briefs/) from tools/pm/seed.mjs.",
+      "change": "Scaffolds apps/<name> as a GreenPut tenant (content.json tenant contract, createTenant src/index.js with the /pm board, wrangler, deploy with production blocked, project), seeds apps/<name>/pm from tools/pm/seed.mjs, runs pm sync and prints the live-steps checklist (--checklist).",
       "files": [
         "tools/scripts/new-app.mjs",
         "tools/nx/coming-soon-site.js",
@@ -3480,11 +3488,11 @@
         "app": "basenative",
         "board": "apps/basenative/pm/BOARD.md",
         "columns": [
-          5,
+          4,
           3,
           1,
           1,
-          3
+          4
         ],
         "briefs": [
           {
@@ -3547,11 +3555,11 @@
         "app": "boxsized",
         "board": "apps/boxsized/pm/BOARD.md",
         "columns": [
-          2,
+          1,
           0,
           0,
           1,
-          2
+          3
         ],
         "briefs": [
           {
@@ -3572,11 +3580,11 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          44,
-          6,
+          42,
+          8,
           0,
           2,
-          2
+          6
         ],
         "briefs": [
           {
@@ -3714,7 +3722,7 @@
           {
             "id": "F23",
             "title": "Built on GreenPut with BaseNative: shared subscribe component and footer badge",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md"
           },
           {
@@ -3726,7 +3734,7 @@
           {
             "id": "F25",
             "title": "Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md"
           },
           {
@@ -3758,6 +3766,24 @@
             "title": "Create libs/greenput, the GreenPut framework library",
             "status": "proposed",
             "file": "apps/duganlabs/pm/briefs/F30-create-libs-greenput-framework-library.md"
+          },
+          {
+            "id": "F31",
+            "title": "Finish the 11-site migration: upstream and ownerMount sites, then duganlabs (ADR 0008 P5b, P5c)",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F31-finish-the-11-site-migration-upstream-and-ownerm.md"
+          },
+          {
+            "id": "F32",
+            "title": "Retire libs/coming-soon and repoint the tooling (ADR 0008 P6)",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F32-retire-libs-coming-soon-and-repoint-the-tooling.md"
+          },
+          {
+            "id": "F33",
+            "title": "Repeatable micro-site onboarding: new-app scaffolds a GreenPut and BaseNative tenant site",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F33-repeatable-micro-site-onboarding-new-app-scaffol.md"
           }
         ]
       },
@@ -3765,8 +3791,8 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          17,
-          5,
+          15,
+          8,
           0,
           1,
           5
@@ -3801,6 +3827,12 @@
             "title": "Unified consumer identity",
             "status": "done",
             "file": "apps/greenput/pm/briefs/F5-unified-consumer-identity.md"
+          },
+          {
+            "id": "F6",
+            "title": "Admin page on private.greenput.com",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F6-admin-page-on-private-greenput-com.md"
           },
           {
             "id": "F7",
@@ -3877,19 +3909,19 @@
           {
             "id": "F19",
             "title": "Email subscribe flow type with double opt-in",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/greenput/pm/briefs/F19-email-subscribe-flow-type-with-double-opt-in.md"
           },
           {
             "id": "F20",
             "title": "Email sending through Cloudflare Email Sending from notify.greenput.com",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/greenput/pm/briefs/F20-email-sending-from-notify-greenput-com.md"
           },
           {
             "id": "F21",
             "title": "One-click unsubscribe, suppression list, and bounce and complaint handling",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md"
           },
           {
@@ -3934,11 +3966,11 @@
         "app": "hipowerinc",
         "board": "apps/hipowerinc/pm/BOARD.md",
         "columns": [
-          2,
+          1,
           0,
           0,
           2,
-          4
+          5
         ],
         "briefs": [
           {
@@ -3975,7 +4007,7 @@
           3,
           0,
           1,
-          1
+          2
         ],
         "briefs": [
           {
@@ -4007,6 +4039,12 @@
             "title": "Unify app login with the shared /owner passkey",
             "status": "proposed",
             "file": "apps/pendingbusiness/pm/briefs/F5-unify-app-login-with-owner-passkey.md"
+          },
+          {
+            "id": "F6",
+            "title": "Re-wrap Plaid KEKs into Doppler",
+            "status": "proposed",
+            "file": "apps/pendingbusiness/pm/briefs/F6-re-wrap-plaid-keks-into-doppler.md"
           }
         ]
       },
@@ -4014,11 +4052,11 @@
         "app": "t4bs",
         "board": "apps/t4bs/pm/BOARD.md",
         "columns": [
-          2,
+          1,
           3,
           0,
           1,
-          1
+          2
         ],
         "briefs": [
           {
@@ -4045,11 +4083,11 @@
         "app": "theduganhouse",
         "board": "apps/theduganhouse/pm/BOARD.md",
         "columns": [
-          2,
+          1,
           0,
           0,
           1,
-          2
+          3
         ],
         "briefs": [
           {
@@ -4070,11 +4108,11 @@
         "app": "visitnorthwood",
         "board": "apps/visitnorthwood/pm/BOARD.md",
         "columns": [
-          1,
           0,
           0,
+          0,
           1,
-          3
+          4
         ],
         "briefs": [
           {
@@ -4095,11 +4133,11 @@
         "app": "warrendugan",
         "board": "apps/warrendugan/pm/BOARD.md",
         "columns": [
-          1,
           0,
           0,
+          0,
           1,
-          2
+          3
         ],
         "briefs": [
           {
@@ -4120,11 +4158,11 @@
         "app": "warrenmd",
         "board": "apps/warrenmd/pm/BOARD.md",
         "columns": [
-          1,
           0,
           0,
+          0,
           1,
-          2
+          4
         ],
         "briefs": [
           {
@@ -4142,13 +4180,19 @@
           {
             "id": "F3",
             "title": "Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD",
-            "status": "proposed",
+            "status": "done",
             "file": "apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md"
           }
         ]
       }
     ],
     "epics": [
+      {
+        "id": "E14",
+        "title": "GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding",
+        "status": "accepted",
+        "apps": "all"
+      },
       {
         "id": "E1",
         "title": "Product board and feature briefs on every app (libs/pm)",
@@ -4194,7 +4238,7 @@
       {
         "id": "E8",
         "title": "Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults",
-        "status": "proposed",
+        "status": "accepted",
         "apps": "all"
       },
       {
@@ -4212,13 +4256,13 @@
       {
         "id": "E11",
         "title": "Built on GreenPut with BaseNative: email subscribe everywhere",
-        "status": "proposed",
+        "status": "dropped",
         "apps": "all"
       },
       {
         "id": "E12",
         "title": "Standard naming and one directory per product",
-        "status": "proposed",
+        "status": "accepted",
         "apps": "all"
       },
       {
@@ -4229,5 +4273,5 @@
       }
     ]
   },
-  "symbolsCount": 11238
+  "symbolsCount": 11251
 }

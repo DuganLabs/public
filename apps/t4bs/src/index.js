@@ -1,3 +1,4 @@
+import { createTenant } from '@duganlabs/greenput';
 import { mountPmBoard } from '@duganlabs/pm';
 import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
@@ -17,6 +18,7 @@ export default mountPmBoard({
   content,
   brandAssets,
   pm,
+  createSite: createTenant,
   links,
   siteOptions: { ownerMount: '/owner' },
 });

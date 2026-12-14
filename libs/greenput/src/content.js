@@ -71,7 +71,7 @@ export function validateContent(c) {
   }
   need(!c.cta || (typeof c.cta === 'string' && c.cta.length <= 28), 'cta: <= 28 chars');
   need(c.form === undefined || typeof c.form === 'boolean', 'form: boolean (false = no public lead form)');
-  need(c.privateForm === undefined || (c.privateForm === true && c.form === false && c.leadForm !== undefined), 'privateForm: true only with form:false and a leadForm (the form is served to the owner on private.<domain>/lead-form, never on the apex)');
+  need(c.privateForm === undefined || (c.privateForm === true && c.leadForm !== undefined), 'privateForm: true only with a leadForm (the pilot form is served to the owner at private.<domain>/lead-form; the apex keeps the email signup unless form:false)');
   need(c.privateUrl === undefined || HTTPS_URL.test(c.privateUrl), 'privateUrl: https URL of the content moved behind the login');
   need(c.privateLabel === undefined || (typeof c.privateLabel === 'string' && c.privateLabel.length > 0 && c.privateLabel.length <= 48), 'privateLabel: 1-48 chars');
   need(c.parentUrl === undefined || HTTPS_URL.test(c.parentUrl), 'parentUrl: https URL');

@@ -4,30 +4,31 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T4 — TPM pass: next briefs from content.json and the README/PRD
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
 - T7 — Unify app login with the shared /owner passkey
   - brief: F5
   - epic: E3
   - roadmap: R2
-  - priority: medium
+  - priority: P2
   - after: T5
   - source: Chief, 2026-12-05
+- T8 — Re-wrap Plaid KEKs into Doppler
+  - brief: F6
+  - priority: P3
+  - after: T5, T7
+  - source: CTO per Chief, 2026-12-05
+  - decision: Chief, 2026-12-05 (no Worker rename; low priority; after T5 and T7)
 
 ## Ready
 
-- T2 — Move the owner hub from the apex /app to private.pendingbusiness.com
-  - brief: F2
-  - epic: E3
 - T5 — Apex shows "PendingBusiness. Private." plus sign-in
   - brief: F3
   - roadmap: R4
   - size: S
   - why: Remove the invitation lead form so the apex shows the brand line and sign-in.
   - decision: Chief, 2026-12-05
+- T2 — Move the owner hub from the apex /app to private.pendingbusiness.com
+  - brief: F2
+  - epic: E3
 - T6 — Private PendingBusiness and T4BS brand shell
   - brief: F4
   - epic: E6
@@ -51,6 +52,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T4 — TPM pass: next briefs from content.json and the README/PRD
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - why: Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.
+  - state: dropped
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
   - brief: F1
   - epic: E2

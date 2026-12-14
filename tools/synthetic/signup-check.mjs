@@ -11,10 +11,14 @@
 // 400 {"error":"verify"}: that proves site Worker -> LEADS binding -> dl-leads -> siteverify
 // all answered. A 404/5xx/"server" means the path is broken. No row is ever written.
 //
-// Closed apex (content.json form:false + privateForm:true, e.g. hipowerinc.com): the lead form lives
-// only on private.<domain>/lead-form behind the owner login. --site <domain> then proves the apex has
-// no form#lead and no Turnstile, POST /api/lead on the apex is 404/410 (never reaches dl-leads), the
-// private form path bounces a signed-out visitor to /login, and the private intake answers 401/403.
+// Every apex also needs an email input in form#lead, a sitekey whose Turnstile widget allows that host
+// (libs/greenput/src/signup.js TURNSTILE_WIDGETS), and a no-JS POST that answers 303 (to ?error=verify#lead).
+//
+// privateForm sites (e.g. hipowerinc.com) keep the plain email signup on the apex and serve the pilot
+// lead form only on private.<domain>/lead-form behind the owner login: --site also proves that path
+// bounces a signed-out visitor to /login and the private intake answers 401/403.
+// Closed apex (content.json form:false + privateForm:true, none today): the apex has no form#lead and
+// no Turnstile and POST /api/lead there is 404/410; the private checks are the same.
 //
 // --config: dl-leads must have the TURNSTILE_SECRETS and IP_SALT secret names (Cloudflare
 // API, names only), and DL_LEADS_TURNSTILE_SECRETS (Doppler duganlabs/repository -> GitHub)
@@ -25,6 +29,8 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
+// The same widget map the tenant validator uses (no package import: this runs without pnpm install).
+import { TURNSTILE_WIDGETS as WIDGETS, sitekeyAllows } from '../../libs/greenput/src/signup.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const TS = 'https://challenges.cloudflare.com';
@@ -34,7 +40,10 @@ const ok = (msg) => console.log(`ok  ${msg}`);
 
 function readSites() {
   const out = [];
-  for (const app of readdirSync(join(ROOT, 'apps'))) {
+  // apps/<site> plus one nested level (apps/duganlabs/www serves duganlabs.com).
+  const apps = readdirSync(join(ROOT, 'apps')).flatMap((a) => existsSync(join(ROOT, 'apps', a, 'content.json'))
+    ? [a] : readdirSync(join(ROOT, 'apps', a), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(a, d.name)));
+  for (const app of apps) {
     const cPath = join(ROOT, 'apps', app, 'content.json');
     const wPath = join(ROOT, 'apps', app, 'wrangler.toml');
     if (!existsSync(cPath) || !existsSync(wPath)) continue;
@@ -45,10 +54,14 @@ function readSites() {
     // Top-level (production) var only: stop at the first [env.*] table.
     const top = w.split(/^\[env\./m)[0];
     const sitekey = top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1] ?? null;
-    out.push({ app, domain: c.domain, source: c.source ?? app, sitekey, leadForm: c.leadForm ?? null, closed });
+    // The apex of a privateForm site posts the plain email form; the pilot fields live on private.<domain>.
+    const privateForm = c.privateForm === true;
+    out.push({ app, domain: c.domain, source: c.source ?? app, sitekey, leadForm: privateForm ? null : c.leadForm ?? null, privateLeadForm: privateForm ? c.leadForm ?? null : null, privateForm, closed });
   }
   return out.sort((a, b) => a.domain.localeCompare(b.domain));
 }
+export { sitekeyAllows };
+export const widgets = () => WIDGETS;
 /** Sites with a public lead form on the apex. */
 export const sites = () => readSites().filter((s) => !s.closed);
 /** Sites whose lead form is owner-only on private.<domain>; the apex must serve none. */
@@ -59,12 +72,11 @@ export const closedSites = () => readSites().filter((s) => s.closed);
 // values pass that validation so a dummy token reaches siteverify and is rejected there
 // (400 {"error":"verify"}); nothing is ever stored. SMS consent is never sent.
 const PLACEHOLDER = { name: 'Synthetic Test', phone: '2025550143', zip: '90210' };
-export function syntheticPayload(s) {
+export function syntheticPayload(s, lf = s.leadForm) {
   const fd = new FormData();
   fd.set('email', `synthetic+${s.source}@duganlabs.com`);
   fd.set('consent', 'yes');
   fd.set('consent_version', CONSENT_VERSION);
-  const lf = s.leadForm;
   for (const f of lf?.fields ?? []) {
     if (f === 'service') { if (lf.services?.length) fd.set('service', lf.services[0]); }
     else if (PLACEHOLDER[f]) fd.set(f, PLACEHOLDER[f]);
@@ -97,13 +109,23 @@ async function checkClosedSite(s) {
   if (p.status === 403 && isEdgeChallenge(p, pText)) console.log(`::warning::${domain}: Cloudflare challenged the POST from this runner; apex intake not exercised`);
   else if (p.status === 404 || p.status === 410) ok(`${domain}: POST /api/lead -> ${p.status} (no public intake)`);
   else fail(`${domain}: POST /api/lead on the apex returned ${p.status}; expected 404 or 410 (the public intake must be closed)`);
+  await checkPrivateForm(s);
+}
+
+/** private.<domain>/lead-form and its intake must need the owner session. */
+async function checkPrivateForm(s) {
+  const priv = `private.${s.domain}`;
+  const ua = 'DuganLabs-signup-synthetic/1 (+https://github.com/DuganLabs/public)';
+  const get = (url) => fetch(url, { redirect: 'manual', headers: { 'user-agent': ua } });
+  const lf = s.privateLeadForm ?? s.leadForm;
+  let p;
   let g;
   try { g = await get(`https://${priv}/lead-form`); } catch (e) { fail(`${priv}: GET /lead-form failed (${e.message})`); return; }
   const gText = await g.text();
   if (isEdgeChallenge(g, gText)) console.log(`::warning::${priv}: Cloudflare challenged this runner; private form gate not exercised`);
   else if (g.status === 302 && g.headers.get('location') === '/login') ok(`${priv}: /lead-form signed out -> 302 /login`);
   else fail(`${priv}: /lead-form signed out returned ${g.status} ${g.headers.get('location') ?? ''}; expected 302 /login`);
-  try { p = await fetch(`https://${priv}/api/lead`, { method: 'POST', body: syntheticPayload(s), headers: { accept: 'application/json', 'user-agent': ua } }); } catch (e) { fail(`${priv}: POST /api/lead failed (${e.message})`); return; }
+  try { p = await fetch(`https://${priv}/api/lead`, { method: 'POST', body: syntheticPayload(s, lf), headers: { accept: 'application/json', 'user-agent': ua } }); } catch (e) { fail(`${priv}: POST /api/lead failed (${e.message})`); return; }
   const qText = await p.text();
   if (p.status === 403 && isEdgeChallenge(p, qText)) console.log(`::warning::${priv}: Cloudflare challenged the POST from this runner`);
   else if (p.status === 401 || p.status === 403) ok(`${priv}: POST /api/lead signed out -> ${p.status}`);
@@ -135,7 +157,12 @@ async function checkSite(domain) {
     if (action !== '/api/lead') fail(`${domain}: form action is ${action ?? 'missing'}, expected /api/lead`); else ok(`${domain}: form#lead -> /api/lead`);
     if (!key) fail(`${domain}: form has no data-sitekey (TURNSTILE_SITE_KEY unset)`);
     else if (s.sitekey && key !== s.sitekey) fail(`${domain}: page sitekey ${key} != apps/${s.app}/wrangler.toml ${s.sitekey}`);
-    else ok(`${domain}: sitekey ${key}`);
+    else if (!sitekeyAllows(key, domain)) fail(`${domain}: sitekey ${key} is not a widget that allows ${domain} (libs/greenput/src/signup.js TURNSTILE_WIDGETS)`);
+    else ok(`${domain}: sitekey ${key} allows ${domain}`);
+    const at = html.indexOf(form);
+    const lead = html.slice(at, html.indexOf('</form>', at));
+    if (!/<input[^>]*\btype="email"[^>]*\bname="email"|<input[^>]*\bname="email"[^>]*\btype="email"/.test(lead)) fail(`${domain}: form#lead has no email input`);
+    else ok(`${domain}: form#lead has an email input`);
   }
   const csp = r.headers.get('content-security-policy') ?? '';
   const dir = (name) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? '';
@@ -153,6 +180,15 @@ async function checkSite(domain) {
   const body = (() => { try { return JSON.parse(pText); } catch { return null; } })();
   if (p.status === 400 && body?.error === 'verify') ok(`${domain}: POST /api/lead -> 400 verify (Worker, LEADS binding, dl-leads and siteverify all answered)`);
   else fail(`${domain}: POST /api/lead with a dummy token returned ${p.status} ${JSON.stringify(body)?.slice(0, 200)}; expected 400 {"error":"verify"}`);
+  // The no-JS form post (what a browser without the client script sends) must answer 303.
+  let h;
+  try { h = await fetch(`https://${domain}/api/lead`, { method: 'POST', body: syntheticPayload(s), redirect: 'manual', headers: { accept: 'text/html', 'user-agent': ua } }); } catch (e) { fail(`${domain}: no-JS POST /api/lead failed (${e.message})`); return; }
+  const hText = await h.text();
+  const loc = h.headers.get('location') ?? '';
+  if (h.status === 403 && isEdgeChallenge(h, hText)) console.log(`::warning::${domain}: Cloudflare challenged the no-JS POST from this runner`);
+  else if (h.status === 303 && /[?&]error=verify#lead$/.test(loc)) ok(`${domain}: no-JS POST /api/lead -> 303 ${loc}`);
+  else fail(`${domain}: no-JS POST /api/lead returned ${h.status} ${loc}; expected 303 to ?error=verify#lead`);
+  if (s.privateForm) await checkPrivateForm(s);
 }
 
 async function cf(path) {
@@ -182,6 +218,13 @@ async function checkConfig() {
         if (!doms) fail(`config: sitekey ${s.sitekey} (${host}) is not a Turnstile widget in this account`);
         else if (!doms.some((d) => host === d || host.endsWith(`.${d}`))) fail(`config: Turnstile widget ${s.sitekey} does not list ${host}`);
         else ok(`config: widget ${s.sitekey} lists ${host}`);
+      }
+      // The committed map the live --site check uses must match the account.
+      for (const [key, doms] of Object.entries(WIDGETS)) {
+        const liveDoms = widgets.get(key) ?? [];
+        const missing = doms.filter((d) => !liveDoms.some((l) => d === l || d.endsWith(`.${l}`)));
+        if (missing.length) fail(`config: libs/greenput/src/signup.js TURNSTILE_WIDGETS says ${key} allows ${missing.join(', ')}, the live widget does not`);
+        else ok(`config: turnstile-widgets.json matches widget ${key}`);
       }
     } else console.log(`::warning::config: Turnstile widgets not readable with this token (${w.status}); hostname check skipped`);
   }

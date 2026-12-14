@@ -30,7 +30,8 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
       return submitLead(c, request, env, PRIVATE_FORM_PATH);
     }
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
-    return submitLead(c, request, env);
+    // A privateForm site's apex takes the plain email signup; its pilot fields are owner-only.
+    return submitLead(c, request, env, '/', c.privateForm ? null : c.leadForm);
   }
   if (c.leadForm && env.LEADS) {
     // Pilot booking links (signed in dl-leads) and the Stripe invoice webhook. GET only describes; POST acts,
@@ -83,7 +84,7 @@ export async function ownerRoutes({ c, env, url, path, nonce, home, page, paths,
   return undefined;
 }
 
-export async function submitLead(c, request, env, back = '/') {
+export async function submitLead(c, request, env, back = '/', lf = c.leadForm) {
   const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
   const done = (ok, code) => {
     if (wantsJson) return json(ok ? { ok: true } : { ok: false, error: code, message: ERRORS[code] }, ok ? 200 : code === 'rate' ? 429 : 400);
@@ -94,7 +95,6 @@ export async function submitLead(c, request, env, back = '/') {
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   if (!EMAIL.test(email) || email.length > 254) return done(false, 'email');
   if (form.get('consent') !== 'yes') return done(false, 'consent');
-  const lf = c.leadForm;
   const extra = {};
   if (lf) {
     // Required fields come from the site's own content.json; the browser cannot loosen them.

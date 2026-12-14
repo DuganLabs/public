@@ -1,6 +1,7 @@
 {
   "name": "TheDuganHouse",
   "domain": "theduganhouse.com",
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna" },
   "source": "theduganhouse",
   "status": "coming-soon",
   "brand": {
@@ -11,8 +12,7 @@
   "eyebrow": "Family",
   "headline": "TheDuganHouse",
   "idea": "A home on the web for the Dugan family.",
-  "form": false,
   "noindex": true,
   "parentLabel": "",
-  "_sources": "Owner: family hub; eventually BaseNative-powered home automation (not advertised: private-feeling, minimal public page). No lead form, not indexed."
+  "_sources": "Owner: family hub; eventually BaseNative-powered home automation (not advertised: private-feeling, minimal public page). Email signup on the apex like the other sites (restored Dec 14, 2026); not indexed."
 }
