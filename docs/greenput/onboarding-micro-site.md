@@ -59,3 +59,13 @@ Part of the same opt-in (`signup.doubleOptIn`; extra key `unsubscribeTtlDays`, 3
 - Bounce and complaint intake is inert: `reportMailEvent` (libs/greenput) normalizes provider events and posts them to dl-leads `/mail-event`, which answers 404 until a `MAIL_EVENTS_SECRET` exists in Doppler (set when the T22 sender is wired). Nothing calls it yet.
 - Ledger: `unsubscribe` and `suppress` events join request, resend, confirm and expire in `consent_events`. The audit log (F11) and the preferences-center link (F14) do not exist yet.
 - The owner leads view shows counts by state and the suppression list by reason.
+
+## Sending mail (T22, inert until configured)
+
+`libs/greenput/src/mailer.js` is the real mailer: a Cloudflare Email Sending `send_email` binding. `createTenant` picks it per request with `envMailer(env, siteName)`; unless **all** of these exist on the Worker it returns the fail-closed `noopMailer`, so nothing sends and signup shows an error rather than "Check your inbox":
+
+- the binding `EMAIL` (`[[send_email]] name = "EMAIL"`, a wrangler change that needs Workers Paid),
+- `EMAIL_FROM`, an address on a domain onboarded to Email Sending (for example `hello@notify.greenput.com`),
+- `MAIL_SENDING = "on"`.
+
+None of these is declared in the repo yet, and this change touches no wrangler, DNS, billing or Doppler setting. No API key is used. Messages need a text and an html part; recipient, subject and headers are checked for control characters; errors carry only a code, never an address or body. Bounce and complaint events reach `reportMailEvent` once `MAIL_EVENTS_SECRET` is set on dl-leads (T23).
