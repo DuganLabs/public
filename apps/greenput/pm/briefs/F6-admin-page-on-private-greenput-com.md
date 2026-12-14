@@ -5,10 +5,9 @@
 - tier: 3
 - worker: CAO +1
 - epic: E3
-- cards: 
+- cards: T30
 - priority: P2
 - source: CTO per Chief, 2026-12-05
-- card: SEM
 
 ## Problem
 

@@ -61,6 +61,10 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F22
   - epic: E14
   - priority: P3
+- T30 — Admin page on private.greenput.com
+  - brief: F6
+  - epic: E3
+  - priority: P2
 
 ## Ready
 

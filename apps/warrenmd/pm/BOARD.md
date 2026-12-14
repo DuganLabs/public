@@ -17,14 +17,15 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/131
   - last: in_progress -> review by sem 2026-12-05 (pr opened)
+
+## Done
+
 - T5 — Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD
   - brief: F3
   - epic: E2
   - priority: P2
   - pr: https://github.com/DuganLabs/public/pull/113
-
-## Done
-
+  - last: review -> done by sem 2026-12-14 (every F3 criterion ticked; CDO passed #113)
 - T4 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3

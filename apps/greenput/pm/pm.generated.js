@@ -264,6 +264,17 @@ export default {
         }
       },
       {
+        "id": "T30",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Admin page on private.greenput.com",
+        "props": {
+          "brief": "F6",
+          "epic": "E3",
+          "priority": "P2"
+        }
+      },
+      {
         "id": "T21",
         "kind": "task",
         "status": "accepted",
@@ -683,10 +694,9 @@ export default {
         "tier": "3",
         "worker": "CAO +1",
         "epic": "E3",
-        "cards": "",
+        "cards": "T30",
         "priority": "P2",
-        "source": "CTO per Chief, 2026-12-05",
-        "card": "SEM"
+        "source": "CTO per Chief, 2026-12-05"
       },
       "sections": [
         {

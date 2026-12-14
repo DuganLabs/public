@@ -83,13 +83,14 @@ export default {
       {
         "id": "T5",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD",
         "props": {
           "brief": "F3",
           "epic": "E2",
           "priority": "P2",
-          "pr": "https://github.com/DuganLabs/public/pull/113"
+          "pr": "https://github.com/DuganLabs/public/pull/113",
+          "last": "review -> done by sem 2026-12-14 (every F3 criterion ticked; CDO passed #113)"
         }
       },
       {
