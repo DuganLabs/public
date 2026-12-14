@@ -17,7 +17,7 @@ export function seedProduct(c) {
     ...(c.form === false ? [] : [`- **Visitor**: Finds ${c.domain}, wants to know what ${c.name} is, and can leave an email to hear more.`]),
     '',
     '## Roadmap', '',
-    `- [done] R1 — Standard landing on ${c.domain} (libs/coming-soon)`,
+    `- [done] R1 — Standard landing on ${c.domain} (GreenPut tenant, libs/greenput)`,
     '  - horizon: now',
     `- [accepted] R2 — Product board and briefs at private.${c.domain}/pm (libs/pm)`,
     '  - horizon: now',

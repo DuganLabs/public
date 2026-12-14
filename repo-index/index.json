@@ -2220,7 +2220,7 @@
     {
       "area": "New domain app",
       "path": "tools/scripts/new-app.mjs",
-      "change": "Scaffolds apps/<name> from the coming-soon kit (content, wrangler, deploy, project) and seeds apps/<name>/pm (product.md, BOARD.md, briefs/) from tools/pm/seed.mjs.",
+      "change": "Scaffolds apps/<name> as a GreenPut tenant (content.json tenant contract, createTenant src/index.js with the /pm board, wrangler, deploy with production blocked, project), seeds apps/<name>/pm from tools/pm/seed.mjs, runs pm sync and prints the live-steps checklist (--checklist).",
       "files": [
         "tools/scripts/new-app.mjs",
         "tools/nx/coming-soon-site.js",
@@ -4273,5 +4273,5 @@
       }
     ]
   },
-  "symbolsCount": 11250
+  "symbolsCount": 11251
 }
