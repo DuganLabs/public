@@ -1,17 +1,19 @@
 # Blocks auto-merge on PRs that touch protected paths until @warrendugan
-# approves the current head SHA. Companion to .github/CODEOWNERS.
-# tools/ci/protected-paths.mjs. Re-runs when a review is submitted or dismissed.
+# applies the warren-approved label to the current head. Companion to
+# .github/CODEOWNERS. tools/ci/protected-paths.mjs.
+# Re-runs when the label is added or removed, or when new commits are pushed.
+# GitHub returns 422 when warrendugan tries to approve his own PR, so this
+# gate uses the label plus the timeline actor — not a review approval.
 name: Protected paths
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  pull_request_review:
-    types: [submitted, dismissed]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 permissions:
   contents: read
   pull-requests: read
+  issues: read
 
 concurrency:
   group: protected-paths-${{ github.event.pull_request.number || github.ref }}
@@ -28,6 +30,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - run: node --test tools/ci/protected-paths.test.mjs
       - run: node tools/ci/protected-paths.mjs
         env:
           GH_TOKEN: ${{ github.token }}
