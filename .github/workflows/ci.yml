@@ -153,11 +153,24 @@ jobs:
             fi
             e2e='[]'
           else
-            apps=$(pnpm exec nx show projects --affected --with-target deploy --json)
+            # Deploy exactly what nx affected built. "--affected --with-target deploy" is
+            # project-level (a test-only change in libs/basenative marks all 11 apps), but the
+            # build task is input-level (production inputs skip tests), so nothing is built
+            # and the artifact is empty. Intersect the affected BUILD set with the deployable set.
+            built=$(pnpm exec nx show projects --affected --with-target build --json)
+            deployable=$(pnpm exec nx show projects --with-target deploy --json)
+            apps=$(BUILT="$built" DEPLOYABLE="$deployable" node -e 'const d=new Set(JSON.parse(process.env.DEPLOYABLE));console.log(JSON.stringify(JSON.parse(process.env.BUILT).filter((p)=>d.has(p))))')
             e2e=$(pnpm exec nx show projects --affected --with-target e2e --json)
           fi
           echo "deploy_apps=$apps" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+      # Fail loudly if the build did not produce every app we are about to deploy.
+      - name: Built output covers deploy_apps
+        if: github.ref == 'refs/heads/main' && steps.affected.outputs.deploy_apps != '[]'
+        env:
+          DEPLOY_APPS: ${{ steps.affected.outputs.deploy_apps }}
+        run: |
+          node -e 'const fs=require("node:fs");const m=JSON.parse(process.env.DEPLOY_APPS).filter((a)=>!fs.existsSync("dist/apps/"+a));if(m.length){console.error("::error::deploy_apps has no build output in dist/apps: "+m.join(", "));process.exit(1)}console.log("dist/apps covers: "+process.env.DEPLOY_APPS)'
       # Build once: everything deployable for this commit, uploaded one time.
       - if: github.ref == 'refs/heads/main' && steps.affected.outputs.deploy_apps != '[]'
         uses: actions/upload-artifact@v7
