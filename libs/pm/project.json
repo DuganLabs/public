@@ -21,6 +21,8 @@
         "{workspaceRoot}/BOARD.md",
         "{workspaceRoot}/tools/pm/*",
         "{workspaceRoot}/tools/scripts/new-app.mjs",
+        "{workspaceRoot}/libs/greenput/**/*",
+        "{workspaceRoot}/libs/basenative/**/*",
         "{workspaceRoot}/.github/workflows/pm-merge.yml"
       ],
       "options": {

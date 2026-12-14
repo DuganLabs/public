@@ -5910,6 +5910,7 @@ generatedIdentityFor	export	apps/greenput-platform/workspace/libs/shared/design/
 generatedMarkSvg	function	apps/greenput-platform/workspace/libs/shared/design/src/brand-identity.ts	327
 generatedMarkSvg	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	32
 generatedModule	export	tools/brand/lib.mjs	150
+generatedPm	export	tools/pm/lib.mjs	11
 generateInvoiceHtml	export	apps/greenput-platform/workspace/libs/shared/documents/src/index.ts	11
 generateInvoiceHtml	function	apps/greenput-platform/workspace/libs/shared/documents/src/invoice.ts	129
 GenerateOptions	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	123
@@ -8488,7 +8489,7 @@ PM_FILTER_JS	export	libs/pm/src/page.js	59
 PM_LINK	export	libs/pm/src/index.js	5
 PM_LINK	export	libs/pm/src/mount.js	8
 pm-filter	component	libs/pm/src/page.js	60
-pmApps	function	tools/pm/lib.mjs	10
+pmApps	function	tools/pm/lib.mjs	13
 pmCommand	function	apps/basenative-framework/workspace/packages/cli/src/lib/pkg-manager.js	57
 pmLoginLocation	export	libs/pm/src/index.js	5
 pmLoginLocation	function	libs/pm/src/mount.js	25
@@ -8788,13 +8789,13 @@ rcNum	function	apps/greenput-platform/workspace/libs/shared/pricing/src/rate-car
 react	export	apps/basenative-framework/workspace/benchmarks/llm/react/build.mjs	22
 reactiveList	function	apps/t4bs-game/src/lib/dom.js	91
 read	export	apps/duganlabs/private/tests/helpers/css.mjs	8
-readAll	function	tools/pm/lib.mjs	30
-readApp	function	tools/pm/lib.mjs	21
+readAll	function	tools/pm/lib.mjs	33
+readApp	function	tools/pm/lib.mjs	24
 readCookie	function	apps/t4bs-game/functions/_shared/util.js	84
 readCraft	function	apps/greenput-platform/workspace/e2e/responsive/craft.ts	19
 readCredentialsRow	function	apps/pendingbusiness-app/workspace/worker/src/plaid.ts	32
 readDragData	function	apps/basenative-framework/workspace/packages/components/src/internal/drag.js	38
-readEpics	function	tools/pm/lib.mjs	15
+readEpics	function	tools/pm/lib.mjs	18
 readEstimateLineItem	function	apps/greenput-platform/workspace/libs/shared/models/src/estimate-line-item.ts	37
 readEstimateLineItem	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	62
 readEstimateLineItems	function	apps/greenput-platform/workspace/libs/shared/models/src/estimate-line-item.ts	63
@@ -9137,7 +9138,7 @@ renderProse	function	apps/greenput-platform/workspace/apps/tenant-site/src/intak
 renderRecoverRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/recover/recover.ts	89
 renderReportsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/reports/reports.ts	140
 renderReviewsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/reviews/reviews.ts	27
-renderRootBoard	function	tools/pm/lib.mjs	45
+renderRootBoard	function	tools/pm/lib.mjs	48
 renderRoute	function	apps/basenative-framework/workspace/examples/express/page.js	556
 renderScheduleList	function	apps/t4bs-game/src/lib/admin-view.js	38
 renderScreenFields	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	340
