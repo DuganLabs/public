@@ -29,7 +29,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 4 | 3 | 1 | 1 | 4 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 42 | 8 | 0 | 2 | 6 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 42 | 7 | 0 | 3 | 6 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 16 | 6 | 0 | 3 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 2 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -39,10 +39,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (15)
+## Review (16)
 
 - basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- duganlabs/T25 — Built on GreenPut with BaseNative: subscribe component and footer badge (brief F23, epic E14, https://github.com/DuganLabs/public/pull/186)
 - duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
 - duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
@@ -61,12 +62,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (23)
+## Ready (22)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
-- duganlabs/T25 — Built on GreenPut with BaseNative: subscribe component and footer badge (brief F23, epic E14)
 - duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
 - duganlabs/T6 — Serve /pm on the other 10 domain apps (brief F4, epic E5)
 - duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)

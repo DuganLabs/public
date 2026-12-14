@@ -124,6 +124,12 @@ function attribution({ text, links = {} }) {
   return html`<small class="attrib">${parts}</small>`;
 }
 
+function badge({ label, href, withLabel, withHref }) {
+  const mark = html`<svg class="gp-mark" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1c3.9 0 7 3.1 7 7s-3.1 7-7 7c-1 0-1.900-.200-2.700-.600C8.600 12.400 10 10.500 10 8.200 10 6 8.700 4.200 6.800 3.400 7.200 1.900 7.600 1 8 1zM1 8c0-1.300.4-2.600 1-3.600C4.200 4.900 5.800 6.300 5.800 8.200c0 1.500-.8 2.800-2 3.500A7 7 0 011 8z"/></svg>`;
+  const link = (t, h) => html`<a href="${h}" rel="noopener">${t}</a>`;
+  return html`<small class="attrib gp-badge">${mark}<span>Built on ${link(label, href)}${withLabel ? html` with ${link(withLabel, withHref)}` : ''}</span></small>`;
+}
+
 function footer(c) {
   const year = new Date().getUTCFullYear();
   const parent = c.source === 'duganlabs' || c.parentLabel === ''
@@ -132,8 +138,10 @@ function footer(c) {
   // brand.attribution: small credit line for sites hosted for a client ("Built on X, hosted on Y").
   // c.credit: the host's platform credit (GreenPut tenants: "Built on BaseNative, Grown on GreenPut").
   // brand.attribution marks a client site, which drops the DuganLabs parent link.
+  // c.badge ({ label, href, withLabel, withHref }): the platform badge (mono mark plus "Built on <label> with <withLabel>"),
+  // supplied by the host as data (basenative never names GreenPut). It replaces the credit line.
   const credit = c.credit ?? c.brand?.attribution;
-  const attrib = credit ? attribution(credit) : '';
+  const attrib = c.badge ? badge(c.badge) : credit ? attribution(credit) : '';
   const byline = operatorByline(c);
   const bylineBit = byline ? html`. ${byline}.` : '';
   const termsLink = byline ? html`<a href="/terms">Terms</a>` : '';
