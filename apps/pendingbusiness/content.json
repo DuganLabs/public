@@ -1,6 +1,7 @@
 {
   "name": "PendingBusiness",
   "domain": "pendingbusiness.com",
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL" },
   "source": "pendingbusiness",
   "analyticsToken": "082de1934002430e9156d3c6e18ab34e",
   "status": "private-beta",

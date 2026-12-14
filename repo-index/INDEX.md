@@ -6,7 +6,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 
 ## How to use
 
-- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form and site routing: `libs/coming-soon`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`.
+- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form and site routing: `libs/coming-soon`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`. New micro site (tenant entry + domain + Turnstile hostname): `docs/greenput/onboarding-micro-site.md`.
 - Per-site name, colors, copy, OG: `apps/<domain>/content.json`.
 - New domain: `node tools/scripts/new-app.mjs example.com` (also seeds `apps/<name>/pm/`).
 - Routes and Worker/Pages names: `repo-index/routes.md`, or each app’s `wrangler.toml`.

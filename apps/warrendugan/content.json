@@ -1,6 +1,7 @@
 {
   "name": "WarrenDugan",
   "domain": "warrendugan.com",
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL" },
   "source": "warrendugan",
   "analyticsToken": "d66fa24dab33433497a3d36bd965981f",
   "status": "coming-soon",

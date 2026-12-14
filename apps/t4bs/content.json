@@ -1,6 +1,7 @@
 {
   "name": "T4BS",
   "domain": "t4bs.com",
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL" },
   "source": "t4bs",
   "analyticsToken": "a6eb162865bb4319b158800e0b97b5cb",
   "status": "coming-soon",

@@ -1016,7 +1016,7 @@ function renderIndex(data) {
   w('');
   w('## How to use');
   w('');
-  w('- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form and site routing: `libs/coming-soon`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`.');
+  w('- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form and site routing: `libs/coming-soon`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`. New micro site (tenant entry + domain + Turnstile hostname): `docs/greenput/onboarding-micro-site.md`.');
   w('- Per-site name, colors, copy, OG: `apps/<domain>/content.json`.');
   w('- New domain: `node tools/scripts/new-app.mjs example.com` (also seeds `apps/<name>/pm/`).');
   w('- Routes and Worker/Pages names: `repo-index/routes.md`, or each app\u2019s `wrangler.toml`.');

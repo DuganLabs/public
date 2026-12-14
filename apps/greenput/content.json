@@ -2,6 +2,7 @@
   "name": "GreenPut",
   "legalName": "Warren Michael Dugan",
   "domain": "greenput.com",
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL" },
   "source": "greenput",
   "status": "private-beta",
   "brand": {

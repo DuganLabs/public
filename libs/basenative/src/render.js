@@ -155,7 +155,8 @@ function signupForm(c, env, state, priv = false) {
   const err = state.error ? ERRORS[state.error] ?? ERRORS.server : '';
   const emailInvalid = state.error === 'email';
   const consentInvalid = state.error === 'consent';
-  if (c.leadForm) return leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv });
+  // A privateForm site shows its pilot fields only on private.<domain>/lead-form; its apex keeps the plain email signup.
+  if (c.leadForm && (priv || !c.privateForm)) return leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv });
   return html`<form id="lead" class="signup" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
   <div class="field">
     <label class="sr-only" for="email">Email address</label>
