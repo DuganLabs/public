@@ -574,17 +574,6 @@ export default {
         }
       },
       {
-        "id": "T25",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
-        "props": {
-          "brief": "F23",
-          "epic": "E14",
-          "priority": "P0"
-        }
-      },
-      {
         "id": "T27",
         "kind": "task",
         "status": "accepted",
@@ -675,6 +664,19 @@ export default {
           "roadmap": "R3",
           "size": "S",
           "lane": "openclaw@mini"
+        }
+      },
+      {
+        "id": "T25",
+        "kind": "task",
+        "status": "review",
+        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
+        "props": {
+          "brief": "F23",
+          "epic": "E14",
+          "priority": "P0",
+          "pr": "https://github.com/DuganLabs/public/pull/186",
+          "last": "ready -> review by sem 2026-12-14 (pr opened)"
         }
       },
       {

@@ -17,12 +17,12 @@ test('hipowerinc wires createTenant from @duganlabs/greenput, not the coming-soo
   assert.equal(pkg.dependencies['@duganlabs/coming-soon'], undefined);
 });
 
-test('client brand: GreenPut credit only, no DuganLabs line, no brand.attribution', async () => {
+test('client brand: GreenPut badge only, no DuganLabs line, no brand.attribution', async () => {
   assert.equal(content.brand.attribution, undefined);
   assert.equal(content.parentLabel, '');
   assert.deepEqual(validateTenant(content), []);
   const html = await (await createTenant(content).fetch(new Request('https://hipowerinc.com/'), {})).text();
-  assert.ok(html.includes('<span>© ' + new Date().getUTCFullYear() + ' HiPowerInc<small class="attrib">Built on <a href="https://basenative.com">BaseNative</a>, Grown on <a href="https://greenput.com">GreenPut</a></small></span>'));
+  assert.match(html, /<span>© \d{4} HiPowerInc<small class="attrib gp-badge">.*Built on <a href="https:\/\/greenput\.com\/\?utm_source=hipowerinc\.com&amp;utm_medium=badge&amp;utm_campaign=built-on-greenput" rel="noopener">GreenPut<\/a> with <a href="https:\/\/basenative\.com\//);
   assert.doesNotMatch(html, /DuganLabs<\/a> project|hosted on/i);
 });
 

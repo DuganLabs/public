@@ -1,5 +1,5 @@
 import { createSite } from '@duganlabs/basenative/site';
-import { footerCredit, CREDIT_TEXT, CREDIT_LINKS } from './footer.js';
+import { footerCredit, footerBadge, CREDIT_TEXT, CREDIT_LINKS } from './footer.js';
 import { assertContent } from './content.js';
 import { CONSENT_VERSION } from './consent.js';
 import { leadsPasskeyStore } from './leads-store.js';
@@ -74,6 +74,7 @@ export function describeTenant(config) {
     leadFields: Object.freeze([...(config.leadForm?.fields ?? [])]),
     smsConsentVersion: config.leadForm?.smsConsent?.version ?? null,
     credit: footerCredit().toString(),
+    badge: footerBadge(config.domain),
   });
 }
 
@@ -99,8 +100,9 @@ export function createTenant(rawContent, brandAssets, options = {}) {
   const { mailer: injected, ...siteOptions } = options;
   const mailer = assertMailer(injected ?? noopMailer);
   const doi = resolveDoubleOptIn(content.signup).enabled;
+  const badge = footerBadge(content.domain);
   const joinedNote = doi ? { title: 'Check your inbox.', text: 'We sent a link to confirm your email. You are not on the list until you click it.' } : undefined;
-  return createSite({ ...content, form, ...(joinedNote ? { joinedNote } : {}), consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS } }, brandAssets, {
+  return createSite({ ...content, form, ...(joinedNote ? { joinedNote } : {}), consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS }, ...(badge ? { badge } : {}) }, brandAssets, {
     ...siteOptions,
     routes: (ctx) => leadRoutes({ ...ctx, mailer }),
     ownerRoutes,

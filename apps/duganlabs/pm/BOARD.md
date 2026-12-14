@@ -208,10 +208,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
-  - brief: F23
-  - epic: E14
-  - priority: P0
 - T27 — Dogfooding scorecard, runbook and acceptance gate
   - brief: F25
   - epic: E14
@@ -261,6 +257,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
+- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
+  - brief: F23
+  - epic: E14
+  - priority: P0
+  - pr: https://github.com/DuganLabs/public/pull/186
+  - last: ready -> review by sem 2026-12-14 (pr opened)
 - T3 — List only GreenPut and BaseNative as products
   - brief: F3
   - pr: https://github.com/DuganLabs/public/pull/89

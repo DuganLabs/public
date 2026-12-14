@@ -208,4 +208,7 @@ main{flex:1 0 auto}
 .attrib{display:block;margin-top:2px;font-size:.75rem;line-height:1.4;color:var(--faint)}
 .attrib a{color:inherit;text-underline-offset:3px}
 .attrib a:hover{color:var(--fg)}
+.gp-badge{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.gp-badge .gp-mark{flex:none;color:var(--muted);width:14px;height:14px}
+.gp-badge a{min-height:24px;display:inline-flex;align-items:center;text-decoration:underline;color:var(--fg)}
 `;
