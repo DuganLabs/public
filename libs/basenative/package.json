@@ -4,12 +4,20 @@
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
-  "description": "BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell, credit line, and the owner passkey store contract. Never imports GreenPut (ADR 0008).",
+  "description": "BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell and layout, brand and marks, security headers, the private-host gate and owner passkey login (src/auth), and the passkey store contract. Never imports GreenPut (ADR 0008).",
   "exports": {
     ".": "./src/index.js",
     "./escape": "./src/escape.js",
     "./tokens": "./src/tokens.js",
     "./shell": "./src/shell.js",
-    "./auth-store": "./src/auth-store.js"
+    "./auth-store": "./src/auth-store.js",
+    "./headers": "./src/headers.js",
+    "./render": "./src/render.js",
+    "./styles": "./src/styles.js",
+    "./brand": "./src/brand.js",
+    "./icons": "./src/icons.js",
+    "./logo": "./src/logo.js",
+    "./marks/*": "./src/marks/*.js",
+    "./auth/*": "./src/auth/*.js"
   }
 }

@@ -90,18 +90,28 @@ const PURPOSE = {
  */
 const HOTSPOTS = [
   {
-    area: 'Cross-site landing, login, owner hub',
-    path: 'libs/coming-soon/src',
-    change: 'UI, copy chrome, passkey login, owner area on private.<domain>, lead form, security headers.',
+    area: 'Shared UI, runtime, owner login (BaseNative)',
+    path: 'libs/basenative/src',
+    change: 'Page layouts and stylesheet, brand and marks, security headers, tokens, page shell. Owner passkey login and the private-host gate live in src/auth/ (protected path). Never imports GreenPut (ADR 0008).',
     files: [
-      'libs/coming-soon/src/render.js',
-      'libs/coming-soon/src/styles.js',
-      'libs/coming-soon/src/brand.js',
-      'libs/coming-soon/src/gate.js',
-      'libs/coming-soon/src/webauthn.js',
+      'libs/basenative/src/render.js',
+      'libs/basenative/src/styles.js',
+      'libs/basenative/src/brand.js',
+      'libs/basenative/src/headers.js',
+      'libs/basenative/src/auth/gate.js',
+      'libs/basenative/src/auth/webauthn.js',
+      'libs/basenative/src/auth/access.js',
+      'libs/basenative/src/auth-store.js',
+    ],
+  },
+  {
+    area: 'Site kit: routing, lead form, leads view',
+    path: 'libs/coming-soon/src',
+    change: 'createSite routing, lead form and leads view over the LEADS binding, content.json contract. Re-exports the modules that moved to libs/basenative until P6; GreenPut concerns move to libs/greenput in P3.',
+    files: [
       'libs/coming-soon/src/site.js',
       'libs/coming-soon/src/content.js',
-      'libs/coming-soon/src/access.js',
+      'libs/coming-soon/src/leads-store.js',
     ],
   },
   {
@@ -130,7 +140,7 @@ const HOTSPOTS = [
     area: 'Brand marks, favicons, OG template',
     path: 'tools/brand',
     change: 'Shared brand-sheet tooling and generated marks used by the kit.',
-    files: ['tools/brand/build.mjs', 'tools/brand/lib.mjs', 'libs/coming-soon/src/logo.js'],
+    files: ['tools/brand/build.mjs', 'tools/brand/lib.mjs', 'libs/basenative/src/logo.js'],
   },
   {
     area: 'BaseNative theme and tokens',
@@ -992,7 +1002,7 @@ function renderIndex(data) {
   w('');
   w('## How to use');
   w('');
-  w('- Cross-site UI, auth, or lead form: `libs/coming-soon` (see Shared-code hotspots).');
+  w('- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form and site routing: `libs/coming-soon`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`.');
   w('- Per-site name, colors, copy, OG: `apps/<domain>/content.json`.');
   w('- New domain: `node tools/scripts/new-app.mjs example.com` (also seeds `apps/<name>/pm/`).');
   w('- Routes and Worker/Pages names: `repo-index/routes.md`, or each app\u2019s `wrangler.toml`.');
@@ -1042,7 +1052,7 @@ function renderIndex(data) {
 
   w('## Architecture notes');
   w('');
-  w('- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site chrome is `libs/coming-soon`. Anything that involves billing or hosting runs through GreenPut.');
+  w('- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site UI and owner auth are `libs/basenative`; `libs/coming-soon` is the site kit (routing, lead form) and re-exports the moved modules until P6. Anything that involves billing or hosting runs through GreenPut.');
   w('- Placement in the single DuganLabs Cloudflare account follows billing: DuganLabs-paid apps sit alongside GreenPut; GreenPut-billed apps (for example HiPowerInc) sit under GreenPut. Hosting is at cost; revenue is from the leads architecture.');
   w('- `private.<domain>` is the owner area. The public apex is the coming-soon page and lead form. `/app` on the apex redirects to `private.`. A site with `privateForm: true` (hipowerinc) has no public form: its lead form is at `private.<domain>/lead-form` behind the owner login and posts to the same dl-leads pipeline.');
   w('- `services/leads` has no public route. Sites reach it through the `LEADS` service binding.');

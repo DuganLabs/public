@@ -2016,7 +2016,7 @@
       "name": "basenative-kit",
       "type": "lib",
       "path": "libs/basenative",
-      "purpose": "BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell, credit line, and the owner passkey store contract. Never imports GreenPut (ADR 0008).",
+      "purpose": "BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell and layout, brand and marks, security headers, the private-host gate and owner passkey login (src/auth), and the passkey store contract. Never imports GreenPut (ADR 0008).",
       "domain": null,
       "tags": [
         "npm:private",
@@ -2038,6 +2038,7 @@
       "test": "node --test 'libs/basenative/test/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
+        "coming-soon",
         "greenput-kit"
       ],
       "parent": null
@@ -2065,7 +2066,9 @@
         "libs/coming-soon/project.json"
       ],
       "test": "node --test 'libs/coming-soon/test/*.test.mjs'",
-      "dependsOn": [],
+      "dependsOn": [
+        "basenative-kit"
+      ],
       "usedBy": [
         "basenative",
         "boxsized",
@@ -2155,18 +2158,29 @@
   ],
   "hotspots": [
     {
-      "area": "Cross-site landing, login, owner hub",
-      "path": "libs/coming-soon/src",
-      "change": "UI, copy chrome, passkey login, owner area on private.<domain>, lead form, security headers.",
+      "area": "Shared UI, runtime, owner login (BaseNative)",
+      "path": "libs/basenative/src",
+      "change": "Page layouts and stylesheet, brand and marks, security headers, tokens, page shell. Owner passkey login and the private-host gate live in src/auth/ (protected path). Never imports GreenPut (ADR 0008).",
       "files": [
-        "libs/coming-soon/src/render.js",
-        "libs/coming-soon/src/styles.js",
-        "libs/coming-soon/src/brand.js",
-        "libs/coming-soon/src/gate.js",
-        "libs/coming-soon/src/webauthn.js",
+        "libs/basenative/src/render.js",
+        "libs/basenative/src/styles.js",
+        "libs/basenative/src/brand.js",
+        "libs/basenative/src/headers.js",
+        "libs/basenative/src/auth/gate.js",
+        "libs/basenative/src/auth/webauthn.js",
+        "libs/basenative/src/auth/access.js",
+        "libs/basenative/src/auth-store.js"
+      ],
+      "present": true
+    },
+    {
+      "area": "Site kit: routing, lead form, leads view",
+      "path": "libs/coming-soon/src",
+      "change": "createSite routing, lead form and leads view over the LEADS binding, content.json contract. Re-exports the modules that moved to libs/basenative until P6; GreenPut concerns move to libs/greenput in P3.",
+      "files": [
         "libs/coming-soon/src/site.js",
         "libs/coming-soon/src/content.js",
-        "libs/coming-soon/src/access.js"
+        "libs/coming-soon/src/leads-store.js"
       ],
       "present": true
     },
@@ -2206,7 +2220,7 @@
       "files": [
         "tools/brand/build.mjs",
         "tools/brand/lib.mjs",
-        "libs/coming-soon/src/logo.js"
+        "libs/basenative/src/logo.js"
       ],
       "present": true
     },
@@ -2825,6 +2839,19 @@
           "STATION_TUNNEL_URL"
         ]
       },
+      "basenative-kit": {
+        "secrets": [
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS"
+        ],
+        "vars": [
+          "ACCESS_AUD",
+          "ACCESS_TEAM_DOMAIN",
+          "DEV_ACCESS_EMAIL",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY"
+        ]
+      },
       "boxsized": {
         "secrets": [],
         "vars": [
@@ -2835,13 +2862,9 @@
       "coming-soon": {
         "secrets": [
           "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN"
         ],
         "vars": [
-          "ACCESS_AUD",
-          "ACCESS_TEAM_DOMAIN",
-          "DEV_ACCESS_EMAIL",
           "OWNER_HANDLES",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
@@ -4187,5 +4210,5 @@
       }
     ]
   },
-  "symbolsCount": 11080
+  "symbolsCount": 11187
 }

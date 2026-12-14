@@ -33,7 +33,7 @@ try {
 
 console.log('\n2. Checking coming-soon imports BaseNative components...');
 try {
-  const renderPath = path.join(dir, 'libs/coming-soon/src/render.js');
+  const renderPath = path.join(dir, 'libs/basenative/src/render.js');
   if (existsSync(renderPath)) {
     console.log('   OK: render.js exists');
     const content = readFileSync(renderPath, 'utf8');
@@ -115,7 +115,7 @@ try {
 
 console.log('\n5. Checking component weight constraints...');
 try {
-  const renderPath = path.join(dir, 'libs/coming-soon/src/render.js');
+  const renderPath = path.join(dir, 'libs/basenative/src/render.js');
   if (existsSync(renderPath)) {
     const content = readFileSync(renderPath, 'utf8');
     

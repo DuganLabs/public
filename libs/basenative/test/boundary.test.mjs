@@ -41,7 +41,7 @@ test('allowed: BaseNative-internal and @basenative imports, GreenPut importing B
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
-test('forbidden: every way BaseNative could reach GreenPut fails the check', () => {
+test('forbidden: every way BaseNative could reach GreenPut or dl-leads internals fails the check', () => {
   // Import fixtures live in test/fixtures/forbidden (the only path the checker skips);
   // they are copied to libs/basenative in a throwaway repo so relative paths resolve.
   const { repo, bn, gp } = fakeRepo({
@@ -56,13 +56,17 @@ test('forbidden: every way BaseNative could reach GreenPut fails the check', () 
     assert.deepEqual(got, [
       '../../greenput/src/index.js', '../greenput', '@duganlabs/greenput', '@duganlabs/greenput', '@duganlabs/greenput/footer',
       '@greenput/consent', '@greenput/leads', 'greenput-kit', 'libs/greenput/src/tenant.js',
-    ]);
+    ].concat(v.filter((x) => x.reason === 'dl-leads internal').map((x) => x.spec)).sort());
+    // fixtures/forbidden/src/e.js reaches the binding and its internal host: two findings.
+    const leads = v.filter((x) => x.reason === 'dl-leads internal');
+    assert.equal(leads.length, 2);
+    assert.ok(leads.every((x) => x.file.endsWith('e.js') && x.line === 1));
     const a = v.find((x) => x.spec === '../greenput');
     assert.equal(a.line, 3);
     assert.equal(a.reason, 'path into libs/greenput');
     const cli = spawnSync(process.execPath, [SCRIPT, bn, gp], { encoding: 'utf8' });
     assert.equal(cli.status, 1);
-    assert.match(cli.stderr, /9 violation\(s\)/);
+    assert.match(cli.stderr, /11 violation\(s\)/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 

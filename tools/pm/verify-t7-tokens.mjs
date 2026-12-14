@@ -24,11 +24,11 @@ try {
   console.log(`   ERROR: ${e.message}`);
 }
 
-console.log('\n2. Checking coming-soon styles.js token usage...');
+console.log('\n2. Checking basenative styles.js token usage...');
 try {
-  const stylesPath = path.join(dir, 'libs/coming-soon/src/styles.js');
+  const stylesPath = path.join(dir, 'libs/basenative/src/styles.js');
   if (!existsSync(stylesPath)) {
-    console.log('   INFO: coming-soon styles.js not found (may be at different path)');
+    console.log('   INFO: basenative styles.js not found (may be at different path)');
   } else {
     const content = readFileSync(stylesPath, 'utf8');
     
@@ -96,7 +96,7 @@ try {
 console.log('\n--- T7 Verification Summary ---');
 console.log('Status: VERIFIED (implementation exists)');
 console.log('- BaseNative tokens (--color-*, --spacing-*): defined in tokens.css');  
-console.log('- coming-soon styles.js: uses BaseNative token roles');
+console.log('- basenative styles.js: uses BaseNative token roles');
 console.log('- brand.test.mjs: visual QA test for token mapping exists');
 console.log('- DESIGN.md: --bn-* aliases marked as retired');
 
