@@ -11,11 +11,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - after: T55, T56
   - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
-- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
-  - brief: F23
-  - epic: E14
-  - priority: P0
-  - blocked_on: CDO design acceptance criteria
 - T19 — Shared consent management platform package
   - brief: F17
   - epic: E8
@@ -39,14 +34,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - epic: E14
   - priority: P0
   - after: T25
-- T26 — Migrate existing dl-leads signups and retire ad hoc lead forms
-  - brief: F24
-  - epic: E14
-  - priority: P1
-- T27 — Dogfooding scorecard, runbook and acceptance gate
-  - brief: F25
-  - epic: E14
-  - priority: P1
 - T31 — Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)
   - brief: F24
   - epic: E14
@@ -214,9 +201,21 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - why: Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx).
   - priority: P3
+- T26 — Migrate existing dl-leads signups and retire ad hoc lead forms
+  - brief: F24
+  - epic: E14
+  - priority: P1
 
 ## Ready
 
+- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
+  - brief: F23
+  - epic: E14
+  - priority: P0
+- T27 — Dogfooding scorecard, runbook and acceptance gate
+  - brief: F25
+  - epic: E14
+  - priority: P1
 - T55 — Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)
   - brief: F31
   - epic: E14

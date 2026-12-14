@@ -8,6 +8,7 @@
 - cards: 
 - priority: P2
 - source: CTO per Chief, 2026-12-05
+- card: SEM
 
 ## Problem
 
@@ -69,6 +70,15 @@ The standard design ACs in `libs/pm/templates/brief.md` (`## Design ACs (UI brie
 - [ ] BaseNative first: reuse a BaseNative component or token before hand-rolling; no raw color, length, or duration outside tokens (ds-lint DS009); no glyph icons (DS010); no React or JSX; a shared defect is fixed in the component, not the page.
 - [ ] Owner surfaces: the same brand shell on `private.greenput.com` as the apex (mark, mono favicon, theme-color, light and dark); `/login` returns 200; gated paths stay as they are.
 - [ ] No secrets, personal data, or unannounced project names in copy, screenshots, or the PR.
+
+## Design acceptance criteria
+
+- [ ] It's behind the shared owner passkey gate. Signed-out users are redirected to sign-in with a return path, the page is noindex, and no admin UI or API data reaches signed-out users.
+- [ ] It's built from the BaseNative shell and tokens with GreenPut branding, and reuses the shared table and list components.
+- [ ] Every api.greenput.com/api/admin/* route used has loading, empty and error states. Errors appear inline and are announced with aria-live.
+- [ ] Destructive actions use a danger-styled button and a confirm dialog that traps focus, closes on Esc and returns focus to the button that opened it.
+- [ ] Tables have a header row, a caption or aria-label, and a stacked layout at 375px with no horizontal page scroll.
+- [ ] admin.greenput.com returns a 301 to the new route, or a 410 if it's retired. It never serves a stale page.
 
 ## Metrics
 

@@ -1,11 +1,10 @@
 # F20 — Email sending through Cloudflare Email Sending from notify.greenput.com
 
-- status: proposed
+- status: accepted
 - owner: tpm
-- tier: 0
+- tier: 3
 - worker: CAO +1
 - epic: E14
-- blocked_on: CDO design acceptance criteria (UI brief, rule of 2026-12-05)
 - cards: T22
 - priority: P0
 - size: M
@@ -40,6 +39,15 @@ Out: marketing campaigns and newsletters (later).
 - [ ] Send credentials and keys come only from Doppler.
 - [ ] Any Cloudflare Email Sending cost or plan change is flagged to CFO and Chief before setup.
 - [ ] Templates follow the brand block in content.json for each site. Standard Design ACs apply; CDO design ACs attached before Ready.
+
+## Design acceptance criteria
+
+- [ ] Every email has an HTML part and a plain-text part with the same content, and the plain-text version reads cleanly on its own.
+- [ ] Sender name, mark and accent color come from the sending site's brand block. The subject starts with the site name, e.g. "T4BS: Confirm your email".
+- [ ] The layout is a single column no wider than 600px. Text is real text, not images, and body text is at least 16px.
+- [ ] Link text has at least 4.5:1 contrast. Screenshots in Gmail web and iOS Mail, in light and dark, are attached to the PR.
+- [ ] The confirm button is a bulletproof button, and the raw URL is also shown below it.
+- [ ] Every non-transactional email has a working unsubscribe link in the footer, plus the List-Unsubscribe and List-Unsubscribe-Post headers.
 
 ## Metrics
 

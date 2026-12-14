@@ -1,11 +1,10 @@
 # F23 — Built on GreenPut with BaseNative: shared subscribe component and footer badge
 
-- status: proposed
+- status: accepted
 - owner: tpm
-- tier: 0
+- tier: 3
 - worker: CAO +1
 - epic: E14
-- blocked_on: CDO design acceptance criteria (UI brief, rule of 2026-12-05)
 - cards: T25
 - priority: P0
 - size: M
@@ -40,6 +39,15 @@ Out: per-app migration (rollout cards on this board).
 - [ ] new-app seeds the component and badge for new domains.
 - [ ] Turnstile and the passkey login keep working, and CSP stays tight.
 - [ ] Standard Design ACs apply; CDO design ACs attached before Ready.
+
+## Design acceptance criteria
+
+- [ ] It's one shared BaseNative component used on all 11 apexes, with no per-site forks. The accent, copy and list ID come from the brand block.
+- [ ] It implements every F19 state and works with JS off: plain form POST, falling back to a full-page result.
+- [ ] It's responsive at 375, 768 and 1280px, and the field and button stack at 375px. Target size is at least 24x24 (WCAG 2.2), and the field and button are at least 44px tall.
+- [ ] The badge is a small mono mark plus the text "Built on GreenPut" in the footer, switches light and dark, and has at least 4.5:1 text contrast. It links to https://greenput.com with a UTM tag naming the source site, and has no layout shift.
+- [ ] The badge is not shown on the greenput.com apex.
+- [ ] PR screenshots cover all 11 sites at 375 and 1280, in light and dark.
 
 ## Metrics
 

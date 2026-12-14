@@ -29,8 +29,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 4 | 3 | 1 | 1 | 4 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 44 | 9 | 0 | 2 | 3 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 17 | 5 | 0 | 1 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| duganlabs | 42 | 11 | 0 | 2 | 3 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| greenput | 14 | 8 | 0 | 1 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 2 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 3 | 0 | 1 | 2 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -60,11 +60,13 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (23)
+## Ready (28)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
+- duganlabs/T25 — Built on GreenPut with BaseNative: subscribe component and footer badge (brief F23, epic E14)
+- duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
 - duganlabs/T55 — Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b) (brief F31, epic E14)
 - duganlabs/T56 — Move duganlabs onto createTenant (P5c) (brief F31, epic E14)
 - duganlabs/T58 — new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist (brief F33, epic E14)
@@ -74,6 +76,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - duganlabs/T10 — CI sets pr when the merged PR names the item (brief F8, epic E5)
 - duganlabs/T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate) (epic E1)
+- greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14)
+- greenput/T22 — Email sending from notify.greenput.com (brief F20, epic E14)
+- greenput/T23 — One-click unsubscribe, suppression, bounces and complaints (brief F21, epic E14)
 - greenput/T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com (brief F23, epic E13)
 - greenput/T29 — [VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags (brief F27, epic E13)
 - greenput/T26 — [VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator (brief F24, epic E13)
@@ -123,9 +128,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F20 GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments | proposed | 0/5 | [F20-gtm-ci-publish-and-environments.md](apps/duganlabs/pm/briefs/F20-gtm-ci-publish-and-environments.md) |
 | duganlabs/F21 Shared loader package every app imports for the consent platform (GTM optional) | proposed | 0/5 | [F21-shared-consent-and-gtm-loader.md](apps/duganlabs/pm/briefs/F21-shared-consent-and-gtm-loader.md) |
 | duganlabs/F22 Drift detection between the live GTM container and the repo | proposed | 0/4 | [F22-gtm-drift-detection.md](apps/duganlabs/pm/briefs/F22-gtm-drift-detection.md) |
-| duganlabs/F23 Built on GreenPut with BaseNative: shared subscribe component and footer badge | proposed | 0/6 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
+| duganlabs/F23 Built on GreenPut with BaseNative: shared subscribe component and footer badge | accepted | 0/6 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
 | duganlabs/F24 Every coming-soon page moves to the GreenPut email-subscribe flow | proposed | 0/5 | [F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md](apps/duganlabs/pm/briefs/F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md) |
-| duganlabs/F25 Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate | proposed | 0/4 | [F25-validate-greenput-and-basenative-operations-by-dogfooding.md](apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md) |
+| duganlabs/F25 Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate | accepted | 0/4 | [F25-validate-greenput-and-basenative-operations-by-dogfooding.md](apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md) |
 | duganlabs/F26 Monorepo layout and naming rules (ADR): one directory per product | proposed | 0/5 | [F26-monorepo-layout-and-naming-rules-adr.md](apps/duganlabs/pm/briefs/F26-monorepo-layout-and-naming-rules-adr.md) |
 | duganlabs/F27 Directory moves: one directory per product, as pure path moves | proposed | 0/5 | [F27-directory-moves-one-directory-per-product.md](apps/duganlabs/pm/briefs/F27-directory-moves-one-directory-per-product.md) |
 | duganlabs/F28 Tooling follows the new layout: new-app, repo-index, PM sync, CI and AGENTS.md | proposed | 0/7 | [F28-tooling-follows-the-new-layout.md](apps/duganlabs/pm/briefs/F28-tooling-follows-the-new-layout.md) |
@@ -152,9 +157,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F16 Retention schedules and TCPA record retention | proposed | 0/4 | [F16-retention-schedules.md](apps/greenput/pm/briefs/F16-retention-schedules.md) |
 | greenput/F17 Lawful basis register, records of processing, DPAs, subprocessors and service-provider terms | proposed | 0/5 | [F17-lawful-basis-ropa-and-processor-terms.md](apps/greenput/pm/briefs/F17-lawful-basis-ropa-and-processor-terms.md) |
 | greenput/F18 Sensitive personal information limits | proposed | 0/4 | [F18-sensitive-data-limits.md](apps/greenput/pm/briefs/F18-sensitive-data-limits.md) |
-| greenput/F19 Email subscribe flow type with double opt-in | proposed | 0/7 | [F19-email-subscribe-flow-type-with-double-opt-in.md](apps/greenput/pm/briefs/F19-email-subscribe-flow-type-with-double-opt-in.md) |
-| greenput/F20 Email sending through Cloudflare Email Sending from notify.greenput.com | proposed | 0/6 | [F20-email-sending-from-notify-greenput-com.md](apps/greenput/pm/briefs/F20-email-sending-from-notify-greenput-com.md) |
-| greenput/F21 One-click unsubscribe, suppression list, and bounce and complaint handling | proposed | 0/6 | [F21-one-click-unsubscribe-suppression-bounces-complaints.md](apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md) |
+| greenput/F19 Email subscribe flow type with double opt-in | accepted | 0/7 | [F19-email-subscribe-flow-type-with-double-opt-in.md](apps/greenput/pm/briefs/F19-email-subscribe-flow-type-with-double-opt-in.md) |
+| greenput/F20 Email sending through Cloudflare Email Sending from notify.greenput.com | accepted | 0/6 | [F20-email-sending-from-notify-greenput-com.md](apps/greenput/pm/briefs/F20-email-sending-from-notify-greenput-com.md) |
+| greenput/F21 One-click unsubscribe, suppression list, and bounce and complaint handling | accepted | 0/6 | [F21-one-click-unsubscribe-suppression-bounces-complaints.md](apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md) |
 | greenput/F22 Lead flows for private subdomains (TBD) | idea | 0/1 | [F22-lead-flows-for-private-subdomains-tbd.md](apps/greenput/pm/briefs/F22-lead-flows-for-private-subdomains-tbd.md) |
 | greenput/F23 W1: Live Turnstile and a real lead in D1 from hipowerinc.com | accepted | 0/5 | [F23-live-turnstile-and-first-real-lead.md](apps/greenput/pm/briefs/F23-live-turnstile-and-first-real-lead.md) |
 | greenput/F24 W2: Routing lookup and email + SMS notification to the pilot operator | accepted | 0/6 | [F24-routing-lookup-and-contractor-email.md](apps/greenput/pm/briefs/F24-routing-lookup-and-contractor-email.md) |
@@ -182,4 +187,4 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan/F2 Owner area only on private.warrendugan.com | done | 2/2 | [F2-owner-area-only-on-private-warrendugan-com.md](apps/warrendugan/pm/briefs/F2-owner-area-only-on-private-warrendugan-com.md) |
 | warrenmd/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/warrenmd/pm/briefs/F1-dec-5-brand-sheet.md) |
 | warrenmd/F2 Owner area only on private.warrenmd.com | done | 2/2 | [F2-owner-area-only-on-private-warrenmd-com.md](apps/warrenmd/pm/briefs/F2-owner-area-only-on-private-warrenmd-com.md) |
-| warrenmd/F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD | review | 4/6 | [F3-small-size-mark-glyphs.md](apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md) |
+| warrenmd/F3 Small-size mark glyphs for VisitNorthwood, HiPowerInc and WarrenMD | review | 6/6 | [F3-small-size-mark-glyphs.md](apps/warrenmd/pm/briefs/F3-small-size-mark-glyphs.md) |

@@ -93,18 +93,6 @@ export default {
         }
       },
       {
-        "id": "T25",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
-        "props": {
-          "brief": "F23",
-          "epic": "E14",
-          "priority": "P0",
-          "blocked_on": "CDO design acceptance criteria"
-        }
-      },
-      {
         "id": "T19",
         "kind": "task",
         "status": "proposed",
@@ -160,28 +148,6 @@ export default {
           "epic": "E14",
           "priority": "P0",
           "after": "T25"
-        }
-      },
-      {
-        "id": "T26",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Migrate existing dl-leads signups and retire ad hoc lead forms",
-        "props": {
-          "brief": "F24",
-          "epic": "E14",
-          "priority": "P1"
-        }
-      },
-      {
-        "id": "T27",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Dogfooding scorecard, runbook and acceptance gate",
-        "props": {
-          "brief": "F25",
-          "epic": "E14",
-          "priority": "P1"
         }
       },
       {
@@ -594,6 +560,39 @@ export default {
           "size": "S",
           "why": "Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx).",
           "priority": "P3"
+        }
+      },
+      {
+        "id": "T26",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Migrate existing dl-leads signups and retire ad hoc lead forms",
+        "props": {
+          "brief": "F24",
+          "epic": "E14",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T25",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
+        "props": {
+          "brief": "F23",
+          "epic": "E14",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T27",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Dogfooding scorecard, runbook and acceptance gate",
+        "props": {
+          "brief": "F25",
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -1865,13 +1864,12 @@ export default {
       "slug": "built-on-greenput-with-basenative-subscribe-component-and-badge",
       "file": "F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md",
       "title": "Built on GreenPut with BaseNative: shared subscribe component and footer badge",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "epic": "E14",
-        "blocked_on": "CDO design acceptance criteria (UI brief, rule of 2026-12-05)",
         "cards": "T25",
         "priority": "P0",
         "size": "M",
@@ -1901,6 +1899,10 @@ export default {
         {
           "name": "Acceptance criteria",
           "text": "- [ ] The component posts only to the GreenPut flow over a service binding, and no app posts directly to dl-leads.\n- [ ] After submit, the page shows a \"Check your inbox\" state. Errors and rate limits have accessible messages.\n- [ ] The badge renders in the shared footer on every site, links to the GreenPut and BaseNative pages, and can't be turned off per app without an ADR.\n- [ ] new-app seeds the component and badge for new domains.\n- [ ] Turnstile and the passkey login keep working, and CSP stays tight.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Design acceptance criteria",
+          "text": "- [ ] It's one shared BaseNative component used on all 11 apexes, with no per-site forks. The accent, copy and list ID come from the brand block.\n- [ ] It implements every F19 state and works with JS off: plain form POST, falling back to a full-page result.\n- [ ] It's responsive at 375, 768 and 1280px, and the field and button stack at 375px. Target size is at least 24x24 (WCAG 2.2), and the field and button are at least 44px tall.\n- [ ] The badge is a small mono mark plus the text \"Built on GreenPut\" in the footer, switches light and dark, and has at least 4.5:1 text contrast. It links to https://greenput.com with a UTM tag naming the source site, and has no layout shift.\n- [ ] The badge is not shown on the greenput.com apex.\n- [ ] PR screenshots cover all 11 sites at 375 and 1280, in light and dark."
         },
         {
           "name": "Metrics",
@@ -1970,10 +1972,10 @@ export default {
       "slug": "validate-greenput-and-basenative-operations-by-dogfooding",
       "file": "F25-validate-greenput-and-basenative-operations-by-dogfooding.md",
       "title": "Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "epic": "E14",
         "cards": "T27",

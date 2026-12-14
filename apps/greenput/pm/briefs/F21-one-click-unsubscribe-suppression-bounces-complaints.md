@@ -1,11 +1,10 @@
 # F21 — One-click unsubscribe, suppression list, and bounce and complaint handling
 
-- status: proposed
+- status: accepted
 - owner: tpm
-- tier: 0
+- tier: 3
 - worker: CAO +1
 - epic: E14
-- blocked_on: CDO design acceptance criteria (UI brief, rule of 2026-12-05)
 - cards: T23
 - priority: P0
 - size: M
@@ -40,6 +39,14 @@ Out: per-topic preferences (greenput F14).
 - [ ] Every send checks suppression first, and a suppressed address is never mailed, including by the confirmation flow.
 - [ ] The suppression list stores hashed addresses only, so suppression still works after an erasure request (greenput F15).
 - [ ] Each event is written to the ledger (F7) and the audit log (F11).
+
+## Design acceptance criteria
+
+- [ ] One-click unsubscribe (RFC 8058 POST) works with no page and no login. The footer link lands on a branded page that says "You're unsubscribed from <site>".
+- [ ] That page offers "Resubscribe", which runs the full double opt-in again; it never re-adds the address silently.
+- [ ] A suppressed address that's submitted on the form gets the same "Check your inbox" message and is re-added only after confirmation.
+- [ ] The page states what was unsubscribed (which site) and links to the privacy policy.
+- [ ] No tracking pixels or third-party scripts appear on the unsubscribe or suppression pages.
 
 ## Metrics
 

@@ -4,21 +4,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T21 — Email subscribe flow type with double opt-in
-  - brief: F19
-  - epic: E14
-  - priority: P0
-  - blocked_on: CDO design acceptance criteria
-- T22 — Email sending from notify.greenput.com
-  - brief: F20
-  - epic: E14
-  - priority: P0
-  - blocked_on: CDO design acceptance criteria
-- T23 — One-click unsubscribe, suppression, bounces and complaints
-  - brief: F21
-  - epic: E14
-  - priority: P0
-  - blocked_on: CDO design acceptance criteria
 - T4 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3
@@ -79,6 +64,18 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+- T21 — Email subscribe flow type with double opt-in
+  - brief: F19
+  - epic: E14
+  - priority: P0
+- T22 — Email sending from notify.greenput.com
+  - brief: F20
+  - epic: E14
+  - priority: P0
+- T23 — One-click unsubscribe, suppression, bounces and complaints
+  - brief: F21
+  - epic: E14
+  - priority: P0
 - T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com
   - brief: F23
   - epic: E13
