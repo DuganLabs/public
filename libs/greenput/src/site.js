@@ -3,15 +3,16 @@
 // owner-only private lead form, pilot booking links, the Stripe billing webhook
 // proxy, hub stats and the leads view. Every one talks to dl-leads only through
 // the LEADS service binding, with the exact requests the kit sent before P3.
-import { bookingPage, leadFormPage, leadsView, message, ERRORS } from '@duganlabs/basenative/render';
+import { actionPage, bookingPage, leadFormPage, leadsView, message, ERRORS } from '@duganlabs/basenative/render';
 import { baseSecurityHeaders, json } from '@duganlabs/basenative/headers';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
+import { resolveDoubleOptIn, confirmationEmail, noopMailer } from './doi.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
 /** options.routes for createSite: public and private-host intake, booking, billing. */
-export async function leadRoutes({ c, request, env, url, method, isRead, path, prefix, ownerHost, paths, nonce, home, page }) {
+export async function leadRoutes({ c, request, env, url, method, isRead, path, prefix, ownerHost, paths, nonce, home, page, mailer = noopMailer }) {
   // The owner host never takes public intake. A privateForm site takes it here only from the signed-in owner (checked below).
   if (ownerHost && !prefix && path === '/api/lead' && !(c.privateForm && method === 'POST')) return json({ ok: false, error: 'not-found' }, 404);
   if (c.privateForm && ownerHost && isRead && path === PRIVATE_FORM_PATH) {
@@ -31,8 +32,13 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
     }
     if (c.form === false) return json({ ok: false, error: 'not-found' }, 404);
     // A privateForm site's apex takes the plain email signup; its pilot fields are owner-only.
-    return submitLead(c, request, env, '/', c.privateForm ? null : c.leadForm);
+    return submitLead(c, request, env, '/', c.privateForm ? null : c.leadForm, mailer);
   }
+  // Double opt-in confirmation (T21). GET only describes; POST confirms or asks for a new link, so a mail scanner that
+  // prefetches the link cannot confirm anyone. The token is signed and single-use in dl-leads.
+  const doi = resolveDoubleOptIn(c.signup);
+  const cm = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/confirm\/([A-Za-z0-9_.-]{10,400})(\/resend)?$/) : null;
+  if (cm && (isRead ? !cm[2] : method === 'POST')) return confirmRoute({ c, request, env, doi, token: cm[1], resend: !!cm[2], act: !isRead, mailer, nonce, path, home, page });
   if (c.leadForm && env.LEADS) {
     // Pilot booking links (signed in dl-leads) and the Stripe invoice webhook. GET only describes; POST acts,
     // so a mail scanner that prefetches the link cannot confirm, cancel or flag anything.
@@ -50,6 +56,48 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
     }
   }
   return undefined;
+}
+
+const CONFIRM_PAGES = {
+  confirmed: { title: "You're confirmed", text: (c) => 'Thanks. ' + c.name + " can now email you. You can unsubscribe from any email.", status: 200 },
+  expired: { title: 'This link has expired', text: () => 'Confirmation links work for a limited time. Ask for a new one below.', status: 410, resend: true },
+  used: { title: 'This link was already used', text: () => 'It has been used, or a newer link replaced it. Ask for a new one below if you still need to confirm.', status: 409, resend: true },
+  invalid: { title: 'Link not valid', text: () => 'This link is not valid. Sign up again from the home page.', status: 404 },
+  rate: { title: 'Please wait a bit', text: () => 'We sent a link recently. Check your inbox, or try again in a few minutes.', status: 429 },
+  sent: { title: 'Check your inbox', text: () => 'If this address still needs confirming, a new link is on its way.', status: 200 },
+  ready: { title: 'Confirm your email', text: (c) => 'Press the button to confirm that ' + c.name + ' may email you.', status: 200, confirm: true },
+};
+
+/** The confirm page, the confirm action and the rate-limited "Send a new link" action. Same answer for every address. */
+async function confirmRoute({ c, request, env, doi, token, resend, act, mailer, nonce, path, home, page }) {
+  const send = async (b) => {
+    const r = await env.LEADS.fetch('https://leads.internal/doi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      token, act, resend, doi: { ttlDays: doi.ttlDays, resendMinSeconds: doi.resendMinSeconds, maxSendsPerAddress: doi.maxSendsPerAddress },
+      ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/', ...b,
+    }) }).catch(() => null);
+    return r ? r.json().catch(() => null) : null;
+  };
+  const d = await send({});
+  if (!d) return page(message(c, { nonce, title: 'Try again later', text: 'We could not reach the signup service.', status: 'Error', path, home }), 502, { cache: 'no-store' });
+  let key = d.ok ? (resend ? 'sent' : act ? 'confirmed' : 'ready') : (d.code ?? 'invalid');
+  if (resend && d.ok && d.doi?.token) {
+    const sent = await mailDoi({ c, request, doi, mailer, d });
+    if (!sent) return page(message(c, { nonce, title: 'Try again later', text: 'We could not send the email. Please try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
+  }
+  const v = CONFIRM_PAGES[key] ?? CONFIRM_PAGES.invalid;
+  const action = key === 'ready' ? { href: '/confirm/' + token, label: 'Confirm my email' } : v.resend ? { href: '/confirm/' + token + '/resend', label: 'Send a new link' } : null;
+  return page(actionPage(c, { nonce, title: v.title, text: v.text(c), path, home, action }), v.status, { cache: 'no-store' });
+}
+
+/** Mail the confirmation link dl-leads minted; true when the mailer accepted it. */
+async function mailDoi({ c, request, doi, mailer, d }) {
+  try {
+    const origin = new URL(request.url).origin;
+    const msg = confirmationEmail({ siteName: c.name, domain: c.domain, link: origin + '/confirm/' + d.doi.token, ttlDays: doi.ttlDays });
+    const r = await mailer.send({ to: d.doi.email, ...msg });
+    if (!r?.success) console.error('confirmation email not sent', r?.error);
+    return r?.success === true;
+  } catch (e) { console.error('confirmation email failed', e?.message); return false; }
 }
 
 /** options.hubStats: lead counts for the owner hub. */
@@ -84,7 +132,7 @@ export async function ownerRoutes({ c, env, url, path, nonce, home, page, paths,
   return undefined;
 }
 
-export async function submitLead(c, request, env, back = '/', lf = c.leadForm) {
+export async function submitLead(c, request, env, back = '/', lf = c.leadForm, mailer = noopMailer) {
   const wantsJson = (request.headers.get('accept') ?? '').includes('application/json');
   const done = (ok, code) => {
     if (wantsJson) return json(ok ? { ok: true } : { ok: false, error: code, message: ERRORS[code] }, ok ? 200 : code === 'rate' ? 429 : 400);
@@ -119,6 +167,8 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm) {
       extra.zip = zip;
     }
   }
+  // Double opt-in applies to the plain email signup only; a pilot form (lf) keeps its own flow and routing.
+  const doi = lf ? { enabled: false } : resolveDoubleOptIn(c.signup);
   const body = {
     ...extra,
     email,
@@ -132,11 +182,19 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm) {
     host: new URL(request.url).hostname,
     ip: request.headers.get('cf-connecting-ip') ?? '',
     ua: (request.headers.get('user-agent') ?? '').slice(0, 300),
+    ...(doi.enabled ? { doi: { ttlDays: doi.ttlDays, resendMinSeconds: doi.resendMinSeconds, maxSendsPerAddress: doi.maxSendsPerAddress }, page: new URL(back, request.url).toString() } : {}),
   };
   let r;
   try {
     r = await env.LEADS.fetch('https://leads.internal/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   } catch { return done(false, 'server'); }
+  if (r.ok && doi.enabled) {
+    // One confirmation email, only after Turnstile passed in dl-leads. A repeat, confirmed or suppressed address gets no
+    // token and the same "check your inbox" answer. A mailer failure is an error, never a silent "check your inbox".
+    const d = await r.json().catch(() => null);
+    if (d?.doi?.token && !(await mailDoi({ c, request, doi, mailer, d }))) return done(false, 'server');
+    return done(true);
+  }
   if (r.ok) return done(true);
   const { error } = await r.json().catch(() => ({ error: 'server' }));
   return done(false, ['verify', 'rate', 'email', 'consent', 'phone', 'zip'].includes(error) ? error : 'server');

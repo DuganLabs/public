@@ -3816,9 +3816,9 @@
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
           15,
-          8,
+          7,
           0,
-          1,
+          2,
           5
         ],
         "briefs": [
@@ -4297,5 +4297,5 @@
       }
     ]
   },
-  "symbolsCount": 11267
+  "symbolsCount": 11298
 }

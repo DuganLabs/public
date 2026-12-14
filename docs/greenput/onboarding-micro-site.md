@@ -30,3 +30,20 @@ A new micro site needs three things and nothing else:
 A tenant with a contractor pilot (hipowerinc) adds `privateForm: true` and a `leadForm`. The pilot form is served only
 at `private.<domain>/lead-form` behind the owner login; the apex keeps the plain email signup. dl-leads routes a lead
 to a contractor only when it carries pilot fields (phone, service or ZIP), so an apex signup never becomes a billable lead.
+
+## Optional: double opt-in (T21, brief F19)
+
+Off by default. A tenant turns it on with one more contract entry:
+
+```json
+"signup": { "enabled": true, "turnstileSitekey": "0x...", "doubleOptIn": { "enabled": true, "ttlDays": 7, "resendMinSeconds": 60, "maxSendsPerAddress": 5 } }
+```
+
+Only `enabled` is needed; the others show their defaults and are validated (ttlDays 1..30, resendMinSeconds 30..3600, maxSendsPerAddress 1..10, unknown keys fail). No site carries code for it.
+
+- The apex form posts as before. After Turnstile passes in dl-leads, the signup is stored `pending` and dl-leads returns a signed single-use link token to the site Worker, which mails it through the injected mailer. The browser always gets the same answer ("Check your inbox") for a new, repeat, confirmed or suppressed address.
+- `/confirm/<token>` on the site: GET only describes (mail scanners cannot confirm), the button POSTs. Expired and used links offer one "Send a new link" button; resends are limited per address (`resendMinSeconds`, `maxSendsPerAddress`) and per IP.
+- A pending address is not a lead: the leads view, CSV, stats and the new-lead webhook only see `confirmed` rows. The leads view shows the count by state. Pilot requests (phone, service or ZIP) never take this path, so pilot routing is untouched.
+- A suppressed address never re-enters the flow; an unsubscribed one starts the opt-in again. Request, resend, confirm and expire are written to `consent_events` (site, disclosure version, page URL, hashed IP, user agent, time), a stand-in until the F7 ledger lands.
+- Sending: `createTenant(content, assets, { mailer })` takes any object with `async send({ to, subject, text, html })` (see `libs/greenput/src/doi.js`). Until the notify.greenput.com sender (T22) exists the default mailer fails closed: a tenant that enables double opt-in without one shows an error instead of "Check your inbox". Do not enable it on a live tenant before T22.
+- The link is signed with `BOOKING_LINK_SECRET` (Doppler duganlabs, the dl-leads secret already in use). The confirmation email copy needs the F19 lawyer review before launch.

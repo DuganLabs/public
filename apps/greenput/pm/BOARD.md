@@ -68,10 +68,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T21 — Email subscribe flow type with double opt-in
-  - brief: F19
-  - epic: E14
-  - priority: P0
 - T22 — Email sending from notify.greenput.com
   - brief: F20
   - epic: E14
@@ -122,6 +118,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/131
   - last: in_progress -> review by sem 2026-12-05 (pr opened)
+- T21 — Email subscribe flow type with double opt-in
+  - brief: F19
+  - epic: E14
+  - priority: P0
+  - lane: openclaw@mini
+  - pr: https://github.com/DuganLabs/public/pull/184
+  - last: accepted -> review by sem 2026-12-14 (pr opened)
 
 ## Done
 

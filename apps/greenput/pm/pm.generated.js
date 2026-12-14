@@ -275,17 +275,6 @@ export default {
         }
       },
       {
-        "id": "T21",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Email subscribe flow type with double opt-in",
-        "props": {
-          "brief": "F19",
-          "epic": "E14",
-          "priority": "P0"
-        }
-      },
-      {
         "id": "T22",
         "kind": "task",
         "status": "accepted",
@@ -384,6 +373,20 @@ export default {
           "lane": "openclaw@mini",
           "pr": "https://github.com/DuganLabs/public/pull/131",
           "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
+        }
+      },
+      {
+        "id": "T21",
+        "kind": "task",
+        "status": "review",
+        "title": "Email subscribe flow type with double opt-in",
+        "props": {
+          "brief": "F19",
+          "epic": "E14",
+          "priority": "P0",
+          "lane": "openclaw@mini",
+          "pr": "https://github.com/DuganLabs/public/pull/184",
+          "last": "accepted -> review by sem 2026-12-14 (pr opened)"
         }
       },
       {
