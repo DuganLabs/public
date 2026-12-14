@@ -257,7 +257,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T25 — Built on GreenPut with BaseNative: subscribe component and footer badge
+- T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
   - brief: F23
   - epic: E14
   - priority: P0

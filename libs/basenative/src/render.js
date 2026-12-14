@@ -111,6 +111,11 @@ function nav(c, { login = true } = {}) {
 </header>`;
 }
 
+function linked(text, links) {
+  const a = attribution({ text, links }).toString();
+  return raw(a.slice('<small class="attrib">'.length, -'</small>'.length));
+}
+
 function attribution({ text, links = {} }) {
   const parts = [];
   let rest = text;
@@ -124,10 +129,12 @@ function attribution({ text, links = {} }) {
   return html`<small class="attrib">${parts}</small>`;
 }
 
-function badge({ label, href, withLabel, withHref }) {
+function badge({ text, links = {}, label, href, withLabel, withHref }) {
   const mark = html`<svg class="gp-mark" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1c3.9 0 7 3.1 7 7s-3.1 7-7 7c-1 0-1.900-.200-2.700-.600C8.600 12.400 10 10.500 10 8.200 10 6 8.700 4.200 6.800 3.400 7.200 1.900 7.600 1 8 1zM1 8c0-1.300.4-2.600 1-3.600C4.200 4.900 5.800 6.300 5.800 8.200c0 1.500-.8 2.800-2 3.500A7 7 0 011 8z"/></svg>`;
   const link = (t, h) => html`<a href="${h}" rel="noopener">${t}</a>`;
-  return html`<small class="attrib gp-badge">${mark}<span>Built on ${link(label, href)}${withLabel ? html` with ${link(withLabel, withHref)}` : ''}</span></small>`;
+  // With `text`, the badge shows that exact approved wording with its labels linked (ADR 0008 decision 3).
+  const body = typeof text === 'string' && text ? linked(text, links) : html`Built on ${link(label, href)}${withLabel ? html` with ${link(withLabel, withHref)}` : ''}`;
+  return html`<small class="attrib gp-badge">${mark}<span>${body}</span></small>`;
 }
 
 function footer(c) {
