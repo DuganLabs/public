@@ -79,26 +79,31 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com
   - brief: F23
   - epic: E13
+  - priority: P1
   - size: S
   - why: First paid invoice, step 1. CAO executing.
 - T29 — [VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags
   - brief: F27
   - epic: E13
+  - priority: P1
   - size: M
   - why: Runs alongside W1. CAO executing.
 - T26 — [VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator
   - brief: F24
   - epic: E13
+  - priority: P1
   - size: M
   - why: After W1. CAO executing.
 - T27 — [VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook
   - brief: F25
   - epic: E13
+  - priority: P1
   - size: L
   - why: After W2. CAO executing.
 - T28 — [VERIFIED] W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)
   - brief: F26
   - epic: E13
+  - priority: P1
   - size: S
   - why: After W3. Closes E13.
 

@@ -4,6 +4,12 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
 
 ## Epics
 
+- [proposed] E14 — GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding
+  - apps: all
+  - priority: P0
+  - why: The owner's top goal (via Chief, 2026-12-14). In order: (1) all 11 sites on one platform, the ADR 0008 createTenant migration (docs/adr/0008-basenative-greenput-boundary.md; P0-P5a merged, P5b and P5c still open); (2) email signup working on every apex as the first vertical (existing briefs greenput F19-F21 and duganlabs F23, F24 on epic E11); (3) repeatable micro-site onboarding (new-app scaffolding; no brief yet). No cards point at this epic yet; the TPM files or re-points briefs and cards. Ranks above E13.
+  - source: Chief, 2026-12-14 (the owner's direction)
+
 - [in_progress] E1 — Product board and feature briefs on every app (libs/pm)
   - apps: all
   - why: Every app gets a TPM and a SEM, in code and as agents, on BaseNative.
@@ -57,6 +63,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - source: Chief, 2026-12-05 (the owner's direction)
   - deferred: the rest of E12 (after the slices already merged) waits until the first GreenPut invoice is paid (E13); kept, not dropped (Chief, 2026-12-05)
 - [in_progress] E13 — First paid invoice
+  - priority: P1
   - apps: greenput, hipowerinc
   - why: The owner's revenue-first plan (via Chief, 2026-12-05). One real lead from hipowerinc.com goes through live Turnstile, routing to the pilot operator with email and Twilio SMS, bilateral confirmation, and a $1 pilot booking fee to a paid Stripe invoice (webhook to D1), behind the protected-paths gate, the gemma4 default, a usage ledger, and dedup and spam flags (greenput F23-F27). Reuses the existing greenput-platform API Twilio and Stripe integrations. CAO executes; SEM tracks. E8, E9, E10, E11 and the rest of E12 are deferred until this is done.
   - source: Chief, 2026-12-05 (the owner's direction)
