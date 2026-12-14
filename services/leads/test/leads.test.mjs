@@ -52,7 +52,7 @@ function leadEnv(changes, extra = {}) {
   };
 }
 
-async function postLead(env, ctx) {
+async function postLead(env, ctx, extra = {}) {
   const worker = (await import('../src/index.js')).default;
   const realFetch = globalThis.fetch;
   const calls = [];
@@ -64,7 +64,7 @@ async function postLead(env, ctx) {
   try {
     const req = new Request('https://leads.internal/lead', {
       method: 'POST',
-      body: JSON.stringify({ email: 'a@b.co', source: 'demo', token: 't', consentVersion: 'v1' }),
+      body: JSON.stringify({ email: 'a@b.co', source: 'demo', token: 't', consentVersion: 'v1', ...extra }),
     });
     const res = await worker.fetch(req, env, ctx);
     return { res, calls };
@@ -79,9 +79,15 @@ test('addLead pings the webhook via waitUntil only for a new row', async () => {
   const ctx = { waitUntil: (p) => pending.push(p) };
   const fresh = await postLead(leadEnv(1, hook), ctx);
   assert.equal(fresh.res.status, 200);
-  assert.equal(pending.length, 2, "webhook ping + routing");
+  assert.equal(pending.length, 1, 'webhook ping only: an email-only signup is never routed to a contractor');
   await Promise.all(pending);
   assert.equal(fresh.calls.filter((c) => c.u === 'https://hook.example/x').length, 1);
+
+  pending = [];
+  const pilot = await postLead(leadEnv(1, hook), ctx, { phone: '+12025550143', service: 'Other', zip: '90210' });
+  assert.equal(pilot.res.status, 200);
+  assert.equal(pending.length, 2, 'webhook ping + routing for a pilot request');
+  await Promise.all(pending);
 
   pending = [];
   const dupe = await postLead(leadEnv(0, hook), ctx);

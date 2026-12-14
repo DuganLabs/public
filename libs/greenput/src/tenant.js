@@ -4,6 +4,7 @@ import { assertContent } from './content.js';
 import { CONSENT_VERSION } from './consent.js';
 import { leadsPasskeyStore } from './leads-store.js';
 import { leadRoutes, ownerRoutes, hubStats } from './site.js';
+import { validateSignup, describeSignup } from './signup.js';
 
 // GreenPut tenant contract (ADR 0008). Validates the hosting keys of
 // apps/<domain>/content.json; page copy and brand stay validated by the kit.
@@ -14,17 +15,20 @@ export const PRIVATE_FORM_PATH = '/lead-form';
 const DOMAIN = /^(?!-)[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,}$/;
 const SOURCE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 
-export function validateTenant(t) {
+/** Contract errors (empty = valid). options.widgets overrides the Turnstile widget map (tests only). */
+export function validateTenant(t, options = {}) {
   const errors = [];
   const need = (ok, msg) => { if (!ok) errors.push(msg); };
   if (!t || typeof t !== 'object' || Array.isArray(t)) return ['tenant must be an object'];
   need(typeof t.domain === 'string' && DOMAIN.test(t.domain) && !t.domain.startsWith('private.'), 'domain: bare apex hostname (private.<domain> is derived)');
   need(SOURCE.test(t.source ?? ''), 'source: lowercase slug (the lead source tag)');
   need(t.billing === undefined || BILLING.includes(t.billing), `billing: ${BILLING.join(' | ')}`);
-  need(t.form === undefined || typeof t.form === 'boolean', 'form: boolean (false = no public lead form)');
+  need(t.form === undefined || typeof t.form === 'boolean', 'form: boolean');
+  // Onboarding vertical #1: every tenant apex takes email signups (./signup.js).
+  errors.push(...validateSignup(t, options));
   need(t.brand?.attribution === undefined, 'brand.attribution: tenants carry the GreenPut footer credit; a client brand drops the DuganLabs line with parentLabel: ""');
-  need(t.privateForm === undefined || (t.privateForm === true && t.form === false && t.leadForm !== undefined),
-    'privateForm: true only with form:false and a leadForm (served at private.<domain>/lead-form, never on the apex)');
+  need(t.privateForm === undefined || (t.privateForm === true && t.leadForm !== undefined),
+    'privateForm: true only with a leadForm (the pilot form is served at private.<domain>/lead-form, never on the apex; the apex keeps the email signup)');
   if (t.leadForm !== undefined) {
     const lf = t.leadForm;
     need(lf && typeof lf === 'object' && (t.form !== false || t.privateForm === true), 'leadForm: object, on a live form (public or privateForm)');
@@ -43,8 +47,8 @@ export function validateTenant(t) {
   return errors;
 }
 
-export function assertTenant(t) {
-  const errors = validateTenant(t);
+export function assertTenant(t, options = {}) {
+  const errors = validateTenant(t, options);
   if (errors.length) throw new Error(`tenant ${t?.domain ?? '?'} is invalid:\n- ${errors.join('\n- ')}`);
   return t;
 }
@@ -63,7 +67,8 @@ export function describeTenant(config) {
     billing: config.billing ?? 'duganlabs',
     apex: config.domain,
     privateHost: `private.${config.domain}`,
-    publicForm: config.form !== false && !privateForm,
+    publicForm: config.form !== false && config.signup?.enabled !== false,
+    signup: describeSignup(config),
     leadFormPath: privateForm ? PRIVATE_FORM_PATH : null,
     leadFields: Object.freeze([...(config.leadForm?.fields ?? [])]),
     smsConsentVersion: config.leadForm?.smsConsent?.version ?? null,
@@ -87,7 +92,9 @@ const passkeyStore = (env) => (env.LEADS?.fetch ? leadsPasskeyStore(env.LEADS) :
 export function createTenant(rawContent, brandAssets, options = {}) {
   const content = assertContent(rawContent);
   if (content.privateForm && (options.ownerMount || options.apexOwner)) throw new Error('privateForm needs the default owner layout (private.<domain>/), not ownerMount or apexOwner');
-  return createSite({ ...content, consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS } }, brandAssets, {
+  // The signup vertical is on unless the tenant switches it off (which validateTenant rejects).
+  const form = content.signup?.enabled === false ? false : content.form;
+  return createSite({ ...content, form, consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS } }, brandAssets, {
     ...options,
     routes: leadRoutes,
     ownerRoutes,

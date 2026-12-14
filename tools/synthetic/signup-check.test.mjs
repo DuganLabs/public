@@ -1,7 +1,7 @@
 // Unit tests for the signup synthetic payload. Run: node --test tools/synthetic/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sites, closedSites, syntheticPayload } from './signup-check.mjs';
+import { sites, closedSites, syntheticPayload, sitekeyAllows, widgets } from './signup-check.mjs';
 import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
 
 const entries = (fd) => Object.fromEntries([...fd.entries()]);
@@ -17,21 +17,30 @@ test('every site sends email, email consent and the shared consent version, plus
   }
 });
 
-test('hipowerinc.com is a closed apex: out of the public form matrix, in the closed list, keeping its leadForm payload', () => {
-  assert.ok(!sites().some((s) => s.domain === 'hipowerinc.com'), 'no public form on the apex');
-  const closed = closedSites();
-  assert.deepEqual(closed.map((s) => s.domain), ['hipowerinc.com']);
-  assert.ok(closed[0].leadForm && closed[0].closed);
-  assert.ok(closed[0].sitekey, 'private form still needs its Turnstile sitekey');
-  const p = entries(syntheticPayload(closed[0]));
-  for (const f of closed[0].leadForm.fields) assert.ok(p[f], `missing ${f}`);
+const APEXES = ['basenative.com', 'boxsized.com', 'duganlabs.com', 'greenput.com', 'hipowerinc.com', 'pendingbusiness.com', 't4bs.com', 'theduganhouse.com', 'visitnorthwood.com', 'warrendugan.com', 'warrenmd.com'];
+
+test('all 11 apexes are in the public form matrix with a sitekey whose widget allows the host', () => {
+  assert.deepEqual(sites().map((s) => s.domain), APEXES);
+  assert.deepEqual(closedSites(), []);
+  for (const s of sites()) assert.ok(sitekeyAllows(s.sitekey, s.domain), `${s.domain}: ${s.sitekey} not allowed`);
+  assert.ok(!sitekeyAllows(sites()[0].sitekey, 'example.com'));
+  assert.ok(sitekeyAllows(Object.keys(widgets())[0], `www.${Object.values(widgets())[0][0]}`), 'a widget domain covers its subdomains');
+});
+
+test('hipowerinc.com: apex posts the plain email form; the pilot leadForm payload is for private.hipowerinc.com only', () => {
+  const s = sites().find((x) => x.domain === 'hipowerinc.com');
+  assert.ok(s.privateForm && !s.closed);
+  assert.equal(s.leadForm, null);
+  assert.deepEqual(Object.keys(entries(syntheticPayload(s))).sort(), ['cf-turnstile-response', 'consent', 'consent_version', 'email']);
+  const p = entries(syntheticPayload(s, s.privateLeadForm));
+  for (const f of s.privateLeadForm.fields) assert.ok(p[f], `missing ${f}`);
 });
 
 test('sites with leadForm fields send each required field from their own config', () => {
-  const withForm = [...sites(), ...closedSites()].filter((s) => s.leadForm);
+  const withForm = [...sites(), ...closedSites()].filter((s) => s.leadForm || s.privateLeadForm).map((s) => ({ ...s, leadForm: s.leadForm ?? s.privateLeadForm }));
   assert.ok(withForm.some((s) => s.domain === 'hipowerinc.com'), 'hipowerinc.com has a leadForm');
   for (const s of withForm) {
-    const p = entries(syntheticPayload(s));
+    const p = entries(syntheticPayload(s, s.leadForm));
     for (const f of s.leadForm.fields) {
       assert.ok(p[f], `${s.domain}: missing ${f}`);
       if (f === 'phone') assert.match(p.phone, /^[2-9]\d{9}$/);

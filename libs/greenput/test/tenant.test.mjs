@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { validateTenant, assertTenant, describeTenant, PRIVATE_FORM_PATH, CREDIT_TEXT } from '../src/index.js';
+import { validateTenant, assertTenant, describeTenant, PRIVATE_FORM_PATH, CREDIT_TEXT, TURNSTILE_WIDGETS, sitekeyAllows } from '../src/index.js';
 
 const SITES = ['basenative', 'boxsized', 'duganlabs/www', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const load = (s) => JSON.parse(readFileSync(new URL(`../../../apps/${s}/content.json`, import.meta.url), 'utf8'));
@@ -14,11 +14,11 @@ test('all 11 DuganLabs sites satisfy the tenant contract', () => {
   }
 });
 
-test('hipowerinc is the reference tenant: public apex, private lead form, SMS consent', () => {
+test('hipowerinc is the reference tenant: apex email signup, private pilot lead form, SMS consent', () => {
   const t = describeTenant({ ...pilot(), billing: 'greenput' });
   assert.equal(t.apex, 'hipowerinc.com');
   assert.equal(t.privateHost, 'private.hipowerinc.com');
-  assert.equal(t.publicForm, false);
+  assert.equal(t.publicForm, true);
   assert.equal(t.leadFormPath, PRIVATE_FORM_PATH);
   assert.equal(PRIVATE_FORM_PATH, '/lead-form');
   assert.deepEqual([...t.leadFields], ['name', 'phone', 'service', 'zip']);
@@ -35,6 +35,39 @@ test('every tenant carries the footer credit; billing defaults to duganlabs', ()
   assert.equal(t.credit.replace(/<[^>]+>/g, ''), CREDIT_TEXT);
 });
 
+// Onboarding vertical #1 (Dec 14, 2026): every tenant apex runs the email signup.
+test('signup vertical: all 11 tenants turn it on with a sitekey whose widget allows the domain', () => {
+  for (const s of SITES) {
+    const c = load(s);
+    assert.equal(c.signup?.enabled, true, s);
+    assert.ok(sitekeyAllows(c.signup.turnstileSitekey, c.domain), s);
+    const top = readFileSync(new URL(`../../../apps/${s}/wrangler.toml`, import.meta.url), 'utf8').split(/^\[env\./m)[0];
+    assert.equal(top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1], c.signup.turnstileSitekey, `${s}: wrangler.toml production TURNSTILE_SITE_KEY matches the contract`);
+    const d = describeTenant(c);
+    assert.equal(d.publicForm, true, s);
+    assert.deepEqual({ ...d.signup }, { enabled: true, turnstileSitekey: c.signup.turnstileSitekey, path: '/api/lead', formId: 'lead' }, s);
+  }
+});
+
+test('signup vertical: the validator fails a tenant whose apex lacks a working signup', () => {
+  const t = load('theduganhouse');
+  const other = Object.keys(TURNSTILE_WIDGETS).find((k) => !sitekeyAllows(k, t.domain));
+  const cases = [
+    [{ signup: undefined }, /^signup\.enabled/],
+    [{ signup: { enabled: false, turnstileSitekey: t.signup.turnstileSitekey } }, /^signup\.enabled/],
+    [{ signup: { enabled: true } }, /^signup\.turnstileSitekey: the public/],
+    [{ signup: { enabled: true, turnstileSitekey: 'TODO-phase3' } }, /^signup\.turnstileSitekey: the public/],
+    [{ signup: { enabled: true, turnstileSitekey: other } }, /does not allow theduganhouse\.com/],
+    [{ form: false }, /^form: false/],
+  ];
+  for (const [patch, re] of cases) {
+    const errs = validateTenant({ ...t, ...patch });
+    assert.ok(errs.some((e) => re.test(e)), `${JSON.stringify(patch)} -> ${errs.join('; ')}`);
+  }
+  assert.deepEqual(validateTenant({ ...t, domain: 'newsite.com' }, { widgets: { [t.signup.turnstileSitekey]: ['newsite.com'] } }), [], 'a new micro site = tenant entry + domain + Turnstile hostname');
+  assert.ok(sitekeyAllows(t.signup.turnstileSitekey, 'www.theduganhouse.com'), 'a widget domain covers its subdomains');
+});
+
 test('the contract rejects unsafe or inconsistent tenants', () => {
   const bad = (patch, re) => {
     const errs = validateTenant({ ...pilot(), ...patch });
@@ -44,7 +77,7 @@ test('the contract rejects unsafe or inconsistent tenants', () => {
   bad({ domain: 'HiPower.com' }, /^domain/);
   bad({ source: 'Bad Source' }, /^source/);
   bad({ billing: 'stripe' }, /^billing/);
-  bad({ form: true }, /^privateForm/);
+  bad({ leadForm: undefined }, /^privateForm/);
   bad({ form: 'no' }, /^form/);
   bad({ leadForm: { fields: ['email'] } }, /leadForm\.fields/);
   bad({ leadForm: { fields: ['service'] } }, /leadForm\.services/);
@@ -54,5 +87,6 @@ test('the contract rejects unsafe or inconsistent tenants', () => {
   bad({ leadForm: { fields: ['zip'], smsConsent: { version: 'v1', text: 'Rates apply. STOP' } } }, /needs the phone field/);
   assert.deepEqual(validateTenant(null), ['tenant must be an object']);
   assert.throws(() => assertTenant({ domain: 'x' }), /tenant x is invalid/);
-  assert.throws(() => describeTenant({ ...pilot(), privateForm: true, form: undefined }), /privateForm/);
+  assert.throws(() => describeTenant({ ...pilot(), privateForm: true, leadForm: undefined }), /privateForm/);
+  assert.throws(() => describeTenant({ ...pilot(), form: false }), /form: false turns the apex signup off/);
 });

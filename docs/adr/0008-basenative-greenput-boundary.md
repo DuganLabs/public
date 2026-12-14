@@ -15,7 +15,7 @@ All 11 DuganLabs sites (basenative, boxsized, duganlabs, greenput, hipowerinc, p
 
 `libs/greenput` is an empty scaffold, `libs/basenative` does not exist, and there is no root ESLint, so `@nx/enforce-module-boundaries` cannot run without CI changes. `apps/basenative-framework` (45 `@basenative/*` npm packages) and `apps/greenput-platform` (API, platform, `tenant-site` on `*.greenput.com`, `libs/shared/consent`) are nested workspaces that none of the 11 site Workers import.
 
-hipowerinc (Worker `gp-hipowerinc`, tags `billing:greenput`) is fully config-driven: a 6-line `src/index.js`, a public coming-soon apex (`form:false`), and a `privateForm` lead form at `private.hipowerinc.com/lead-form` with SMS consent `sms-v1`. It is the reference tenant.
+hipowerinc (Worker `gp-hipowerinc`, tags `billing:greenput`) is fully config-driven: a 6-line `src/index.js`, a public coming-soon apex with the standard email signup (restored Dec 14, 2026; #161 had set `form:false`), and a `privateForm` pilot lead form at `private.hipowerinc.com/lead-form` with SMS consent `sms-v1`. It is the reference tenant.
 
 ## Decision
 
