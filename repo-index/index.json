@@ -2942,6 +2942,8 @@
       "greenput-kit": {
         "secrets": [],
         "vars": [
+          "EMAIL",
+          "EMAIL_FROM",
           "TURNSTILE_SITE_KEY"
         ]
       },
@@ -4301,5 +4303,5 @@
       }
     ]
   },
-  "symbolsCount": 11328
+  "symbolsCount": 11336
 }

@@ -6,3 +6,4 @@ export { STATES, TRANSITIONS, DOI_DEFAULTS, canTransition, countsAsLead, validat
 export { validateContent, assertContent } from './content.js';
 export { leadsPasskeyStore } from './leads-store.js';
 export { leadRoutes, ownerRoutes, hubStats, submitLead } from './site.js';
+export { mailerReady, bindingMailer, envMailer } from './mailer.js';

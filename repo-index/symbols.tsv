@@ -3551,7 +3551,7 @@ assertPasskeyStore	function	libs/basenative/src/auth-store.js	17
 assertPasskeyStore	export	libs/basenative/src/index.js	4
 assertStripeTestMode	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	13
 assertTenant	export	libs/greenput/src/index.js	2
-assertTenant	function	libs/greenput/src/tenant.js	51
+assertTenant	function	libs/greenput/src/tenant.js	52
 assertThemeContrast	function	apps/basenative-framework/workspace/packages/theme/src/audit.js	182
 assertTimezone	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts	9
 assertTimezone	function	apps/greenput-platform/workspace/libs/shared/scheduling/src/timezone.ts	40
@@ -3731,7 +3731,7 @@ BestYieldResult	export	apps/basenative-framework/workspace/packages/integrations
 BestYieldResult	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	3
 billing	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	168
 BILLING	export	libs/greenput/src/index.js	2
-BILLING	export	libs/greenput/src/tenant.js	12
+BILLING	export	libs/greenput/src/tenant.js	13
 BillingApi	export	apps/greenput-platform/workspace/apps/platform/src/api/billing.ts	19
 billingHandlers	export	apps/greenput-platform/workspace/mocks/handlers/billing.handlers.ts	48
 BillingPortalInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/billing.ts	27
@@ -3762,6 +3762,8 @@ bindHardwareKeys	export	apps/basenative-framework/workspace/packages/keyboard/sr
 bindHardwareKeys	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	71
 bindHidden	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/bind.ts	69
 bindHidden	function	apps/t4bs-game/src/lib/bind.js	63
+bindingMailer	export	libs/greenput/src/index.js	9
+bindingMailer	function	libs/greenput/src/mailer.js	24
 bindings	export	apps/basenative-framework/workspace/packages/wrangler-preset/src/index.js	28
 bindings	export	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	35
 BindingsApi	export	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	28
@@ -4955,7 +4957,7 @@ createSubdomainResolver	function	apps/basenative-framework/workspace/packages/te
 createSubmit	function	apps/t4bs-game/src/views/submit.js	16
 createSubscription	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	360
 createTenant	export	libs/greenput/src/index.js	2
-createTenant	function	libs/greenput/src/tenant.js	94
+createTenant	function	libs/greenput/src/tenant.js	95
 createThemeManager	export	apps/basenative-framework/workspace/packages/marketplace/src/index.js	3
 createThemeManager	function	apps/basenative-framework/workspace/packages/marketplace/src/theme.js	13
 createThemeManager	function	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	88
@@ -5320,7 +5322,7 @@ describedBy	function	apps/basenative-framework/workspace/packages/components/src
 describeSignup	export	libs/greenput/src/index.js	4
 describeSignup	export	libs/greenput/src/signup.js	57
 describeTenant	export	libs/greenput/src/index.js	2
-describeTenant	function	libs/greenput/src/tenant.js	62
+describeTenant	function	libs/greenput/src/tenant.js	63
 describeWireProblems	function	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	1265
 deserialize	export	apps/basenative-framework/workspace/packages/visual-builder/src/index.js	3
 deserialize	function	apps/basenative-framework/workspace/packages/visual-builder/src/serializer.js	25
@@ -5549,6 +5551,8 @@ Env	export	apps/greenput-platform/workspace/apps/tenant-site/src/env.ts	1
 Env	export	apps/pendingbusiness-app/workspace/worker/src/env.ts	1
 envelope	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	166
 EnvFacts	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	29
+envMailer	export	libs/greenput/src/index.js	9
+envMailer	function	libs/greenput/src/mailer.js	50
 EPICS_FILE	export	tools/pm/lib.mjs	7
 err	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	60
 error	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	165
@@ -7292,6 +7296,7 @@ js	export	libs/greenput/src/index.js	5
 js	export	libs/greenput/src/index.js	6
 js	export	libs/greenput/src/index.js	7
 js	export	libs/greenput/src/index.js	8
+js	export	libs/greenput/src/index.js	9
 js	export	libs/pm/src/index.js	1
 js	export	libs/pm/src/index.js	2
 js	export	libs/pm/src/index.js	3
@@ -7378,7 +7383,7 @@ lead	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts
 Lead	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	93
 LEAD_FEE_REFUND_REASONS	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-fee-billing.ts	230
 LEAD_FIELDS	export	libs/greenput/src/index.js	2
-LEAD_FIELDS	export	libs/greenput/src/tenant.js	13
+LEAD_FIELDS	export	libs/greenput/src/tenant.js	14
 LEAD_FORM_ERRORS	export	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	319
 LEAD_FORM_SENT_MESSAGE	export	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	311
 LEAD_METER_INSERT_SQL	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-rate-card.ts	9
@@ -7648,6 +7653,9 @@ luminance	function	apps/basenative-framework/workspace/packages/favicon/types/pa
 Machine	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	327
 MachineMeta	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	318
 MAIL_EVENT_TYPES	export	libs/greenput/src/unsubscribe.js	42
+mailer	export	libs/greenput/src/index.js	9
+mailerReady	export	libs/greenput/src/index.js	9
+mailerReady	function	libs/greenput/src/mailer.js	16
 mailEvent	function	services/leads/src/suppression.js	38
 main	function	apps/basenative-framework/workspace/packages/station/src/cli.js	41
 main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	657
@@ -8645,7 +8653,7 @@ PRIVATE_FORM_PATH	export	libs/basenative/src/auth/gate.js	14
 PRIVATE_FORM_PATH	export	libs/basenative/src/index.js	15
 PRIVATE_FORM_PATH	export	libs/coming-soon/src/index.js	5
 PRIVATE_FORM_PATH	export	libs/greenput/src/index.js	2
-PRIVATE_FORM_PATH	export	libs/greenput/src/tenant.js	14
+PRIVATE_FORM_PATH	export	libs/greenput/src/tenant.js	15
 PRIVATE_FORM_SITE_PATHS	export	libs/basenative/src/auth/gate.js	15
 PRIVATE_FORM_SITE_PATHS	export	libs/basenative/src/index.js	15
 PRIVATE_FORM_SITE_PATHS	export	libs/coming-soon/src/index.js	5
@@ -11043,7 +11051,7 @@ validateTemplate	export	apps/basenative-framework/workspace/packages/validate/sr
 validateTemplate	function	apps/basenative-framework/workspace/packages/validate/src/validate.js	229
 validateTemplate	function	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	68
 validateTenant	export	libs/greenput/src/index.js	2
-validateTenant	function	libs/greenput/src/tenant.js	20
+validateTenant	function	libs/greenput/src/tenant.js	21
 validateTheme	export	apps/basenative-framework/workspace/packages/theme/src/index.js	20
 validateTheme	function	apps/basenative-framework/workspace/packages/theme/src/theme.js	395
 ValidationError	class	apps/basenative-framework/workspace/packages/doppler/src/required.js	129
