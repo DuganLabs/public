@@ -9,12 +9,16 @@
 //   POST /booking { token, act }  signed-link confirm / cancel / spam (src/booking.js)
 //   POST /lead with doi:{...}     plain email signup of a double opt-in tenant: stored 'pending' (src/doi.js), not a lead until confirmed
 //   POST /doi { token, act?, resend? }  confirmation link: describe / confirm / resend (src/doi.js)
+//   POST /unsubscribe { token, act?, resubscribe? }  one-click unsubscribe link, RFC 8058 (src/suppression.js)
+//   POST /suppression/check { email }                suppressed? (the site Worker asks before every send)
+//   POST /mail-event                bounce / complaint intake, 404 until MAIL_EVENTS_SECRET exists (T22)
 //   POST /stripe/webhook          invoice.paid | voided | payment_failed -> invoices (src/billing.js)
 //   GET  /leads?source=&q=&format=json|csv
 import { routeLead } from './routing.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
 import { requestDoi, doiAction } from './doi.js';
+import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -160,6 +164,7 @@ async function listLeads(url, env) {
     stats: { total: stats.total ?? 0, last7: stats.last7 ?? 0, last1: stats.last1 ?? 0, sources: stats.sources ?? 0 },
     sourceList: srcRows.map((r) => r.source),
     states: Object.fromEntries(stateRows.map((r) => [r.status, r.n])),
+    suppression: await suppressionCounts(env),
   });
 }
 
@@ -249,6 +254,14 @@ export default {
         };
         return await doiAction(env, b, ipHash, notify);
       }
+      if (request.method === 'POST' && url.pathname === '/unsubscribe') {
+        const b = await request.json().catch(() => null);
+        if (!b || typeof b.token !== 'string') return json({ ok: false, code: 'invalid' }, 400);
+        const ipHash = typeof b.ip === 'string' && b.ip ? await sha256((env.IP_SALT ?? 'dl') + ':' + b.ip) : null;
+        return await unsubscribeAction(env, b, ipHash);
+      }
+      if (request.method === 'POST' && url.pathname === '/suppression/check') return await suppressionCheck(env, await request.json().catch(() => null));
+      if (request.method === 'POST' && url.pathname === '/mail-event') return await mailEvent(env, request);
       if (request.method === 'POST' && url.pathname === '/stripe/webhook') {
         const r = await handleStripeWebhook(env, await request.text(), request.headers.get('stripe-signature') ?? '');
         return json(r.body, r.status);

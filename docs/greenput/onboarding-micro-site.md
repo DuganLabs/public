@@ -47,3 +47,15 @@ Only `enabled` is needed; the others show their defaults and are validated (ttlD
 - A suppressed address never re-enters the flow; an unsubscribed one starts the opt-in again. Request, resend, confirm and expire are written to `consent_events` (site, disclosure version, page URL, hashed IP, user agent, time), a stand-in until the F7 ledger lands.
 - Sending: `createTenant(content, assets, { mailer })` takes any object with `async send({ to, subject, text, html })` (see `libs/greenput/src/doi.js`). Until the notify.greenput.com sender (T22) exists the default mailer fails closed: a tenant that enables double opt-in without one shows an error instead of "Check your inbox". Do not enable it on a live tenant before T22.
 - The link is signed with `BOOKING_LINK_SECRET` (Doppler duganlabs, the dl-leads secret already in use). The confirmation email copy needs the F19 lawyer review before launch.
+
+
+### One-click unsubscribe, suppression, bounces (T23, brief F21)
+
+Part of the same opt-in (`signup.doubleOptIn`; extra key `unsubscribeTtlDays`, 30..365, default 90, how long each mail's unsubscribe link works). No site carries code for it.
+
+- Every mail on the double opt-in path carries a one-click link and the RFC 8058 headers `List-Unsubscribe: <https://<domain>/unsubscribe/<token>>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. A POST with `List-Unsubscribe=One-Click` unsubscribes at once and returns 200 with no page and no login. A GET (link scanners, the footer link) only shows a one-button confirm page; the button POSTs and lands on "You're unsubscribed from <site>" with a Resubscribe button and a privacy link. Those pages have no scripts, images or third parties.
+- Unsubscribe is per site and immediate. Resubscribe runs the full double opt-in again (never a silent re-add) and is throttled. A suppressed address gets the same "Check your inbox" and no mail.
+- Global suppression (`suppressions`, migration 0007): hard bounces, complaints and 3 repeated soft bounces suppress an address on every site. It is keyed by a salted SHA-256 (`SUPPRESSION_SALT`, optional; the default is stable), so it survives an erasure request. It is checked when a token is minted and again by the site Worker right before every send (`guardMailer`, fail closed); a failed check sends nothing.
+- Bounce and complaint intake is inert: `reportMailEvent` (libs/greenput) normalizes provider events and posts them to dl-leads `/mail-event`, which answers 404 until a `MAIL_EVENTS_SECRET` exists in Doppler (set when the T22 sender is wired). Nothing calls it yet.
+- Ledger: `unsubscribe` and `suppress` events join request, resend, confirm and expire in `consent_events`. The audit log (F11) and the preferences-center link (F14) do not exist yet.
+- The owner leads view shows counts by state and the suppression list by reason.

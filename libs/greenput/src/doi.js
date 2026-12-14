@@ -1,3 +1,5 @@
+import { listUnsubscribeHeaders, UNSUB_TTL_DAYS_DEFAULT } from './unsubscribe.js';
+
 // GreenPut double opt-in (T21 / brief F19). Pure logic, no imports: tenant-config driven.
 // States: submitted -> pending -> confirmed -> unsubscribed | suppressed. Only 'confirmed' counts as a lead.
 
@@ -24,10 +26,11 @@ export const DOI_DEFAULTS = Object.freeze({
   enabled: false,
   ttlDays: 7,
   resendMinSeconds: 60,
-  maxSendsPerAddress: 5
+  maxSendsPerAddress: 5,
+  unsubscribeTtlDays: UNSUB_TTL_DAYS_DEFAULT
 });
 
-const RANGES = Object.freeze({ ttlDays: [1, 30], resendMinSeconds: [30, 3600], maxSendsPerAddress: [1, 10] });
+const RANGES = Object.freeze({ ttlDays: [1, 30], resendMinSeconds: [30, 3600], maxSendsPerAddress: [1, 10], unsubscribeTtlDays: [30, 365] });
 
 export function validateDoubleOptIn(signup) {
   const doi = signup?.doubleOptIn;
@@ -64,7 +67,8 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-export function confirmationEmail({ siteName, domain, link, ttlDays }) {
+/** unsubscribeUrl (https, the one-click link) adds the footer line and the RFC 8058 List-Unsubscribe headers. */
+export function confirmationEmail({ siteName, domain, link, ttlDays, unsubscribeUrl }) {
   if (typeof link !== 'string' || !link.startsWith('https://')) throw new Error('confirmationEmail: link must start with https://');
   const name = String(siteName).replace(/[\r\n]+/g, ' ');
   const days = Number(ttlDays);
@@ -76,15 +80,24 @@ export function confirmationEmail({ siteName, domain, link, ttlDays }) {
     'No marketing email is sent until you confirm.',
     'If this was not you, ignore this email.'
   ].join('\n\n');
+  const headers = unsubscribeUrl ? listUnsubscribeHeaders(unsubscribeUrl) : undefined;
   const html =
     '<h1>Confirm your email for ' + escapeHtml(name) + '</h1>' +
     '<p>Someone entered this address on ' + escapeHtml(domain) + '. Click the link to confirm: ' +
     '<a href="' + escapeHtml(link) + '">' + escapeHtml(link) + '</a></p>' +
     '<p>The link works once and expires in ' + days + ' days. No marketing email is sent until you confirm. If this was not you, ignore this email.</p>';
+  if (unsubscribeUrl) {
+    return {
+      subject,
+      text: text + '\n\nUnsubscribe: ' + unsubscribeUrl,
+      html: html + '<p><a href="' + escapeHtml(unsubscribeUrl) + '">Unsubscribe</a></p>',
+      headers,
+    };
+  }
   return { subject, text, html };
 }
 
-// Mailer interface: async send({to, subject, text, html}) -> { success, error?, messageId? }.
+// Mailer interface: async send({to, subject, text, html, headers?}) -> { success, error?, messageId? }.
 // No sender exists until T22; noopMailer fails closed and memoryMailer is the test adapter.
 export const noopMailer = Object.freeze({
   async send() {

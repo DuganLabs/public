@@ -2714,6 +2714,7 @@
       "GREENPUT_DOPPLER_TOKEN",
       "IP_SALT",
       "LEAD_WEBHOOK_SECRET",
+      "MAIL_EVENTS_SECRET",
       "NODE_AUTH_TOKEN",
       "NPM_BOOTSTRAP_TOKEN",
       "NPM_TOKEN",
@@ -2728,6 +2729,7 @@
       "SESSION_SECRET",
       "STRIPE_SECRET_KEY",
       "STRIPE_WEBHOOK_SECRET",
+      "SUPPRESSION_SALT",
       "TURNSTILE_SECRET_KEY",
       "TURNSTILE_SECRETS",
       "TWILIO_API_KEY_SECRET",
@@ -3012,8 +3014,10 @@
           "BOOKING_LINK_SECRET",
           "IP_SALT",
           "LEAD_WEBHOOK_SECRET",
+          "MAIL_EVENTS_SECRET",
           "STRIPE_SECRET_KEY",
           "STRIPE_WEBHOOK_SECRET",
+          "SUPPRESSION_SALT",
           "TURNSTILE_SECRET_KEY",
           "TURNSTILE_SECRETS",
           "TWILIO_AUTH_TOKEN"
@@ -3815,10 +3819,10 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          15,
-          7,
+          16,
+          6,
           0,
-          2,
+          3,
           5
         ],
         "briefs": [
@@ -4297,5 +4301,5 @@
       }
     ]
   },
-  "symbolsCount": 11298
+  "symbolsCount": 11324
 }
