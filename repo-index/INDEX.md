@@ -26,7 +26,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | duganlabs-private | `apps/duganlabs/private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `duganlabs-private` | private.duganlabs.com |
 | greenput | `apps/greenput` | Coming-soon site for greenput.com, with a private-host gate to the marketing Worker. | `dl-greenput` | greenput.com |
 | greenput-platform | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `greenput-api` | — |
-| hipowerinc | `apps/hipowerinc` | Coming-soon site for hipowerinc.com. Built on BaseNative, hosted on GreenPut (GreenPut-billed). | `gp-hipowerinc` | hipowerinc.com |
+| hipowerinc | `apps/hipowerinc` | Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed). | `gp-hipowerinc` | hipowerinc.com |
 | leads | `services/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
 | pendingbusiness | `apps/pendingbusiness` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `dl-pendingbusiness` | pendingbusiness.com |
 | pendingbusiness-app | `apps/pendingbusiness-app` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |

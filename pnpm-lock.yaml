@@ -74,9 +74,9 @@ importers:
 
   apps/hipowerinc:
     dependencies:
-      '@duganlabs/coming-soon':
+      '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/coming-soon
+        version: link:../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
         version: link:../../libs/pm

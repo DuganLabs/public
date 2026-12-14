@@ -67,15 +67,18 @@ async function boardResponse(board, request, env, who) {
  * siteOptions.ownerMount (t4bs, pendingbusiness): the product owns private.<domain>/.
  * The board is at <mount>/pm and the login redirect is <mount>/login?next=<path>.
  * Every other path, including /, is the site unchanged.
+ *
+ * createSite: the site factory (default: the coming-soon kit). A GreenPut tenant
+ * passes createTenant from @duganlabs/greenput (hipowerinc, ADR 0008 P4).
  */
-export function mountPmBoard({ content, brandAssets, pm, links = [], next, siteOptions = {} }) {
+export function mountPmBoard({ content, brandAssets, pm, links = [], next, siteOptions = {}, createSite: makeSite = createSite }) {
   if (!content?.domain || !pm) throw new Error('mountPmBoard needs { content, pm }');
   const mount = typeof siteOptions.ownerMount === 'string' ? siteOptions.ownerMount.replace(/\/+$/, '') : '';
   const base = mount ? `${mount}/pm` : '/pm';
   const login = mount ? `${mount}/login` : '/login';
   const home = mount || '/';
   const logout = mount ? `${mount}/logout` : '/logout';
-  const site = createSite(content, brandAssets, {
+  const site = makeSite(content, brandAssets, {
     ...siteOptions,
     links: [{ ...PM_LINK, href: base }, ...links],
   });
