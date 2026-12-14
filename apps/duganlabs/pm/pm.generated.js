@@ -596,19 +596,6 @@ export default {
         }
       },
       {
-        "id": "T58",
-        "kind": "task",
-        "status": "accepted",
-        "title": "new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist",
-        "props": {
-          "brief": "F33",
-          "epic": "E14",
-          "priority": "P0",
-          "size": "M",
-          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
-        }
-      },
-      {
         "id": "T6",
         "kind": "task",
         "status": "accepted",
@@ -713,6 +700,21 @@ export default {
           "lane": "openclaw@mini",
           "last": "in_progress -> review by sem 2026-12-05 (PR open)",
           "pr": "https://github.com/DuganLabs/public/pull/127"
+        }
+      },
+      {
+        "id": "T58",
+        "kind": "task",
+        "status": "done",
+        "title": "new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist",
+        "props": {
+          "brief": "F33",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "M",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)",
+          "pr": "https://github.com/DuganLabs/public/pull/182",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (T58 merged as #182 19d6670; main CI green; live checks passed on all 11 apexes)"
         }
       },
       {
@@ -2385,7 +2387,7 @@ export default {
         "tier": "3",
         "worker": "CAO +1",
         "cards": "T58",
-        "prs": "",
+        "prs": "https://github.com/DuganLabs/public/pull/182",
         "epic": "E14",
         "priority": "P0",
         "size": "M",
