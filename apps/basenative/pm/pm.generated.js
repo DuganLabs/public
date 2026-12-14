@@ -97,18 +97,6 @@ export default {
     "milestones": [],
     "backlog": [
       {
-        "id": "T5",
-        "kind": "task",
-        "status": "proposed",
-        "title": "TPM pass: next briefs from content.json and the README/PRD",
-        "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
         "id": "T10",
         "kind": "task",
         "status": "proposed",
@@ -225,6 +213,20 @@ export default {
           "brief": "F2",
           "epic": "E1",
           "pr": "https://github.com/DuganLabs/public/pull/91"
+        }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "dropped",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "why": "Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.",
+          "state": "dropped"
         }
       },
       {
@@ -464,7 +466,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CDO +1",
         "epic": "E6",
         "cards": "T7, T8, T9",

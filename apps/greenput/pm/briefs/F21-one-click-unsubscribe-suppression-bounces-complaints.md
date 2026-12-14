@@ -4,7 +4,8 @@
 - owner: tpm
 - tier: 0
 - worker: CAO +1
-- epic: E11
+- epic: E14
+- blocked_on: CDO design acceptance criteria (UI brief, rule of 2026-12-05)
 - cards: T23
 - priority: P0
 - size: M

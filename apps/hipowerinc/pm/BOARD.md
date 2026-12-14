@@ -4,11 +4,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T6 — TPM pass: next briefs from content.json and the README/PRD
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
 - T7 — Light-mode brand fill contrast (see basenative/F6)
   - epic: E6
   - see: basenative/F6
@@ -39,6 +34,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T6 — TPM pass: next briefs from content.json and the README/PRD
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - why: Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.
+  - state: dropped
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
   - brief: F1
   - epic: E2
