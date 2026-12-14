@@ -216,19 +216,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F25
   - epic: E14
   - priority: P1
-- T55 — Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)
-  - brief: F31
-  - epic: E14
-  - priority: P0
-  - size: L
-  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
-- T56 — Move duganlabs onto createTenant (P5c)
-  - brief: F31
-  - epic: E14
-  - priority: P0
-  - size: M
-  - after: T55
-  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
 - T58 — new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist
   - brief: F33
   - epic: E14
@@ -294,6 +281,23 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T55 — Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)
+  - brief: F31
+  - epic: E14
+  - priority: P0
+  - size: L
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - pr: https://github.com/DuganLabs/public/pull/178
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (P5b merged 5029ef7; main CI and all production deploys green; live checks passed on all 11 apexes)
+- T56 — Move duganlabs onto createTenant (P5c)
+  - brief: F31
+  - epic: E14
+  - priority: P0
+  - size: M
+  - after: T55
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - pr: https://github.com/DuganLabs/public/pull/174
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (P5c merged 8a80e5c; main CI and all production deploys green; live checks passed on all 11 apexes)
 - T5 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3

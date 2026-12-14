@@ -596,33 +596,6 @@ export default {
         }
       },
       {
-        "id": "T55",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)",
-        "props": {
-          "brief": "F31",
-          "epic": "E14",
-          "priority": "P0",
-          "size": "L",
-          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
-        }
-      },
-      {
-        "id": "T56",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Move duganlabs onto createTenant (P5c)",
-        "props": {
-          "brief": "F31",
-          "epic": "E14",
-          "priority": "P0",
-          "size": "M",
-          "after": "T55",
-          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
-        }
-      },
-      {
         "id": "T58",
         "kind": "task",
         "status": "accepted",
@@ -740,6 +713,37 @@ export default {
           "lane": "openclaw@mini",
           "last": "in_progress -> review by sem 2026-12-05 (PR open)",
           "pr": "https://github.com/DuganLabs/public/pull/127"
+        }
+      },
+      {
+        "id": "T55",
+        "kind": "task",
+        "status": "done",
+        "title": "Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)",
+        "props": {
+          "brief": "F31",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "L",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)",
+          "pr": "https://github.com/DuganLabs/public/pull/178",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (P5b merged 5029ef7; main CI and all production deploys green; live checks passed on all 11 apexes)"
+        }
+      },
+      {
+        "id": "T56",
+        "kind": "task",
+        "status": "done",
+        "title": "Move duganlabs onto createTenant (P5c)",
+        "props": {
+          "brief": "F31",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "M",
+          "after": "T55",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)",
+          "pr": "https://github.com/DuganLabs/public/pull/174",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (P5c merged 8a80e5c; main CI and all production deploys green; live checks passed on all 11 apexes)"
         }
       },
       {
@@ -2281,7 +2285,7 @@ export default {
         "tier": "3",
         "worker": "CAO +2",
         "cards": "T55, T56",
-        "prs": "",
+        "prs": "https://github.com/DuganLabs/public/pull/178, https://github.com/DuganLabs/public/pull/174",
         "epic": "E14",
         "priority": "P0",
         "size": "L",
