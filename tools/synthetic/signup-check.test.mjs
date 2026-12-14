@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sites, closedSites, syntheticPayload } from './signup-check.mjs';
-import { CONSENT_VERSION } from '../../libs/coming-soon/src/content.js';
+import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
 
 const entries = (fd) => Object.fromEntries([...fd.entries()]);
 

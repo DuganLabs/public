@@ -24,7 +24,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CONSENT_VERSION } from '../../libs/coming-soon/src/content.js';
+import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const TS = 'https://challenges.cloudflare.com';
