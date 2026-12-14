@@ -374,12 +374,13 @@ export function message(c, { nonce, title, text, status = 'Not found', path = '/
 const ACTION_LABEL = { confirm_contractor: 'Accept this booking', confirm_homeowner: 'Confirm my booking', cancel_contractor: 'Cancel this booking', cancel_homeowner: 'Cancel this booking', spam: 'Flag as spam' };
 /** Signed booking-link page. d is dl-leads' /booking answer: GET shows what the link does, POST shows the result. */
 /** A notice page with at most one POST button (e.g. confirm your email, send a new link). Nothing happens on GET. */
-export function actionPage(c, { nonce, title, text, path = '/', home = '/', action = null }) {
+export function actionPage(c, { nonce, title, text, path = '/', home = '/', action = null, links = [] }) {
   const form = action ? html`<form method="post" action="${action.href}"><button class="btn" type="submit">${action.label}</button></form>` : '';
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
   ${markEl(c)}
   <h1>${title}</h1><p>${text}</p>
   ${form}
+  ${links.length ? html`<p class="muted">${links.map((l) => html`<a href="${l.href}">${l.label}</a> `)}</p>` : ''}
   <a class="back" href="${home}">← Back to ${c.name}</a>
 </div></main>`;
   return layout(c, { title: title + ' · ' + c.name, description: text, nonce, body, path, noindex: true });
@@ -464,10 +465,13 @@ const fmt = (iso) => {
 
 // Subscribers by state (double opt-in). Shown only when some signup is not confirmed, so other tenants' views do not change.
 const STATE_LABELS = { confirmed: 'Confirmed', pending: 'Pending confirmation', unsubscribed: 'Unsubscribed', suppressed: 'Suppressed' };
-const stateLine = (states) => {
+const REASON_LABELS = { hard_bounce: 'hard bounces', complaint: 'complaints', soft_bounce_limit: 'repeated soft bounces' };
+const stateLine = (states, suppression) => {
   const entries = Object.entries(states ?? {});
-  if (!entries.some(([k, n]) => k !== 'confirmed' && n > 0)) return '';
-  return html`<p class="sub" id="by-state">By state: ${entries.map(([k, n]) => (STATE_LABELS[k] ?? k) + ' ' + n).join(' · ')}. Only confirmed signups are counted and listed below.</p>`;
+  const listed = suppression?.total > 0;
+  if (!entries.some(([k, n]) => k !== 'confirmed' && n > 0) && !listed) return '';
+  const sup = listed ? ' Suppression list (all sites, hashed): ' + suppression.total + ' (' + Object.entries(REASON_LABELS).filter(([k]) => suppression[k] > 0).map(([k, l]) => suppression[k] + ' ' + l).join(', ') + ').' : '';
+  return html`<p class="sub" id="by-state">By state: ${entries.map(([k, n]) => (STATE_LABELS[k] ?? k) + ' ' + n).join(' · ')}. Only confirmed signups are counted and listed below.${sup}</p>`;
 };
 
 export function leadsView(c, { nonce, data, email, source, q, sources, paths = LEGACY_PATHS }) {
@@ -495,7 +499,7 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
   <a class="back-link" href="${paths.hub}">← Private hub</a>
   <h1>Leads</h1>
   <p class="sub">Interest captured by the coming-soon pages. Times are Pacific.</p>
-  ${stateLine(data.states)}
+  ${stateLine(data.states, data.suppression)}
   <dl class="stats">
     <div class="stat"><dt>Total signups</dt><dd>${data.stats.total}</dd></div>
     <div class="stat"><dt>Last 7 days</dt><dd>${data.stats.last7}</dd></div>

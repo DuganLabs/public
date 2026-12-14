@@ -54,3 +54,28 @@ export async function verifyDoi(env, token, now = Date.now()) {
     return { leadId: p.l, nonce: p.n, expired: !(p.x * 1000 > now) };
   } catch { return null; }
 }
+// One-click unsubscribe links (T23, RFC 8058). Named to one lead, not single-use (a repeat is harmless), and valid for
+// the tenant's unsubscribeTtlDays (>= 30, CAN-SPAM) after each send. Separate action: it cannot be replayed as a booking
+// or confirmation token.
+export const UNSUB_ACTION = 'unsubscribe';
+
+export async function signUnsub(env, leadId, ttlDays, now = Date.now()) {
+  if (!env.BOOKING_LINK_SECRET || !Number.isInteger(leadId)) return null;
+  const body = b64u(enc.encode(JSON.stringify({ l: leadId, a: UNSUB_ACTION, x: Math.floor(now / 1000) + ttlDays * 24 * 3600 })));
+  const sig = await crypto.subtle.sign('HMAC', await hmacKey(env.BOOKING_LINK_SECRET, 'sign'), enc.encode(body));
+  return body + '.' + b64u(sig);
+}
+
+/** { leadId } for a valid, unexpired unsubscribe token; null otherwise. */
+export async function verifyUnsub(env, token, now = Date.now()) {
+  if (!env.BOOKING_LINK_SECRET || typeof token !== 'string' || token.length > 400) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  try {
+    const ok = await crypto.subtle.verify('HMAC', await hmacKey(env.BOOKING_LINK_SECRET, 'verify'), unb64u(sig), enc.encode(body));
+    if (!ok) return null;
+    const p = JSON.parse(new TextDecoder().decode(unb64u(body)));
+    if (!Number.isInteger(p.l) || p.a !== UNSUB_ACTION || !(p.x * 1000 > now)) return null;
+    return { leadId: p.l };
+  } catch { return null; }
+}

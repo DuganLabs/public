@@ -11,8 +11,10 @@ const TOKEN = 'abcdefghijklmnop.sig';
 
 const leads = (reply) => ({
   calls: [],
+  checks: [],
   async fetch(url, init) {
     const body = JSON.parse(init.body);
+    if (String(url).endsWith('/suppression/check')) { this.checks.push(body.email); return new Response(JSON.stringify({ suppressed: false })); }
     this.calls.push({ url: String(url), body });
     return new Response(JSON.stringify(typeof reply === 'function' ? reply(body) : reply));
   },
@@ -24,7 +26,7 @@ const form = (extra = {}) => {
 };
 const signup = (site, l, fd = form()) => site.fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: fd, headers: { accept: 'application/json', 'cf-connecting-ip': '1.2.3.4' } }), { LEADS: l, TURNSTILE_SITE_KEY: 'k' });
 const visit = (site, l, path, method = 'GET') => site.fetch(new Request('https://demo.com' + path, { method }), { LEADS: l, TURNSTILE_SITE_KEY: 'k' });
-const issued = { ok: true, doi: { token: TOKEN, email: 'a@example.com' } };
+const issued = { ok: true, doi: { token: TOKEN, unsub: 'unsubtokenunsubtoken.sig', email: 'a@example.com' } };
 
 test('a new signup mails one confirmation link and the browser only sees ok', async () => {
   const mailer = memoryMailer();
@@ -33,7 +35,7 @@ test('a new signup mails one confirmation link and the browser only sees ok', as
   assert.deepEqual(await res.json(), { ok: true });
   assert.equal(l.calls.length, 1);
   assert.equal(l.calls[0].url, 'https://leads.internal/lead');
-  assert.deepEqual(l.calls[0].body.doi, { ttlDays: 7, resendMinSeconds: 60, maxSendsPerAddress: 5 });
+  assert.deepEqual(l.calls[0].body.doi, { ttlDays: 7, resendMinSeconds: 60, maxSendsPerAddress: 5, unsubscribeTtlDays: 90 });
   assert.equal(l.calls[0].body.page, 'https://demo.com/');
   assert.equal(mailer.sent.length, 1);
   const m = mailer.sent[0];
@@ -132,7 +134,7 @@ test('expired and used links each show one "Send a new link" button; an invalid 
 test('resend mails the new link once; the rate limit sends nothing; GET on /resend does nothing', async () => {
   const mailer = memoryMailer();
   const site = createTenant(doiContent, undefined, { mailer });
-  const l = leads({ ok: true, doi: { token: 'newtokennewtoken1.sig', email: 'a@example.com' } });
+  const l = leads({ ok: true, doi: { token: 'newtokennewtoken1.sig', unsub: 'unsubtokenunsubtoken.sig', email: 'a@example.com' } });
   const res = await visit(site, l, '/confirm/' + TOKEN + '/resend', 'POST');
   assert.equal(res.status, 200);
   assert.match(await res.text(), /Check your inbox/);

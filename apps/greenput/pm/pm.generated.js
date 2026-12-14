@@ -275,23 +275,23 @@ export default {
         }
       },
       {
+        "id": "T31",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done",
+        "props": {
+          "epic": "E14",
+          "priority": "P0",
+          "why": "Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here."
+        }
+      },
+      {
         "id": "T22",
         "kind": "task",
         "status": "accepted",
         "title": "Email sending from notify.greenput.com",
         "props": {
           "brief": "F20",
-          "epic": "E14",
-          "priority": "P0"
-        }
-      },
-      {
-        "id": "T23",
-        "kind": "task",
-        "status": "accepted",
-        "title": "One-click unsubscribe, suppression, bounces and complaints",
-        "props": {
-          "brief": "F21",
           "epic": "E14",
           "priority": "P0"
         }
@@ -386,6 +386,20 @@ export default {
           "priority": "P0",
           "lane": "openclaw@mini",
           "pr": "https://github.com/DuganLabs/public/pull/184",
+          "last": "accepted -> review by sem 2026-12-14 (pr opened)"
+        }
+      },
+      {
+        "id": "T23",
+        "kind": "task",
+        "status": "review",
+        "title": "One-click unsubscribe, suppression, bounces and complaints",
+        "props": {
+          "brief": "F21",
+          "epic": "E14",
+          "priority": "P0",
+          "lane": "openclaw@mini",
+          "pr": "https://github.com/DuganLabs/public/pull/185",
           "last": "accepted -> review by sem 2026-12-14 (pr opened)"
         }
       },

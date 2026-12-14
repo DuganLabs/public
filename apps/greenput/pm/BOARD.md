@@ -65,15 +65,15 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F6
   - epic: E3
   - priority: P2
+- T31 — Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done
+  - epic: E14
+  - priority: P0
+  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here.
 
 ## Ready
 
 - T22 — Email sending from notify.greenput.com
   - brief: F20
-  - epic: E14
-  - priority: P0
-- T23 — One-click unsubscribe, suppression, bounces and complaints
-  - brief: F21
   - epic: E14
   - priority: P0
 - T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com
@@ -124,6 +124,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P0
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/184
+  - last: accepted -> review by sem 2026-12-14 (pr opened)
+- T23 — One-click unsubscribe, suppression, bounces and complaints
+  - brief: F21
+  - epic: E14
+  - priority: P0
+  - lane: openclaw@mini
+  - pr: https://github.com/DuganLabs/public/pull/185
   - last: accepted -> review by sem 2026-12-14 (pr opened)
 
 ## Done

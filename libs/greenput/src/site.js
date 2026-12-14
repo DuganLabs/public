@@ -8,6 +8,7 @@ import { baseSecurityHeaders, json } from '@duganlabs/basenative/headers';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
 import { resolveDoubleOptIn, confirmationEmail, noopMailer } from './doi.js';
+import { guardMailer, isOneClickBody } from './unsubscribe.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
@@ -38,6 +39,8 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
   // prefetches the link cannot confirm anyone. The token is signed and single-use in dl-leads.
   const doi = resolveDoubleOptIn(c.signup);
   const cm = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/confirm\/([A-Za-z0-9_.-]{10,400})(\/resend)?$/) : null;
+  const um = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/unsubscribe\/([A-Za-z0-9_.-]{10,400})(\/resubscribe)?$/) : null;
+  if (um && (isRead ? !um[2] : method === 'POST')) return unsubscribeRoute({ c, request, env, doi, token: um[1], resubscribe: !!um[2], act: !isRead, mailer, nonce, path, home, page });
   if (cm && (isRead ? !cm[2] : method === 'POST')) return confirmRoute({ c, request, env, doi, token: cm[1], resend: !!cm[2], act: !isRead, mailer, nonce, path, home, page });
   if (c.leadForm && env.LEADS) {
     // Pilot booking links (signed in dl-leads) and the Stripe invoice webhook. GET only describes; POST acts,
@@ -58,6 +61,8 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
   return undefined;
 }
 
+const doiPayload = (doi) => ({ ttlDays: doi.ttlDays, resendMinSeconds: doi.resendMinSeconds, maxSendsPerAddress: doi.maxSendsPerAddress, unsubscribeTtlDays: doi.unsubscribeTtlDays });
+
 const CONFIRM_PAGES = {
   confirmed: { title: "You're confirmed", text: (c) => 'Thanks. ' + c.name + " can now email you. You can unsubscribe from any email.", status: 200 },
   expired: { title: 'This link has expired', text: () => 'Confirmation links work for a limited time. Ask for a new one below.', status: 410, resend: true },
@@ -72,7 +77,7 @@ const CONFIRM_PAGES = {
 async function confirmRoute({ c, request, env, doi, token, resend, act, mailer, nonce, path, home, page }) {
   const send = async (b) => {
     const r = await env.LEADS.fetch('https://leads.internal/doi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      token, act, resend, doi: { ttlDays: doi.ttlDays, resendMinSeconds: doi.resendMinSeconds, maxSendsPerAddress: doi.maxSendsPerAddress },
+      token, act, resend, doi: doiPayload(doi),
       ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/', ...b,
     }) }).catch(() => null);
     return r ? r.json().catch(() => null) : null;
@@ -81,23 +86,65 @@ async function confirmRoute({ c, request, env, doi, token, resend, act, mailer, 
   if (!d) return page(message(c, { nonce, title: 'Try again later', text: 'We could not reach the signup service.', status: 'Error', path, home }), 502, { cache: 'no-store' });
   let key = d.ok ? (resend ? 'sent' : act ? 'confirmed' : 'ready') : (d.code ?? 'invalid');
   if (resend && d.ok && d.doi?.token) {
-    const sent = await mailDoi({ c, request, doi, mailer, d });
-    if (!sent) return page(message(c, { nonce, title: 'Try again later', text: 'We could not send the email. Please try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
+    const sent = await mailDoi({ c, request, env, doi, mailer, d });
+    if (sent === 'failed') return page(message(c, { nonce, title: 'Try again later', text: 'We could not send the email. Please try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
   }
   const v = CONFIRM_PAGES[key] ?? CONFIRM_PAGES.invalid;
   const action = key === 'ready' ? { href: '/confirm/' + token, label: 'Confirm my email' } : v.resend ? { href: '/confirm/' + token + '/resend', label: 'Send a new link' } : null;
   return page(actionPage(c, { nonce, title: v.title, text: v.text(c), path, home, action }), v.status, { cache: 'no-store' });
 }
 
-/** Mail the confirmation link dl-leads minted; true when the mailer accepted it. */
-async function mailDoi({ c, request, doi, mailer, d }) {
+/** Is this address on the global suppression list? Anything but an explicit "no" counts as yes (fail closed). */
+async function suppressedAtLeads(env, email) {
+  const r = await env.LEADS.fetch('https://leads.internal/suppression/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) });
+  if (!r.ok) throw new Error('suppression check failed');
+  return (await r.json()).suppressed !== false;
+}
+
+/**
+ * Mail the confirmation link dl-leads minted, with the one-click unsubscribe link and headers. Every send goes through
+ * the suppression guard. Returns 'sent', 'suppressed' (nothing sent, the visitor sees the same answer) or 'failed'.
+ */
+async function mailDoi({ c, request, env, doi, mailer, d }) {
   try {
+    if (!d.doi.unsub) return 'failed'; // never mail without the unsubscribe link
     const origin = new URL(request.url).origin;
-    const msg = confirmationEmail({ siteName: c.name, domain: c.domain, link: origin + '/confirm/' + d.doi.token, ttlDays: doi.ttlDays });
-    const r = await mailer.send({ to: d.doi.email, ...msg });
+    const msg = confirmationEmail({ siteName: c.name, domain: c.domain, link: origin + '/confirm/' + d.doi.token, ttlDays: doi.ttlDays, unsubscribeUrl: origin + '/unsubscribe/' + d.doi.unsub });
+    const r = await guardMailer(mailer, (to) => suppressedAtLeads(env, to)).send({ to: d.doi.email, ...msg });
+    if (r?.error === 'suppressed') return 'suppressed';
     if (!r?.success) console.error('confirmation email not sent', r?.error);
-    return r?.success === true;
-  } catch (e) { console.error('confirmation email failed', e?.message); return false; }
+    return r?.success === true ? 'sent' : 'failed';
+  } catch (e) { console.error('confirmation email failed', e?.message); return 'failed'; }
+}
+
+const UNSUB_PAGES = {
+  ready: { title: (c) => 'Unsubscribe from ' + c.name + '?', text: (c) => 'Press the button to stop emails from ' + c.name + ' to this address.', status: 200, label: 'Unsubscribe' },
+  unsubscribed: { title: (c) => "You're unsubscribed from " + c.name, text: (c) => 'We will not email this address from ' + c.name + ' again. Changed your mind? Resubscribing asks you to confirm by email first; nothing is added until you click that link.', status: 200, label: 'Resubscribe' },
+  sent: { title: () => 'Check your inbox', text: () => 'If this address can be resubscribed, a link to confirm is on its way. Nothing changes until you click it.', status: 200 },
+  rate: { title: () => 'Please wait a bit', text: () => 'We sent a link recently. Check your inbox, or try again in a few minutes.', status: 429 },
+  invalid: { title: () => 'Link not valid', text: () => 'This unsubscribe link is not valid. Use the link in the latest email.', status: 404 },
+};
+
+/**
+ * One-click unsubscribe (RFC 8058) and its landing page. GET only describes (a link scanner cannot unsubscribe anyone);
+ * a POST unsubscribes at once, with or without List-Unsubscribe=One-Click; "Resubscribe" runs the full double opt-in again.
+ * No scripts, no tracking, no login.
+ */
+async function unsubscribeRoute({ c, request, env, doi, token, resubscribe, act, mailer, nonce, path, home, page }) {
+  const oneClick = act && !resubscribe && isOneClickBody(await request.clone().text().catch(() => ''));
+  const r = await env.LEADS.fetch('https://leads.internal/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+    token, act, resubscribe, doi: doiPayload(doi), ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/',
+  }) }).catch(() => null);
+  const d = r ? await r.json().catch(() => null) : null;
+  if (!d) return page(message(c, { nonce, title: 'Try again later', text: 'We could not reach the signup service.', status: 'Error', path, home }), 502, { cache: 'no-store' });
+  if (oneClick) return new Response(d.ok ? 'OK' : 'Not found', { status: d.ok ? 200 : 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+  const key = d.ok ? (resubscribe ? 'sent' : d.state) : (d.code ?? 'invalid');
+  if (resubscribe && d.ok && d.doi?.token && (await mailDoi({ c, request, env, doi, mailer, d })) === 'failed') {
+    return page(message(c, { nonce, title: 'Try again later', text: 'We could not send the email. Please try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
+  }
+  const v = UNSUB_PAGES[key] ?? UNSUB_PAGES.invalid;
+  const action = key === 'ready' ? { href: '/unsubscribe/' + token, label: v.label } : key === 'unsubscribed' ? { href: '/unsubscribe/' + token + '/resubscribe', label: v.label } : null;
+  return page(actionPage(c, { nonce, title: v.title(c), text: v.text(c), path, home, action, links: [{ href: '/privacy', label: 'Privacy policy' }] }), v.status, { cache: 'no-store' });
 }
 
 /** options.hubStats: lead counts for the owner hub. */
@@ -182,7 +229,7 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
     host: new URL(request.url).hostname,
     ip: request.headers.get('cf-connecting-ip') ?? '',
     ua: (request.headers.get('user-agent') ?? '').slice(0, 300),
-    ...(doi.enabled ? { doi: { ttlDays: doi.ttlDays, resendMinSeconds: doi.resendMinSeconds, maxSendsPerAddress: doi.maxSendsPerAddress }, page: new URL(back, request.url).toString() } : {}),
+    ...(doi.enabled ? { doi: doiPayload(doi), page: new URL(back, request.url).toString() } : {}),
   };
   let r;
   try {
@@ -192,7 +239,7 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
     // One confirmation email, only after Turnstile passed in dl-leads. A repeat, confirmed or suppressed address gets no
     // token and the same "check your inbox" answer. A mailer failure is an error, never a silent "check your inbox".
     const d = await r.json().catch(() => null);
-    if (d?.doi?.token && !(await mailDoi({ c, request, doi, mailer, d }))) return done(false, 'server');
+    if (d?.doi?.token && (await mailDoi({ c, request, env, doi, mailer, d })) === 'failed') return done(false, 'server');
     return done(true);
   }
   if (r.ok) return done(true);
