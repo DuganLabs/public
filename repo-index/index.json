@@ -124,7 +124,8 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "basenative-kit",
+        "greenput-kit",
         "leads",
         "pm"
       ],
@@ -621,7 +622,8 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "basenative-kit",
+        "greenput-kit",
         "greenput-platform",
         "leads",
         "pm"
@@ -1123,7 +1125,7 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "greenput-kit",
         "leads",
         "pendingbusiness-app",
         "pm"
@@ -1319,7 +1321,7 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "greenput-kit",
         "leads",
         "pm"
       ],
@@ -1747,7 +1749,8 @@
       ],
       "test": null,
       "dependsOn": [
-        "coming-soon",
+        "basenative-kit",
+        "greenput-kit",
         "leads",
         "pm",
         "warrendugan-private"
@@ -2038,8 +2041,11 @@
       "test": "node --test 'libs/basenative/test/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
+        "basenative",
         "coming-soon",
-        "greenput-kit"
+        "greenput",
+        "greenput-kit",
+        "warrendugan"
       ],
       "parent": null
     },
@@ -2071,13 +2077,8 @@
         "greenput-kit"
       ],
       "usedBy": [
-        "basenative",
         "duganlabs",
-        "greenput",
-        "pendingbusiness",
-        "pm",
-        "t4bs",
-        "warrendugan"
+        "pm"
       ],
       "parent": null
     },
@@ -2109,11 +2110,16 @@
         "basenative-kit"
       ],
       "usedBy": [
+        "basenative",
         "boxsized",
         "coming-soon",
+        "greenput",
         "hipowerinc",
+        "pendingbusiness",
+        "t4bs",
         "theduganhouse",
         "visitnorthwood",
+        "warrendugan",
         "warrenmd"
       ],
       "parent": null
