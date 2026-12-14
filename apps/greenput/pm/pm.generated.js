@@ -304,6 +304,7 @@ export default {
         "props": {
           "brief": "F23",
           "epic": "E13",
+          "priority": "P1",
           "size": "S",
           "why": "First paid invoice, step 1. CAO executing."
         }
@@ -316,6 +317,7 @@ export default {
         "props": {
           "brief": "F27",
           "epic": "E13",
+          "priority": "P1",
           "size": "M",
           "why": "Runs alongside W1. CAO executing."
         }
@@ -328,6 +330,7 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E13",
+          "priority": "P1",
           "size": "M",
           "why": "After W1. CAO executing."
         }
@@ -340,6 +343,7 @@ export default {
         "props": {
           "brief": "F25",
           "epic": "E13",
+          "priority": "P1",
           "size": "L",
           "why": "After W2. CAO executing."
         }
@@ -352,6 +356,7 @@ export default {
         "props": {
           "brief": "F26",
           "epic": "E13",
+          "priority": "P1",
           "size": "S",
           "why": "After W3. Closes E13."
         }

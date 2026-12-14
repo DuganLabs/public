@@ -4150,6 +4150,12 @@
     ],
     "epics": [
       {
+        "id": "E14",
+        "title": "GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding",
+        "status": "proposed",
+        "apps": "all"
+      },
+      {
         "id": "E1",
         "title": "Product board and feature briefs on every app (libs/pm)",
         "status": "in_progress",
