@@ -216,12 +216,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F25
   - epic: E14
   - priority: P1
-- T58 — new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist
-  - brief: F33
-  - epic: E14
-  - priority: P0
-  - size: M
-  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
 - T6 — Serve /pm on the other 10 domain apps
   - brief: F4
   - epic: E5
@@ -281,6 +275,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T58 — new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist
+  - brief: F33
+  - epic: E14
+  - priority: P0
+  - size: M
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - pr: https://github.com/DuganLabs/public/pull/182
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (T58 merged as #182 19d6670; main CI green; live checks passed on all 11 apexes)
 - T55 — Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)
   - brief: F31
   - epic: E14
