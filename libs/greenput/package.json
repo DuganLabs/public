@@ -8,7 +8,11 @@
   "exports": {
     ".": "./src/index.js",
     "./tenant": "./src/tenant.js",
-    "./footer": "./src/footer.js"
+    "./footer": "./src/footer.js",
+    "./consent": "./src/consent.js",
+    "./content": "./src/content.js",
+    "./leads-store": "./src/leads-store.js",
+    "./site": "./src/site.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

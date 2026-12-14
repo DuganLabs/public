@@ -142,6 +142,9 @@ importers:
       '@duganlabs/basenative':
         specifier: workspace:*
         version: link:../basenative
+      '@duganlabs/greenput':
+        specifier: workspace:*
+        version: link:../greenput
 
   libs/greenput:
     dependencies:

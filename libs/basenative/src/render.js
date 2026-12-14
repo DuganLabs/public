@@ -5,10 +5,6 @@ import { themeColors } from './brand.js';
 import { hasMark, inlineMark } from './logo.js';
 import { PRIVATE_FORM_PATH } from './auth/gate.js';
 
-// Version of the consent text the lead form shows; sent with every lead.
-// libs/coming-soon/src/content.js re-exports it until P3 moves the lead flow to libs/greenput.
-export const CONSENT_VERSION = 'v1';
-
 const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -134,12 +130,15 @@ function footer(c) {
     ? ''
     : c.parentLabel ? html` · <a href="${c.parentUrl ?? 'https://duganlabs.com'}">${c.parentLabel}</a>` : html` · A <a href="https://duganlabs.com">DuganLabs</a> project`;
   // brand.attribution: small credit line for sites hosted for a client ("Built on X, hosted on Y").
-  const attrib = c.brand?.attribution ? attribution(c.brand.attribution) : '';
+  // c.credit: the host's platform credit (GreenPut tenants: "Built on BaseNative, Grown on GreenPut").
+  // brand.attribution marks a client site, which drops the DuganLabs parent link.
+  const credit = c.credit ?? c.brand?.attribution;
+  const attrib = credit ? attribution(credit) : '';
   const byline = operatorByline(c);
   const bylineBit = byline ? html`. ${byline}.` : '';
   const termsLink = byline ? html`<a href="/terms">Terms</a>` : '';
   return html`<footer class="foot"><div class="wrap">
-  <span>© ${year} ${c.name}${bylineBit}${attrib ? '' : parent}${attrib}</span>
+  <span>© ${year} ${c.name}${bylineBit}${c.brand?.attribution ? '' : parent}${attrib}</span>
   <nav aria-label="Footer"><a href="/privacy">Privacy</a>${termsLink}<a href="/login">Log in</a></nav>
 </div></footer>`;
 }
@@ -163,7 +162,7 @@ function signupForm(c, env, state, priv = false) {
     <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}>
     <button class="btn" type="submit">${cta}</button>
   </div>
-  <input type="hidden" name="consent_version" value="${CONSENT_VERSION}">
+  <input type="hidden" name="consent_version" value="${c.consentVersion}">
   <div class="consent">
     <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''}>
     <span class="consent-text"><label for="consent">${consent}</label> <a href="/privacy">Privacy policy</a>.</span>
@@ -186,7 +185,7 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
   <div class="lf-row"><label for="email">Email</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}></div>
   ${has('service') ? html`<div class="lf-row"><label for="service">Service needed</label><select id="service" name="service" required${bad('service')}><option value="">Choose a service</option>${lf.services.map((x) => html`<option value="${x}">${x}</option>`)}</select></div>` : ''}
   ${has('zip') ? html`<div class="lf-row"><label for="zip">ZIP code</label><input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" enterkeyhint="done" required maxlength="5"${bad('zip')}></div>` : ''}
-  <input type="hidden" name="consent_version" value="${CONSENT_VERSION}">
+  <input type="hidden" name="consent_version" value="${c.consentVersion}">
   <div class="consent">
     <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''}>
     <span class="consent-text"><label for="consent">${consent.replace('Email me about', 'Contact me about my request with')}</label> <a href="/privacy">Privacy policy</a>.</span>

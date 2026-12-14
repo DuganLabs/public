@@ -13,6 +13,7 @@
     "./auth-store": "./src/auth-store.js",
     "./headers": "./src/headers.js",
     "./render": "./src/render.js",
+    "./site": "./src/site.js",
     "./styles": "./src/styles.js",
     "./brand": "./src/brand.js",
     "./icons": "./src/icons.js",

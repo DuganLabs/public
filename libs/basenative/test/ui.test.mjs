@@ -2,7 +2,7 @@
 // 11 sites is proven by libs/coming-soon/test/parity.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layout, monogram, ERRORS, CONSENT_VERSION, OWNER_PATHS, mountPaths } from '../src/render.js';
+import { layout, monogram, ERRORS, OWNER_PATHS, mountPaths } from '../src/render.js';
 import { CSS } from '../src/styles.js';
 import { withBrand, validateBrand, deriveTheme, contrast, inkFor } from '../src/brand.js';
 import { marks, MARK_KEYS } from '../src/marks/index.js';
@@ -20,7 +20,6 @@ test('layout renders an escaped, nonce-bound document with the shared stylesheet
   assert.match(doc, /<style nonce="abc">/);
   assert.ok(doc.includes(CSS.slice(0, 200)) || /\*,\*::before/.test(doc), 'inlines the kit CSS');
   assert.equal(monogram({ name: '9 Lives' }), '9');
-  assert.equal(CONSENT_VERSION, 'v1');
   assert.ok(ERRORS && typeof ERRORS === 'object' && Object.keys(ERRORS).length > 0);
   assert.equal(mountPaths('/owner').hub.startsWith('/owner'), true);
   assert.equal(OWNER_PATHS.login, '/login');

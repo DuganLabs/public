@@ -1,4 +1,9 @@
-import { footerCredit } from './footer.js';
+import { createSite } from '@duganlabs/basenative/site';
+import { footerCredit, CREDIT_TEXT, CREDIT_LINKS } from './footer.js';
+import { assertContent } from './content.js';
+import { CONSENT_VERSION } from './consent.js';
+import { leadsPasskeyStore } from './leads-store.js';
+import { leadRoutes, ownerRoutes, hubStats } from './site.js';
 
 // GreenPut tenant contract (ADR 0008). Validates the hosting keys of
 // apps/<domain>/content.json; page copy and brand stay validated by the kit.
@@ -48,7 +53,7 @@ export function assertTenant(t) {
  * built from. The apex is public coming-soon; private.<domain> is the owner
  * area; a privateForm tenant serves its lead form only at /lead-form there.
  */
-export function createTenant(config) {
+export function describeTenant(config) {
   assertTenant(config);
   const privateForm = config.privateForm === true;
   return Object.freeze({
@@ -62,5 +67,31 @@ export function createTenant(config) {
     leadFields: Object.freeze([...(config.leadForm?.fields ?? [])]),
     smsConsentVersion: config.leadForm?.smsConsent?.version ?? null,
     credit: footerCredit().toString(),
+  });
+}
+
+// Owner passkeys and challenges live behind the BaseNative PasskeyStore contract
+// (@duganlabs/basenative/auth-store); on GreenPut tenants dl-leads backs it.
+const passkeyStore = (env) => (env.LEADS?.fetch ? leadsPasskeyStore(env.LEADS) : null);
+
+/**
+ * The GreenPut tenant Worker: BaseNative's createSite plus lead intake, consent
+ * versioning, booking, billing webhook, email subscribe, leads view and the
+ * dl-leads passkey storage. An app's whole Worker is:
+ *   import content from '../content.json'; export default createTenant(content);
+ * Bindings (wrangler.toml): LEADS (service binding to the leads Worker),
+ * vars TURNSTILE_SITE_KEY, ACCESS_TEAM_DOMAIN, ACCESS_AUD; secret OWNER_EMAILS
+ * (Doppler -> wrangler secret bulk; never committed: this repo is public).
+ */
+export function createTenant(rawContent, brandAssets, options = {}) {
+  const content = assertContent(rawContent);
+  if (content.privateForm && (options.ownerMount || options.apexOwner)) throw new Error('privateForm needs the default owner layout (private.<domain>/), not ownerMount or apexOwner');
+  return createSite({ ...content, consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS } }, brandAssets, {
+    ...options,
+    routes: leadRoutes,
+    ownerRoutes,
+    hubStats,
+    passkeyStore,
+    passkeyStoreLabel: 'LEADS (service binding)',
   });
 }
