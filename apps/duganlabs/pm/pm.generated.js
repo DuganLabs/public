@@ -79,108 +79,17 @@ export default {
     "milestones": [],
     "backlog": [
       {
-        "id": "T5",
+        "id": "T57",
         "kind": "task",
         "status": "proposed",
-        "title": "TPM pass: next briefs from content.json and the README/PRD",
+        "title": "Retire libs/coming-soon and repoint Nx plugin, new-app, pm, synthetic and repo-index (P6)",
         "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
-        "id": "T12",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Favicon ICO fallback per color scheme",
-        "props": {
-          "brief": "F10",
-          "epic": "E6",
-          "priority": "P2",
-          "size": "S",
-          "lane": "sem",
-          "source": "CDO design audit, 2026-12-05"
-        }
-      },
-      {
-        "id": "T13",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Per-page branded OG cards",
-        "props": {
-          "brief": "F11",
-          "epic": "E6",
-          "priority": "P3",
+          "brief": "F32",
+          "epic": "E14",
+          "priority": "P1",
           "size": "M",
-          "lane": "sem",
-          "source": "CDO design audit, 2026-12-05"
-        }
-      },
-      {
-        "id": "T14",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Subscription and plan limits",
-        "props": {
-          "brief": "F12",
-          "epic": "E7",
-          "roadmap": "R4",
-          "size": "M",
-          "why": "Verified service, plan, limit, and usage table, including weekly shares and stop rules."
-        }
-      },
-      {
-        "id": "T15",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Local model memory usage",
-        "props": {
-          "brief": "F13",
-          "epic": "E7",
-          "roadmap": "R4",
-          "size": "M",
-          "why": "Live Tower and Mac mini Ollama and GPU snapshot, plus the 16-task eval."
-        }
-      },
-      {
-        "id": "T16",
-        "kind": "task",
-        "status": "proposed",
-        "title": "OpenRouter model suggestions",
-        "props": {
-          "brief": "F14",
-          "epic": "E7",
-          "roadmap": "R4",
-          "size": "S",
-          "why": "Tier 2 allow-list with Dec 5 live prices. Budget declined; option for later."
-        }
-      },
-      {
-        "id": "T17",
-        "kind": "task",
-        "status": "proposed",
-        "title": "OpenRouter cost breakdown",
-        "props": {
-          "brief": "F15",
-          "epic": "E7",
-          "roadmap": "R4",
-          "size": "M",
-          "why": "Scenarios A, B, and C, Nov 26 to Dec 5 estimate, and assumptions."
-        }
-      },
-      {
-        "id": "T18",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Usage tracking that needs connecting",
-        "props": {
-          "brief": "F16",
-          "epic": "E7",
-          "roadmap": "R4",
-          "size": "S",
-          "why": "Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx)."
+          "after": "T55, T56",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
         }
       },
       {
@@ -206,91 +115,15 @@ export default {
         }
       },
       {
-        "id": "T21",
-        "kind": "task",
-        "status": "proposed",
-        "title": "GTM container as code with shared base and per-app overrides",
-        "props": {
-          "brief": "F19",
-          "epic": "E10",
-          "priority": "P1"
-        }
-      },
-      {
-        "id": "T22",
-        "kind": "task",
-        "status": "proposed",
-        "title": "GTM CI: validate, diff, publish; dev, stg, prd",
-        "props": {
-          "brief": "F20",
-          "epic": "E10",
-          "priority": "P1"
-        }
-      },
-      {
-        "id": "T23",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Shared consent and GTM loader package",
-        "props": {
-          "brief": "F21",
-          "epic": "E10",
-          "priority": "P1"
-        }
-      },
-      {
-        "id": "T24",
-        "kind": "task",
-        "status": "proposed",
-        "title": "GTM drift detection",
-        "props": {
-          "brief": "F22",
-          "epic": "E10",
-          "priority": "P2"
-        }
-      },
-      {
-        "id": "T25",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
-        "props": {
-          "brief": "F23",
-          "epic": "E11",
-          "priority": "P0"
-        }
-      },
-      {
-        "id": "T26",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Migrate existing dl-leads signups and retire ad hoc lead forms",
-        "props": {
-          "brief": "F24",
-          "epic": "E11",
-          "priority": "P1"
-        }
-      },
-      {
-        "id": "T27",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Dogfooding scorecard, runbook and acceptance gate",
-        "props": {
-          "brief": "F25",
-          "epic": "E11",
-          "priority": "P1"
-        }
-      },
-      {
         "id": "T28",
         "kind": "task",
         "status": "proposed",
         "title": "Rollout: greenput coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P1"
+          "epic": "E14",
+          "priority": "P0",
+          "after": "T25"
         }
       },
       {
@@ -300,8 +133,9 @@ export default {
         "title": "Rollout: duganlabs coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P1"
+          "epic": "E14",
+          "priority": "P0",
+          "after": "T25"
         }
       },
       {
@@ -311,8 +145,9 @@ export default {
         "title": "Rollout: basenative coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P1"
+          "epic": "E14",
+          "priority": "P0",
+          "after": "T25"
         }
       },
       {
@@ -322,8 +157,8 @@ export default {
         "title": "Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -333,8 +168,8 @@ export default {
         "title": "Rollout: t4bs coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -344,8 +179,8 @@ export default {
         "title": "Rollout: boxsized coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -355,8 +190,8 @@ export default {
         "title": "Rollout: hipowerinc coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -366,8 +201,8 @@ export default {
         "title": "Rollout: theduganhouse coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -377,8 +212,8 @@ export default {
         "title": "Rollout: visitnorthwood coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -388,8 +223,8 @@ export default {
         "title": "Rollout: warrendugan coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
         }
       },
       {
@@ -399,8 +234,19 @@ export default {
         "title": "Rollout: warrenmd coming-soon page on the GreenPut email-subscribe flow",
         "props": {
           "brief": "F24",
-          "epic": "E11",
-          "priority": "P2"
+          "epic": "E14",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T54",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Create libs/greenput and move reusable framework parts from greenput-platform (path only)",
+        "props": {
+          "brief": "F30",
+          "epic": "E12",
+          "priority": "P1"
         }
       },
       {
@@ -421,17 +267,6 @@ export default {
         "title": "Move basenative-framework to libs/basenative and leads to services/leads (path only)",
         "props": {
           "brief": "F27",
-          "epic": "E12",
-          "priority": "P1"
-        }
-      },
-      {
-        "id": "T54",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Create libs/greenput and move reusable framework parts from greenput-platform (path only)",
-        "props": {
-          "brief": "F30",
           "epic": "E12",
           "priority": "P1"
         }
@@ -499,7 +334,7 @@ export default {
         "props": {
           "brief": "F27",
           "epic": "E12",
-          "priority": "P2"
+          "priority": "P1"
         }
       },
       {
@@ -511,6 +346,53 @@ export default {
           "brief": "F28",
           "epic": "E12",
           "priority": "P1"
+        }
+      },
+      {
+        "id": "T12",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Favicon ICO fallback per color scheme",
+        "props": {
+          "brief": "F10",
+          "epic": "E6",
+          "priority": "P2",
+          "size": "S",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T21",
+        "kind": "task",
+        "status": "proposed",
+        "title": "GTM container as code with shared base and per-app overrides",
+        "props": {
+          "brief": "F19",
+          "epic": "E10",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T22",
+        "kind": "task",
+        "status": "proposed",
+        "title": "GTM CI: validate, diff, publish; dev, stg, prd",
+        "props": {
+          "brief": "F20",
+          "epic": "E10",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T23",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Shared consent and GTM loader package",
+        "props": {
+          "brief": "F21",
+          "epic": "E10",
+          "priority": "P2"
         }
       },
       {
@@ -586,15 +468,171 @@ export default {
         }
       },
       {
-        "id": "T4",
+        "id": "T24",
+        "kind": "task",
+        "status": "proposed",
+        "title": "GTM drift detection",
+        "props": {
+          "brief": "F22",
+          "epic": "E10",
+          "priority": "P3"
+        }
+      },
+      {
+        "id": "T13",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Per-page branded OG cards",
+        "props": {
+          "brief": "F11",
+          "epic": "E6",
+          "priority": "P3",
+          "size": "M",
+          "lane": "sem",
+          "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T14",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Subscription and plan limits",
+        "props": {
+          "brief": "F12",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "M",
+          "why": "Verified service, plan, limit, and usage table, including weekly shares and stop rules.",
+          "priority": "P3"
+        }
+      },
+      {
+        "id": "T15",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Local model memory usage",
+        "props": {
+          "brief": "F13",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "M",
+          "why": "Live Tower and Mac mini Ollama and GPU snapshot, plus the 16-task eval.",
+          "priority": "P3"
+        }
+      },
+      {
+        "id": "T16",
+        "kind": "task",
+        "status": "proposed",
+        "title": "OpenRouter model suggestions",
+        "props": {
+          "brief": "F14",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "S",
+          "why": "Tier 2 allow-list with Dec 5 live prices. Budget declined; option for later.",
+          "priority": "P3"
+        }
+      },
+      {
+        "id": "T17",
+        "kind": "task",
+        "status": "proposed",
+        "title": "OpenRouter cost breakdown",
+        "props": {
+          "brief": "F15",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "M",
+          "why": "Scenarios A, B, and C, Nov 26 to Dec 5 estimate, and assumptions.",
+          "priority": "P3"
+        }
+      },
+      {
+        "id": "T18",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Usage tracking that needs connecting",
+        "props": {
+          "brief": "F16",
+          "epic": "E7",
+          "roadmap": "R4",
+          "size": "S",
+          "why": "Read-only meters still disconnected (key credits, Mini Hermes, daily pool, Actions, Nx).",
+          "priority": "P3"
+        }
+      },
+      {
+        "id": "T26",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Migrate existing dl-leads signups and retire ad hoc lead forms",
+        "props": {
+          "brief": "F24",
+          "epic": "E14",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T25",
         "kind": "task",
         "status": "accepted",
-        "title": "Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)",
+        "title": "Built on GreenPut with BaseNative: subscribe component and footer badge",
         "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
+          "brief": "F23",
+          "epic": "E14",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T27",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Dogfooding scorecard, runbook and acceptance gate",
+        "props": {
+          "brief": "F25",
+          "epic": "E14",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T55",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Move basenative, greenput, warrendugan, pendingbusiness and t4bs onto createTenant (P5b)",
+        "props": {
+          "brief": "F31",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "L",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
+        }
+      },
+      {
+        "id": "T56",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Move duganlabs onto createTenant (P5c)",
+        "props": {
+          "brief": "F31",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "M",
+          "after": "T55",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
+        }
+      },
+      {
+        "id": "T58",
+        "kind": "task",
+        "status": "accepted",
+        "title": "new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist",
+        "props": {
+          "brief": "F33",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "M",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
         }
       },
       {
@@ -607,7 +645,8 @@ export default {
           "epic": "E5",
           "roadmap": "R3",
           "size": "L",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "priority": "P2"
         }
       },
       {
@@ -620,7 +659,8 @@ export default {
           "epic": "E5",
           "roadmap": "R3",
           "size": "M",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "priority": "P2"
         }
       },
       {
@@ -633,7 +673,8 @@ export default {
           "epic": "E5",
           "roadmap": "R3",
           "size": "M",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "priority": "P2"
         }
       },
       {
@@ -646,7 +687,8 @@ export default {
           "epic": "E5",
           "roadmap": "R3",
           "size": "L",
-          "lane": "openclaw@mini"
+          "lane": "openclaw@mini",
+          "priority": "P2"
         }
       },
       {
@@ -657,6 +699,19 @@ export default {
         "props": {
           "brief": "F8",
           "epic": "E5",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T4",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)",
+        "props": {
+          "epic": "E1",
           "roadmap": "R3",
           "size": "S",
           "lane": "openclaw@mini"
@@ -685,6 +740,20 @@ export default {
           "lane": "openclaw@mini",
           "last": "in_progress -> review by sem 2026-12-05 (PR open)",
           "pr": "https://github.com/DuganLabs/public/pull/127"
+        }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "dropped",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "why": "Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.",
+          "state": "dropped"
         }
       },
       {
@@ -860,7 +929,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
@@ -908,7 +977,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
@@ -956,8 +1025,8 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
-        "worker": "CAO +1",
+        "tier": "1",
+        "worker": "SEM +1",
         "roadmap": "R3",
         "epic": "E5",
         "cards": "T8",
@@ -1004,7 +1073,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
@@ -1052,7 +1121,7 @@ export default {
       "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
         "roadmap": "R3",
         "epic": "E5",
@@ -1795,12 +1864,12 @@ export default {
       "slug": "built-on-greenput-with-basenative-subscribe-component-and-badge",
       "file": "F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md",
       "title": "Built on GreenPut with BaseNative: shared subscribe component and footer badge",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
-        "epic": "E11",
+        "epic": "E14",
         "cards": "T25",
         "priority": "P0",
         "size": "M",
@@ -1832,6 +1901,10 @@ export default {
           "text": "- [ ] The component posts only to the GreenPut flow over a service binding, and no app posts directly to dl-leads.\n- [ ] After submit, the page shows a \"Check your inbox\" state. Errors and rate limits have accessible messages.\n- [ ] The badge renders in the shared footer on every site, links to the GreenPut and BaseNative pages, and can't be turned off per app without an ADR.\n- [ ] new-app seeds the component and badge for new domains.\n- [ ] Turnstile and the passkey login keep working, and CSP stays tight.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
         },
         {
+          "name": "Design acceptance criteria",
+          "text": "- [ ] It's one shared BaseNative component used on all 11 apexes, with no per-site forks. The accent, copy and list ID come from the brand block.\n- [ ] It implements every F19 state and works with JS off: plain form POST, falling back to a full-page result.\n- [ ] It's responsive at 375, 768 and 1280px, and the field and button stack at 375px. Target size is at least 24x24 (WCAG 2.2), and the field and button are at least 44px tall.\n- [ ] The badge is a small mono mark plus the text \"Built on GreenPut\" in the footer, switches light and dark, and has at least 4.5:1 text contrast. It links to https://greenput.com with a UTM tag naming the source site, and has no layout shift.\n- [ ] The badge is not shown on the greenput.com apex.\n- [ ] PR screenshots cover all 11 sites at 375 and 1280, in light and dark."
+        },
+        {
           "name": "Metrics",
           "text": "Sites on the shared component and badge (target: every domain app), and badge click-through to GreenPut and BaseNative (source: GreenPut events)."
         },
@@ -1852,7 +1925,7 @@ export default {
         "owner": "tpm",
         "tier": "0",
         "worker": "CAO +1",
-        "epic": "E11",
+        "epic": "E14",
         "cards": "T26, T28, T29, T30, T31, T32, T33, T34, T35, T36, T37, T38",
         "priority": "P1",
         "size": "L",
@@ -1899,12 +1972,12 @@ export default {
       "slug": "validate-greenput-and-basenative-operations-by-dogfooding",
       "file": "F25-validate-greenput-and-basenative-operations-by-dogfooding.md",
       "title": "Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
-        "epic": "E11",
+        "epic": "E14",
         "cards": "T27",
         "priority": "P1",
         "size": "S",
@@ -2193,6 +2266,156 @@ export default {
         {
           "name": "Links",
           "text": "- Epic: pm/EPICS.md\n- Depends on: F26; `libs/basenative` (T40); `apps/greenput-platform/workspace`; E8, E11; F28 for the Nx lint hook."
+        }
+      ]
+    },
+    {
+      "id": "F31",
+      "kind": "brief",
+      "slug": "finish-the-11-site-migration-upstream-and-ownerm",
+      "file": "F31-finish-the-11-site-migration-upstream-and-ownerm.md",
+      "title": "Finish the 11-site migration: upstream and ownerMount sites, then duganlabs (ADR 0008 P5b, P5c)",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +2",
+        "cards": "T55, T56",
+        "prs": "",
+        "epic": "E14",
+        "priority": "P0",
+        "size": "L",
+        "after": "F27",
+        "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "ADR 0008 P0 to P5a are on main: libs/basenative and libs/greenput exist, and hipowerinc, boxsized, theduganhouse, visitnorthwood and warrenmd run on createTenant. Six sites are still on the legacy coming-soon kit: basenative, greenput, warrendugan, pendingbusiness, t4bs (P5b, upstream and ownerMount sites) and duganlabs (P5c, calls createPrivateGate directly). Until they move, \"all 11 sites on one platform\" is false, and email signup (E11) and consent (E8) would have to ship twice."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, who wants one platform under every domain. Visitors, who get the same footer credit, consent and lead behavior everywhere. SEM and CAO, who get one code path to maintain."
+        },
+        {
+          "name": "Outcome",
+          "text": "All 11 apex sites and their private.<domain> areas are served through createTenant or createSite from libs/greenput and libs/basenative. No site imports libs/coming-soon for page rendering."
+        },
+        {
+          "name": "Scope",
+          "text": "In: P5b (basenative, greenput, warrendugan, pendingbusiness, t4bs; keep the /site, /docs and /owner proxies) as T55 and P5c (duganlabs) as T56, one site per PR, with the ADR 0008 checks for each. Pure code moves: no Worker, route, D1 binding, Doppler or deploy.json rename (those stay in E12 F29).\nOut: retiring libs/coming-soon (F32), converging greenput-platform (P7, separate ADR), any new UI."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] For each site, the apex and private curl checks from ADR 0008 pass and the apex HTML is unchanged apart from the shared footer credit (snapshot test).\n- [ ] /site, /docs and /owner proxies still work on basenative, greenput, warrendugan, pendingbusiness and t4bs.\n- [ ] duganlabs private legacy site still works after P5c.\n- [ ] The signup synthetic (tools/synthetic) is green for every site after its PR, and no deploy.json, wrangler or Doppler name changes.\n- [ ] Changes under protected paths wait for the owner approval gate, with a list of them in the PR.\n- [ ] Every PR is revertible with git revert (ADR 0008); no Worker, route, D1, Doppler or deploy.json value changes, and any such rename waits for its own blue/green card with rollback in E12 F29.\n- [ ] The libs/greenput to libs/basenative boundary check stays green."
+        },
+        {
+          "name": "Metrics",
+          "text": "Sites on createTenant or createSite: 5 of 11 on 2026-12-14, target 11 of 11."
+        },
+        {
+          "name": "Links",
+          "text": "- docs/adr/0008-basenative-greenput-boundary.md\n- https://github.com/DuganLabs/public/pull/170 (P5a)"
+        }
+      ]
+    },
+    {
+      "id": "F32",
+      "kind": "brief",
+      "slug": "retire-libs-coming-soon-and-repoint-the-tooling",
+      "file": "F32-retire-libs-coming-soon-and-repoint-the-tooling.md",
+      "title": "Retire libs/coming-soon and repoint the tooling (ADR 0008 P6)",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "cards": "T57",
+        "prs": "",
+        "epic": "E14",
+        "priority": "P1",
+        "size": "M",
+        "after": "F31",
+        "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "libs/coming-soon is a compatibility shim after P2 to P5. Until it is retired, the Nx site plugin, new-app.mjs, libs/pm, tools/synthetic and the repo index still point at it, and new sites can be scaffolded on the old kit."
+        },
+        {
+          "name": "Users",
+          "text": "CAO and SEM, and every future micro-site."
+        },
+        {
+          "name": "Outcome",
+          "text": "Nothing imports libs/coming-soon, and the tooling reads libs/greenput and libs/basenative."
+        },
+        {
+          "name": "Scope",
+          "text": "In: delete libs/coming-soon after F31, repoint tools/nx/coming-soon-site.js, tools/scripts/new-app.mjs, libs/pm, tools/synthetic and the repo index, and update docs. Out: the live Worker renames (F29), the P7 convergence."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] grep finds no import of libs/coming-soon or @duganlabs/coming-soon outside git history.\n- [ ] The Nx build, tests, synthetic and `node tools/pm/sync.mjs --check` pass in CI.\n- [ ] Every site still builds to byte-identical output apart from F31 changes.\n- [ ] If .github/workflows changes, the PR lists it as a protected path."
+        },
+        {
+          "name": "Metrics",
+          "text": "Imports of libs/coming-soon: from the current count to 0."
+        },
+        {
+          "name": "Links",
+          "text": "- docs/adr/0008-basenative-greenput-boundary.md"
+        }
+      ]
+    },
+    {
+      "id": "F33",
+      "kind": "brief",
+      "slug": "repeatable-micro-site-onboarding-new-app-scaffol",
+      "file": "F33-repeatable-micro-site-onboarding-new-app-scaffol.md",
+      "title": "Repeatable micro-site onboarding: new-app scaffolds a GreenPut and BaseNative tenant site",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "cards": "T58",
+        "prs": "",
+        "epic": "E14",
+        "priority": "P0",
+        "size": "M",
+        "after": "F27",
+        "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Each new domain (boxsized, theduganhouse and others) took a hand-built site. new-app.mjs seeds the old coming-soon kit, the board and the PM files, but not a tenant on libs/greenput, the shared email signup (E11) or the signup synthetic entry."
+        },
+        {
+          "name": "Users",
+          "text": "The owner and CAO, adding a micro-site in one pass, and SEM, who tracks it from one seeded board."
+        },
+        {
+          "name": "Outcome",
+          "text": "One command creates a working micro-site that uses createTenant, the footer credit, the GreenPut signup flow, a PM board and the synthetic check, with a checklist for the steps that touch live state."
+        },
+        {
+          "name": "Scope",
+          "text": "In: update tools/scripts/new-app.mjs to scaffold content.json (tenant contract), src/index.js on createTenant, project.json, deploy.json, a seeded pm/ board and an entry in the signup synthetic matrix; print a checklist of the live steps (DNS, Worker route, D1 tenant row, Doppler config) without doing them; document it in AGENTS.md. Out: creating real domains, DNS or secrets.\nAfter F31 and F32, the scaffold follows the new directory layout (F28)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Running new-app with a throwaway name creates a site that builds, passes the tenant contract validator and the boundary check, and the PM sync check, in CI, with no manual edits.\n- [ ] The scaffold contains no secrets, no real domain data and no libs/coming-soon import.\n- [ ] The printed checklist names every live step and the owner who does it.\n- [ ] A test covers the scaffold output, and the throwaway site is removed at the end of the test.\n- [ ] AGENTS.md describes the flow in 10 lines or fewer."
+        },
+        {
+          "name": "Metrics",
+          "text": "Time and manual edits to add a micro-site: target one command and no manual file edits before first deploy."
+        },
+        {
+          "name": "Links",
+          "text": "- tools/scripts/new-app.mjs\n- docs/adr/0008-basenative-greenput-boundary.md\n- duganlabs F28"
         }
       ]
     }

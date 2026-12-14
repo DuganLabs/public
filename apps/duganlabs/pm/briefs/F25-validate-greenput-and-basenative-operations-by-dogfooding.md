@@ -1,10 +1,10 @@
 # F25 — Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate
 
-- status: proposed
+- status: accepted
 - owner: tpm
-- tier: 0
+- tier: 3
 - worker: CAO +1
-- epic: E11
+- epic: E14
 - cards: T27
 - priority: P1
 - size: S

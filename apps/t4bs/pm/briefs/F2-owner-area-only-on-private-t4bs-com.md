@@ -2,7 +2,7 @@
 
 - status: accepted
 - owner: tpm
-- tier: 0
+- tier: 3
 - worker: CAO +1
 - roadmap: R2
 - epic: E3

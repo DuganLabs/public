@@ -2,8 +2,8 @@
 
 - status: accepted
 - owner: tpm
-- tier: 0
-- worker: CAO +1
+- tier: 1
+- worker: SEM +1
 - roadmap: R3
 - epic: E5
 - cards: T8

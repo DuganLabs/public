@@ -253,47 +253,58 @@ export default {
         }
       },
       {
-        "id": "T21",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Email subscribe flow type with double opt-in",
-        "props": {
-          "brief": "F19",
-          "epic": "E11",
-          "priority": "P0"
-        }
-      },
-      {
-        "id": "T22",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Email sending from notify.greenput.com",
-        "props": {
-          "brief": "F20",
-          "epic": "E11",
-          "priority": "P0"
-        }
-      },
-      {
-        "id": "T23",
-        "kind": "task",
-        "status": "proposed",
-        "title": "One-click unsubscribe, suppression, bounces and complaints",
-        "props": {
-          "brief": "F21",
-          "epic": "E11",
-          "priority": "P0"
-        }
-      },
-      {
         "id": "T24",
         "kind": "task",
         "status": "proposed",
         "title": "Lead flows for private subdomains (TBD)",
         "props": {
           "brief": "F22",
-          "epic": "E11",
+          "epic": "E14",
           "priority": "P3"
+        }
+      },
+      {
+        "id": "T30",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Admin page on private.greenput.com",
+        "props": {
+          "brief": "F6",
+          "epic": "E3",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T21",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Email subscribe flow type with double opt-in",
+        "props": {
+          "brief": "F19",
+          "epic": "E14",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T22",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Email sending from notify.greenput.com",
+        "props": {
+          "brief": "F20",
+          "epic": "E14",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T23",
+        "kind": "task",
+        "status": "accepted",
+        "title": "One-click unsubscribe, suppression, bounces and complaints",
+        "props": {
+          "brief": "F21",
+          "epic": "E14",
+          "priority": "P0"
         }
       },
       {
@@ -668,6 +679,57 @@ export default {
         {
           "name": "Links",
           "text": "- https://github.com/DuganLabs/public/pull/63"
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "kind": "brief",
+      "slug": "admin-page-on-private-greenput-com",
+      "file": "F6-admin-page-on-private-greenput-com.md",
+      "title": "Admin page on private.greenput.com",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E3",
+        "cards": "T30",
+        "priority": "P2",
+        "source": "CTO per Chief, 2026-12-05"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "Platform admin calls already exist on `greenput-api` at `api.greenput.com/api/admin/*`. No frontend in this repo serves them. `apps/admin` (the Angular page on admin.greenput.com) was removed on 2026-09-10. The API still expects that origin for admin passkeys: `adminRpConfig` in `apps/greenput-platform/workspace/apps/api/src/routes/admin.ts` uses production origins `https://admin.greenput.com` and rpID `greenput.com`. Staging is `https://admin.greenput.site`. `getAllowedOrigin` in `apps/api/src/middleware/auth.ts` already echoes `https://private.greenput.com`, because the production pattern allows any `https://<label>.greenput.com` host. The production admin session cookie is `gp_admin_session` with `Domain=.greenput.com`.\n\nThe routes mounted in `apps/api/src/index.ts` (admin router plus feature flags) are:\n\n- `POST /api/admin/auth/setup`\n- `POST /api/admin/auth/webauthn/register/options`\n- `POST /api/admin/auth/webauthn/register/verify`\n- `POST /api/admin/auth/webauthn/login/options`\n- `POST /api/admin/auth/webauthn/login/verify`\n- `GET /api/admin/auth/status`\n- `POST /api/admin/auth/logout`\n- `GET /api/admin/auth/me`\n- `GET /api/admin/metrics`\n- `GET /api/admin/workspaces`\n- `GET /api/admin/workspaces/:id`\n- `DELETE /api/admin/workspaces/:id`\n- `GET /api/admin/users`\n- `GET /api/admin/activity`\n- `GET /api/admin/feature-flags`\n- `PATCH /api/admin/feature-flags/:name`\n\n`requireAdmin` covers the session routes. Setup stays behind its bootstrap secret and answers 404 when that secret is absent. This list is the whole `/api/admin/*` surface.\n\nprivate.greenput.com is the owner area (`apps/greenput/src/index.js`, `createPrivateGate`). The hub links are the `links` array there. greenput/F2 shipped that gate and left new owner features out."
+        },
+        {
+          "name": "Users",
+          "text": "Owner. From product.md: runs GreenPut and decides what's next from private.greenput.com."
+        },
+        {
+          "name": "Outcome",
+          "text": "An admin page on private.greenput.com, behind the shared BaseNative owner passkey gate, operates the existing `/api/admin/*` routes. admin.greenput.com is no longer required for those operations. greenput-api allows that page's origin and accepts it for admin passkeys."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the page on private.greenput.com, a hub link, and the greenput-api allowed-origin and admin passkey settings for `https://private.greenput.com`. The page calls the routes listed above.\n\nOut: a new admin API, restoring `apps/admin`, or replacing `admin_users` / `gp_admin_session` with the owner passkey. The owner gate and the admin API session stay two checks. Staging `admin.greenput.site` is unchanged. `/api/monitoring/*` is outside `/api/admin/*`."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The page is served only on private.greenput.com, behind the shared owner passkey gate in `apps/greenput/src/index.js`. With no owner session the path returns 302 to `/login`. The apex does not serve it. The owner hub links to it.\n- [ ] The page replaces the retired admin.greenput.com frontend. It operates the `/api/admin/*` routes listed in this brief and adds none.\n- [ ] A credentialed response to origin `https://private.greenput.com` carries `Access-Control-Allow-Origin: https://private.greenput.com`, and admin WebAuthn verification accepts that origin. Today the subdomain pattern already echoes the origin; `adminRpConfig` production origins are only `https://admin.greenput.com`.\n- [ ] CDO design ACs attached before Ready\n\nThe standard design ACs in `libs/pm/templates/brief.md` (`## Design ACs (UI briefs)`) also apply.\n\n- [ ] Brand block: `apps/greenput/content.json` has `brand` (primary, mark, description) matching the brand sheet; `pnpm brand:build greenput` was run and `apps/greenput/brand/*` is committed; `brand.test.mjs` and `nx run coming-soon:test` pass.\n- [ ] Favicon: `/favicon.svg` is a transparent single-color mark, black by default and white inside `@media (prefers-color-scheme: dark)`; the light and dark PNG fallbacks, `/favicon.ico`, and a 180x180 `apple-touch-icon.png` all return 200 on the apex and on `private.greenput.com`; rendered and checked in light and dark at 16 px and 32 px.\n- [ ] Meta: description byte-equal to the sheet; light and dark `theme-color`; absolute https `og:image` that is a 1200x630 PNG under 300 KB, with `og:title`, `og:description`, and `twitter:card=summary_large_image`.\n- [ ] WCAG 2.2 AA: `lang`, one `h1`, no skipped heading levels, landmarks, skip link, visible `:focus-visible` (at least 3:1), every control labelled (or `aria-label` on a hidden WebAuthn field), images have alt or are `aria-hidden`, touch targets at least 44 px (24 px minimum), `prefers-reduced-motion` honored, no zoom lock.\n- [ ] Contrast, from the token hex in light and dark: body and muted text at least 4.5:1; large text and UI boundaries, icons, and focus rings at least 3:1; brand fill versus the page at least 3:1, or an explicit border at least 3:1; `accent-strong` on bg and surface at least 4.5:1 with a stated margin.\n- [ ] Responsive: no horizontal scroll (`scrollWidth` <= `clientWidth`) and no clipped text at 375, 768, and 1280.\n- [ ] Screenshot QA: desktop and mobile, light and dark, of the admin page on private.greenput.com from the deployed or staging URL, compared with the brand sheet; paths listed in the PR. A fix counts only after the rendered result was read.\n- [ ] BaseNative first: reuse a BaseNative component or token before hand-rolling; no raw color, length, or duration outside tokens (ds-lint DS009); no glyph icons (DS010); no React or JSX; a shared defect is fixed in the component, not the page.\n- [ ] Owner surfaces: the same brand shell on `private.greenput.com` as the apex (mark, mono favicon, theme-color, light and dark); `/login` returns 200; gated paths stay as they are.\n- [ ] No secrets, personal data, or unannounced project names in copy, screenshots, or the PR."
+        },
+        {
+          "name": "Design acceptance criteria",
+          "text": "- [ ] It's behind the shared owner passkey gate. Signed-out users are redirected to sign-in with a return path, the page is noindex, and no admin UI or API data reaches signed-out users.\n- [ ] It's built from the BaseNative shell and tokens with GreenPut branding, and reuses the shared table and list components.\n- [ ] Every api.greenput.com/api/admin/* route used has loading, empty and error states. Errors appear inline and are announced with aria-live.\n- [ ] Destructive actions use a danger-styled button and a confirm dialog that traps focus, closes on Esc and returns focus to the button that opened it.\n- [ ] Tables have a header row, a caption or aria-label, and a stacked layout at 375px with no horizontal page scroll.\n- [ ] admin.greenput.com returns a 301 to the new route, or a 410 if it's retired. It never serves a stale page."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- `apps/greenput/src/index.js`\n- `apps/greenput-platform/workspace/apps/api/src/index.ts`\n- `apps/greenput-platform/workspace/apps/api/src/routes/admin.ts`\n- `apps/greenput-platform/workspace/apps/api/src/routes/feature-flags.ts`\n- `apps/greenput-platform/workspace/apps/api/src/middleware/auth.ts`\n- greenput/F2\n- `libs/pm/templates/brief.md`"
         }
       ]
     },
@@ -1347,12 +1409,12 @@ export default {
       "slug": "email-subscribe-flow-type-with-double-opt-in",
       "file": "F19-email-subscribe-flow-type-with-double-opt-in.md",
       "title": "Email subscribe flow type with double opt-in",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
-        "epic": "E11",
+        "epic": "E14",
         "cards": "T21",
         "priority": "P0",
         "size": "M",
@@ -1384,6 +1446,10 @@ export default {
           "text": "- [ ] Submitting the form creates a pending record and sends one confirmation email. No marketing email goes out before confirmation.\n- [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.\n- [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.\n- [ ] Ledger records for request, confirmation and expiry hold the site, disclosure version, page URL, timestamp, IP and user agent. dl-leads (or its GreenPut successor) holds only confirmed subscribers.\n- [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.\n- [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
         },
         {
+          "name": "Design acceptance criteria",
+          "text": "- [ ] Each state has a designed, screenshotted view: idle, submitting (button disabled, label \"Subscribing…\"), check your inbox, invalid email, rate-limited, and server error.\n- [ ] A new address and an already-subscribed address get the identical \"Check your inbox\" message, so nobody can test which emails are subscribed.\n- [ ] Errors appear inline under the field, are tied to it with aria-describedby, and are announced with aria-live. The email field keeps its value after an error.\n- [ ] The confirm link lands on a branded page with three states: confirmed, link expired, and link already used. Expired and used each offer a single \"Send a new link\" button.\n- [ ] The form uses no CAPTCHA UI. Any bot check is invisible (honeypot or Turnstile managed).\n- [ ] The consent line and privacy link sit visibly next to the button, with no pre-checked boxes."
+        },
+        {
           "name": "Metrics",
           "text": "Confirmation rate (confirmed over submitted), time to confirm, and bot submissions blocked (source: state-machine events and the ledger)."
         },
@@ -1399,12 +1465,12 @@ export default {
       "slug": "email-sending-from-notify-greenput-com",
       "file": "F20-email-sending-from-notify-greenput-com.md",
       "title": "Email sending through Cloudflare Email Sending from notify.greenput.com",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
-        "epic": "E11",
+        "epic": "E14",
         "cards": "T22",
         "priority": "P0",
         "size": "M",
@@ -1436,6 +1502,10 @@ export default {
           "text": "- [ ] DNS for notify.greenput.com is managed in `infra/cloudflare` (Terraform), and SPF, DKIM and DMARC pass on a test send to Gmail and Outlook (header screenshots in the PR).\n- [ ] Every message sets `List-Unsubscribe` (an HTTPS URL, plus mailto if used) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, and DKIM signs both headers.\n- [ ] Every message has an accurate From name, a non-deceptive subject, the sender's postal address and a visible unsubscribe link. The address comes from Doppler or config, never from the repo.\n- [ ] Send credentials and keys come only from Doppler.\n- [ ] Any Cloudflare Email Sending cost or plan change is flagged to CFO and Chief before setup.\n- [ ] Templates follow the brand block in content.json for each site. Standard Design ACs apply; CDO design ACs attached before Ready."
         },
         {
+          "name": "Design acceptance criteria",
+          "text": "- [ ] Every email has an HTML part and a plain-text part with the same content, and the plain-text version reads cleanly on its own.\n- [ ] Sender name, mark and accent color come from the sending site's brand block. The subject starts with the site name, e.g. \"T4BS: Confirm your email\".\n- [ ] The layout is a single column no wider than 600px. Text is real text, not images, and body text is at least 16px.\n- [ ] Link text has at least 4.5:1 contrast. Screenshots in Gmail web and iOS Mail, in light and dark, are attached to the PR.\n- [ ] The confirm button is a bulletproof button, and the raw URL is also shown below it.\n- [ ] Every non-transactional email has a working unsubscribe link in the footer, plus the List-Unsubscribe and List-Unsubscribe-Post headers."
+        },
+        {
           "name": "Metrics",
           "text": "Delivery rate, bounce rate below 2%, complaint rate below 0.1% (source: sending events)."
         },
@@ -1451,12 +1521,12 @@ export default {
       "slug": "one-click-unsubscribe-suppression-bounces-complaints",
       "file": "F21-one-click-unsubscribe-suppression-bounces-complaints.md",
       "title": "One-click unsubscribe, suppression list, and bounce and complaint handling",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
-        "tier": "0",
+        "tier": "3",
         "worker": "CAO +1",
-        "epic": "E11",
+        "epic": "E14",
         "cards": "T23",
         "priority": "P0",
         "size": "M",
@@ -1488,6 +1558,10 @@ export default {
           "text": "- [ ] A POST to the List-Unsubscribe URL with `List-Unsubscribe=One-Click` unsubscribes with no further step and returns 200. A GET shows a one-button confirm page.\n- [ ] Unsubscribes take effect immediately (well inside CAN-SPAM's 10 business days), and links keep working for at least 30 days after each send.\n- [ ] Hard bounces and spam complaints add the address to global suppression. Soft bounces suppress after a set number of repeats (proposed 3).\n- [ ] Every send checks suppression first, and a suppressed address is never mailed, including by the confirmation flow.\n- [ ] The suppression list stores hashed addresses only, so suppression still works after an erasure request (greenput F15).\n- [ ] Each event is written to the ledger (F7) and the audit log (F11)."
         },
         {
+          "name": "Design acceptance criteria",
+          "text": "- [ ] One-click unsubscribe (RFC 8058 POST) works with no page and no login. The footer link lands on a branded page that says \"You're unsubscribed from <site>\".\n- [ ] That page offers \"Resubscribe\", which runs the full double opt-in again; it never re-adds the address silently.\n- [ ] A suppressed address that's submitted on the form gets the same \"Check your inbox\" message and is re-added only after confirmation.\n- [ ] The page states what was unsubscribed (which site) and links to the privacy policy.\n- [ ] No tracking pixels or third-party scripts appear on the unsubscribe or suppression pages."
+        },
+        {
           "name": "Metrics",
           "text": "Unsubscribe success rate, time to suppression, and complaint rate (source: ledger and sending events)."
         },
@@ -1508,7 +1582,7 @@ export default {
         "owner": "tpm",
         "tier": "0",
         "worker": "CAO +1",
-        "epic": "E11",
+        "epic": "E14",
         "cards": "T24",
         "priority": "P3",
         "size": "M",
