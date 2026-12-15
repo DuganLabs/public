@@ -20,24 +20,24 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | Project | Path | Purpose | Worker / Pages | Production |
 |---|---|---|---|---|
 | audit | `tools/audit` | Post-deploy Lighthouse audit (report-only). | — | — |
-| basenative | `apps/basenative` | Coming-soon site for basenative.com (BaseNative marketing). | `dl-basenative` | basenative.com |
-| boxsized | `apps/boxsized` | Coming-soon site for boxsized.com (dev notes). | `dl-boxsized` | boxsized.com |
+| basenative | `apps/basenative/www` | Coming-soon site for basenative.com (BaseNative marketing). | `dl-basenative` | basenative.com |
+| boxsized | `apps/boxsized/www` | Coming-soon site for boxsized.com (dev notes). | `dl-boxsized` | boxsized.com |
 | deploy-tools | `tools/deploy` | Deploy plan and fingerprint: CI skips a deploy when the built bundle is unchanged (tests for tools/deploy). | — | — |
 | duganlabs | `apps/duganlabs/www` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `dl-duganlabs` | duganlabs.com |
 | duganlabs-private | `apps/duganlabs/private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `duganlabs-private` | private.duganlabs.com |
 | greenput | `apps/greenput` | Coming-soon site for greenput.com, with a private-host gate to the marketing Worker. | `dl-greenput` | greenput.com |
 | greenput-platform | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `greenput-api` | — |
-| hipowerinc | `apps/hipowerinc` | Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed). | `gp-hipowerinc` | hipowerinc.com |
+| hipowerinc | `apps/hipowerinc/www` | Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed). | `gp-hipowerinc` | hipowerinc.com |
 | leads | `services/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
 | pendingbusiness | `apps/pendingbusiness/www` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `dl-pendingbusiness` | pendingbusiness.com |
 | pendingbusiness-app | `apps/pendingbusiness/private` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |
 | t4bs | `apps/t4bs/www` | Coming-soon site for t4bs.com. | `dl-t4bs` | t4bs.com |
 | t4bs-game | `apps/t4bs/private` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `t4bs` | private.t4bs.com |
-| theduganhouse | `apps/theduganhouse` | Coming-soon site for theduganhouse.com (family hub). | `dl-theduganhouse` | theduganhouse.com |
-| visitnorthwood | `apps/visitnorthwood` | Coming-soon site for visitnorthwood.com (local guide). | `dl-visitnorthwood` | visitnorthwood.com |
+| theduganhouse | `apps/theduganhouse/www` | Coming-soon site for theduganhouse.com (family hub). | `dl-theduganhouse` | theduganhouse.com |
+| visitnorthwood | `apps/visitnorthwood/www` | Coming-soon site for visitnorthwood.com (local guide). | `dl-visitnorthwood` | visitnorthwood.com |
 | warrendugan | `apps/warrendugan/www` | Coming-soon site for warrendugan.com, with a private-host gate to the legacy site. | `dl-warrendugan` | warrendugan.com |
 | warrendugan-private | `apps/warrendugan/private` | Legacy warrendugan.com site, now served at private.warrendugan.com/site. | `warrendugan-private` | private.warrendugan.com/site |
-| warrenmd | `apps/warrenmd` | Coming-soon site for warrenmd.com (games, builds, side quests). | `dl-warrenmd` | warrenmd.com |
+| warrenmd | `apps/warrenmd/www` | Coming-soon site for warrenmd.com (games, builds, side quests). | `dl-warrenmd` | warrenmd.com |
 
 ## Libraries
 

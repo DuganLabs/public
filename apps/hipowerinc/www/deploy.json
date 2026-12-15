@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/hipowerinc/wrangler.toml",
+  "config": "apps/hipowerinc/www/wrangler.toml",
   "artifact": "dist/apps/hipowerinc/index.js",
   "stages": {
     "staging": {

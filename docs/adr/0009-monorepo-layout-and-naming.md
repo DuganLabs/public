@@ -68,16 +68,16 @@ Generated from `docs/adr/0009-layout-map.json` by `node tools/deploy/layout-chec
 
 | From | To | Tag | Status | Card | Note |
 |---|---|---|---|---|---|
-| `apps/basenative` | `apps/basenative/www` | path-only | pending | T46 |  |
-| `apps/boxsized` | `apps/boxsized/www` | path-only | pending | T46 |  |
+| `apps/basenative` | `apps/basenative/www` | path-only | done | T46 | Moved by T46 (F27). |
+| `apps/boxsized` | `apps/boxsized/www` | path-only | done | T46 | Moved by T46 (F27). |
 | `apps/greenput` | `apps/greenput/www` | path-only | pending | T41 |  |
-| `apps/hipowerinc` | `apps/hipowerinc/www` | path-only | pending | T46 |  |
+| `apps/hipowerinc` | `apps/hipowerinc/www` | path-only | done | T46 | Moved by T46 (F27). |
 | `apps/pendingbusiness` | `apps/pendingbusiness/www` | path-only | done | T43 | Moved by T43 (F27). |
 | `apps/t4bs` | `apps/t4bs/www` | path-only | done | T44 | Moved by T44 (F27). |
-| `apps/theduganhouse` | `apps/theduganhouse/www` | path-only | pending | T46 |  |
-| `apps/visitnorthwood` | `apps/visitnorthwood/www` | path-only | pending | T46 |  |
+| `apps/theduganhouse` | `apps/theduganhouse/www` | path-only | done | T46 | Moved by T46 (F27). |
+| `apps/visitnorthwood` | `apps/visitnorthwood/www` | path-only | done | T46 | Moved by T46 (F27). |
 | `apps/warrendugan` | `apps/warrendugan/www` | path-only | done | T45 | Moved by T45 (F27). |
-| `apps/warrenmd` | `apps/warrenmd/www` | path-only | pending | T46 |  |
+| `apps/warrenmd` | `apps/warrenmd/www` | path-only | done | T46 | Moved by T46 (F27). |
 | `apps/duganlabs/www` | same | path-only | done | T42 | Moved by #141 (T42). |
 | `apps/duganlabs/private` | same | path-only | done | T42 | Moved by #141 (T42). Holds worker/, pages/ and tests/. |
 | `apps/pendingbusiness-app` | `apps/pendingbusiness/private` | path-only | done | T43 | Nested workspace (site, core, worker) moves as one unit. Moved by T43 (F27). |

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { validateTenant } from '../src/index.js';
 
 const read = (s, f) => readFileSync(new URL(`../../../apps/${s}/${f}`, import.meta.url), 'utf8');
-const PROXY = { basenative: 'originUpstream', greenput: 'serviceUpstream', 'warrendugan/www': 'serviceUpstream' };
+const PROXY = { 'basenative/www': 'originUpstream', greenput: 'serviceUpstream', 'warrendugan/www': 'serviceUpstream' };
 const MOUNT = ['pendingbusiness/www', 't4bs/www'];
 
 for (const s of [...Object.keys(PROXY), ...MOUNT]) {

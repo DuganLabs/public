@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createTenant, validateTenant } from '../src/index.js';
 
-const content = JSON.parse(readFileSync(new URL('../../../apps/hipowerinc/content.json', import.meta.url), 'utf8'));
-const entry = readFileSync(new URL('../../../apps/hipowerinc/src/index.js', import.meta.url), 'utf8');
+const content = JSON.parse(readFileSync(new URL('../../../apps/hipowerinc/www/content.json', import.meta.url), 'utf8'));
+const entry = readFileSync(new URL('../../../apps/hipowerinc/www/src/index.js', import.meta.url), 'utf8');
 
 test('hipowerinc wires createTenant from @duganlabs/greenput, not the coming-soon kit', () => {
   assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
   assert.match(entry, /createSite: createTenant/);
   assert.doesNotMatch(entry, /coming-soon/);
-  const pkg = JSON.parse(readFileSync(new URL('../../../apps/hipowerinc/package.json', import.meta.url), 'utf8'));
+  const pkg = JSON.parse(readFileSync(new URL('../../../apps/hipowerinc/www/package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
   assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
 });

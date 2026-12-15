@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/boxsized/wrangler.toml",
+  "config": "apps/boxsized/www/wrangler.toml",
   "artifact": "dist/apps/boxsized/index.js",
   "stages": {
     "staging": {

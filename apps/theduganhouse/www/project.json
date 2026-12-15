@@ -1,8 +1,8 @@
 {
-  "name": "visitnorthwood",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "theduganhouse",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/visitnorthwood/src",
+  "sourceRoot": "apps/theduganhouse/www/src",
   "tags": [
     "scope:site",
     "type:coming-soon"

@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/theduganhouse/wrangler.toml",
+  "config": "apps/theduganhouse/www/wrangler.toml",
   "artifact": "dist/apps/theduganhouse/index.js",
   "stages": {
     "staging": {

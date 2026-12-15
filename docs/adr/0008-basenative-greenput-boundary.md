@@ -107,7 +107,7 @@ Protected (needs Warren's approval on the head SHA): `services/leads/**`, `**/au
 | P0, P1 | None. |
 | P2 | `libs/basenative/src/auth/**` (by decision 4). |
 | P3 | None, if the `dl-leads` HTTP contract is unchanged. Any contract change: `services/leads/**`. |
-| P4 | None, unless bindings or vars change (`apps/hipowerinc/wrangler.toml`), deploy config changes (`apps/hipowerinc/deploy.json`), or a tenant row is added (`services/leads/migrations/**`). |
+| P4 | None, unless bindings or vars change (`apps/hipowerinc/www/wrangler.toml`), deploy config changes (`apps/hipowerinc/www/deploy.json`), or a tenant row is added (`services/leads/migrations/**`). |
 | P5 | None (renames deferred by decision 5). Registering sites as tenants in D1 would touch `services/leads/**`. |
 | P6 | `.github/workflows/signup-synthetic.yml` if the synthetic matrix changes there; `.github/workflows/ci.yml` only if a dedicated boundary step is wanted. |
 | P7 / F29 | `apps/greenput-platform/workspace/apps/*/wrangler*.toml`, `services/leads/**`, `apps/basenative-framework/workspace/packages/auth/**`, `apps/*/wrangler.toml`, `apps/*/deploy.json` (renames). |
