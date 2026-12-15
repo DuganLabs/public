@@ -275,6 +275,9 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
+
+## Done
+
 - T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)
   - brief: F32
   - epic: E14
@@ -282,10 +285,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - after: T55, T56
   - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
-  - last: accepted -> in_progress -> review by sem 2026-12-14 (P6 part 1: importers repointed to libs/basenative and libs/greenput)
-
-## Done
-
+  - pr: https://github.com/DuganLabs/public/pull/210
+  - last: review -> done by sem 2026-12-14 (#210 merged 63f25ff2; importers in libs/pm, the private Worker, tools/brand, tools/nx and tools/scripts now use libs/basenative and libs/greenput; unminified bundles of all 12 Workers byte-identical, 56 parity tests unchanged; libs/coming-soon and verify-t7-tokens/t8/t9/t25 remain for T62)
 - T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
   - brief: F23
   - epic: E14
