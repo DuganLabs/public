@@ -230,12 +230,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
-  - brief: F34
-  - epic: E14
-  - priority: P0
-  - size: S
-  - source: TPM, 2026-12-14
 - T39 — ADR: target layout, Nx rule, Worker naming
   - brief: F26
   - epic: E12
@@ -271,6 +265,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
+  - brief: F34
+  - epic: E14
+  - priority: P0
+  - size: S
+  - source: TPM, 2026-12-14
+  - pr: https://github.com/DuganLabs/public/pull/224
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-15 (#224 merged a5f57630 by CAO; onboarding doc opens with new-app.mjs, links AGENTS.md New micro-site, lists the eight live steps with the --checklist owners; AGENTS.md map rows match main, libs/coming-soon still a shim until T62; onboarding-doc test 3/3 on the Tower)
 - T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
   - brief: F34
   - epic: E14
