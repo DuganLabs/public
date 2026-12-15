@@ -3619,8 +3619,8 @@
         "app": "boxsized",
         "board": "apps/boxsized/pm/BOARD.md",
         "columns": [
-          1,
           0,
+          1,
           0,
           1,
           3
@@ -4060,8 +4060,8 @@
         "app": "hipowerinc",
         "board": "apps/hipowerinc/pm/BOARD.md",
         "columns": [
-          1,
           0,
+          1,
           0,
           2,
           5
@@ -4183,8 +4183,8 @@
         "app": "theduganhouse",
         "board": "apps/theduganhouse/pm/BOARD.md",
         "columns": [
-          1,
           0,
+          1,
           0,
           1,
           3
