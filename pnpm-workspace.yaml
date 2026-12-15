@@ -3,6 +3,7 @@ packages:
   - 'apps/duganlabs/www'
   - 'apps/pendingbusiness/www'
   - 'apps/t4bs/www'
+  - 'apps/warrendugan/www'
   - 'apps/duganlabs/private/worker'
   - 'apps/duganlabs/private/pages'
   - 'services/*'

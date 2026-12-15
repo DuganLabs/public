@@ -76,13 +76,13 @@ Generated from `docs/adr/0009-layout-map.json` by `node tools/deploy/layout-chec
 | `apps/t4bs` | `apps/t4bs/www` | path-only | done | T44 | Moved by T44 (F27). |
 | `apps/theduganhouse` | `apps/theduganhouse/www` | path-only | pending | T46 |  |
 | `apps/visitnorthwood` | `apps/visitnorthwood/www` | path-only | pending | T46 |  |
-| `apps/warrendugan` | `apps/warrendugan/www` | path-only | pending | T45 |  |
+| `apps/warrendugan` | `apps/warrendugan/www` | path-only | done | T45 | Moved by T45 (F27). |
 | `apps/warrenmd` | `apps/warrenmd/www` | path-only | pending | T46 |  |
 | `apps/duganlabs/www` | same | path-only | done | T42 | Moved by #141 (T42). |
 | `apps/duganlabs/private` | same | path-only | done | T42 | Moved by #141 (T42). Holds worker/, pages/ and tests/. |
 | `apps/pendingbusiness-app` | `apps/pendingbusiness/private` | path-only | done | T43 | Nested workspace (site, core, worker) moves as one unit. Moved by T43 (F27). |
 | `apps/t4bs-game` | `apps/t4bs/private` | path-only | done | T44 | Keeps its own npm lockfile (pnpm-workspace.yaml excludes it). Moved by T44 (F27). |
-| `apps/warrendugan-private` | `apps/warrendugan/private` | path-only | pending | T45 |  |
+| `apps/warrendugan-private` | `apps/warrendugan/private` | path-only | done | T45 | Moved by T45 (F27). |
 | `apps/greenput-platform/workspace/apps/api` | `apps/greenput/api` | path-only | deferred | T41 | Serves api.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs). |
 | `apps/greenput-platform/workspace/apps/platform` | `apps/greenput/app` | path-only | deferred | T41 | Serves app.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs). |
 | `apps/greenput-platform/workspace/apps/brand-assets` | `apps/greenput/brand` | path-only | deferred | T41 | Serves brand.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs). |

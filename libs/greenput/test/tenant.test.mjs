@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { validateTenant, assertTenant, describeTenant, PRIVATE_FORM_PATH, CREDIT_TEXT, TURNSTILE_WIDGETS, sitekeyAllows } from '../src/index.js';
 
-const SITES = ['basenative', 'boxsized', 'duganlabs/www', 'greenput', 'hipowerinc', 'pendingbusiness/www', 't4bs/www', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
+const SITES = ['basenative', 'boxsized', 'duganlabs/www', 'greenput', 'hipowerinc', 'pendingbusiness/www', 't4bs/www', 'theduganhouse', 'visitnorthwood', 'warrendugan/www', 'warrenmd'];
 const load = (s) => JSON.parse(readFileSync(new URL(`../../../apps/${s}/content.json`, import.meta.url), 'utf8'));
 const pilot = () => structuredClone(load('hipowerinc'));
 

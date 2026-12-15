@@ -35,8 +35,8 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | t4bs-game | `apps/t4bs/private` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `t4bs` | private.t4bs.com |
 | theduganhouse | `apps/theduganhouse` | Coming-soon site for theduganhouse.com (family hub). | `dl-theduganhouse` | theduganhouse.com |
 | visitnorthwood | `apps/visitnorthwood` | Coming-soon site for visitnorthwood.com (local guide). | `dl-visitnorthwood` | visitnorthwood.com |
-| warrendugan | `apps/warrendugan` | Coming-soon site for warrendugan.com, with a private-host gate to the legacy site. | `dl-warrendugan` | warrendugan.com |
-| warrendugan-private | `apps/warrendugan-private` | Legacy warrendugan.com site, now served at private.warrendugan.com/site. | `warrendugan-private` | private.warrendugan.com/site |
+| warrendugan | `apps/warrendugan/www` | Coming-soon site for warrendugan.com, with a private-host gate to the legacy site. | `dl-warrendugan` | warrendugan.com |
+| warrendugan-private | `apps/warrendugan/private` | Legacy warrendugan.com site, now served at private.warrendugan.com/site. | `warrendugan-private` | private.warrendugan.com/site |
 | warrenmd | `apps/warrenmd` | Coming-soon site for warrenmd.com (games, builds, side quests). | `dl-warrenmd` | warrenmd.com |
 
 ## Libraries

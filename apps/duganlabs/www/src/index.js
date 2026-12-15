@@ -21,7 +21,7 @@ import theduganhouseContent from '../../../theduganhouse/content.json';
 import theduganhousePm from '../../../theduganhouse/pm/pm.generated.js';
 import visitnorthwoodContent from '../../../visitnorthwood/content.json';
 import visitnorthwoodPm from '../../../visitnorthwood/pm/pm.generated.js';
-import warrenduganContent from '../../../warrendugan/content.json';
+import warrenduganContent from '../../../warrendugan/www/content.json';
 import warrenduganPm from '../../../warrendugan/pm/pm.generated.js';
 import warrenmdContent from '../../../warrenmd/content.json';
 import warrenmdPm from '../../../warrenmd/pm/pm.generated.js';

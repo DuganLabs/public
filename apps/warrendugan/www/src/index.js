@@ -3,7 +3,7 @@ import { createTenant } from '@duganlabs/greenput';
 import { mountPmBoard } from '@duganlabs/pm';
 import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
-import pm from '../pm/pm.generated.js';
+import pm from '../../pm/pm.generated.js';
 
 // private.warrendugan.com is the only owner area: hub at /, leads at /leads, login at /login.
 // /pm is this app's board. Every other private path reaches the legacy site (Worker
