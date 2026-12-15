@@ -22,12 +22,13 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E11 Built on GreenPut with BaseNative: email subscribe everywhere | dropped | all | 0/0 | — |
 | E12 Standard naming and one directory per product | accepted | all | 0/16 | duganlabs/F26, duganlabs/F27, duganlabs/F28, duganlabs/F29, duganlabs/F30 |
 | E13 First paid invoice | in_progress | greenput, hipowerinc | 0/5 | greenput/F23, greenput/F24, greenput/F25, greenput/F26, greenput/F27 |
+| E15 Local models fine-tuned on BaseNative | proposed | basenative | 0/1 | basenative/F10 |
 
 ## Apps
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 4 | 3 | 1 | 1 | 4 | 6/9 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| basenative | 5 | 3 | 1 | 1 | 4 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 42 | 7 | 0 | 3 | 6 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 17 | 6 | 0 | 3 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
@@ -100,6 +101,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative/F7 Visual QA gate in CI | proposed | 0/3 | [F7-visual-qa-gate-in-ci.md](apps/basenative/pm/briefs/F7-visual-qa-gate-in-ci.md) |
 | basenative/F8 Hidden WebAuthn field accessible name | proposed | 0/2 | [F8-webauthn-field-accessible-name.md](apps/basenative/pm/briefs/F8-webauthn-field-accessible-name.md) |
 | basenative/F9 BaseNative docs and component-count consistency | proposed | 0/3 | [F9-basenative-docs-and-component-count.md](apps/basenative/pm/briefs/F9-basenative-docs-and-component-count.md) |
+| basenative/F10 Local models fine-tuned on BaseNative: research and feasibility | proposed | 0/5 | [F10-local-models-fine-tuned-on-basenative.md](apps/basenative/pm/briefs/F10-local-models-fine-tuned-on-basenative.md) |
 | boxsized/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/boxsized/pm/briefs/F1-dec-5-brand-sheet.md) |
 | boxsized/F2 Owner area only on private.boxsized.com | done | 2/2 | [F2-owner-area-only-on-private-boxsized-com.md](apps/boxsized/pm/briefs/F2-owner-area-only-on-private-boxsized-com.md) |
 | duganlabs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/duganlabs/pm/briefs/F1-dec-5-brand-sheet.md) |

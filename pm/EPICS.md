@@ -63,3 +63,8 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: greenput, hipowerinc
   - why: The owner's revenue-first plan (via Chief, 2026-12-05). One real lead from hipowerinc.com goes through live Turnstile, routing to the pilot operator with email and Twilio SMS, bilateral confirmation, and a $1 pilot booking fee to a paid Stripe invoice (webhook to D1), behind the protected-paths gate, the gemma4 default, a usage ledger, and dedup and spam flags (greenput F23-F27). Reuses the existing greenput-platform API Twilio and Stripe integrations. CAO executes; SEM tracks. Per Warren (via Chief, 2026-12-14) the invoice-first plan is dropped: E13 now ranks below the GreenPut foundation (E14), email signup on every apex (E11) and micro-site onboarding (duganlabs F33). Nothing else is deferred behind it.
   - source: Chief, 2026-12-05 (the owner's direction)
+- [proposed] E15 — Local models fine-tuned on BaseNative
+  - priority: P2
+  - apps: basenative
+  - why: LoRA or QLoRA fine-tuning of an open model (Gemma 4 or Qwen3) on BaseNative runtime code and docs, on the Tower (RTX 5070 12 GB, 64 GB RAM), so local models write better BaseNative code. Deliverables: a dataset plan, a feasibility run and an eval against the base model (basenative F10, T14). Full pretraining is out of scope. Ranks below the GreenPut foundation (E14); no work before the usage pool resets on 2026-12-16.
+  - source: Warren, via Chief, 2026-12-14

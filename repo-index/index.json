@@ -3518,7 +3518,7 @@
         "app": "basenative",
         "board": "apps/basenative/pm/BOARD.md",
         "columns": [
-          4,
+          5,
           3,
           1,
           1,
@@ -3578,6 +3578,12 @@
             "title": "BaseNative docs and component-count consistency",
             "status": "proposed",
             "file": "apps/basenative/pm/briefs/F9-basenative-docs-and-component-count.md"
+          },
+          {
+            "id": "F10",
+            "title": "Local models fine-tuned on BaseNative: research and feasibility",
+            "status": "proposed",
+            "file": "apps/basenative/pm/briefs/F10-local-models-fine-tuned-on-basenative.md"
           }
         ]
       },
@@ -4300,6 +4306,12 @@
         "title": "First paid invoice",
         "status": "in_progress",
         "apps": "greenput, hipowerinc"
+      },
+      {
+        "id": "E15",
+        "title": "Local models fine-tuned on BaseNative",
+        "status": "proposed",
+        "apps": "basenative"
       }
     ]
   },

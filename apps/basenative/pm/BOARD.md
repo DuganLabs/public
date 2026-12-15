@@ -4,6 +4,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
+- T14 — Research: LoRA/QLoRA fine-tune of a local model on BaseNative (dataset plan, feasibility run, eval vs base)
+  - brief: F10
+  - epic: E15
+  - priority: P2
+  - size: M
+  - lane: cao
+  - source: Warren, via Chief, 2026-12-14
+  - why: Ranks below the GreenPut foundation (E14). No work before the pool resets Wed Dec 16, 1:33 PM PT.
 - T10 — Light-mode brand fill contrast
   - brief: F6
   - epic: E6
