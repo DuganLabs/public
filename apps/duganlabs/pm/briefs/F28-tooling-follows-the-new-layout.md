@@ -16,6 +16,8 @@
 
 Repo tools assume `apps/<domain>/` is both the site and the PM home. That includes `tools/scripts/new-app.mjs`, `tools/nx/coming-soon-site.js`, `tools/repo-index/build.mjs`, `tools/pm` (sync, seed, agent), `tools/deploy/*`, `tools/secrets/drift.mjs`, CI workflow path filters, AGENTS.md and CLAUDE.md. Moving directories without updating them breaks CI and the /pm boards.
 
+Status 2026-12-14: `tools/deploy/app-dir.mjs` already resolves app name to directory for deploy, build and brand tools (#141). The shared helper in this brief should extend it rather than add a second one. #182 already scaffolds tenant sites; the layout change (apps/<stem>/www) waits on T39.
+
 ## Users
 
 CAO and SEM; every agent that reads AGENTS.md or repo-index first.

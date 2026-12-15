@@ -25,7 +25,7 @@ An owner session at private.duganlabs.com/pm sees every domain app's column coun
 ## Scope
 
 In: private.duganlabs.com/pm and /pm.json on the dl-duganlabs Worker, reading every apps/<app>/pm/pm.generated.js plus pm/EPICS.md.
-Out: replacing the other apps' own /pm pages (F4). Out: a D1 mirror. Out: owner writes (F7). Out: the legacy site, which stays on the UPSTREAM binding for paths this page does not handle.
+Takes over the route that duganlabs T4 ("Serve /pm from the duganlabs Worker") would have served; T4 was dropped on 2026-12-14 and apps/duganlabs/www/src/index.js mounts no second single-app board. Out: replacing the other apps' own /pm pages (F4). Out: a D1 mirror. Out: owner writes (F7). Out: the legacy site, which stays on the UPSTREAM binding for paths this page does not handle.
 
 ## Acceptance criteria
 

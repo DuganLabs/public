@@ -39,6 +39,11 @@ Out: private-subdomain flows (greenput F22).
 - [ ] dl-leads stops receiving direct writes from sites, and its remaining role is documented in the runbook (F25).
 - [ ] Rollout order: greenput, then duganlabs and basenative, then the rest.
 
+## Status on main (2026-12-14)
+
+- #181 put the email signup on all 11 apexes through createTenant with no per-site form code. `libs/greenput/test/apex-signup.test.mjs` boots all 11 Workers and posts a no-JS signup through the real dl-leads Worker, and the Signup synthetic checks every apex. No apex code under apps/pendingbusiness or apps/pendingbusiness-app references a waitlist route. #186 added the footer badge. These cover the per-domain rollout cards T28 to T38 as far as the apex form goes; SEM verifies each card against the criteria above and moves it, TPM does not.
+- Still open here: T26 (migrate existing dl-leads rows as pending and send one re-permission email). It needs the sender (greenput F28), double opt-in (T31, Warren's lawyer review) and counsel on the email copy, so it stays in Backlog.
+
 ## Metrics
 
 Domains migrated out of 11, and re-permission confirmation rate (source: rollout cards and flow events).

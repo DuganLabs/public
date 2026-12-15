@@ -16,6 +16,8 @@
 
 Reusable GreenPut mechanics (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC) today live inside `apps/greenput-platform/workspace`, mixed with deployable apps (API, platform, marketing, tenant sites). Other domains cannot take a clean dependency on that framework. Library code is otherwise BaseNative; GreenPut is the exception, and it needs its own framework root the way BaseNative has `libs/basenative`.
 
+Status 2026-12-14: libs/greenput exists (ADR 0008 P1 to P5c), and the E8 and E11 briefs already name it as their home. What is left in this brief is moving reusable parts out of apps/greenput-platform/workspace, which is ADR 0008 P7 and needs its own ADR first. T54 stays in Backlog until that ADR exists.
+
 ## Users
 
 Every app that is Built on GreenPut with BaseNative; CAO and SEM; authors of the E8 consent and E11 email-subscribe briefs.
