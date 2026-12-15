@@ -611,20 +611,6 @@ export default {
         }
       },
       {
-        "id": "T61",
-        "kind": "task",
-        "status": "accepted",
-        "title": "new-app --preflight: read-only go-live check of the repo-side onboarding steps",
-        "props": {
-          "brief": "F34",
-          "epic": "E14",
-          "priority": "P1",
-          "size": "M",
-          "after": "T59",
-          "source": "TPM, 2026-12-14"
-        }
-      },
-      {
         "id": "T39",
         "kind": "task",
         "status": "accepted",
@@ -661,6 +647,21 @@ export default {
           "size": "L",
           "lane": "openclaw@mini",
           "priority": "P2"
+        }
+      },
+      {
+        "id": "T61",
+        "kind": "task",
+        "status": "in_progress",
+        "title": "new-app --preflight: read-only go-live check of the repo-side onboarding steps",
+        "props": {
+          "brief": "F34",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "M",
+          "after": "T59",
+          "source": "TPM, 2026-12-14",
+          "last": "accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ACs read from F34)"
         }
       },
       {

@@ -238,13 +238,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P1
   - size: S
   - source: TPM, 2026-12-14
-- T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
-  - brief: F34
-  - epic: E14
-  - priority: P1
-  - size: M
-  - after: T59
-  - source: TPM, 2026-12-14
 - T39 — ADR: target layout, Nx rule, Worker naming
   - brief: F26
   - epic: E12
@@ -265,6 +258,15 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P2
 
 ## In Progress
+
+- T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
+  - brief: F34
+  - epic: E14
+  - priority: P1
+  - size: M
+  - after: T59
+  - source: TPM, 2026-12-14
+  - last: accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ACs read from F34)
 
 ## Review
 

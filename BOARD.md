@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 41 | 6 | 0 | 2 | 14 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 41 | 5 | 1 | 2 | 14 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 24 | 2 | 0 | 3 | 5 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 1 | 0 | 2 | 3 | 6/7 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -58,11 +58,12 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - warrenmd/T3 — Serve /pm from the warrenmd Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
-## In Progress (1)
+## In Progress (2)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
+- duganlabs/T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps (brief F34, epic E14)
 
-## Ready (17)
+## Ready (16)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -70,7 +71,6 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - boxsized/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
 - duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
 - duganlabs/T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows (brief F34, epic E14)
-- duganlabs/T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps (brief F34, epic E14)
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
