@@ -84,7 +84,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - why: Second in the cross-app Ready order, right after duganlabs/T57: the CDO's diff is ready and one shared fix in deriveTheme (libs/basenative/src/brand.js) unblocks the eight /pm Review cards. Same file as the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5), so land together or in sequence.
   - pr: https://github.com/DuganLabs/public/pull/218
   - last: review -> done by sem 2026-12-14 (#218 merged a65ce7a8; qa-131 harness 0 failing contrast pairs on all 9 /pm boards light and dark, 102 before; live apex CSS shows new accent-strong values; the eight /pm Review cards stay in Review until the CDO rechecks them)
-
 - T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate)
   - brief: F2
   - epic: E1
