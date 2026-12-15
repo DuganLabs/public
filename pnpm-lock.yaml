@@ -129,17 +129,17 @@ importers:
         specifier: workspace:*
         version: link:../../libs/pm
 
-  apps/warrendugan:
+  apps/warrendugan/www:
     dependencies:
       '@duganlabs/basenative':
         specifier: workspace:*
-        version: link:../../libs/basenative
+        version: link:../../../libs/basenative
       '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/greenput
+        version: link:../../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
-        version: link:../../libs/pm
+        version: link:../../../libs/pm
 
   apps/warrenmd:
     dependencies:

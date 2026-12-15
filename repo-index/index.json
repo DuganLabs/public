@@ -1685,7 +1685,7 @@
     {
       "name": "warrendugan",
       "type": "app",
-      "path": "apps/warrendugan",
+      "path": "apps/warrendugan/www",
       "purpose": "Coming-soon site for warrendugan.com, with a private-host gate to the legacy site.",
       "domain": "warrendugan.com",
       "tags": [
@@ -1694,11 +1694,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/warrendugan/src/index.js"
+        "apps/warrendugan/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/warrendugan/wrangler.toml",
+        "config": "apps/warrendugan/www/wrangler.toml",
         "artifact": "dist/apps/warrendugan/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -1714,18 +1714,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/warrendugan/wrangler.toml",
+        "path": "apps/warrendugan/www/wrangler.toml",
         "paths": [
-          "apps/warrendugan/wrangler.toml"
+          "apps/warrendugan/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/warrendugan/wrangler.toml",
+            "path": "apps/warrendugan/www/wrangler.toml",
             "names": [
               "dl-warrendugan",
               "dl-warrendugan-staging"
             ],
-            "main": "apps/warrendugan/src/index.js",
+            "main": "apps/warrendugan/www/src/index.js",
             "routes": [
               "warrendugan.com/*",
               "www.warrendugan.com/*",
@@ -1752,7 +1752,7 @@
           "dl-warrendugan",
           "dl-warrendugan-staging"
         ],
-        "main": "apps/warrendugan/src/index.js",
+        "main": "apps/warrendugan/www/src/index.js",
         "routes": [
           "warrendugan.com/*",
           "www.warrendugan.com/*",
@@ -1776,12 +1776,12 @@
       },
       "deployLabel": "Worker · dl-warrendugan · routes warrendugan.com/*, www.warrendugan.com/*, private.warrendugan.com/* · production: https://warrendugan.com; staging: https://dl-warrendugan-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/warrendugan/content.json",
-        "apps/warrendugan/src/index.js",
-        "apps/warrendugan/package.json",
-        "apps/warrendugan/project.json",
-        "apps/warrendugan/wrangler.toml",
-        "apps/warrendugan/deploy.json"
+        "apps/warrendugan/www/content.json",
+        "apps/warrendugan/www/src/index.js",
+        "apps/warrendugan/www/package.json",
+        "apps/warrendugan/www/project.json",
+        "apps/warrendugan/www/wrangler.toml",
+        "apps/warrendugan/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -1797,7 +1797,7 @@
     {
       "name": "warrendugan-private",
       "type": "app",
-      "path": "apps/warrendugan-private",
+      "path": "apps/warrendugan/private",
       "purpose": "Legacy warrendugan.com site, now served at private.warrendugan.com/site.",
       "domain": null,
       "tags": [
@@ -1805,11 +1805,11 @@
         "type:private-site"
       ],
       "entry": [
-        "apps/warrendugan-private/worker/index.js"
+        "apps/warrendugan/private/worker/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/warrendugan-private/worker/wrangler.toml",
+        "config": "apps/warrendugan/private/worker/wrangler.toml",
         "artifact": "dist/apps/warrendugan-private/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -1826,17 +1826,17 @@
         }
       },
       "wrangler": {
-        "path": "apps/warrendugan-private/worker/wrangler.toml",
+        "path": "apps/warrendugan/private/worker/wrangler.toml",
         "paths": [
-          "apps/warrendugan-private/worker/wrangler.toml"
+          "apps/warrendugan/private/worker/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/warrendugan-private/worker/wrangler.toml",
+            "path": "apps/warrendugan/private/worker/wrangler.toml",
             "names": [
               "warrendugan-private"
             ],
-            "main": "apps/warrendugan-private/worker/index.js",
+            "main": "apps/warrendugan/private/worker/index.js",
             "routes": [],
             "bindings": [
               "ASSETS"
@@ -1850,7 +1850,7 @@
         "names": [
           "warrendugan-private"
         ],
-        "main": "apps/warrendugan-private/worker/index.js",
+        "main": "apps/warrendugan/private/worker/index.js",
         "routes": [],
         "bindings": [
           "ASSETS"
@@ -1862,12 +1862,12 @@
       },
       "deployLabel": "Worker · warrendugan-private · production: https://private.warrendugan.com/site; staging: https://private.warrendugan.com/site · staging blocked",
       "keyFiles": [
-        "apps/warrendugan-private/project.json",
-        "apps/warrendugan-private/worker/wrangler.toml",
-        "apps/warrendugan-private/deploy.json",
-        "apps/warrendugan-private/README.md"
+        "apps/warrendugan/private/project.json",
+        "apps/warrendugan/private/worker/wrangler.toml",
+        "apps/warrendugan/private/deploy.json",
+        "apps/warrendugan/private/README.md"
       ],
-      "test": "node --test 'apps/warrendugan-private/tests/*.test.mjs'",
+      "test": "node --test 'apps/warrendugan/private/tests/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
         "warrendugan"
@@ -2538,7 +2538,7 @@
       "pattern": "private.warrendugan.com/*",
       "worker": "dl-warrendugan",
       "stage": "production",
-      "config": "apps/warrendugan/wrangler.toml"
+      "config": "apps/warrendugan/www/wrangler.toml"
     },
     {
       "project": "warrenmd",
@@ -2579,7 +2579,7 @@
       "pattern": "warrendugan.com/*",
       "worker": "dl-warrendugan",
       "stage": "production",
-      "config": "apps/warrendugan/wrangler.toml"
+      "config": "apps/warrendugan/www/wrangler.toml"
     },
     {
       "project": "warrenmd",
@@ -2656,7 +2656,7 @@
       "pattern": "www.warrendugan.com/*",
       "worker": "dl-warrendugan",
       "stage": "production",
-      "config": "apps/warrendugan/wrangler.toml"
+      "config": "apps/warrendugan/www/wrangler.toml"
     },
     {
       "project": "warrenmd",
