@@ -130,7 +130,7 @@ export default {
       {
         "id": "T6",
         "kind": "task",
-        "status": "in_progress",
+        "status": "review",
         "title": "Private PendingBusiness and T4BS brand shell",
         "props": {
           "brief": "F4",
@@ -139,7 +139,8 @@ export default {
           "size": "M",
           "lane": "sem",
           "source": "CDO design audit, 2026-12-05",
-          "last": "ready -> in_progress by sem 2026-12-14 (branch sem/pb-t6)"
+          "pr": "https://github.com/DuganLabs/public/pull/197",
+          "last": "in_progress -> review by sem 2026-12-14 (pr opened)"
         }
       },
       {
