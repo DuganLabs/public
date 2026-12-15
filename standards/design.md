@@ -3,7 +3,7 @@
 **Bar:** Plaid, Apple, Stripe, Mercury, Jobber. The aim is a page that is calm and
 confident, with one idea, one action and nothing decorative that does not carry meaning.
 
-## The kit (libs/coming-soon) is the default
+## The kit (libs/basenative, hosted by libs/greenput) is the default
 - A system font stack, with no web fonts to download. Text is the hero.
 - One accent per app (`theme.accent`, plus dark-mode variants). Everything else is neutral ink on paper.
 - Layout: nav (mark + "Log in"), then a hero (eyebrow, headline, one-line idea, email form,

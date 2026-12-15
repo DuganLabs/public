@@ -1,6 +1,6 @@
 /* Gate t4bs passkey registration so only the owner can create accounts.
 
-   Mirror of libs/coming-soon authorizeRegistration: allowlisted identity
+   Mirror of the BaseNative owner gate's authorizeRegistration (libs/basenative/src/auth): allowlisted identity
    plus an existing owner session or OWNER_SETUP_TOKEN (Doppler
    duganlabs/repository). The handle must be `wmd`. getRegistrationOptions
    creates a users row, so this check must run first and must not touch
@@ -10,7 +10,7 @@ export const OWNER_HANDLE = "wmd";
 
 const enc = new TextEncoder();
 
-/** SHA-256 compare, same construction as libs/coming-soon/src/webauthn.js. */
+/** SHA-256 compare, same construction as libs/basenative/src/auth/webauthn.js. */
 export async function timingSafeEqual(a, b) {
   const [da, db] = await Promise.all([
     crypto.subtle.digest("SHA-256", enc.encode(String(a ?? ""))),

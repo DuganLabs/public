@@ -1,5 +1,5 @@
 // Security headers for every BaseNative-rendered Worker response (ADR 0008, P2:
-// moved from libs/coming-soon/src/site.js unchanged).
+// moved out of the old coming-soon kit unchanged).
 export function baseSecurityHeaders() {
   return {
     'strict-transport-security': 'max-age=31536000; includeSubDomains',

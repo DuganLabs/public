@@ -35,7 +35,7 @@ Out: what it deliberately does not.
 
 A brief that changes a page, a brand mark, or shared chrome copies this checklist into Acceptance criteria. Name the app where that helps. The meaning stays.
 
-- [ ] Brand block: `apps/<d>/content.json` has `brand` (primary, mark, description) matching the brand sheet; `pnpm brand:build <d>` was run and `apps/<d>/brand/*` is committed; `brand.test.mjs` and `nx run coming-soon:test` pass.
+- [ ] Brand block: `apps/<d>/content.json` has `brand` (primary, mark, description) matching the brand sheet; `pnpm brand:build <d>` was run and `apps/<d>/brand/*` is committed; `brand.test.mjs` and `nx run greenput-kit:test` pass.
 - [ ] Favicon: `/favicon.svg` is a transparent single-color mark, black by default and white inside `@media (prefers-color-scheme: dark)`; the light and dark PNG fallbacks, `/favicon.ico`, and a 180x180 `apple-touch-icon.png` all return 200 on the apex and on `private.<d>`; rendered and checked in light and dark at 16 px and 32 px.
 - [ ] Meta: description byte-equal to the sheet; light and dark `theme-color`; absolute https `og:image` that is a 1200x630 PNG under 300 KB, with `og:title`, `og:description`, and `twitter:card=summary_large_image`.
 - [ ] WCAG 2.2 AA: `lang`, one `h1`, no skipped heading levels, landmarks, skip link, visible `:focus-visible` (at least 3:1), every control labelled (or `aria-label` on a hidden WebAuthn field), images have alt or are `aria-hidden`, touch targets at least 44 px (24 px minimum), `prefers-reduced-motion` honored, no zoom lock.

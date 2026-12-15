@@ -16,7 +16,7 @@ test('duganlabs: createTenant + createPrivateGate from BaseNative, no coming-soo
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
   assert.equal(pkg.dependencies['@duganlabs/basenative'], 'workspace:*');
-  assert.equal(pkg.dependencies['@duganlabs/coming-soon'], undefined);
+  assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
   assert.equal(pkg.dependencies['@duganlabs/pm'], 'workspace:*');
   assert.deepEqual(JSON.parse(read('project.json')).implicitDependencies, ['basenative-kit', 'greenput-kit', 'pm']);
   const content = JSON.parse(read('content.json'));

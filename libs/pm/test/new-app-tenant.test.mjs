@@ -58,7 +58,7 @@ test('new-app scaffolds a GreenPut tenant that builds and passes the contract, b
     assert.match(wr, new RegExp('^TURNSTILE_SITE_KEY = "' + content.signup.turnstileSitekey + '"', 'm'));
     assert.equal(content.billing, undefined); // GreenPut bills duganlabs by default
 
-    // createTenant Worker with the owner PM board; no libs/coming-soon anywhere.
+    // createTenant Worker with the owner PM board; no retired coming-soon kit anywhere.
     const index = readFileSync(join(app, 'src/index.js'), 'utf8');
     assert.match(index, /import \{ createTenant \} from '@duganlabs\/greenput';/);
     assert.match(index, /mountPmBoard\(\{ content, pm, createSite: createTenant \}\)/);
@@ -68,7 +68,7 @@ test('new-app scaffolds a GreenPut tenant that builds and passes the contract, b
     assert.deepEqual(JSON.parse(readFileSync(join(app, 'project.json'), 'utf8')).implicitDependencies, ['greenput-kit', 'pm']);
     const all = files(app).map((f) => [f, readFileSync(f, 'utf8')]);
     for (const [f, s] of all) {
-      assert.doesNotMatch(s, /@duganlabs\/coming-soon|libs\/coming-soon/, f + ' must not import libs/coming-soon');
+      assert.doesNotMatch(s, /@duganlabs\/coming-soon|libs\/coming-soon/, f + ' must not import the retired coming-soon kit');
       // No secrets: no emails, no Turnstile keys, no tokens or key material.
       assert.doesNotMatch(s, /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[a-z]{2,}/, f + ' has no email');
       assert.doesNotMatch(s, /sk_(live|test)_|-----BEGIN|analyticsToken/, f + ' has no keys or tokens');

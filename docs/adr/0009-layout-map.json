@@ -797,12 +797,12 @@
     {
       "kind": "dir",
       "unit": "libs-coming-soon",
-      "from": "libs/coming-soon",
-      "to": "libs/coming-soon",
+      "from": "retired coming-soon shim",
+      "to": "retired coming-soon shim",
       "tag": "path-only",
       "status": "retire",
       "card": "T62",
-      "note": "Shim since ADR 0008 P2. Importers repointed by T57 (#210); T62 (In Progress) deletes it. Not a third long-term root."
+      "note": "Shim since ADR 0008 P2. Importers repointed by T57 (#210); T62 deleted it. Not a third long-term root."
     },
     {
       "kind": "nx",

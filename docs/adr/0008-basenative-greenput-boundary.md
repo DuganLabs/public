@@ -95,7 +95,7 @@ Each phase is one PR. Sites keep rendering the same pages until they are switche
 | P5a | Plain sites: boxsized, theduganhouse, visitnorthwood, warrenmd. | Same checks for each site. |
 | P5b | Upstream and `ownerMount` sites: basenative, greenput, warrendugan, pendingbusiness, t4bs. | Same checks; `/site`, `/docs`, `/owner` proxies work. |
 | P5c | duganlabs (calls `createPrivateGate` directly). | Same checks; private legacy site works. |
-| P6 | Retire `libs/coming-soon`; repoint the Nx site plugin, `new-app.mjs`, `libs/pm`, `tools/synthetic` and the repo index. | Nothing imports coming-soon. |
+| P6 | Retire `libs/coming-soon`; repoint the Nx site plugin, `new-app.mjs`, `libs/pm`, `tools/synthetic` and the repo index. **Done** (duganlabs T57 repointed the importers, T62 deleted the kit and moved the parity, brand, gate and site guard tests to `libs/greenput/test`). | Nothing imports coming-soon. |
 | P7 | Converge `apps/greenput-platform` (`tenant-site`, `libs/shared/consent`, its duplicate `libs/basenative`) and `@basenative/*` upstream with the libs; contractor settings in D1 (W2 brief). Worker renames run separately under F29. | Separate ADR. |
 
 ## Protected paths by phase

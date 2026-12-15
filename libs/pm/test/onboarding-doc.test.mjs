@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // duganlabs T60 (brief F34): the onboarding doc leads with new-app and lists the live steps new-app prints,
-// and the AGENTS.md map matches main (createTenant tenants; libs/coming-soon is a shim until P6).
+// and the AGENTS.md map matches main (createTenant tenants; the libs/coming-soon shim is retired, T62).
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const doc = readFileSync(join(repo, 'docs/greenput/onboarding-micro-site.md'), 'utf8');
 const agents = readFileSync(join(repo, 'AGENTS.md'), 'utf8');
@@ -48,8 +48,6 @@ test('AGENTS.md map rows match main', () => {
   const row = (p) => agents.split('\n').find((l) => l.startsWith('| `' + p + '`'));
   assert.match(row('apps/<domain>/'), /createTenant/);
   assert.doesNotMatch(row('apps/<domain>/'), /coming-soon kit/);
-  assert.match(row('libs/coming-soon/'), /[Ss]him/);
-  assert.match(row('libs/coming-soon/'), /T62/);
-  assert.doesNotMatch(row('libs/coming-soon/'), /removed|deleted already/i);
+  assert.equal(row('libs/coming-soon/'), undefined, 'the retired libs/coming-soon shim has no map row');
   assert.ok(row('libs/basenative/') && row('libs/greenput/'), 'basenative and greenput library rows exist');
 });

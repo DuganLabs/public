@@ -1,5 +1,5 @@
-// Generic UI and runtime moved from libs/coming-soon in P2 (byte parity for all
-// 11 sites is proven by libs/coming-soon/test/parity.test.mjs).
+// Generic UI and runtime moved out of the old coming-soon kit in P2 (byte parity for all
+// 11 sites is proven by libs/greenput/test/parity.test.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { layout, monogram, ERRORS, OWNER_PATHS, mountPaths } from '../src/render.js';

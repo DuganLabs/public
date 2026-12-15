@@ -58,7 +58,7 @@ if [[ "$kind" == "worker" ]]; then
       fi
     done <<< "$secret_names"
   fi
-  # Coming-soon passkey login (libs/coming-soon) answers 503 "not configured" without these.
+  # Owner passkey login (libs/basenative) answers 503 "not configured" without these.
   # Say so in the run instead of shipping a silently broken /login.
   if [[ -f "$appdir/content.json" ]]; then
     for sname in OWNER_EMAILS OWNER_AUTH_SECRET; do

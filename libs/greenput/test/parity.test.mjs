@@ -4,7 +4,7 @@
 // response must hash to the committed snapshot, so moving code out of this kit
 // (into libs/basenative, later libs/greenput) cannot change a single byte.
 // A deliberate page change (content.json, copy, styles) needs a refreshed snapshot:
-//   UPDATE_SNAPSHOTS=1 node --test libs/coming-soon/test/parity.test.mjs
+//   UPDATE_SNAPSHOTS=1 node --test libs/greenput/test/parity.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';

@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { createSite, validateContent } from '../src/index.js';
-import { withNoTransform } from '../src/site.js';
-import { esc } from '../src/escape.js';
-import { CSS } from '../src/styles.js';
+import { createTenant as createSite } from '../src/tenant.js';
+import { validateContent } from '../src/content.js';
+import { withNoTransform } from '@duganlabs/basenative/site';
+import { esc } from '@duganlabs/basenative/escape';
+import { CSS } from '@duganlabs/basenative/styles';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const base = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
@@ -213,7 +214,7 @@ test('accent/ink pairs meet WCAG AA in every app theme', async () => {
 });
 
 test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, and /logout work without Cloudflare Access', async () => {
-  const { b64urlEncode } = await import('../src/webauthn.js');
+  const { b64urlEncode } = await import('@duganlabs/basenative/auth/webauthn');
   const challenges = new Map();
   const passkeys = [];
   const authLeads = {
@@ -419,7 +420,7 @@ test('owner-setup is a separate, unlinked-from-nav enrollment page with labeled 
 });
 
 test('login options use the site domain as rpId and include APP-store credentials', async () => {
-  const { relyingPartyId } = await import('../src/site.js');
+  const { relyingPartyId } = await import('@duganlabs/basenative/site');
   assert.equal(relyingPartyId(base, new URL('https://www.demo.com/login')), 'demo.com');
   assert.equal(relyingPartyId(base, new URL('https://private.demo.com/login')), 'demo.com');
   const site = createSite(base);
@@ -443,8 +444,8 @@ test('login options use the site domain as rpId and include APP-store credential
 });
 
 test('an existing APP-store passkey signs in on /login with no enrollment (fails if only owner_passkeys is consulted)', async () => {
-  const { b64urlEncode } = await import('../src/webauthn.js');
-  const { coseToSpki, b64urlEncode: encCose } = await import('../src/cose.js');
+  const { b64urlEncode } = await import('@duganlabs/basenative/auth/webauthn');
+  const { coseToSpki, b64urlEncode: encCose } = await import('@duganlabs/basenative/auth/cose');
 
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);

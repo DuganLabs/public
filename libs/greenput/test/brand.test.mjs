@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { createSite } from '../src/index.js';
+import { createTenant as createSite } from '../src/tenant.js';
 import { validateContent } from '../src/content.js';
-import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '../src/brand.js';
-import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID, FAVICON_LIGHT, FAVICON_DARK } from '../src/logo.js';
-import { marks, MARK_KEYS } from '../src/marks/index.js';
+import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '@duganlabs/basenative/brand';
+import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID, FAVICON_LIGHT, FAVICON_DARK } from '@duganlabs/basenative/logo';
+import { marks, MARK_KEYS } from '@duganlabs/basenative/marks/index';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const SHEET = {

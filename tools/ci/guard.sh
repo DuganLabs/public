@@ -49,15 +49,15 @@ if git rev-parse --verify -q "${sha}^{commit}" >/dev/null; then
   done
 fi
 
-# 6. The kit test that forbids real addresses in app config (libs/coming-soon). CI also runs it in lint-test-build; running it here
+# 6. The kit test that forbids real addresses in app config (libs/greenput). CI also runs it in lint-test-build; running it here
 #    makes it fail locally before a PR (Tower and Mac pre-PR) instead of on main. Needs installed dependencies (pnpm install);
 #    the CI guard step runs before they exist, so it only warns there and the test job covers it.
-if [[ -d libs/coming-soon/node_modules/@duganlabs ]]; then
-  if ! out=$(node --test libs/coming-soon/test/site.test.mjs 2>&1); then
-    err "libs/coming-soon site.test.mjs failed (app config must hold no personal or owner email):"; echo "$out" | grep -E "not ok|Error|AssertionError|wrangler.toml|content.json|deploy.json" | cut -c1-200 | head -8
+if [[ -d libs/greenput/node_modules/@duganlabs ]]; then
+  if ! out=$(node --test libs/greenput/test/site.test.mjs 2>&1); then
+    err "libs/greenput site.test.mjs failed (app config must hold no personal or owner email):"; echo "$out" | grep -E "not ok|Error|AssertionError|wrangler.toml|content.json|deploy.json" | cut -c1-200 | head -8
   fi
 else
-  echo "guard: warning: dependencies not installed, skipped libs/coming-soon site.test.mjs (run pnpm install; CI runs it in lint-test-build)"
+  echo "guard: warning: dependencies not installed, skipped libs/greenput site.test.mjs (run pnpm install; CI runs it in lint-test-build)"
 fi
 
 # 7. PM sources are valid, no generated PM file is tracked, and the generated views are rebuilt. Run this before every PR:

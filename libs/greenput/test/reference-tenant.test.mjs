@@ -14,7 +14,7 @@ test('hipowerinc wires createTenant from @duganlabs/greenput, not the coming-soo
   assert.doesNotMatch(entry, /coming-soon/);
   const pkg = JSON.parse(readFileSync(new URL('../../../apps/hipowerinc/package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
-  assert.equal(pkg.dependencies['@duganlabs/coming-soon'], undefined);
+  assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
 });
 
 test('client brand: GreenPut badge only, no DuganLabs line, no brand.attribution', async () => {

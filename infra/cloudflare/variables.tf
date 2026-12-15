@@ -5,7 +5,7 @@ variable "account_id" {
 
 locals {
   # Every coming-soon site. Its /app area and private.<domain> are gated by the
-  # shared owner passkey login in the site Worker (libs/coming-soon), not Access.
+  # shared owner passkey login in the site Worker (libs/basenative), not Access.
   # private_host = true: the six live sites (Turnstile group "live").
   sites = {
     greenput        = { domain = "greenput.com", private_host = true }

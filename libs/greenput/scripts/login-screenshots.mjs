@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Regenerate owner-login reference screenshots (320/768/1280, light+dark).
 // Usage, from the repo root:
-//   node libs/coming-soon/scripts/login-screenshots.mjs
-// Writes PNGs to libs/coming-soon/test/screenshots/.
+//   node libs/greenput/scripts/login-screenshots.mjs
+// Writes PNGs to libs/greenput/test/screenshots/.
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { createSite } from '../src/index.js';
+import { createTenant as createSite } from '../src/tenant.js';
 
 const c = JSON.parse(readFileSync(new URL('../../../apps/pendingbusiness/content.json', import.meta.url), 'utf8'));
 const site = createSite(c);

@@ -30,7 +30,7 @@ describe('isProtected', () => {
     assert.equal(isProtected('services/leads/wrangler.toml'), true);
     assert.equal(isProtected('apps/foo/deploy.json'), true);
     assert.equal(isProtected('.github/workflows/ci.yml'), true);
-    assert.equal(isProtected('libs/coming-soon/src/site.js'), false);
+    assert.equal(isProtected('libs/greenput/src/site.js'), false);
     assert.equal(isProtected('docs/org/PILOT.md'), false);
   });
 });

@@ -25,6 +25,13 @@
       "options": {
         "command": "node --test 'libs/greenput/test/*.test.mjs'"
       }
+    },
+    "screenshots": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node libs/greenput/scripts/login-screenshots.mjs"
+      }
     }
   }
 }
