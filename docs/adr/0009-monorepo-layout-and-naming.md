@@ -72,7 +72,7 @@ Generated from `docs/adr/0009-layout-map.json` by `node tools/deploy/layout-chec
 | `apps/boxsized` | `apps/boxsized/www` | path-only | pending | T46 |  |
 | `apps/greenput` | `apps/greenput/www` | path-only | pending | T41 |  |
 | `apps/hipowerinc` | `apps/hipowerinc/www` | path-only | pending | T46 |  |
-| `apps/pendingbusiness` | `apps/pendingbusiness/www` | path-only | pending | T43 |  |
+| `apps/pendingbusiness` | `apps/pendingbusiness/www` | path-only | done | T43 | Moved by T43 (F27). |
 | `apps/t4bs` | `apps/t4bs/www` | path-only | pending | T44 |  |
 | `apps/theduganhouse` | `apps/theduganhouse/www` | path-only | pending | T46 |  |
 | `apps/visitnorthwood` | `apps/visitnorthwood/www` | path-only | pending | T46 |  |
@@ -80,7 +80,7 @@ Generated from `docs/adr/0009-layout-map.json` by `node tools/deploy/layout-chec
 | `apps/warrenmd` | `apps/warrenmd/www` | path-only | pending | T46 |  |
 | `apps/duganlabs/www` | same | path-only | done | T42 | Moved by #141 (T42). |
 | `apps/duganlabs/private` | same | path-only | done | T42 | Moved by #141 (T42). Holds worker/, pages/ and tests/. |
-| `apps/pendingbusiness-app` | `apps/pendingbusiness/private` | path-only | pending | T43 | Nested workspace (site, core, worker) moves as one unit. |
+| `apps/pendingbusiness-app` | `apps/pendingbusiness/private` | path-only | done | T43 | Nested workspace (site, core, worker) moves as one unit. Moved by T43 (F27). |
 | `apps/t4bs-game` | `apps/t4bs/private` | path-only | pending | T44 | Keeps its own npm lockfile (pnpm-workspace.yaml excludes it). |
 | `apps/warrendugan-private` | `apps/warrendugan/private` | path-only | pending | T45 |  |
 | `apps/greenput-platform/workspace/apps/api` | `apps/greenput/api` | path-only | deferred | T41 | Serves api.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs). |

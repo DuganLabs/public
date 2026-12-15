@@ -2,7 +2,7 @@ import { createTenant } from '@duganlabs/greenput';
 import { mountPmBoard } from '@duganlabs/pm';
 import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
-import pm from '../pm/pm.generated.js';
+import pm from '../../pm/pm.generated.js';
 
 // The PendingBusiness app owns private.pendingbusiness.com (its own login and
 // cookie). The shared owner hub is mounted next to it at /owner, and apex /app

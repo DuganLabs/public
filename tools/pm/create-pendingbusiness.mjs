@@ -5,7 +5,7 @@ import { writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
 
 const dir = 'C:/Users/warre/chief/DuganLabs';
-const basePath = path.join(dir, 'apps/pendingbusiness-app');
+const basePath = path.join(dir, 'apps/pendingbusiness/private');
 
 console.log('Creating pendingbusiness-app on BaseNative 3.x scaffolding...\n');
 
@@ -83,7 +83,7 @@ try {
 
 console.log('\n--- pendingbusiness-app creation summary ---');
 console.log('Status: CREATED');
-console.log('- Workspace structure at apps/pendingbusiness-app/workspace/');
+console.log('- Workspace structure at apps/pendingbusiness/private/workspace/');
 console.log('- Site app with BaseNative 3.x dependencies');
 console.log('- Next: migrate T4BS-Game to this scaffolding or create custom brief');
 

@@ -1,6 +1,7 @@
 packages:
   - 'apps/*'
   - 'apps/duganlabs/www'
+  - 'apps/pendingbusiness/www'
   - 'apps/duganlabs/private/worker'
   - 'apps/duganlabs/private/pages'
   - 'services/*'

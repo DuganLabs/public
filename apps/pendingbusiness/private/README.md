@@ -2,7 +2,7 @@
 
 The working PendingBusiness app (Worker `pending-business`, D1 `pendingbusiness`) at
 `https://private.pendingbusiness.com`, behind Cloudflare Access (owner only). The public
-`pendingbusiness.com` serves the coming-soon page (`apps/pendingbusiness`).
+`pendingbusiness.com` serves the coming-soon page (`apps/pendingbusiness/www`).
 
 - **Code:** `workspace/` is the app's own Nx + pnpm workspace, imported from the private
   `DuganLabs/PendingBusiness` repo at c2fd2c3 **without history** (Warren, Nov 26 2026). The seed

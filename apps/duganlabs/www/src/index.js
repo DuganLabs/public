@@ -13,7 +13,7 @@ import greenputContent from '../../../greenput/content.json';
 import greenputPm from '../../../greenput/pm/pm.generated.js';
 import hipowerincContent from '../../../hipowerinc/content.json';
 import hipowerincPm from '../../../hipowerinc/pm/pm.generated.js';
-import pendingbusinessContent from '../../../pendingbusiness/content.json';
+import pendingbusinessContent from '../../../pendingbusiness/www/content.json';
 import pendingbusinessPm from '../../../pendingbusiness/pm/pm.generated.js';
 import t4bsContent from '../../../t4bs/content.json';
 import t4bsPm from '../../../t4bs/pm/pm.generated.js';

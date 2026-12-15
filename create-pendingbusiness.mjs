@@ -4,7 +4,7 @@
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
 
 const dir = 'C:/Users/warre/chief/DuganLabs';
-const appDir = `${dir}/apps/pendingbusiness-app`;
+const appDir = `${dir}/apps/pendingbusiness/private`;
 const siteDir = `${appDir}/workspace/apps/site`;
 
 // Create directory structure if not present
