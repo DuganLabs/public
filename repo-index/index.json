@@ -3644,8 +3644,8 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          42,
-          8,
+          41,
+          9,
           0,
           1,
           12
@@ -3867,7 +3867,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          23,
+          24,
           2,
           0,
           3,
@@ -4047,6 +4047,12 @@
             "title": "dl-leads send, bounce and complaint counters and a /scorecard route",
             "status": "proposed",
             "file": "apps/greenput/pm/briefs/F29-dogfood-counters-and-scorecard-route.md"
+          },
+          {
+            "id": "F30",
+            "title": "Enable bounce and complaint intake: MAIL_EVENTS_SECRET in Doppler",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F30-enable-bounce-and-complaint-intake.md"
           }
         ]
       },
@@ -4091,7 +4097,7 @@
         "app": "pendingbusiness",
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
-          2,
+          3,
           1,
           0,
           2,
@@ -4133,6 +4139,12 @@
             "title": "Re-wrap Plaid KEKs into Doppler",
             "status": "proposed",
             "file": "apps/pendingbusiness/pm/briefs/F6-re-wrap-plaid-keks-into-doppler.md"
+          },
+          {
+            "id": "F7",
+            "title": "Retire POST /api/waitlist on the PendingBusiness app",
+            "status": "proposed",
+            "file": "apps/pendingbusiness/pm/briefs/F7-retire-the-pendingbusiness-app-waitlist-route.md"
           }
         ]
       },
