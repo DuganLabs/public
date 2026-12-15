@@ -81,8 +81,8 @@ for (const page of [
 // if a copy drifts from the brand sheet, so there is one mark, not two.
 
 // Manifest. PNG/SVG icons that actually ship; a manifest cannot carry a
-// light/dark theme_color pair, so it keeps the dark ground the install splash
-// has always used. The pages carry the light/dark theme-color pair themselves.
+// light/dark theme_color pair, so it keeps the dark member of the brand pair
+// (#1b1f25) and the dark ground splash (#0f0e0c). The pages carry the light/dark theme-color pair themselves.
 const manifest = {
   name: 'PendingBusiness',
   short_name: 'PendingBiz',
@@ -90,7 +90,7 @@ const manifest = {
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  theme_color: '#0f0e0c',
+  theme_color: '#1b1f25',
   background_color: '#0f0e0c',
   icons: [
     { src: '/favicon.svg', type: 'image/svg+xml', sizes: 'any', purpose: 'any' },

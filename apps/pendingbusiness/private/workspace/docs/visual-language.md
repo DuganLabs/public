@@ -174,9 +174,7 @@ on anything lighter.
 
 ### 3.2 The accent, and why it moved
 
-`--accent: #6FB7CE` — a desaturated steel-cyan. 8.58:1 on `--bg`, 7.30:1 on `--surface-2`.
-Its dark ink `--accent-ink: #0F0E0C` is 8.58:1 on the accent fill, so the primary button
-passes AA as text and AAA as a large control.
+**Update (pendingbusiness/T10, CDO decision 2026-12-14): the accent is the pendingbusiness brand block.** Light `--accent: #475569` is the brand primary from `apps/pendingbusiness/www/content.json`: 6.72:1 on `--bg`, 7.58:1 on `--surface-2`, with white `--accent-ink` at 7.58:1. Dark `--accent: #8696ab` is the same slate hue lifted until it clears 4.5:1 on every dark surface (6.40 / 5.93 / 5.44 / 4.80:1 on bg / surface / surface-2 / surface-3); its dark ink `--accent-ink: #0F0E0C` is 6.40:1 on the fill. The browser chrome follows the brand pair: `theme-color` is #475569 in light and #1b1f25 in dark. The ground and ink pair (`#0F0E0C` / `#F0EDE4`) is unchanged. The history below (steel-cyan `#6FB7CE`, 8.58:1) explains why the accent stays out of the money triad; that rule still holds.
 
 Two reasons, and the second is the load-bearing one.
 

@@ -193,8 +193,11 @@
 
     /*
      * ── accent: interactive only ──────────────────────────────────
-     * Steel-cyan. 8.58:1 on --bg, 7.30:1 on --surface-2; --accent-ink is
-     * 8.58:1 on the accent fill, so the primary button passes AA as text.
+     * Brand slate (pendingbusiness/T10, CDO decision 2026-12-14): the light primary
+     * is the pendingbusiness brand block #475569 (apps/pendingbusiness/www/content.json);
+     * this dark step is the same hue lifted until it clears 4.5:1 on every dark surface:
+     * #8696ab is 6.40 / 5.93 / 5.44 / 4.80:1 on bg / surface / surface-2 / surface-3;
+     * --accent-ink is 6.40:1 on the accent fill, so the primary button passes AA as text.
      *
      * It moved off #4EAF7C for two reasons. (1) That value was byte-identical
      * to Greenput's preset, which is why the two products looked alike.
@@ -207,7 +210,7 @@
      * It never appears on a figure or a data mark — it would start reading
      * as a value.
      */
-    --accent: #6fb7ce;
+    --accent: #8696ab;
     --accent-ink: #0f0e0c;
 
     /*
@@ -322,7 +325,7 @@
    *   ink        15.71 / 16.85 / 17.73 / 13.97:1 on bg / surface / surface-2 / surface-3
    *   ink-muted   7.53 /  8.08 /  8.50 /  6.70:1
    *   ink-dim     6.23 /  6.68 /  7.03 /  5.54:1  (floor of the system)
-   *   accent      5.74 /  6.16 /  6.48 /  5.11:1; --accent-ink white on accent 6.48:1
+   *   accent      6.72 /  7.20 /  7.58 /  5.97:1 (#475569, the brand primary); --accent-ink white on accent 7.58:1
    *   gain 5.94, loss 6.18, caution 6.05:1 on bg (all four surfaces >= 5.28:1)
    * Direction still rides on a sign, a badge or a labelled column, never on
    * hue alone.
@@ -336,7 +339,7 @@
       --ink: #1a1814;
       --ink-muted: #524c42;
       --ink-dim: #5f584c;
-      --accent: #0a6683;
+      --accent: #475569;
       --accent-ink: #ffffff;
       --gain: #0d6a37;
       --loss: #b0143c;
