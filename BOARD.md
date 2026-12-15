@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 4 | 1 | 1 | 5 | 9/12 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 0 | 4 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 41 | 3 | 2 | 0 | 18 | 34/36 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 41 | 3 | 1 | 1 | 18 | 34/36 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 29 | 0 | 0 | 0 | 8 | 26/31 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 1 | 6 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 2 | 0 | 0 | 5 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -40,16 +40,16 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 0 | 5 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (3)
+## Review (4)
 
 - basenative/T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) (brief F11, epic E6, https://github.com/DuganLabs/public/pull/218)
+- duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12, https://github.com/DuganLabs/public/pull/236)
 - hipowerinc/T8 — Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon) (brief F4, epic E1)
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
-## In Progress (4)
+## In Progress (3)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
-- duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2) (brief F32, epic E14)
 - t4bs/T6 — Private T4BS brand shell (see pendingbusiness/F4) (epic E6, https://github.com/DuganLabs/public/pull/235)
 
