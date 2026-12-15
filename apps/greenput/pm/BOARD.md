@@ -4,6 +4,10 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
+- T32 — Dogfood: dl-leads send, bounce and complaint counters plus a /scorecard route for the private.duganlabs.com scorecard
+  - epic: E14
+  - priority: P1
+  - why: source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first.
 - T4 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3

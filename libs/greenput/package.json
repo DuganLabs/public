@@ -15,7 +15,9 @@
     "./site": "./src/site.js",
     "./signup": "./src/signup.js",
     "./doi": "./src/doi.js",
-    "./mailer": "./src/mailer.js"
+    "./mailer": "./src/mailer.js",
+    "./gate": "./src/gate.js",
+    "./scorecard": "./src/scorecard.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"
