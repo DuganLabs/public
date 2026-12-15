@@ -631,18 +631,6 @@ export default {
         }
       },
       {
-        "id": "T39",
-        "kind": "task",
-        "status": "in_progress",
-        "title": "ADR: target layout, Nx rule, Worker naming",
-        "props": {
-          "brief": "F26",
-          "epic": "E12",
-          "priority": "P0",
-          "last": "accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ADR 0009 for brief F26; T62 files left alone)"
-        }
-      },
-      {
         "id": "T62",
         "kind": "task",
         "status": "in_progress",
@@ -656,6 +644,19 @@ export default {
           "source": "TPM, 2026-12-14 (split from T57; ADR 0008 P6)",
           "why": "T57 merged (#210, 63f25ff2) and is Done (#220), so T62 is unblocked. T62 owns the work deferred from T57's AC3: the 11-site parity snapshot test and the brand, gate, shims and site tests run in CI from their new home, and the remaining libs/coming-soon references go from verify-t7, verify-t8, verify-t9 and verify-t25, the repo-index description, AGENTS.md and the docs. T57's AC5 was accepted as unminified bundles byte-identical, plus matching token counts (TPM, 2026-12-14). First in the cross-app foundation order, ahead of basenative/T15.",
           "last": "accepted -> in_progress by sem 2026-12-14 (SEM helper picked up on the Tower; ACs read from F32)"
+        }
+      },
+      {
+        "id": "T39",
+        "kind": "task",
+        "status": "review",
+        "title": "ADR: target layout, Nx rule, Worker naming",
+        "props": {
+          "brief": "F26",
+          "epic": "E12",
+          "priority": "P0",
+          "pr": "https://github.com/DuganLabs/public/pull/236",
+          "last": "in_progress -> review by sem 2026-12-15 (ADR 0009 PR #236 merged as Proposed; F26 AC1-AC5 verified; AC6 Chief sign-off and decisions D1-D3 open, so T39 stays in Review)"
         }
       },
       {
