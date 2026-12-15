@@ -9,6 +9,8 @@
 //   POST /booking { token, act }  signed-link confirm / cancel / spam (src/booking.js)
 //   POST /lead with doi:{...}     plain email signup of a double opt-in tenant: stored 'pending' (src/doi.js), not a lead until confirmed
 //   POST /doi { token, act?, resend? }  confirmation link: describe / confirm / resend (src/doi.js)
+//   POST /doi/code { email, source, code } 6-digit verification code from the same email (src/doi.js)
+//   Every /lead submit appends a 'submit' row to the append-only consent ledger (src/ledger.js, migration 0008).
 //   POST /unsubscribe { token, act?, resubscribe? }  one-click unsubscribe link, RFC 8058 (src/suppression.js)
 //   POST /suppression/check { email }                suppressed? (the site Worker asks before every send)
 //   POST /mail-event                bounce / complaint intake, 404 until MAIL_EVENTS_SECRET exists (T22)
@@ -17,7 +19,8 @@
 import { routeLead } from './routing.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
-import { requestDoi, doiAction } from './doi.js';
+import { requestDoi, doiAction, confirmCode } from './doi.js';
+import { ledger, recordConsentText } from './ledger.js';
 import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
@@ -84,8 +87,28 @@ async function addLead(request, env, ctx) {
   if (!b || typeof b.email !== 'string' || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(b.source ?? '')) return json({ error: 'email' }, 400);
   if (b.phone != null && !PHONE.test(b.phone)) return json({ error: 'phone' }, 400);
   if (b.zip != null && !ZIP.test(b.zip)) return json({ error: 'zip' }, 400);
-  if (!(await verifyTurnstile(env, b.token, b.ip, fetch, b.siteKey))) return json({ error: 'verify' }, 400);
+  const now = Date.now();
+  const human = await verifyTurnstile(env, b.token, b.ip, fetch, b.siteKey);
   const ipHash = b.ip ? await sha256(`${env.IP_SALT ?? 'dl'}:${b.ip}`) : null;
+  // Legal proof of consent: the exact statement the site rendered (sent by the site Worker, never by the browser) is
+  // stored once by hash, and every checkbox submit appends one ledger row, whatever happens to the lead afterwards.
+  const textHash = await recordConsentText(env, b.consentVersion || 'unknown', b.consentText, now);
+  const submit = async (row) => ledger(env, row ?? { id: null, email: b.email, source: b.source, host: b.host ?? null }, 'submit', null, {
+    ipHash, ip: typeof b.ip === 'string' && b.ip ? b.ip.slice(0, 64) : null, ua: typeof b.ua === 'string' ? b.ua.slice(0, 300) : null,
+    page: typeof b.page === 'string' ? b.page.slice(0, 300) : null, consentVersion: b.consentVersion || 'unknown', textHash,
+    checkbox: b.consentChecked !== false, turnstile: human ? 'pass' : 'fail',
+  }, now);
+  if (!human) { await submit(null); return json({ error: 'verify' }, 400); }
+  // The submit row comes first in a lead's history: the double opt-in path writes it as soon as the row exists, before
+  // its 'request' row; every other outcome (plain signup, duplicate, suppressed, rate limited) writes it here.
+  let logged = false;
+  const once = async (row) => { if (!logged) { logged = true; await submit(row); } };
+  const res = await storeLead(b, env, ctx, ipHash, textHash, now, once);
+  if (!logged) await once(await env.DB.prepare('SELECT * FROM leads WHERE email = ? AND source = ?').bind(b.email, b.source).first());
+  return res;
+}
+
+async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
   if (ipHash) {
     const { n } = await env.DB.prepare(
       `SELECT COUNT(*) AS n FROM leads WHERE ip_hash = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)`,
@@ -94,16 +117,16 @@ async function addLead(request, env, ctx) {
   }
   // A double opt-in tenant's plain email signup is stored pending and confirmed by link (src/doi.js). Pilot requests
   // (phone, service or ZIP) never take this path, so pilot routing is untouched.
-  if (b.doi && typeof b.doi === 'object' && b.phone == null && b.zip == null && b.service == null) return requestDoi(env, b, ipHash);
+  if (b.doi && typeof b.doi === 'object' && b.phone == null && b.zip == null && b.service == null) return requestDoi(env, b, ipHash, textHash, now, onRow);
   // Duplicate (same email, same site) is a silent success: no enumeration.
   const service = typeof b.service === 'string' ? b.service.slice(0, 60) : null;
   const smsConsent = b.smsConsent === true && !!b.phone && typeof b.smsConsentVersion === 'string' && b.smsConsentVersion.length > 0;
   const res = await env.DB.prepare(
-    `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, phone, service, zip, consent_at, sms_consent, sms_consent_version, sms_consent_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?, ?, CASE WHEN ? = 1 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END)
+    `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, phone, service, zip, consent_at, sms_consent, sms_consent_version, sms_consent_at, consent_text_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?, ?, CASE WHEN ? = 1 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END, ?)
      ON CONFLICT (email, source) DO NOTHING`,
   ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null,
-    b.phone ?? null, service, b.zip ?? null, smsConsent ? 1 : 0, smsConsent ? b.smsConsentVersion.slice(0, 20) : null, smsConsent ? 1 : 0).run();
+    b.phone ?? null, service, b.zip ?? null, smsConsent ? 1 : 0, smsConsent ? b.smsConsentVersion.slice(0, 20) : null, smsConsent ? 1 : 0, textHash).run();
   // Ping and route only for a genuinely new row (a duplicate changes 0 rows).
   if (res?.meta?.changes > 0) {
     const ping = notifyNewLead(env, {
@@ -253,6 +276,13 @@ export default {
           ctx?.waitUntil?.(p);
         };
         return await doiAction(env, b, ipHash, notify);
+      }
+      if (request.method === 'POST' && url.pathname === '/doi/code') {
+        const b = await request.json().catch(() => null);
+        if (!b || typeof b.email !== 'string' || typeof b.code !== 'string') return json({ ok: false, code: 'invalid' }, 400);
+        const ipHash = typeof b.ip === 'string' && b.ip ? await sha256((env.IP_SALT ?? 'dl') + ':' + b.ip) : null;
+        const notify = (row) => ctx?.waitUntil?.(notifyNewLead(env, { source: row.source, host: row.host ?? null, email: row.email, name: row.name ?? null, interest: row.interest ?? null, userAgent: row.user_agent ?? null, createdAt: new Date().toISOString() }));
+        return await confirmCode(env, b, ipHash, notify);
       }
       if (request.method === 'POST' && url.pathname === '/unsubscribe') {
         const b = await request.json().catch(() => null);

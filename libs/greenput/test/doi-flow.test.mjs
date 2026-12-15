@@ -26,7 +26,7 @@ const form = (extra = {}) => {
 };
 const signup = (site, l, fd = form()) => site.fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: fd, headers: { accept: 'application/json', 'cf-connecting-ip': '1.2.3.4' } }), { LEADS: l, TURNSTILE_SITE_KEY: 'k' });
 const visit = (site, l, path, method = 'GET') => site.fetch(new Request('https://demo.com' + path, { method }), { LEADS: l, TURNSTILE_SITE_KEY: 'k' });
-const issued = { ok: true, doi: { token: TOKEN, unsub: 'unsubtokenunsubtoken.sig', email: 'a@example.com' } };
+const issued = { ok: true, doi: { token: TOKEN, unsub: 'unsubtokenunsubtoken.sig', email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } };
 
 test('a new signup mails one confirmation link and the browser only sees ok', async () => {
   const mailer = memoryMailer();
@@ -40,10 +40,13 @@ test('a new signup mails one confirmation link and the browser only sees ok', as
   assert.equal(mailer.sent.length, 1);
   const m = mailer.sent[0];
   assert.equal(m.to, 'a@example.com');
-  assert.equal(m.subject, 'Confirm your email for Demo');
+  assert.equal(m.subject, 'Your Demo verification code');
+  assert.match(m.text, /^Your Demo verification code is:\n\n123456\n/);
+  assert.match(m.text, /If this wasn't you, ignore this email\./);
+  assert.doesNotMatch(m.text + m.html, /marketing|consent|newsletter|No marketing email|Unsubscribe:/i);
   assert.match(m.text, /https:\/\/demo\.com\/confirm\/abcdefghijklmnop\.sig/);
   assert.match(m.html, /https:\/\/demo\.com\/confirm\/abcdefghijklmnop\.sig/);
-  assert.match(m.text, /expires in 7 days/);
+  assert.match(m.text, /expires in 15 minutes/);
 });
 
 test('a repeat, confirmed or suppressed address gets no email and the identical answer', async () => {
@@ -59,7 +62,10 @@ test('a tenant without doubleOptIn is unchanged: no doi in the request, no email
   const site = createTenant({ ...base, signup: { enabled: true } }, undefined, { mailer });
   assert.deepEqual(await (await signup(site, l)).json(), { ok: true });
   assert.equal('doi' in l.calls[0].body, false);
-  assert.equal('page' in l.calls[0].body, false);
+  assert.equal(l.calls[0].body.page, 'https://demo.com/');
+  assert.equal(l.calls[0].body.consentVersion, 'v2');
+  assert.equal(l.calls[0].body.consentChecked, true);
+  assert.equal(l.calls[0].body.consentText, 'Yes, email me news and updates about Demo from demo.com. I can unsubscribe at any time with the link in every email. See our Privacy policy.');
   assert.equal(mailer.sent.length, 0);
   assert.match(await (await visit(site, l, '/?joined=1')).text(), /You're on the list/);
   assert.equal((await visit(site, l, '/confirm/' + TOKEN)).status, 404);
@@ -134,7 +140,7 @@ test('expired and used links each show one "Send a new link" button; an invalid 
 test('resend mails the new link once; the rate limit sends nothing; GET on /resend does nothing', async () => {
   const mailer = memoryMailer();
   const site = createTenant(doiContent, undefined, { mailer });
-  const l = leads({ ok: true, doi: { token: 'newtokennewtoken1.sig', unsub: 'unsubtokenunsubtoken.sig', email: 'a@example.com' } });
+  const l = leads({ ok: true, doi: { token: 'newtokennewtoken1.sig', unsub: 'unsubtokenunsubtoken.sig', email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } });
   const res = await visit(site, l, '/confirm/' + TOKEN + '/resend', 'POST');
   assert.equal(res.status, 200);
   assert.match(await res.text(), /Check your inbox/);

@@ -163,9 +163,10 @@ const eyebrow = (c) => c.eyebrow ?? STATUS_LABEL[c.status];
 
 function signupForm(c, env, state, priv = false) {
   const cta = c.cta ?? (c.status === 'private-beta' ? 'Request access' : 'Get early access');
-  const consent = c.todo
+  // A host (GreenPut) can pass its versioned consent statements as c.consentText = { signup, lead }.
+  const consent = c.consentText?.signup ?? (c.todo
     ? `Email me when ${c.domain} launches. No spam; unsubscribe anytime.`
-    : `Email me about ${c.name}. No spam; unsubscribe anytime.`;
+    : `Email me about ${c.name}. No spam; unsubscribe anytime.`);
   if (state.joined) return joined(c, priv);
   const err = state.error ? ERRORS[state.error] ?? ERRORS.server : '';
   const emailInvalid = state.error === 'email';
@@ -181,7 +182,7 @@ function signupForm(c, env, state, priv = false) {
   <input type="hidden" name="consent_version" value="${c.consentVersion}">
   <div class="consent">
     <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''}>
-    <span class="consent-text"><label for="consent">${consent}</label> <a href="/privacy">Privacy policy</a>.</span>
+    <span class="consent-text">${consentLabel(c, consent)}</span>
   </div>
   <div id="ts"></div>
   <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
@@ -204,7 +205,7 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
   <input type="hidden" name="consent_version" value="${c.consentVersion}">
   <div class="consent">
     <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''}>
-    <span class="consent-text"><label for="consent">${consent.replace('Email me about', 'Contact me about my request with')}</label> <a href="/privacy">Privacy policy</a>.</span>
+    <span class="consent-text">${consentLabel(c, c.consentText?.lead ?? consent.replace('Email me about', 'Contact me about my request with'))}</span>
   </div>
   ${sms ? html`<div class="consent">
     <input id="sms_consent" type="checkbox" name="sms_consent" value="yes">
@@ -217,10 +218,36 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
 <template id="joined-tpl">${joined(c, priv)}</template>`;
 }
 
+// With host-supplied consent text the privacy sentence is "See our Privacy policy." (part of the hashed consent text).
+const consentLabel = (c, text) => c.consentText
+  ? html`<label for="consent">${text}</label> See our <a href="/privacy">Privacy policy</a>.`
+  : html`<label for="consent">${text}</label> <a href="/privacy">Privacy policy</a>.`;
+
+/** The 6-digit verification code step (a host that confirms signups by emailed code). */
+function codeForm(c, { email = '', error = '' } = {}) {
+  return html`<form id="verify" class="signup verify" method="post" action="/verify" novalidate>
+  <div class="lf-row"><label for="v-email">Email</label><input id="v-email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required maxlength="254" value="${email}"></div>
+  <div class="lf-row"><label for="v-code">6-digit code</label><input id="v-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" enterkeyhint="done" required minlength="6" maxlength="6"${error ? raw(' aria-invalid="true" aria-describedby="v-status"') : ''}></div>
+  <button class="btn" type="submit">Verify</button>
+  ${error ? html`<p id="v-status" class="status err" role="alert">${error}</p>` : ''}
+</form>`;
+}
+
+/** /verify: enter the emailed code. */
+export function codePage(c, { nonce, path = '/verify', home = '/', title = 'Enter your code', text = '', email = '', error = '' }) {
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  ${markEl(c)}
+  <h1>${title}</h1>${text ? html`<p>${text}</p>` : ''}
+  ${codeForm(c, { email, error })}
+  <a class="back" href="${home}">← Back to ${c.name}</a>
+</div></main>`;
+  return layout(c, { title: title + ' · ' + c.name, description: title, nonce, body, path, noindex: true });
+}
+
 function joined(c, priv = false) {
   if (priv) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>Lead sent.</strong><br><span class="muted">It went through the same pipeline as a real lead. See it under Leads in the hub.</span></div></div>`;
   // c.joinedNote ({ title, text }) lets a host replace the confirmation, e.g. a tenant that confirms signups by email first.
-  if (c.joinedNote) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>${c.joinedNote.title}</strong><br><span class="muted">${c.joinedNote.text}</span></div></div>`;
+  if (c.joinedNote) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>${c.joinedNote.title}</strong><br><span class="muted">${c.joinedNote.text}</span></div></div>${c.joinedNote.code ? codeForm(c) : ''}`;
   return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>You're on the list.</strong><br><span class="muted">We'll email you when ${c.name} opens up.</span></div></div>`;
 }
 
@@ -590,7 +617,7 @@ if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRO
 const b=f.querySelector('button[type="submit"]');b.disabled=true;say('Sending…',false);
 try{await load();const tk=await token();const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
 const r=await fetch(f.action,{method:'POST',body:fd,headers:{accept:'application/json'}});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){const tpl=document.getElementById('joined-tpl');f.replaceWith(tpl.content.cloneNode(true));document.querySelector('.joined').focus();return}
+if(r.ok&&j.ok){const tpl=document.getElementById('joined-tpl');const addr=em.value;f.replaceWith(tpl.content.cloneNode(true));const ve=document.getElementById('v-email');if(ve)ve.value=addr;document.querySelector('.joined').focus();return}
 if(f.elements[j.error]&&j.error!=='consent')f.elements[j.error].setAttribute('aria-invalid','true');if(j.error==='consent')co.setAttribute('aria-invalid','true');
 say(j.message||${JSON.stringify(ERRORS.server)},true);if(key&&wid!==undefined)turnstile.reset(wid)}
 catch{say(${JSON.stringify(ERRORS.verify)},true);if(key&&wid!==undefined&&!inter){tsErr=false;turnstile.reset(wid)}}finally{b.disabled=false}});})();`;

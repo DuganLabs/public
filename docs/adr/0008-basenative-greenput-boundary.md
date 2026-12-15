@@ -29,6 +29,18 @@ hipowerinc (Worker `gp-hipowerinc`, tags `billing:greenput`) is fully config-dri
 5. **Worker renames `dl-*` → `gp-*` are deferred** out of P5 to F29, so P5 touches no `wrangler.*` or `deploy.json` files.
 6. **Hosts do not change.** The apex stays the public coming-soon page (`/app` redirects to private). `private.<domain>` stays behind the owner passkey login. hipowerinc's pilot lead form stays at `private.hipowerinc.com/lead-form` during the private alpha. `dl-leads` keeps no public route and is reached only through the `LEADS` binding.
 
+### Consent records and retention (Dec 14, 2026)
+
+Consent for the email signup lives only in the signup checkbox, before any email is sent (`libs/greenput/src/consent.js`, `CONSENT_VERSION` v2). The verification email is a plain 6-digit code email with no consent or marketing copy; the signed link is kept as a fallback.
+
+Proof of consent lives in `dl-leads` (migration 0008):
+
+- Every checkbox submit appends a `consent_events` row: salted email hash, AES-256-GCM encrypted address and IP (key `CONSENT_ENC_KEY`, only in Doppler `duganlabs`), tenant and domain, page URL, `CONSENT_VERSION`, the SHA-256 of the exact rendered consent text, checkbox state, server UTC timestamp, user agent and the Turnstile outcome. The text itself is stored once in `consent_texts`, keyed by that hash.
+- Code or link confirmation, unsubscribe and suppression each append their own row, linked to the submit row (`ref_event_id`).
+- Both tables are append-only. Triggers reject every `UPDATE` and `DELETE`. A correction is a new row.
+
+Retention: consent records are kept after unsubscribe and after the lead row is erased. Proving consent, or proving that we honoured a withdrawal, is a legal obligation and a defence of legal claims, so a deletion request (F15) erases the lead row and leaves the consent ledger. The ledger keeps only the hash and the encrypted address. The exception is where the law requires the record itself to go. That is done by a reviewed migration, never by the application, and it is noted in the decision log.
+
 ## Diagram
 
 ```mermaid
