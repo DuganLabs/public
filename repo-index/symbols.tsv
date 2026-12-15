@@ -2483,6 +2483,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --position-toast	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2449
 --position-tooltip-note	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2457
 --preflight	css-var	apps/duganlabs/pm/pm.generated.js	661
+--preflight	css-var	tools/scripts/new-app.mjs	81
 --purple	css-var	apps/duganlabs/private/pages/css/tokens.css	34
 --purple	css-var	apps/duganlabs/private/pages/css/tokens.css	148
 --purple-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	35
