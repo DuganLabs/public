@@ -14,7 +14,8 @@ Gate (a flow type is offered to customers only after all of these): 30 days on a
 * All consent history is recorded in the `consent_events` ledger table.
 
 ## Setup
-* Ensure Worker has the `EMAIL` `send_email` binding.
+* The `EMAIL` `send_email` binding is declared in apps/greenput/wrangler.toml (production only, sender restricted to notify.greenput.com).
+* EMAIL_FROM and MAIL_SENDING live in Doppler duganlabs/repository (and prd_gates) and reach the Worker through the deploy; MAIL_EVENTS_SECRET and BOOKING_LINK_SECRET reach dl-leads the same way (DL_LEADS_* names).
 * Set `EMAIL_FROM` to an address on `notify.greenput.com`.
 * Set `MAIL_SENDING=on`.
 * Note: If any of these three are missing, signup fails closed with an error.

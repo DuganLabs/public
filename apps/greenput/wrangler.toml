@@ -30,6 +30,14 @@ service = "dl-leads"
 binding = "UPSTREAM"
 service = "greenput-marketing"
 
+# GreenPut email (T22): the Cloudflare Email Sending binding, no API key, restricted to the notify.greenput.com sender.
+# The mailer (libs/greenput/src/mailer.js) stays inert until EMAIL_FROM and MAIL_SENDING=on also exist. Those two come from
+# Doppler duganlabs/repository through the deploy (deploy.json secrets), never from a [vars] block or the dashboard.
+# Staging declares no binding and gets neither value, so staging can never send.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["hello@notify.greenput.com"]
+
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
 #   OWNER_EMAILS   who may open /app and private.<domain> (passkey gate)

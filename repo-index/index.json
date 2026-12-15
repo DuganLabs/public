@@ -559,7 +559,13 @@
         "config": "apps/greenput/wrangler.toml",
         "artifact": "dist/apps/greenput/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -581,6 +587,7 @@
             "path": "apps/greenput/wrangler.toml",
             "names": [
               "dl-greenput",
+              "EMAIL",
               "dl-greenput-staging"
             ],
             "main": "apps/greenput/src/index.js",
@@ -609,6 +616,7 @@
         ],
         "names": [
           "dl-greenput",
+          "EMAIL",
           "dl-greenput-staging"
         ],
         "main": "apps/greenput/src/index.js",
@@ -949,6 +957,7 @@
         "secrets": [
           "BOOKING_LINK_SECRET",
           "IP_SALT",
+          "MAIL_EVENTS_SECRET",
           "STRIPE_SECRET_KEY",
           "STRIPE_WEBHOOK_SECRET",
           "TURNSTILE_SECRETS"
@@ -2702,12 +2711,16 @@
       "CALLS_APP_SECRET",
       "CLOUDFLARE_ACCOUNT_ID",
       "CLOUDFLARE_API_TOKEN",
+      "DL_LEADS_BOOKING_LINK_SECRET",
+      "DL_LEADS_BOOKING_LINK_SECRET_STAGING",
       "DL_LEADS_IP_SALT",
+      "DL_LEADS_MAIL_EVENTS_SECRET",
       "DL_LEADS_TURNSTILE_SECRETS",
       "DL_LEADS_TURNSTILE_SECRETS_STAGING",
       "DOPPLER_TOKEN",
       "DOPPLER_TOKEN_PRD_LEADS",
       "DOPPLER_TOKEN_STG_LEADS",
+      "EMAIL_FROM",
       "GOOGLE_OAUTH_CLIENT_SECRET",
       "GREENPUT_ADMIN_SETUP_TOKEN",
       "GREENPUT_CALLS_APP_SECRET",
@@ -2715,6 +2728,7 @@
       "IP_SALT",
       "LEAD_WEBHOOK_SECRET",
       "MAIL_EVENTS_SECRET",
+      "MAIL_SENDING",
       "NODE_AUTH_TOKEN",
       "NPM_BOOTSTRAP_TOKEN",
       "NPM_TOKEN",
@@ -2780,6 +2794,7 @@
       "LIGHTHOUSE_PRESETS",
       "LIGHTHOUSE_TARGETS",
       "LIGHTHOUSE_URLS",
+      "MAIL_SENDING",
       "MIN_ACCESSIBILITY",
       "MIN_BEST_PRACTICES",
       "MIN_PERFORMANCE",
@@ -2816,7 +2831,10 @@
         "secrets": [
           "CLOUDFLARE_ACCOUNT_ID",
           "CLOUDFLARE_API_TOKEN",
+          "DL_LEADS_BOOKING_LINK_SECRET",
+          "DL_LEADS_BOOKING_LINK_SECRET_STAGING",
           "DL_LEADS_IP_SALT",
+          "DL_LEADS_MAIL_EVENTS_SECRET",
           "DL_LEADS_TURNSTILE_SECRETS",
           "DL_LEADS_TURNSTILE_SECRETS_STAGING",
           "DOPPLER_TOKEN",
@@ -2835,8 +2853,10 @@
         ],
         "vars": [
           "DATABASE",
+          "EMAIL_FROM",
           "GREENPUT_CALLS_APP_ID",
           "HOMEPATH",
+          "MAIL_SENDING",
           "OLLAMA_HOST",
           "PR_NUMBER"
         ]
@@ -2933,7 +2953,13 @@
         "vars": []
       },
       "greenput": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
