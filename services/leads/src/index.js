@@ -17,6 +17,7 @@
 //   POST /stripe/webhook          invoice.paid | voided | payment_failed -> invoices (src/billing.js)
 //   GET  /leads?source=&q=&format=json|csv
 import { routeLead } from './routing.js';
+import { isSyntheticEmail } from './synthetic.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
 import { requestDoi, doiAction, confirmCode } from './doi.js';
@@ -139,8 +140,8 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
       createdAt: new Date().toISOString(),
     });
     // Only a pilot request (phone, service or ZIP from a leadForm) is routed to a contractor; a plain
-    // email signup is stored but never becomes a contractor lead, booking or fee.
-    const pilot = b.phone != null || service != null || b.zip != null;
+    // email signup is stored but never becomes a contractor lead, booking or fee. A synthetic+ address is never routed.
+    const pilot = (b.phone != null || service != null || b.zip != null) && !isSyntheticEmail(b.email);
     const routed = pilot ? routeLead(env, {
       id: res.meta.last_row_id, source: b.source, host: b.host ?? null, email: b.email, name: b.name ?? null,
       phone: b.phone ?? null, service, zip: b.zip ?? null, smsConsent,

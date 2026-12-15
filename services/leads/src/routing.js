@@ -5,6 +5,7 @@ import { sendEmail } from '../../../apps/greenput-platform/workspace/libs/shared
 import { sendSms } from '../../../apps/greenput-platform/workspace/libs/shared/notifications/src/sms.ts';
 
 import { createBooking, bookingLink } from './booking.js';
+import { isSyntheticEmail } from './synthetic.js';
 
 const stripHost = (h) => String(h ?? '').toLowerCase().replace(/^(www|private)\./, '');
 
@@ -66,6 +67,7 @@ export async function smsHook(env, contractor, lead, send = sendSms) {
 /** Tag, route, record events and notify. Never throws: a routing failure must not fail the signup. */
 export async function routeLead(env, lead, deps = {}) {
   const { email = sendEmail, sms = smsHook } = deps;
+  if (isSyntheticEmail(lead?.email)) return { routed: false, reason: 'synthetic' }; // never tagged, booked, notified or billed
   try {
     const tenant = await resolveTenant(env, lead);
     if (!tenant) return { routed: false, reason: 'no-tenant' };
