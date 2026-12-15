@@ -112,7 +112,7 @@ for (const pg of pages) {
   const h = text(join(src, pg)).replace(/\s+/g, ' ');
   const l = /<meta name="theme-color" content="(#[0-9a-fA-F]{6})" media="\(prefers-color-scheme: light\)"/.exec(h)?.[1];
   const d = /<meta name="theme-color" content="(#[0-9a-fA-F]{6})" media="\(prefers-color-scheme: dark\)"/.exec(h)?.[1];
-  check(pg + ': theme-color pair equals the page ground in each scheme', !!l && !!d && l.toLowerCase() === lightBg?.toLowerCase() && d.toLowerCase() === darkBg?.toLowerCase(), (l ?? 'none') + ' / ' + (d ?? 'none'));
+  check(pg + ': theme-color pair is the pendingbusiness brand block pair (T10: #475569 light, #1b1f25 dark)', !!l && !!d && l.toLowerCase() === '#475569' && d.toLowerCase() === '#1b1f25', (l ?? 'none') + ' / ' + (d ?? 'none'));
   check(pg + ': <meta name="color-scheme" content="light dark">', /<meta name="color-scheme" content="light dark"/.test(h));
   check(pg + ': no bare (un-media) theme-color left', ![...h.matchAll(/<meta name="theme-color"[^>]*>/g)].some(m => !/media=/.test(m[0])));
 }
@@ -227,7 +227,7 @@ if (base) {
   const get = async (u, o = {}) => fetch(u, { redirect: 'manual', headers: { 'user-agent': UA, accept: '*/*' }, ...o });
   const login = await get(base + '/login');
   const html = login.status === 200 ? await login.text() : '';
-  check('GET /login is 200 text/html and is the brand shell', login.status === 200 && /theme-color" content="#f4f1ea" media="\(prefers-color-scheme: light\)"/.test(html) && /apple-touch-icon\.png/.test(html), 'status ' + login.status + (login.status >= 300 && login.status < 400 ? ' -> ' + login.headers.get('location') : ''));
+  check('GET /login is 200 text/html and is the brand shell', login.status === 200 && /theme-color" content="#475569" media="\(prefers-color-scheme: light\)"/.test(html) && /apple-touch-icon\.png/.test(html), 'status ' + login.status + (login.status >= 300 && login.status < 400 ? ' -> ' + login.headers.get('location') : ''));
   for (const [p, type, len] of [['/favicon.ico', /icon/, 1256], ['/apple-touch-icon.png', /png/], ['/favicon.svg', /svg/], ['/favicon-light.png', /png/], ['/favicon-dark.png', /png/], ['/og-default.png', /png/]]) {
     const r = await get(base + p);
     const b = r.status === 200 ? Buffer.from(await r.arrayBuffer()) : Buffer.alloc(0);
