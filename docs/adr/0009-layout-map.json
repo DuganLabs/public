@@ -23,11 +23,11 @@
       "kind": "worker",
       "unit": "basenative-www",
       "from": "dl-basenative",
-      "to": "basenative-www",
+      "to": "dl-basenative",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-basenative-staging becomes basenative-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to basenative-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -51,11 +51,11 @@
       "kind": "worker",
       "unit": "boxsized-www",
       "from": "dl-boxsized",
-      "to": "boxsized-www",
+      "to": "dl-boxsized",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-boxsized-staging becomes boxsized-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to boxsized-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -79,11 +79,11 @@
       "kind": "worker",
       "unit": "greenput-www",
       "from": "dl-greenput",
-      "to": "greenput-www",
+      "to": "dl-greenput",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-greenput-staging becomes greenput-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to greenput-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -107,11 +107,11 @@
       "kind": "worker",
       "unit": "hipowerinc-www",
       "from": "gp-hipowerinc",
-      "to": "hipowerinc-www",
+      "to": "gp-hipowerinc",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Billing is the project.json tag billing:greenput, not the Worker name. Staging: gp-hipowerinc-staging becomes hipowerinc-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to hipowerinc-www (and its -staging Worker) is deferred post-customers. Billing is the project.json tag billing:greenput, not the Worker name."
     },
     {
       "kind": "dir",
@@ -135,11 +135,11 @@
       "kind": "worker",
       "unit": "pendingbusiness-www",
       "from": "dl-pendingbusiness",
-      "to": "pendingbusiness-www",
+      "to": "dl-pendingbusiness",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-pendingbusiness-staging becomes pendingbusiness-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to pendingbusiness-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -163,11 +163,11 @@
       "kind": "worker",
       "unit": "t4bs-www",
       "from": "dl-t4bs",
-      "to": "t4bs-www",
+      "to": "dl-t4bs",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-t4bs-staging becomes t4bs-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to t4bs-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -191,11 +191,11 @@
       "kind": "worker",
       "unit": "theduganhouse-www",
       "from": "dl-theduganhouse",
-      "to": "theduganhouse-www",
+      "to": "dl-theduganhouse",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-theduganhouse-staging becomes theduganhouse-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to theduganhouse-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -219,11 +219,11 @@
       "kind": "worker",
       "unit": "visitnorthwood-www",
       "from": "dl-visitnorthwood",
-      "to": "visitnorthwood-www",
+      "to": "dl-visitnorthwood",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-visitnorthwood-staging becomes visitnorthwood-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to visitnorthwood-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -247,11 +247,11 @@
       "kind": "worker",
       "unit": "warrendugan-www",
       "from": "dl-warrendugan",
-      "to": "warrendugan-www",
+      "to": "dl-warrendugan",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-warrendugan-staging becomes warrendugan-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to warrendugan-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -275,11 +275,11 @@
       "kind": "worker",
       "unit": "warrenmd-www",
       "from": "dl-warrenmd",
-      "to": "warrenmd-www",
+      "to": "dl-warrenmd",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-warrenmd-staging becomes warrenmd-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to warrenmd-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -304,11 +304,11 @@
       "kind": "worker",
       "unit": "duganlabs-www",
       "from": "dl-duganlabs",
-      "to": "duganlabs-www",
+      "to": "dl-duganlabs",
       "tag": "live",
-      "status": "pending",
+      "status": "exception",
       "card": "T50",
-      "note": "Staging: dl-duganlabs-staging becomes duganlabs-www-staging."
+      "note": "Exception E6 (ADR 0009 D2): existing Worker keeps its name; the live rename to duganlabs-www (and its -staging Worker) is deferred post-customers."
     },
     {
       "kind": "dir",
@@ -750,11 +750,11 @@
       "kind": "worker",
       "unit": "leads",
       "from": "dl-leads",
-      "to": "leads",
+      "to": "dl-leads",
       "tag": "live",
-      "status": "decision",
-      "card": "T49",
-      "note": "Open decision D3. Staging dl-leads-staging becomes leads-staging. D1 databases dl-leads and dl-leads-staging are never renamed."
+      "status": "exception",
+      "card": "T605044",
+      "note": "Exception E7 (ADR 0009 D3): dl-leads stays as a documented exception and keeps its name, revisited alongside the D2 cards T48-T53. Staging dl-leads-staging also keeps its name. D1 databases dl-leads and dl-leads-staging are never renamed."
     },
     {
       "kind": "dir",
@@ -838,9 +838,9 @@
       "from": "apps/basenative-framework",
       "to": "libs/basenative-framework",
       "tag": "path-only",
-      "status": "decision",
+      "status": "deferred",
       "card": "T40",
-      "note": "Open decision D1 (recommended target). 45 @basenative/* npm packages; npm names unchanged."
+      "note": "ADR 0009 D1 (decided): apps/basenative-framework moves to libs/basenative-framework, a path-only move, parked there until P7 decides what is merged into libs/basenative. 45 @basenative/* npm packages; npm names unchanged."
     },
     {
       "kind": "nx",
@@ -848,9 +848,9 @@
       "from": "basenative-framework",
       "to": "basenative-framework",
       "tag": "path-only",
-      "status": "decision",
+      "status": "deferred",
       "card": "T40",
-      "note": "Unchanged under the recommended D1 option; its inner projects keep their names (nested workspace, E5)."
+      "note": "Unchanged under D1; its inner projects keep their names (nested workspace, E5). Parked until P7."
     },
     {
       "kind": "pages",
@@ -964,6 +964,16 @@
       "id": "E5",
       "item": "Projects inside nested workspaces (basenative-framework, greenput-platform, pendingbusiness-app)",
       "reason": "Each nested workspace has its own Nx root and its own names; the rule applies to the root graph. Nested apps that leave a workspace (greenput api, app, brand, marketing, tenant) follow the rule when they join the root graph."
+    },
+    {
+      "id": "E6",
+      "item": "Existing Workers whose names differ from the naming rule (dl-* site Workers, gp-hipowerinc)",
+      "reason": "ADR 0009 D2 (Chief sign-off, 2026-12-14): no live Worker renames. Each existing Worker keeps its name, and the T48-T53 renames, including dl-* to gp-* under ADR 0008, stay deferred as post-customers cards. New Workers use the no-prefix convention."
+    },
+    {
+      "id": "E7",
+      "item": "Worker dl-leads",
+      "reason": "ADR 0009 D3 (Chief sign-off, 2026-12-14): dl-leads, the one Worker every site binds to through LEADS, stays as a documented exception with no rename, revisited alongside the D2 cards (T605044)."
     }
   ]
 }
