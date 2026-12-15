@@ -276,12 +276,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: L
   - lane: openclaw@mini
   - priority: P2
-- T42 — Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)
-  - brief: F27
-  - epic: E12
-  - priority: P1
-  - why: Delivered by #141 (eaf83a9e, E12 slice 1: apps/duganlabs/www and apps/duganlabs/private, path only). Accepted into Ready so SEM can close it.
-  - pr: https://github.com/DuganLabs/public/pull/141
 
 ## In Progress
 
@@ -296,6 +290,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T42 — Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+  - why: Delivered by #141 (eaf83a9e, E12 slice 1: apps/duganlabs/www and apps/duganlabs/private, path only). Accepted into Ready so SEM can close it.
+  - pr: https://github.com/DuganLabs/public/pull/141
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (#141 merged eaf83a9e, path only; apps/duganlabs/www and apps/duganlabs/private exist on main, apps/duganlabs-private is gone)
 - T7 — Portfolio roll-up at private.duganlabs.com/pm
   - brief: F5
   - epic: E5
