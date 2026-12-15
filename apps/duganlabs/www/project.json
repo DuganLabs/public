@@ -9,6 +9,7 @@
   ],
   "implicitDependencies": [
     "basenative-kit",
-    "greenput-kit"
+    "greenput-kit",
+    "pm"
   ]
 }

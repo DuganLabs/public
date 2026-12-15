@@ -233,3 +233,78 @@ ${bar(c, email, { home, logout })}
 </main></div>`;
   return layout(c, { title: `${brief.id} · ${c.name}`, description: 'Private feature brief.', nonce, body, path: `${base}/briefs/${brief.id}`, noindex: true });
 }
+
+// ---- Portfolio (F5, duganlabs T7): private.duganlabs.com/pm, every app on one page. Server-rendered, no script. ----
+export const PORTFOLIO_CSS = String.raw`
+.pm .tiles{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.pm .tile{background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);min-inline-size:0;overflow-wrap:anywhere}
+.pm .tile h3{display:flex;align-items:center;gap:10px;margin:0;font-size:1.0625rem}
+.pm .tile h3 a{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:inherit}
+.pm .tile .meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 0;color:var(--muted);font-size:.8125rem}
+.pm .counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin:12px 0 0}
+.pm .counts div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-inline-size:0}
+.pm .counts dt{font-size:.75rem;color:var(--muted)}
+.pm .counts dd{margin:0;font-size:1.125rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pm .tile details{margin-top:12px}
+.pm .tile summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:.875rem}
+.pm .tile .items{margin-top:4px}
+.pm .tile-err{margin:12px 0 0;padding:10px 12px;border:1px solid var(--err);border-radius:10px;color:var(--err);font-weight:600}
+.pm .updated{color:var(--muted);font-size:.875rem;margin:8px 0 0}
+`;
+
+const PT_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'short' });
+const ptTime = (iso) => PT_TIME.format(new Date(iso)).replace(/\s/g, ' ') + ' PT';
+
+const tileMark = (row) => {
+  const mc = { name: row.name, brand: { mark: row.mark } };
+  return hasMark(mc) ? raw(`<span class="mark mark-svg" aria-hidden="true">${inlineMark(mc)}</span>`) : html`<span class="mark" aria-hidden="true">${monogram(mc)}</span>`;
+};
+
+function workItem(w) {
+  return html`<li class="item" data-status="${w.status}"><span class="id">${w.id}</span><span><span class="t">${w.title}</span> ${status(w.status)}</span><span class="meta">${priChip(w.priority)}${w.brief ? html`<span>brief: ${w.brief}</span>` : ''}${w.epic ? html`<span>epic: ${w.epic}</span>` : ''}</span></li>`;
+}
+
+function appTile(row) {
+  const head = html`<h3><a href="${row.href}">${tileMark(row)}<span>${row.name}</span></a></h3>
+  <p class="meta"><span>${row.domain}</span>${row.error ? '' : html`<span>Highest open priority: ${row.openPriority || 'none'}</span>`}</p>`;
+  if (row.error) return html`<li class="tile" data-app="${row.app}">${head}<p class="tile-err" role="alert">${row.error}</p></li>`;
+  return html`<li class="tile" data-app="${row.app}">${head}
+  <dl class="counts" aria-label="${row.name} cards by column">${Object.entries(row.columns).map(([col, n]) => html`<div><dt>${col}</dt><dd>${n}</dd></div>`)}</dl>
+  <p class="meta"><span>Open briefs: ${row.openBriefs} of ${row.briefs.length}</span></p>
+  ${row.work.length ? html`<details><summary>Open work (${row.work.length})</summary><ul class="items">${row.work.map(workItem)}</ul></details>` : html`<p class="meta"><span>No open work.</span></p>`}</li>`;
+}
+
+function epicItem(e) {
+  return html`<li class="item"><span class="id">${e.id}</span><span><span class="t">${e.title}</span> ${status(e.status)}</span><span class="meta">${priChip(e.priority)}<span>apps: ${e.apps || 'none'}</span><span>cards done: ${e.cards.done}/${e.cards.total}</span><span>briefs: ${e.briefs.length}</span></span></li>`;
+}
+
+/** Full HTML for the portfolio. model is buildPortfolio(); c is the host site's content (withBrand applied). */
+export function portfolioPage(c, model, { nonce, email = '', home = '/', logout = '/logout' }) {
+  const own = model.apps.find((a) => a.app === model.own && !a.error);
+  const t = model.totals;
+  const body = html`<div class="app">
+${bar(c, email, { home, logout })}
+<style nonce="${nonce}">${raw(PM_CSS)}${raw(PORTFOLIO_CSS)}</style>
+<main id="main" tabindex="-1" class="wrap page pm">
+  <h1>Portfolio</h1>
+  <p class="sub">Every DuganLabs app board in one read-only view. Each tile opens that app's own board.</p>
+  <p class="updated">Rendered <time datetime="${model.generatedAt}">${ptTime(model.generatedAt)}</time> from the deployed commit.</p>
+  <dl class="stats" aria-label="Portfolio totals">
+    <div class="stat"><dt>Apps</dt><dd>${t.apps}</dd></div>
+    <div class="stat"><dt>Ready</dt><dd>${t.Ready}</dd></div>
+    <div class="stat"><dt>In progress</dt><dd>${t['In Progress']}</dd></div>
+    <div class="stat"><dt>In review</dt><dd>${t.Review}</dd></div>
+    <div class="stat"><dt>Open briefs</dt><dd>${t.openBriefs}</dd></div>
+  </dl>
+  <h2 id="apps-h">Apps</h2>
+  <p class="sub">Sorted by highest open priority, then name.</p>
+  <ul class="tiles" aria-labelledby="apps-h">${model.apps.map(appTile)}</ul>
+  <h2 id="epics-h">Epics</h2>
+  ${model.epics.length ? html`<ul class="items" aria-labelledby="epics-h">${model.epics.map(epicItem)}</ul>` : html`<p class="empty">No epics yet.</p>`}
+  <h2 id="own-h">DuganLabs board and briefs</h2>
+  ${own ? html`<p><a href="/pm/${own.app}">DuganLabs board</a> · <a href="/pm/${own.app}.json">board JSON</a></p>
+  <ul class="items" aria-labelledby="own-h">${own.briefs.map((b) => html`<li class="item"><span class="id">${b.id}</span><span><a class="t" href="/pm/${own.app}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${b.acceptance.done}/${b.acceptance.total}</span>${b.epic ? html`<span>epic: ${b.epic}</span>` : ''}</span></li>`)}</ul>` : html`<p class="empty">The DuganLabs board could not be read.</p>`}
+  <p class="src">Source of truth: every <code>apps/&lt;app&gt;/pm/BOARD.md</code> and <code>pm/EPICS.md</code> in DuganLabs/public, rolled up in the root <code>BOARD.md</code>. JSON: <a href="/pm.json">/pm.json</a>.</p>
+</main></div>`;
+  return layout(c, { title: `Portfolio · ${c.name}`, description: 'Private portfolio of every app board.', nonce, body, path: '/pm', noindex: true });
+}

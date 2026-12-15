@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 42 | 5 | 0 | 1 | 10 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 42 | 4 | 0 | 2 | 10 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 17 | 6 | 0 | 3 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 2 | 0 | 1 | 3 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -40,9 +40,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (13)
+## Review (14)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)
 - duganlabs/T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge (brief F23, epic E14, https://github.com/DuganLabs/public/pull/186)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14, https://github.com/DuganLabs/public/pull/184)
@@ -60,13 +61,12 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (18)
+## Ready (17)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
-- duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - duganlabs/T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate) (epic E1)

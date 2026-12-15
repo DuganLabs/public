@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.js",
     "./model": "./src/model.js",
+    "./portfolio": "./src/portfolio.js",
     "./fsm": "./src/fsm.js",
     "./runner": "./src/runner.js"
   },

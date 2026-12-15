@@ -11,12 +11,14 @@ test('duganlabs: createTenant + createPrivateGate from BaseNative, no coming-soo
   assert.match(entry, /import \{ createPrivateGate, serviceUpstream \} from '@duganlabs\/basenative';/);
   assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
   assert.match(entry, /createPrivateGate\(createTenant\(content, brandAssets, \{ links \}\)/);
+  assert.match(entry, /import \{ portfolioUpstream, PORTFOLIO_LINK \} from '@duganlabs\/pm\/portfolio';/);
   assert.doesNotMatch(entry, /coming-soon/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
   assert.equal(pkg.dependencies['@duganlabs/basenative'], 'workspace:*');
   assert.equal(pkg.dependencies['@duganlabs/coming-soon'], undefined);
-  assert.deepEqual(JSON.parse(read('project.json')).implicitDependencies, ['basenative-kit', 'greenput-kit']);
+  assert.equal(pkg.dependencies['@duganlabs/pm'], 'workspace:*');
+  assert.deepEqual(JSON.parse(read('project.json')).implicitDependencies, ['basenative-kit', 'greenput-kit', 'pm']);
   const content = JSON.parse(read('content.json'));
   assert.equal(content.leadsScope, 'all');
   assert.deepEqual(validateTenant(content), []);
