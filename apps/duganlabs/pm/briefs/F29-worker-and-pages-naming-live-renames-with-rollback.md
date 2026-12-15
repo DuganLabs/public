@@ -5,7 +5,7 @@
 - tier: 3
 - worker: CTO +1
 - epic: E12
-- cards: T48, T49, T50, T51, T52, T53
+- cards: T48, T49, T50, T51, T52, T53, T605044
 - priority: P2
 - size: L
 - after: F27, F28
@@ -35,6 +35,8 @@ In, as separate cards, each with a rollback plan:
 - T52: Doppler config names, `tools/deploy/push-runtime-secrets.sh` targets, `.github/workflows/secrets-push.yml` and `tools/secrets` manifest.
 - T53: Terraform and Access app names and the old-Worker cleanup.
 Out: path moves (F27).
+
+Decision: ADR 0009 D2 and D3 (Chief sign-off relayed by SEM, 2026-12-14): live Worker renames stay deferred, including T48-T53 and dl-* to gp-* under ADR 0008. Each existing Worker keeps its name; new Workers use no prefix. dl-leads stays as a documented exception (T605044), revisited alongside T48-T53. All of these cards are post-customers Backlog.
 
 ## Acceptance criteria
 
