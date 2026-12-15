@@ -278,14 +278,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T7 — Portfolio roll-up at private.duganlabs.com/pm
-  - brief: F5
-  - epic: E5
-  - roadmap: R3
-  - size: M
-  - lane: openclaw@mini
-  - priority: P2
-  - pr: https://github.com/DuganLabs/public/pull/194
 - T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
   - brief: F23
   - epic: E14
@@ -295,6 +287,15 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T7 — Portfolio roll-up at private.duganlabs.com/pm
+  - brief: F5
+  - epic: E5
+  - roadmap: R3
+  - size: M
+  - lane: openclaw@mini
+  - priority: P2
+  - pr: https://github.com/DuganLabs/public/pull/194
+  - last: review -> done by sem 2026-12-14 (#194 merged 6170b212; first green main CI including it is 49442455208 on 85580d8b, deploy-production duganlabs and duganlabs-private succeeded; unauthenticated GET private.duganlabs.com/pm, /pm.json and /pm/duganlabs return 302 to /login; duganlabs.com/pm 404 and www.duganlabs.com/pm 301 to it, no portfolio on the apex. Lighthouse was not run because it needs an owner passkey session)
 - T10 — CI sets pr when the merged PR names the item
   - brief: F8
   - epic: E5
