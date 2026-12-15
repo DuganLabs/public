@@ -585,20 +585,6 @@ export default {
         }
       },
       {
-        "id": "T6",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Serve /pm on the other 10 domain apps",
-        "props": {
-          "brief": "F4",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "L",
-          "lane": "openclaw@mini",
-          "priority": "P2"
-        }
-      },
-      {
         "id": "T7",
         "kind": "task",
         "status": "accepted",
@@ -641,20 +627,6 @@ export default {
         }
       },
       {
-        "id": "T10",
-        "kind": "task",
-        "status": "accepted",
-        "title": "CI sets pr when the merged PR names the item",
-        "props": {
-          "brief": "F8",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini",
-          "priority": "P2"
-        }
-      },
-      {
         "id": "T4",
         "kind": "task",
         "status": "accepted",
@@ -677,6 +649,38 @@ export default {
           "priority": "P0",
           "pr": "https://github.com/DuganLabs/public/pull/186",
           "last": "ready -> review by sem 2026-12-14 (pr opened)"
+        }
+      },
+      {
+        "id": "T10",
+        "kind": "task",
+        "status": "done",
+        "title": "CI sets pr when the merged PR names the item",
+        "props": {
+          "brief": "F8",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "priority": "P2",
+          "pr": "https://github.com/DuganLabs/public/pull/134",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (#134 merged 24fa007; .github/workflows/pm-merge.yml on main)"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "done",
+        "title": "Serve /pm on the other 10 domain apps",
+        "props": {
+          "brief": "F4",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "L",
+          "lane": "openclaw@mini",
+          "priority": "P2",
+          "pr": "https://github.com/DuganLabs/public/pull/131",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (#131 merged d1b7177; all 10 other apps mount /pm)"
         }
       },
       {

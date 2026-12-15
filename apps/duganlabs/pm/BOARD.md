@@ -212,13 +212,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F25
   - epic: E14
   - priority: P1
-- T6 — Serve /pm on the other 10 domain apps
-  - brief: F4
-  - epic: E5
-  - roadmap: R3
-  - size: L
-  - lane: openclaw@mini
-  - priority: P2
 - T7 — Portfolio roll-up at private.duganlabs.com/pm
   - brief: F5
   - epic: E5
@@ -240,13 +233,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: L
   - lane: openclaw@mini
   - priority: P2
-- T10 — CI sets pr when the merged PR names the item
-  - brief: F8
-  - epic: E5
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
-  - priority: P2
 - T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)
   - epic: E1
   - roadmap: R3
@@ -266,6 +252,24 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T10 — CI sets pr when the merged PR names the item
+  - brief: F8
+  - epic: E5
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - priority: P2
+  - pr: https://github.com/DuganLabs/public/pull/134
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (#134 merged 24fa007; .github/workflows/pm-merge.yml on main)
+- T6 — Serve /pm on the other 10 domain apps
+  - brief: F4
+  - epic: E5
+  - roadmap: R3
+  - size: L
+  - lane: openclaw@mini
+  - priority: P2
+  - pr: https://github.com/DuganLabs/public/pull/131
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (#131 merged d1b7177; all 10 other apps mount /pm)
 - T11 — new-app seeds the PM product, board, and briefs
   - brief: F9
   - epic: E5

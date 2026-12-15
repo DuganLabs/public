@@ -13,9 +13,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T2 — Move the owner hub from the apex /app to private.t4bs.com
-  - brief: F2
-  - epic: E3
 - T5 — Landing copy is "T4BS. A game. Sign in and play."
   - brief: F3
   - roadmap: R4
@@ -45,6 +42,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T2 — Move the owner hub from the apex /app to private.t4bs.com
+  - brief: F2
+  - epic: E3
+  - pr: https://github.com/DuganLabs/public/pull/86
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (#86 merged 9f93b8f, hub at /owner in #100; t4bs.com/app 301 to private.t4bs.com/owner)
 - T4 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3
