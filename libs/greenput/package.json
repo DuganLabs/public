@@ -16,6 +16,7 @@
     "./signup": "./src/signup.js",
     "./doi": "./src/doi.js",
     "./mailer": "./src/mailer.js",
+    "./mailtest": "./src/mailtest.js",
     "./gate": "./src/gate.js",
     "./scorecard": "./src/scorecard.js"
   },

@@ -1,6 +1,7 @@
 name	kind	file	line
 _resetAssetsCache	function	apps/t4bs-game/src/bn/server/manifest.js	86
 _resetFontsForTest	function	apps/basenative-framework/workspace/packages/og-image/src/fonts.js	264
+_resetMailTestLimits	function	libs/greenput/src/mailtest.js	30
 _resetWasmForTest	function	apps/basenative-framework/workspace/packages/favicon/src/wasm-node.js	83
 _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image/src/wasm.js	135
 --a	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	84
@@ -3778,7 +3779,7 @@ bindHardwareKeys	function	apps/basenative-framework/workspace/packages/keyboard/
 bindHidden	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/bind.ts	69
 bindHidden	function	apps/t4bs-game/src/lib/bind.js	63
 bindingMailer	export	libs/greenput/src/index.js	9
-bindingMailer	function	libs/greenput/src/mailer.js	24
+bindingMailer	function	libs/greenput/src/mailer.js	28
 bindings	export	apps/basenative-framework/workspace/packages/wrangler-preset/src/index.js	28
 bindings	export	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	35
 BindingsApi	export	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	28
@@ -5574,7 +5575,7 @@ Env	export	apps/pendingbusiness-app/workspace/worker/src/env.ts	1
 envelope	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	166
 EnvFacts	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	29
 envMailer	export	libs/greenput/src/index.js	9
-envMailer	function	libs/greenput/src/mailer.js	50
+envMailer	function	libs/greenput/src/mailer.js	63
 EPICS_FILE	export	tools/pm/lib.mjs	7
 EPICS_GENERATED	export	tools/pm/lib.mjs	14
 err	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	60
@@ -7688,8 +7689,9 @@ MachineMeta	export	apps/greenput-platform/workspace/libs/shared/pricing/src/type
 MAIL_EVENT_TYPES	export	libs/greenput/src/unsubscribe.js	42
 mailer	export	libs/greenput/src/index.js	9
 mailerReady	export	libs/greenput/src/index.js	9
-mailerReady	function	libs/greenput/src/mailer.js	16
+mailerReady	function	libs/greenput/src/mailer.js	20
 mailEvent	function	services/leads/src/suppression.js	38
+mailTestRoute	function	libs/greenput/src/mailtest.js	47
 main	function	apps/basenative-framework/workspace/packages/station/src/cli.js	41
 main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	657
 MAINTENANCE_TYPES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	283
@@ -10614,6 +10616,7 @@ termsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/
 TESLA_DISCLAIMER	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	83
 test	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	70
 test	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	150
+TEST_TEMPLATES	export	libs/greenput/src/mailtest.js	17
 TestCase	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	27
 testsFromTodos	export	apps/basenative-framework/workspace/packages/station/src/templates/index.js	42
 testsFromTodos	export	apps/basenative-framework/workspace/packages/station/src/templates/tests-from-todos.js	17

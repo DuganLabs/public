@@ -562,7 +562,10 @@
         "pagesProject": null,
         "secrets": [
           "EMAIL_FROM",
+          "MAIL_POSTAL_ADDRESS",
           "MAIL_SENDING",
+          "MAIL_TEST_ALLOW",
+          "MAIL_TEST_TOKEN",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN"
@@ -2730,7 +2733,10 @@
       "IP_SALT",
       "LEAD_WEBHOOK_SECRET",
       "MAIL_EVENTS_SECRET",
+      "MAIL_POSTAL_ADDRESS",
       "MAIL_SENDING",
+      "MAIL_TEST_ALLOW",
+      "MAIL_TEST_TOKEN",
       "NODE_AUTH_TOKEN",
       "NPM_BOOTSTRAP_TOKEN",
       "NPM_TOKEN",
@@ -2796,7 +2802,9 @@
       "LIGHTHOUSE_PRESETS",
       "LIGHTHOUSE_TARGETS",
       "LIGHTHOUSE_URLS",
+      "MAIL_POSTAL_ADDRESS",
       "MAIL_SENDING",
+      "MAIL_TEST_ALLOW",
       "MIN_ACCESSIBILITY",
       "MIN_BEST_PRACTICES",
       "MIN_PERFORMANCE",
@@ -2845,6 +2853,7 @@
           "GREENPUT_ADMIN_SETUP_TOKEN",
           "GREENPUT_CALLS_APP_SECRET",
           "GREENPUT_DOPPLER_TOKEN",
+          "MAIL_TEST_TOKEN",
           "NPM_BOOTSTRAP_TOKEN",
           "NPM_TOKEN",
           "NX_CLOUD_ACCESS_TOKEN",
@@ -2858,7 +2867,9 @@
           "EMAIL_FROM",
           "GREENPUT_CALLS_APP_ID",
           "HOMEPATH",
+          "MAIL_POSTAL_ADDRESS",
           "MAIL_SENDING",
+          "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
           "PR_NUMBER"
         ]
@@ -2957,7 +2968,10 @@
       "greenput": {
         "secrets": [
           "EMAIL_FROM",
+          "MAIL_POSTAL_ADDRESS",
           "MAIL_SENDING",
+          "MAIL_TEST_ALLOW",
+          "MAIL_TEST_TOKEN",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN"
@@ -2972,6 +2986,7 @@
         "vars": [
           "EMAIL",
           "EMAIL_FROM",
+          "MAIL_POSTAL_ADDRESS",
           "TURNSTILE_SITE_KEY"
         ]
       },
@@ -4379,5 +4394,5 @@
       }
     ]
   },
-  "symbolsCount": 11387
+  "symbolsCount": 11390
 }

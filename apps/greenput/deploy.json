@@ -3,7 +3,7 @@
   "kind": "worker",
   "config": "apps/greenput/wrangler.toml",
   "artifact": "dist/apps/greenput/index.js",
-  "secrets": ["OWNER_EMAILS", "OWNER_AUTH_SECRET", "OWNER_SETUP_TOKEN", "EMAIL_FROM", "MAIL_SENDING"],
+  "secrets": ["OWNER_EMAILS", "OWNER_AUTH_SECRET", "OWNER_SETUP_TOKEN", "EMAIL_FROM", "MAIL_SENDING", "MAIL_POSTAL_ADDRESS", "MAIL_TEST_TOKEN", "MAIL_TEST_ALLOW"],
   "stages": {
     "staging": {
       "env": "staging",

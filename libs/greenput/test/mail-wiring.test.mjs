@@ -21,6 +21,12 @@ test('EMAIL_FROM and MAIL_SENDING come from Doppler through the deploy, never fr
   for (const n of ['OWNER_EMAILS', 'OWNER_AUTH_SECRET', 'OWNER_SETUP_TOKEN', 'EMAIL_FROM', 'MAIL_SENDING']) assert.ok(deploy.secrets.includes(n), n);
   const ci = read('.github/workflows/ci.yml');
   for (const n of ['EMAIL_FROM', 'MAIL_SENDING']) assert.equal(ci.split('          ' + n + ': ${{ secrets.' + n + ' }}').length - 1, 1, n + ' is mapped for the production deploy only');
+  for (const n of ['MAIL_POSTAL_ADDRESS', 'MAIL_TEST_TOKEN', 'MAIL_TEST_ALLOW']) {
+    assert.ok(deploy.secrets.includes(n), n);
+    assert.equal(ci.split('          ' + n + ': ${{ secrets.' + n + ' }}').length - 1, 1, n + ' is mapped for the production deploy only');
+    assert.ok(JSON.parse(read('tools/secrets/manifest.json')).workers['dl-greenput'].secrets.includes(n), n);
+    assert.ok(!JSON.parse(read('tools/secrets/manifest.json')).workers['dl-greenput-staging'].secrets.includes(n), 'staging ' + n);
+  }
   const leads = JSON.parse(read('services/leads/deploy.json'));
   for (const n of ['BOOKING_LINK_SECRET', 'MAIL_EVENTS_SECRET']) assert.ok(leads.secrets.includes(n), n);
   const manifest = JSON.parse(read('tools/secrets/manifest.json'));
