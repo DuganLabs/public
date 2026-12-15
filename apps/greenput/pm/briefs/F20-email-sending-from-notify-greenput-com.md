@@ -18,7 +18,7 @@
 
 Confirmation and subscriber emails need a dedicated, authenticated sending domain so they reach inboxes and don't harm the reputation of the main domains.
 
-State on main (2026-12-14): #187 added the send_email-binding mailer (`libs/greenput/src/mailer.js`, inert until the EMAIL binding, EMAIL_FROM and MAIL_SENDING=on all exist). #184 and #185 added the double opt-in confirmation mail with the RFC 8058 List-Unsubscribe headers and the suppression guard. Still missing here: branded HTML and text templates with a CAN-SPAM footer (sender identity and postal address), and a send log without bodies. DNS in Terraform and enabling the binding on the tenants are split into greenput F28 (T33, T34).
+State on main (2026-12-14): #187 added the send_email-binding mailer (`libs/greenput/src/mailer.js`, inert until the EMAIL binding, EMAIL_FROM and MAIL_SENDING=on all exist). #184 and #185 added the double opt-in confirmation mail with the RFC 8058 List-Unsubscribe headers and the suppression guard. Still missing here: branded HTML and text templates with a CAN-SPAM footer (sender identity and postal address), and a send log without bodies. #192 declared the EMAIL binding on dl-greenput only, with EMAIL_FROM and MAIL_SENDING from Doppler; it added none of the items below. Still open on T22: templates, brand, the postal-address footer and log privacy (the unchecked criteria below). DNS in Terraform and declaring the binding on the other tenants are split into greenput F28 (T33, T34).
 
 ## Users
 

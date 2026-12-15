@@ -39,10 +39,13 @@ Out: private-subdomain flows (greenput F22).
 - [ ] dl-leads stops receiving direct writes from sites, and its remaining role is documented in the runbook (F25).
 - [ ] Rollout order: greenput, then duganlabs and basenative, then the rest.
 
-## Status on main (2026-12-14)
+## Status on main (2026-12-14, re-scoped after SEM triage)
 
-- #181 put the email signup on all 11 apexes through createTenant with no per-site form code. `libs/greenput/test/apex-signup.test.mjs` boots all 11 Workers and posts a no-JS signup through the real dl-leads Worker, and the Signup synthetic checks every apex. No apex code under apps/pendingbusiness or apps/pendingbusiness-app references a waitlist route. #186 added the footer badge. These cover the per-domain rollout cards T28 to T38 as far as the apex form goes; SEM verifies each card against the criteria above and moves it, TPM does not.
-- Still open here: T26 (migrate existing dl-leads rows as pending and send one re-permission email). It needs the sender (greenput F28), double opt-in (T31, Warren's lawyer review) and counsel on the email copy, so it stays in Backlog.
+- The endpoint: the apex form is `form#lead` posting to `/api/lead`. That is the GreenPut signup vertical's intake (`libs/greenput` `createTenant`, through the `LEADS` binding into dl-leads; docs/greenput/onboarding-micro-site.md), not an old per-site path. F19 and F23 describe the same `/api/lead` intake. So "the old form path is removed" means the old per-site form code and one-off endpoints are gone, and the shared `/api/lead` stays.
+- Apex part done by #181: all 11 apexes serve the shared signup with no per-site form code, and `apex-signup.test.mjs` and the Signup synthetic cover them. #186 added the footer badge.
+- Not met yet, per rollout card T28 to T38: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow on that site. That needs mail sending (greenput T22, with the sender declared on the tenants by greenput T34) and double opt-in turned on, which waits for greenput T31 (Warren's lawyer review). Until then double opt-in is off everywhere and the mailer sends nothing, so no confirm is possible. Each rollout card carries `after: greenput/T22, greenput/T31` and stays in Backlog.
+- PendingBusiness: the PendingBusiness app still serves `POST /api/waitlist` (`apps/pendingbusiness-app/workspace/worker/src/routes/waitlist.ts`, which inserts into its own `waitlist` table). Retiring it is pendingbusiness/T9 (brief pendingbusiness F7), sequenced after greenput T22, greenput T31 and duganlabs T31.
+- T26 (migrate existing dl-leads rows as pending and send one re-permission email) needs the sender, double opt-in and counsel on the email copy, so it stays in Backlog.
 
 ## Metrics
 

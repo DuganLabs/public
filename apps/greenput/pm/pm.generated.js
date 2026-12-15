@@ -135,6 +135,20 @@ export default {
         }
       },
       {
+        "id": "T35",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Set MAIL_EVENTS_SECRET in Doppler and enable bounce and complaint intake on dl-leads",
+        "props": {
+          "brief": "F30",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "after": "T34",
+          "source": "SEM triage, 2026-12-14 (greenput T23 gap: intake inert until MAIL_EVENTS_SECRET exists)"
+        }
+      },
+      {
         "id": "T15",
         "kind": "task",
         "status": "proposed",
@@ -395,7 +409,8 @@ export default {
           "epic": "E14",
           "priority": "P0",
           "size": "M",
-          "source": "TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)"
+          "source": "TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)",
+          "why": "#192 wired only the EMAIL binding on dl-greenput. Still left on T22: branded text and HTML templates, brand, the postal-address footer and log privacy (see F20). Stays in Ready."
         }
       },
       {
@@ -840,7 +855,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Each record stores: subject ID (pseudonymous), channel(s) (call, SMS, email), purpose, seller/contractor ID, disclosure version ID, page URL, timestamp (UTC), IP, user agent, capture method, and the Turnstile verification result when present.\n- [ ] Records are append-only. A revocation is a new event, not an update or delete; current state is derived.\n- [ ] `check(subject, channel, purpose, seller)` returns allow/deny plus the record IDs that justify it, under 50 ms p95 inside the Worker.\n- [ ] Disclosure text is stored by version with a content hash; a record can never point at mutable text.\n- [ ] Erasure (F15) removes or irreversibly pseudonymizes contact fields while keeping the minimal proof-of-consent stub that F16 says to retain; documented and lawyer-reviewed.\n- [ ] No raw PII in logs; tests cover grant, revoke, re-grant and expiry."
+          "text": "- [ ] Each record stores: subject ID (pseudonymous), channel(s) (call, SMS, email), purpose, seller/contractor ID, disclosure version ID, page URL, timestamp (UTC), IP, user agent, capture method, and the Turnstile verification result when present.\n- [ ] Records are append-only. A revocation is a new event, not an update or delete; current state is derived.\n- [ ] `check(subject, channel, purpose, seller)` returns allow/deny plus the record IDs that justify it, under 50 ms p95 inside the Worker.\n- [ ] Disclosure text is stored by version with a content hash; a record can never point at mutable text.\n- [ ] Erasure (F15) removes or irreversibly pseudonymizes contact fields while keeping the minimal proof-of-consent stub that F16 says to retain; documented and lawyer-reviewed.\n- [ ] No raw PII in logs; tests cover grant, revoke, re-grant and expiry.\n- [ ] Follow-up from F21 (moved 2026-12-14): unsubscribe, suppression, bounce and complaint events are written to the consent ledger. Today they go to the `consent_events` stand-in (migration 0006 and 0007)."
         },
         {
           "name": "Dependencies",
@@ -1064,7 +1079,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Entries are append-only, and each includes the hash of the previous entry; a verifier detects tampering.\n- [ ] Events cover consent grant/revoke, gate allow/deny (F10), lead shared to contractor (who, when, which consent record), DSAR steps (F15), and admin actions.\n- [ ] No raw contact data in entries; pseudonymous subject IDs only.\n- [ ] CCPA request records are kept at least 24 months; the retention period comes from F16.\n- [ ] The owner view is behind the shared passkey gate; Design ACs apply."
+          "text": "- [ ] Entries are append-only, and each includes the hash of the previous entry; a verifier detects tampering.\n- [ ] Events cover consent grant/revoke, gate allow/deny (F10), lead shared to contractor (who, when, which consent record), DSAR steps (F15), and admin actions.\n- [ ] No raw contact data in entries; pseudonymous subject IDs only.\n- [ ] CCPA request records are kept at least 24 months; the retention period comes from F16.\n- [ ] The owner view is behind the shared passkey gate; Design ACs apply.\n- [ ] Follow-up from F21 (moved 2026-12-14): unsubscribe, suppression, bounce and complaint events appear in the audit log."
         },
         {
           "name": "Dependencies",
@@ -1517,8 +1532,12 @@ export default {
           "text": "In: flow definition and state machine, an intake API reached over a service binding (the pattern of the `LEADS` binding), Turnstile verification, a signed single-use confirmation token with expiry, the confirmation page, ledger events, per-site list and source tagging, owner view of subscribers by state.\nOut: sending infrastructure (F20), unsubscribe and suppression (F21), site rollout (duganlabs F24)."
         },
         {
+          "name": "Status on main (2026-12-14)",
+          "text": "#184 built double opt-in behind `signup.doubleOptIn.enabled`, off by default. It stays off on every tenant until Warren records the lawyer review on greenput T31. Actual sending is T22 (F20) and the sender cards in F28. Amended after SEM triage."
+        },
+        {
           "name": "Acceptance criteria",
-          "text": "- [ ] Submitting the form creates a pending record and sends one confirmation email. No marketing email goes out before confirmation.\n- [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.\n- [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.\n- [ ] Ledger records for request, confirmation and expiry hold the site, disclosure version, page URL, timestamp, IP and user agent. dl-leads (or its GreenPut successor) holds only confirmed subscribers.\n- [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.\n- [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+          "text": "- [ ] `signup.doubleOptIn.enabled` exists in the tenant contract, defaults to off, and nothing in code, config or content turns it on for any tenant until Warren records the lawyer review on greenput T31.\n- [ ] With the flag on (in tests), submitting the form creates a pending record and asks the injected mailer to send one confirmation email. No marketing email goes out before confirmation. Actual delivery through a live sender is T22 and F28, not this card.\n- [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.\n- [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.\n- [ ] Ledger records for request, confirmation and expiry hold the site, disclosure version, page URL, timestamp, IP and user agent. dl-leads (or its GreenPut successor) holds only confirmed subscribers.\n- [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.\n- [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready.\n- [ ] Screenshots of each designed state (the list in the design ACs) are attached to the PR. They stay required."
         },
         {
           "name": "Design acceptance criteria",
@@ -1558,7 +1577,7 @@ export default {
       "sections": [
         {
           "name": "Problem",
-          "text": "Confirmation and subscriber emails need a dedicated, authenticated sending domain so they reach inboxes and don't harm the reputation of the main domains.\n\nState on main (2026-12-14): #187 added the send_email-binding mailer (`libs/greenput/src/mailer.js`, inert until the EMAIL binding, EMAIL_FROM and MAIL_SENDING=on all exist). #184 and #185 added the double opt-in confirmation mail with the RFC 8058 List-Unsubscribe headers and the suppression guard. Still missing here: branded HTML and text templates with a CAN-SPAM footer (sender identity and postal address), and a send log without bodies. DNS in Terraform and enabling the binding on the tenants are split into greenput F28 (T33, T34)."
+          "text": "Confirmation and subscriber emails need a dedicated, authenticated sending domain so they reach inboxes and don't harm the reputation of the main domains.\n\nState on main (2026-12-14): #187 added the send_email-binding mailer (`libs/greenput/src/mailer.js`, inert until the EMAIL binding, EMAIL_FROM and MAIL_SENDING=on all exist). #184 and #185 added the double opt-in confirmation mail with the RFC 8058 List-Unsubscribe headers and the suppression guard. Still missing here: branded HTML and text templates with a CAN-SPAM footer (sender identity and postal address), and a send log without bodies. #192 declared the EMAIL binding on dl-greenput only, with EMAIL_FROM and MAIL_SENDING from Doppler; it added none of the items below. Still open on T22: templates, brand, the postal-address footer and log privacy (the unchecked criteria below). DNS in Terraform and declaring the binding on the other tenants are split into greenput F28 (T33, T34)."
         },
         {
           "name": "Users",
@@ -1626,11 +1645,11 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In: an RFC 8058 POST endpoint and an HTTPS GET landing page with a confirm button (so link scanners can't unsubscribe someone by visiting the URL), a global suppression list keyed by a hash of the email, bounce and complaint events from Cloudflare Email Sending, ledger events, and a link from the unsubscribe page to the preferences center (greenput F14).\nOut: per-topic preferences (greenput F14)."
+          "text": "In: an RFC 8058 POST endpoint and an HTTPS GET landing page with a confirm button (so link scanners can't unsubscribe someone by visiting the URL), a global suppression list keyed by a hash of the email, bounce and complaint events from Cloudflare Email Sending, ledger events, and a link from the unsubscribe page to the preferences center (greenput F14).\nOut: per-topic preferences (greenput F14). Out, moved 2026-12-14 after SEM triage: writing each event to the consent ledger (F7) and the audit log (F11). Those move to follow-up ACs on F7 and F11. Enabling bounce and complaint intake (MAIL_EVENTS_SECRET in Doppler) is greenput T35."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] A POST to the List-Unsubscribe URL with `List-Unsubscribe=One-Click` unsubscribes with no further step and returns 200. A GET shows a one-button confirm page.\n- [ ] Unsubscribes take effect immediately (well inside CAN-SPAM's 10 business days), and links keep working for at least 30 days after each send.\n- [ ] Hard bounces and spam complaints add the address to global suppression. Soft bounces suppress after a set number of repeats (proposed 3).\n- [ ] Every send checks suppression first, and a suppressed address is never mailed, including by the confirmation flow.\n- [ ] The suppression list stores hashed addresses only, so suppression still works after an erasure request (greenput F15).\n- [ ] Each event is written to the ledger (F7) and the audit log (F11)."
+          "text": "- [ ] A POST to the List-Unsubscribe URL with `List-Unsubscribe=One-Click` unsubscribes with no further step and returns 200. A GET shows a one-button confirm page.\n- [ ] Unsubscribes take effect immediately (well inside CAN-SPAM's 10 business days), and links keep working for at least 30 days after each send.\n- [ ] Hard bounces and spam complaints add the address to global suppression. Soft bounces suppress after a set number of repeats (proposed 3).\n- [ ] Every send checks suppression first, and a suppressed address is never mailed, including by the confirmation flow.\n- [ ] The suppression list stores hashed addresses only, so suppression still works after an erasure request (greenput F15).\n- [ ] ~~Each event is written to the ledger (F7) and the audit log (F11).~~ Moved 2026-12-14 to follow-up ACs on F7 (T9) and F11 (T13); today the events go to the `consent_events` ledger stand-in.\n- [ ] Screenshots of the unsubscribe confirm page, the \"You're unsubscribed\" page and the resubscribe state are attached to the PR, at 375 and 1280, light and dark. They stay required."
         },
         {
           "name": "Design acceptance criteria",
@@ -1642,7 +1661,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: F19, F20; greenput F7, F11, F14, F15; dl-leads."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Follow-ups: greenput T35 (MAIL_EVENTS_SECRET and bounce intake); F7 and F11 follow-up ACs.\n- Depends on: F19, F20; greenput F7, F11, F14, F15; dl-leads."
         }
       ]
     },
@@ -2045,6 +2064,55 @@ export default {
         {
           "name": "Links",
           "text": "- libs/greenput/src/scorecard.js, gate.js; docs/runbooks/greenput-email-subscribe.md\n- services/leads; duganlabs F25 (T27)"
+        }
+      ]
+    },
+    {
+      "id": "F30",
+      "kind": "brief",
+      "slug": "enable-bounce-and-complaint-intake",
+      "file": "F30-enable-bounce-and-complaint-intake.md",
+      "title": "Enable bounce and complaint intake: MAIL_EVENTS_SECRET in Doppler",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CTO +1",
+        "epic": "E14",
+        "cards": "T35",
+        "priority": "P1",
+        "size": "S",
+        "after": "T34",
+        "source": "SEM triage, 2026-12-14 (greenput T23 gap: intake is inert until MAIL_EVENTS_SECRET is set)"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "#185 added bounce and complaint intake, but it is inert: dl-leads `POST /mail-event` answers 404 until `MAIL_EVENTS_SECRET` exists (`services/leads/src/suppression.js`), and nothing calls `reportMailEvent` yet. The name is already listed for dl-leads (`services/leads/deploy.json` secrets, repo-index/secrets.md), and the runbook says the secret is set when the T22 sender is wired. Until then hard bounces and complaints cannot suppress an address."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut operations (CTO, who owns Doppler and Cloudflare); subscribers, who should not be mailed after a bounce or complaint."
+        },
+        {
+          "name": "Outcome",
+          "text": "dl-leads accepts authenticated mail events, and a hard bounce, complaint or third soft bounce suppresses the address."
+        },
+        {
+          "name": "Scope",
+          "text": "In: create `MAIL_EVENTS_SECRET` in Doppler duganlabs (value never in the repo), deploy dl-leads so it is pushed, confirm `POST /mail-event` no longer answers 404 without the secret and rejects a wrong one, and connect the provider's bounce and complaint events to `reportMailEvent`.\nOut: the F7 ledger and F11 audit log writes (follow-up ACs on those briefs); the counters and scorecard route (greenput T32).\nTier 0: configuration and a check, no model needed. Worker CTO +1 because Doppler and the deploy are CTO's."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] `MAIL_EVENTS_SECRET` exists in Doppler duganlabs for dl-leads (and staging if staging is used), and no value appears in the repo, logs or PR.\n- [ ] After the deploy, `POST /mail-event` without the secret or with a wrong one is rejected, and a correctly signed test event is accepted. `tools/secrets/drift.mjs` passes.\n- [ ] A test hard bounce, complaint and third soft bounce each add the address to suppression, shown by a test or a staging check with a test address.\n- [ ] The provider events reach `reportMailEvent`; if the provider side needs a setting outside the repo, the PR names it and who does it.\n- [ ] Starts after greenput T34 (the sender declared on the tenants)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Mail events accepted by dl-leads: 0 today (404), target: bounce and complaint events recorded."
+        },
+        {
+          "name": "Links",
+          "text": "- services/leads/src/suppression.js; libs/greenput/src/unsubscribe.js (reportMailEvent)\n- docs/runbooks/greenput-email-subscribe.md; greenput F21"
         }
       ]
     }

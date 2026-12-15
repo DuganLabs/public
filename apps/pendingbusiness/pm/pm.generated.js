@@ -112,6 +112,20 @@ export default {
         }
       },
       {
+        "id": "T9",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Retire POST /api/waitlist on the PendingBusiness app; the waitlist runs through the GreenPut signup flow",
+        "props": {
+          "brief": "F7",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "after": "greenput/T22, greenput/T31, duganlabs/T31",
+          "source": "SEM triage, 2026-12-14 (F24 PendingBusiness waitlist criterion)"
+        }
+      },
+      {
         "id": "T5",
         "kind": "task",
         "status": "accepted",
@@ -485,6 +499,55 @@ export default {
         {
           "name": "Links",
           "text": "- `apps/pendingbusiness-app/workspace/worker/src/crypto/plaidCredentials.ts`\n- `apps/pendingbusiness-app/workspace/worker/wrangler.toml`\n- `apps/pendingbusiness/wrangler.toml`\n- `docs/PLAID-SECRETS.md`\n- `docs/org/DOPPLER.md`\n- `docs/adr/0007-public-monorepo-control-plane.md`\n- Sequenced after pendingbusiness/T5 and pendingbusiness/T7\n- decision: Chief, 2026-12-05"
+        }
+      ]
+    },
+    {
+      "id": "F7",
+      "kind": "brief",
+      "slug": "retire-the-pendingbusiness-app-waitlist-route",
+      "file": "F7-retire-the-pendingbusiness-app-waitlist-route.md",
+      "title": "Retire POST /api/waitlist on the PendingBusiness app",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "1",
+        "worker": "CAO +1",
+        "epic": "E14",
+        "cards": "T9",
+        "priority": "P1",
+        "size": "S",
+        "after": "greenput T22, greenput T31, duganlabs T31",
+        "source": "SEM triage, 2026-12-14 (duganlabs F24 PendingBusiness waitlist criterion)"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "duganlabs F24 requires that the PendingBusiness waitlist runs through the GreenPut flow with no second write path left behind. The pendingbusiness.com apex already uses the shared email signup (#181), but the PendingBusiness app still serves `POST /api/waitlist` (`apps/pendingbusiness-app/workspace/worker/src/index.ts` routes it to `routes/waitlist.ts`), which inserts into its own `waitlist` table in the app's D1. That is a second write path."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors who sign up; the owner, who reads signups from dl-leads."
+        },
+        {
+          "name": "Outcome",
+          "text": "No signup is written anywhere except the GreenPut flow in dl-leads, and the app's waitlist route is gone or answers as retired."
+        },
+        {
+          "name": "Scope",
+          "text": "In: find every caller of `POST /api/waitlist` (the app's own UI and tests), move any caller to the GreenPut signup, remove the route and its tests, and decide what happens to the existing `waitlist` rows (they are personal data; exporting or migrating them is a separate decision for Chief, and nothing is deleted without it).\nOut: the apex signup (done by #181); pendingbusiness F3 (T5) hero changes; migrating existing dl-leads rows (duganlabs T26).\nStarts after mail sends and double opt-in can be on, so the GreenPut flow can confirm end to end."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] `grep -rn \"api/waitlist\"` finds no route handler and no caller in apps/pendingbusiness-app, apart from git history.\n- [ ] Any UI that posted to the waitlist posts to the GreenPut signup (`/api/lead`) instead, or is removed, and the PR lists which.\n- [ ] A request to `POST /api/waitlist` no longer writes a row (404 or 410), shown by a test.\n- [ ] Existing `waitlist` rows are untouched, and the PR says how many there are (a count only, no personal data).\n- [ ] The apex signup on pendingbusiness.com still works: `apex-signup.test.mjs` and the Signup synthetic stay green."
+        },
+        {
+          "name": "Metrics",
+          "text": "Write paths for PendingBusiness signups: 2 today (the apex signup and /api/waitlist), target 1."
+        },
+        {
+          "name": "Links",
+          "text": "- apps/pendingbusiness-app/workspace/worker/src/routes/waitlist.ts\n- duganlabs F24; docs/greenput/onboarding-micro-site.md"
         }
       ]
     }

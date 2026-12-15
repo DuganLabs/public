@@ -17,6 +17,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - after: T5, T7
   - source: CTO per Chief, 2026-12-05
   - decision: Chief, 2026-12-05 (no Worker rename; low priority; after T5 and T7)
+- T9 — Retire POST /api/waitlist on the PendingBusiness app; the waitlist runs through the GreenPut signup flow
+  - brief: F7
+  - epic: E14
+  - priority: P1
+  - size: S
+  - after: greenput/T22, greenput/T31, duganlabs/T31
+  - source: SEM triage, 2026-12-14 (F24 PendingBusiness waitlist criterion)
 
 ## Ready
 

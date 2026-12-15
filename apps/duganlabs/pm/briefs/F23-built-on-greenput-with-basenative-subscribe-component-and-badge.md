@@ -34,7 +34,8 @@ Out: per-app migration (rollout cards on this board).
 ## Acceptance criteria
 
 - [ ] The component posts only to the GreenPut flow over a service binding, and no app posts directly to dl-leads.
-- [ ] After submit, the page shows a "Check your inbox" state. Errors and rate limits have accessible messages.
+- [ ] After submit, the page shows a success state. While double opt-in is off (the default until greenput T31), the success copy is "You're on the list". "Check your inbox" appears only when signup.doubleOptIn is on, matching the CDO design ACs on pendingbusiness F3 and t4bs F3. Errors and rate limits have accessible messages.
+- [ ] Screenshots at 375 and 1280, in light and dark, are attached to the PR. They stay required.
 - [ ] The badge renders in the shared footer on every site, links to the GreenPut and BaseNative pages, and can't be turned off per app without an ADR.
 - [ ] new-app seeds the component and badge for new domains.
 - [ ] Turnstile and the passkey login keep working, and CSP stays tight.
