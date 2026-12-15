@@ -25,7 +25,7 @@
 // must hold a secret for every live sitekey that siteverify accepts as a real secret
 // (a dummy token gets invalid-input-response, not invalid-input-secret). Values are
 // never printed. Exit code 1 on any failure.
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
@@ -267,7 +267,9 @@ async function checkConfig() {
 }
 
 const [mode, arg] = process.argv.slice(2);
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Compare real paths: a temp dir behind a symlink (macOS /var -> /private/var) must still run the CLI.
+const realOr = (f) => { try { return realpathSync(f); } catch { return f; } };
+if (process.argv[1] && realOr(fileURLToPath(import.meta.url)) === realOr(process.argv[1])) {
   if (mode === '--list') {
     const domains = [...sites(), ...closedSites()].map((s) => s.domain).sort();
     // Skip notices go to stderr so stdout stays the JSON matrix the workflow reads.
