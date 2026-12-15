@@ -73,7 +73,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-
 ## Done
 
 - T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate)
