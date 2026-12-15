@@ -31,15 +31,21 @@ A GreenPut flow type, run on GreenPut's state-machine engine, with these states:
 In: flow definition and state machine, an intake API reached over a service binding (the pattern of the `LEADS` binding), Turnstile verification, a signed single-use confirmation token with expiry, the confirmation page, ledger events, per-site list and source tagging, owner view of subscribers by state.
 Out: sending infrastructure (F20), unsubscribe and suppression (F21), site rollout (duganlabs F24).
 
+## Status on main (2026-12-14)
+
+#184 built double opt-in behind `signup.doubleOptIn.enabled`, off by default. It stays off on every tenant until Warren records the lawyer review on greenput T31. Actual sending is T22 (F20) and the sender cards in F28. Amended after SEM triage.
+
 ## Acceptance criteria
 
-- [ ] Submitting the form creates a pending record and sends one confirmation email. No marketing email goes out before confirmation.
+- [ ] `signup.doubleOptIn.enabled` exists in the tenant contract, defaults to off, and nothing in code, config or content turns it on for any tenant until Warren records the lawyer review on greenput T31.
+- [ ] With the flag on (in tests), submitting the form creates a pending record and asks the injected mailer to send one confirmation email. No marketing email goes out before confirmation. Actual delivery through a live sender is T22 and F28, not this card.
 - [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.
 - [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.
 - [ ] Ledger records for request, confirmation and expiry hold the site, disclosure version, page URL, timestamp, IP and user agent. dl-leads (or its GreenPut successor) holds only confirmed subscribers.
 - [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.
 - [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.
 - [ ] Standard Design ACs apply; CDO design ACs attached before Ready.
+- [ ] Screenshots of each designed state (the list in the design ACs) are attached to the PR. They stay required.
 
 ## Design acceptance criteria
 

@@ -29,7 +29,7 @@ One click unsubscribes immediately with no login. Hard bounces and complaints su
 ## Scope
 
 In: an RFC 8058 POST endpoint and an HTTPS GET landing page with a confirm button (so link scanners can't unsubscribe someone by visiting the URL), a global suppression list keyed by a hash of the email, bounce and complaint events from Cloudflare Email Sending, ledger events, and a link from the unsubscribe page to the preferences center (greenput F14).
-Out: per-topic preferences (greenput F14).
+Out: per-topic preferences (greenput F14). Out, moved 2026-12-14 after SEM triage: writing each event to the consent ledger (F7) and the audit log (F11). Those move to follow-up ACs on F7 and F11. Enabling bounce and complaint intake (MAIL_EVENTS_SECRET in Doppler) is greenput T35.
 
 ## Acceptance criteria
 
@@ -38,7 +38,8 @@ Out: per-topic preferences (greenput F14).
 - [ ] Hard bounces and spam complaints add the address to global suppression. Soft bounces suppress after a set number of repeats (proposed 3).
 - [ ] Every send checks suppression first, and a suppressed address is never mailed, including by the confirmation flow.
 - [ ] The suppression list stores hashed addresses only, so suppression still works after an erasure request (greenput F15).
-- [ ] Each event is written to the ledger (F7) and the audit log (F11).
+- [ ] ~~Each event is written to the ledger (F7) and the audit log (F11).~~ Moved 2026-12-14 to follow-up ACs on F7 (T9) and F11 (T13); today the events go to the `consent_events` ledger stand-in.
+- [ ] Screenshots of the unsubscribe confirm page, the "You're unsubscribed" page and the resubscribe state are attached to the PR, at 375 and 1280, light and dark. They stay required.
 
 ## Design acceptance criteria
 
@@ -56,4 +57,5 @@ Unsubscribe success rate, time to suppression, and complaint rate (source: ledge
 
 - Epic: pm/EPICS.md
 - Implementation home: `libs/greenput` (E12, duganlabs F30).
+- Follow-ups: greenput T35 (MAIL_EVENTS_SECRET and bounce intake); F7 and F11 follow-up ACs.
 - Depends on: F19, F20; greenput F7, F11, F14, F15; dl-leads.

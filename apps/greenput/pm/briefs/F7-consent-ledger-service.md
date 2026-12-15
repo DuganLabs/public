@@ -39,6 +39,7 @@ Out: UI (F8, F14), outbound gating logic (F10), cookie consent storage (F13 writ
 - [ ] Disclosure text is stored by version with a content hash; a record can never point at mutable text.
 - [ ] Erasure (F15) removes or irreversibly pseudonymizes contact fields while keeping the minimal proof-of-consent stub that F16 says to retain; documented and lawyer-reviewed.
 - [ ] No raw PII in logs; tests cover grant, revoke, re-grant and expiry.
+- [ ] Follow-up from F21 (moved 2026-12-14): unsubscribe, suppression, bounce and complaint events are written to the consent ledger. Today they go to the `consent_events` stand-in (migration 0006 and 0007).
 
 ## Dependencies
 

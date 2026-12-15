@@ -133,135 +133,143 @@ export default {
         "id": "T28",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: greenput coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: greenput apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P0",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.",
-          "after": "T25"
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T29",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: duganlabs coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: duganlabs apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P0",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.",
-          "after": "T25"
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T30",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: basenative coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: basenative apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P0",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.",
-          "after": "T25"
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T31",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)",
+        "title": "Rollout: pendingbusiness apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) The /api/waitlist retirement on the PendingBusiness app is pendingbusiness/T9."
         }
       },
       {
         "id": "T32",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: t4bs coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: t4bs apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T33",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: boxsized coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: boxsized apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T34",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: hipowerinc coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: hipowerinc apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T35",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: theduganhouse coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: theduganhouse apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T36",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: visitnorthwood coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: visitnorthwood apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T37",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: warrendugan coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: warrendugan apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
         "id": "T38",
         "kind": "task",
         "status": "proposed",
-        "title": "Rollout: warrenmd coming-soon page on the GreenPut email-subscribe flow",
+        "title": "Rollout: warrenmd apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)",
         "props": {
           "brief": "F24",
           "epic": "E14",
           "priority": "P1",
-          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
+          "after": "greenput/T22, greenput/T31",
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
         }
       },
       {
@@ -296,18 +304,6 @@ export default {
           "brief": "F27",
           "epic": "E12",
           "priority": "P1"
-        }
-      },
-      {
-        "id": "T42",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)",
-        "props": {
-          "brief": "F27",
-          "epic": "E12",
-          "priority": "P1",
-          "why": "Done on main by #141 (E12 slice 1: apps/duganlabs/www and apps/duganlabs/private). SEM to verify and close."
         }
       },
       {
@@ -692,6 +688,19 @@ export default {
           "size": "L",
           "lane": "openclaw@mini",
           "priority": "P2"
+        }
+      },
+      {
+        "id": "T42",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)",
+        "props": {
+          "brief": "F27",
+          "epic": "E12",
+          "priority": "P1",
+          "why": "Delivered by #141 (eaf83a9e, E12 slice 1: apps/duganlabs/www and apps/duganlabs/private, path only). Accepted into Ready so SEM can close it.",
+          "pr": "https://github.com/DuganLabs/public/pull/141"
         }
       },
       {
@@ -2005,7 +2014,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] The component posts only to the GreenPut flow over a service binding, and no app posts directly to dl-leads.\n- [ ] After submit, the page shows a \"Check your inbox\" state. Errors and rate limits have accessible messages.\n- [ ] The badge renders in the shared footer on every site, links to the GreenPut and BaseNative pages, and can't be turned off per app without an ADR.\n- [ ] new-app seeds the component and badge for new domains.\n- [ ] Turnstile and the passkey login keep working, and CSP stays tight.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+          "text": "- [ ] The component posts only to the GreenPut flow over a service binding, and no app posts directly to dl-leads.\n- [ ] After submit, the page shows a success state. While double opt-in is off (the default until greenput T31), the success copy is \"You're on the list\". \"Check your inbox\" appears only when signup.doubleOptIn is on, matching the CDO design ACs on pendingbusiness F3 and t4bs F3. Errors and rate limits have accessible messages.\n- [ ] Screenshots at 375 and 1280, in light and dark, are attached to the PR. They stay required.\n- [ ] The badge renders in the shared footer on every site, links to the GreenPut and BaseNative pages, and can't be turned off per app without an ADR.\n- [ ] new-app seeds the component and badge for new domains.\n- [ ] Turnstile and the passkey login keep working, and CSP stays tight.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
         },
         {
           "name": "Design acceptance criteria",
@@ -2064,8 +2073,8 @@ export default {
           "text": "- [ ] Each domain app's rollout card closes only when its landing page uses the shared component, a test signup confirms end to end, and its old form path is removed.\n- [ ] Existing signups get no marketing until they confirm. The single re-permission email is sent once, through F20, with one-click unsubscribe.\n- [ ] The PendingBusiness waitlist runs through the GreenPut flow after #133, with no second write path left behind.\n- [ ] dl-leads stops receiving direct writes from sites, and its remaining role is documented in the runbook (F25).\n- [ ] Rollout order: greenput, then duganlabs and basenative, then the rest."
         },
         {
-          "name": "Status on main (2026-12-14)",
-          "text": "- #181 put the email signup on all 11 apexes through createTenant with no per-site form code. `libs/greenput/test/apex-signup.test.mjs` boots all 11 Workers and posts a no-JS signup through the real dl-leads Worker, and the Signup synthetic checks every apex. No apex code under apps/pendingbusiness or apps/pendingbusiness-app references a waitlist route. #186 added the footer badge. These cover the per-domain rollout cards T28 to T38 as far as the apex form goes; SEM verifies each card against the criteria above and moves it, TPM does not.\n- Still open here: T26 (migrate existing dl-leads rows as pending and send one re-permission email). It needs the sender (greenput F28), double opt-in (T31, Warren's lawyer review) and counsel on the email copy, so it stays in Backlog."
+          "name": "Status on main (2026-12-14, re-scoped after SEM triage)",
+          "text": "- The endpoint: the apex form is `form#lead` posting to `/api/lead`. That is the GreenPut signup vertical's intake (`libs/greenput` `createTenant`, through the `LEADS` binding into dl-leads; docs/greenput/onboarding-micro-site.md), not an old per-site path. F19 and F23 describe the same `/api/lead` intake. So \"the old form path is removed\" means the old per-site form code and one-off endpoints are gone, and the shared `/api/lead` stays.\n- Apex part done by #181: all 11 apexes serve the shared signup with no per-site form code, and `apex-signup.test.mjs` and the Signup synthetic cover them. #186 added the footer badge.\n- Not met yet, per rollout card T28 to T38: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow on that site. That needs mail sending (greenput T22, with the sender declared on the tenants by greenput T34) and double opt-in turned on, which waits for greenput T31 (Warren's lawyer review). Until then double opt-in is off everywhere and the mailer sends nothing, so no confirm is possible. Each rollout card carries `after: greenput/T22, greenput/T31` and stays in Backlog.\n- PendingBusiness: the PendingBusiness app still serves `POST /api/waitlist` (`apps/pendingbusiness-app/workspace/worker/src/routes/waitlist.ts`, which inserts into its own `waitlist` table). Retiring it is pendingbusiness/T9 (brief pendingbusiness F7), sequenced after greenput T22, greenput T31 and duganlabs T31.\n- T26 (migrate existing dl-leads rows as pending and send one re-permission email) needs the sender, double opt-in and counsel on the email copy, so it stays in Backlog."
         },
         {
           "name": "Metrics",

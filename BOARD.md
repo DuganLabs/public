@@ -8,7 +8,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
-| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 3/32 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, pendingbusiness/F3, t4bs/F3 |
+| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 3/34 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, greenput/F30, pendingbusiness/F3, pendingbusiness/F7, t4bs/F3 |
 | E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 1/24 | basenative/F2 |
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 14/14 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 10/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
@@ -30,10 +30,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 42 | 8 | 0 | 1 | 12 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 23 | 2 | 0 | 3 | 5 | 24/29 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| duganlabs | 41 | 9 | 0 | 1 | 12 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| greenput | 24 | 2 | 0 | 3 | 5 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
-| pendingbusiness | 2 | 1 | 0 | 2 | 3 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
+| pendingbusiness | 3 | 1 | 0 | 2 | 3 | 6/7 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 2 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 0 | 0 | 0 | 1 | 4 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
@@ -61,7 +61,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (16)
+## Ready (17)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -74,6 +74,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
+- duganlabs/T42 — Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only) (brief F27, epic E12, https://github.com/DuganLabs/public/pull/141)
 - greenput/T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert) (brief F20, epic E14)
 - greenput/T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records (brief F28, epic E14)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in to private.pendingbusiness.com (brief F3, epic E14)
@@ -118,7 +119,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F20 GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments | proposed | 0/5 | [F20-gtm-ci-publish-and-environments.md](apps/duganlabs/pm/briefs/F20-gtm-ci-publish-and-environments.md) |
 | duganlabs/F21 Shared loader package every app imports for the consent platform (GTM optional) | proposed | 0/5 | [F21-shared-consent-and-gtm-loader.md](apps/duganlabs/pm/briefs/F21-shared-consent-and-gtm-loader.md) |
 | duganlabs/F22 Drift detection between the live GTM container and the repo | proposed | 0/4 | [F22-gtm-drift-detection.md](apps/duganlabs/pm/briefs/F22-gtm-drift-detection.md) |
-| duganlabs/F23 Built on BaseNative, Grown on GreenPut: shared subscribe component and footer badge | accepted | 0/6 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
+| duganlabs/F23 Built on BaseNative, Grown on GreenPut: shared subscribe component and footer badge | accepted | 0/7 | [F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md](apps/duganlabs/pm/briefs/F23-built-on-greenput-with-basenative-subscribe-component-and-badge.md) |
 | duganlabs/F24 Every coming-soon page moves to the GreenPut email-subscribe flow | proposed | 0/5 | [F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md](apps/duganlabs/pm/briefs/F24-every-coming-soon-page-moves-to-greenput-email-subscribe.md) |
 | duganlabs/F25 Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate | accepted | 0/4 | [F25-validate-greenput-and-basenative-operations-by-dogfooding.md](apps/duganlabs/pm/briefs/F25-validate-greenput-and-basenative-operations-by-dogfooding.md) |
 | duganlabs/F26 Monorepo layout and naming rules (ADR): one directory per product | accepted | 0/6 | [F26-monorepo-layout-and-naming-rules-adr.md](apps/duganlabs/pm/briefs/F26-monorepo-layout-and-naming-rules-adr.md) |
@@ -137,11 +138,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F4 Email verification and Twilio Verify recovery | done | 3/3 | [F4-email-verification-and-twilio-verify-recovery.md](apps/greenput/pm/briefs/F4-email-verification-and-twilio-verify-recovery.md) |
 | greenput/F5 Unified consumer identity | done | 3/3 | [F5-unified-consumer-identity.md](apps/greenput/pm/briefs/F5-unified-consumer-identity.md) |
 | greenput/F6 Admin page on private.greenput.com | proposed | 0/14 | [F6-admin-page-on-private-greenput-com.md](apps/greenput/pm/briefs/F6-admin-page-on-private-greenput-com.md) |
-| greenput/F7 Consent ledger service | proposed | 0/6 | [F7-consent-ledger-service.md](apps/greenput/pm/briefs/F7-consent-ledger-service.md) |
+| greenput/F7 Consent ledger service | proposed | 0/7 | [F7-consent-ledger-service.md](apps/greenput/pm/briefs/F7-consent-ledger-service.md) |
 | greenput/F8 TCPA prior express written consent capture with versioned disclosures | proposed | 0/8 | [F8-tcpa-written-consent-capture.md](apps/greenput/pm/briefs/F8-tcpa-written-consent-capture.md) |
 | greenput/F9 Opt-out, STOP handling, and revocation by any reasonable means | proposed | 0/6 | [F9-opt-out-stop-and-revocation.md](apps/greenput/pm/briefs/F9-opt-out-stop-and-revocation.md) |
 | greenput/F10 Pre-contact compliance gate: quiet hours and Do Not Call scrubbing | proposed | 0/5 | [F10-quiet-hours-and-dnc-gate.md](apps/greenput/pm/briefs/F10-quiet-hours-and-dnc-gate.md) |
-| greenput/F11 Compliance audit log | proposed | 0/5 | [F11-audit-log.md](apps/greenput/pm/briefs/F11-audit-log.md) |
+| greenput/F11 Compliance audit log | proposed | 0/6 | [F11-audit-log.md](apps/greenput/pm/briefs/F11-audit-log.md) |
 | greenput/F12 Notice at collection and privacy policy generator | proposed | 0/5 | [F12-notice-at-collection-and-policy-generator.md](apps/greenput/pm/briefs/F12-notice-at-collection-and-policy-generator.md) |
 | greenput/F13 Cookie consent on GreenPut: shared consent platform, Consent Mode v2, GPC and Do Not Sell or Share | proposed | 0/8 | [F13-cookie-banner-gpc-do-not-sell.md](apps/greenput/pm/briefs/F13-cookie-banner-gpc-do-not-sell.md) |
 | greenput/F14 Privacy and communication preferences center | proposed | 0/5 | [F14-preferences-center.md](apps/greenput/pm/briefs/F14-preferences-center.md) |
@@ -149,9 +150,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F16 Retention schedules and TCPA record retention | proposed | 0/4 | [F16-retention-schedules.md](apps/greenput/pm/briefs/F16-retention-schedules.md) |
 | greenput/F17 Lawful basis register, records of processing, DPAs, subprocessors and service-provider terms | proposed | 0/5 | [F17-lawful-basis-ropa-and-processor-terms.md](apps/greenput/pm/briefs/F17-lawful-basis-ropa-and-processor-terms.md) |
 | greenput/F18 Sensitive personal information limits | proposed | 0/4 | [F18-sensitive-data-limits.md](apps/greenput/pm/briefs/F18-sensitive-data-limits.md) |
-| greenput/F19 Email subscribe flow type with double opt-in | accepted | 0/7 | [F19-email-subscribe-flow-type-with-double-opt-in.md](apps/greenput/pm/briefs/F19-email-subscribe-flow-type-with-double-opt-in.md) |
+| greenput/F19 Email subscribe flow type with double opt-in | accepted | 0/9 | [F19-email-subscribe-flow-type-with-double-opt-in.md](apps/greenput/pm/briefs/F19-email-subscribe-flow-type-with-double-opt-in.md) |
 | greenput/F20 Email sending through Cloudflare Email Sending from notify.greenput.com | accepted | 2/8 | [F20-email-sending-from-notify-greenput-com.md](apps/greenput/pm/briefs/F20-email-sending-from-notify-greenput-com.md) |
-| greenput/F21 One-click unsubscribe, suppression list, and bounce and complaint handling | accepted | 0/6 | [F21-one-click-unsubscribe-suppression-bounces-complaints.md](apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md) |
+| greenput/F21 One-click unsubscribe, suppression list, and bounce and complaint handling | accepted | 0/7 | [F21-one-click-unsubscribe-suppression-bounces-complaints.md](apps/greenput/pm/briefs/F21-one-click-unsubscribe-suppression-bounces-complaints.md) |
 | greenput/F22 Lead flows for private subdomains (TBD) | idea | 0/1 | [F22-lead-flows-for-private-subdomains-tbd.md](apps/greenput/pm/briefs/F22-lead-flows-for-private-subdomains-tbd.md) |
 | greenput/F23 W1: Live Turnstile and a real lead in D1 from hipowerinc.com | accepted | 0/5 | [F23-live-turnstile-and-first-real-lead.md](apps/greenput/pm/briefs/F23-live-turnstile-and-first-real-lead.md) |
 | greenput/F24 W2: Routing lookup and email + SMS notification to the pilot operator | accepted | 0/6 | [F24-routing-lookup-and-contractor-email.md](apps/greenput/pm/briefs/F24-routing-lookup-and-contractor-email.md) |
@@ -160,16 +161,18 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F27 Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags | accepted | 0/5 | [F27-revenue-path-guards.md](apps/greenput/pm/briefs/F27-revenue-path-guards.md) |
 | greenput/F28 notify.greenput.com in Terraform, and the sender declared on the tenants (inert) | accepted | 0/9 | [F28-notify-greenput-com-dns-and-sender-enablement.md](apps/greenput/pm/briefs/F28-notify-greenput-com-dns-and-sender-enablement.md) |
 | greenput/F29 dl-leads send, bounce and complaint counters and a /scorecard route | proposed | 0/5 | [F29-dogfood-counters-and-scorecard-route.md](apps/greenput/pm/briefs/F29-dogfood-counters-and-scorecard-route.md) |
+| greenput/F30 Enable bounce and complaint intake: MAIL_EVENTS_SECRET in Doppler | proposed | 0/5 | [F30-enable-bounce-and-complaint-intake.md](apps/greenput/pm/briefs/F30-enable-bounce-and-complaint-intake.md) |
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |
-| hipowerinc/F4 Pilot lead form only behind the private.hipowerinc.com login | review | 0/4 | [F4-pilot-lead-form-private-only.md](apps/hipowerinc/pm/briefs/F4-pilot-lead-form-private-only.md) |
+| hipowerinc/F4 Pilot lead form only behind the private.hipowerinc.com login | review | 0/6 | [F4-pilot-lead-form-private-only.md](apps/hipowerinc/pm/briefs/F4-pilot-lead-form-private-only.md) |
 | pendingbusiness/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/pendingbusiness/pm/briefs/F1-dec-5-brand-sheet.md) |
 | pendingbusiness/F2 Owner area only on private.pendingbusiness.com | accepted | 0/3 | [F2-owner-area-only-on-private-pendingbusiness-com.md](apps/pendingbusiness/pm/briefs/F2-owner-area-only-on-private-pendingbusiness-com.md) |
 | pendingbusiness/F3 Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in | accepted | 0/5 | [F3-apex-shows-pendingbusiness-private-plus-sign-in.md](apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md) |
 | pendingbusiness/F4 Private PendingBusiness and T4BS brand shell | accepted | 0/6 | [F4-private-brand-shell.md](apps/pendingbusiness/pm/briefs/F4-private-brand-shell.md) |
 | pendingbusiness/F5 Unify app login with the shared /owner passkey | proposed | 1/11 | [F5-unify-app-login-with-owner-passkey.md](apps/pendingbusiness/pm/briefs/F5-unify-app-login-with-owner-passkey.md) |
 | pendingbusiness/F6 Re-wrap Plaid KEKs into Doppler | proposed | 0/7 | [F6-re-wrap-plaid-keks-into-doppler.md](apps/pendingbusiness/pm/briefs/F6-re-wrap-plaid-keks-into-doppler.md) |
+| pendingbusiness/F7 Retire POST /api/waitlist on the PendingBusiness app | proposed | 0/5 | [F7-retire-the-pendingbusiness-app-waitlist-route.md](apps/pendingbusiness/pm/briefs/F7-retire-the-pendingbusiness-app-waitlist-route.md) |
 | t4bs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/t4bs/pm/briefs/F1-dec-5-brand-sheet.md) |
 | t4bs/F2 Owner area only on private.t4bs.com | accepted | 0/3 | [F2-owner-area-only-on-private-t4bs-com.md](apps/t4bs/pm/briefs/F2-owner-area-only-on-private-t4bs-com.md) |
 | t4bs/F3 T4BS landing keeps the email signup as the primary action, with a "Sign in and play" link | accepted | 0/5 | [F3-t4bs-landing-keeps-the-email-signup-with-sign-in-and-play-link.md](apps/t4bs/pm/briefs/F3-t4bs-landing-keeps-the-email-signup-with-sign-in-and-play-link.md) |
