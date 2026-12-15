@@ -28,7 +28,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 5 | 4 | 1 | 0 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| basenative | 5 | 3 | 2 | 0 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 42 | 4 | 1 | 1 | 15 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 26 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
@@ -55,14 +55,14 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - warrenmd/T3 — Serve /pm from the warrenmd Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
-## In Progress (2)
+## In Progress (3)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
+- basenative/T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) (brief F11, epic E6)
 - duganlabs/T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps (brief F34, epic E14)
 
-## Ready (15)
+## Ready (14)
 
-- basenative/T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) (brief F11, epic E6)
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
