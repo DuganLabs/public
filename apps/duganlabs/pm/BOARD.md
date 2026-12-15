@@ -275,13 +275,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T59 — Signup synthetic skips sites whose production deploy is blocked
-  - brief: F34
-  - epic: E14
-  - priority: P1
-  - size: S
-  - source: TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)
-  - last: accepted -> in_progress -> review by sem 2026-12-14 (implementation PR opened)
 - T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
   - brief: F23
   - epic: E14
@@ -291,6 +284,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T59 — Signup synthetic skips sites whose production deploy is blocked
+  - brief: F34
+  - epic: E14
+  - priority: P1
+  - size: S
+  - source: TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)
+  - pr: https://github.com/DuganLabs/public/pull/206
+  - last: review -> done by sem 2026-12-14 (#206 merged b5412b65; main CI 49445407152 success; signup-check tests 8/8 on Tower and Mac mini, including a real new-app scaffold zzt59scaffold.example omitted from --list while blocked and listed again after removing stages.production.blocked)
 - T42 — Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)
   - brief: F27
   - epic: E12

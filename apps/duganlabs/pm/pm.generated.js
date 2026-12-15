@@ -678,20 +678,6 @@ export default {
         }
       },
       {
-        "id": "T59",
-        "kind": "task",
-        "status": "review",
-        "title": "Signup synthetic skips sites whose production deploy is blocked",
-        "props": {
-          "brief": "F34",
-          "epic": "E14",
-          "priority": "P1",
-          "size": "S",
-          "source": "TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)",
-          "last": "accepted -> in_progress -> review by sem 2026-12-14 (implementation PR opened)"
-        }
-      },
-      {
         "id": "T25",
         "kind": "task",
         "status": "review",
@@ -702,6 +688,21 @@ export default {
           "priority": "P0",
           "pr": "https://github.com/DuganLabs/public/pull/186",
           "last": "ready -> review by sem 2026-12-14 (pr opened)"
+        }
+      },
+      {
+        "id": "T59",
+        "kind": "task",
+        "status": "done",
+        "title": "Signup synthetic skips sites whose production deploy is blocked",
+        "props": {
+          "brief": "F34",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "source": "TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)",
+          "pr": "https://github.com/DuganLabs/public/pull/206",
+          "last": "review -> done by sem 2026-12-14 (#206 merged b5412b65; main CI 49445407152 success; signup-check tests 8/8 on Tower and Mac mini, including a real new-app scaffold zzt59scaffold.example omitted from --list while blocked and listed again after removing stages.production.blocked)"
         }
       },
       {
