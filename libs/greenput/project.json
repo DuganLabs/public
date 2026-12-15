@@ -17,7 +17,10 @@
       "inputs": [
         "{projectRoot}/**/*",
         "{workspaceRoot}/apps/*/content.json",
-        "{workspaceRoot}/apps/*/www/content.json"
+        "{workspaceRoot}/apps/*/www/content.json",
+        "{workspaceRoot}/apps/greenput/wrangler.toml",
+        "{workspaceRoot}/apps/greenput/deploy.json",
+        "{workspaceRoot}/.github/workflows/ci.yml"
       ],
       "options": {
         "command": "node --test 'libs/greenput/test/*.test.mjs'"
