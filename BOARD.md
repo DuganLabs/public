@@ -20,7 +20,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E9 GreenPut TCPA, CCPA/CPRA and GDPR compliance | proposed | greenput | 0/10 | greenput/F8, greenput/F9, greenput/F10, greenput/F11, greenput/F12, greenput/F14, greenput/F15, greenput/F16, greenput/F17, greenput/F18 |
 | E10 Google Tag Manager container as code (optional, opt-in per app) | proposed | all | 0/4 | duganlabs/F19, duganlabs/F20, duganlabs/F21, duganlabs/F22 |
 | E11 Built on GreenPut with BaseNative: email subscribe everywhere | dropped | all | 0/0 | — |
-| E12 Standard naming and one directory per product | accepted | all | 0/16 | duganlabs/F26, duganlabs/F27, duganlabs/F28, duganlabs/F29, duganlabs/F30 |
+| E12 Standard naming and one directory per product | accepted | all | 1/16 | duganlabs/F26, duganlabs/F27, duganlabs/F28, duganlabs/F29, duganlabs/F30 |
 | E13 First paid invoice | in_progress | greenput, hipowerinc | 0/5 | greenput/F23, greenput/F24, greenput/F25, greenput/F26, greenput/F27 |
 | E15 Local models fine-tuned on BaseNative | proposed | basenative | 0/1 | basenative/F10 |
 
@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 41 | 8 | 0 | 2 | 12 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 41 | 7 | 0 | 2 | 13 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 24 | 2 | 0 | 3 | 5 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 1 | 0 | 2 | 3 | 6/7 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -62,7 +62,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (16)
+## Ready (15)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -74,7 +74,6 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
-- duganlabs/T42 — Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only) (brief F27, epic E12, https://github.com/DuganLabs/public/pull/141)
 - greenput/T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert) (brief F20, epic E14)
 - greenput/T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records (brief F28, epic E14)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in to private.pendingbusiness.com (brief F3, epic E14)
