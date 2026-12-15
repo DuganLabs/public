@@ -112,11 +112,11 @@ export default {
         "id": "T31",
         "kind": "task",
         "status": "proposed",
-        "title": "Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done",
+        "title": "Warren: go on the final consent copy for the double opt-in and confirmation email; the DOI flag stays off for every tenant until it's done",
         "props": {
           "epic": "E14",
           "priority": "P0",
-          "why": "Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here."
+          "why": "Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here."
         }
       },
       {
@@ -131,7 +131,7 @@ export default {
           "size": "M",
           "after": "T33, T22",
           "source": "TPM, 2026-12-14 (split from T22)",
-          "why": "Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records the T31 lawyer review and Chief approves MAIL_SENDING=on."
+          "why": "Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records his go on the final consent copy (T31) and Chief approves MAIL_SENDING=on."
         }
       },
       {
@@ -1510,7 +1510,7 @@ export default {
         "size": "M",
         "after": "greenput F7",
         "regulation": "CAN-SPAM 15 U.S.C. 7704; GDPR Art. 7(1) (proof of consent); CCPA notice at collection",
-        "lawyer_review": "yes (confirmation email copy)",
+        "lawyer_review": "no (Warren gives the go on the final consent copy, greenput T31; Chief, 2026-12-14)",
         "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
         "prs": ""
       },
@@ -1533,11 +1533,11 @@ export default {
         },
         {
           "name": "Status on main (2026-12-14)",
-          "text": "#184 built double opt-in behind `signup.doubleOptIn.enabled`, off by default. It stays off on every tenant until Warren records the lawyer review on greenput T31. Actual sending is T22 (F20) and the sender cards in F28. Amended after SEM triage."
+          "text": "#184 built double opt-in behind `signup.doubleOptIn.enabled`, off by default. It stays off on every tenant until Warren records his go on the final consent copy on greenput T31. Actual sending is T22 (F20) and the sender cards in F28. Amended after SEM triage."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] `signup.doubleOptIn.enabled` exists in the tenant contract, defaults to off, and nothing in code, config or content turns it on for any tenant until Warren records the lawyer review on greenput T31.\n- [ ] With the flag on (in tests), submitting the form creates a pending record and asks the injected mailer to send one confirmation email. No marketing email goes out before confirmation. Actual delivery through a live sender is T22 and F28, not this card.\n- [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.\n- [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.\n- [ ] Ledger records for request, confirmation and expiry hold the site, disclosure version, page URL, timestamp, IP and user agent. dl-leads (or its GreenPut successor) holds only confirmed subscribers.\n- [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.\n- [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready.\n- [ ] Screenshots of each designed state (the list in the design ACs) are attached to the PR. They stay required."
+          "text": "- [ ] `signup.doubleOptIn.enabled` exists in the tenant contract, defaults to off, and nothing in code, config or content turns it on for any tenant until Warren records his go on the final consent copy on greenput T31.\n- [ ] With the flag on (in tests), submitting the form creates a pending record and asks the injected mailer to send one confirmation email. No marketing email goes out before confirmation. Actual delivery through a live sender is T22 and F28, not this card.\n- [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.\n- [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.\n- [ ] Ledger records for request, confirmation and expiry hold the site, disclosure version, page URL, timestamp, IP and user agent. dl-leads (or its GreenPut successor) holds only confirmed subscribers.\n- [ ] Re-subscribing a suppressed or unsubscribed address goes through double opt-in again and never bypasses suppression on bounces or complaints.\n- [ ] The owner sees subscriber counts by state per site on private.greenput.com, behind the passkey gate.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready.\n- [ ] Screenshots of each designed state (the list in the design ACs) are attached to the PR. They stay required."
         },
         {
           "name": "Design acceptance criteria",
@@ -1589,7 +1589,7 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In (T22, code only, inert): templates rendered with BaseNative for each flow mail (HTML and text parts), per-site From names, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), send logs without message bodies or addresses.\nOut: notify.greenput.com DNS and the binding on the tenants (F28); turning sending on (needs T31, Warren's lawyer review, and Chief); marketing campaigns and newsletters (later)."
+          "text": "In (T22, code only, inert): templates rendered with BaseNative for each flow mail (HTML and text parts), per-site From names, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), send logs without message bodies or addresses.\nOut: notify.greenput.com DNS and the binding on the tenants (F28); turning sending on (needs T31, Warren's go on the final consent copy, and Chief); marketing campaigns and newsletters (later)."
         },
         {
           "name": "Acceptance criteria",

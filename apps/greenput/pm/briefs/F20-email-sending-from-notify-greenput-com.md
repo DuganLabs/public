@@ -31,7 +31,7 @@ All GreenPut flow email goes through Cloudflare Email Sending from notify.greenp
 ## Scope
 
 In (T22, code only, inert): templates rendered with BaseNative for each flow mail (HTML and text parts), per-site From names, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), send logs without message bodies or addresses.
-Out: notify.greenput.com DNS and the binding on the tenants (F28); turning sending on (needs T31, Warren's lawyer review, and Chief); marketing campaigns and newsletters (later).
+Out: notify.greenput.com DNS and the binding on the tenants (F28); turning sending on (needs T31, Warren's go on the final consent copy, and Chief); marketing campaigns and newsletters (later).
 
 ## Acceptance criteria
 

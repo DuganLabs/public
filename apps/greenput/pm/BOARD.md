@@ -4,10 +4,10 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T31 — Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done
+- T31 — Warren: go on the final consent copy for the double opt-in and confirmation email; the DOI flag stays off for every tenant until it's done
   - epic: E14
   - priority: P0
-  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here.
+  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here.
 - T34 — Declare the send_email binding on the other tenant Workers, as #192 did for dl-greenput; MAIL_SENDING stays off (protected paths)
   - brief: F28
   - epic: E14
@@ -15,7 +15,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - after: T33, T22
   - source: TPM, 2026-12-14 (split from T22)
-  - why: Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records the T31 lawyer review and Chief approves MAIL_SENDING=on.
+  - why: Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records his go on the final consent copy (T31) and Chief approves MAIL_SENDING=on.
 - T35 — Set MAIL_EVENTS_SECRET in Doppler and enable bounce and complaint intake on dl-leads
   - brief: F30
   - epic: E14
