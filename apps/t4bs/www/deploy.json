@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/t4bs/wrangler.toml",
+  "config": "apps/t4bs/www/wrangler.toml",
   "artifact": "dist/apps/t4bs/index.js",
   "stages": {
     "staging": {

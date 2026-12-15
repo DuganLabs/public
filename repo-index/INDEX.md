@@ -31,8 +31,8 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | leads | `services/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
 | pendingbusiness | `apps/pendingbusiness/www` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `dl-pendingbusiness` | pendingbusiness.com |
 | pendingbusiness-app | `apps/pendingbusiness/private` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |
-| t4bs | `apps/t4bs` | Coming-soon site for t4bs.com. | `dl-t4bs` | t4bs.com |
-| t4bs-game | `apps/t4bs-game` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `t4bs` | private.t4bs.com |
+| t4bs | `apps/t4bs/www` | Coming-soon site for t4bs.com. | `dl-t4bs` | t4bs.com |
+| t4bs-game | `apps/t4bs/private` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `t4bs` | private.t4bs.com |
 | theduganhouse | `apps/theduganhouse` | Coming-soon site for theduganhouse.com (family hub). | `dl-theduganhouse` | theduganhouse.com |
 | visitnorthwood | `apps/visitnorthwood` | Coming-soon site for visitnorthwood.com (local guide). | `dl-visitnorthwood` | visitnorthwood.com |
 | warrendugan | `apps/warrendugan` | Coming-soon site for warrendugan.com, with a private-host gate to the legacy site. | `dl-warrendugan` | warrendugan.com |

@@ -148,8 +148,9 @@
       "from": "apps/t4bs",
       "to": "apps/t4bs/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T44"
+      "status": "done",
+      "card": "T44",
+      "note": "Moved by T44 (F27)."
     },
     {
       "kind": "nx",
@@ -393,9 +394,9 @@
       "from": "apps/t4bs-game",
       "to": "apps/t4bs/private",
       "tag": "path-only",
-      "status": "pending",
+      "status": "done",
       "card": "T44",
-      "note": "Keeps its own npm lockfile (pnpm-workspace.yaml excludes it)."
+      "note": "Keeps its own npm lockfile (pnpm-workspace.yaml excludes it). Moved by T44 (F27)."
     },
     {
       "kind": "nx",

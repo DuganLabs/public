@@ -1259,7 +1259,7 @@
     {
       "name": "t4bs",
       "type": "app",
-      "path": "apps/t4bs",
+      "path": "apps/t4bs/www",
       "purpose": "Coming-soon site for t4bs.com.",
       "domain": "t4bs.com",
       "tags": [
@@ -1268,11 +1268,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/t4bs/src/index.js"
+        "apps/t4bs/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/t4bs/wrangler.toml",
+        "config": "apps/t4bs/www/wrangler.toml",
         "artifact": "dist/apps/t4bs/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -1288,18 +1288,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/t4bs/wrangler.toml",
+        "path": "apps/t4bs/www/wrangler.toml",
         "paths": [
-          "apps/t4bs/wrangler.toml"
+          "apps/t4bs/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/t4bs/wrangler.toml",
+            "path": "apps/t4bs/www/wrangler.toml",
             "names": [
               "dl-t4bs",
               "dl-t4bs-staging"
             ],
-            "main": "apps/t4bs/src/index.js",
+            "main": "apps/t4bs/www/src/index.js",
             "routes": [
               "t4bs.com/*",
               "www.t4bs.com/*",
@@ -1325,7 +1325,7 @@
           "dl-t4bs",
           "dl-t4bs-staging"
         ],
-        "main": "apps/t4bs/src/index.js",
+        "main": "apps/t4bs/www/src/index.js",
         "routes": [
           "t4bs.com/*",
           "www.t4bs.com/*",
@@ -1348,12 +1348,12 @@
       },
       "deployLabel": "Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/t4bs/content.json",
-        "apps/t4bs/src/index.js",
-        "apps/t4bs/package.json",
-        "apps/t4bs/project.json",
-        "apps/t4bs/wrangler.toml",
-        "apps/t4bs/deploy.json"
+        "apps/t4bs/www/content.json",
+        "apps/t4bs/www/src/index.js",
+        "apps/t4bs/www/package.json",
+        "apps/t4bs/www/project.json",
+        "apps/t4bs/www/wrangler.toml",
+        "apps/t4bs/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -1367,7 +1367,7 @@
     {
       "name": "t4bs-game",
       "type": "app",
-      "path": "apps/t4bs-game",
+      "path": "apps/t4bs/private",
       "purpose": "T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com.",
       "domain": null,
       "tags": [
@@ -1376,11 +1376,11 @@
         "type:pages-app"
       ],
       "entry": [
-        "apps/t4bs-game/index.html"
+        "apps/t4bs/private/index.html"
       ],
       "deploy": {
         "kind": "pages",
-        "config": "apps/t4bs-game/wrangler.toml",
+        "config": "apps/t4bs/private/wrangler.toml",
         "artifact": "dist/apps/t4bs-game",
         "pagesProject": {
           "staging": "t4bs",
@@ -1403,13 +1403,13 @@
         }
       },
       "wrangler": {
-        "path": "apps/t4bs-game/wrangler.toml",
+        "path": "apps/t4bs/private/wrangler.toml",
         "paths": [
-          "apps/t4bs-game/wrangler.toml"
+          "apps/t4bs/private/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/t4bs-game/wrangler.toml",
+            "path": "apps/t4bs/private/wrangler.toml",
             "names": [
               "t4bs"
             ],
@@ -1459,11 +1459,11 @@
       },
       "deployLabel": "Pages · t4bs · production: https://private.t4bs.com; staging: https://private.t4bs.com · staging blocked",
       "keyFiles": [
-        "apps/t4bs-game/package.json",
-        "apps/t4bs-game/project.json",
-        "apps/t4bs-game/wrangler.toml",
-        "apps/t4bs-game/deploy.json",
-        "apps/t4bs-game/README.md"
+        "apps/t4bs/private/package.json",
+        "apps/t4bs/private/project.json",
+        "apps/t4bs/private/wrangler.toml",
+        "apps/t4bs/private/deploy.json",
+        "apps/t4bs/private/README.md"
       ],
       "test": "npm test",
       "dependsOn": [],
@@ -2510,14 +2510,14 @@
       "pattern": "private.t4bs.com/owner",
       "worker": "dl-t4bs",
       "stage": "production",
-      "config": "apps/t4bs/wrangler.toml"
+      "config": "apps/t4bs/www/wrangler.toml"
     },
     {
       "project": "t4bs",
       "pattern": "private.t4bs.com/owner/*",
       "worker": "dl-t4bs",
       "stage": "production",
-      "config": "apps/t4bs/wrangler.toml"
+      "config": "apps/t4bs/www/wrangler.toml"
     },
     {
       "project": "theduganhouse",
@@ -2558,7 +2558,7 @@
       "pattern": "t4bs.com/*",
       "worker": "dl-t4bs",
       "stage": "production",
-      "config": "apps/t4bs/wrangler.toml"
+      "config": "apps/t4bs/www/wrangler.toml"
     },
     {
       "project": "theduganhouse",
@@ -2635,7 +2635,7 @@
       "pattern": "www.t4bs.com/*",
       "worker": "dl-t4bs",
       "stage": "production",
-      "config": "apps/t4bs/wrangler.toml"
+      "config": "apps/t4bs/www/wrangler.toml"
     },
     {
       "project": "theduganhouse",

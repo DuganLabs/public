@@ -9,7 +9,7 @@ const dir = 'C:/Users/warre/chief/DuganLabs';
 console.log('T4BS Game Validation — BaseNative 3.x integration\n');
 
 console.log('1. Checking t4bs-game package.json...');
-const t4bsGamePkg = path.join(dir, 'apps/t4bs-game/package.json');
+const t4bsGamePkg = path.join(dir, 'apps/t4bs/private/package.json');
 try {
   const pkgContent = readFileSync(t4bsGamePkg, 'utf8');
   const pkg = JSON.parse(pkgContent);
@@ -39,7 +39,7 @@ try {
 }
 
 console.log('\n2. Checking base implementation files...');
-const appPath = path.join(dir, 'apps/t4bs-game');
+const appPath = path.join(dir, 'apps/t4bs/private');
 
 // Look for src/ or apps/ directories
 try {

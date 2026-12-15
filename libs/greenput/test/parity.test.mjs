@@ -19,7 +19,7 @@ registerHooks({
   },
 });
 
-export const SITES = { basenative: 'basenative', boxsized: 'boxsized', duganlabs: 'duganlabs/www', greenput: 'greenput', hipowerinc: 'hipowerinc', pendingbusiness: 'pendingbusiness/www', t4bs: 't4bs', theduganhouse: 'theduganhouse', visitnorthwood: 'visitnorthwood', warrendugan: 'warrendugan', warrenmd: 'warrenmd' };
+export const SITES = { basenative: 'basenative', boxsized: 'boxsized', duganlabs: 'duganlabs/www', greenput: 'greenput', hipowerinc: 'hipowerinc', pendingbusiness: 'pendingbusiness/www', t4bs: 't4bs/www', theduganhouse: 'theduganhouse', visitnorthwood: 'visitnorthwood', warrendugan: 'warrendugan', warrenmd: 'warrenmd' };
 const APEX = ['/', '/privacy', '/terms', '/login', '/app', '/missing-page', '/favicon.svg', '/robots.txt', '/api/lead'];
 const PRIVATE = ['/', '/login', '/lead-form', '/owner-setup'];
 const SNAP = new URL('./parity.snapshots.json', import.meta.url);

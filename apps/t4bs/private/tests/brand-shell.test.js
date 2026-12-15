@@ -1,7 +1,7 @@
 /* t4bs/T6 — private brand shell (brief pendingbusiness/F4).
 
    Pins the acceptance criteria that can be checked without a browser:
-   brand assets byte-identical to apps/t4bs/brand, icon links, a
+   brand assets byte-identical to apps/t4bs/www/brand, icon links, a
    light/dark theme-color pair, the branded OG image, a skip link that
    targets a real <main id="main">, canonical / og:url on the private
    host, /login redirecting to /owner/login, and the static files
@@ -21,7 +21,7 @@ import { onRequest } from "../functions/_middleware.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const game = join(here, "..");
 const pub = join(game, "public");
-const brand = join(game, "..", "t4bs", "brand");
+const brand = join(game, "..", "www", "brand");
 const ASSETS = { js: "/assets/bn-hydrate.js", css: ["/assets/app.css"] };
 
 const ROUTES = {
@@ -52,7 +52,7 @@ describe("brand assets (AC1, AC3)", () => {
     ["favicon-light.png", "favicon-light.png"], ["favicon-dark.png", "favicon-dark.png"],
     ["apple-touch-icon.png", "apple-touch-icon.png"], ["og-default.png", "og-home.png"],
   ]) {
-    it("public/" + served + " is byte-identical to apps/t4bs/brand/" + source, () => {
+    it("public/" + served + " is byte-identical to apps/t4bs/www/brand/" + source, () => {
       assert.ok(existsSync(join(pub, served)), served + " exists");
       assert.equal(Buffer.compare(readFileSync(join(pub, served)), readFileSync(join(brand, source))), 0);
     });
