@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/warrenmd/wrangler.toml",
+  "config": "apps/warrenmd/www/wrangler.toml",
   "artifact": "dist/apps/warrenmd/index.js",
   "stages": {
     "staging": {

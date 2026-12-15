@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { validateTenant, assertTenant, describeTenant, PRIVATE_FORM_PATH, CREDIT_TEXT, TURNSTILE_WIDGETS, sitekeyAllows } from '../src/index.js';
 
-const SITES = ['basenative', 'boxsized', 'duganlabs/www', 'greenput', 'hipowerinc', 'pendingbusiness/www', 't4bs/www', 'theduganhouse', 'visitnorthwood', 'warrendugan/www', 'warrenmd'];
+const SITES = ['basenative/www', 'boxsized/www', 'duganlabs/www', 'greenput', 'hipowerinc/www', 'pendingbusiness/www', 't4bs/www', 'theduganhouse/www', 'visitnorthwood/www', 'warrendugan/www', 'warrenmd/www'];
 const load = (s) => JSON.parse(readFileSync(new URL(`../../../apps/${s}/content.json`, import.meta.url), 'utf8'));
-const pilot = () => structuredClone(load('hipowerinc'));
+const pilot = () => structuredClone(load('hipowerinc/www'));
 
 test('all 11 DuganLabs sites satisfy the tenant contract', () => {
   for (const s of SITES) {
@@ -28,7 +28,7 @@ test('hipowerinc is the reference tenant: apex email signup, private pilot lead 
 });
 
 test('every tenant carries the footer credit; billing defaults to duganlabs', () => {
-  const t = describeTenant(load('boxsized'));
+  const t = describeTenant(load('boxsized/www'));
   assert.equal(t.billing, 'duganlabs');
   assert.equal(t.publicForm, true);
   assert.equal(t.leadFormPath, null);
@@ -50,7 +50,7 @@ test('signup vertical: all 11 tenants turn it on with a sitekey whose widget all
 });
 
 test('signup vertical: the validator fails a tenant whose apex lacks a working signup', () => {
-  const t = load('theduganhouse');
+  const t = load('theduganhouse/www');
   const other = Object.keys(TURNSTILE_WIDGETS).find((k) => !sitekeyAllows(k, t.domain));
   const cases = [
     [{ signup: undefined }, /^signup\.enabled/],

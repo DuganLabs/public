@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateTenant } from '../src/index.js';
 
-const SITES = ['boxsized', 'theduganhouse', 'visitnorthwood', 'warrenmd'];
+const SITES = ['boxsized/www', 'theduganhouse/www', 'visitnorthwood/www', 'warrenmd/www'];
 const read = (s, f) => readFileSync(new URL(`../../../apps/${s}/${f}`, import.meta.url), 'utf8');
 
 for (const s of SITES) {

@@ -28,7 +28,7 @@
     {
       "name": "basenative",
       "type": "app",
-      "path": "apps/basenative",
+      "path": "apps/basenative/www",
       "purpose": "Coming-soon site for basenative.com (BaseNative marketing).",
       "domain": "basenative.com",
       "tags": [
@@ -37,11 +37,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/basenative/src/index.js"
+        "apps/basenative/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/basenative/wrangler.toml",
+        "config": "apps/basenative/www/wrangler.toml",
         "artifact": "dist/apps/basenative/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -57,18 +57,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/basenative/wrangler.toml",
+        "path": "apps/basenative/www/wrangler.toml",
         "paths": [
-          "apps/basenative/wrangler.toml"
+          "apps/basenative/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/basenative/wrangler.toml",
+            "path": "apps/basenative/www/wrangler.toml",
             "names": [
               "dl-basenative",
               "dl-basenative-staging"
             ],
-            "main": "apps/basenative/src/index.js",
+            "main": "apps/basenative/www/src/index.js",
             "routes": [
               "basenative.com/*",
               "www.basenative.com/*",
@@ -93,7 +93,7 @@
           "dl-basenative",
           "dl-basenative-staging"
         ],
-        "main": "apps/basenative/src/index.js",
+        "main": "apps/basenative/www/src/index.js",
         "routes": [
           "basenative.com/*",
           "www.basenative.com/*",
@@ -115,12 +115,12 @@
       },
       "deployLabel": "Worker · dl-basenative · routes basenative.com/*, www.basenative.com/*, private.basenative.com/* · production: https://basenative.com; staging: https://dl-basenative-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/basenative/content.json",
-        "apps/basenative/src/index.js",
-        "apps/basenative/package.json",
-        "apps/basenative/project.json",
-        "apps/basenative/wrangler.toml",
-        "apps/basenative/deploy.json"
+        "apps/basenative/www/content.json",
+        "apps/basenative/www/src/index.js",
+        "apps/basenative/www/package.json",
+        "apps/basenative/www/project.json",
+        "apps/basenative/www/wrangler.toml",
+        "apps/basenative/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -135,7 +135,7 @@
     {
       "name": "boxsized",
       "type": "app",
-      "path": "apps/boxsized",
+      "path": "apps/boxsized/www",
       "purpose": "Coming-soon site for boxsized.com (dev notes).",
       "domain": "boxsized.com",
       "tags": [
@@ -144,11 +144,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/boxsized/src/index.js"
+        "apps/boxsized/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/boxsized/wrangler.toml",
+        "config": "apps/boxsized/www/wrangler.toml",
         "artifact": "dist/apps/boxsized/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -164,18 +164,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/boxsized/wrangler.toml",
+        "path": "apps/boxsized/www/wrangler.toml",
         "paths": [
-          "apps/boxsized/wrangler.toml"
+          "apps/boxsized/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/boxsized/wrangler.toml",
+            "path": "apps/boxsized/www/wrangler.toml",
             "names": [
               "dl-boxsized",
               "dl-boxsized-staging"
             ],
-            "main": "apps/boxsized/src/index.js",
+            "main": "apps/boxsized/www/src/index.js",
             "routes": [
               "boxsized.com",
               "www.boxsized.com",
@@ -200,7 +200,7 @@
           "dl-boxsized",
           "dl-boxsized-staging"
         ],
-        "main": "apps/boxsized/src/index.js",
+        "main": "apps/boxsized/www/src/index.js",
         "routes": [
           "boxsized.com",
           "www.boxsized.com",
@@ -222,12 +222,12 @@
       },
       "deployLabel": "Worker · dl-boxsized · routes boxsized.com, www.boxsized.com, private.boxsized.com · production: https://boxsized.com; staging: https://dl-boxsized-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/boxsized/content.json",
-        "apps/boxsized/src/index.js",
-        "apps/boxsized/package.json",
-        "apps/boxsized/project.json",
-        "apps/boxsized/wrangler.toml",
-        "apps/boxsized/deploy.json"
+        "apps/boxsized/www/content.json",
+        "apps/boxsized/www/src/index.js",
+        "apps/boxsized/www/package.json",
+        "apps/boxsized/www/project.json",
+        "apps/boxsized/www/wrangler.toml",
+        "apps/boxsized/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -835,7 +835,7 @@
     {
       "name": "hipowerinc",
       "type": "app",
-      "path": "apps/hipowerinc",
+      "path": "apps/hipowerinc/www",
       "purpose": "Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed).",
       "domain": "hipowerinc.com",
       "tags": [
@@ -845,11 +845,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/hipowerinc/src/index.js"
+        "apps/hipowerinc/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/hipowerinc/wrangler.toml",
+        "config": "apps/hipowerinc/www/wrangler.toml",
         "artifact": "dist/apps/hipowerinc/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -865,18 +865,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/hipowerinc/wrangler.toml",
+        "path": "apps/hipowerinc/www/wrangler.toml",
         "paths": [
-          "apps/hipowerinc/wrangler.toml"
+          "apps/hipowerinc/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/hipowerinc/wrangler.toml",
+            "path": "apps/hipowerinc/www/wrangler.toml",
             "names": [
               "gp-hipowerinc",
               "gp-hipowerinc-staging"
             ],
-            "main": "apps/hipowerinc/src/index.js",
+            "main": "apps/hipowerinc/www/src/index.js",
             "routes": [
               "hipowerinc.com",
               "www.hipowerinc.com",
@@ -901,7 +901,7 @@
           "gp-hipowerinc",
           "gp-hipowerinc-staging"
         ],
-        "main": "apps/hipowerinc/src/index.js",
+        "main": "apps/hipowerinc/www/src/index.js",
         "routes": [
           "hipowerinc.com",
           "www.hipowerinc.com",
@@ -923,12 +923,12 @@
       },
       "deployLabel": "Worker · gp-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/hipowerinc/content.json",
-        "apps/hipowerinc/src/index.js",
-        "apps/hipowerinc/package.json",
-        "apps/hipowerinc/project.json",
-        "apps/hipowerinc/wrangler.toml",
-        "apps/hipowerinc/deploy.json"
+        "apps/hipowerinc/www/content.json",
+        "apps/hipowerinc/www/src/index.js",
+        "apps/hipowerinc/www/package.json",
+        "apps/hipowerinc/www/project.json",
+        "apps/hipowerinc/www/wrangler.toml",
+        "apps/hipowerinc/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -1473,7 +1473,7 @@
     {
       "name": "theduganhouse",
       "type": "app",
-      "path": "apps/theduganhouse",
+      "path": "apps/theduganhouse/www",
       "purpose": "Coming-soon site for theduganhouse.com (family hub).",
       "domain": "theduganhouse.com",
       "tags": [
@@ -1482,11 +1482,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/theduganhouse/src/index.js"
+        "apps/theduganhouse/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/theduganhouse/wrangler.toml",
+        "config": "apps/theduganhouse/www/wrangler.toml",
         "artifact": "dist/apps/theduganhouse/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -1502,18 +1502,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/theduganhouse/wrangler.toml",
+        "path": "apps/theduganhouse/www/wrangler.toml",
         "paths": [
-          "apps/theduganhouse/wrangler.toml"
+          "apps/theduganhouse/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/theduganhouse/wrangler.toml",
+            "path": "apps/theduganhouse/www/wrangler.toml",
             "names": [
               "dl-theduganhouse",
               "dl-theduganhouse-staging"
             ],
-            "main": "apps/theduganhouse/src/index.js",
+            "main": "apps/theduganhouse/www/src/index.js",
             "routes": [
               "theduganhouse.com",
               "www.theduganhouse.com",
@@ -1538,7 +1538,7 @@
           "dl-theduganhouse",
           "dl-theduganhouse-staging"
         ],
-        "main": "apps/theduganhouse/src/index.js",
+        "main": "apps/theduganhouse/www/src/index.js",
         "routes": [
           "theduganhouse.com",
           "www.theduganhouse.com",
@@ -1560,12 +1560,12 @@
       },
       "deployLabel": "Worker · dl-theduganhouse · routes theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com · production: https://theduganhouse.com; staging: https://dl-theduganhouse-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/theduganhouse/content.json",
-        "apps/theduganhouse/src/index.js",
-        "apps/theduganhouse/package.json",
-        "apps/theduganhouse/project.json",
-        "apps/theduganhouse/wrangler.toml",
-        "apps/theduganhouse/deploy.json"
+        "apps/theduganhouse/www/content.json",
+        "apps/theduganhouse/www/src/index.js",
+        "apps/theduganhouse/www/package.json",
+        "apps/theduganhouse/www/project.json",
+        "apps/theduganhouse/www/wrangler.toml",
+        "apps/theduganhouse/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -1579,7 +1579,7 @@
     {
       "name": "visitnorthwood",
       "type": "app",
-      "path": "apps/visitnorthwood",
+      "path": "apps/visitnorthwood/www",
       "purpose": "Coming-soon site for visitnorthwood.com (local guide).",
       "domain": "visitnorthwood.com",
       "tags": [
@@ -1588,11 +1588,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/visitnorthwood/src/index.js"
+        "apps/visitnorthwood/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/visitnorthwood/wrangler.toml",
+        "config": "apps/visitnorthwood/www/wrangler.toml",
         "artifact": "dist/apps/visitnorthwood/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -1608,18 +1608,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/visitnorthwood/wrangler.toml",
+        "path": "apps/visitnorthwood/www/wrangler.toml",
         "paths": [
-          "apps/visitnorthwood/wrangler.toml"
+          "apps/visitnorthwood/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/visitnorthwood/wrangler.toml",
+            "path": "apps/visitnorthwood/www/wrangler.toml",
             "names": [
               "dl-visitnorthwood",
               "dl-visitnorthwood-staging"
             ],
-            "main": "apps/visitnorthwood/src/index.js",
+            "main": "apps/visitnorthwood/www/src/index.js",
             "routes": [
               "visitnorthwood.com",
               "www.visitnorthwood.com",
@@ -1644,7 +1644,7 @@
           "dl-visitnorthwood",
           "dl-visitnorthwood-staging"
         ],
-        "main": "apps/visitnorthwood/src/index.js",
+        "main": "apps/visitnorthwood/www/src/index.js",
         "routes": [
           "visitnorthwood.com",
           "www.visitnorthwood.com",
@@ -1666,12 +1666,12 @@
       },
       "deployLabel": "Worker · dl-visitnorthwood · routes visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com · production: https://visitnorthwood.com; staging: https://dl-visitnorthwood-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/visitnorthwood/content.json",
-        "apps/visitnorthwood/src/index.js",
-        "apps/visitnorthwood/package.json",
-        "apps/visitnorthwood/project.json",
-        "apps/visitnorthwood/wrangler.toml",
-        "apps/visitnorthwood/deploy.json"
+        "apps/visitnorthwood/www/content.json",
+        "apps/visitnorthwood/www/src/index.js",
+        "apps/visitnorthwood/www/package.json",
+        "apps/visitnorthwood/www/project.json",
+        "apps/visitnorthwood/www/wrangler.toml",
+        "apps/visitnorthwood/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -1877,7 +1877,7 @@
     {
       "name": "warrenmd",
       "type": "app",
-      "path": "apps/warrenmd",
+      "path": "apps/warrenmd/www",
       "purpose": "Coming-soon site for warrenmd.com (games, builds, side quests).",
       "domain": "warrenmd.com",
       "tags": [
@@ -1886,11 +1886,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/warrenmd/src/index.js"
+        "apps/warrenmd/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/warrenmd/wrangler.toml",
+        "config": "apps/warrenmd/www/wrangler.toml",
         "artifact": "dist/apps/warrenmd/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -1906,18 +1906,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/warrenmd/wrangler.toml",
+        "path": "apps/warrenmd/www/wrangler.toml",
         "paths": [
-          "apps/warrenmd/wrangler.toml"
+          "apps/warrenmd/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/warrenmd/wrangler.toml",
+            "path": "apps/warrenmd/www/wrangler.toml",
             "names": [
               "dl-warrenmd",
               "dl-warrenmd-staging"
             ],
-            "main": "apps/warrenmd/src/index.js",
+            "main": "apps/warrenmd/www/src/index.js",
             "routes": [
               "warrenmd.com",
               "www.warrenmd.com",
@@ -1942,7 +1942,7 @@
           "dl-warrenmd",
           "dl-warrenmd-staging"
         ],
-        "main": "apps/warrenmd/src/index.js",
+        "main": "apps/warrenmd/www/src/index.js",
         "routes": [
           "warrenmd.com",
           "www.warrenmd.com",
@@ -1964,12 +1964,12 @@
       },
       "deployLabel": "Worker · dl-warrenmd · routes warrenmd.com, www.warrenmd.com, private.warrenmd.com · production: https://warrenmd.com; staging: https://dl-warrenmd-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/warrenmd/content.json",
-        "apps/warrenmd/src/index.js",
-        "apps/warrenmd/package.json",
-        "apps/warrenmd/project.json",
-        "apps/warrenmd/wrangler.toml",
-        "apps/warrenmd/deploy.json"
+        "apps/warrenmd/www/content.json",
+        "apps/warrenmd/www/src/index.js",
+        "apps/warrenmd/www/package.json",
+        "apps/warrenmd/www/project.json",
+        "apps/warrenmd/www/wrangler.toml",
+        "apps/warrenmd/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -2307,14 +2307,14 @@
       "pattern": "basenative.com/*",
       "worker": "dl-basenative",
       "stage": "production",
-      "config": "apps/basenative/wrangler.toml"
+      "config": "apps/basenative/www/wrangler.toml"
     },
     {
       "project": "boxsized",
       "pattern": "boxsized.com",
       "worker": "dl-boxsized",
       "stage": "production",
-      "config": "apps/boxsized/wrangler.toml"
+      "config": "apps/boxsized/www/wrangler.toml"
     },
     {
       "project": "greenput-platform",
@@ -2356,7 +2356,7 @@
       "pattern": "hipowerinc.com",
       "worker": "gp-hipowerinc",
       "stage": "production",
-      "config": "apps/hipowerinc/wrangler.toml"
+      "config": "apps/hipowerinc/www/wrangler.toml"
     },
     {
       "project": "basenative",
@@ -2454,14 +2454,14 @@
       "pattern": "private.basenative.com/*",
       "worker": "dl-basenative",
       "stage": "production",
-      "config": "apps/basenative/wrangler.toml"
+      "config": "apps/basenative/www/wrangler.toml"
     },
     {
       "project": "boxsized",
       "pattern": "private.boxsized.com",
       "worker": "dl-boxsized",
       "stage": "production",
-      "config": "apps/boxsized/wrangler.toml"
+      "config": "apps/boxsized/www/wrangler.toml"
     },
     {
       "project": "duganlabs",
@@ -2482,7 +2482,7 @@
       "pattern": "private.hipowerinc.com",
       "worker": "gp-hipowerinc",
       "stage": "production",
-      "config": "apps/hipowerinc/wrangler.toml"
+      "config": "apps/hipowerinc/www/wrangler.toml"
     },
     {
       "project": "pendingbusiness-app",
@@ -2524,14 +2524,14 @@
       "pattern": "private.theduganhouse.com",
       "worker": "dl-theduganhouse",
       "stage": "production",
-      "config": "apps/theduganhouse/wrangler.toml"
+      "config": "apps/theduganhouse/www/wrangler.toml"
     },
     {
       "project": "visitnorthwood",
       "pattern": "private.visitnorthwood.com",
       "worker": "dl-visitnorthwood",
       "stage": "production",
-      "config": "apps/visitnorthwood/wrangler.toml"
+      "config": "apps/visitnorthwood/www/wrangler.toml"
     },
     {
       "project": "warrendugan",
@@ -2545,7 +2545,7 @@
       "pattern": "private.warrenmd.com",
       "worker": "dl-warrenmd",
       "stage": "production",
-      "config": "apps/warrenmd/wrangler.toml"
+      "config": "apps/warrenmd/www/wrangler.toml"
     },
     {
       "project": "leads",
@@ -2565,14 +2565,14 @@
       "pattern": "theduganhouse.com",
       "worker": "dl-theduganhouse",
       "stage": "production",
-      "config": "apps/theduganhouse/wrangler.toml"
+      "config": "apps/theduganhouse/www/wrangler.toml"
     },
     {
       "project": "visitnorthwood",
       "pattern": "visitnorthwood.com",
       "worker": "dl-visitnorthwood",
       "stage": "production",
-      "config": "apps/visitnorthwood/wrangler.toml"
+      "config": "apps/visitnorthwood/www/wrangler.toml"
     },
     {
       "project": "warrendugan",
@@ -2586,21 +2586,21 @@
       "pattern": "warrenmd.com",
       "worker": "dl-warrenmd",
       "stage": "production",
-      "config": "apps/warrenmd/wrangler.toml"
+      "config": "apps/warrenmd/www/wrangler.toml"
     },
     {
       "project": "basenative",
       "pattern": "www.basenative.com/*",
       "worker": "dl-basenative",
       "stage": "production",
-      "config": "apps/basenative/wrangler.toml"
+      "config": "apps/basenative/www/wrangler.toml"
     },
     {
       "project": "boxsized",
       "pattern": "www.boxsized.com",
       "worker": "dl-boxsized",
       "stage": "production",
-      "config": "apps/boxsized/wrangler.toml"
+      "config": "apps/boxsized/www/wrangler.toml"
     },
     {
       "project": "duganlabs",
@@ -2621,7 +2621,7 @@
       "pattern": "www.hipowerinc.com",
       "worker": "gp-hipowerinc",
       "stage": "production",
-      "config": "apps/hipowerinc/wrangler.toml"
+      "config": "apps/hipowerinc/www/wrangler.toml"
     },
     {
       "project": "pendingbusiness",
@@ -2642,14 +2642,14 @@
       "pattern": "www.theduganhouse.com",
       "worker": "dl-theduganhouse",
       "stage": "production",
-      "config": "apps/theduganhouse/wrangler.toml"
+      "config": "apps/theduganhouse/www/wrangler.toml"
     },
     {
       "project": "visitnorthwood",
       "pattern": "www.visitnorthwood.com",
       "worker": "dl-visitnorthwood",
       "stage": "production",
-      "config": "apps/visitnorthwood/wrangler.toml"
+      "config": "apps/visitnorthwood/www/wrangler.toml"
     },
     {
       "project": "warrendugan",
@@ -2663,7 +2663,7 @@
       "pattern": "www.warrenmd.com",
       "worker": "dl-warrenmd",
       "stage": "production",
-      "config": "apps/warrenmd/wrangler.toml"
+      "config": "apps/warrenmd/www/wrangler.toml"
     }
   ],
   "secrets": {

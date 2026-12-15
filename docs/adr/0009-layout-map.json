@@ -7,8 +7,9 @@
       "from": "apps/basenative",
       "to": "apps/basenative/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T46"
+      "status": "done",
+      "card": "T46",
+      "note": "Moved by T46 (F27)."
     },
     {
       "kind": "nx",
@@ -35,8 +36,9 @@
       "from": "apps/boxsized",
       "to": "apps/boxsized/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T46"
+      "status": "done",
+      "card": "T46",
+      "note": "Moved by T46 (F27)."
     },
     {
       "kind": "nx",
@@ -91,8 +93,9 @@
       "from": "apps/hipowerinc",
       "to": "apps/hipowerinc/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T46"
+      "status": "done",
+      "card": "T46",
+      "note": "Moved by T46 (F27)."
     },
     {
       "kind": "nx",
@@ -177,8 +180,9 @@
       "from": "apps/theduganhouse",
       "to": "apps/theduganhouse/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T46"
+      "status": "done",
+      "card": "T46",
+      "note": "Moved by T46 (F27)."
     },
     {
       "kind": "nx",
@@ -205,8 +209,9 @@
       "from": "apps/visitnorthwood",
       "to": "apps/visitnorthwood/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T46"
+      "status": "done",
+      "card": "T46",
+      "note": "Moved by T46 (F27)."
     },
     {
       "kind": "nx",
@@ -262,8 +267,9 @@
       "from": "apps/warrenmd",
       "to": "apps/warrenmd/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T46"
+      "status": "done",
+      "card": "T46",
+      "note": "Moved by T46 (F27)."
     },
     {
       "kind": "nx",

@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/visitnorthwood/wrangler.toml",
+  "config": "apps/visitnorthwood/www/wrangler.toml",
   "artifact": "dist/apps/visitnorthwood/index.js",
   "stages": {
     "staging": {

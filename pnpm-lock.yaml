@@ -24,26 +24,26 @@ importers:
         specifier: ^4.151.0
         version: 4.168.0(@types/node@18.19.130)
 
-  apps/basenative:
+  apps/basenative/www:
     dependencies:
       '@duganlabs/basenative':
         specifier: workspace:*
-        version: link:../../libs/basenative
+        version: link:../../../libs/basenative
       '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/greenput
+        version: link:../../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
-        version: link:../../libs/pm
+        version: link:../../../libs/pm
 
-  apps/boxsized:
+  apps/boxsized/www:
     dependencies:
       '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/greenput
+        version: link:../../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
-        version: link:../../libs/pm
+        version: link:../../../libs/pm
 
   apps/duganlabs/private/pages: {}
 
@@ -84,14 +84,14 @@ importers:
         specifier: workspace:*
         version: link:../../libs/pm
 
-  apps/hipowerinc:
+  apps/hipowerinc/www:
     dependencies:
       '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/greenput
+        version: link:../../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
-        version: link:../../libs/pm
+        version: link:../../../libs/pm
 
   apps/pendingbusiness/www:
     dependencies:
@@ -111,23 +111,23 @@ importers:
         specifier: workspace:*
         version: link:../../../libs/pm
 
-  apps/theduganhouse:
+  apps/theduganhouse/www:
     dependencies:
       '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/greenput
+        version: link:../../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
-        version: link:../../libs/pm
+        version: link:../../../libs/pm
 
-  apps/visitnorthwood:
+  apps/visitnorthwood/www:
     dependencies:
       '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/greenput
+        version: link:../../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
-        version: link:../../libs/pm
+        version: link:../../../libs/pm
 
   apps/warrendugan/www:
     dependencies:
@@ -141,14 +141,14 @@ importers:
         specifier: workspace:*
         version: link:../../../libs/pm
 
-  apps/warrenmd:
+  apps/warrenmd/www:
     dependencies:
       '@duganlabs/greenput':
         specifier: workspace:*
-        version: link:../../libs/greenput
+        version: link:../../../libs/greenput
       '@duganlabs/pm':
         specifier: workspace:*
-        version: link:../../libs/pm
+        version: link:../../../libs/pm
 
   libs/basenative: {}
 
