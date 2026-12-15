@@ -94,7 +94,7 @@ import { securityHeaders } from "@basenative/middleware/security-headers";
  *  tests/header-parity.test.js exists to prevent). Verified identical
  *  across all six SSR routes. */
 export const SSR_CRITICAL_STYLE_HASH =
-  "'sha256-l73yp2ACAT+PHQaAZI5raKwIbsm+0PYecInlkyX8Cq0='";
+  "'sha256-dLoMMLq7rIY9Kl0VA/DBoFfby95CqmkT0e2+lYcV1lo='";
 
 /** <style data-bn-critical> in index.html — the same idea for the
  *  `?legacy=1` static shell. Deliberately a different block from the

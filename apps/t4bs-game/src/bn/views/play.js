@@ -11,7 +11,7 @@
 
 import playBoardHtml from "./play-board.js";
 
-export default `<main aria-labelledby="play-title" data-bn-view="play">
+export default `<main id="main" aria-labelledby="play-title" data-bn-view="play">
   <template @if="play">
     <h1 id="play-title" class="sr-only">{{ play.category }} — preview</h1>
     <p data-bn-region="preview-note">Preview · does not count toward a streak</p>

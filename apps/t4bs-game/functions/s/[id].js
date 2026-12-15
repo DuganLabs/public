@@ -41,10 +41,16 @@ function notFoundPage(message) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0C0B09" />
+  <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: light)" />
   <title>Tabs — Link not found</title>
   <meta name="robots" content="noindex" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="mask-icon" href="/favicon.svg" color="#0C0B09" />
   <style>${PAGE_STYLE}</style>
 </head>
 <body>
@@ -97,7 +103,8 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0C0B09" />
+  <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: light)" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
 
@@ -122,8 +129,12 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
   <meta property="og:image:secure_url" content="${esc(ogImage)}" />
   <meta property="og:image:type" content="image/png" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="${esc(origin)}/og/default.png" />
-  <style>${PAGE_STYLE}</style>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="mask-icon" href="/favicon.svg" color="#0C0B09" />
+    <style>${PAGE_STYLE}</style>
 </head>
 <body>
   <div class="wrap">

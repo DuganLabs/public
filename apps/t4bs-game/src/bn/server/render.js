@@ -230,7 +230,7 @@ export function renderPage(ctx, assets) {
   const layoutCtx = {
     title: TITLES[ctx.route] ?? TITLES["home"],
     description: SITE_DESCRIPTION,
-    canonicalUrl: `https://t4bs.com${ctx.pathname}`,
+    canonicalUrl: `${PRIVATE_ORIGIN}${ctx.pathname}`,
     route: ctx.route,
     cssAssets: assets.css,
     jsAsset: assets.js,
@@ -251,6 +251,11 @@ export function renderPage(ctx, assets) {
     .replace("<!--BN_VIEW-->", `${headerHtmlOut}${viewHtmlOut}`)
     .replace("<!--BN_HYDRATE_SCRIPT-->", hydrateScriptTag);
 }
+
+/* The shell is the private host (pendingbusiness/F4, t4bs/T6): canonical,
+   og:url and the social image all point at private.t4bs.com, never the
+   apex marketing site. */
+export const PRIVATE_ORIGIN = "https://private.t4bs.com";
 
 function escapeAttr(value) {
   return String(value ?? "")

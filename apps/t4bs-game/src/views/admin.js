@@ -289,7 +289,7 @@ export function createAdmin({ currentHandle, toaster, goLobby }) {
     return n == null ? "Admin" : `${n} puzzles in the catalogue · docs/PRD.md §4`;
   });
 
-  return h("main", { "aria-labelledby": "admin-title", "data-bn-view": "admin" },
+  return h("main", { id: "main", "aria-labelledby": "admin-title", "data-bn-view": "admin" },
     h("header", null,
       h("h1", { id: "admin-title", class: "sr-only" }, "Admin"),
       h("p", { "data-bn-region": "sticky", "data-bn-variant": "narrow" }, "Admin"),

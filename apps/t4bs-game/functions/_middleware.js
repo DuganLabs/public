@@ -14,6 +14,13 @@ export const onRequest = async (ctx) => {
   const { request, next } = ctx;
   const url = new URL(request.url);
 
+  // /login (pendingbusiness/F4, t4bs/T6): the private shell has no login page of
+  // its own. Owner passkey sign-in lives at /owner/login, which the dl-t4bs
+  // Worker route serves on this host, so /login redirects there rather than 404s.
+  if ((request.method === "GET" || request.method === "HEAD") && (url.pathname === "/login" || url.pathname === "/login/")) {
+    return harden(new Response(null, { status: 302, headers: { Location: "/owner/login", "Cache-Control": "no-store" } }), { request });
+  }
+
   // SSR is the default. `?legacy=1` is the escape hatch back to the
   // static SPA at dist/index.html. We intercept GET and HEAD — POSTs to
   // /api/* must flow through Functions. HEAD matters for link checkers

@@ -115,7 +115,7 @@ export function createModerate({ toaster, goHome, onPreview }) {
     catalogueHost,
   );
 
-  return h("main", {
+  return h("main", { id: "main",
     "aria-labelledby": "moderate-title",
     "data-bn-view": "moderate",
   },

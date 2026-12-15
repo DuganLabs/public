@@ -30,7 +30,7 @@
 import { renderAlert } from "@basenative/components";
 import playBoardHtml from "./play-board.js";
 
-export default `<main aria-labelledby="home-title" data-bn-view="home">
+export default `<main id="main" aria-labelledby="home-title" data-bn-view="home">
   <h1 id="home-title" class="sr-only">Tabs — today's puzzle</h1>
 
   <template @if="daily">

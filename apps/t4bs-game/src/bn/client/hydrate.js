@@ -563,7 +563,7 @@ const ROUTE_ACCESS = {
 function mountNotice(title, message) {
   const alert = bnAlert({ variant: "warning" });
   alert.content.textContent = message;
-  mount(viewSlot, h("main", {
+  mount(viewSlot, h("main", { id: "main",
     "aria-labelledby": "gate-title",
     "data-bn-view": "gate",
   },

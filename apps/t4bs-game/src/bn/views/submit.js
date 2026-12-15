@@ -19,7 +19,7 @@
 
 import { renderButton } from "@basenative/components";
 
-export default `<main aria-labelledby="submit-title" data-bn-view="submit">
+export default `<main id="main" aria-labelledby="submit-title" data-bn-view="submit">
   <h1 id="submit-title">Submit a phrase</h1>
   <p data-bn-region="tagline">It enters the moderation queue</p>
 

@@ -267,7 +267,7 @@ export function createSubmit({ existingCategories, onCancel, onSubmitted, toaste
     cancelBtn,
   );
 
-  return h("main", {
+  return h("main", { id: "main",
     "aria-labelledby": "submit-title",
     "data-bn-view": "submit",
   },
