@@ -1,0 +1,70 @@
+# GreenPut email-subscribe runbook
+
+Owner: CAO. Brief F25 (duganlabs T27). Dogfood gate: see `libs/greenput/src/gate.js`; metrics maths: `libs/greenput/src/scorecard.js`.
+
+Gate (a flow type is offered to customers only after all of these): 30 days on at least 3 DuganLabs domains, bounce rate below 2%, complaint rate below 0.1%, no unsubscribe failures, no Sev-1 incident.
+
+## Overview
+* Visitor submits email form via `createTenant` in `libs/greenput`.
+* Double opt-in is OFF for all tenants until Warren records the F19 lawyer review result on greenput board card T31.
+* Set `signup.doubleOptIn.enabled` in tenant `content.json` only after T31 review.
+* Confirmation and subscriber mail processed via mailer in `libs/greenput/src/mailer.js`.
+* Lead states: `pending`, `confirmed`, `unsubscribed`, `suppressed`.
+* Only `confirmed` status counts as a lead.
+* All consent history is recorded in the `consent_events` ledger table.
+
+## Setup
+* Ensure Worker has the `EMAIL` `send_email` binding.
+* Set `EMAIL_FROM` to an address on `notify.greenput.com`.
+* Set `MAIL_SENDING=on`.
+* Note: If any of these three are missing, signup fails closed with an error.
+
+## DNS
+* Sending domain: `notify.greenput.com` via Cloudflare Email Sending (`send_email` binding).
+* Manage SPF, DKIM, and DMARC via Terraform in `infra/cloudflare`.
+* Transition DMARC from `p=none` to `quarantine`.
+* Requires Workers Paid on the Dugan Labs Cloudflare account.
+
+## Credential rotation
+* Manage all secrets and variables in the `duganlabs` Doppler project.
+* Do not set Worker or GitHub secrets directly; use Doppler and trigger a deploy.
+* Relevant names: vars `EMAIL_FROM` and `MAIL_SENDING`; secrets `MAIL_EVENTS_SECRET`, `SUPPRESSION_SALT` (optional) and `BOOKING_LINK_SECRET` (signs confirm and unsubscribe links).
+* To rotate a key: Change value in Doppler, deploy to sync, and verify.
+
+## Bounce or complaint spike
+* Thresholds: Bounce rate < 2%, Complaint rate < 0.1%.
+* If thresholds are exceeded:
+    1. Take `MAIL_SENDING` out of `on` (remove it or set it to `off`) in Doppler and deploy; anything other than `on` makes the mailer inert.
+    2. Confirm suppression rows are being written to `dl-leads`.
+    3. Review mail events.
+    4. Resume sending only after Chief approval.
+
+## Deliverability incident
+* Classify as Sev-1 if mail is sent to suppressed/unsubscribed addresses or if sending cannot be stopped.
+* Escalate to Chief immediately.
+* Maintain notes in the incident card on the greenput board.
+* Tag `dogfood`.
+
+## Suppression and unsubscribe
+* Every message carries the `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers and a footer unsubscribe link.
+* POST to the unsubscribe link performs a one-click unsubscribe.
+* GET requests to the link only show a confirmation page (mail scanners cannot unsubscribe).
+* Unsubscribe links are valid for `unsubscribeTtlDays` (default 90, range 30..365).
+* Suppression: Global list in `dl-leads` table using salted SHA-256 hashes.
+* Suppression reasons: `hard_bounce`, `complaint`, `soft_bounce_limit` (3 soft bounces tracked in `soft_bounces` table).
+* Suppression check: Performed in `dl-leads` before token minting and by the site Worker before sending.
+* Event flow: Bounce/complaint events reach `dl-leads` via `reportMailEvent` in `libs/greenput/src/unsubscribe.js` to `POST /mail-event`.
+* `MAIL_EVENTS_SECRET` must be set in Doppler to enable `POST /mail-event` on `dl-leads` Worker.
+
+## Erasure request
+* Deleting a lead row leaves the hashed suppression row; the address remains suppressed.
+* The full erasure tool (F15) does not exist.
+* Escalate erasure requests to Chief.
+
+## Escalation
+* Escalate to Chief for:
+    * Deliverability incidents (Sev-1).
+    * Bounce/complaint spikes (post-mitigation).
+    * Erasure requests.
+
+SEM walk-through: pending

@@ -3949,6 +3949,8 @@ buildPrompt	function	libs/pm/src/runner.js	22
 buildQuery	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 buildQuery	function	apps/basenative-framework/workspace/packages/router/src/match.js	70
 buildQuery	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	45
+buildScorecard	export	libs/greenput/src/index.js	11
+buildScorecard	function	libs/greenput/src/scorecard.js	20
 buildSecurityHeaders	function	apps/basenative-framework/workspace/packages/middleware/src/builtins/security-headers.js	392
 buildSecurityHeaders	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	9
 buildSecurityHeaders	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	99
@@ -5661,6 +5663,8 @@ evaluate	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.t
 EvaluatedAddon	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	410
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/src/shared/expression.js	684
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	43
+evaluateGate	function	libs/greenput/src/gate.js	16
+evaluateGate	export	libs/greenput/src/index.js	10
 evaluateProtectedPaths	function	tools/ci/protected-paths.mjs	50
 EvaluationResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	438
 evalWord	function	apps/t4bs-game/shared/pure.js	31
@@ -5926,6 +5930,9 @@ fuzzyFilter	export	apps/basenative-framework/workspace/packages/combobox/types/i
 gameEngine	function	apps/t4bs-game/functions/_shared/game.js	15
 gate	export	libs/basenative/src/index.js	15
 gate	export	libs/coming-soon/src/index.js	5
+gate	export	libs/greenput/src/index.js	10
+GATE	export	libs/greenput/src/gate.js	4
+GATE	export	libs/greenput/src/index.js	10
 gateReading	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	112
 gateReading	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	151
 generalRateLimit	export	apps/greenput-platform/workspace/apps/api/src/middleware/rate-limit.ts	142
@@ -7297,6 +7304,8 @@ js	export	libs/greenput/src/index.js	6
 js	export	libs/greenput/src/index.js	7
 js	export	libs/greenput/src/index.js	8
 js	export	libs/greenput/src/index.js	9
+js	export	libs/greenput/src/index.js	10
+js	export	libs/greenput/src/index.js	11
 js	export	libs/pm/src/index.js	1
 js	export	libs/pm/src/index.js	2
 js	export	libs/pm/src/index.js	3
@@ -8447,6 +8456,8 @@ PER_LEAD_USD	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-rate-
 PER_LEAD_USD	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts	88
 PER_SERVICE_LEAD_USD	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-rate-card.ts	11
 PER_SERVICE_LEAD_USD	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts	126
+percentile	export	libs/greenput/src/index.js	11
+percentile	function	libs/greenput/src/scorecard.js	5
 percentToFraction	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/settings-forms.ts	129
 PermissionsPolicy	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	89
 PermissionsPolicy	export	apps/basenative-framework/workspace/packages/middleware/types/security-headers.d.ts	14
@@ -9671,6 +9682,7 @@ SchemeBlock	export	apps/basenative-framework/workspace/packages/theme/types/inde
 SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/src/shared/expression.js	1
 SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	22
 ScopedAdapter	export	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	74
+scorecard	export	libs/greenput/src/index.js	11
 scoreCardPreset	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	72
 scoreCardPreset	function	apps/basenative-framework/workspace/packages/og-image/src/presets.js	193
 scoreCardPreset	export	apps/basenative-framework/workspace/packages/og-image/src/satori.js	51

@@ -3821,7 +3821,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          16,
+          17,
           6,
           0,
           3,
@@ -4303,5 +4303,5 @@
       }
     ]
   },
-  "symbolsCount": 11336
+  "symbolsCount": 11348
 }

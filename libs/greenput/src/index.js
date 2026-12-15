@@ -7,3 +7,5 @@ export { validateContent, assertContent } from './content.js';
 export { leadsPasskeyStore } from './leads-store.js';
 export { leadRoutes, ownerRoutes, hubStats, submitLead } from './site.js';
 export { mailerReady, bindingMailer, envMailer } from './mailer.js';
+export { GATE, evaluateGate } from './gate.js';
+export { buildScorecard, percentile } from './scorecard.js';
