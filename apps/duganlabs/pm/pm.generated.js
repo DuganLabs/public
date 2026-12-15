@@ -635,7 +635,8 @@ export default {
           "roadmap": "R3",
           "size": "M",
           "lane": "openclaw@mini",
-          "priority": "P2"
+          "priority": "P2",
+          "pr": "https://github.com/DuganLabs/public/pull/194"
         }
       },
       {

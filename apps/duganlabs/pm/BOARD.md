@@ -243,6 +243,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - lane: openclaw@mini
   - priority: P2
+  - pr: https://github.com/DuganLabs/public/pull/194
 - T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
   - brief: F23
   - epic: E14
