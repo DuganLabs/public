@@ -8,7 +8,7 @@ import {
   DOI_DEFAULTS,
   validateDoubleOptIn,
   resolveDoubleOptIn,
-  confirmationEmail,
+  verificationCodeEmail,
   noopMailer,
   memoryMailer,
   assertMailer
@@ -77,24 +77,23 @@ test('resolveDoubleOptIn', async (t) => {
   });
 });
 
-test('confirmationEmail', async (t) => {
-  await t.test('content and escaping', () => {
-    const email = confirmationEmail({
-      siteName: '<script>alert(1)</script> My Site',
-      domain: 'example.com',
-      link: 'https://example.com/verify?token=123',
-      ttlDays: 5
-    });
-
-    assert.strictEqual(email.subject, 'Confirm your email for <script>alert(1)</script> My Site');
+test('verificationCodeEmail', async (t) => {
+  await t.test('plain code email, escaped, no consent or marketing lines', () => {
+    const email = verificationCodeEmail({ siteName: '<script>alert(1)<\/script> My Site', domain: 'example.com', code: '042917', ttlMinutes: 15, link: 'https://example.com/confirm/t.s' });
+    assert.strictEqual(email.subject, 'Your <script>alert(1)<\/script> My Site verification code');
     assert.ok(email.html.includes('&lt;script&gt;'));
-    assert.ok(email.text.includes('https://example.com/verify?token=123'));
+    assert.ok(email.text.includes('042917'));
+    assert.ok(email.text.includes('It expires in 15 minutes.'));
+    assert.ok(email.text.includes('Or open this link: https://example.com/confirm/t.s'));
+    assert.ok(email.text.endsWith("If this wasn't you, ignore this email."));
+    assert.doesNotMatch(email.text + email.html, /marketing|consent|confirm your email/i);
+    assert.strictEqual(email.headers, undefined);
   });
 
-  await t.test('https-only enforcement', () => {
-    assert.throws(() => {
-      confirmationEmail({ siteName: 'S', domain: 'D', link: 'http://insecure.com', ttlDays: 1 });
-    }, /link must start with https:\/\//);
+  await t.test('exactly six digits; a non-https link is left out', () => {
+    assert.throws(() => verificationCodeEmail({ siteName: 'S', domain: 'D', code: '12345', ttlMinutes: 15 }), /6 digits/);
+    assert.throws(() => verificationCodeEmail({ siteName: 'S', domain: 'D', code: 'abcdef', ttlMinutes: 15 }), /6 digits/);
+    assert.doesNotMatch(verificationCodeEmail({ siteName: 'S', domain: 'D', code: '123456', ttlMinutes: 15, link: 'http://insecure.com' }).text, /insecure/);
   });
 });
 

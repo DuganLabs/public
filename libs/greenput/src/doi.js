@@ -67,34 +67,31 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-/** unsubscribeUrl (https, the one-click link) adds the footer line and the RFC 8058 List-Unsubscribe headers. */
-export function confirmationEmail({ siteName, domain, link, ttlDays, unsubscribeUrl }) {
-  if (typeof link !== 'string' || !link.startsWith('https://')) throw new Error('confirmationEmail: link must start with https://');
+/**
+ * The verification email (Warren, Dec 14): a plain code email. Consent was given at the signup checkbox, so it carries no
+ * consent or marketing copy. The signed link stays as a fallback; unsubscribeUrl adds only the RFC 8058 List-Unsubscribe
+ * headers (no body line).
+ */
+export function verificationCodeEmail({ siteName, domain, code, ttlMinutes, link, unsubscribeUrl }) {
+  if (!/^\d{6}$/.test(String(code))) throw new Error('verificationCodeEmail: code must be exactly 6 digits');
   const name = String(siteName).replace(/[\r\n]+/g, ' ');
-  const days = Number(ttlDays);
-  const subject = 'Confirm your email for ' + name;
+  const mins = Number(ttlMinutes);
+  const fallback = typeof link === 'string' && link.startsWith('https://') ? link : null;
+  const subject = 'Your ' + name + ' verification code';
   const text = [
-    'Someone entered this address on ' + domain + '.',
-    'Click the link to confirm: ' + link,
-    'The link works once and expires in ' + days + ' days.',
-    'No marketing email is sent until you confirm.',
-    'If this was not you, ignore this email.'
+    'Your ' + name + ' verification code is:',
+    String(code),
+    'Enter it on ' + domain + '. It expires in ' + mins + ' minutes.',
+    ...(fallback ? ['Or open this link: ' + fallback] : []),
+    "If this wasn't you, ignore this email.",
   ].join('\n\n');
-  const headers = unsubscribeUrl ? listUnsubscribeHeaders(unsubscribeUrl) : undefined;
   const html =
-    '<h1>Confirm your email for ' + escapeHtml(name) + '</h1>' +
-    '<p>Someone entered this address on ' + escapeHtml(domain) + '. Click the link to confirm: ' +
-    '<a href="' + escapeHtml(link) + '">' + escapeHtml(link) + '</a></p>' +
-    '<p>The link works once and expires in ' + days + ' days. No marketing email is sent until you confirm. If this was not you, ignore this email.</p>';
-  if (unsubscribeUrl) {
-    return {
-      subject,
-      text: text + '\n\nUnsubscribe: ' + unsubscribeUrl,
-      html: html + '<p><a href="' + escapeHtml(unsubscribeUrl) + '">Unsubscribe</a></p>',
-      headers,
-    };
-  }
-  return { subject, text, html };
+    '<p>Your ' + escapeHtml(name) + ' verification code is:</p>' +
+    '<p style="font-size:28px;font-weight:700;letter-spacing:6px;font-family:ui-monospace,Menlo,Consolas,monospace">' + escapeHtml(code) + '</p>' +
+    '<p>Enter it on ' + escapeHtml(domain) + '. It expires in ' + mins + ' minutes.</p>' +
+    (fallback ? '<p>Or open this link: <a href="' + escapeHtml(fallback) + '">' + escapeHtml(fallback) + '</a></p>' : '') +
+    "<p>If this wasn't you, ignore this email.</p>";
+  return unsubscribeUrl ? { subject, text, html, headers: listUnsubscribeHeaders(unsubscribeUrl) } : { subject, text, html };
 }
 
 // Mailer interface: async send({to, subject, text, html, headers?}) -> { success, error?, messageId? }.

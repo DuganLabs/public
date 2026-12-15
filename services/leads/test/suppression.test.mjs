@@ -67,7 +67,7 @@ test('act=false only describes; act=true unsubscribes immediately, is idempotent
   assert.equal(x.row().status, 'unsubscribed');
   const again = await (await x.post('/unsubscribe', { token: unsub, act: true, doi: DOI })).json();
   assert.equal(again.state, 'unsubscribed');
-  assert.deepEqual(x.events(x.row().id), ['request', 'confirm', 'unsubscribe'], 'one unsubscribe event, not two');
+  assert.deepEqual(x.events(x.row().id), ['submit', 'request', 'confirm', 'unsubscribe'], 'one unsubscribe event, not two');
   const view2 = await (await x.post('/unsubscribe', { token: unsub, act: false })).json();
   assert.equal(view2.state, 'unsubscribed');
   const list = await (await worker.fetch(new Request('https://leads.internal/leads?source=demo&format=json'), x.env, {})).json();
