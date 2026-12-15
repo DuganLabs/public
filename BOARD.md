@@ -21,7 +21,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E10 Google Tag Manager container as code (optional, opt-in per app) | proposed | all | 0/4 | duganlabs/F19, duganlabs/F20, duganlabs/F21, duganlabs/F22 |
 | E11 Built on GreenPut with BaseNative: email subscribe everywhere | dropped | all | 0/0 | — |
 | E12 Standard naming and one directory per product | accepted | all | 0/16 | duganlabs/F26, duganlabs/F27, duganlabs/F28, duganlabs/F29, duganlabs/F30 |
-| E13 First paid invoice | in_progress | greenput, hipowerinc | 2/5 | greenput/F23, greenput/F24, greenput/F25, greenput/F26, greenput/F27 |
+| E13 First paid invoice | in_progress | greenput, hipowerinc | 0/5 | greenput/F23, greenput/F24, greenput/F25, greenput/F26, greenput/F27 |
 | E15 Local models fine-tuned on BaseNative | proposed | basenative | 0/1 | basenative/F10 |
 
 ## Apps
@@ -31,7 +31,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 42 | 5 | 0 | 1 | 10 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 17 | 4 | 0 | 3 | 7 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| greenput | 17 | 6 | 0 | 3 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 2 | 0 | 1 | 3 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 2 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -60,7 +60,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (16)
+## Ready (18)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -73,6 +73,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - greenput/T22 — Email sending from notify.greenput.com (brief F20, epic E14)
 - greenput/T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com (brief F23, epic E13)
 - greenput/T29 — [VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags (brief F27, epic E13)
+- greenput/T26 — [VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator (brief F24, epic E13)
+- greenput/T27 — [VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook (brief F25, epic E13)
 - greenput/T28 — [VERIFIED] W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated) (brief F26, epic E13)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private." plus sign-in (brief F3)
 - pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6)

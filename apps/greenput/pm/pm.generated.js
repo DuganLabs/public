@@ -334,6 +334,32 @@ export default {
         }
       },
       {
+        "id": "T26",
+        "kind": "task",
+        "status": "accepted",
+        "title": "[VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator",
+        "props": {
+          "brief": "F24",
+          "epic": "E13",
+          "priority": "P1",
+          "size": "M",
+          "why": "After W1. CAO executing."
+        }
+      },
+      {
+        "id": "T27",
+        "kind": "task",
+        "status": "accepted",
+        "title": "[VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook",
+        "props": {
+          "brief": "F25",
+          "epic": "E13",
+          "priority": "P1",
+          "size": "L",
+          "why": "After W2. CAO executing."
+        }
+      },
+      {
         "id": "T28",
         "kind": "task",
         "status": "accepted",
@@ -386,36 +412,6 @@ export default {
           "lane": "openclaw@mini",
           "pr": "https://github.com/DuganLabs/public/pull/185",
           "last": "accepted -> review by sem 2026-12-14 (pr opened)"
-        }
-      },
-      {
-        "id": "T27",
-        "kind": "task",
-        "status": "done",
-        "title": "[VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook",
-        "props": {
-          "brief": "F25",
-          "epic": "E13",
-          "priority": "P1",
-          "size": "L",
-          "why": "After W2. CAO executing.",
-          "pr": "https://github.com/DuganLabs/public/pull/153",
-          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (#153 merged 745dfe1; verify-t27-bilateral passes on main)"
-        }
-      },
-      {
-        "id": "T26",
-        "kind": "task",
-        "status": "done",
-        "title": "[VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator",
-        "props": {
-          "brief": "F24",
-          "epic": "E13",
-          "priority": "P1",
-          "size": "M",
-          "why": "After W1. CAO executing.",
-          "pr": "https://github.com/DuganLabs/public/pull/145",
-          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (#145 merged 3621b10; verify-t26-routing passes on main)"
         }
       },
       {

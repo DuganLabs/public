@@ -3828,10 +3828,10 @@
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
           17,
-          4,
+          6,
           0,
           3,
-          7
+          5
         ],
         "briefs": [
           {
