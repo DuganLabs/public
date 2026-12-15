@@ -19,6 +19,10 @@
         "{workspaceRoot}/apps/*/content.json",
         "{workspaceRoot}/apps/*/www/content.json",
         "{workspaceRoot}/apps/greenput/wrangler.toml",
+        "{workspaceRoot}/apps/*/wrangler.toml",
+        "{workspaceRoot}/apps/duganlabs/www/wrangler.toml",
+        "{workspaceRoot}/apps/*/src/index.js",
+        "{workspaceRoot}/apps/duganlabs/www/src/index.js",
         "{workspaceRoot}/apps/greenput/deploy.json",
         "{workspaceRoot}/.github/workflows/ci.yml"
       ],

@@ -13,18 +13,13 @@ observability = { enabled = true }
 routes = [
   { pattern = "warrendugan.com/*", zone_name = "warrendugan.com" },
   { pattern = "www.warrendugan.com/*", zone_name = "warrendugan.com" },
-  # Owner-only legacy site: passkey gate in this Worker, legacy Worker behind UPSTREAM.
+  # Owner-only host: passkey gate and owner pages in this Worker; no other Worker is forwarded to.
   { pattern = "private.warrendugan.com/*", zone_name = "warrendugan.com" },
 ]
 
 [[services]]
 binding = "LEADS"
 service = "dl-leads"
-
-# Legacy site (Worker warrendugan-private) served at private.warrendugan.com/site; gated by createPrivateGate.
-[[services]]
-binding = "UPSTREAM"
-service = "warrendugan-private"
 
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
@@ -39,9 +34,6 @@ routes = []
 [[env.staging.services]]
 binding = "LEADS"
 service = "dl-leads-staging"
-[[env.staging.services]]
-binding = "UPSTREAM"
-service = "warrendugan-private"
 [env.staging.vars]
 PRIVATE_HOST = "dl-warrendugan-staging.greenput.workers.dev" # staging exercises the private-host gate here
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)

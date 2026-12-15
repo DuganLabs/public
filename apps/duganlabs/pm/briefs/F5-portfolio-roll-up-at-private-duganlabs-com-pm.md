@@ -35,7 +35,7 @@ Takes over the route that duganlabs T4 ("Serve /pm from the duganlabs Worker") w
 - [ ] With an owner session, the page lists all 11 apps that have apps/<app>/pm/BOARD.md: basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd. Each row shows the five column counts. The page also lists every epic in pm/EPICS.md with its status. The counts and epic rows match root BOARD.md from `node tools/pm/sync.mjs` on that commit.
 - [ ] /pm.json returns that cross-app model (apps, column counts, epics, briefs), not only the duganlabs app.
 - [ ] The duganlabs kanban and duganlabs brief links are on this page, so F4 does not add a second board at the same path.
-- [ ] A private path this page does not handle still reaches serviceUpstream('UPSTREAM').
+- [ ] A private path this page does not handle returns the platform 404 and reaches no other Worker (the legacy UPSTREAM forward was retired in T179628, 2026-12-14; it used to reach serviceUpstream('UPSTREAM')).
 - [ ] The response uses a nonce CSP, cache-control private, no-store, noindex, and no style attributes. With an owner session, Lighthouse 13 Performance, Accessibility, and Best Practices are each at least 95 on mobile and desktop (standards/web-platform.md). SEO does not apply, because the response is noindex.
 
 decision: CDO, 2026-12-05

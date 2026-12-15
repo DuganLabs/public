@@ -8,7 +8,8 @@ const read = (f) => readFileSync(new URL('../../../apps/duganlabs/www/' + f, imp
 
 test('duganlabs: createTenant + createPrivateGate from BaseNative, no coming-soon import', () => {
   const entry = read('src/index.js');
-  assert.match(entry, /import \{ createPrivateGate, serviceUpstream \} from '@duganlabs\/basenative';/);
+  assert.match(entry, /import \{ createPrivateGate \} from '@duganlabs\/basenative';/);
+  assert.doesNotMatch(entry.replace(/^\s*\/\/.*$/gm, ''), /serviceUpstream|UPSTREAM/, 'no legacy Worker forward (see apex-private-retired.test.mjs)');
   assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
   assert.match(entry, /createPrivateGate\(createTenant\(content, brandAssets, \{ links \}\)/);
   assert.match(entry, /import \{ portfolioUpstream, PORTFOLIO_LINK \} from '@duganlabs\/pm\/portfolio';/);

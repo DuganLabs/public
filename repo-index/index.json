@@ -264,7 +264,7 @@
       "name": "duganlabs",
       "type": "app",
       "path": "apps/duganlabs/www",
-      "purpose": "Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker.",
+      "purpose": "Coming-soon site for duganlabs.com, with the owner hub and portfolio on private.duganlabs.com (no legacy Worker forward).",
       "domain": "duganlabs.com",
       "tags": [
         "npm:private",
@@ -310,12 +310,10 @@
               "private.duganlabs.com/*"
             ],
             "bindings": [
-              "LEADS",
-              "UPSTREAM"
+              "LEADS"
             ],
             "services": [
               "dl-leads",
-              "duganlabs-private",
               "dl-leads-staging"
             ],
             "d1": [],
@@ -337,12 +335,10 @@
           "private.duganlabs.com/*"
         ],
         "bindings": [
-          "LEADS",
-          "UPSTREAM"
+          "LEADS"
         ],
         "services": [
           "dl-leads",
-          "duganlabs-private",
           "dl-leads-staging"
         ],
         "d1": [],
@@ -364,7 +360,6 @@
       "test": null,
       "dependsOn": [
         "basenative-kit",
-        "duganlabs-private",
         "greenput-kit",
         "leads",
         "pm"
@@ -399,7 +394,7 @@
       "name": "duganlabs-private",
       "type": "app",
       "path": "apps/duganlabs/private",
-      "purpose": "Legacy duganlabs.com site, now served at private.duganlabs.com.",
+      "purpose": "Legacy duganlabs.com site (blog, ecosystem). Unrouted: no Worker binds it. Worker and KV kept, not deleted.",
       "domain": null,
       "tags": [
         "scope:site",
@@ -474,9 +469,7 @@
       ],
       "test": "node --test 'apps/duganlabs/private/tests/*.test.mjs'",
       "dependsOn": [],
-      "usedBy": [
-        "duganlabs"
-      ],
+      "usedBy": [],
       "parent": null
     },
     {
@@ -545,7 +538,7 @@
       "name": "greenput",
       "type": "app",
       "path": "apps/greenput",
-      "purpose": "Coming-soon site for greenput.com, with a private-host gate to the marketing Worker.",
+      "purpose": "Coming-soon site for greenput.com, with the owner hub on private.greenput.com (no marketing Worker forward).",
       "domain": "greenput.com",
       "tags": [
         "npm:private",
@@ -601,14 +594,11 @@
               "private.greenput.com/*"
             ],
             "bindings": [
-              "LEADS",
-              "UPSTREAM"
+              "LEADS"
             ],
             "services": [
               "dl-leads",
-              "greenput-marketing",
-              "dl-leads-staging",
-              "greenput-marketing-staging"
+              "dl-leads-staging"
             ],
             "d1": [],
             "vars": [
@@ -630,14 +620,11 @@
           "private.greenput.com/*"
         ],
         "bindings": [
-          "LEADS",
-          "UPSTREAM"
+          "LEADS"
         ],
         "services": [
           "dl-leads",
-          "greenput-marketing",
-          "dl-leads-staging",
-          "greenput-marketing-staging"
+          "dl-leads-staging"
         ],
         "d1": [],
         "vars": [
@@ -659,7 +646,6 @@
       "dependsOn": [
         "basenative-kit",
         "greenput-kit",
-        "greenput-platform",
         "leads",
         "pm"
       ],
@@ -827,9 +813,7 @@
       ],
       "test": "NX_NO_CLOUD=true pnpm exec nx run-many -t test --exclude=greenput",
       "dependsOn": [],
-      "usedBy": [
-        "greenput"
-      ],
+      "usedBy": [],
       "parent": null
     },
     {
@@ -1686,7 +1670,7 @@
       "name": "warrendugan",
       "type": "app",
       "path": "apps/warrendugan",
-      "purpose": "Coming-soon site for warrendugan.com, with a private-host gate to the legacy site.",
+      "purpose": "Coming-soon site for warrendugan.com, with the owner hub on private.warrendugan.com (no legacy Worker forward).",
       "domain": "warrendugan.com",
       "tags": [
         "npm:private",
@@ -1732,12 +1716,10 @@
               "private.warrendugan.com/*"
             ],
             "bindings": [
-              "LEADS",
-              "UPSTREAM"
+              "LEADS"
             ],
             "services": [
               "dl-leads",
-              "warrendugan-private",
               "dl-leads-staging"
             ],
             "d1": [],
@@ -1759,12 +1741,10 @@
           "private.warrendugan.com/*"
         ],
         "bindings": [
-          "LEADS",
-          "UPSTREAM"
+          "LEADS"
         ],
         "services": [
           "dl-leads",
-          "warrendugan-private",
           "dl-leads-staging"
         ],
         "d1": [],
@@ -1788,8 +1768,7 @@
         "basenative-kit",
         "greenput-kit",
         "leads",
-        "pm",
-        "warrendugan-private"
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -1798,7 +1777,7 @@
       "name": "warrendugan-private",
       "type": "app",
       "path": "apps/warrendugan-private",
-      "purpose": "Legacy warrendugan.com site, now served at private.warrendugan.com/site.",
+      "purpose": "Legacy warrendugan.com site. Unrouted: no Worker binds it. Worker kept, not deleted.",
       "domain": null,
       "tags": [
         "scope:site",
@@ -1869,9 +1848,7 @@
       ],
       "test": "node --test 'apps/warrendugan-private/tests/*.test.mjs'",
       "dependsOn": [],
-      "usedBy": [
-        "warrendugan"
-      ],
+      "usedBy": [],
       "parent": null
     },
     {
