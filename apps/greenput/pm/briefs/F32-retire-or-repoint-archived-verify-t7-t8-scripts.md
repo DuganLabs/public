@@ -1,6 +1,6 @@
 # F32 — Retire or repoint the archived greenput-platform verify-t7 and verify-t8 scripts
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +0
