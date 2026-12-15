@@ -657,7 +657,7 @@ export default {
       {
         "id": "T61",
         "kind": "task",
-        "status": "in_progress",
+        "status": "review",
         "title": "new-app --preflight: read-only go-live check of the repo-side onboarding steps",
         "props": {
           "brief": "F34",
@@ -666,7 +666,7 @@ export default {
           "size": "M",
           "after": "T59",
           "source": "TPM, 2026-12-14",
-          "last": "accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ACs read from F34)"
+          "last": "in_progress -> review by sem 2026-12-15 (PR 217; new-app-preflight tests 14/14 on the Tower, each step mutation-checked)"
         }
       },
       {

@@ -264,6 +264,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## In Progress
 
+## Review
+
 - T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
   - brief: F34
   - epic: E14
@@ -271,10 +273,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - after: T59
   - source: TPM, 2026-12-14
-  - last: accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ACs read from F34)
-
-## Review
-
+  - last: in_progress -> review by sem 2026-12-15 (PR 217; new-app-preflight tests 14/14 on the Tower, each step mutation-checked)
 
 ## Done
 

@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 4 | 1 | 0 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 42 | 4 | 1 | 0 | 16 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 42 | 4 | 0 | 1 | 16 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 26 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 2 | 0 | 2 | 3 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -40,9 +40,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (11)
+## Review (12)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- duganlabs/T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps (brief F34, epic E14)
 - greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14, https://github.com/DuganLabs/public/pull/184)
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - hipowerinc/T8 — Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon) (brief F4, epic E1)
@@ -54,10 +55,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - warrenmd/T3 — Serve /pm from the warrenmd Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
-## In Progress (2)
+## In Progress (1)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
-- duganlabs/T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps (brief F34, epic E14)
 
 ## Ready (15)
 
