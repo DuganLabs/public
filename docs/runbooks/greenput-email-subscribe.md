@@ -6,7 +6,7 @@ Gate (a flow type is offered to customers only after all of these): 30 days on a
 
 ## Overview
 * Visitor submits email form via `createTenant` in `libs/greenput`.
-* Double opt-in is OFF for all tenants until Warren records the F19 lawyer review result on greenput board card T31.
+* Double opt-in is OFF for all tenants until Warren records his go on the final consent copy (greenput T31) on greenput board card T31.
 * Set `signup.doubleOptIn.enabled` in tenant `content.json` only after T31 review.
 * Confirmation and subscriber mail processed via mailer in `libs/greenput/src/mailer.js`.
 * Lead states: `pending`, `confirmed`, `unsubscribed`, `suppressed`.

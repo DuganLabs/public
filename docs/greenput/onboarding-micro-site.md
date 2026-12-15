@@ -46,7 +46,7 @@ Only `enabled` is needed; the others show their defaults and are validated (ttlD
 - A pending address is not a lead: the leads view, CSV, stats and the new-lead webhook only see `confirmed` rows. The leads view shows the count by state. Pilot requests (phone, service or ZIP) never take this path, so pilot routing is untouched.
 - A suppressed address never re-enters the flow; an unsubscribed one starts the opt-in again. Request, resend, confirm and expire are written to `consent_events` (site, disclosure version, page URL, hashed IP, user agent, time), a stand-in until the F7 ledger lands.
 - Sending: `createTenant(content, assets, { mailer })` takes any object with `async send({ to, subject, text, html })` (see `libs/greenput/src/doi.js`). Until the notify.greenput.com sender (T22) exists the default mailer fails closed: a tenant that enables double opt-in without one shows an error instead of "Check your inbox". Do not enable it on a live tenant before T22.
-- The link is signed with `BOOKING_LINK_SECRET` (Doppler duganlabs, the dl-leads secret already in use). The confirmation email copy needs the F19 lawyer review before launch.
+- The link is signed with `BOOKING_LINK_SECRET` (Doppler duganlabs, the dl-leads secret already in use). The confirmation email copy needs Warren's go on the final consent copy (greenput T31) before launch.
 
 
 ### One-click unsubscribe, suppression, bounces (T23, brief F21)
