@@ -83,6 +83,41 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
+- T25 — W1: Live Turnstile and a real lead in D1 from hipowerinc.com
+  - brief: F23
+  - epic: E13
+  - priority: P1
+  - size: S
+  - why: First paid invoice, step 1. CAO executing.
+  - blocked_by: no Turnstile result stored per lead; no real hipowerinc lead yet (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
+- T29 — Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags
+  - brief: F27
+  - epic: E13
+  - priority: P1
+  - size: M
+  - why: Runs alongside W1. CAO executing.
+  - blocked_by: no model-usage ledger; spam flagged by hand only; no tests for the gemma4 default or the ledger (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
+- T26 — W2: Routing lookup and email + SMS notification to the pilot operator
+  - brief: F24
+  - epic: E13
+  - priority: P1
+  - size: M
+  - why: After W1. CAO executing.
+  - blocked_by: operator contact inactive; lead_events empty; no Twilio sender or A2P result; no retry test (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
+- T27 — W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook
+  - brief: F25
+  - epic: E13
+  - priority: P1
+  - size: L
+  - why: After W2. CAO executing.
+  - blocked_by: no Stripe customer or invoice for HiPowerInc (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
+- T28 — W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)
+  - brief: F26
+  - epic: E13
+  - priority: P1
+  - size: S
+  - why: After W3. Closes E13.
+  - blocked_by: no real lead trail; no F26 evidence (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
 
 ## Ready
 
@@ -98,36 +133,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P0
   - size: S
   - source: TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)
-- T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com
-  - brief: F23
-  - epic: E13
-  - priority: P1
-  - size: S
-  - why: First paid invoice, step 1. CAO executing.
-- T29 — [VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags
-  - brief: F27
-  - epic: E13
-  - priority: P1
-  - size: M
-  - why: Runs alongside W1. CAO executing.
-- T26 — [VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator
-  - brief: F24
-  - epic: E13
-  - priority: P1
-  - size: M
-  - why: After W1. CAO executing.
-- T27 — [VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook
-  - brief: F25
-  - epic: E13
-  - priority: P1
-  - size: L
-  - why: After W2. CAO executing.
-- T28 — [VERIFIED] W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)
-  - brief: F26
-  - epic: E13
-  - priority: P1
-  - size: S
-  - why: After W3. Closes E13.
 
 ## In Progress
 

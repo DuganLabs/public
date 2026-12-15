@@ -31,7 +31,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 41 | 8 | 0 | 2 | 11 | 32/34 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 18 | 7 | 0 | 3 | 5 | 24/29 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| greenput | 23 | 2 | 0 | 3 | 5 | 24/29 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 1 | 0 | 1 | 3 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 2 | 1 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -61,7 +61,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (20)
+## Ready (15)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -76,11 +76,6 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - greenput/T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert) (brief F20, epic E14)
 - greenput/T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare (plan only; apply needs Warren) (brief F28, epic E14)
-- greenput/T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com (brief F23, epic E13)
-- greenput/T29 — [VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags (brief F27, epic E13)
-- greenput/T26 — [VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator (brief F24, epic E13)
-- greenput/T27 — [VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook (brief F25, epic E13)
-- greenput/T28 — [VERIFIED] W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated) (brief F26, epic E13)
 - pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6)
 - t4bs/T6 — Private T4BS brand shell (see pendingbusiness/F4) (epic E6)
 

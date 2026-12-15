@@ -314,6 +314,76 @@ export default {
         }
       },
       {
+        "id": "T25",
+        "kind": "task",
+        "status": "proposed",
+        "title": "W1: Live Turnstile and a real lead in D1 from hipowerinc.com",
+        "props": {
+          "brief": "F23",
+          "epic": "E13",
+          "priority": "P1",
+          "size": "S",
+          "why": "First paid invoice, step 1. CAO executing.",
+          "blocked_by": "no Turnstile result stored per lead; no real hipowerinc lead yet (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
+        }
+      },
+      {
+        "id": "T29",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags",
+        "props": {
+          "brief": "F27",
+          "epic": "E13",
+          "priority": "P1",
+          "size": "M",
+          "why": "Runs alongside W1. CAO executing.",
+          "blocked_by": "no model-usage ledger; spam flagged by hand only; no tests for the gemma4 default or the ledger (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
+        }
+      },
+      {
+        "id": "T26",
+        "kind": "task",
+        "status": "proposed",
+        "title": "W2: Routing lookup and email + SMS notification to the pilot operator",
+        "props": {
+          "brief": "F24",
+          "epic": "E13",
+          "priority": "P1",
+          "size": "M",
+          "why": "After W1. CAO executing.",
+          "blocked_by": "operator contact inactive; lead_events empty; no Twilio sender or A2P result; no retry test (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
+        }
+      },
+      {
+        "id": "T27",
+        "kind": "task",
+        "status": "proposed",
+        "title": "W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook",
+        "props": {
+          "brief": "F25",
+          "epic": "E13",
+          "priority": "P1",
+          "size": "L",
+          "why": "After W2. CAO executing.",
+          "blocked_by": "no Stripe customer or invoice for HiPowerInc (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
+        }
+      },
+      {
+        "id": "T28",
+        "kind": "task",
+        "status": "proposed",
+        "title": "W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)",
+        "props": {
+          "brief": "F26",
+          "epic": "E13",
+          "priority": "P1",
+          "size": "S",
+          "why": "After W3. Closes E13.",
+          "blocked_by": "no real lead trail; no F26 evidence (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
+        }
+      },
+      {
         "id": "T22",
         "kind": "task",
         "status": "accepted",
@@ -337,71 +407,6 @@ export default {
           "priority": "P0",
           "size": "S",
           "source": "TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)"
-        }
-      },
-      {
-        "id": "T25",
-        "kind": "task",
-        "status": "accepted",
-        "title": "[DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com",
-        "props": {
-          "brief": "F23",
-          "epic": "E13",
-          "priority": "P1",
-          "size": "S",
-          "why": "First paid invoice, step 1. CAO executing."
-        }
-      },
-      {
-        "id": "T29",
-        "kind": "task",
-        "status": "accepted",
-        "title": "[VERIFIED] Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags",
-        "props": {
-          "brief": "F27",
-          "epic": "E13",
-          "priority": "P1",
-          "size": "M",
-          "why": "Runs alongside W1. CAO executing."
-        }
-      },
-      {
-        "id": "T26",
-        "kind": "task",
-        "status": "accepted",
-        "title": "[VERIFIED] W2: Routing lookup and email + SMS notification to the pilot operator",
-        "props": {
-          "brief": "F24",
-          "epic": "E13",
-          "priority": "P1",
-          "size": "M",
-          "why": "After W1. CAO executing."
-        }
-      },
-      {
-        "id": "T27",
-        "kind": "task",
-        "status": "accepted",
-        "title": "[VERIFIED] W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook",
-        "props": {
-          "brief": "F25",
-          "epic": "E13",
-          "priority": "P1",
-          "size": "L",
-          "why": "After W2. CAO executing."
-        }
-      },
-      {
-        "id": "T28",
-        "kind": "task",
-        "status": "accepted",
-        "title": "[VERIFIED] W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)",
-        "props": {
-          "brief": "F26",
-          "epic": "E13",
-          "priority": "P1",
-          "size": "S",
-          "why": "After W3. Closes E13."
         }
       },
       {
