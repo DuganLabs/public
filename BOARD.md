@@ -14,7 +14,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 10/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
 | E5 PM platform phase 2 | accepted | all | 4/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
-| E6 Design baseline | proposed | all | 1/17 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, basenative/F11, duganlabs/F10, duganlabs/F11, pendingbusiness/F4, pendingbusiness/F8 |
+| E6 Design baseline | proposed | all | 2/17 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, basenative/F11, duganlabs/F10, duganlabs/F11, pendingbusiness/F4, pendingbusiness/F8 |
 | E7 Org usage, local models, and cost plan | proposed | duganlabs | 0/5 | duganlabs/F12, duganlabs/F13, duganlabs/F14, duganlabs/F15, duganlabs/F16 |
 | E8 Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults | accepted | all | 0/5 | duganlabs/F17, duganlabs/F18, duganlabs/F35, greenput/F7, greenput/F13 |
 | E9 GreenPut TCPA, CCPA/CPRA and GDPR compliance | proposed | greenput | 0/10 | greenput/F8, greenput/F9, greenput/F10, greenput/F11, greenput/F12, greenput/F14, greenput/F15, greenput/F16, greenput/F17, greenput/F18 |
@@ -28,7 +28,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 5 | 3 | 1 | 1 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| basenative | 5 | 3 | 1 | 0 | 6 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 41 | 3 | 1 | 0 | 18 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 27 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
@@ -40,9 +40,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (12)
+## Review (11)
 
-- basenative/T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) (brief F11, epic E6)
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14, https://github.com/DuganLabs/public/pull/184)
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
