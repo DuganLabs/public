@@ -85,22 +85,6 @@ export default {
     "milestones": [],
     "backlog": [
       {
-        "id": "T5",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Apex shows \"PendingBusiness. Private.\", keeps the email signup and links sign-in to private.pendingbusiness.com",
-        "props": {
-          "brief": "F3",
-          "roadmap": "R4",
-          "epic": "E14",
-          "priority": "P1",
-          "size": "S",
-          "why": "Re-scoped 2026-12-14 (SEM triage): the Dec 5 plan removed the apex lead form, which conflicts with E14 (email signup on every apex). The apex keeps the signup and gains a sign-in link. UI: waits for CDO design ACs.",
-          "source": "SEM triage, 2026-12-14",
-          "decision": "Chief, 2026-12-05"
-        }
-      },
-      {
         "id": "T7",
         "kind": "task",
         "status": "proposed",
@@ -125,6 +109,22 @@ export default {
           "after": "T5, T7",
           "source": "CTO per Chief, 2026-12-05",
           "decision": "Chief, 2026-12-05 (no Worker rename; low priority; after T5 and T7)"
+        }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Apex shows \"PendingBusiness. Private.\", keeps the email signup and links sign-in to private.pendingbusiness.com",
+        "props": {
+          "brief": "F3",
+          "roadmap": "R4",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "why": "Re-scoped 2026-12-14 (SEM triage): the apex keeps the E14 email signup (primary action, button \"Notify me\") and gains a secondary \"Sign in\" link. CDO design ACs attached 2026-12-14.",
+          "source": "SEM triage, 2026-12-14",
+          "decision": "Chief, 2026-12-05"
         }
       },
       {
@@ -298,7 +298,7 @@ export default {
       "slug": "apex-shows-pendingbusiness-private-plus-sign-in",
       "file": "F3-apex-shows-pendingbusiness-private-plus-sign-in.md",
       "title": "Apex shows \"PendingBusiness. Private.\", keeps the email signup and links sign-in",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
         "tier": "1",
@@ -307,12 +307,12 @@ export default {
         "epic": "E14",
         "cards": "T5",
         "decision": "Chief, 2026-12-05",
-        "source": "SEM triage, 2026-12-14 (re-scoped: the Dec 5 plan removed the apex form, which conflicts with E14)"
+        "source": "SEM triage, 2026-12-14 (re-scoped: the Dec 5 plan removed the apex form, which conflicts with E14); CDO design ACs and hero copy decision, 2026-12-14"
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "pendingbusiness.com still leads with \"Request an invitation\": `apps/pendingbusiness/content.json` sets `cta` to \"Request an invitation\" on the shared lead form, with a Private beta pill, a treasury headline and feature cards. The brand description is already \"PendingBusiness. Private.\"\n\nThe Dec 5 plan (Chief) removed the lead form from the apex. E14 (Warren via Chief, 2026-12-14) puts the email signup on every apex: `content.json` has `signup.enabled: true` and `validateTenant` fails any tenant whose apex lacks a working signup (#181). The two cannot both hold, so the apex keeps the signup and adds a sign-in link."
+          "text": "pendingbusiness.com still leads with \"Request an invitation\": `apps/pendingbusiness/content.json` sets `cta` to \"Request an invitation\" on the shared lead form, with a Private beta pill, a treasury headline and feature cards. The brand description is already \"PendingBusiness. Private.\"\n\nThe Dec 5 plan (Chief) removed the lead form from the apex. E14 (Warren via Chief, 2026-12-14) puts the email signup on every apex: `content.json` has `signup.enabled: true` and `validateTenant` fails any tenant whose apex lacks a working signup (#181). The two cannot both hold, so the apex keeps the signup and adds a sign-in link.\n\nToday the signup button label comes from the top-level `cta` in content.json (`libs/basenative/src/render.js`: `c.cta` or \"Request access\" / \"Get early access\"), so a per-tenant label of \"Notify me\" needs one small shared change."
         },
         {
           "name": "Users",
@@ -320,23 +320,19 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "The apex shows \"PendingBusiness. Private.\" with the standard email signup and a sign-in link to private.pendingbusiness.com, and nothing about features, yield or members."
+          "text": "The apex shows \"PendingBusiness. Private.\" with the email signup as the primary action (button \"Notify me\") and a secondary \"Sign in\" link to https://private.pendingbusiness.com/, and nothing about features, yield or members."
         },
         {
           "name": "Scope",
-          "text": "In: the public pendingbusiness.com page. Keep the apex email signup (form#lead, Turnstile, consent) as the GreenPut signup vertical renders it. Add a sign-in link to private.pendingbusiness.com. Remove the beta pill, the treasury headline and subcopy, the mock card and the cards below it. The signup's own label and button copy come from the vertical (not the \"Request an invitation\" cta); the CDO decides the final hero copy.\nOut: the private app at private.pendingbusiness.com (`apps/pendingbusiness-app`); changing the signup vertical itself (libs/greenput); any double opt-in change (T31).\nUI brief: waits for CDO design ACs before Ready. Moved back to Backlog on 2026-12-14."
+          "text": "In: the public pendingbusiness.com page. Keep the apex email signup (form#lead, Turnstile, consent) as the GreenPut signup vertical renders it. Add the sign-in link to https://private.pendingbusiness.com/. Remove the beta pill, the treasury headline and subcopy, the mock card and the cards below it. Hero copy as decided by the CDO (see Design ACs).\nIn, shared and small (decision 2026-12-14): an optional per-tenant `signup.cta` in content.json, read by the signup vertical, that sets the apex signup button label. Tenants without it keep today's label (top-level `cta`, then the defaults). The same change serves t4bs F3; whichever card lands first adds it.\nOut: the private app at private.pendingbusiness.com (`apps/pendingbusiness-app`); other changes to the signup vertical; any double opt-in change (T31).\nUI brief: CDO design ACs attached 2026-12-14; moved to Ready."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] pendingbusiness.com renders form#lead with an email input, an allowed Turnstile sitekey and the consent text, and a no-JS POST still 303s to /?joined=1. `libs/greenput/test/apex-signup.test.mjs`, `tools/scripts/check-content.mjs` and the Signup synthetic stay green; `signup.enabled` stays true.\n- [ ] The apex has a sign-in link to private.pendingbusiness.com (the existing sign-in route), and does not show two equal-weight sign-ins.\n- [ ] The apex does not show the \"Request an invitation\" cta, the Private beta pill, the treasury headline, the feature mock card or the cards below it.\n- [ ] CDO design ACs attached before Ready (see below)."
+          "text": "- [ ] pendingbusiness.com renders form#lead with an email input, an allowed Turnstile sitekey and the consent text, and a no-JS POST still 303s to /?joined=1. `libs/greenput/test/apex-signup.test.mjs`, `tools/scripts/check-content.mjs` and the Signup synthetic stay green; `signup.enabled` stays true.\n- [ ] The hero shows h1 \"PendingBusiness.\", subline \"Private.\", the signup button \"Notify me\", and a \"Sign in\" link to https://private.pendingbusiness.com/ below the form, with the signup as the primary action.\n- [ ] The apex does not show the \"Request an invitation\" cta, the Private beta pill, the treasury headline, the feature mock card or the cards below it.\n- [ ] `signup.cta`: with `\"signup\": { ..., \"cta\": \"Notify me\" }` the apex button reads \"Notify me\"; a tenant without `signup.cta` renders exactly the label it renders today (parity snapshot unchanged for the other apexes); an invalid value (empty, not a string, or over the existing 28-character cta limit) fails `validateTenant` or is rejected by the same rule as `cta`; tests cover the set and unset cases.\n- [ ] CDO design ACs (below) are met."
         },
         {
-          "name": "Design ACs (CDO of 2026-12-05, kept)",
-          "text": "decision: CDO, 2026-12-05\n\n- [ ] Use the existing BaseNative layout, header (mark, wordmark, Log in) and tokens; no hand-rolled replacements. The brand block in apps/pendingbusiness/content.json is the only copy source; commit the pnpm brand:build output.\n- [ ] Hero centered vertically in the viewport; no empty card grid or leftover sections; no horizontal scroll at 375, 768 or 1280px.\n- [ ] WCAG AA: one h1 with the product name; sign-in is a real link or button with an accessible name and a visible focus ring; contrast at least 4.5:1 for text and 3:1 for the button outline in both color schemes; html lang set; tab order header, hero, signup, sign-in.\n- [ ] Mono favicon switches white/black with prefers-color-scheme; theme-color, og:title and og:description match the new copy; no v1 pitch left in meta.\n- [ ] PR includes screenshots at 375 and 1280, light and dark (4 per app).\n- [ ] Keep the slate dark palette; no mention of features, yield or members anywhere, including meta and OG."
-        },
-        {
-          "name": "Design ACs superseded on 2026-12-14 (CDO to re-issue with the signup kept)",
-          "text": "- Visible copy exactly \"PendingBusiness. Private.\" plus sign-in only, with h1 \"PendingBusiness.\", subline \"Private.\" and one primary sign-in button.\n- Remove the Request an invitation form and consent checkbox, and \"delete the form markup, don't hide it\" (now: the form stays).\n- No client-side calls to the invitation endpoint (now: the signup posts to /api/lead as the vertical does)."
+          "name": "Design ACs (UI briefs)",
+          "text": "CDO design ACs, 2026-12-14. They replace the Dec 5 lists.\n\nHERO COPY DECISION. The signup is the primary action and the sign-in link is secondary. Both sites use the same button label because they share one component.\n- pendingbusiness: h1 \"PendingBusiness.\" / subline \"Private.\" / button \"Notify me\" / link \"Sign in\" → https://private.pendingbusiness.com/\n- t4bs: h1 \"T4BS.\" / subline \"A game.\" / button \"Notify me\" / link \"Sign in and play\" → https://private.t4bs.com/\n\n- [ ] Standard ACs 1–10 apply (baseline section 6, same as template \"Design ACs (UI briefs)\").\n- [ ] The hero copy is exactly the decision above, sourced from the brand block in apps/pendingbusiness/content.json. The h1 and subline read \"PendingBusiness. Private.\"\n- [ ] The page uses one shared BaseNative layout. The hero's DOM order is: h1, subline, shared GreenPut signup (form#lead, duganlabs F23), then the sign-in link. There is no per-site form markup or fork.\n- [ ] The submit button is the only filled button in the hero. \"Sign in\" is a text link below the form, with an underline or another cue that isn't color, and its accessible name is \"Sign in\".\n- [ ] The apex has one sign-in entry: the header \"Log in\" is removed and the footer \"Log in\" stays.\n- [ ] \"Request an invitation\", \"Request access\" and \"Get early access\" appear nowhere on the page, including meta and OG.\n- [ ] The Private beta pill, treasury headline and subcopy, mock card and the cards below it are removed from the markup, not just hidden with CSS. No empty sections remain, and the hero is centered vertically.\n- [ ] Every greenput F19 state is kept: idle, \"Subscribing…\", success, invalid, rate-limited and server error. New, already-subscribed and suppressed addresses get an identical message with the same timing and layout.\n- [ ] Errors show inline under the field and use aria-describedby and aria-live. The field keeps its value after an error.\n- [ ] The bot check is invisible (Turnstile managed, or a honeypot as fallback), with no challenge UI.\n- [ ] With no JS, the form POSTs to /api/lead and gets a 303 to /?joined=1 or /?error=…#lead, showing the same messages as the JS version.\n- [ ] The consent checkbox is unchecked by default and its label reads \"Email me about PendingBusiness. No spam; unsubscribe anytime.\", with the privacy link next to it.\n- [ ] The \"Check your inbox\" copy shows only when signup.doubleOptIn is on, which waits on T31. Until then the success state reads \"You're on the list\".\n- [ ] Tab order is: skip link, brand, email, button, consent, privacy, Sign in, footer. Every :focus-visible ring is at least 3:1, and Enter submits.\n- [ ] The email field has a programmatic label, type=email and autocomplete=email. The field and button are at least 44px tall.\n- [ ] Text contrast is at least 4.5:1, and the border, focus ring and underline are at least 3:1, in light and dark. Keep the slate #475569 palette and use BaseNative primary button tokens.\n- [ ] Status announcements don't move focus unexpectedly.\n- [ ] prefers-reduced-motion turns off transitions.\n- [ ] At 375px the field and button stack. There is no horizontal scroll at 375, 768 or 1280.\n- [ ] The meta description is byte-equal to \"PendingBusiness. Private.\", and OG has no invitation, treasury, yield or member copy.\n- [ ] The PR lists screenshots at 375 and 1280, in light and dark, for idle, success and one error."
         },
         {
           "name": "Metrics",
@@ -344,7 +340,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- `apps/pendingbusiness/content.json`\n- Signup vertical: `libs/greenput/src/signup.js`; onboarding doc docs/greenput/onboarding-micro-site.md\n- Sign-in: footer \"Log in\" and `/login` in `libs/basenative/src/render.js`"
+          "text": "- `apps/pendingbusiness/content.json`\n- Signup vertical: `libs/greenput/src/signup.js`; button label today: `libs/basenative/src/render.js` (`signupForm`); onboarding doc docs/greenput/onboarding-micro-site.md\n- Sign-in: footer \"Log in\" and `/login` in `libs/basenative/src/render.js`\n- t4bs F3 (same hero decision and same `signup.cta` change)"
         }
       ]
     },

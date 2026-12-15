@@ -123,7 +123,7 @@ export default {
         "id": "T34",
         "kind": "task",
         "status": "proposed",
-        "title": "Declare the send_email binding and EMAIL_FROM on the tenant Workers; MAIL_SENDING stays off (protected paths)",
+        "title": "Declare the send_email binding on the other tenant Workers, as #192 did for dl-greenput; MAIL_SENDING stays off (protected paths)",
         "props": {
           "brief": "F28",
           "epic": "E14",
@@ -142,7 +142,8 @@ export default {
         "props": {
           "brief": "F13",
           "epic": "E8",
-          "priority": "P0"
+          "priority": "P0",
+          "gated_by": "lawyer_review: yes (banner copy, which tags count as sale or share, whether lead routing is a sale), and after F7 (T9), duganlabs F17 (T19) and F18 (T20). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog."
         }
       },
       {
@@ -221,7 +222,8 @@ export default {
         "props": {
           "brief": "F14",
           "epic": "E9",
-          "priority": "P1"
+          "priority": "P1",
+          "gated_by": "after F7 (T9), F9 (T11) and F13 (T15), none merged. Design ACs from the CDO are attached (2026-12-14). Stays in Backlog."
         }
       },
       {
@@ -400,7 +402,7 @@ export default {
         "id": "T33",
         "kind": "task",
         "status": "accepted",
-        "title": "notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare (plan only; apply needs Warren)",
+        "title": "notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records",
         "props": {
           "brief": "F28",
           "epic": "E14",
@@ -1178,12 +1180,16 @@ export default {
           "text": "- [ ] Categories: necessary (always on), analytics, advertising, personalization, each mapped to Consent Mode v2 signals by duganlabs F18 (analytics_storage; ad_storage, ad_user_data, ad_personalization).\n- [ ] Region-aware defaults: denied by default for EU/EEA/UK/CH visitors until they opt in; opt-out regions (e.g., California) follow the lawyer-reviewed defaults table; GPC forces ad_storage, ad_user_data and ad_personalization to denied.\n- [ ] No pre-ticked boxes; Accept all, Reject all and Customize appear on the first layer with equal prominence.\n- [ ] No non-essential cookie or tag fires before consent where consent is required; verified by an automated test. If the site has opted into GTM, the test also uses GTM preview; if it has not, the test confirms no GTM snippet is loaded.\n- [ ] A GPC signal (`Sec-GPC: 1` or `navigator.globalPrivacyControl`) is honored as an opt-out of sale/share, and the page shows \"Opt-out preference signal honored\".\n- [ ] Every choice and change writes a ledger record (F7) with the banner version, region, GPC flag and timestamp; the consumer can reopen choices from the footer at any time (F14).\n- [ ] Leads from opted-out consumers carry a no-sale/share flag in dl-leads, and routing honors it per the lawyer's ruling.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
         },
         {
+          "name": "Design ACs (UI briefs)",
+          "text": "CDO design ACs, 2026-12-14.\n\n- [ ] Standard ACs 1–10 apply.\n- [ ] greenput.com and tenant sites render the F17 component unchanged, with only categories and copy set through config. There's no site-specific banner code.\n- [ ] Every F17 design AC applies.\n- [ ] The first layer shows \"Accept all\", \"Reject all\" and \"Customize\", with Accept and Reject equally prominent.\n- [ ] The footer shows \"Do Not Sell or Share My Personal Information\" next to \"Cookie settings\". It's a real link or button, reachable by keyboard, with at least 4.5:1 contrast.\n- [ ] That link opens preferences with advertising and personalization in view, and switching them off takes one action with no extra confirmation.\n- [ ] With GPC set, \"Opt-out preference signal honored\" shows as text in the layer and near the footer link.\n- [ ] The banner and footer links never cover the signup form or its consent checkbox at 375px.\n- [ ] Screenshot QA covers greenput.com and one tenant site, showing the first layer, the preferences layer, the Do Not Sell state and the GPC state, at 375 and 1280, in light and dark."
+        },
+        {
           "name": "Metrics",
           "text": "Consent rate by region, GPC signals seen vs honored (target equal), tags fired before consent (target 0)."
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/coming-soon` (render, security headers); dl-leads; Turnstile forms unaffected."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/greenput` (`createTenant`) and `libs/basenative` (render, security headers); dl-leads; Turnstile forms unaffected."
         }
       ]
     },
@@ -1228,6 +1234,10 @@ export default {
         {
           "name": "Acceptance criteria",
           "text": "- [ ] Withdrawing is as easy as granting: one action per item, no extra steps.\n- [ ] Changes write to F7 immediately and propagate to contractors via F9.\n- [ ] Access without an account uses a short-lived signed link to the email or phone on file; no other personal data is shown without verification.\n- [ ] Shows the person's consent history (date, disclosure version, seller).\n- [ ] Design ACs apply; CDO design ACs attached before Ready."
+        },
+        {
+          "name": "Design ACs (UI briefs)",
+          "text": "CDO design ACs, 2026-12-14.\n\n- [ ] Standard ACs 1–10 apply. The page uses the BaseNative shell with the greenput brand and the same footer as greenput.com.\n- [ ] Each email list has one toggle with a visible list or site name and its state in text (\"Subscribed\" or \"Unsubscribed\").\n- [ ] Channels, sellers, sale/share, limit-sensitive-data and cookie choices each get their own fieldset and legend, with the same toggle style.\n- [ ] Each change takes one action with no confirmation step, so withdrawing consent is as easy as granting it.\n- [ ] \"Unsubscribe from all\" sits after the lists, takes one action and is confirmed in place.\n- [ ] Each save shows an inline confirmation through aria-live polite, such as \"Saved: unsubscribed from T4BS\", and focus stays on the control.\n- [ ] A failed save shows an inline error, reverts the toggle and offers a retry.\n- [ ] Resubscribing shows \"Check your inbox to confirm\" and keeps the toggle off until the double opt-in is confirmed. It never re-adds an address silently.\n- [ ] A suppressed address can't be resubscribed here, and the page says so without revealing why to anyone unverified.\n- [ ] No analytics, pixels or third-party scripts load beyond what's strictly needed.\n- [ ] The page is noindex and has no shared caching. It shows only a masked address until the signed link or sign-in is verified. An expired or invalid link shows a branded page with one \"Send a new link\" action.\n- [ ] Consent history shows as a list or table of date, disclosure version and seller. At 375px it stacks or scrolls inside its own box, with no page-level scroll.\n- [ ] Toggles use native checkbox or switch semantics, work with Space, are at least 24x24 (44 is the target), and show state by text or shape, not color alone.\n- [ ] Focus follows the visual order with a :focus-visible ring of at least 3:1 and no focus trap.\n- [ ] Text contrast is at least 4.5:1 and toggle boundaries at least 3:1, in light and dark. prefers-reduced-motion turns off toggle animation.\n- [ ] With no JS, each section saves by form POST and shows the same confirmation.\n- [ ] Every email footer, the site footer and the F21 unsubscribe page link here.\n- [ ] Screenshot QA covers the default, saved, error, resubscribe-pending and expired-link states at 375 and 1280, in light and dark, using test data only."
         },
         {
           "name": "Dependencies",
@@ -1956,36 +1966,36 @@ export default {
         "after": "F20",
         "regulation": "CAN-SPAM; Gmail and Yahoo bulk-sender requirements (SPF, DKIM, DMARC)",
         "lawyer_review": "no (copy and footer are F20; sending stays off until T31 is done)",
-        "source": "TPM, 2026-12-14 (split from greenput F20: its DNS, cost and test-send criteria)"
+        "source": "TPM, 2026-12-14 (split from greenput F20: its DNS and test-send criteria); Chief, 2026-12-14 (approves terraform apply once the plan is clean and touches only notify.greenput.com records; DNS records cost nothing, so no new spend and no Warren step)"
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "F20 asks for notify.greenput.com DNS managed in infra/cloudflare, and the tenant Workers to be able to send. Neither is in the repo:\n\n- `infra/cloudflare` has only d1.tf, turnstile.tf, variables.tf and versions.tf. Nothing declares notify.greenput.com.\n- `apps/greenput-platform/workspace/apps/marketing/wrangler.toml` already uses a send_email binding named EMAIL with EMAIL_FROM set to a \"leads\" address on notify.greenput.com, and its comment says notify.greenput.com is a sending subdomain onboarded to Email Sending on its own (the apex MX, SPF and DKIM that Proton Mail uses are never touched). So the live records exist outside Terraform.\n- No tenant site Worker declares the EMAIL binding or EMAIL_FROM (`libs/greenput/src/mailer.js` header says so), so the T22 mailer stays on the fail-closed noopMailer everywhere."
+          "text": "F20 asks for notify.greenput.com DNS managed in infra/cloudflare, and the tenant Workers to be able to send.\n\n- `infra/cloudflare` has only d1.tf, turnstile.tf, variables.tf and versions.tf. Nothing declares notify.greenput.com.\n- `apps/greenput-platform/workspace/apps/marketing/wrangler.toml` already uses a send_email binding named EMAIL with EMAIL_FROM set to a \"leads\" address on notify.greenput.com, and its comment says notify.greenput.com is a sending subdomain onboarded to Email Sending on its own (the apex MX, SPF and DKIM that Proton Mail uses are never touched). So the live records exist outside Terraform.\n- #192 declared the EMAIL send_email binding on dl-greenput production only (sender restricted to notify.greenput.com), with EMAIL_FROM and MAIL_SENDING coming from Doppler through the deploy. The other tenant Workers do not declare it, so the T22 mailer stays on the fail-closed noopMailer there. `libs/greenput/src/mailer.js` still carries an older header saying nothing declares the binding."
         },
         {
           "name": "Users",
-          "text": "GreenPut operations (CTO, who owns Cloudflare); the owner, who approves apply and protected paths."
+          "text": "GreenPut operations (CTO, who owns Cloudflare); Chief, who approves the apply; the owner, who approves protected paths."
         },
         {
           "name": "Outcome",
-          "text": "The notify.greenput.com records are declared in Terraform and match what is live, and every tenant Worker declares the EMAIL binding and EMAIL_FROM, with MAIL_SENDING still off so nothing sends."
+          "text": "The notify.greenput.com records are declared in Terraform, match what is live and are applied, and every tenant Worker declares the EMAIL binding, with MAIL_SENDING still off so nothing sends."
         },
         {
           "name": "Scope",
-          "text": "In: T33, read the live notify.greenput.com records (SPF, DKIM, DMARC) and the Email Sending onboarding state, declare them in infra/cloudflare, and ship a plan-only PR. T34, add `[[send_email]] name = \"EMAIL\"` and an EMAIL_FROM var to the tenant wrangler.toml files (staging first), keep MAIL_SENDING unset, and run one staging test send.\nOut: terraform apply (Warren's yes, AGENTS.md rule 4); setting MAIL_SENDING=on in production; enabling signup.doubleOptIn on any tenant (T31); moving DMARC from p=none to quarantine (a later decision with delivery data); templates (F20)."
+          "text": "In: T33, read the live notify.greenput.com records (SPF, DKIM, DMARC) and the Email Sending onboarding state, declare them in infra/cloudflare, run `terraform plan`, and, once the plan is clean and touches only notify.greenput.com records, run `terraform apply` under Chief's recorded approval. T34, declare `[[send_email]] name = \"EMAIL\"` on the other tenant wrangler.toml files the way #192 did for dl-greenput, keep MAIL_SENDING unset, and run one test send.\nOut: setting MAIL_SENDING=on in production; enabling signup.doubleOptIn on any tenant (T31); moving DMARC from p=none to quarantine (a later decision with delivery data); templates (F20)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] T33: the PR description lists the live records read for notify.greenput.com (names and record types, no keys) and the Email Sending onboarding state.\n- [ ] T33: `terraform plan` on infra/cloudflare shows no change to the live notify.greenput.com records and none to the greenput.com apex MX, SPF or DKIM. The PR does not run apply.\n- [ ] T33: the PR asks CFO and Chief whether the existing marketing-Worker binding means the Email Sending plan cost is already covered, and flags any plan or cost change before it is made.\n- [ ] T34: the PR lists the protected paths it touches (`**/wrangler.toml`) and waits for warren-approved on the head SHA. It starts after T33 and T22 are merged.\n- [ ] T34: every tenant Worker declares the EMAIL binding and an EMAIL_FROM var on notify.greenput.com as a plain var, not a secret. `tools/secrets/drift.mjs` and `pnpm repo-index --check` pass.\n- [ ] T34: with MAIL_SENDING unset, `mailerReady` is false and the noopMailer is used on every tenant (existing mailer tests, plus one assertion per tenant Worker config).\n- [ ] T34: one staging test send to a mailbox the owner controls shows SPF, DKIM and DMARC pass, and DKIM signs List-Unsubscribe and List-Unsubscribe-Post. Header screenshots go in the PR with no personal address visible.\n- [ ] Production MAIL_SENDING=on is not set by this brief; the runbook step (docs/runbooks/greenput-email-subscribe.md) names Chief as the approver."
+          "text": "- [ ] T33: the PR description lists the live records read for notify.greenput.com (names and record types, no keys) and the Email Sending onboarding state.\n- [ ] T33: `terraform plan` on infra/cloudflare shows no change to the live notify.greenput.com records and none to the greenput.com apex MX, SPF or DKIM.\n- [ ] T33: `terraform apply` runs only after the plan is clean and the plan diff touches only notify.greenput.com records. SEM or CAO runs the plan, then the apply. The apply is recorded in the PR with Chief's approval (Chief, 2026-12-14) and the plan output it relied on. If the plan touches any other record, the apply does not run and the PR says why.\n- [ ] T33: after the apply, a second `terraform plan` shows no changes, and the live records are unchanged.\n- [ ] T34: the PR lists the protected paths it touches (`**/wrangler.toml`) and waits for warren-approved on the head SHA. It starts after T33 and T22 are merged.\n- [ ] T34: every tenant Worker declares the EMAIL binding as #192 did for dl-greenput. EMAIL_FROM and MAIL_SENDING reach the Worker only from Doppler through the deploy, never from a [vars] block. `tools/secrets/drift.mjs` and `pnpm repo-index --check` pass.\n- [ ] T34: with MAIL_SENDING unset, `mailerReady` is false and the noopMailer is used on every tenant (existing mailer tests, plus one assertion per tenant Worker config).\n- [ ] T34: one test send to a mailbox the owner controls shows SPF, DKIM and DMARC pass, and DKIM signs List-Unsubscribe and List-Unsubscribe-Post. Header screenshots go in the PR with no personal address visible. Staging declares no binding after #192, so the PR states where the test send runs.\n- [ ] Production MAIL_SENDING=on is not set by this brief; the runbook step (docs/runbooks/greenput-email-subscribe.md) names Chief as the approver."
         },
         {
           "name": "Metrics",
-          "text": "Tenants declaring the sender: 0 of 11 today, target 11 of 11 with sending still off."
+          "text": "Tenants declaring the sender: 1 of 11 today (dl-greenput, #192), target 11 of 11 with sending still off."
         },
         {
           "name": "Links",
-          "text": "- libs/greenput/src/mailer.js; docs/runbooks/greenput-email-subscribe.md\n- apps/greenput-platform/workspace/apps/marketing/wrangler.toml\n- infra/cloudflare; greenput F20, F19, T31"
+          "text": "- libs/greenput/src/mailer.js; docs/runbooks/greenput-email-subscribe.md\n- apps/greenput/wrangler.toml (#192); apps/greenput-platform/workspace/apps/marketing/wrangler.toml\n- infra/cloudflare; greenput F20, F19, T31"
         }
       ]
     },

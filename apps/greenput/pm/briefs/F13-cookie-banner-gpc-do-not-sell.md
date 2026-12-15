@@ -42,6 +42,20 @@ Out: building the shared package (duganlabs F17, duganlabs F18), the optional GT
 - [ ] Leads from opted-out consumers carry a no-sale/share flag in dl-leads, and routing honors it per the lawyer's ruling.
 - [ ] Standard Design ACs apply; CDO design ACs attached before Ready.
 
+## Design ACs (UI briefs)
+
+CDO design ACs, 2026-12-14.
+
+- [ ] Standard ACs 1–10 apply.
+- [ ] greenput.com and tenant sites render the F17 component unchanged, with only categories and copy set through config. There's no site-specific banner code.
+- [ ] Every F17 design AC applies.
+- [ ] The first layer shows "Accept all", "Reject all" and "Customize", with Accept and Reject equally prominent.
+- [ ] The footer shows "Do Not Sell or Share My Personal Information" next to "Cookie settings". It's a real link or button, reachable by keyboard, with at least 4.5:1 contrast.
+- [ ] That link opens preferences with advertising and personalization in view, and switching them off takes one action with no extra confirmation.
+- [ ] With GPC set, "Opt-out preference signal honored" shows as text in the layer and near the footer link.
+- [ ] The banner and footer links never cover the signup form or its consent checkbox at 375px.
+- [ ] Screenshot QA covers greenput.com and one tenant site, showing the first layer, the preferences layer, the Do Not Sell state and the GPC state, at 375 and 1280, in light and dark.
+
 ## Metrics
 
 Consent rate by region, GPC signals seen vs honored (target equal), tags fired before consent (target 0).
@@ -50,4 +64,4 @@ Consent rate by region, GPC signals seen vs honored (target equal), tags fired b
 
 - Epic: pm/EPICS.md
 - Implementation home: `libs/greenput` (E12, duganlabs F30).
-- Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/coming-soon` (render, security headers); dl-leads; Turnstile forms unaffected.
+- Depends on: greenput F7, duganlabs F17, duganlabs F18, duganlabs F19, duganlabs F21; `libs/greenput` (`createTenant`) and `libs/basenative` (render, security headers); dl-leads; Turnstile forms unaffected.

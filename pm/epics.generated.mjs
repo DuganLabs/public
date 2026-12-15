@@ -8,7 +8,7 @@ export default [
     "props": {
       "apps": "all",
       "priority": "P0",
-      "why": "The owner's top goal (via Chief, 2026-12-14). In order: (1) all 11 sites on one platform, the ADR 0008 createTenant migration (docs/adr/0008-basenative-greenput-boundary.md; P0-P5a merged, P5b and P5c still open); (2) email signup working on every apex as the first vertical (existing briefs greenput F19-F21 and duganlabs F23, F24 on epic E11); (3) repeatable micro-site onboarding (new-app scaffolding). TPM filed duganlabs F31 (P5b, P5c: T55, T56), F32 (P6 retire coming-soon: T57) and F33 (new-app tenant scaffold: T58) on 2026-12-14; email signup stays on E11 with consent (E8) beside it. Ranks above E13.",
+      "why": "The owner's top goal (via Chief, 2026-12-14). In order: (1) all 11 sites on one platform, the ADR 0008 createTenant migration (docs/adr/0008-basenative-greenput-boundary.md; P0-P5a merged, P5b and P5c still open); (2) email signup working on every apex as the first vertical (existing briefs greenput F19-F21 and duganlabs F23, F24 on epic E11); (3) repeatable micro-site onboarding (new-app scaffolding). TPM filed duganlabs F31 (P5b, P5c: T55, T56), F32 (P6 retire coming-soon: T57) and F33 (new-app tenant scaffold: T58) on 2026-12-14; email signup is part of E14 (E11 was merged into E14), with consent (E8) beside it. Ranks above E13.",
       "source": "Chief, 2026-12-14 (the owner's direction)"
     }
   },

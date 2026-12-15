@@ -39,6 +39,17 @@ Out: GTM tag configuration (F19), which applies only to apps that opt in.
 - [ ] GPC sets ad_storage, ad_user_data and ad_personalization to denied, whatever the region default is.
 - [ ] For apps that opt into GTM, Google Tag Assistant shows correct defaults and updates on each environment (dev, stg, prd); screenshots attached to the PR.
 
+## Design ACs (UI briefs)
+
+CDO design ACs, 2026-12-14.
+
+- [ ] Standard ACs 1–10 apply wherever anything visible changes.
+- [ ] There's no new UI. Any consent state shown uses the F17 component.
+- [ ] The visible toggle state always matches the Consent Mode signals and the ledger, so a category shown as off is denied.
+- [ ] With GPC set, the advertising and personalization toggles show off and the "Opt-out preference signal honored" text is visible.
+- [ ] Setting defaults causes no layout shift and no banner flash in the wrong color scheme.
+- [ ] With JS off or blocked, the visible state is necessary-only, matching the denied defaults.
+
 ## Metrics
 
 Pages with consent defaults before any Google tag or GTM, including apps that have not opted into GTM (target 100%).

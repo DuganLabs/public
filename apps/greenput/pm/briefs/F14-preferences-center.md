@@ -39,6 +39,29 @@ Out: DSAR requests (F15 links from here).
 - [ ] Shows the person's consent history (date, disclosure version, seller).
 - [ ] Design ACs apply; CDO design ACs attached before Ready.
 
+## Design ACs (UI briefs)
+
+CDO design ACs, 2026-12-14.
+
+- [ ] Standard ACs 1–10 apply. The page uses the BaseNative shell with the greenput brand and the same footer as greenput.com.
+- [ ] Each email list has one toggle with a visible list or site name and its state in text ("Subscribed" or "Unsubscribed").
+- [ ] Channels, sellers, sale/share, limit-sensitive-data and cookie choices each get their own fieldset and legend, with the same toggle style.
+- [ ] Each change takes one action with no confirmation step, so withdrawing consent is as easy as granting it.
+- [ ] "Unsubscribe from all" sits after the lists, takes one action and is confirmed in place.
+- [ ] Each save shows an inline confirmation through aria-live polite, such as "Saved: unsubscribed from T4BS", and focus stays on the control.
+- [ ] A failed save shows an inline error, reverts the toggle and offers a retry.
+- [ ] Resubscribing shows "Check your inbox to confirm" and keeps the toggle off until the double opt-in is confirmed. It never re-adds an address silently.
+- [ ] A suppressed address can't be resubscribed here, and the page says so without revealing why to anyone unverified.
+- [ ] No analytics, pixels or third-party scripts load beyond what's strictly needed.
+- [ ] The page is noindex and has no shared caching. It shows only a masked address until the signed link or sign-in is verified. An expired or invalid link shows a branded page with one "Send a new link" action.
+- [ ] Consent history shows as a list or table of date, disclosure version and seller. At 375px it stacks or scrolls inside its own box, with no page-level scroll.
+- [ ] Toggles use native checkbox or switch semantics, work with Space, are at least 24x24 (44 is the target), and show state by text or shape, not color alone.
+- [ ] Focus follows the visual order with a :focus-visible ring of at least 3:1 and no focus trap.
+- [ ] Text contrast is at least 4.5:1 and toggle boundaries at least 3:1, in light and dark. prefers-reduced-motion turns off toggle animation.
+- [ ] With no JS, each section saves by form POST and shows the same confirmation.
+- [ ] Every email footer, the site footer and the F21 unsubscribe page link here.
+- [ ] Screenshot QA covers the default, saved, error, resubscribe-pending and expired-link states at 375 and 1280, in light and dark, using test data only.
+
 ## Dependencies
 
 F7, F9, F13, consumer identity (#61, #63), Twilio Verify (#62).

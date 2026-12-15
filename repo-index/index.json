@@ -3644,7 +3644,7 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          41,
+          42,
           8,
           0,
           2,
@@ -3854,6 +3854,12 @@
             "title": "Repeatable micro-site onboarding: close the gaps after new-app (synthetic, docs, preflight)",
             "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F34-onboarding-gaps-synthetic-docs-and-preflight.md"
+          },
+          {
+            "id": "F35",
+            "title": "Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F35-cloudflare-web-analytics-beacon-before-consent.md"
           }
         ]
       },
@@ -4085,8 +4091,8 @@
         "app": "pendingbusiness",
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
-          3,
-          0,
+          2,
+          1,
           0,
           2,
           3
@@ -4107,7 +4113,7 @@
           {
             "id": "F3",
             "title": "Apex shows \"PendingBusiness. Private.\", keeps the email signup and links sign-in",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md"
           },
           {
@@ -4134,8 +4140,8 @@
         "app": "t4bs",
         "board": "apps/t4bs/pm/BOARD.md",
         "columns": [
-          2,
           1,
+          2,
           0,
           1,
           3
@@ -4155,9 +4161,9 @@
           },
           {
             "id": "F3",
-            "title": "Landing copy is \"T4BS. A game. Sign in and play.\" and keeps the email signup",
-            "status": "proposed",
-            "file": "apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md"
+            "title": "T4BS landing keeps the email signup as the primary action, with a \"Sign in and play\" link",
+            "status": "accepted",
+            "file": "apps/t4bs/pm/briefs/F3-t4bs-landing-keeps-the-email-signup-with-sign-in-and-play-link.md"
           }
         ]
       },

@@ -4,15 +4,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T5 — Landing copy is "T4BS. A game. Sign in and play." and keeps the email signup
-  - brief: F3
-  - roadmap: R4
-  - epic: E14
-  - priority: P1
-  - size: S
-  - why: Re-scoped 2026-12-14 (SEM triage): the Dec 5 plan removed the landing email form, which conflicts with E14 (email signup on every apex). The landing keeps the signup and gains a sign-in link to private.t4bs.com. UI: waits for CDO design ACs.
-  - source: SEM triage, 2026-12-14
-  - decision: Chief, 2026-12-05
 - T7 — Unify game login with the shared /owner passkey (see pendingbusiness/F5)
   - epic: E3
   - see: pendingbusiness/F5
@@ -22,6 +13,15 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+- T5 — T4BS landing keeps the email signup as the primary action, with a "Sign in and play" link to private.t4bs.com
+  - brief: F3
+  - roadmap: R4
+  - epic: E14
+  - priority: P1
+  - size: S
+  - why: Re-scoped 2026-12-14 (SEM triage): the landing keeps the E14 email signup (primary action, button "Notify me") and gains a secondary "Sign in and play" link. CDO design ACs attached 2026-12-14.
+  - source: SEM triage, 2026-12-14
+  - decision: Chief, 2026-12-05
 - T6 — Private T4BS brand shell (see pendingbusiness/F4)
   - epic: E6
   - see: pendingbusiness/F4

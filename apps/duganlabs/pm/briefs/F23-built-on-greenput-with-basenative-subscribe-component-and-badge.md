@@ -24,7 +24,7 @@ Visitors to every DuganLabs domain; prospective GreenPut and BaseNative customer
 
 ## Outcome
 
-One BaseNative subscribe component in `libs/coming-soon` that talks only to the GreenPut email-subscribe flow (greenput F19), plus a "Built on BaseNative, Grown on GreenPut" footer badge on every site linking to both products.
+The shared email signup rendered by the GreenPut signup vertical (`libs/greenput` `createTenant`, with the form markup from `libs/basenative`) that talks only to the GreenPut email-subscribe flow (greenput F19), plus a "Built on BaseNative, Grown on GreenPut" footer badge on every site linking to both products.
 
 ## Scope
 
@@ -57,4 +57,4 @@ Sites on the shared component and badge (target: every domain app), and badge cl
 
 - Epic: pm/EPICS.md
 - Implementation home: `libs/greenput` (E12, duganlabs F30).
-- Depends on: greenput F19, F20, F21; `libs/coming-soon` (render.js form, footer, content.js); `tools/scripts/new-app.mjs`; Turnstile; dl-leads.
+- Depends on: greenput F19, F20, F21; `libs/greenput` (`createTenant`, `signup.js`, `footer.js`) and `libs/basenative` (`render.js` form and footer); `tools/scripts/new-app.mjs`; Turnstile; dl-leads.
