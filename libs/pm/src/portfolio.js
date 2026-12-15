@@ -8,7 +8,7 @@
 // GET /pm -> every app's column counts, open work, briefs and the epics. GET /pm.json -> the same model.
 // GET /pm/<own app> (+ .json, /briefs/<F#>) -> this host's own app board, so the portfolio and F4's per-app /pm
 // never compete for one URL. Anything else goes to next (the legacy site).
-import { withBrand } from '@duganlabs/coming-soon/brand';
+import { withBrand } from '@duganlabs/basenative/brand';
 import { COLUMNS, acProgress } from './model.js';
 import { pmUpstream } from './handler.js';
 import { portfolioPage } from './page.js';

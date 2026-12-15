@@ -2082,6 +2082,7 @@
         "duganlabs",
         "greenput",
         "greenput-kit",
+        "pm",
         "warrendugan"
       ],
       "parent": null
@@ -2113,9 +2114,7 @@
         "basenative-kit",
         "greenput-kit"
       ],
-      "usedBy": [
-        "pm"
-      ],
+      "usedBy": [],
       "parent": null
     },
     {
@@ -2153,6 +2152,7 @@
         "greenput",
         "hipowerinc",
         "pendingbusiness",
+        "pm",
         "t4bs",
         "theduganhouse",
         "visitnorthwood",
@@ -2185,7 +2185,8 @@
       ],
       "test": "node --test 'libs/pm/test/*.test.mjs' && node tools/pm/sync.mjs --check",
       "dependsOn": [
-        "coming-soon"
+        "basenative-kit",
+        "greenput-kit"
       ],
       "usedBy": [
         "basenative",
@@ -3660,9 +3661,9 @@
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
           42,
-          6,
+          5,
           0,
-          1,
+          2,
           14
         ],
         "briefs": [

@@ -237,13 +237,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)
-  - brief: F32
-  - epic: E14
-  - priority: P0
-  - size: M
-  - after: T55, T56
-  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
 - T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
   - brief: F34
   - epic: E14
@@ -286,6 +279,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P0
   - pr: https://github.com/DuganLabs/public/pull/186
   - last: ready -> review by sem 2026-12-14 (pr opened)
+- T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)
+  - brief: F32
+  - epic: E14
+  - priority: P0
+  - size: M
+  - after: T55, T56
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - last: accepted -> in_progress -> review by sem 2026-12-14 (P6 part 1: importers repointed to libs/basenative and libs/greenput)
 
 ## Done
 
