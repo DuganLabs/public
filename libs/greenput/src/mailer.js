@@ -31,7 +31,8 @@ export function bindingMailer(binding, { from, fromName, postalAddress }) {
   const name = clean(fromName) || 'GreenPut';
   // Postal address for CAN-SPAM footers (Doppler MAIL_POSTAL_ADDRESS). Empty means unset: commercial mail then fails closed.
   const postal = typeof postalAddress === 'string' ? postalAddress.replace(/\s+/g, ' ').trim() : '';
-  const postalOk = postal.length > 0 && postal.length <= POSTAL_MAX && !CTRL.test(postal);
+  // A value that starts with PLACEHOLDER (after trimming, case-sensitive) is a marked placeholder, not a real address: treated as missing.
+  const postalOk = postal.length > 0 && postal.length <= POSTAL_MAX && !CTRL.test(postal) && !postal.startsWith('PLACEHOLDER');
   return Object.freeze({
     async send({ to, subject, text, html, headers, kind = 'transactional' } = {}) {
       // kind: 'transactional' (a verification code or similar, no marketing content) may send without a postal address.
