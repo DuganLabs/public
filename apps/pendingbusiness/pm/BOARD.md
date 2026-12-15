@@ -29,7 +29,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-
 ## In Progress
 
 ## Review
