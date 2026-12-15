@@ -239,12 +239,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F25
   - epic: E14
   - priority: P1
-- T59 — Signup synthetic skips sites whose production deploy is blocked
-  - brief: F34
-  - epic: E14
-  - priority: P1
-  - size: S
-  - source: TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)
 - T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
   - brief: F34
   - epic: E14
@@ -281,6 +275,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
+- T59 — Signup synthetic skips sites whose production deploy is blocked
+  - brief: F34
+  - epic: E14
+  - priority: P1
+  - size: S
+  - source: TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)
+  - last: accepted -> in_progress -> review by sem 2026-12-14 (implementation PR opened)
 - T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
   - brief: F23
   - epic: E14

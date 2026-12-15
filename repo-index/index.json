@@ -3645,9 +3645,9 @@
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
           41,
-          8,
+          7,
           0,
-          1,
+          2,
           13
         ],
         "briefs": [
@@ -4379,5 +4379,5 @@
       }
     ]
   },
-  "symbolsCount": 11386
+  "symbolsCount": 11387
 }
