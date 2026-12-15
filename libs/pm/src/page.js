@@ -2,9 +2,9 @@
 // Server-rendered with the shared coming-soon layout (same tokens, light/dark, 320px up),
 // plus one small native web component, <pm-filter>, that narrows the board to open work.
 // Without JavaScript every card is still listed (progressive enhancement).
-import { layout, monogram } from '@duganlabs/coming-soon/render';
-import { html, raw } from '@duganlabs/coming-soon/escape';
-import { hasMark, inlineMark } from '@duganlabs/coming-soon/logo';
+import { layout, monogram } from '@duganlabs/basenative/render';
+import { html, raw } from '@duganlabs/basenative/escape';
+import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
 import { COLUMNS, summary, acProgress } from './model.js';
 
 const LABEL = { idea: 'Idea', proposed: 'Proposed', accepted: 'Accepted', in_progress: 'In progress', blocked: 'Blocked', review: 'In review', done: 'Done', dropped: 'Dropped' };

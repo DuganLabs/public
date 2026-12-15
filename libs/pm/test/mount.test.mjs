@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../coming-soon/src/webauthn.js';
-import { CSS } from '../../coming-soon/src/styles.js';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../basenative/src/auth/webauthn.js';
+import { CSS } from '../../basenative/src/styles.js';
 import { mountPmBoard, pmLoginLocation } from '../src/mount.js';
 import { PM_CSS } from '../src/page.js';
 import { loadPm } from '../src/model.js';

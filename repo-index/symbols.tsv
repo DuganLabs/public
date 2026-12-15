@@ -2482,7 +2482,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --position-table-head-restack	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	314
 --position-toast	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2449
 --position-tooltip-note	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2457
---preflight	css-var	apps/duganlabs/pm/pm.generated.js	631
+--preflight	css-var	apps/duganlabs/pm/pm.generated.js	617
 --purple	css-var	apps/duganlabs/private/pages/css/tokens.css	34
 --purple	css-var	apps/duganlabs/private/pages/css/tokens.css	148
 --purple-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	35
@@ -7906,7 +7906,7 @@ mountPaths	export	libs/basenative/src/render.js	428
 mountPipeline	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	115
 MountPipelineOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	75
 mountPmBoard	export	libs/pm/src/index.js	6
-mountPmBoard	function	libs/pm/src/mount.js	74
+mountPmBoard	function	libs/pm/src/mount.js	75
 mountSelects	function	apps/basenative-framework/workspace/examples/configurator/select-mount.js	25
 mountShareLink	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/share-link.ts	83
 mountTable	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	54
@@ -8586,12 +8586,12 @@ PM_CSS	export	libs/pm/src/page.js	12
 PM_FILTER_JS	export	libs/pm/src/index.js	3
 PM_FILTER_JS	export	libs/pm/src/page.js	59
 PM_LINK	export	libs/pm/src/index.js	6
-PM_LINK	export	libs/pm/src/mount.js	8
+PM_LINK	export	libs/pm/src/mount.js	9
 pm-filter	component	libs/pm/src/page.js	60
 pmApps	function	tools/pm/lib.mjs	17
 pmCommand	function	apps/basenative-framework/workspace/packages/cli/src/lib/pkg-manager.js	57
 pmLoginLocation	export	libs/pm/src/index.js	6
-pmLoginLocation	function	libs/pm/src/mount.js	25
+pmLoginLocation	function	libs/pm/src/mount.js	26
 pmPage	export	libs/pm/src/index.js	3
 pmPage	function	libs/pm/src/page.js	139
 pmUpstream	function	libs/pm/src/handler.js	23

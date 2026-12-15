@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../coming-soon/src/webauthn.js';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../basenative/src/auth/webauthn.js';
 import { createPrivateGate } from '../../basenative/src/auth/gate.js';
-import { createSite } from '../../coming-soon/src/index.js';
+import { createTenant as createSite } from '../../greenput/src/tenant.js';
 import { loadPm } from '../src/model.js';
 import { buildPortfolio, portfolioUpstream, priorityRank, boardHref, PORTFOLIO_LINK } from '../src/portfolio.js';
 import { product, board, brief } from './fixtures.mjs';

@@ -8,8 +8,8 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import opentype from 'opentype.js';
 import { Resvg } from '@resvg/resvg-js';
-import { withBrand, faviconColors, themeColors, SURFACE_DARK } from '../../libs/coming-soon/src/brand.js';
-import { glyphSvg, tileSvg, faviconSvg, hasSmallMark } from '../../libs/coming-soon/src/logo.js';
+import { withBrand, faviconColors, themeColors, SURFACE_DARK } from '../../libs/basenative/src/brand.js';
+import { glyphSvg, tileSvg, faviconSvg, hasSmallMark } from '../../libs/basenative/src/logo.js';
 
 const require = createRequire(import.meta.url);
 const fontDir = require.resolve('@fontsource/inter/package.json').replace(/package\.json$/, 'files/');

@@ -13,6 +13,7 @@
     "./runner": "./src/runner.js"
   },
   "dependencies": {
-    "@duganlabs/coming-soon": "workspace:*"
+    "@duganlabs/basenative": "workspace:*",
+    "@duganlabs/greenput": "workspace:*"
   }
 }

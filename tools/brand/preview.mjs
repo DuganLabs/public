@@ -2,9 +2,9 @@
 import { Resvg } from '@resvg/resvg-js';
 import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { withBrand } from '../../libs/coming-soon/src/brand.js';
-import { glyphSvg, tileSvg, faviconSvg } from '../../libs/coming-soon/src/logo.js';
-import { faviconColors } from '../../libs/coming-soon/src/brand.js';
+import { withBrand } from '../../libs/basenative/src/brand.js';
+import { glyphSvg, tileSvg, faviconSvg } from '../../libs/basenative/src/logo.js';
+import { faviconColors } from '../../libs/basenative/src/brand.js';
 const out = process.argv[2] ?? 'dist/brand-preview';
 mkdirSync(out, { recursive: true });
 const apps = ['duganlabs','greenput','basenative','warrendugan','warrenmd','hipowerinc','t4bs','boxsized','pendingbusiness','theduganhouse','visitnorthwood'];

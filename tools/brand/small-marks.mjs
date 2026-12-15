@@ -7,8 +7,8 @@ import { Resvg } from '@resvg/resvg-js';
 import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { withBrand, TAB_LIGHT, TAB_DARK } from '../../libs/coming-soon/src/brand.js';
-import { glyphSvg, hasSmallMark, FAVICON_LIGHT, FAVICON_DARK } from '../../libs/coming-soon/src/logo.js';
+import { withBrand, TAB_LIGHT, TAB_DARK } from '../../libs/basenative/src/brand.js';
+import { glyphSvg, hasSmallMark, FAVICON_LIGHT, FAVICON_DARK } from '../../libs/basenative/src/logo.js';
 
 const out = process.argv[2] ?? 'dist/brand-preview/small-marks.png';
 mkdirSync(dirname(out), { recursive: true });

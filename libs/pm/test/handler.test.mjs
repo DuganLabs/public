@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSite, createPrivateGate } from '@duganlabs/coming-soon';
-import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../coming-soon/src/webauthn.js';
+import { createPrivateGate } from '@duganlabs/basenative';
+import { createTenant as createSite } from '@duganlabs/greenput';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../basenative/src/auth/webauthn.js';
 import { pmUpstream } from '../src/handler.js';
 import { loadPm } from '../src/model.js';
 

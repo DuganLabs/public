@@ -7,7 +7,7 @@
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../libs/coming-soon/src/webauthn.js';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../libs/basenative/src/auth/webauthn.js';
 import { COLUMNS } from '../../libs/pm/src/model.js';
 import { readAll, pmApps, ROOT_BOARD } from './lib.mjs';
 
