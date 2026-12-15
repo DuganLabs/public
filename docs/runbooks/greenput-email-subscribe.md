@@ -67,4 +67,19 @@ Gate (a flow type is offered to customers only after all of these): 30 days on a
     * Bounce/complaint spikes (post-mitigation).
     * Erasure requests.
 
-SEM walk-through: pending
+## SEM walk-through
+
+Result: done Dec 14, 2026 (SEM), read-only, against main `854e5804`. Code, wrangler files, migrations and `repo-index/secrets.md` read; apex checks were GET only with a browser user agent (no POST, no leads created). This meets the walk-through acceptance criterion of T27; the scorecard half of T27 stays open (blocked on greenput T32 and T22).
+
+Matches reality:
+* Double opt-in is off for every tenant (no `content.json` sets `signup.doubleOptIn`); the mailer stays inert unless the `EMAIL` binding, a valid `EMAIL_FROM` and `MAIL_SENDING=on` all exist, and only the exact value `on` enables it.
+* Unsubscribe: default TTL 90 days (range 30..365), one-click headers, GET shows a page only and POST unsubscribes.
+* Suppression: reasons `hard_bounce`, `complaint`, `soft_bounce_limit` (limit 3, `soft_bounces` table); checked before a token is minted and before a send; `SUPPRESSION_SALT` is optional; `POST /mail-event` returns 404 until `MAIL_EVENTS_SECRET` exists; `consent_events` exists (migration 0006); the secret names are in `repo-index/secrets.md`.
+* Apex GET on greenput.com, duganlabs.com, hipowerinc.com, basenative.com and t4bs.com: 200 with an email form.
+
+Steps that do not match reality (fix when the owning card lands):
+1. Lead states: the code has five, `submitted`, `pending`, `confirmed`, `unsubscribed`, `suppressed` (`STATES` in `libs/greenput/src/doi.js`); Overview lists four.
+2. DNS: `infra/cloudflare` holds only `d1.tf`, `turnstile.tf`, `variables.tf` and `versions.tf`. No SPF, DKIM or DMARC Terraform exists, so "manage via Terraform" and the `p=none` to `quarantine` step are not yet real (T22).
+3. Setup: no tenant site Worker (`apps/*/wrangler.toml`) has a `send_email` binding or `MAIL_SENDING`. The binding exists only on `dl-leads` and the GreenPut marketing Worker, so no apex can send mail today.
+4. "Signup fails closed with an error" applies only with double opt-in enabled: the confirmation send fails (`no-sender-configured`) and the visitor sees "Try again later". With double opt-in off, signup is accepted and no mail is attempted.
+5. `/confirm/*` and `/unsubscribe/*` are routed only when double opt-in is enabled; GET on all five apexes above returned 404 for both, as expected while it is off.
