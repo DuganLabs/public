@@ -15,7 +15,7 @@ import hipowerincContent from '../../../hipowerinc/content.json';
 import hipowerincPm from '../../../hipowerinc/pm/pm.generated.js';
 import pendingbusinessContent from '../../../pendingbusiness/www/content.json';
 import pendingbusinessPm from '../../../pendingbusiness/pm/pm.generated.js';
-import t4bsContent from '../../../t4bs/content.json';
+import t4bsContent from '../../../t4bs/www/content.json';
 import t4bsPm from '../../../t4bs/pm/pm.generated.js';
 import theduganhouseContent from '../../../theduganhouse/content.json';
 import theduganhousePm from '../../../theduganhouse/pm/pm.generated.js';

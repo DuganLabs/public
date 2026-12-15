@@ -2,7 +2,7 @@ import { createTenant } from '@duganlabs/greenput';
 import { mountPmBoard } from '@duganlabs/pm';
 import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
-import pm from '../pm/pm.generated.js';
+import pm from '../../pm/pm.generated.js';
 
 // The T4BS game (Pages project t4bs) owns private.t4bs.com. It has no /login
 // route (auth is an in-app modal), so private.t4bs.com/login 404s — that is not

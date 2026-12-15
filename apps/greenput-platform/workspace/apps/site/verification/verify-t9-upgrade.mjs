@@ -9,7 +9,7 @@ const dir = 'C:/Users/warre/chief/DuganLabs';
 console.log('T9 Verification — Upgrade apps to BaseNative 3.x\n');
 
 console.log('1. Checking t4bs-game package.json for @basenative/components version...');
-const t4bsGamePkg = path.join(dir, 'apps/t4bs-game/package.json');
+const t4bsGamePkg = path.join(dir, 'apps/t4bs/private/package.json');
 let currentVersion = null;
 try {
   const pkgContent = readFileSync(t4bsGamePkg, 'utf8');
@@ -79,7 +79,7 @@ try {
 
 console.log('\n4. Checking t4bs-game ds-lint config...');
 try {
-  const lintPath = path.join(dir, 'apps/t4bs-game/.lintsrc');
+  const lintPath = path.join(dir, 'apps/t4bs/private/.lintsrc');
   if (readFileSync(lintPath, 'utf8')) {
     console.log('   OK: .lintsrc exists for T9 ds-lint checks');
   } else {

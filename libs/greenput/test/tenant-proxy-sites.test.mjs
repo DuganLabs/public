@@ -6,7 +6,7 @@ import { validateTenant } from '../src/index.js';
 
 const read = (s, f) => readFileSync(new URL(`../../../apps/${s}/${f}`, import.meta.url), 'utf8');
 const PROXY = { basenative: 'originUpstream', greenput: 'serviceUpstream', warrendugan: 'serviceUpstream' };
-const MOUNT = ['pendingbusiness/www', 't4bs'];
+const MOUNT = ['pendingbusiness/www', 't4bs/www'];
 
 for (const s of [...Object.keys(PROXY), ...MOUNT]) {
   test(`${s}: createTenant through mountPmBoard, no coming-soon dependency`, () => {

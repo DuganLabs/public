@@ -20,7 +20,7 @@ import { existsSync } from "node:fs";
 const BASE = process.env.SKIP_BASE;
 const candidates = [
   process.env.SKIP_PW,
-  new URL("../../../tools/audit/node_modules/playwright/index.mjs", import.meta.url).pathname,
+  new URL("../../../../tools/audit/node_modules/playwright/index.mjs", import.meta.url).pathname,
 ].filter(Boolean);
 const pwPath = candidates.find((p) => existsSync(p) || existsSync(decodeURIComponent(p)));
 const chrome = process.env.SKIP_CHROME || [

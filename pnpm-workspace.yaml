@@ -2,13 +2,14 @@ packages:
   - 'apps/*'
   - 'apps/duganlabs/www'
   - 'apps/pendingbusiness/www'
+  - 'apps/t4bs/www'
   - 'apps/duganlabs/private/worker'
   - 'apps/duganlabs/private/pages'
   - 'services/*'
   - 'libs/*'
   - 'tools/audit'
   # t4bs-game keeps its own npm lockfile (imported product, installed by its Nx `install` target)
-  - '!apps/t4bs-game'
+  - '!apps/t4bs/private'
 pmOnFail: ignore
 
 allowBuilds:

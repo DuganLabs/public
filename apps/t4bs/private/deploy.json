@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "pages",
-  "config": "apps/t4bs-game/wrangler.toml",
+  "config": "apps/t4bs/private/wrangler.toml",
   "artifact": "dist/apps/t4bs-game",
   "pagesProject": { "staging": "t4bs", "production": "t4bs" },
   "d1": { "database": "tabs-db", "seed": "seed.sql" },

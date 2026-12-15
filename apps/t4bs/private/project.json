@@ -1,8 +1,8 @@
 {
   "name": "t4bs-game",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/t4bs-game/src",
+  "sourceRoot": "apps/t4bs/private/src",
   "tags": ["scope:product", "type:pages-app"],
   "namedInputs": {
     "game": ["{projectRoot}/**/*", "!{projectRoot}/node_modules/**", "!{projectRoot}/dist/**"]
@@ -11,21 +11,21 @@
     "install": {
       "executor": "nx:run-commands",
       "cache": false,
-      "options": { "cwd": "apps/t4bs-game", "command": "npm ci --no-audit --no-fund" }
+      "options": { "cwd": "apps/t4bs/private", "command": "npm ci --no-audit --no-fund" }
     },
     "check": {
       "executor": "nx:run-commands",
       "cache": true,
       "dependsOn": ["install"],
       "inputs": ["game"],
-      "options": { "cwd": "apps/t4bs-game", "commands": ["npm run lint", "npm run typecheck"], "parallel": false }
+      "options": { "cwd": "apps/t4bs/private", "commands": ["npm run lint", "npm run typecheck"], "parallel": false }
     },
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
       "dependsOn": ["install"],
       "inputs": ["game"],
-      "options": { "cwd": "apps/t4bs-game", "command": "npm test" }
+      "options": { "cwd": "apps/t4bs/private", "command": "npm test" }
     },
     "build": {
       "executor": "nx:run-commands",
@@ -33,13 +33,13 @@
       "dependsOn": ["install", "check"],
       "inputs": ["game"],
       "outputs": ["{workspaceRoot}/dist/apps/t4bs-game"],
-      "options": { "command": "bash apps/t4bs-game/scripts/monorepo-build.sh" }
+      "options": { "command": "bash apps/t4bs/private/scripts/monorepo-build.sh" }
     },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,
       "dependsOn": ["install"],
-      "options": { "cwd": "apps/t4bs-game", "command": "npm run dev" }
+      "options": { "cwd": "apps/t4bs/private", "command": "npm run dev" }
     },
     "deploy": {
       "executor": "nx:run-commands",
