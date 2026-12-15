@@ -21,6 +21,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { fingerprint } from './fingerprint.mjs';
+import { appDir } from './app-dir.mjs';
 
 export const STAGES = ['staging', 'production'];
 export const FORCE_LABEL = 'force-deploy';
@@ -56,7 +57,7 @@ export async function plan({ apps, force, root = process.cwd(), runId = 'local',
   const out = { staging_apps: [], production_apps: [], keys: { staging: {}, production: {} }, rows: [] };
   for (const app of apps) {
     let cfg = null;
-    try { cfg = JSON.parse(readFileSync(`${root}/apps/${app}/deploy.json`, 'utf8')); } catch { /* uncertain: deploy */ }
+    try { cfg = JSON.parse(readFileSync(`${root}/${appDir(app, root)}/deploy.json`, 'utf8')); } catch { /* uncertain: deploy */ }
     const print = fp(app, root);
     const row = { app, fp: print, staging: '', production: '' };
     for (const stage of STAGES) {

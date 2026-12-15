@@ -3,7 +3,7 @@
 // successful deploy of the same stage and skips the deploy when they match
 // (tools/deploy/plan.mjs, .github/workflows/ci.yml, standards/ci.md).
 //
-// Inputs hashed (paths from apps/<app>/deploy.json):
+// Inputs hashed (paths from the app's deploy.json, found by tools/deploy/app-dir.mjs):
 //   artifact          the prebuilt file (worker) or directory (pages) that gets uploaded
 //   config            the wrangler.toml (bindings, vars, routes, D1 ids)
 //   deploy.json       stages, secrets list, D1 settings
@@ -14,6 +14,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { appDir } from './app-dir.mjs';
 
 // Bump to invalidate every recorded fingerprint (forces one full redeploy).
 export const FP_VERSION = 'v1';
@@ -74,7 +75,8 @@ function seedFiles(root, cfg) {
 // artifact or unreadable config). null means "uncertain", and callers must deploy.
 export function fingerprint(app, root = process.cwd()) {
   try {
-    const cfg = JSON.parse(readFileSync(resolve(root, `apps/${app}/deploy.json`), 'utf8'));
+    const deployJson = resolve(root, appDir(app, root), 'deploy.json'); // apps/<app>, apps/<stem>/www or apps/<stem>/private after the F27 moves
+    const cfg = JSON.parse(readFileSync(deployJson, 'utf8'));
     const artifact = resolve(root, cfg.artifact);
     const artifactFiles = listFiles(artifact);
     if (artifactFiles.length === 0) return null;
@@ -85,7 +87,7 @@ export function fingerprint(app, root = process.cwd()) {
     add('artifact', artifact, artifactFiles);
     for (const [label, p] of [
       ['config', resolve(root, cfg.config)],
-      ['deploy.json', resolve(root, `apps/${app}/deploy.json`)],
+      ['deploy.json', deployJson],
       ['deploy.sh', resolve(root, 'tools/deploy/deploy.sh')],
     ]) {
       if (!existsSync(p)) return null;
