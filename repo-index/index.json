@@ -3563,7 +3563,7 @@
         "board": "apps/basenative/pm/BOARD.md",
         "columns": [
           5,
-          3,
+          4,
           1,
           1,
           5
@@ -3634,6 +3634,12 @@
             "title": "deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)",
             "status": "accepted",
             "file": "apps/basenative/pm/briefs/F11-derivetheme-contrast-private-pill-and-status-chips.md"
+          },
+          {
+            "id": "F12",
+            "title": "ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15)",
+            "status": "accepted",
+            "file": "apps/basenative/pm/briefs/F12-ensureontint-steps-oklch-lightness-only.md"
           }
         ]
       },
@@ -3667,7 +3673,7 @@
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
           41,
-          2,
+          3,
           2,
           0,
           18
@@ -3882,6 +3888,12 @@
             "title": "Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that",
             "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F35-cloudflare-web-analytics-beacon-before-consent.md"
+          },
+          {
+            "id": "F36",
+            "title": "agent.mjs --write must never empty a brief file",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F36-agent-mjs-write-emptied-a-brief-file.md"
           }
         ]
       },
@@ -3889,7 +3901,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          28,
+          29,
           0,
           0,
           0,
@@ -4075,6 +4087,12 @@
             "title": "Enable bounce and complaint intake: MAIL_EVENTS_SECRET in Doppler",
             "status": "proposed",
             "file": "apps/greenput/pm/briefs/F30-enable-bounce-and-complaint-intake.md"
+          },
+          {
+            "id": "F31",
+            "title": "Signup button: Turnstile wait state and matching busy label (T21 polish)",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F31-signup-button-turnstile-wait-and-busy-label.md"
           }
         ]
       },
@@ -4407,5 +4425,5 @@
       }
     ]
   },
-  "symbolsCount": 11423
+  "symbolsCount": 11424
 }

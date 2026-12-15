@@ -163,6 +163,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - why: After W3. Closes E13. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
   - blocked_by: no real lead trail; no F26 evidence (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
+- T38 — Signup button: show a wait state during an interactive Turnstile challenge, and align the idle "Request access" and busy "Subscribing…" labels (T21 polish)
+  - brief: F31
+  - epic: E14
+  - priority: P2
+  - size: XS
+  - lane: cao
+  - source: CDO QA recheck, Dec 14, 2026, relayed by SEM
+  - why: Two T21 polish nits. Needs CDO copy AC for the label wording.
 
 ## Ready
 

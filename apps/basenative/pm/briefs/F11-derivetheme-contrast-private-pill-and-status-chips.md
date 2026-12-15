@@ -34,6 +34,7 @@ Tier 0: the diff exists and the change is a token adjustment with a measured che
 
 - [ ] Chip and pill text is at least 4.5:1 in light and dark on all eight private /pm boards (boxsized, hipowerinc, theduganhouse, pendingbusiness, t4bs, visitnorthwood, warrendugan, warrenmd).
 - [ ] The fix follows the F6 design ACs: only OKLCH lightness changes, the hue stays fixed, and chroma is clamped to the sRGB gamut. No hand-picked hexes.
+- [ ] Design AC 3, brand fidelity, measured against the Dec 5 sheet hex (from F6): the adjusted fill is within ΔE2000 10, the `accent-strong` text is within ΔE2000 15, and in both cases the OKLCH hue stays within ±5°. The PR includes a before/after swatch sheet generated from the brand block (tools/brand), and the CDO signs off on it. CDO amendment, Dec 14, 7:36 PM: the ΔE2000 limit is waived for any brand/scheme pair whose Dec 5 sheet hex itself fails 4.5:1. In 7 brand/scheme pairs, reaching 4.5:1 pushes ΔE past 15 even with OKLCH lightness-only stepping (CDO QA recheck, Dec 14, 2026). OKLCH hue within ±5° stays the hard gate. The fill limit of ΔE2000 10 still applies wherever it is achievable.
 - [ ] The CDO re-runs QA on the eight boards and signs off.
 - [ ] After that sign-off, SEM can close the eight Review cards: boxsized/T3, hipowerinc/T5, theduganhouse/T3, pendingbusiness/T3, t4bs/T3, visitnorthwood/T4, warrendugan/T3 and warrenmd/T3.
 - [ ] The F6 brand contrast tests still pass, and the change lands together with or in sequence with the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5).

@@ -168,6 +168,21 @@ export default {
         }
       },
       {
+        "id": "T16",
+        "kind": "task",
+        "status": "accepted",
+        "title": "ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15)",
+        "props": {
+          "brief": "F12",
+          "epic": "E6",
+          "priority": "P1",
+          "size": "S",
+          "after": "basenative/T15",
+          "source": "CDO QA recheck, Dec 14, 2026, relayed by SEM",
+          "why": "Follow-up to T15: warrendugan/T3 fails in dark mode with OKLCH hue drift of 7.96°, over the 5° gate. The CDO has a local prototype that holds hue within 0.6° at a minimum of 4.50:1. SEM pulls it as soon as it is Ready."
+        }
+      },
+      {
         "id": "T7",
         "kind": "task",
         "status": "accepted",
@@ -576,7 +591,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] A rule in `deriveTheme` and `brand.test.mjs`: a filled primary is at least 3:1 against the page in each scheme, or it has a 1 px border or inset ring at at least 3:1. The test fails otherwise, for all 11 brands, light and dark. (Refined by design AC 1 below.)\n- [ ] `accent-strong` text is at least 4.5:1 on bg and surface, with at least 0.1 headroom. Nudge darker and keep the brand hue. (Refined by design AC 2 below.)\n- [ ] The brand color stays recognisably the Dec 5 sheet color. The CDO compares before and after at 1280, light. (Refined by design AC 3 below.)\n- [ ] Light and dark screenshots of the four sites are attached. (Refined by design AC 4 below.)\n\n### Design ACs (CDO, Dec 14, 2026)\n\n- [ ] Design AC 1, fill first: a filled primary reaches at least 3:1 against the page background in both light and dark (WCAG 1.4.11). A 1px border or inset ring at 3:1 or better is allowed only where darkening the fill would break brand recognition under design AC 3. The PR names each brand that uses the ring fallback. Label text on the fill is always at least 4.5:1.\n- [ ] Design AC 2: `accent-strong` text is at least 4.5:1 on both bg and surface in each scheme, with a target of 4.6. It is reached by adjusting only OKLCH lightness, keeping the hue fixed and clamping chroma to the sRGB gamut. No hand-picked hexes.\n- [ ] Design AC 3, brand fidelity, measured against the Dec 5 sheet hex: the adjusted fill is within ΔE2000 10, the `accent-strong` text is within ΔE2000 15, and in both cases the OKLCH hue stays within ±5°. The PR includes a before/after swatch sheet generated from the brand block (tools/brand), and the CDO signs off on it.\n- [ ] Design AC 4, screenshots: basenative, hipowerinc, boxsized and theduganhouse, in light and dark, at 375 and 1280; the primary button in its default, hover, focus-visible and disabled states; one 1280 light regression shot of each of the other 7 apexes, since this is a shared token; and the swatch sheet from design AC 3.\n- [ ] Design AC 5: the standard design ACs 1-10 in `libs/pm/templates/brief.md` apply. Any that do not apply are marked N/A with a one-line reason (for example, new copy does not apply here)."
+          "text": "- [ ] A rule in `deriveTheme` and `brand.test.mjs`: a filled primary is at least 3:1 against the page in each scheme, or it has a 1 px border or inset ring at at least 3:1. The test fails otherwise, for all 11 brands, light and dark. (Refined by design AC 1 below.)\n- [ ] `accent-strong` text is at least 4.5:1 on bg and surface, with at least 0.1 headroom. Nudge darker and keep the brand hue. (Refined by design AC 2 below.)\n- [ ] The brand color stays recognisably the Dec 5 sheet color. The CDO compares before and after at 1280, light. (Refined by design AC 3 below.)\n- [ ] Light and dark screenshots of the four sites are attached. (Refined by design AC 4 below.)\n\n### Design ACs (CDO, Dec 14, 2026)\n\n- [ ] Design AC 1, fill first: a filled primary reaches at least 3:1 against the page background in both light and dark (WCAG 1.4.11). A 1px border or inset ring at 3:1 or better is allowed only where darkening the fill would break brand recognition under design AC 3. The PR names each brand that uses the ring fallback. Label text on the fill is always at least 4.5:1.\n- [ ] Design AC 2: `accent-strong` text is at least 4.5:1 on both bg and surface in each scheme, with a target of 4.6. It is reached by adjusting only OKLCH lightness, keeping the hue fixed and clamping chroma to the sRGB gamut. No hand-picked hexes.\n- [ ] Design AC 3, brand fidelity, measured against the Dec 5 sheet hex: the adjusted fill is within ΔE2000 10, the `accent-strong` text is within ΔE2000 15, and in both cases the OKLCH hue stays within ±5°. The PR includes a before/after swatch sheet generated from the brand block (tools/brand), and the CDO signs off on it. CDO amendment, Dec 14, 7:36 PM: the ΔE2000 limit is waived for any brand/scheme pair whose Dec 5 sheet hex itself fails 4.5:1. In 7 brand/scheme pairs, reaching 4.5:1 pushes ΔE past 15 even with OKLCH lightness-only stepping (CDO QA recheck, Dec 14, 2026). OKLCH hue within ±5° stays the hard gate. The fill limit of ΔE2000 10 still applies wherever it is achievable.\n- [ ] Design AC 4, screenshots: basenative, hipowerinc, boxsized and theduganhouse, in light and dark, at 375 and 1280; the primary button in its default, hover, focus-visible and disabled states; one 1280 light regression shot of each of the other 7 apexes, since this is a shared token; and the swatch sheet from design AC 3.\n- [ ] Design AC 5: the standard design ACs 1-10 in `libs/pm/templates/brief.md` apply. Any that do not apply are marked N/A with a one-line reason (for example, new copy does not apply here)."
         },
         {
           "name": "Metrics",
@@ -820,7 +835,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Chip and pill text is at least 4.5:1 in light and dark on all eight private /pm boards (boxsized, hipowerinc, theduganhouse, pendingbusiness, t4bs, visitnorthwood, warrendugan, warrenmd).\n- [ ] The fix follows the F6 design ACs: only OKLCH lightness changes, the hue stays fixed, and chroma is clamped to the sRGB gamut. No hand-picked hexes.\n- [ ] The CDO re-runs QA on the eight boards and signs off.\n- [ ] After that sign-off, SEM can close the eight Review cards: boxsized/T3, hipowerinc/T5, theduganhouse/T3, pendingbusiness/T3, t4bs/T3, visitnorthwood/T4, warrendugan/T3 and warrenmd/T3.\n- [ ] The F6 brand contrast tests still pass, and the change lands together with or in sequence with the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5)."
+          "text": "- [ ] Chip and pill text is at least 4.5:1 in light and dark on all eight private /pm boards (boxsized, hipowerinc, theduganhouse, pendingbusiness, t4bs, visitnorthwood, warrendugan, warrenmd).\n- [ ] The fix follows the F6 design ACs: only OKLCH lightness changes, the hue stays fixed, and chroma is clamped to the sRGB gamut. No hand-picked hexes.\n- [ ] Design AC 3, brand fidelity, measured against the Dec 5 sheet hex (from F6): the adjusted fill is within ΔE2000 10, the `accent-strong` text is within ΔE2000 15, and in both cases the OKLCH hue stays within ±5°. The PR includes a before/after swatch sheet generated from the brand block (tools/brand), and the CDO signs off on it. CDO amendment, Dec 14, 7:36 PM: the ΔE2000 limit is waived for any brand/scheme pair whose Dec 5 sheet hex itself fails 4.5:1. In 7 brand/scheme pairs, reaching 4.5:1 pushes ΔE past 15 even with OKLCH lightness-only stepping (CDO QA recheck, Dec 14, 2026). OKLCH hue within ±5° stays the hard gate. The fill limit of ΔE2000 10 still applies wherever it is achievable.\n- [ ] The CDO re-runs QA on the eight boards and signs off.\n- [ ] After that sign-off, SEM can close the eight Review cards: boxsized/T3, hipowerinc/T5, theduganhouse/T3, pendingbusiness/T3, t4bs/T3, visitnorthwood/T4, warrendugan/T3 and warrenmd/T3.\n- [ ] The F6 brand contrast tests still pass, and the change lands together with or in sequence with the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5)."
         },
         {
           "name": "Metrics",
@@ -829,6 +844,55 @@ export default {
         {
           "name": "Links",
           "text": "- libs/basenative/src/brand.js (deriveTheme)\n- basenative F6 (design ACs 1-5)"
+        }
+      ]
+    },
+    {
+      "id": "F12",
+      "kind": "brief",
+      "slug": "ensureontint-steps-oklch-lightness-only",
+      "file": "F12-ensureontint-steps-oklch-lightness-only.md",
+      "title": "ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15)",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
+        "epic": "E6",
+        "cards": "T16",
+        "priority": "P1",
+        "size": "S",
+        "after": "T15",
+        "source": "CDO QA recheck, Dec 14, 2026, relayed by SEM"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The CDO's re-QA after #218 found warrendugan/T3 failing brand fidelity: in dark mode the accent-strong hue drifts 7.96° in OKLCH, over the ±5° gate. `ensureOnTint` in `libs/basenative/src/brand.js` steps HSL lightness, and for this brand that shifts the OKLCH hue. SEM reopened basenative/T15 to Review because of it."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors and the owner on warrendugan and the other brands; SEM, who closes warrendugan/T3 and basenative/T15; the CDO, who re-runs QA."
+        },
+        {
+          "name": "Outcome",
+          "text": "Every brand keeps its hue when accent-strong is adjusted, text on the tint stays at least 4.5:1, and warrendugan/T3 and basenative/T15 can close."
+        },
+        {
+          "name": "Scope",
+          "text": "In: `ensureOnTint` in `libs/basenative/src/brand.js` changes only OKLCH L; hue stays fixed and chroma is clamped to the sRGB gamut. The CDO has a local prototype that holds hue within 0.6° at a minimum of 4.50:1.\nOut: the fill contrast work (basenative F6) and per-site overrides."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Every brand/scheme pair in the CDO's QA set has OKLCH hue within ±5° of the Dec 5 sheet hex.\n- [ ] Text on the tint is at least 4.50:1.\n- [ ] The amended F6/F11 AC3 applies (CDO amendment, Dec 14, 7:36 PM).\n- [ ] The CDO re-runs QA and signs off.\n- [ ] A unit test asserts hue drift is 5° or less for all 11 brand blocks, in light and dark."
+        },
+        {
+          "name": "Metrics",
+          "text": "Brand/scheme pairs with OKLCH hue drift over 5°: 1 today (warrendugan dark, 7.96°); target 0."
+        },
+        {
+          "name": "Links",
+          "text": "- libs/basenative/src/brand.js (ensureOnTint)\n- basenative F11, F6"
         }
       ]
     }

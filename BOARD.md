@@ -8,13 +8,13 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
-| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 10/35 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, greenput/F30, pendingbusiness/F3, pendingbusiness/F7, t4bs/F3 |
+| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 10/36 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, greenput/F30, greenput/F31, pendingbusiness/F3, pendingbusiness/F7, t4bs/F3 |
 | E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 9/24 | basenative/F2 |
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 14/14 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 10/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
-| E5 PM platform phase 2 | accepted | all | 4/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
-| E6 Design baseline | proposed | all | 2/17 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, basenative/F11, duganlabs/F10, duganlabs/F11, pendingbusiness/F4, pendingbusiness/F8 |
+| E5 PM platform phase 2 | accepted | all | 4/7 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9, duganlabs/F36 |
+| E6 Design baseline | proposed | all | 2/18 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, basenative/F11, basenative/F12, duganlabs/F10, duganlabs/F11, pendingbusiness/F4, pendingbusiness/F8 |
 | E7 Org usage, local models, and cost plan | proposed | duganlabs | 0/5 | duganlabs/F12, duganlabs/F13, duganlabs/F14, duganlabs/F15, duganlabs/F16 |
 | E8 Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults | accepted | all | 0/5 | duganlabs/F17, duganlabs/F18, duganlabs/F35, greenput/F7, greenput/F13 |
 | E9 GreenPut TCPA, CCPA/CPRA and GDPR compliance | proposed | greenput | 0/10 | greenput/F8, greenput/F9, greenput/F10, greenput/F11, greenput/F12, greenput/F14, greenput/F15, greenput/F16, greenput/F17, greenput/F18 |
@@ -28,10 +28,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 5 | 3 | 1 | 1 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| basenative | 5 | 4 | 1 | 1 | 5 | 9/12 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 0 | 4 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 41 | 2 | 2 | 0 | 18 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 28 | 0 | 0 | 0 | 8 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| duganlabs | 41 | 3 | 2 | 0 | 18 | 34/36 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| greenput | 29 | 0 | 0 | 0 | 8 | 26/31 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 1 | 6 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 2 | 0 | 0 | 5 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 2 | 0 | 0 | 4 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -52,12 +52,14 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2) (brief F32, epic E14)
 
-## Ready (12)
+## Ready (14)
 
+- basenative/T16 — ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15) (brief F12, epic E6)
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - boxsized/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
+- duganlabs/T64 — agent.mjs --write emptied the F4 brief during the T61 Done move: atomic brief writes, refuse empty or shrunken output, regression test (brief F36, epic E5)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - hipowerinc/T7 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
@@ -81,7 +83,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative/F8 Hidden WebAuthn field accessible name | proposed | 0/2 | [F8-webauthn-field-accessible-name.md](apps/basenative/pm/briefs/F8-webauthn-field-accessible-name.md) |
 | basenative/F9 BaseNative docs and component-count consistency | proposed | 0/3 | [F9-basenative-docs-and-component-count.md](apps/basenative/pm/briefs/F9-basenative-docs-and-component-count.md) |
 | basenative/F10 Local models fine-tuned on BaseNative: research and feasibility | proposed | 0/5 | [F10-local-models-fine-tuned-on-basenative.md](apps/basenative/pm/briefs/F10-local-models-fine-tuned-on-basenative.md) |
-| basenative/F11 deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) | accepted | 0/5 | [F11-derivetheme-contrast-private-pill-and-status-chips.md](apps/basenative/pm/briefs/F11-derivetheme-contrast-private-pill-and-status-chips.md) |
+| basenative/F11 deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) | accepted | 0/6 | [F11-derivetheme-contrast-private-pill-and-status-chips.md](apps/basenative/pm/briefs/F11-derivetheme-contrast-private-pill-and-status-chips.md) |
+| basenative/F12 ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15) | accepted | 0/5 | [F12-ensureontint-steps-oklch-lightness-only.md](apps/basenative/pm/briefs/F12-ensureontint-steps-oklch-lightness-only.md) |
 | boxsized/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/boxsized/pm/briefs/F1-dec-5-brand-sheet.md) |
 | boxsized/F2 Owner area only on private.boxsized.com | done | 2/2 | [F2-owner-area-only-on-private-boxsized-com.md](apps/boxsized/pm/briefs/F2-owner-area-only-on-private-boxsized-com.md) |
 | duganlabs/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/duganlabs/pm/briefs/F1-dec-5-brand-sheet.md) |
@@ -119,6 +122,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs/F33 Repeatable micro-site onboarding: new-app scaffolds a GreenPut and BaseNative tenant site | accepted | 0/5 | [F33-repeatable-micro-site-onboarding-new-app-scaffol.md](apps/duganlabs/pm/briefs/F33-repeatable-micro-site-onboarding-new-app-scaffol.md) |
 | duganlabs/F34 Repeatable micro-site onboarding: close the gaps after new-app (synthetic, docs, preflight) | accepted | 0/7 | [F34-onboarding-gaps-synthetic-docs-and-preflight.md](apps/duganlabs/pm/briefs/F34-onboarding-gaps-synthetic-docs-and-preflight.md) |
 | duganlabs/F35 Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that | accepted | 0/6 | [F35-cloudflare-web-analytics-beacon-before-consent.md](apps/duganlabs/pm/briefs/F35-cloudflare-web-analytics-beacon-before-consent.md) |
+| duganlabs/F36 agent.mjs --write must never empty a brief file | accepted | 0/5 | [F36-agent-mjs-write-emptied-a-brief-file.md](apps/duganlabs/pm/briefs/F36-agent-mjs-write-emptied-a-brief-file.md) |
 | greenput/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/greenput/pm/briefs/F1-dec-5-brand-sheet.md) |
 | greenput/F2 Owner area only on private.greenput.com | done | 2/2 | [F2-owner-area-only-on-private-greenput-com.md](apps/greenput/pm/briefs/F2-owner-area-only-on-private-greenput-com.md) |
 | greenput/F3 Consumer login, portal, and live WebRTC chat | done | 3/3 | [F3-consumer-login-portal-and-live-webrtc-chat.md](apps/greenput/pm/briefs/F3-consumer-login-portal-and-live-webrtc-chat.md) |
@@ -149,6 +153,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput/F28 notify.greenput.com in Terraform, and the sender declared on the tenants (inert) | accepted | 0/9 | [F28-notify-greenput-com-dns-and-sender-enablement.md](apps/greenput/pm/briefs/F28-notify-greenput-com-dns-and-sender-enablement.md) |
 | greenput/F29 dl-leads send, bounce and complaint counters and a /scorecard route | proposed | 0/5 | [F29-dogfood-counters-and-scorecard-route.md](apps/greenput/pm/briefs/F29-dogfood-counters-and-scorecard-route.md) |
 | greenput/F30 Enable bounce and complaint intake: MAIL_EVENTS_SECRET in Doppler | proposed | 0/5 | [F30-enable-bounce-and-complaint-intake.md](apps/greenput/pm/briefs/F30-enable-bounce-and-complaint-intake.md) |
+| greenput/F31 Signup button: Turnstile wait state and matching busy label (T21 polish) | proposed | 0/3 | [F31-signup-button-turnstile-wait-and-busy-label.md](apps/greenput/pm/briefs/F31-signup-button-turnstile-wait-and-busy-label.md) |
 | hipowerinc/F1 Dec 5 brand sheet | done | 4/4 | [F1-dec-5-brand-sheet.md](apps/hipowerinc/pm/briefs/F1-dec-5-brand-sheet.md) |
 | hipowerinc/F2 Owner area only on private.hipowerinc.com | done | 2/2 | [F2-owner-area-only-on-private-hipowerinc-com.md](apps/hipowerinc/pm/briefs/F2-owner-area-only-on-private-hipowerinc-com.md) |
 | hipowerinc/F3 Built on BaseNative, hosted on GreenPut credit | done | 2/2 | [F3-built-on-basenative-hosted-on-greenput-credit.md](apps/hipowerinc/pm/briefs/F3-built-on-basenative-hosted-on-greenput-credit.md) |
