@@ -27,64 +27,72 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P1
   - size: S
   - source: CDO flag, Chief 2026-12-14
-- T28 — Rollout: greenput coming-soon page on the GreenPut email-subscribe flow
+- T28 — Rollout: greenput apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P0
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-  - after: T25
-- T29 — Rollout: duganlabs coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T29 — Rollout: duganlabs apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P0
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-  - after: T25
-- T30 — Rollout: basenative coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T30 — Rollout: basenative apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P0
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-  - after: T25
-- T31 — Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T31 — Rollout: pendingbusiness apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-- T32 — Rollout: t4bs coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) The /api/waitlist retirement on the PendingBusiness app is pendingbusiness/T9.
+- T32 — Rollout: t4bs apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-- T33 — Rollout: boxsized coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T33 — Rollout: boxsized apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-- T34 — Rollout: hipowerinc coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T34 — Rollout: hipowerinc apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-- T35 — Rollout: theduganhouse coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T35 — Rollout: theduganhouse apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-- T36 — Rollout: visitnorthwood coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T36 — Rollout: visitnorthwood apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-- T37 — Rollout: warrendugan coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T37 — Rollout: warrendugan apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
-- T38 — Rollout: warrenmd coming-soon page on the GreenPut email-subscribe flow
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+- T38 — Rollout: warrenmd apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
   - priority: P1
-  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
+  - after: greenput/T22, greenput/T31
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's lawyer review). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
 - T54 — Create libs/greenput and move reusable framework parts from greenput-platform (path only)
   - brief: F30
   - epic: E12
@@ -98,11 +106,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F27
   - epic: E12
   - priority: P1
-- T42 — Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)
-  - brief: F27
-  - epic: E12
-  - priority: P1
-  - why: Done on main by #141 (E12 slice 1: apps/duganlabs/www and apps/duganlabs/private). SEM to verify and close.
 - T43 — Move pendingbusiness to apps/pendingbusiness/www and pendingbusiness-app to apps/pendingbusiness/private (path only)
   - brief: F27
   - epic: E12
@@ -267,6 +270,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: L
   - lane: openclaw@mini
   - priority: P2
+- T42 — Move duganlabs to apps/duganlabs/www and duganlabs-private to apps/duganlabs/private (path only)
+  - brief: F27
+  - epic: E12
+  - priority: P1
+  - why: Delivered by #141 (eaf83a9e, E12 slice 1: apps/duganlabs/www and apps/duganlabs/private, path only). Accepted into Ready so SEM can close it.
+  - pr: https://github.com/DuganLabs/public/pull/141
 
 ## In Progress
 

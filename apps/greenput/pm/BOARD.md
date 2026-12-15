@@ -16,6 +16,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - after: T33, T22
   - source: TPM, 2026-12-14 (split from T22)
   - why: Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records the T31 lawyer review and Chief approves MAIL_SENDING=on.
+- T35 — Set MAIL_EVENTS_SECRET in Doppler and enable bounce and complaint intake on dl-leads
+  - brief: F30
+  - epic: E14
+  - priority: P1
+  - size: S
+  - after: T34
+  - source: SEM triage, 2026-12-14 (greenput T23 gap: intake inert until MAIL_EVENTS_SECRET exists)
 - T15 — Cookie consent on GreenPut: shared CMP, Consent Mode v2, GPC, Do Not Sell or Share
   - brief: F13
   - epic: E8
@@ -129,6 +136,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P0
   - size: M
   - source: TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)
+  - why: #192 wired only the EMAIL binding on dl-greenput. Still left on T22: branded text and HTML templates, brand, the postal-address footer and log privacy (see F20). Stays in Ready.
 - T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records
   - brief: F28
   - epic: E14

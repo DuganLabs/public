@@ -332,15 +332,15 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "hipowerinc.com is the plain coming-soon page: no form, no badge, no public route into the lead pipeline. The same form (name, phone, service, ZIP, email, consent, SMS opt-in, Turnstile) is served at private.hipowerinc.com/lead-form behind the owner passkey login and posts to the same dl-leads pipeline."
+          "text": "hipowerinc.com is the plain coming-soon page with the standard email signup (amended 2026-12-14: #181 restored it on purpose, under E14, email signup on every apex). The pilot form (name, phone, service, ZIP, email, consent, SMS opt-in, Turnstile) is served at private.hipowerinc.com/lead-form behind the owner passkey login and posts to the same dl-leads pipeline."
         },
         {
           "name": "Scope",
-          "text": "In: content.privateForm in libs/coming-soon (page, intake, hub card, gate paths), hipowerinc content.json, the signup synthetic (closed-apex check).\nOut: Turnstile widget changes (the widget already covers private.hipowerinc.com), the onboarding flow for the pilot operator."
+          "text": "In: content.privateForm in libs/greenput and libs/basenative (page, intake, hub card, gate paths), hipowerinc content.json, the signup synthetic (closed-apex check).\nAmended 2026-12-14 (SEM triage, after #181): the apex keeps the standard email signup (form#lead posting to /api/lead, email only, no pilot fields). The pilot form stays at private.hipowerinc.com/lead-form behind the owner login. #181 made privateForm no longer imply form:false, and dl-leads routes a new row to a contractor only for a pilot request (phone, service or ZIP), so an apex signup never becomes a contractor lead, booking or fee.\nOut: Turnstile widget changes (the widget already covers private.hipowerinc.com), the onboarding flow for the pilot operator."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] hipowerinc.com/ serves no form#lead, no Turnstile and no pilot badge\n- [ ] POST hipowerinc.com/api/lead answers 404\n- [ ] private.hipowerinc.com/lead-form redirects to /login when signed out and shows the form when signed in\n- [ ] A submission from the private form reaches dl-leads with source hipowerinc"
+          "text": "- [ ] ~~hipowerinc.com/ serves no form#lead, no Turnstile and no pilot badge~~ Superseded 2026-12-14 by the amended criterion below.\n- [ ] hipowerinc.com/ serves the standard email signup: form#lead with an email input and Turnstile, and no pilot fields (name, phone, service, ZIP, SMS opt-in) and no pilot badge. `libs/greenput/test/apex-signup.test.mjs` and the Signup synthetic cover it.\n- [ ] ~~POST hipowerinc.com/api/lead answers 404~~ Superseded 2026-12-14.\n- [ ] POST hipowerinc.com/api/lead takes an email-only signup (a no-JS POST 303s to /?joined=1), and an apex signup is never routed to a contractor.\n- [ ] private.hipowerinc.com/lead-form redirects to /login when signed out and shows the form when signed in\n- [ ] A submission from the private form reaches dl-leads with source hipowerinc"
         },
         {
           "name": "Metrics",

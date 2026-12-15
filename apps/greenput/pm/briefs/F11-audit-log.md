@@ -38,6 +38,7 @@ Out: General app logging.
 - [ ] No raw contact data in entries; pseudonymous subject IDs only.
 - [ ] CCPA request records are kept at least 24 months; the retention period comes from F16.
 - [ ] The owner view is behind the shared passkey gate; Design ACs apply.
+- [ ] Follow-up from F21 (moved 2026-12-14): unsubscribe, suppression, bounce and complaint events appear in the audit log.
 
 ## Dependencies
 
