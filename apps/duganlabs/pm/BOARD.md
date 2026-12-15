@@ -230,14 +230,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2)
-  - brief: F32
-  - epic: E14
-  - priority: P0
-  - size: S
-  - after: T57
-  - source: TPM, 2026-12-14 (split from T57; ADR 0008 P6)
-  - why: T57 merged (#210, 63f25ff2) and is Done (#220), so T62 is unblocked. T62 owns the work deferred from T57's AC3: the 11-site parity snapshot test and the brand, gate, shims and site tests run in CI from their new home, and the remaining libs/coming-soon references go from verify-t7, verify-t8, verify-t9 and verify-t25, the repo-index description, AGENTS.md and the docs. T57's AC5 was accepted as unminified bundles byte-identical, plus matching token counts (TPM, 2026-12-14). First in the cross-app foundation order, ahead of basenative/T15.
 - T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
   - brief: F34
   - epic: E14
@@ -264,6 +256,16 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P2
 
 ## In Progress
+
+- T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2)
+  - brief: F32
+  - epic: E14
+  - priority: P0
+  - size: S
+  - after: T57
+  - source: TPM, 2026-12-14 (split from T57; ADR 0008 P6)
+  - why: T57 merged (#210, 63f25ff2) and is Done (#220), so T62 is unblocked. T62 owns the work deferred from T57's AC3: the 11-site parity snapshot test and the brand, gate, shims and site tests run in CI from their new home, and the remaining libs/coming-soon references go from verify-t7, verify-t8, verify-t9 and verify-t25, the repo-index description, AGENTS.md and the docs. T57's AC5 was accepted as unminified bundles byte-identical, plus matching token counts (TPM, 2026-12-14). First in the cross-app foundation order, ahead of basenative/T15.
+  - last: accepted -> in_progress by sem 2026-12-14 (SEM helper picked up on the Tower; ACs read from F32)
 
 ## Review
 
