@@ -161,13 +161,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate)
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
-  - pr: https://github.com/DuganLabs/public/pull/131
-  - last: in_progress -> review by sem 2026-12-05 (pr opened)
 - T21 — Email subscribe flow type with double opt-in
   - brief: F19
   - epic: E14
@@ -175,16 +168,24 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/184
   - last: accepted -> review by sem 2026-12-14 (pr opened)
+
+## Done
+
 - T23 — One-click unsubscribe, suppression, bounces and complaints
   - brief: F21
   - epic: E14
   - priority: P0
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/185
-  - last: accepted -> review by sem 2026-12-14 (pr opened)
-
-## Done
-
+  - last: review -> done by sem 2026-12-14 (#185 merged 58b4b526; CDO visual QA qa-131 passed, verified from a local render because double opt-in is off)
+  - note: Before double opt-in goes live: exclude /unsubscribe/* and /confirm/* from the auto-injected CF Analytics beacon. Tracked as a go-live gate on greenput/T31 and an AC in greenput F19 (groom-8, #214).
+- T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate)
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - pr: https://github.com/DuganLabs/public/pull/131
+  - last: review -> done by sem 2026-12-14 (#131 merged d1b7177; CDO visual QA qa-131 passed the greenput /pm board, local render 375/1280 light and dark)
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
   - brief: F1
   - epic: E2

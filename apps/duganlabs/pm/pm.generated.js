@@ -669,19 +669,6 @@ export default {
         }
       },
       {
-        "id": "T25",
-        "kind": "task",
-        "status": "review",
-        "title": "Built on BaseNative, Grown on GreenPut: subscribe component and footer badge",
-        "props": {
-          "brief": "F23",
-          "epic": "E14",
-          "priority": "P0",
-          "pr": "https://github.com/DuganLabs/public/pull/186",
-          "last": "ready -> review by sem 2026-12-14 (pr opened)"
-        }
-      },
-      {
         "id": "T57",
         "kind": "task",
         "status": "review",
@@ -694,6 +681,19 @@ export default {
           "after": "T55, T56",
           "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)",
           "last": "accepted -> in_progress -> review by sem 2026-12-14 (P6 part 1: importers repointed to libs/basenative and libs/greenput)"
+        }
+      },
+      {
+        "id": "T25",
+        "kind": "task",
+        "status": "done",
+        "title": "Built on BaseNative, Grown on GreenPut: subscribe component and footer badge",
+        "props": {
+          "brief": "F23",
+          "epic": "E14",
+          "priority": "P0",
+          "pr": "https://github.com/DuganLabs/public/pull/186",
+          "last": "review -> done by sem 2026-12-14 (#186 merged d90d5fcc; CDO visual QA qa-131 passed: badge shows on 10 apexes and is correctly absent on greenput.com; success copy reads \"You're on the list.\")"
         }
       },
       {
