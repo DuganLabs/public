@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listUnsubscribeHeaders, isOneClickBody, guardMailer, normalizeMailEvent, reportMailEvent, MAIL_EVENT_TYPES, UNSUB_TTL_DAYS_DEFAULT } from '../src/unsubscribe.js';
-import { confirmationEmail, validateDoubleOptIn, resolveDoubleOptIn } from '../src/doi.js';
+import { verificationCodeEmail, validateDoubleOptIn, resolveDoubleOptIn } from '../src/doi.js';
 
 test('RFC 8058 headers: https only, no injection', () => {
   assert.deepEqual(listUnsubscribeHeaders('https://demo.com/unsubscribe/abc.def'), { 'List-Unsubscribe': '<https://demo.com/unsubscribe/abc.def>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });
@@ -55,14 +55,13 @@ test('reportMailEvent posts the normalized event to dl-leads and reports every f
   assert.deepEqual(await reportMailEvent({ LEADS: { fetch: async () => { throw new Error('x'); } } }, { type: 'complaint', email: 'a@x.io' }), { ok: false, error: 'unreachable' });
 });
 
-test('confirmation email carries the unsubscribe link and headers; the tenant config validates the link lifetime', () => {
-  const m = confirmationEmail({ siteName: 'Demo', domain: 'demo.com', link: 'https://demo.com/confirm/t', ttlDays: 7, unsubscribeUrl: 'https://demo.com/unsubscribe/u.v' });
+test('the code email carries the RFC 8058 unsubscribe headers (no body line); the tenant config validates the link lifetime', () => {
+  const m = verificationCodeEmail({ siteName: 'Demo', domain: 'demo.com', code: '123456', ttlMinutes: 15, link: 'https://demo.com/confirm/t', unsubscribeUrl: 'https://demo.com/unsubscribe/u.v' });
   assert.equal(m.headers['List-Unsubscribe'], '<https://demo.com/unsubscribe/u.v>');
   assert.equal(m.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
-  assert.match(m.text, /Unsubscribe: https:\/\/demo\.com\/unsubscribe\/u\.v/);
-  assert.match(m.html, /<a href="https:\/\/demo\.com\/unsubscribe\/u\.v">Unsubscribe<\/a>/);
-  assert.equal(confirmationEmail({ siteName: 'Demo', domain: 'demo.com', link: 'https://demo.com/confirm/t', ttlDays: 7 }).headers, undefined);
-  assert.throws(() => confirmationEmail({ siteName: 'D', domain: 'd.com', link: 'https://d.com/c', ttlDays: 1, unsubscribeUrl: 'http://d.com/u' }), /https/);
+  assert.doesNotMatch(m.text + m.html, /Unsubscribe/);
+  assert.equal(verificationCodeEmail({ siteName: 'Demo', domain: 'demo.com', code: '123456', ttlMinutes: 15 }).headers, undefined);
+  assert.throws(() => verificationCodeEmail({ siteName: 'D', domain: 'd.com', code: '123456', ttlMinutes: 15, unsubscribeUrl: 'http://d.com/u' }), /https/);
   assert.equal(resolveDoubleOptIn({ doubleOptIn: { enabled: true } }).unsubscribeTtlDays, UNSUB_TTL_DAYS_DEFAULT);
   assert.deepEqual(validateDoubleOptIn({ doubleOptIn: { unsubscribeTtlDays: 29 } }), ['signup.doubleOptIn.unsubscribeTtlDays: must be integer 30..365']);
   assert.deepEqual(validateDoubleOptIn({ doubleOptIn: { unsubscribeTtlDays: 60 } }), []);

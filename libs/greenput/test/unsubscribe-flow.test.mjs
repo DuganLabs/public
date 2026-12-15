@@ -28,32 +28,32 @@ const site = (mailer = memoryMailer()) => createTenant(content, undefined, { mai
 
 test('the confirmation mail carries the one-click unsubscribe link and RFC 8058 headers', async () => {
   const mailer = memoryMailer();
-  const l = leads({ reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: U, email: 'a@example.com' } } });
+  const l = leads({ reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: U, email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } } });
   assert.deepEqual(await (await signup(site(mailer), l)).json(), { ok: true });
   const m = mailer.sent[0];
   assert.equal(m.headers['List-Unsubscribe'], '<https://demo.com/unsubscribe/' + U + '>');
   assert.equal(m.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
-  assert.match(m.text, /Unsubscribe: https:\/\/demo\.com\/unsubscribe\//);
+  assert.doesNotMatch(m.text, /Unsubscribe/, 'the code email has the headers only, no marketing footer');
   assert.deepEqual(l.checks, ['a@example.com'], 'suppression is checked right before the send');
 });
 
 test('no mail goes out for a suppressed address, and the visitor sees the identical answer', async () => {
   const mailer = memoryMailer();
-  const l = leads({ suppressed: true, reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: U, email: 'a@example.com' } } });
+  const l = leads({ suppressed: true, reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: U, email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } } });
   assert.deepEqual(await (await signup(site(mailer), l)).json(), { ok: true });
   assert.equal(mailer.sent.length, 0);
 });
 
 test('a failing suppression check sends nothing and is an error, never "check your inbox"', async () => {
   const mailer = memoryMailer();
-  const l = leads({ checkStatus: 500, reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: U, email: 'a@example.com' } } });
+  const l = leads({ checkStatus: 500, reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: U, email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } } });
   assert.equal((await (await signup(site(mailer), l)).json()).error, 'server');
   assert.equal(mailer.sent.length, 0);
 });
 
 test('a token without an unsubscribe link is never mailed', async () => {
   const mailer = memoryMailer();
-  const l = leads({ reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', email: 'a@example.com' } } });
+  const l = leads({ reply: { ok: true, doi: { token: 'abcdefghijklmnop.sig', email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } } });
   assert.equal((await (await signup(site(mailer), l)).json()).error, 'server');
   assert.equal(mailer.sent.length, 0);
 });
@@ -108,7 +108,7 @@ test('an invalid link is a 404 page with no button; an unreachable service is a 
 
 test('Resubscribe runs the full double opt-in: a confirmation mail, never a silent re-add; same answer when nothing is sent', async () => {
   const mailer = memoryMailer();
-  const l = leads({ reply: { ok: true, doi: { token: 'newtokennewtoken1.sig', unsub: U, email: 'a@example.com' } } });
+  const l = leads({ reply: { ok: true, doi: { token: 'newtokennewtoken1.sig', unsub: U, email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } } });
   const res = await go(site(mailer), l, '/unsubscribe/' + U + '/resubscribe', { method: 'POST' });
   assert.equal(res.status, 200);
   assert.match(await res.text(), /Check your inbox/);

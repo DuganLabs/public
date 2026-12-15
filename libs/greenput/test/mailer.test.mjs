@@ -61,7 +61,7 @@ test('createTenant uses the env mailer when none is injected: unconfigured fails
   const b = binding();
   const base = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
   const site = createTenant({ ...base, signup: { enabled: true, doubleOptIn: { enabled: true } } });
-  const leads = { calls: [], async fetch(u, init) { this.calls.push(String(u)); if (String(u).endsWith('/suppression/check')) return new Response(JSON.stringify({ suppressed: false })); return new Response(JSON.stringify({ ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: 'unsubtokenabcdefgh.sig', email: 'a@example.com' } })); } };
+  const leads = { calls: [], async fetch(u, init) { this.calls.push(String(u)); if (String(u).endsWith('/suppression/check')) return new Response(JSON.stringify({ suppressed: false })); return new Response(JSON.stringify({ ok: true, doi: { token: 'abcdefghijklmnop.sig', unsub: 'unsubtokenabcdefgh.sig', email: 'a@example.com', code: '123456', codeTtlMinutes: 15 } })); } };
   const fd = new FormData();
   for (const [k, v] of Object.entries({ email: 'a@example.com', consent: 'yes', consent_version: 'v1', 'cf-turnstile-response': 'tok' })) fd.set(k, v);
   const post = (extra) => site.fetch(new Request('https://demo.com/api/lead', { method: 'POST', body: fd, headers: { accept: 'application/json' } }), { LEADS: leads, TURNSTILE_SITE_KEY: 'k', ...extra });

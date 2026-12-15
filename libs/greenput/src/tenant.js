@@ -1,7 +1,7 @@
 import { createSite } from '@duganlabs/basenative/site';
 import { footerCredit, footerBadge, CREDIT_TEXT, CREDIT_LINKS } from './footer.js';
 import { assertContent } from './content.js';
-import { CONSENT_VERSION } from './consent.js';
+import { CONSENT_VERSION, consentTexts } from './consent.js';
 import { leadsPasskeyStore } from './leads-store.js';
 import { leadRoutes, ownerRoutes, hubStats } from './site.js';
 import { validateSignup, describeSignup } from './signup.js';
@@ -103,8 +103,8 @@ export function createTenant(rawContent, brandAssets, options = {}) {
   const mailer = injected ? assertMailer(injected) : null;
   const doi = resolveDoubleOptIn(content.signup).enabled;
   const badge = footerBadge(content.domain);
-  const joinedNote = doi ? { title: 'Check your inbox.', text: 'We sent a link to confirm your email. You are not on the list until you click it.' } : undefined;
-  return createSite({ ...content, form, ...(joinedNote ? { joinedNote } : {}), consentVersion: CONSENT_VERSION, credit: { text: CREDIT_TEXT, links: CREDIT_LINKS }, ...(badge ? { badge } : {}) }, brandAssets, {
+  const joinedNote = doi ? { title: 'Check your inbox.', text: 'We emailed you a 6-digit code. Enter it below to finish signing up.', code: true } : undefined;
+  return createSite({ ...content, form, ...(joinedNote ? { joinedNote } : {}), consentVersion: CONSENT_VERSION, consentText: consentTexts(content), credit: { text: CREDIT_TEXT, links: CREDIT_LINKS }, ...(badge ? { badge } : {}) }, brandAssets, {
     ...siteOptions,
     routes: (ctx) => leadRoutes({ ...ctx, mailer: mailer ?? envMailer(ctx.env, content.name) }),
     ownerRoutes,

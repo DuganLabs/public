@@ -2781,6 +2781,7 @@
       "BRAND_ORIGIN",
       "CALLS_APP_ID",
       "CLOUDFLARE_ZONE_ID",
+      "CONSENT_ENC_KEY",
       "CONTACT_WORKSPACE_SLUG",
       "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
       "DATABASE",
@@ -3069,6 +3070,7 @@
           "TWILIO_AUTH_TOKEN"
         ],
         "vars": [
+          "CONSENT_ENC_KEY",
           "EMAIL_FROM",
           "LEAD_WEBHOOK_URL",
           "TWILIO_ACCOUNT_SID",
@@ -4395,5 +4397,5 @@
       }
     ]
   },
-  "symbolsCount": 11390
+  "symbolsCount": 11404
 }

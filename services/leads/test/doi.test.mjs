@@ -89,7 +89,7 @@ test('an expired token is refused, and the expiry is written to the ledger once'
     assert.equal((await r.json()).code, 'expired');
   }
   assert.equal(x.row().status, 'pending');
-  assert.deepEqual(x.events(row.id), ['request', 'expire']);
+  assert.deepEqual(x.events(row.id), ['submit', 'request', 'expire']);
 });
 
 test('tokens are bound to one purpose: tampered, wrong-secret and booking tokens all fail', async () => {
@@ -171,7 +171,7 @@ test('the ledger records request and confirm with site, disclosure version, page
   const x = setup();
   const { doi } = await (await x.signup()).json();
   await x.post('/doi', { token: doi.token, act: true, ip: '9.9.9.9', ua: 'Mail UA', page: 'https://demo.com/', doi: DOI });
-  const rows = x.db.prepare('SELECT * FROM consent_events ORDER BY id').all();
+  const rows = x.db.prepare("SELECT * FROM consent_events WHERE event != 'submit' ORDER BY id").all();
   assert.deepEqual(rows.map((r) => r.event), ['request', 'confirm']);
   assert.equal(rows[0].source, 'demo');
   assert.equal(rows[0].consent_version, 'v1');

@@ -3,11 +3,12 @@
 // owner-only private lead form, pilot booking links, the Stripe billing webhook
 // proxy, hub stats and the leads view. Every one talks to dl-leads only through
 // the LEADS service binding, with the exact requests the kit sent before P3.
-import { actionPage, bookingPage, leadFormPage, leadsView, message, ERRORS } from '@duganlabs/basenative/render';
+import { actionPage, bookingPage, codePage, leadFormPage, leadsView, message, ERRORS } from '@duganlabs/basenative/render';
 import { baseSecurityHeaders, json } from '@duganlabs/basenative/headers';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
-import { resolveDoubleOptIn, confirmationEmail, noopMailer } from './doi.js';
+import { resolveDoubleOptIn, verificationCodeEmail, noopMailer } from './doi.js';
+import { CONSENT_VERSION, renderedConsent } from './consent.js';
 import { guardMailer, isOneClickBody } from './unsubscribe.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
@@ -40,6 +41,7 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
   const doi = resolveDoubleOptIn(c.signup);
   const cm = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/confirm\/([A-Za-z0-9_.-]{10,400})(\/resend)?$/) : null;
   const um = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/unsubscribe\/([A-Za-z0-9_.-]{10,400})(\/resubscribe)?$/) : null;
+  if (doi.enabled && !ownerHost && env.LEADS && path === '/verify' && (isRead || method === 'POST')) return verifyRoute({ c, request, env, isRead, nonce, path, home, page });
   if (um && (isRead ? !um[2] : method === 'POST')) return unsubscribeRoute({ c, request, env, doi, token: um[1], resubscribe: !!um[2], act: !isRead, mailer, nonce, path, home, page });
   if (cm && (isRead ? !cm[2] : method === 'POST')) return confirmRoute({ c, request, env, doi, token: cm[1], resend: !!cm[2], act: !isRead, mailer, nonce, path, home, page });
   if (c.leadForm && env.LEADS) {
@@ -102,19 +104,42 @@ async function suppressedAtLeads(env, email) {
 }
 
 /**
- * Mail the confirmation link dl-leads minted, with the one-click unsubscribe link and headers. Every send goes through
+ * Mail the verification code (and fallback link) dl-leads minted, with the one-click List-Unsubscribe headers. Every send goes through
  * the suppression guard. Returns 'sent', 'suppressed' (nothing sent, the visitor sees the same answer) or 'failed'.
  */
 async function mailDoi({ c, request, env, doi, mailer, d }) {
   try {
     if (!d.doi.unsub) return 'failed'; // never mail without the unsubscribe link
     const origin = new URL(request.url).origin;
-    const msg = confirmationEmail({ siteName: c.name, domain: c.domain, link: origin + '/confirm/' + d.doi.token, ttlDays: doi.ttlDays, unsubscribeUrl: origin + '/unsubscribe/' + d.doi.unsub });
+    const msg = verificationCodeEmail({ siteName: c.name, domain: c.domain, code: d.doi.code, ttlMinutes: d.doi.codeTtlMinutes, link: origin + '/confirm/' + d.doi.token, unsubscribeUrl: origin + '/unsubscribe/' + d.doi.unsub });
     const r = await guardMailer(mailer, (to) => suppressedAtLeads(env, to)).send({ to: d.doi.email, ...msg });
     if (r?.error === 'suppressed') return 'suppressed';
     if (!r?.success) console.error('confirmation email not sent', r?.error);
     return r?.success === true ? 'sent' : 'failed';
   } catch (e) { console.error('confirmation email failed', e?.message); return 'failed'; }
+}
+
+const CODE_ERRORS = {
+  invalid: 'That code does not match. Check the latest email and try again.',
+  expired: 'That code has expired or was tried too many times. Sign up again on the home page to get a new one.',
+  rate: 'Too many attempts. Please try again in a few minutes.',
+};
+
+/** /verify: GET shows the code form; POST checks the 6-digit code in dl-leads. Same answer for unknown and wrong. */
+async function verifyRoute({ c, request, env, isRead, nonce, path, home, page }) {
+  if (isRead) return page(codePage(c, { nonce, path, home, text: 'Enter the 6-digit code we emailed you.' }), 200, { cache: 'no-store' });
+  let form;
+  try { form = await request.formData(); } catch { form = new FormData(); }
+  const email = String(form.get('email') ?? '').trim().toLowerCase().slice(0, 254);
+  const code = String(form.get('code') ?? '').replace(/\s+/g, '').slice(0, 12);
+  const r = await env.LEADS.fetch('https://leads.internal/doi/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+    email, code, source: c.source, ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/verify',
+  }) }).catch(() => null);
+  const d = r ? await r.json().catch(() => null) : null;
+  if (!d) return page(message(c, { nonce, title: 'Try again later', text: 'We could not reach the signup service.', status: 'Error', path, home }), 502, { cache: 'no-store' });
+  if (d.ok) return page(actionPage(c, { nonce, title: CONFIRM_PAGES.confirmed.title, text: CONFIRM_PAGES.confirmed.text(c), path, home }), 200, { cache: 'no-store' });
+  const key = CODE_ERRORS[d.code] ? d.code : 'invalid';
+  return page(codePage(c, { nonce, path, home, email, error: CODE_ERRORS[key] }), key === 'rate' ? 429 : 400, { cache: 'no-store' });
 }
 
 const UNSUB_PAGES = {
@@ -221,7 +246,12 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
     email,
     name: String(form.get('name') ?? '').trim().slice(0, 120) || null,
     interest: String(form.get('interest') ?? '').trim().slice(0, 280) || null,
-    consentVersion: String(form.get('consent_version') ?? '').slice(0, 20),
+    // Consent facts come from the server-rendered form, never from the browser: the version and the exact statement
+    // this site showed next to the checkbox (dl-leads hashes and keeps it, migration 0008).
+    consentVersion: c.consentVersion ?? CONSENT_VERSION,
+    consentText: renderedConsent(c, lf ? 'lead' : 'signup'),
+    consentChecked: true,
+    page: new URL(back, request.url).toString(),
     token: String(form.get('cf-turnstile-response') ?? ''),
     // Server-side facts. The browser cannot choose the source tag.
     source: c.source,
@@ -229,7 +259,7 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
     host: new URL(request.url).hostname,
     ip: request.headers.get('cf-connecting-ip') ?? '',
     ua: (request.headers.get('user-agent') ?? '').slice(0, 300),
-    ...(doi.enabled ? { doi: doiPayload(doi), page: new URL(back, request.url).toString() } : {}),
+    ...(doi.enabled ? { doi: doiPayload(doi) } : {}),
   };
   let r;
   try {

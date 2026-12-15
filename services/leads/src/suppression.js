@@ -6,7 +6,7 @@
 // - POST /mail-event stays inert (404) until a MAIL_EVENTS_SECRET exists, i.e. until the T22 sender is wired.
 import { verifyUnsub } from './links.js';
 import { doiConfig, ipLimited, restart } from './doi.js';
-import { hashEmail, isSuppressed, iso, json, ledger, sha256 } from './ledger.js';
+import { hashEmail, isSuppressed, iso, json, lastSubmitId, ledger, sha256 } from './ledger.js';
 export { hashEmail, isSuppressed };
 
 export const SOFT_BOUNCE_LIMIT = 3;
@@ -20,7 +20,7 @@ export async function suppress(env, email, reason, source, now = Date.now()) {
   const { results } = await env.DB.prepare("SELECT * FROM leads WHERE lower(email) = ? AND status != 'suppressed'").bind(String(email).trim().toLowerCase()).all();
   for (const row of results ?? []) {
     await env.DB.prepare("UPDATE leads SET status = 'suppressed', doi_nonce = NULL WHERE id = ?").bind(row.id).run();
-    await ledger(env, row, 'suppress', null, {}, now);
+    await ledger(env, row, 'suppress', null, { refEventId: await lastSubmitId(env, row.id) }, now);
   }
   return (results ?? []).length;
 }
@@ -60,7 +60,7 @@ export async function unsubscribeAction(env, b, ipHash, now = Date.now()) {
   if (!v) return json({ ok: false, code: 'invalid' }, 404);
   const row = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(v.leadId).first();
   if (!row) return json({ ok: false, code: 'invalid' }, 404);
-  const ctx = { ipHash, ua: typeof b.ua === 'string' ? b.ua.slice(0, 300) : null, page: typeof b.page === 'string' ? b.page.slice(0, 300) : null };
+  const ctx = { ipHash, ip: typeof b.ip === 'string' && b.ip ? b.ip.slice(0, 64) : null, ua: typeof b.ua === 'string' ? b.ua.slice(0, 300) : null, page: typeof b.page === 'string' ? b.page.slice(0, 300) : null };
   if (b.resubscribe === true) {
     if (row.status !== 'unsubscribed' || (await isSuppressed(env, row.email))) return json({ ok: true }); // same answer, nothing sent
     if (await ipLimited(env, ipHash, now)) return json({ ok: false, code: 'rate' }, 429);
@@ -70,7 +70,7 @@ export async function unsubscribeAction(env, b, ipHash, now = Date.now()) {
   if (b.act !== true) return json({ ok: true, state: live ? 'ready' : 'unsubscribed', site: row.source });
   if (live) {
     await env.DB.prepare("UPDATE leads SET status = 'unsubscribed', doi_nonce = NULL WHERE id = ? AND status IN ('confirmed', 'pending')").bind(row.id).run();
-    await ledger(env, row, 'unsubscribe', null, ctx, now);
+    await ledger(env, row, 'unsubscribe', null, { ...ctx, refEventId: await lastSubmitId(env, row.id) }, now);
   }
   return json({ ok: true, state: 'unsubscribed', site: row.source });
 }
