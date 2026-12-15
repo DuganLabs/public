@@ -125,16 +125,6 @@ export default {
         }
       },
       {
-        "id": "T2",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Move the owner hub from the apex /app to private.pendingbusiness.com",
-        "props": {
-          "brief": "F2",
-          "epic": "E3"
-        }
-      },
-      {
         "id": "T6",
         "kind": "task",
         "status": "accepted",
@@ -161,6 +151,18 @@ export default {
           "decision": "Chief, 2026-12-05",
           "pr": "https://github.com/DuganLabs/public/pull/131",
           "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
+        }
+      },
+      {
+        "id": "T2",
+        "kind": "task",
+        "status": "done",
+        "title": "Move the owner hub from the apex /app to private.pendingbusiness.com",
+        "props": {
+          "brief": "F2",
+          "epic": "E3",
+          "pr": "https://github.com/DuganLabs/public/pull/86",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (#86 merged 9f93b8f, hub at /owner in #100; pendingbusiness.com/app 301 to private.pendingbusiness.com/owner)"
         }
       },
       {

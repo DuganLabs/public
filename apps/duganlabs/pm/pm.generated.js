@@ -585,20 +585,6 @@ export default {
         }
       },
       {
-        "id": "T6",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Serve /pm on the other 10 domain apps",
-        "props": {
-          "brief": "F4",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "L",
-          "lane": "openclaw@mini",
-          "priority": "P2"
-        }
-      },
-      {
         "id": "T7",
         "kind": "task",
         "status": "accepted",
@@ -641,20 +627,6 @@ export default {
         }
       },
       {
-        "id": "T10",
-        "kind": "task",
-        "status": "accepted",
-        "title": "CI sets pr when the merged PR names the item",
-        "props": {
-          "brief": "F8",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini",
-          "priority": "P2"
-        }
-      },
-      {
         "id": "T4",
         "kind": "task",
         "status": "accepted",
@@ -680,19 +652,41 @@ export default {
         }
       },
       {
-        "id": "T3",
+        "id": "T10",
         "kind": "task",
-        "status": "review",
-        "title": "List only GreenPut and BaseNative as products",
+        "status": "done",
+        "title": "CI sets pr when the merged PR names the item",
         "props": {
-          "brief": "F3",
-          "pr": "https://github.com/DuganLabs/public/pull/89"
+          "brief": "F8",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "priority": "P2",
+          "pr": "https://github.com/DuganLabs/public/pull/134",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (#134 merged 24fa007; .github/workflows/pm-merge.yml on main)"
+        }
+      },
+      {
+        "id": "T6",
+        "kind": "task",
+        "status": "done",
+        "title": "Serve /pm on the other 10 domain apps",
+        "props": {
+          "brief": "F4",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "L",
+          "lane": "openclaw@mini",
+          "priority": "P2",
+          "pr": "https://github.com/DuganLabs/public/pull/131",
+          "last": "accepted -> in_progress -> review -> done by sem 2026-12-14 (#131 merged d1b7177; all 10 other apps mount /pm)"
         }
       },
       {
         "id": "T11",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "new-app seeds the PM product, board, and briefs",
         "props": {
           "brief": "F9",
@@ -700,8 +694,19 @@ export default {
           "roadmap": "R3",
           "size": "S",
           "lane": "openclaw@mini",
-          "last": "in_progress -> review by sem 2026-12-05 (PR open)",
+          "last": "review -> done by sem 2026-12-14 (#127 merged 48efc6b; new-app seeds pm files)",
           "pr": "https://github.com/DuganLabs/public/pull/127"
+        }
+      },
+      {
+        "id": "T3",
+        "kind": "task",
+        "status": "done",
+        "title": "List only GreenPut and BaseNative as products",
+        "props": {
+          "brief": "F3",
+          "pr": "https://github.com/DuganLabs/public/pull/89",
+          "last": "review -> done by sem 2026-12-14 (#89 merged fb7573a; duganlabs.com lists only GreenPut and BaseNative)"
         }
       },
       {

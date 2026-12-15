@@ -73,13 +73,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
+## Done
+
 - T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate)
   - brief: F2
   - epic: E1
   - pr: https://github.com/DuganLabs/public/pull/91
-
-## Done
-
+  - last: review -> done by sem 2026-12-14 (#91 merged 309fb2c; private /pm 302 to login, apex /pm 404)
 - T5 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3

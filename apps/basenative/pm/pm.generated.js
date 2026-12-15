@@ -222,12 +222,13 @@ export default {
       {
         "id": "T2",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate)",
         "props": {
           "brief": "F2",
           "epic": "E1",
-          "pr": "https://github.com/DuganLabs/public/pull/91"
+          "pr": "https://github.com/DuganLabs/public/pull/91",
+          "last": "review -> done by sem 2026-12-14 (#91 merged 309fb2c; private /pm 302 to login, apex /pm 404)"
         }
       },
       {

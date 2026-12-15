@@ -26,9 +26,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - why: Remove the invitation lead form so the apex shows the brand line and sign-in.
   - decision: Chief, 2026-12-05
-- T2 — Move the owner hub from the apex /app to private.pendingbusiness.com
-  - brief: F2
-  - epic: E3
 - T6 — Private PendingBusiness and T4BS brand shell
   - brief: F4
   - epic: E6
@@ -52,6 +49,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T2 — Move the owner hub from the apex /app to private.pendingbusiness.com
+  - brief: F2
+  - epic: E3
+  - pr: https://github.com/DuganLabs/public/pull/86
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-14 (#86 merged 9f93b8f, hub at /owner in #100; pendingbusiness.com/app 301 to private.pendingbusiness.com/owner)
 - T4 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3
