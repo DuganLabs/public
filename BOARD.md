@@ -8,7 +8,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
-| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 8/35 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, greenput/F30, pendingbusiness/F3, pendingbusiness/F7, t4bs/F3 |
+| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 9/35 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, greenput/F30, pendingbusiness/F3, pendingbusiness/F7, t4bs/F3 |
 | E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 2/24 | basenative/F2 |
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 14/14 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 10/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 2 | 0 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 41 | 4 | 1 | 0 | 17 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 41 | 3 | 1 | 0 | 18 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 27 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 2 | 0 | 2 | 3 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -60,13 +60,12 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - basenative/T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) (brief F11, epic E6)
 - duganlabs/T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2) (brief F32, epic E14)
 
-## Ready (14)
+## Ready (13)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - boxsized/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
-- duganlabs/T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows (brief F34, epic E14)
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
