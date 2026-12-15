@@ -48,3 +48,19 @@ test('envMailer reads MAIL_POSTAL_ADDRESS from the environment', async () => {
   assert.equal((await envMailer(env, 'GreenPut').send({ ...msg, kind: 'commercial' })).error, 'mailer: postal-address-missing');
   assert.equal((await envMailer({ ...env, MAIL_POSTAL_ADDRESS: '1 Example St, Springfield' }, 'GreenPut').send({ ...msg, kind: 'commercial' })).success, true);
 });
+
+test('a postal address that starts with PLACEHOLDER (trimmed, case-sensitive) counts as missing, so commercial mail is refused', async () => {
+  for (const postalAddress of ['PLACEHOLDER-REPLACE-BEFORE-FIRST-CUSTOMER-MAIL', 'PLACEHOLDER', '  PLACEHOLDER later  ']) {
+    const b = binding();
+    const r = await bindingMailer(b, { ...FROM, postalAddress }).send({ ...msg, kind: 'commercial' });
+    assert.deepEqual(r, { success: false, error: 'mailer: postal-address-missing' }, postalAddress);
+    assert.equal(b.calls.length, 0);
+  }
+  const env = { EMAIL: binding(), EMAIL_FROM: 'hello@notify.greenput.com', MAIL_SENDING: 'on', MAIL_POSTAL_ADDRESS: 'PLACEHOLDER-REPLACE-BEFORE-FIRST-CUSTOMER-MAIL' };
+  assert.equal((await envMailer(env, 'GreenPut').send({ ...msg, kind: 'commercial' })).error, 'mailer: postal-address-missing');
+  // The prefix is case-sensitive, and PLACEHOLDER only counts at the start.
+  for (const postalAddress of ['placeholder, 1 Example St', '1 Example St, PLACEHOLDER']) {
+    const b = binding();
+    assert.equal((await bindingMailer(b, { ...FROM, postalAddress }).send({ ...msg, kind: 'commercial' })).success, true, postalAddress);
+  }
+});

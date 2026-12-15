@@ -109,6 +109,18 @@ export default {
     "milestones": [],
     "backlog": [
       {
+        "id": "T36",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Replace placeholder postal address with a real one (virtual mailbox) before the first commercial email",
+        "props": {
+          "epic": "E14",
+          "priority": "P2",
+          "size": "S",
+          "source": "Warren via Chief, 2026-12-14 6:22 PM PT (postal address is a marked placeholder for now; the mailer treats a PLACEHOLDER prefix as missing)"
+        }
+      },
+      {
         "id": "T33",
         "kind": "task",
         "status": "proposed",
