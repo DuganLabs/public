@@ -3,7 +3,7 @@
 - Status: **accepted**
 - Date: 2026-12-13
 - Owner: CAO (approved by Warren Dugan, 2026-12-13)
-- Related: ADR 0001 (BaseNative is the source of truth), ADR 0007 (public monorepo control plane), duganlabs briefs F26 (layout ADR), F29 (Worker renames), F30 (create libs/greenput)
+- Related: ADR 0001 (BaseNative is the source of truth), ADR 0007 (public monorepo control plane), ADR 0009 (monorepo layout and naming; accepted 2026-12-14: D2 keeps the dl-* to gp-* Worker renames deferred post-customers, and new Workers use no prefix), duganlabs briefs F26 (layout ADR), F29 (Worker renames), F30 (create libs/greenput)
 
 ## Context
 

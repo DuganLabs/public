@@ -2483,7 +2483,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --position-table-head-restack	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	314
 --position-toast	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2449
 --position-tooltip-note	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	2457
---preflight	css-var	apps/duganlabs/pm/pm.generated.js	188
+--preflight	css-var	apps/duganlabs/pm/pm.generated.js	189
 --preflight	css-var	tools/scripts/new-app.mjs	81
 --purple	css-var	apps/duganlabs/private/pages/css/tokens.css	34
 --purple	css-var	apps/duganlabs/private/pages/css/tokens.css	148
@@ -3341,7 +3341,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --weight-strong	css-var	apps/pendingbusiness-app/workspace/apps/site/src/styles.css	287
 --words	css-var	apps/basenative-framework/workspace/packages/theme/src/audit.test.js	21
 --words	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	108
---write	css-var	apps/duganlabs/pm/pm.generated.js	2839
+--write	css-var	apps/duganlabs/pm/pm.generated.js	2875
 --yellow	css-var	apps/t4bs-game/src/styles.css	550
 --yellow	css-var	apps/t4bs-game/src/styles.css	561
 --z-base	css-var	apps/duganlabs/private/pages/css/tokens.css	115

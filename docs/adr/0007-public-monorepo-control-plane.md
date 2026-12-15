@@ -1,6 +1,7 @@
 # ADR 0007: DuganLabs is one public monorepo and the control plane
 
 - Status: **accepted** (Nov 26, 2026)
+- See also: [ADR 0009](0009-monorepo-layout-and-naming.md) (accepted 2026-12-14), which amends decision 1 to `apps/<domain-stem>/<subdomain>`.
 - Owner: Warren Dugan
 
 ## Decision
