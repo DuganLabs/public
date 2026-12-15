@@ -50,7 +50,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-
 ## Done
 
 - T6 — Private PendingBusiness and T4BS brand shell

@@ -83,6 +83,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - note: Reopened: warrendugan dark hue drift 7.96° > 5°; awaiting OKLCH-only ensureOnTint follow-up.
   - pr: https://github.com/DuganLabs/public/pull/218
   - last: done -> review by sem 2026-12-15 (CDO re-QA 2026-12-14: F11 AC needs sign-off on all eight boards; warrendugan/T3 failed on OKLCH hue drift; 7 boards pass)
+
 ## Done
 
 - T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate)

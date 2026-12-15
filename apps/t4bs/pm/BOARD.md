@@ -34,7 +34,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-
 ## Done
 
 - T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29)

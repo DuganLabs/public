@@ -10,7 +10,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-
 ## Done
 
 - T4 — Serve /pm from the visitnorthwood Worker (pmUpstream behind createPrivateGate)

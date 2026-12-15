@@ -170,7 +170,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-
 ## Done
 
 - T21 — Email subscribe flow type with double opt-in
