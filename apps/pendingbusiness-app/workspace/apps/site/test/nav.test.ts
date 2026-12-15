@@ -124,7 +124,12 @@ describe('internal links use the clean route, never the .html asset', () => {
       const doc = await load(file);
       const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute('href');
       const ogUrl = doc.querySelector('meta[property="og:url"]')?.getAttribute('content');
-      const expected = `https://pendingbusiness.com${route}`;
+      // The login page is served on the private host (CDO QA qa-131, pendingbusiness T6).
+      const origin =
+        file === 'login.html'
+          ? 'https://private.pendingbusiness.com'
+          : 'https://pendingbusiness.com';
+      const expected = `${origin}${route}`;
       expect(canonical, `${file} canonical`).toBe(expected);
       expect(ogUrl, `${file} og:url`).toBe(expected);
     }
