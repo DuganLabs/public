@@ -273,12 +273,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
-  - brief: F23
-  - epic: E14
-  - priority: P0
-  - pr: https://github.com/DuganLabs/public/pull/186
-  - last: ready -> review by sem 2026-12-14 (pr opened)
 - T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)
   - brief: F32
   - epic: E14
@@ -290,6 +284,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
+  - brief: F23
+  - epic: E14
+  - priority: P0
+  - pr: https://github.com/DuganLabs/public/pull/186
+  - last: review -> done by sem 2026-12-14 (#186 merged d90d5fcc; CDO visual QA qa-131 passed: badge shows on 10 apexes and is correctly absent on greenput.com; success copy reads "You're on the list.")
 - T59 — Signup synthetic skips sites whose production deploy is blocked
   - brief: F34
   - epic: E14
