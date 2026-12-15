@@ -3584,6 +3584,7 @@ AssetStatus	export	apps/greenput-platform/workspace/libs/shared/models/src/enums
 ASSIGNMENT_ACTIONS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	292
 AssignmentAction	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	293
 ASTNode	export	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	5
+atomicWrite	function	tools/pm/safe-write.mjs	38
 attachCredentialStyles	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/credential-styles.ts	16
 attachLead	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	67
 attachLead	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	465
@@ -4154,6 +4155,7 @@ checkPassiveHouseCertifiable	function	apps/basenative-framework/workspace/exampl
 checkTwilioVerification	function	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	102
 checkWire	function	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	1165
 checkWireList	function	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	1251
+checkWrites	function	tools/pm/safe-write.mjs	19
 choice	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	23
 choice	export	apps/basenative-framework/workspace/packages/components/src/index.js	31
 choiceGroup	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	23
@@ -9687,6 +9689,7 @@ runtime	export	apps/warrendugan-private/pages/js/signals.js	1
 RuntimeName	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	7
 RuntimeOptions	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	90
 s3	export	apps/basenative-framework/workspace/packages/upload/src/index.js	3
+safeWriteAll	function	tools/pm/safe-write.mjs	60
 saltAfterPhaseout	function	apps/pendingbusiness-app/workspace/packages/core/src/tax/thresholds.ts	26
 sanitizeClientName	function	apps/greenput-platform/workspace/apps/mcp/src/server.ts	78
 sanitizeFilename	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	119
@@ -9965,6 +9968,7 @@ shiftDay	function	apps/t4bs-game/shared/daily.js	154
 shortId	function	apps/basenative-framework/workspace/packages/share/src/server.js	34
 shortId	function	apps/basenative-framework/workspace/packages/share/types/server.d.ts	7
 shouldRenderSsr	function	apps/t4bs-game/src/bn/route-table.js	59
+shrinkLimit	export	tools/pm/safe-write.mjs	14
 sidebar	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	52
 sidebar	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5545
 sidebar	export	apps/basenative-framework/workspace/packages/components/src/index.js	56
