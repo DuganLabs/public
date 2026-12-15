@@ -4,15 +4,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T5 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in to private.pendingbusiness.com
-  - brief: F3
-  - roadmap: R4
-  - epic: E14
-  - priority: P1
-  - size: S
-  - why: Re-scoped 2026-12-14 (SEM triage): the Dec 5 plan removed the apex lead form, which conflicts with E14 (email signup on every apex). The apex keeps the signup and gains a sign-in link. UI: waits for CDO design ACs.
-  - source: SEM triage, 2026-12-14
-  - decision: Chief, 2026-12-05
 - T7 — Unify app login with the shared /owner passkey
   - brief: F5
   - epic: E3
@@ -28,6 +19,16 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - decision: Chief, 2026-12-05 (no Worker rename; low priority; after T5 and T7)
 
 ## Ready
+
+- T5 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in to private.pendingbusiness.com
+  - brief: F3
+  - roadmap: R4
+  - epic: E14
+  - priority: P1
+  - size: S
+  - why: Re-scoped 2026-12-14 (SEM triage): the apex keeps the E14 email signup (primary action, button "Notify me") and gains a secondary "Sign in" link. CDO design ACs attached 2026-12-14.
+  - source: SEM triage, 2026-12-14
+  - decision: Chief, 2026-12-05
 
 ## In Progress
 

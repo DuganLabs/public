@@ -8,7 +8,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - epic: E14
   - priority: P0
   - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here.
-- T34 — Declare the send_email binding and EMAIL_FROM on the tenant Workers; MAIL_SENDING stays off (protected paths)
+- T34 — Declare the send_email binding on the other tenant Workers, as #192 did for dl-greenput; MAIL_SENDING stays off (protected paths)
   - brief: F28
   - epic: E14
   - priority: P0
@@ -20,6 +20,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F13
   - epic: E8
   - priority: P0
+  - gated_by: lawyer_review: yes (banner copy, which tags count as sale or share, whether lead routing is a sale), and after F7 (T9), duganlabs F17 (T19) and F18 (T20). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.
 - T9 — Consent ledger service
   - brief: F7
   - epic: E8
@@ -50,6 +51,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F14
   - epic: E9
   - priority: P1
+  - gated_by: after F7 (T9), F9 (T11) and F13 (T15), none merged. Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.
 - T17 — Data subject requests with verification and deadline clock
   - brief: F15
   - epic: E9
@@ -127,7 +129,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P0
   - size: M
   - source: TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)
-- T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare (plan only; apply needs Warren)
+- T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records
   - brief: F28
   - epic: E14
   - priority: P0

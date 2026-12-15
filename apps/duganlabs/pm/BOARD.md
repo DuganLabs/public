@@ -15,10 +15,18 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F17
   - epic: E8
   - priority: P0
+  - gated_by: lawyer_review: yes (default banner copy and category definitions). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog; E8 ranks below the E14 foundation cards.
 - T20 — Consent Mode v2 signals and region-aware defaults
   - brief: F18
   - epic: E8
   - priority: P0
+  - gated_by: lawyer_review: yes (region table), and after T19 (F17). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.
+- T63 — Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that
+  - brief: F35
+  - epic: E8
+  - priority: P1
+  - size: S
+  - source: CDO flag, Chief 2026-12-14
 - T28 — Rollout: greenput coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14

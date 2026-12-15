@@ -100,7 +100,8 @@ export default {
         "props": {
           "brief": "F17",
           "epic": "E8",
-          "priority": "P0"
+          "priority": "P0",
+          "gated_by": "lawyer_review: yes (default banner copy and category definitions). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog; E8 ranks below the E14 foundation cards."
         }
       },
       {
@@ -111,7 +112,21 @@ export default {
         "props": {
           "brief": "F18",
           "epic": "E8",
-          "priority": "P0"
+          "priority": "P0",
+          "gated_by": "lawyer_review: yes (region table), and after T19 (F17). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog."
+        }
+      },
+      {
+        "id": "T63",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that",
+        "props": {
+          "brief": "F35",
+          "epic": "E8",
+          "priority": "P1",
+          "size": "S",
+          "source": "CDO flag, Chief 2026-12-14"
         }
       },
       {
@@ -1653,7 +1668,7 @@ export default {
       "sections": [
         {
           "name": "Problem",
-          "text": "Every DuganLabs domain renders from `libs/coming-soon`, but there is no consent management platform (CMP). Without one shared CMP, each app would handle cookies, tags and opt-outs differently. The consent platform does not depend on Google Tag Manager and must work fully without it."
+          "text": "Every DuganLabs domain is a GreenPut tenant rendered through `createTenant` (`libs/greenput`, on `libs/basenative`; `libs/coming-soon` is only a compatibility shim until P6), but there is no consent management platform (CMP). Without one shared CMP, each app would handle cookies, tags and opt-outs differently. The consent platform does not depend on Google Tag Manager and must work fully without it."
         },
         {
           "name": "Users",
@@ -1661,7 +1676,7 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "A BaseNative package (proposed name `libs/consent`) that renders the banner and preferences layer, keeps consent state, applies region-aware defaults, honors GPC, emits Consent Mode v2 updates (duganlabs F18), and writes every decision to the GreenPut consent ledger (greenput F7) through a service binding. It works with or without GTM."
+          "text": "A shared component in `libs/greenput`, built from BaseNative components and tokens (the CDO design ACs name `libs/greenput` as its home), that renders the banner and preferences layer, keeps consent state, applies region-aware defaults, honors GPC, emits Consent Mode v2 updates (duganlabs F18), and writes every decision to the GreenPut consent ledger (greenput F7) through a service binding. It works with or without GTM."
         },
         {
           "name": "Scope",
@@ -1669,7 +1684,11 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] The package exports one entry point that `libs/coming-soon` renders on every site; apps set categories and copy only through config.\n- [ ] Categories default to necessary only. No pre-ticked boxes, and Reject is as prominent as Accept.\n- [ ] Region defaults come from a reviewed table in the repo (opt-in regions denied by default, opt-out regions per the lawyer); the region is decided on the server and never stored with personal data.\n- [ ] GPC is honored before any script runs and recorded as an opt-out.\n- [ ] Each decision writes to the ledger with the banner version, region, GPC flag and categories. The local cookie holds only the consent state and version.\n- [ ] Consent can be reopened from a footer link on every page.\n- [ ] Works without JavaScript for the \"necessary only\" state (no tags load).\n- [ ] The CMP and Consent Mode defaults work fully when the app has not opted into GTM: no GTM snippet is loaded, and no behavior requires a GTM container.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready."
+          "text": "- [ ] The component has one entry point that `createTenant` renders on every site; apps set categories and copy only through config.\n- [ ] Categories default to necessary only. No pre-ticked boxes, and Reject is as prominent as Accept.\n- [ ] Region defaults come from a reviewed table in the repo (opt-in regions denied by default, opt-out regions per the lawyer); the region is decided on the server and never stored with personal data.\n- [ ] GPC is honored before any script runs and recorded as an opt-out.\n- [ ] Each decision writes to the ledger with the banner version, region, GPC flag and categories. The local cookie holds only the consent state and version.\n- [ ] Consent can be reopened from a footer link on every page.\n- [ ] Works without JavaScript for the \"necessary only\" state (no tags load).\n- [ ] The CMP and Consent Mode defaults work fully when the app has not opted into GTM: no GTM snippet is loaded, and no behavior requires a GTM container.\n- [ ] Standard Design ACs apply; CDO design ACs attached before Ready.\n- [ ] The Cloudflare Web Analytics beacon on the 8 sites that carry an `analyticsToken` (basenative, duganlabs, hipowerinc, pendingbusiness, t4bs, visitnorthwood, warrendugan, warrenmd) does not load before a consent choice or after a reject, unless duganlabs T63 (brief F35) has confirmed with cited sources that the beacon is cookieless and recorded that the consent requirement does not apply to it. Today `libs/basenative/src/site.js` adds it to public apex pages of any site with an `analyticsToken`, with no consent check."
+        },
+        {
+          "name": "Design ACs (UI briefs)",
+          "text": "CDO design ACs, 2026-12-14.\n\n- [ ] Standard ACs 1–10 apply.\n- [ ] There is one shared banner and preferences component in libs/greenput, built from BaseNative components and tokens, with no forks. Only categories and copy change per site, through config.\n- [ ] The first layer has \"Accept all\" and \"Reject all\" side by side, matching in size, fill, border, weight and contrast, plus \"Customize\" styled as text. Closing it any other way counts as a reject.\n- [ ] No dark patterns: no pre-ticked boxes, no greyed-out Reject, no Reject only under Customize, no countdowns, and no re-prompting after a reject.\n- [ ] The first layer names each category in plain language, gives its purpose and links to /privacy. The default copy is marked for lawyer review.\n- [ ] The preferences layer has toggles for necessary, analytics, advertising and personalization. Necessary is on, disabled and labeled \"Always on\", and the rest start off. It has \"Save choices\", \"Accept all\" and \"Reject all\", with Accept and Reject equally prominent, and a close control with an accessible name.\n- [ ] The banner isn't modal: no focus trap, no blocking or dimming, and it never covers the signup form at 375px. Focus doesn't move into it on load. It's reachable in DOM order and works with Tab, Shift+Tab, Enter and Space.\n- [ ] If the preferences layer is a modal, focus moves in and is trapped. Escape closes it without saving, and focus returns to the control that opened it. Escape never records an accept.\n- [ ] Every control has a :focus-visible ring of at least 3:1, is at least 24x24 (44 is the target), and isn't obscured by the banner (WCAG 2.2 Focus Not Obscured).\n- [ ] Text contrast is at least 4.5:1 and borders and rings at least 3:1, in light and dark, per site tokens (brand.primary in apps/<d>/content.json). It follows prefers-color-scheme with no flash of the wrong scheme.\n- [ ] prefers-reduced-motion removes open and close animation. Saving is announced through aria-live polite with \"Cookie preferences saved\".\n- [ ] Nothing non-essential loads before a choice or after a reject. That includes the Cloudflare Web Analytics beacon, which 8 sites load today, and any Google tag.\n- [ ] With GPC set (Sec-GPC: 1 or navigator.globalPrivacyControl), advertising and personalization stay off, the banner shows \"Opt-out preference signal honored\", and it doesn't ask again about what GPC declined.\n- [ ] Persistence uses a first-party cookie holding only the consent state and banner version. A version bump asks again.\n- [ ] Every page has a \"Cookie settings\" footer link that reopens the layer with the current state and works by keyboard.\n- [ ] With no JS, the footer link opens a server-rendered preferences page that saves by form POST. The default is necessary-only and no tags load.\n- [ ] The component renders on all 11 apexes with each site's brand.\n- [ ] Screenshot QA covers the first layer, the preferences layer and the GPC state on all 11 apexes, at 375 and 1280, in light and dark, with no horizontal scroll at 375, 768 or 1280. Paths are listed in the PR.\n\nTPM note (2026-12-14): the beacon line above is applied as written unless duganlabs T63 (brief F35) confirms with cited sources that the beacon is cookieless and records that the consent requirement does not apply to it. See the acceptance criterion on the beacon above."
         },
         {
           "name": "Metrics",
@@ -1677,7 +1696,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F7 (ledger), `libs/coming-soon` (render.js, security headers/CSP), Turnstile (must keep working under necessary-only)."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F7 (ledger), `libs/greenput` (`createTenant`, `libs/greenput/src/tenant.js`) and `libs/basenative` (`render.js`, `headers.js` security headers/CSP), Turnstile (must keep working under necessary-only)."
         }
       ]
     },
@@ -1722,6 +1741,10 @@ export default {
         {
           "name": "Acceptance criteria",
           "text": "- [ ] Default consent is pushed to the dataLayer before any Google tag or GTM container script. If the app has not opted into GTM, the defaults still run and no GTM script is loaded (test checks order and the no-GTM case).\n- [ ] EEA/UK/CH defaults are all four signals denied; other regions follow the reviewed table.\n- [ ] A choice sends one `consent update` with all four signals, and the result matches the ledger record.\n- [ ] GPC sets ad_storage, ad_user_data and ad_personalization to denied, whatever the region default is.\n- [ ] For apps that opt into GTM, Google Tag Assistant shows correct defaults and updates on each environment (dev, stg, prd); screenshots attached to the PR."
+        },
+        {
+          "name": "Design ACs (UI briefs)",
+          "text": "CDO design ACs, 2026-12-14.\n\n- [ ] Standard ACs 1–10 apply wherever anything visible changes.\n- [ ] There's no new UI. Any consent state shown uses the F17 component.\n- [ ] The visible toggle state always matches the Consent Mode signals and the ledger, so a category shown as off is denied.\n- [ ] With GPC set, the advertising and personalization toggles show off and the \"Opt-out preference signal honored\" text is visible.\n- [ ] Setting defaults causes no layout shift and no banner flash in the wrong color scheme.\n- [ ] With JS off or blocked, the visible state is necessary-only, matching the denied defaults."
         },
         {
           "name": "Metrics",
@@ -1973,7 +1996,7 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "One BaseNative subscribe component in `libs/coming-soon` that talks only to the GreenPut email-subscribe flow (greenput F19), plus a \"Built on BaseNative, Grown on GreenPut\" footer badge on every site linking to both products."
+          "text": "The shared email signup rendered by the GreenPut signup vertical (`libs/greenput` `createTenant`, with the form markup from `libs/basenative`) that talks only to the GreenPut email-subscribe flow (greenput F19), plus a \"Built on BaseNative, Grown on GreenPut\" footer badge on every site linking to both products."
         },
         {
           "name": "Scope",
@@ -1993,7 +2016,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F19, F20, F21; `libs/coming-soon` (render.js form, footer, content.js); `tools/scripts/new-app.mjs`; Turnstile; dl-leads."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: greenput F19, F20, F21; `libs/greenput` (`createTenant`, `signup.js`, `footer.js`) and `libs/basenative` (`render.js` form and footer); `tools/scripts/new-app.mjs`; Turnstile; dl-leads."
         }
       ]
     },
@@ -2551,6 +2574,54 @@ export default {
         {
           "name": "Links",
           "text": "- tools/synthetic/signup-check.mjs, tools/scripts/new-app.mjs\n- docs/greenput/onboarding-micro-site.md, AGENTS.md (\"New micro-site\")\n- duganlabs F33 (#182), E14 in pm/EPICS.md"
+        }
+      ]
+    },
+    {
+      "id": "F35",
+      "kind": "brief",
+      "slug": "cloudflare-web-analytics-beacon-before-consent",
+      "file": "F35-cloudflare-web-analytics-beacon-before-consent.md",
+      "title": "Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "1",
+        "worker": "CAO +1",
+        "epic": "E8",
+        "cards": "T63",
+        "priority": "P1",
+        "size": "S",
+        "source": "CDO flag, Chief 2026-12-14"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The Cloudflare Web Analytics beacon loads on public apex pages of every site that carries an `analyticsToken` in content.json, with no consent check (`libs/basenative/src/site.js`, which sets `analytics = !ownerHost && !!c.analyticsToken`; the tag is `beaconTag` in `libs/basenative/src/render.js`). Eight sites carry an `analyticsToken`: basenative, duganlabs, hipowerinc, pendingbusiness, t4bs, visitnorthwood, warrendugan and warrenmd. The privacy page says \"We use Cloudflare Web Analytics to count visits. It does not use cookies or track you across sites.\" (`render.js`), but the repo cites no source for that claim. The consent platform (F17) does not exist yet, so nothing gates the beacon today."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors to the 8 sites; the owner, who answers for consent compliance; CAO, who builds the F17 consent platform."
+        },
+        {
+          "name": "Outcome",
+          "text": "Either the beacon loads only after an analytics consent choice, or the repo documents, with cited sources, that the beacon is cookieless and that the consent requirement does not apply to it. F17 then follows the same answer."
+        },
+        {
+          "name": "Scope",
+          "text": "In: check what the beacon stores or reads on the visitor's device and what it sends, using Cloudflare's published documentation as the source; decide between the two routes; if gating, add the consent check in `libs/basenative` (BaseNative owns the beacon) without breaking the signup form or the CSP; if documenting, add the sources to the privacy-page claim and to the runbook or docs.\nOut: building the consent banner (F17); other analytics or Google tags; changing which sites carry an `analyticsToken`.\nTier 1: a small check and a small change or doc."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The PR states which route was taken and why.\n- [ ] Route A (gate): a test shows the beacon script is absent from the HTML before an analytics consent choice and after a reject, on each of the 8 sites, and present after an analytics accept. Until F17 exists, the check reads the consent state F17 will write, or the beacon stays off.\n- [ ] Route B (document): the privacy-page claim and a docs page cite the Cloudflare documentation (URL and the quoted sentence) showing the beacon sets and reads no cookie or other device storage, and the PR records that the consent requirement does not apply to it.\n- [ ] The F17 acceptance criterion and design AC on the beacon are updated to match the route taken, or left as they are if route A was taken.\n- [ ] The signup form, Turnstile and the CSP keep working; `apex-signup.test.mjs` and the Signup synthetic stay green.\n- [ ] No secrets or personal data in the PR."
+        },
+        {
+          "name": "Metrics",
+          "text": "Sites where the beacon loads before consent: 8 today; target 0, or 8 documented as cookieless with sources."
+        },
+        {
+          "name": "Links",
+          "text": "- libs/basenative/src/site.js, libs/basenative/src/render.js, libs/basenative/src/headers.js\n- duganlabs F17 (T19)"
         }
       ]
     }
