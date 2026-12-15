@@ -77,6 +77,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --animation-skeleton	css-var	apps/basenative-framework/workspace/packages/components/src/skeleton/styles.css	10
 --animation-spinner	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	450
 --animation-spinner	css-var	apps/basenative-framework/workspace/packages/components/src/spinner/styles.css	13
+--auto	css-var	tools/ci/rebase-guard.test.mjs	85
+--auto	css-var	tools/ci/rebase-guard.test.mjs	96
 --b	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	84
 --b	css-var	apps/basenative-framework/workspace/packages/theme/src/css.test.js	16
 --b	css-var	apps/basenative-framework/workspace/packages/theme/src/css.test.js	17
@@ -4139,6 +4141,7 @@ ChatTrack	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	
 ChatUnread	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	8
 ChatUnread	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	729
 cheatSheetTokens	function	apps/basenative-framework/workspace/examples/express/ai-scorecard.js	16
+check	function	tools/ci/rebase-guard.mjs	27
 checkAirtightnessRequirement	function	apps/basenative-framework/workspace/examples/configurator/passive-house-engine.js	111
 checkbox	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	22
 checkbox	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5480
@@ -5358,6 +5361,7 @@ DetailEditForm	export	apps/greenput-platform/workspace/apps/platform/src/routes/
 DetailField	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	112
 DetailMount	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	163
 detect	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	15
+detect	function	tools/ci/rebase-guard.mjs	68
 detectBrowserFeatures	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5499
 detectBrowserFeatures	function	apps/basenative-framework/workspace/packages/runtime/src/features.js	5
 detectBrowserFeatures	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	3
@@ -6883,6 +6887,7 @@ issueInvitation	function	apps/greenput-platform/workspace/apps/api/src/lib/invit
 isSuppressed	function	services/leads/src/ledger.js	15
 isSuppressed	export	services/leads/src/suppression.js	10
 isSyntheticEmail	export	services/leads/src/synthetic.js	5
+isTest	export	tools/ci/rebase-guard.mjs	24
 isUrlAttribute	function	apps/basenative-framework/workspace/packages/runtime/src/shared/escape.js	73
 isUrlAttribute	function	apps/basenative-framework/workspace/packages/runtime/types/shared/escape.d.ts	35
 isUuidV7	export	apps/basenative-framework/workspace/packages/realtime/src/index.js	10

@@ -77,5 +77,14 @@ else
   echo "guard: warning: dependencies not installed, skipped repo-index --check (CI runs it after pnpm install)"
 fi
 
+# 9. A rebased or force-pushed branch must not have lost test edits (tools/ci/rebase-guard.mjs, F27 T46 slip).
+#    Finds the pre-rebase head itself (GUARD_REBASE_FROM, the remote tip a force-push would replace, or ORIG_HEAD
+#    right after a rebase); a fast-forward push or a CI checkout is a cheap no-op. Pure node and git.
+if ! out=$(node tools/ci/rebase-guard.mjs --auto 2>&1); then
+  err "rebase lost test edits (tools/ci/rebase-guard.mjs; fix the rebase before pushing):"; echo "$out" | head -20
+else
+  echo "guard: $(echo "$out" | tail -1)"
+fi
+
 [[ $fail -eq 0 ]] && echo "guard: ok"
 exit $fail

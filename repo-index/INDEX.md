@@ -22,6 +22,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | audit | `tools/audit` | Post-deploy Lighthouse audit (report-only). | — | — |
 | basenative | `apps/basenative/www` | Coming-soon site for basenative.com (BaseNative marketing). | `dl-basenative` | basenative.com |
 | boxsized | `apps/boxsized/www` | Coming-soon site for boxsized.com (dev notes). | `dl-boxsized` | boxsized.com |
+| ci-tools | `tools/ci` | Repo CI guards: guard.sh, protected paths, and the rebase guard that stops a push whose rebase lost test edits. | — | — |
 | deploy-tools | `tools/deploy` | Deploy plan and fingerprint: CI skips a deploy when the built bundle is unchanged (tests for tools/deploy). | — | — |
 | duganlabs | `apps/duganlabs/www` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `dl-duganlabs` | duganlabs.com |
 | duganlabs-private | `apps/duganlabs/private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `duganlabs-private` | private.duganlabs.com |
