@@ -589,17 +589,6 @@ export default {
         }
       },
       {
-        "id": "T39",
-        "kind": "task",
-        "status": "accepted",
-        "title": "ADR: target layout, Nx rule, Worker naming",
-        "props": {
-          "brief": "F26",
-          "epic": "E12",
-          "priority": "P0"
-        }
-      },
-      {
         "id": "T8",
         "kind": "task",
         "status": "accepted",
@@ -625,6 +614,18 @@ export default {
           "size": "L",
           "lane": "openclaw@mini",
           "priority": "P2"
+        }
+      },
+      {
+        "id": "T39",
+        "kind": "task",
+        "status": "in_progress",
+        "title": "ADR: target layout, Nx rule, Worker naming",
+        "props": {
+          "brief": "F26",
+          "epic": "E12",
+          "priority": "P0",
+          "last": "accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ADR 0009 for brief F26; T62 files left alone)"
         }
       },
       {
