@@ -1438,7 +1438,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --control-border	css-var	libs/basenative/src/styles.js	11
 --control-border	css-var	libs/basenative/src/styles.js	14
 --control-border	css-var	libs/basenative/test/tokens.test.mjs	9
---control-border	css-var	libs/coming-soon/test/site.test.mjs	60
+--control-border	css-var	libs/coming-soon/test/site.test.mjs	70
 --copy-code-size	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	3094
 --create	css-var	apps/basenative-framework/workspace/packages/combobox/src/styles.css	198
 --cursor-checkbox	css-var	apps/basenative-framework/workspace/packages/components/src/checkbox/styles.css	16

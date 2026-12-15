@@ -26,7 +26,7 @@ fi
 
 # 3. No real email addresses in app config.
 # Any address @notify.greenput.com is an Email Sending from-address on a send-only subdomain (no mailbox).
-allow='you@(example|company)\.com|@example\.(com|org|net)|[a-z]+@notify\.greenput\.com'
+allow='you@(example|company)\.com|@example\.(com|org|net)|(hello|no-reply|noreply|leads)@notify\.greenput\.com'
 if em=$(git grep -nI -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'apps/*/content.json' 'apps/*/wrangler.toml' 'services/*/wrangler.toml' 'apps/*/deploy.json' 'services/*/deploy.json' 'apps/*/*/wrangler.toml' | grep -v -E "$allow"); then
   err "email address in app config (public repo: use secrets / Access policy):"; echo "$em"
 fi
@@ -47,6 +47,17 @@ if git rev-parse --verify -q "${sha}^{commit}" >/dev/null; then
   for e in $(git log -1 --format='%ae %ce' "$sha"); do
     [[ "$e" == *noreply* ]] || err "commit identity '$e' ($sha) is not a GitHub noreply address (git config user.email 23459839+warrendugan@users.noreply.github.com; GitHub Settings -> Emails -> Keep my email addresses private)"
   done
+fi
+
+# 6. The kit test that forbids real addresses in app config (libs/coming-soon). CI also runs it in lint-test-build; running it here
+#    makes it fail locally before a PR (Tower and Mac pre-PR) instead of on main. Needs installed dependencies (pnpm install);
+#    the CI guard step runs before they exist, so it only warns there and the test job covers it.
+if [[ -d libs/coming-soon/node_modules/@duganlabs ]]; then
+  if ! out=$(node --test libs/coming-soon/test/site.test.mjs 2>&1); then
+    err "libs/coming-soon site.test.mjs failed (app config must hold no personal or owner email):"; echo "$out" | grep -E "not ok|Error|AssertionError|wrangler.toml|content.json|deploy.json" | cut -c1-200 | head -8
+  fi
+else
+  echo "guard: warning: dependencies not installed, skipped libs/coming-soon site.test.mjs (run pnpm install; CI runs it in lint-test-build)"
 fi
 
 [[ $fail -eq 0 ]] && echo "guard: ok"
