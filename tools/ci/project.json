@@ -1,0 +1,15 @@
+{
+  "name": "ci-tools",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "tools/ci",
+  "tags": ["scope:tools", "type:ci"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["{projectRoot}/**/*"],
+      "options": { "command": "node --test tools/ci/rebase-guard.test.mjs" }
+    }
+  }
+}

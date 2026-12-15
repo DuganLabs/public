@@ -239,6 +239,28 @@
       "parent": null
     },
     {
+      "name": "ci-tools",
+      "type": "app",
+      "path": "tools/ci",
+      "purpose": "Repo CI guards: guard.sh, protected paths, and the rebase guard that stops a push whose rebase lost test edits.",
+      "domain": null,
+      "tags": [
+        "scope:tools",
+        "type:ci"
+      ],
+      "entry": [],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "tools/ci/project.json"
+      ],
+      "test": "node --test tools/ci/rebase-guard.test.mjs",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "deploy-tools",
       "type": "app",
       "path": "tools/deploy",
@@ -2754,6 +2776,7 @@
       "GREENPUT_MCP_BOOKING_SINK_FILE",
       "GREENPUT_MCP_DATA_MODE",
       "GREENPUT_MCP_TELEMETRY_FILE",
+      "GUARD_REBASE_FROM",
       "LEAD_WEBHOOK_URL",
       "LIGHTHOUSE_CATEGORIES",
       "LIGHTHOUSE_CDP_PORT",
@@ -2830,7 +2853,6 @@
           "MAIL_SENDING",
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
-          "PR_NUMBER",
           "VERIFY_D1_ID"
         ]
       },
@@ -2904,6 +2926,13 @@
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
+        ]
+      },
+      "ci-tools": {
+        "secrets": [],
+        "vars": [
+          "GUARD_REBASE_FROM",
+          "PR_NUMBER"
         ]
       },
       "duganlabs": {
