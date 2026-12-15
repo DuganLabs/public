@@ -1,7 +1,7 @@
 {
-  "$schema": "../../tools/deploy/deploy.schema.json",
+  "$schema": "../../../tools/deploy/deploy.schema.json",
   "kind": "worker",
-  "config": "apps/pendingbusiness/wrangler.toml",
+  "config": "apps/pendingbusiness/www/wrangler.toml",
   "artifact": "dist/apps/pendingbusiness/index.js",
   "stages": {
     "staging": {

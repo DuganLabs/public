@@ -1,19 +1,19 @@
-# Runs automatically on pushes to main and PRs touching apps/pendingbusiness-app/workspace,
+# Runs automatically on pushes to main and PRs touching apps/pendingbusiness/private/workspace,
 # plus manual workflow_dispatch. Deploy is gated to main + the production environment.
-name: PendingBusiness app (apps/pendingbusiness-app)
+name: PendingBusiness app (apps/pendingbusiness/private)
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'apps/pendingbusiness-app/workspace/**'
+      - 'apps/pendingbusiness/private/workspace/**'
       - '.github/workflows/pendingbusiness-app.yml'
       - '!**/*.md'
   pull_request:
     branches: [main]
     paths:
-      - 'apps/pendingbusiness-app/workspace/**'
+      - 'apps/pendingbusiness/private/workspace/**'
       - '.github/workflows/pendingbusiness-app.yml'
       - '!**/*.md'
 
@@ -27,7 +27,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: apps/pendingbusiness-app/workspace
+    working-directory: apps/pendingbusiness/private/workspace
 
 jobs:
   check:
@@ -39,12 +39,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
-          package_json_file: apps/pendingbusiness-app/workspace/package.json
+          package_json_file: apps/pendingbusiness/private/workspace/package.json
       - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: pnpm
-          cache-dependency-path: apps/pendingbusiness-app/workspace/pnpm-lock.yaml
+          cache-dependency-path: apps/pendingbusiness/private/workspace/pnpm-lock.yaml
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -65,7 +65,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: pendingbusiness-site-dist
-          path: apps/pendingbusiness-app/workspace/dist/site
+          path: apps/pendingbusiness/private/workspace/dist/site
           retention-days: 1
 
   audit:
@@ -89,7 +89,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: pendingbusiness-site-dist
-          path: apps/pendingbusiness-app/workspace/dist/site
+          path: apps/pendingbusiness/private/workspace/dist/site
 
       - name: Install audit toolchain (Playwright + Lighthouse 13.6 + axe-core)
         working-directory: .
@@ -106,7 +106,7 @@ jobs:
             const http = require("node:http");
             const fs = require("node:fs");
             const path = require("node:path");
-            const root = path.resolve("apps/pendingbusiness-app/workspace/dist/site");
+            const root = path.resolve("apps/pendingbusiness/private/workspace/dist/site");
             const mime = { ".html": "text/html; charset=utf-8", ".js": "application/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".ico": "image/x-icon" };
             const server = http.createServer((req, res) => {
               const p = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
@@ -171,12 +171,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
-          package_json_file: apps/pendingbusiness-app/workspace/package.json
+          package_json_file: apps/pendingbusiness/private/workspace/package.json
       - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: pnpm
-          cache-dependency-path: apps/pendingbusiness-app/workspace/pnpm-lock.yaml
+          cache-dependency-path: apps/pendingbusiness/private/workspace/pnpm-lock.yaml
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -185,7 +185,7 @@ jobs:
         run: pnpm nx run site:build
 
       - name: Bootstrap D1 + substitute ID into wrangler.toml
-        working-directory: apps/pendingbusiness-app/workspace/worker
+        working-directory: apps/pendingbusiness/private/workspace/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -215,7 +215,7 @@ jobs:
           sed -i "s/PLACEHOLDER_PENDINGBUSINESS_D1_ID/$ID/" wrangler.toml
 
       - name: Apply D1 migrations
-        working-directory: apps/pendingbusiness-app/workspace/worker
+        working-directory: apps/pendingbusiness/private/workspace/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -228,13 +228,13 @@ jobs:
       # it. The guard fails the run if any workflow starts referencing one.
       - name: Guard - no Plaid secrets in CI
         run: |
-          if grep -rnE 'PLAID[_][A-Z_]*KEK|PLAID[_](CLIENT|SECRET)|secrets\.PLAID' ../../../.github/workflows/pendingbusiness-app.yml scripts/pipeline.sh; then
+          if grep -rnE 'PLAID[_][A-Z_]*KEK|PLAID[_](CLIENT|SECRET)|secrets\.PLAID' ../../../../.github/workflows/pendingbusiness-app.yml scripts/pipeline.sh; then
             echo "::error::Plaid secrets must not be referenced in CI. See docs/PLAID-SECRETS.md."
             exit 1
           fi
 
       - name: Deploy worker
-        working-directory: apps/pendingbusiness-app/workspace/worker
+        working-directory: apps/pendingbusiness/private/workspace/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

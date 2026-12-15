@@ -191,5 +191,5 @@ doppler run --  # from apps/greenput-platform/workspace: injects duganlabs/prd_g
 For PendingBusiness Plaid *names* (not the KEK):
 
 ```bash
-doppler run --  # from apps/pendingbusiness-app/workspace: injects duganlabs/prd_pending_business
+doppler run --  # from apps/pendingbusiness/private/workspace: injects duganlabs/prd_pending_business
 ```

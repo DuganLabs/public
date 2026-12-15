@@ -28,7 +28,7 @@ condition = "AND"
 
 [[allowlists]]
 description = "PendingBusiness test fixture (fake Plaid-style plaintext in a crypto round-trip test)"
-paths = ['''apps/pendingbusiness-app/workspace/worker/test/plaid-credentials-crypto\.test\.ts$''']
+paths = ['''apps/pendingbusiness/private/workspace/worker/test/plaid-credentials-crypto\.test\.ts$''']
 
 [[allowlists]]
 description = "BaseNative: public Figma Community file keys in the platform token kit"

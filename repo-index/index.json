@@ -1057,7 +1057,7 @@
     {
       "name": "pendingbusiness",
       "type": "app",
-      "path": "apps/pendingbusiness",
+      "path": "apps/pendingbusiness/www",
       "purpose": "Coming-soon site for pendingbusiness.com, with an APP binding to the private app.",
       "domain": "pendingbusiness.com",
       "tags": [
@@ -1066,11 +1066,11 @@
         "type:coming-soon"
       ],
       "entry": [
-        "apps/pendingbusiness/src/index.js"
+        "apps/pendingbusiness/www/src/index.js"
       ],
       "deploy": {
         "kind": "worker",
-        "config": "apps/pendingbusiness/wrangler.toml",
+        "config": "apps/pendingbusiness/www/wrangler.toml",
         "artifact": "dist/apps/pendingbusiness/index.js",
         "pagesProject": null,
         "secrets": [],
@@ -1086,18 +1086,18 @@
         }
       },
       "wrangler": {
-        "path": "apps/pendingbusiness/wrangler.toml",
+        "path": "apps/pendingbusiness/www/wrangler.toml",
         "paths": [
-          "apps/pendingbusiness/wrangler.toml"
+          "apps/pendingbusiness/www/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/pendingbusiness/wrangler.toml",
+            "path": "apps/pendingbusiness/www/wrangler.toml",
             "names": [
               "dl-pendingbusiness",
               "dl-pendingbusiness-staging"
             ],
-            "main": "apps/pendingbusiness/src/index.js",
+            "main": "apps/pendingbusiness/www/src/index.js",
             "routes": [
               "pendingbusiness.com/*",
               "www.pendingbusiness.com/*",
@@ -1126,7 +1126,7 @@
           "dl-pendingbusiness",
           "dl-pendingbusiness-staging"
         ],
-        "main": "apps/pendingbusiness/src/index.js",
+        "main": "apps/pendingbusiness/www/src/index.js",
         "routes": [
           "pendingbusiness.com/*",
           "www.pendingbusiness.com/*",
@@ -1152,12 +1152,12 @@
       },
       "deployLabel": "Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
       "keyFiles": [
-        "apps/pendingbusiness/content.json",
-        "apps/pendingbusiness/src/index.js",
-        "apps/pendingbusiness/package.json",
-        "apps/pendingbusiness/project.json",
-        "apps/pendingbusiness/wrangler.toml",
-        "apps/pendingbusiness/deploy.json"
+        "apps/pendingbusiness/www/content.json",
+        "apps/pendingbusiness/www/src/index.js",
+        "apps/pendingbusiness/www/package.json",
+        "apps/pendingbusiness/www/project.json",
+        "apps/pendingbusiness/www/wrangler.toml",
+        "apps/pendingbusiness/www/deploy.json"
       ],
       "test": null,
       "dependsOn": [
@@ -1172,7 +1172,7 @@
     {
       "name": "pendingbusiness-app",
       "type": "app",
-      "path": "apps/pendingbusiness-app",
+      "path": "apps/pendingbusiness/private",
       "purpose": "Private PendingBusiness app, served at private.pendingbusiness.com.",
       "domain": null,
       "tags": [
@@ -1181,21 +1181,21 @@
         "type:nested-workspace"
       ],
       "entry": [
-        "apps/pendingbusiness-app/workspace/worker/src/index.ts"
+        "apps/pendingbusiness/private/workspace/worker/src/index.ts"
       ],
       "deploy": null,
       "wrangler": {
-        "path": "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
+        "path": "apps/pendingbusiness/private/workspace/worker/wrangler.toml",
         "paths": [
-          "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
+          "apps/pendingbusiness/private/workspace/worker/wrangler.toml"
         ],
         "files": [
           {
-            "path": "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
+            "path": "apps/pendingbusiness/private/workspace/worker/wrangler.toml",
             "names": [
               "pending-business"
             ],
-            "main": "apps/pendingbusiness-app/workspace/worker/src/index.ts",
+            "main": "apps/pendingbusiness/private/workspace/worker/src/index.ts",
             "routes": [
               "private.pendingbusiness.com/*"
             ],
@@ -1221,7 +1221,7 @@
         "names": [
           "pending-business"
         ],
-        "main": "apps/pendingbusiness-app/workspace/worker/src/index.ts",
+        "main": "apps/pendingbusiness/private/workspace/worker/src/index.ts",
         "routes": [
           "private.pendingbusiness.com/*"
         ],
@@ -1245,9 +1245,9 @@
       },
       "deployLabel": "Worker · pending-business · routes private.pendingbusiness.com/*",
       "keyFiles": [
-        "apps/pendingbusiness-app/project.json",
-        "apps/pendingbusiness-app/workspace/worker/wrangler.toml",
-        "apps/pendingbusiness-app/README.md"
+        "apps/pendingbusiness/private/project.json",
+        "apps/pendingbusiness/private/workspace/worker/wrangler.toml",
+        "apps/pendingbusiness/private/README.md"
       ],
       "test": "pnpm nx run-many --target=lint && pnpm nx run-many --target=typecheck && pnpm nx run-many --target=test",
       "dependsOn": [],
@@ -2447,7 +2447,7 @@
       "pattern": "pendingbusiness.com/*",
       "worker": "dl-pendingbusiness",
       "stage": "production",
-      "config": "apps/pendingbusiness/wrangler.toml"
+      "config": "apps/pendingbusiness/www/wrangler.toml"
     },
     {
       "project": "basenative",
@@ -2489,21 +2489,21 @@
       "pattern": "private.pendingbusiness.com/*",
       "worker": "pending-business",
       "stage": "production",
-      "config": "apps/pendingbusiness-app/workspace/worker/wrangler.toml"
+      "config": "apps/pendingbusiness/private/workspace/worker/wrangler.toml"
     },
     {
       "project": "pendingbusiness",
       "pattern": "private.pendingbusiness.com/owner",
       "worker": "dl-pendingbusiness",
       "stage": "production",
-      "config": "apps/pendingbusiness/wrangler.toml"
+      "config": "apps/pendingbusiness/www/wrangler.toml"
     },
     {
       "project": "pendingbusiness",
       "pattern": "private.pendingbusiness.com/owner/*",
       "worker": "dl-pendingbusiness",
       "stage": "production",
-      "config": "apps/pendingbusiness/wrangler.toml"
+      "config": "apps/pendingbusiness/www/wrangler.toml"
     },
     {
       "project": "t4bs",
@@ -2628,7 +2628,7 @@
       "pattern": "www.pendingbusiness.com/*",
       "worker": "dl-pendingbusiness",
       "stage": "production",
-      "config": "apps/pendingbusiness/wrangler.toml"
+      "config": "apps/pendingbusiness/www/wrangler.toml"
     },
     {
       "project": "t4bs",

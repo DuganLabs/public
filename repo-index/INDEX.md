@@ -29,8 +29,8 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | greenput-platform | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `greenput-api` | — |
 | hipowerinc | `apps/hipowerinc` | Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed). | `gp-hipowerinc` | hipowerinc.com |
 | leads | `services/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
-| pendingbusiness | `apps/pendingbusiness` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `dl-pendingbusiness` | pendingbusiness.com |
-| pendingbusiness-app | `apps/pendingbusiness-app` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |
+| pendingbusiness | `apps/pendingbusiness/www` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `dl-pendingbusiness` | pendingbusiness.com |
+| pendingbusiness-app | `apps/pendingbusiness/private` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |
 | t4bs | `apps/t4bs` | Coming-soon site for t4bs.com. | `dl-t4bs` | t4bs.com |
 | t4bs-game | `apps/t4bs-game` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `t4bs` | private.t4bs.com |
 | theduganhouse | `apps/theduganhouse` | Coming-soon site for theduganhouse.com (family hub). | `dl-theduganhouse` | theduganhouse.com |
@@ -77,5 +77,5 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 - Placement in the single DuganLabs Cloudflare account follows billing: DuganLabs-paid apps sit alongside GreenPut; GreenPut-billed apps (for example HiPowerInc) sit under GreenPut. Hosting is at cost; revenue is from the leads architecture.
 - `private.<domain>` is the owner area. The public apex is the coming-soon page and lead form. `/app` on the apex redirects to `private.`. A site with `privateForm: true` (hipowerinc) has no public form: its lead form is at `private.<domain>/lead-form` behind the owner login and posts to the same dl-leads pipeline.
 - `services/leads` has no public route. Sites reach it through the `LEADS` service binding.
-- Archive D1 `pendingbusiness-legacy` (the former YieldPay database, renamed Dec 5 2026) holds old PendingBusiness finance tables. It is not bound to any Worker. The live PendingBusiness D1 is `pendingbusiness` (`apps/pendingbusiness-app`).
+- Archive D1 `pendingbusiness-legacy` (the former YieldPay database, renamed Dec 5 2026) holds old PendingBusiness finance tables. It is not bound to any Worker. The live PendingBusiness D1 is `pendingbusiness` (`apps/pendingbusiness/private`).
 

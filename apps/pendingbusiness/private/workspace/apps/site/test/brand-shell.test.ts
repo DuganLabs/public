@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 /**
  * pendingbusiness/T6 brand shell. The full acceptance check, including byte
- * equality with apps/pendingbusiness/brand and the browser scroll measurement,
+ * equality with apps/pendingbusiness/www/brand and the browser scroll measurement,
  * is tools/pm/verify-t6-pb-brand-shell.mjs at the repo root; this suite keeps the
  * parts that can break inside this workspace red in its own CI.
  */

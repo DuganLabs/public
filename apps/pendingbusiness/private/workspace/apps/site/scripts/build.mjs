@@ -76,7 +76,7 @@ for (const page of [
 // Brand marks are not generated here any more. The mono favicon (black in
 // light, white in dark, transparent), its two 32px PNG fallbacks, favicon.ico,
 // the 180x180 apple-touch icon and the 1200x630 OG card are copies of
-// apps/pendingbusiness/brand/ (tools/brand/build.mjs is the source), committed
+// apps/pendingbusiness/www/brand/ (tools/brand/build.mjs is the source), committed
 // under src/public and copied below. tools/pm/verify-t6-pb-brand-shell.mjs fails
 // if a copy drifts from the brand sheet, so there is one mark, not two.
 

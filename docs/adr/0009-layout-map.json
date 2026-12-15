@@ -119,8 +119,9 @@
       "from": "apps/pendingbusiness",
       "to": "apps/pendingbusiness/www",
       "tag": "path-only",
-      "status": "pending",
-      "card": "T43"
+      "status": "done",
+      "card": "T43",
+      "note": "Moved by T43 (F27)."
     },
     {
       "kind": "nx",
@@ -364,9 +365,9 @@
       "from": "apps/pendingbusiness-app",
       "to": "apps/pendingbusiness/private",
       "tag": "path-only",
-      "status": "pending",
+      "status": "done",
       "card": "T43",
-      "note": "Nested workspace (site, core, worker) moves as one unit."
+      "note": "Nested workspace (site, core, worker) moves as one unit. Moved by T43 (F27)."
     },
     {
       "kind": "nx",

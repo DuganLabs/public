@@ -36,7 +36,7 @@ try {
 }
 
 console.log('\n2. Checking pendingbusiness-app workspace...');
-const pendingAppPath = path.join(dir, 'apps/pendingbusiness-app');
+const pendingAppPath = path.join(dir, 'apps/pendingbusiness/private');
 if (existsSync(path.join(pendingAppPath, 'workspace/apps/site/package.json'))) {
   console.log('   OK: pendingbusiness-app/workspace/apps/site/package.json exists');
   
@@ -92,7 +92,7 @@ try {
 
 console.log('\n5. Checking pendingbusiness-app ds-lint config...');
 try {
-  const lintPath = path.join(dir, 'apps/pendingbusiness-app/.lintsrc');
+  const lintPath = path.join(dir, 'apps/pendingbusiness/private/.lintsrc');
   if (readFileSync(lintPath, 'utf8')) {
     console.log('   OK: .lintsrc exists for T9 ds-lint checks');
   } else {

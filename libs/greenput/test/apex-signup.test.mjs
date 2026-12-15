@@ -17,7 +17,7 @@ registerHooks({
   },
 });
 
-const SITES = ['basenative', 'boxsized', 'duganlabs/www', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
+const SITES = ['basenative', 'boxsized', 'duganlabs/www', 'greenput', 'hipowerinc', 'pendingbusiness/www', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const root = new URL('../../../', import.meta.url);
 const prodSitekey = (app) => readFileSync(new URL('apps/' + app + '/wrangler.toml', root), 'utf8').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1];
 

@@ -17,7 +17,7 @@
 All code now lives in the public monorepo [`DuganLabs/public`](https://github.com/DuganLabs/public), and the
 standalone repos above are archived. Warren decided on 2026-11-28 that **everything in `DuganLabs/public` is
 Apache-2.0**, including the apps imported from the formerly proprietary repos (`apps/greenput-platform`,
-`apps/pendingbusiness-app`, every `apps/<domain>` site, `libs/` and `tools/`). The root `LICENSE` carries the
+`apps/pendingbusiness/private`, every `apps/<domain>` site, `libs/` and `tools/`). The root `LICENSE` carries the
 canonical Apache-2.0 text, and every `package.json` declares `"license": "Apache-2.0"`
 (`@basenative/fonts` stays `(Apache-2.0 AND OFL-1.1)` for its bundled fonts). The tier table above records
 the original April decision.
