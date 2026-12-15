@@ -143,6 +143,21 @@ export default {
         }
       },
       {
+        "id": "T10",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Private PendingBusiness shell follows the pendingbusiness brand block: primary #475569, theme-color #475569 light / #1b1f25 dark",
+        "props": {
+          "brief": "F8",
+          "epic": "E6",
+          "priority": "P2",
+          "size": "S",
+          "after": "pendingbusiness/T6",
+          "source": "CDO QA of pendingbusiness/T6, relayed by SEM, 2026-12-14",
+          "why": "Follow-up to T6, which stays in Review. The CDO's decision is the design AC. Skip link and canonical fixes stay inside T6."
+        }
+      },
+      {
         "id": "T6",
         "kind": "task",
         "status": "review",
@@ -549,6 +564,55 @@ export default {
         {
           "name": "Links",
           "text": "- apps/pendingbusiness-app/workspace/worker/src/routes/waitlist.ts\n- duganlabs F24; docs/greenput/onboarding-micro-site.md"
+        }
+      ]
+    },
+    {
+      "id": "F8",
+      "kind": "brief",
+      "slug": "private-shell-follows-the-pendingbusiness-brand-block",
+      "file": "F8-private-shell-follows-the-pendingbusiness-brand-block.md",
+      "title": "Private PendingBusiness shell follows the pendingbusiness brand block",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
+        "epic": "E6",
+        "cards": "T10",
+        "priority": "P2",
+        "size": "S",
+        "after": "T6",
+        "source": "CDO QA of pendingbusiness/T6, relayed by SEM, 2026-12-14"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The private PendingBusiness shell does not follow the pendingbusiness brand block. The CDO decided it should: primary #475569, and theme-color #475569 in light and #1b1f25 in dark. That change is outside the scope of pendingbusiness/T6 (brief F4), so it is a follow-up."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, on private.pendingbusiness.com."
+        },
+        {
+          "name": "Outcome",
+          "text": "The private shell uses the pendingbusiness brand block colors in light and dark."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the private PendingBusiness app shell (`apps/pendingbusiness-app`): primary color and the light and dark theme-color.\nOut: the skip link and canonical fixes, which SEM keeps inside pendingbusiness/T6. The T4BS private shell."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Starts after pendingbusiness/T6.\n- [ ] The private shell's primary color is #475569, from the pendingbusiness brand block (`apps/pendingbusiness/content.json`).\n- [ ] theme-color is #475569 in light and #1b1f25 in dark.\n- [ ] Text and UI contrast stay at least 4.5:1 for text and 3:1 for UI, and screenshots at 375 and 1280, light and dark, are attached.\n\n### Design ACs (CDO decision, Dec 14, 2026)\n\n- [ ] The private shell follows the pendingbusiness brand block, with primary #475569 and theme-color #475569 light / #1b1f25 dark."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- apps/pendingbusiness/content.json (brand block)\n- pendingbusiness F4 (T6)"
         }
       ]
     }

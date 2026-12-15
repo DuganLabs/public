@@ -38,6 +38,7 @@ Out: sending infrastructure (F20), unsubscribe and suppression (F21), site rollo
 ## Acceptance criteria
 
 - [ ] `signup.doubleOptIn.enabled` exists in the tenant contract, defaults to off, and nothing in code, config or content turns it on for any tenant until Warren records his go on the final consent copy on greenput T31.
+- [ ] Before DOI is turned on, exclude /unsubscribe/* and /confirm/* from the CF beacon (go-live condition from greenput T23, CDO QA, Dec 14). This gates greenput T31, the card whose go lets DOI be turned on. See duganlabs/T63, the beacon card.
 - [ ] With the flag on (in tests), submitting the form creates a pending record and asks the injected mailer to send one confirmation email. No marketing email goes out before confirmation. Actual delivery through a live sender is T22 and F28, not this card.
 - [ ] The confirmation token is signed, single-use and expires (proposed 7 days). Expired or reused tokens show a clear page with a resend option that is rate-limited.
 - [ ] Turnstile must pass before any email is sent, and resends are rate-limited per address and per IP.
