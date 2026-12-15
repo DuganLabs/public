@@ -33,15 +33,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-- T6 — Private PendingBusiness and T4BS brand shell
-  - brief: F4
-  - epic: E6
-  - priority: P1
-  - size: M
-  - lane: sem
-  - source: CDO design audit, 2026-12-05
-  - pr: https://github.com/DuganLabs/public/pull/197
-  - last: in_progress -> review by sem 2026-12-14 (pr opened)
 - T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29)
   - epic: E1
   - roadmap: R3
@@ -53,6 +44,15 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Done
 
+- T6 — Private PendingBusiness and T4BS brand shell
+  - brief: F4
+  - epic: E6
+  - priority: P1
+  - size: M
+  - lane: sem
+  - source: CDO design audit, 2026-12-05
+  - pr: https://github.com/DuganLabs/public/pull/197
+  - last: in_progress -> review -> done by sem 2026-12-14 (#197 merged 86c5f4df, deployed and GET-checked on private.pendingbusiness.com; the T4BS half is t4bs/T6)
 - T2 — Move the owner hub from the apex /app to private.pendingbusiness.com
   - brief: F2
   - epic: E3
