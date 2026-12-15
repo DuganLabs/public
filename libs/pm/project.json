@@ -19,7 +19,6 @@
         "{projectRoot}/**/*",
         "{workspaceRoot}/apps/*/pm/**/*",
         "{workspaceRoot}/pm/**/*",
-        "{workspaceRoot}/BOARD.md",
         "{workspaceRoot}/tools/pm/*",
         "{workspaceRoot}/tools/scripts/new-app.mjs",
         "{workspaceRoot}/libs/greenput/**/*",

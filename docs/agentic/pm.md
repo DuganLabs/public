@@ -3,8 +3,8 @@
 Status: phase 1. The following are on main:
 
 - the PM model and lifecycle FSM;
-- a markdown kanban and feature briefs per app;
-- the root `BOARD.md` rollup and cross-app epics;
+- a card-per-file kanban and feature briefs per app;
+- the generated root `BOARD.md` rollup (not committed) and cross-app epics;
 - a CI linter;
 - `/pm` on private.basenative.com;
 - agent role packs and the runner;
@@ -36,66 +36,75 @@ is refused with the owning role named. The owner can make any move; only the own
 ## Files: repo markdown is the source of truth
 
 ```
-BOARD.md                                generated monorepo rollup (do not edit)
 pm/EPICS.md                             cross-app epics E# (hand-written)
 apps/<app>/pm/product.md                vision, personas, roadmap R#, metrics K#, notes
-apps/<app>/pm/BOARD.md                  kanban: Backlog / Ready / In Progress / Review / Done
-apps/<app>/pm/briefs/F#-<slug>.md       feature briefs (template: libs/pm/templates/brief.md)
-apps/<app>/pm/pm.generated.js           parsed + linted model the Worker imports (generated)
+apps/<app>/pm/cards/<ID>.md             one card per file (template: libs/pm/templates/card.md)
+apps/<app>/pm/briefs/<ID>-<slug>.md     feature briefs (template: libs/pm/templates/brief.md)
+
+GENERATED, never committed (.gitignore; node tools/pm/sync.mjs, run by pnpm install):
+BOARD.md                                monorepo rollup
+apps/<app>/pm/BOARD.md                  kanban view: Backlog / Ready / In Progress / Review / Done
+apps/<app>/pm/pm.generated.js           parsed + linted model the Worker imports
+pm/epics.generated.mjs                  parsed pm/EPICS.md for the portfolio Worker
 ```
 
-- `node tools/pm/sync.mjs` lints everything and writes `pm.generated.js`, the root `BOARD.md` and the
-  repo index.
+- `node tools/pm/sync.mjs` lints everything and writes the generated files above (local only).
 - `node tools/pm/sync.mjs --check` runs in `nx run pm:test` in CI, and `pnpm repo-index --check`
-  runs there too. Each fails on any lint error or stale output, and names the file and the check
+  runs there too. Each fails on any lint error (or, for the index, stale output) and names the file and the check
   that failed.
 - Agents change these files only through PRs, so every change gets review, history and CI.
 - D1 is a **mirror** for the UI (phase 2), never the source of truth.
 
-### App board: `apps/<app>/pm/BOARD.md`
+### Cards: `apps/<app>/pm/cards/<ID>.md` (one file per card)
 
 ```md
-# BaseNative — board
+# T483920 — Serve /pm from the basenative Worker
 
-<one-line intro>
-
-## Backlog
-
-- T5 — TPM pass: next briefs
-  - epic: E1
-  - size: S
-
-## Ready
-
-## In Progress
-
-- T3 — Kanban and feature briefs on /pm
-  - brief: F2
-
-## Review
-
-- T2 — Serve /pm from the basenative Worker
-  - brief: F2
-  - pr: https://github.com/DuganLabs/public/pull/91
-
-## Done
+- status: review
+- brief: F2
+- epic: E1
+- priority: P2
+- size: S
+- pr: https://github.com/DuganLabs/public/pull/91
 ```
 
-- Cards are `- T# — Title` with `  - key: value` props. IDs are stable per app and never reused.
-  The global ID is `<app>/T#`.
-- The column *is* the status: Backlog = `proposed`, Ready = `accepted`, In Progress = `in_progress`,
-  Review = `review`, Done = `done`. Some columns allow a second state, which the card records with
-  `state:`:
-
-  | Column | Second state |
-  |---|---|
-  | Backlog | `idea` |
-  | In Progress | `blocked` |
-  | Done | `dropped` |
-
-- Card props: `brief` (F#), `epic` (E#), `roadmap` (R#), `milestone` (M#), `size`, `lane` (meshq lane),
+- The title line is `# <ID> — Title`; the file name is `<ID>.md`. Header lines are `- key: value`. `status` is required
+  and is one of the lifecycle states. The kanban column follows from it: Backlog = `proposed` or `idea`, Ready =
+  `accepted`, In Progress = `in_progress` or `blocked`, Review = `review`, Done = `done` or `dropped`. Moving a card is a one-line
+  edit of its own file.
+- **Ids.** Existing T-numbers (`T1`..`T63`) are stable and never reused. A new card or brief gets a collision-free id:
+  the prefix and six random digits (`T483920`, `F207415`), from `newId()` in `libs/pm/src/model.js`. The runner, `new-app` and
+  `node tools/pm/new-card.mjs` use it. Do not pick max+1 by hand: two branches that both do that choose the same number.
+  Two PRs that somehow chose the same id still cannot merge silently: the file name is the id, so git reports an add/add
+  conflict and lint reports `duplicate id`. The global id is `<app>/<ID>`.
+- **Order.** Inside a column cards sort by `priority` (P0 first, none last), then `created` (a date, optional), then id.
+  There is no hand-ordered list to keep in sync, which is what made boards conflict.
+- Card props: `brief` (F#), `epic` (E#), `roadmap` (R#), `milestone` (M#), `priority`, `created`, `size`, `lane` (meshq lane),
   `meshq`, `pr`, `why`, `by`, `last` (last move, written by the runner).
-- An optional `## Milestones` section (`- [status] M# — Title`) can sit above the columns.
+- `apps/<app>/pm/BOARD.md` is a **generated view** of these files (see below). Do not edit or commit it. Milestones are not
+  supported in card files (no board used them).
+
+### Nothing generated is committed, and nothing a PR edits is shared
+
+Two PRs conflicted on the generated board files (the root `BOARD.md`, `repo-index/boards.md`, `pm.generated.js`) and on
+duplicate card numbers, and every conflict meant a rebase that made `warren-approved` stale. A `.gitattributes` merge
+driver cannot fix that: GitHub's server-side merge ignores them. So the layout removes the conflict instead:
+
+| What | Where | Committed | Why it cannot conflict |
+|---|---|---|---|
+| Card, brief, product, epics | `apps/<app>/pm/cards/<ID>.md`, `pm/briefs/<ID>-slug.md`, `product.md`, `pm/EPICS.md` | yes | one file per item; a PR touches only the files of the items it changes; new ids are unique |
+| Per-app board view, `pm.generated.js`, `pm/epics.generated.mjs`, root `BOARD.md` | generated | **no** (`.gitignore`) | not in any diff |
+| `repo-index/*` | `pnpm repo-index` | yes | holds no boards and no totals, only per-symbol and per-project lines; `index.json` and `symbols.tsv` carry `merge=ours` locally |
+
+`node tools/pm/sync.mjs` writes the generated files. `pnpm install` runs it (root `postinstall`), `tools/ci/guard.sh` runs it
+(so the pre-PR check regenerates and lints), and `nx run pm:test` runs `--check`. `--check` fails on an invalid source, on a
+leftover hand-written `BOARD.md`, and on any generated file that git tracks. If a Worker import of `pm.generated.js` fails,
+you have not run `pnpm install` or `node tools/pm/sync.mjs`.
+
+Coming from a branch cut before this change (it edits `apps/<app>/pm/BOARD.md`): rebase once, take `git rm` for the board
+conflict, then `node tools/pm/migrate-cards.mjs --write` on the old board text (`git show <old-base>:apps/<app>/pm/BOARD.md`
+into the path first), and keep only the card files you changed. Ids are unchanged. Merge proof (`pm-merge.yml`) now rewrites
+only the named card or brief file.
 
 ### Feature brief: `apps/<app>/pm/briefs/F#-<slug>.md`
 
@@ -117,7 +126,7 @@ Seeded briefs come only from repo facts and the owner's Dec 5 brand sheet. Unkno
 
 - `pm/EPICS.md` holds the hand-written cross-app epics (`- [status] E# — Title` with `apps:` and `why:`).
   Cards and briefs join an epic with `epic: E#`.
-- The root `BOARD.md` is generated. It has:
+- The root `BOARD.md` is generated and not committed (`node tools/pm/sync.mjs`). It has:
   - an epic table (cards done/total and the briefs in each epic);
   - a per-app column count table;
   - Review, In Progress and Ready across all apps;
@@ -176,7 +185,7 @@ The linter (`lint()` in `model.js`) adds cross-file rules:
 
 - IDs are unique and the prefix matches the kind (R, K, M, T, F, E).
 - Every reference resolves: brief, epic, roadmap and milestone.
-- Each brief's `cards:` list and each card's `brief:` must point at each other.
+- A card names its brief with `brief: F#`. A brief's cards are derived from that (an older `cards:` list on a brief still lints and must link back), so adding a card never edits the brief.
 - A card in Done needs `pr:`.
 - A done brief needs `prs:`, every acceptance criterion checked and all of its cards in Done.
 - Board columns must be exactly the five, in order.
@@ -234,7 +243,7 @@ node tools/pm/agent.mjs basenative propose --role tpm --reply reply.json --write
 
 **Proposals.** The model returns at most five `add` / `move` proposals as JSON. A brief `add` fills
 the template sections. The runner applies only FSM-legal, role-allowed moves and gives a reason
-for every rejection. `--write` rewrites `product.md`, `BOARD.md` and the briefs, then runs `sync.mjs`.
+for every rejection. `--write` rewrites `product.md`, the changed card files and the briefs (new items get collision-free ids), then runs `sync.mjs`.
 The result ships through the normal PR flow and merges on green.
 
 **The loop, per app:**
@@ -264,13 +273,13 @@ CREATE TABLE pm_event (app TEXT NOT NULL, id TEXT NOT NULL, from_status TEXT, to
   `todo: true`, with no headline or idea, so the vision line is `todo` and no product claims are
   added. When headline and idea are present, the vision is those sentences joined the way
   `seedProduct` already joins them.
-- `BOARD.md` with the E1 cards: T1 in Ready (`Serve /pm from the <app> Worker …`) and T2 in Backlog
+- `cards/T1.md` and `cards/T2.md`, the E1 cards: T1 in Ready (`Serve /pm from the <app> Worker …`) and T2 in Backlog
   (`First TPM pass: briefs from content.json and the README/PRD`), both `roadmap: R2` and `size: S`.
 - an empty `briefs/` directory, including the `.gitkeep` the seed writes.
 
 It does not write `project.md`. Neither step overwrites existing files, so a second run leaves
-`product.md`, `BOARD.md`, `briefs/` and `content.json` as they are. Then run `node tools/pm/sync.mjs`
-so the new app joins the root `BOARD.md`. The seeded roadmap R2 and epic E1 both exist, so those
+`product.md`, `cards/`, `briefs/` and `content.json` as they are. Then run `node tools/pm/sync.mjs`
+so the new app joins the generated root `BOARD.md`. The seeded roadmap R2 and epic E1 both exist, so those
 refs lint.
 
 `node tools/pm/seed.mjs [app...]` still seeds any app that already has `content.json` and no `pm/`.
@@ -284,7 +293,7 @@ refs lint.
    `propose`, then `node tools/pm/agent.mjs <app> queue`, which prints JSON of `meshq.py add` argv and exits. Enqueue with `meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"`. Open one PR per app, and only when something changed.
 4. Add owner actions on `/pm` (accept, drop, approve spend, move a card). Each opens a PR against the
    markdown, with an optional D1 mirror and event log.
-5. Done. `.github/workflows/pm-merge.yml` runs when a pull request merges to main. A body line `PM: <app>/<id>` (or a title that starts with that token; id is an existing T# card or F# brief) makes CI open one follow-up pull request. That pull request sets `pr:` on the card or appends the URL to `prs:` on the brief, then runs `node tools/pm/sync.mjs` so `pm.generated.js`, the root `BOARD.md` and the repo index are regenerated. It squash-merges after `verify` is green. Main stays pull-request only (the ruleset has no bypass, and the workflow uses only `GITHUB_TOKEN`). The column does not change. A body with no `PM:` line changes nothing. An unknown id is not created. The follow-up title, body and diff contain no `PM:` line. The SEM moves the card to Done.
+5. Done. `.github/workflows/pm-merge.yml` runs when a pull request merges to main. A body line `PM: <app>/<id>` (or a title that starts with that token; id is an existing T# card or F# brief) makes CI open one follow-up pull request. That pull request sets `pr:` on the card or appends the URL to `prs:` on the brief, and rewrites only that card or brief file (the generated files are not committed). It squash-merges after `verify` is green. Main stays pull-request only (the ruleset has no bypass, and the workflow uses only `GITHUB_TOKEN`). The column does not change. A body with no `PM:` line changes nothing. An unknown id is not created. The follow-up title, body and diff contain no `PM:` line. The SEM moves the card to Done.
 6. Wire metrics to real sources: dl-leads counts, Cloudflare analytics, and GreenPut FSM events for vertical services.
 
 Every brief needs `tier:` and `worker:` header fields. See `docs/agentic/brief-dispatch-policy.md`; SEM refuses to dispatch a brief without them.

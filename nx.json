@@ -36,7 +36,9 @@
       ],
       "inputs": [
         "production",
-        "^production"
+        "^production",
+        "{projectRoot}/pm/**/*",
+        "{workspaceRoot}/pm/EPICS.md"
       ]
     },
     "deploy": {

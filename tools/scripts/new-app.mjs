@@ -7,8 +7,8 @@
 // a createTenant Worker (BaseNative createSite plus GreenPut: footer credit, lead and signup
 // flow) with the owner PM board at private.<domain>/pm, and the email signup vertical switched on
 // (content.json signup; docs/greenput/onboarding-micro-site.md). Seeds apps/<name>/pm/ (product.md,
-// BOARD.md, briefs/.gitkeep) via tools/pm/seed.mjs and writes pm/pm.generated.js, then runs
-// tools/pm/sync.mjs (root BOARD.md and the repo index) when the repo has pm/EPICS.md.
+// cards/T1.md, cards/T2.md, briefs/.gitkeep) via tools/pm/seed.mjs and writes pm/pm.generated.js, then runs
+// tools/pm/sync.mjs (the uncommitted board views) and the repo index when the repo has pm/EPICS.md.
 // The signup synthetic (tools/synthetic/signup-check.mjs) finds the app by its content.json.
 // Existing files are never overwritten. Nothing live is touched: production stays blocked in
 // deploy.json until the printed live steps are done (--prod leaves it unblocked).
@@ -119,8 +119,8 @@ async function runPreflight() {
   check('deploy.json production unblocked (go-live PR removes stages.production.blocked)',
     deploy === undefined ? [shown + '/deploy.json is missing'] : deploy === null || !deploy.stages?.production ? [shown + '/deploy.json is not a valid deploy file'] : blocked ? ['still blocked: ' + blocked] : []);
   // 5. The pm/ board exists.
-  const pmMissing = ['BOARD.md', 'product.md', 'pm.generated.js'].filter((f) => !existsSync(join(dir, 'pm', f)));
-  check('pm board (' + shown + '/pm/BOARD.md, product.md, pm.generated.js)', pmMissing.length ? ['missing ' + pmMissing.join(', ') + ' (run new-app, then node tools/pm/sync.mjs)'] : []);
+  const pmMissing = ['product.md', 'cards', 'pm.generated.js'].filter((f) => !existsSync(join(dir, 'pm', f)));
+  check('pm board (' + shown + '/pm/product.md, cards/, pm.generated.js)', pmMissing.length ? ['missing ' + pmMissing.join(', ') + ' (run new-app, then node tools/pm/sync.mjs)'] : []);
 
   console.log('Preflight for ' + domain + ' (read-only, no network; ' + shown + '):');
   for (const { label, errors } of results) {
@@ -238,10 +238,10 @@ put('package.json', JSON.stringify({
   dependencies: { '@duganlabs/greenput': 'workspace:*', '@duganlabs/pm': 'workspace:*' },
 }, null, 2) + '\n');
 
-// PM files come from the existing seed (product.md from content.json, BOARD.md, empty briefs/).
-// A second run leaves product.md, BOARD.md, briefs/ and content.json untouched.
+// PM files come from the existing seed (product.md from content.json, cards/, empty briefs/).
+// A second run leaves product.md, cards/, briefs/ and content.json untouched.
 const seeded = seedApp(name);
-if (seeded.action === 'seed') console.log('write ' + join(dir, 'pm') + '/ (product.md, BOARD.md, briefs/.gitkeep)');
+if (seeded.action === 'seed') console.log('write ' + join(dir, 'pm') + '/ (product.md, cards/T1.md, cards/T2.md, briefs/.gitkeep)');
 else if (seeded.action === 'keep') console.log('keep  ' + join(dir, 'pm') + '/');
 else {
   console.error('new-app: ' + name + ' has no content.json to seed pm/ from');
@@ -258,14 +258,20 @@ else {
   console.log('write ' + gen);
 }
 
-// Root BOARD.md and the repo index list every app: regenerate them so pm sync --check passes.
+// The uncommitted board views (BOARD.md files, pm.generated.js) and the repo index list every app: regenerate both.
 if (hasEpics && !flags.includes('--no-sync')) {
   const sync = fileURLToPath(new URL('../pm/sync.mjs', import.meta.url));
-  const args = existsSync('tools/repo-index/build.mjs') ? [] : ['--no-index'];
-  const r = spawnSync(process.execPath, [sync, ...args], { stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [sync], { stdio: 'inherit' });
   if (r.status !== 0) {
     console.error('new-app: tools/pm/sync.mjs failed; fix the errors above and run it again');
     process.exit(1);
+  }
+  if (existsSync('tools/repo-index/build.mjs')) {
+    const idx = spawnSync(process.execPath, ['tools/repo-index/build.mjs'], { stdio: 'inherit' });
+    if (idx.status !== 0) {
+      console.error('new-app: tools/repo-index/build.mjs failed; fix the errors above and run it again');
+      process.exit(1);
+    }
   }
 }
 

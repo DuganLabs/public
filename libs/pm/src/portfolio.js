@@ -9,7 +9,7 @@
 // GET /pm/<own app> (+ .json, /briefs/<F#>) -> this host's own app board, so the portfolio and F4's per-app /pm
 // never compete for one URL. Anything else goes to next (the legacy site).
 import { withBrand } from '@duganlabs/basenative/brand';
-import { COLUMNS, acProgress } from './model.js';
+import { COLUMNS, acProgress, briefCardIds } from './model.js';
 import { pmUpstream } from './handler.js';
 import { portfolioPage } from './page.js';
 
@@ -61,7 +61,7 @@ function appRow({ app, content = {}, pm, mount = '' }, own) {
       columns,
       openPriority: top === 99 ? '' : 'P' + top,
       work,
-      briefs: briefs.map((b) => ({ id: b.id, title: b.title, status: b.status, acceptance: acProgress(b), epic: b.props.epic || '', cards: b.props.cards || '' })),
+      briefs: briefs.map((b) => ({ id: b.id, title: b.title, status: b.status, acceptance: acProgress(b), epic: b.props.epic || '', cards: briefCardIds(b).join(', ') })),
       openBriefs: briefs.filter((b) => !CLOSED.includes(b.status)).length,
     };
   } catch (err) {

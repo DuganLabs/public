@@ -5,7 +5,7 @@
 import { layout, monogram } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
-import { COLUMNS, summary, acProgress } from './model.js';
+import { COLUMNS, summary, acProgress, briefCardIds } from './model.js';
 
 const LABEL = { idea: 'Idea', proposed: 'Proposed', accepted: 'Accepted', in_progress: 'In progress', blocked: 'Blocked', review: 'In review', done: 'Done', dropped: 'Dropped' };
 
@@ -161,7 +161,7 @@ ${bar(c, email, { home, logout })}
   <h2>Feature briefs</h2>
   ${(pm.briefs ?? []).length ? html`<ul class="items">${pm.briefs.map((b) => {
     const p = acProgress(b);
-    return html`<li class="item"><span class="id">${b.id}</span><span><a class="t" href="${base}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${p.done}/${p.total}</span>${b.props.cards ? html`<span>cards: ${b.props.cards}</span>` : ''}${b.props.epic ? html`<span>epic: ${b.props.epic}</span>` : ''}</span></li>`;
+    return html`<li class="item"><span class="id">${b.id}</span><span><a class="t" href="${base}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${p.done}/${p.total}</span>${briefCardIds(b).length ? html`<span>cards: ${briefCardIds(b).join(', ')}</span>` : ''}${b.props.epic ? html`<span>epic: ${b.props.epic}</span>` : ''}</span></li>`;
   })}</ul>` : html`<p class="empty">No briefs yet. The TPM agent writes them from the template.</p>`}
   ${pm.project.milestones.length ? html`<h2>Milestones</h2>${list(pm.project.milestones, '', base)}` : ''}
   <h2>Roadmap</h2>
@@ -170,7 +170,7 @@ ${bar(c, email, { home, logout })}
   ${pm.product.personas.length ? html`<div class="grid">${pm.product.personas.map((p) => html`<div class="pcard"><b>${p.name}</b><p>${p.need}</p></div>`)}</div>` : html`<p class="empty">No personas yet.</p>`}
   <h2>Metrics</h2>
   ${list(pm.product.metrics, 'No metrics yet.', base)}
-  <p class="src">Source of truth: <code>apps/${pm.app}/pm/BOARD.md</code>, <code>apps/${pm.app}/pm/briefs/</code> and <code>apps/${pm.app}/pm/product.md</code> in DuganLabs/public, rolled up in the root <code>BOARD.md</code>. JSON: <a href="${base}.json">${base}.json</a>.</p>
+  <p class="src">Source of truth: <code>apps/${pm.app}/pm/cards/</code>, <code>apps/${pm.app}/pm/briefs/</code> and <code>apps/${pm.app}/pm/product.md</code> in DuganLabs/public, rolled up in the generated root <code>BOARD.md</code>. JSON: <a href="${base}.json">${base}.json</a>.</p>
 </main></div>`;
   return layout(c, { title: `Board · ${c.name}`, description: 'Private product board.', nonce, body, path: base, noindex: true, scripts: `<script nonce="${nonce}">${PM_FILTER_JS}</script>` });
 }
@@ -304,7 +304,7 @@ ${bar(c, email, { home, logout })}
   <h2 id="own-h">DuganLabs board and briefs</h2>
   ${own ? html`<p><a href="/pm/${own.app}">DuganLabs board</a> · <a href="/pm/${own.app}.json">board JSON</a></p>
   <ul class="items" aria-labelledby="own-h">${own.briefs.map((b) => html`<li class="item"><span class="id">${b.id}</span><span><a class="t" href="/pm/${own.app}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${b.acceptance.done}/${b.acceptance.total}</span>${b.epic ? html`<span>epic: ${b.epic}</span>` : ''}</span></li>`)}</ul>` : html`<p class="empty">The DuganLabs board could not be read.</p>`}
-  <p class="src">Source of truth: every <code>apps/&lt;app&gt;/pm/BOARD.md</code> and <code>pm/EPICS.md</code> in DuganLabs/public, rolled up in the root <code>BOARD.md</code>. JSON: <a href="/pm.json">/pm.json</a>.</p>
+  <p class="src">Source of truth: every <code>apps/&lt;app&gt;/pm/cards/</code> and <code>pm/EPICS.md</code> in DuganLabs/public, rolled up in the generated root <code>BOARD.md</code>. JSON: <a href="/pm.json">/pm.json</a>.</p>
 </main></div>`;
   return layout(c, { title: `Portfolio · ${c.name}`, description: 'Private portfolio of every app board.', nonce, body, path: '/pm', noindex: true });
 }

@@ -2,7 +2,7 @@
 /**
  * Generate the committed DuganLabs monorepo index:
  *   repo-index/INDEX.md      slim top level (read this first; under 600 lines and 14 KB)
- *   repo-index/{apps,routes,secrets,basenative,boards}.md
+ *   repo-index/{apps,routes,secrets,basenative}.md
  *                            sub-indexes: the detail, opened only when the task needs it
  *   repo-index/index.json    same data, machine-readable
  *   repo-index/symbols.tsv   exported functions, classes, components, CSS vars
@@ -25,7 +25,6 @@ import {
 } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readAll as readPmBoards } from '../pm/lib.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SCRIPT_DIR, '..', '..');
@@ -989,7 +988,6 @@ const SUB_INDEXES = [
   ['routes.md', 'Routes', 'route pattern to project, Worker / Pages name, stage'],
   ['secrets.md', 'Secret names', 'secret and var NAMES per project and for CI (never values)'],
   ['basenative.md', 'BaseNative packages', '@basenative/* package table: path and purpose'],
-  ['boards.md', 'Product boards', 'per-app kanban column counts, briefs, epics'],
 ];
 
 function prodHost(p) {
@@ -1027,7 +1025,7 @@ function renderIndex(data) {
   w('- Secret *names* only (never values): `repo-index/secrets.md`. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).');
   w('- BaseNative packages: `repo-index/basenative.md`; source in `apps/basenative-framework/workspace/packages/`.');
   w('- Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.');
-  w('- What to work on next: root `BOARD.md` (generated rollup), each app\u2019s `apps/<app>/pm/BOARD.md` and `pm/briefs/`; per-app columns and briefs in `repo-index/boards.md`.');
+  w('- What to work on next: run `node tools/pm/sync.mjs` (`pnpm install` does it), then read the generated, uncommitted rollup `BOARD.md` and each app\u2019s `apps/<app>/pm/BOARD.md`. Sources: one file per card (`apps/<app>/pm/cards/<ID>.md`) and per brief (`pm/briefs/`). New items get collision-free ids (`T483920`); old T-numbers stay.');
   w('');
 
   const top = data.projects.filter((p) => !p.parent);
@@ -1161,39 +1159,7 @@ function renderSubIndexes(data) {
     w('');
   }
 
-  {
-    const w = mk('boards.md', 'Product boards', 'Kanban + feature briefs per app (`libs/pm`, `docs/agentic/pm.md`). Rollup: `BOARD.md`. Cross-app epics: `pm/EPICS.md`. Agents: `node tools/pm/agent.mjs <app> status|queue|propose`.');
-    if (data.boards?.apps?.length) {
-      mdTable(w, ['App', 'Board', 'Backlog / Ready / In Progress / Review / Done', 'Briefs'], data.boards.apps.map((b) => [
-        mdEscape(b.app), `\`${b.board}\``, b.columns.join(' / '),
-        mdEscape(b.briefs.map((x) => `${x.id} ${x.title} (${x.status})`).join('; ') || '—'),
-      ]));
-      w('');
-      w(`Epics: ${mdEscape(data.boards.epics.map((e) => `${e.id} ${e.title} (${e.status})`).join('; ') || '—')}`);
-    } else {
-      w('No product boards yet.');
-    }
-    w('');
-  }
-
   return Object.fromEntries(Object.entries(out).map(([f, l]) => [f, l.join('\n') + '\n']));
-}
-
-/** Product boards (libs/pm): per-app column counts and briefs, plus epics. Empty when none exist. */
-function collectBoards() {
-  if (!existsSync(join(ROOT, 'pm', 'EPICS.md'))) return { apps: [], epics: [] };
-  const { pms, epics, errors } = readPmBoards(ROOT);
-  if (errors.length) throw new Error(`PM files invalid (run node tools/pm/sync.mjs):\n${errors.join('\n')}`);
-  const COLS = [['proposed', 'idea'], ['accepted'], ['in_progress', 'blocked'], ['review'], ['done', 'dropped']];
-  return {
-    apps: pms.map((pm) => ({
-      app: pm.app,
-      board: `apps/${pm.app}/pm/BOARD.md`,
-      columns: COLS.map((states) => pm.project.backlog.filter((c) => states.includes(c.status)).length),
-      briefs: pm.briefs.map((b) => ({ id: b.id, title: b.title, status: b.status, file: `apps/${pm.app}/pm/briefs/${b.file}` })),
-    })),
-    epics: epics.map((e) => ({ id: e.id, title: e.title, status: e.status, apps: e.props.apps ?? '' })),
-  };
 }
 
 function renderTsv(symbols) {
@@ -1236,12 +1202,11 @@ async function build() {
     routes: collectRoutes(projects),
     secrets: collectSecrets(projects),
     basenativePackages: loadBasenativePackages(),
-    boards: collectBoards(),
-    symbolsCount: 0,
   };
 
+  // No boards and no symbol count in the committed index: both are functions of every PR (card counts, symbol totals), so
+  // two PRs would conflict on them. Boards: `node tools/pm/sync.mjs` (generated, uncommitted). Symbols: wc -l repo-index/symbols.tsv.
   const symbols = collectSymbols();
-  data.symbolsCount = symbols.length;
 
   const json = `${JSON.stringify(
     {
@@ -1251,8 +1216,6 @@ async function build() {
       routes: data.routes,
       secrets: data.secrets,
       basenativePackages: data.basenativePackages,
-      boards: data.boards,
-      symbolsCount: data.symbolsCount,
     },
     null,
     2,

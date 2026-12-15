@@ -1,10 +1,11 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadPm, parseBoard, parseBrief } from '../src/model.js';
+import { loadPm, parseBoard, parseBrief, parseCard, serializeCard } from '../src/model.js';
 import { applyMergeProof, parsePmRefs } from '../src/merge.js';
 import { run } from '../../../tools/pm/on-merge.mjs';
 import { product, board, brief } from './fixtures.mjs';
@@ -96,9 +97,10 @@ test('prs appends and a bullet line counts', () => {
 function fixtureRepo() {
   const root = mkdtempSync(join(tmpdir(), 'pm-merge-'));
   mkdirSync(join(root, 'apps/demo/pm/briefs'), { recursive: true });
+  mkdirSync(join(root, 'apps/demo/pm/cards'), { recursive: true });
   mkdirSync(join(root, 'pm'), { recursive: true });
   writeFileSync(join(root, 'apps/demo/pm/product.md'), product);
-  writeFileSync(join(root, 'apps/demo/pm/BOARD.md'), board);
+  for (const c of parseBoard(board).doc.cards) { delete c.props.state; writeFileSync(join(root, 'apps/demo/pm/cards', `${c.id}.md`), serializeCard(c)); }
   writeFileSync(join(root, 'apps/demo/pm/briefs/F1-thing.md'), brief);
   writeFileSync(join(root, 'pm/EPICS.md'), '# Epics\n\n## Epics\n\n- [accepted] E1 — Demo\n  - apps: all\n');
   return root;
@@ -111,19 +113,19 @@ test('write regenerates through sync; a body with no PM: line does not touch app
     const quiet = run({ root, url: PULL, title: 'docs: readme', body: 'No token.\n', write: true, sync: () => { syncs++; } });
     assert.equal(quiet.changed, false);
     assert.equal(syncs, 0);
-    assert.equal(readFileSync(join(root, 'apps/demo/pm/BOARD.md'), 'utf8'), board);
+    assert.equal(existsSync(join(root, 'apps/demo/pm/BOARD.md')), false, 'no board file is written or committed');
     assert.equal(readFileSync(join(root, 'apps/demo/pm/briefs/F1-thing.md'), 'utf8'), brief);
+    const cardText = (id) => readFileSync(join(root, 'apps/demo/pm/cards', `${id}.md`), 'utf8');
+    const before = Object.fromEntries(['T1', 'T3', 'T4', 'T5'].map((id) => [id, cardText(id)]));
 
     const stamped = run({ root, url: PULL, body: 'PM: demo/T2\nPM: demo/T99\n', write: true, sync: () => { syncs++; } });
     assert.equal(syncs, 1);
     assert.deepEqual(stamped.updates, [{ app: 'demo', id: 'T2', field: 'pr' }]);
-    const parsed = parseBoard(readFileSync(join(root, 'apps/demo/pm/BOARD.md'), 'utf8')).doc;
-    const t2 = parsed.cards.find((c) => c.id === 'T2');
+    assert.deepEqual(stamped.written.map((p) => p.split(/[\\/]/).slice(-2).join('/')), ['cards/T2.md'], 'only the named card file is rewritten');
+    const t2 = parseCard(cardText('T2')).doc;
     assert.equal(t2.status, 'review');
     assert.equal(t2.props.pr, PULL);
-    assert.equal(parsed.cards.find((c) => c.id === 'T1').status, 'accepted');
-    assert.equal(parsed.cards.find((c) => c.id === 'T1').props.pr, undefined);
-    assert.equal(parsed.cards.length, 5);
+    for (const [id, text] of Object.entries(before)) assert.equal(cardText(id), text, `${id} is untouched`);
     assert.equal(readFileSync(join(root, 'apps/demo/pm/briefs/F1-thing.md'), 'utf8'), brief, 'other items are not edited');
 
     const briefed = run({ root, url: PULL, body: 'PM: demo/F1\n', write: true, sync: () => { syncs++; } });
@@ -140,13 +142,13 @@ test('write regenerates through sync; a body with no PM: line does not touch app
 test('the CLI dry-run prints the plan and does not write', () => {
   const root = fixtureRepo();
   try {
-    const script = new URL('tools/pm/on-merge.mjs', rootUrl).pathname;
+    const script = fileURLToPath(new URL('tools/pm/on-merge.mjs', rootUrl));
     const out = execFileSync(process.execPath, [script, '--root', root, '--url', PULL, '--title', 'PM: demo/T2 ship it', '--body', 'context only\n'], { encoding: 'utf8' });
     const json = JSON.parse(out);
     assert.equal(json.changed, true);
     assert.equal(json.updates[0].id, 'T2');
     assert.equal(json.followUp.message.includes('PM:'), false);
-    assert.equal(readFileSync(join(root, 'apps/demo/pm/BOARD.md'), 'utf8'), board);
+    assert.equal(readFileSync(join(root, 'apps/demo/pm/cards/T2.md'), 'utf8'), serializeCard({ ...parseBoard(board).doc.cards.find((c) => c.id === 'T2'), status: 'review' }));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -166,5 +168,5 @@ test('the workflow uses only GITHUB_TOKEN and does not push to main', () => {
   assert.match(sh, /--squash/);
   assert.match(sh, /noreply\.github\.com/);
   assert.doesNotMatch(sh, /git push[^\n]*\bmain\b/);
-  execFileSync('bash', ['-n', new URL('tools/pm/land-proof.sh', rootUrl).pathname]);
+  execFileSync('bash', ['-n', fileURLToPath(new URL('tools/pm/land-proof.sh', rootUrl))]);
 });

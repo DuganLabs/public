@@ -13,6 +13,8 @@
     "build": "nx run-many -t build",
     "affected": "nx affected -t check test build",
     "new-app": "node tools/scripts/new-app.mjs",
+    "postinstall": "node tools/pm/sync.mjs",
+    "pm": "node tools/pm/sync.mjs",
     "repo-index": "node tools/repo-index/build.mjs",
     "secrets:drift": "node tools/secrets/drift.mjs",
     "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c services/leads/wrangler.toml --persist-to .wrangler/state",

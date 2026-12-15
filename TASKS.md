@@ -2,7 +2,7 @@
 
 This file is no longer the work queue.
 
-- **What to build (planning):** the root [`BOARD.md`](BOARD.md) rollup, each app's `apps/<app>/pm/BOARD.md` kanban and its `pm/briefs/`. Cross-app epics are in `pm/EPICS.md`. Design: `docs/agentic/pm.md`.
+- **What to build (planning):** the root `BOARD.md` rollup and each app's `apps/<app>/pm/BOARD.md` kanban (both generated, not committed: run `node tools/pm/sync.mjs`; sources are `apps/<app>/pm/cards/<ID>.md` and `pm/briefs/`). Cross-app epics are in `pm/EPICS.md`. Design: `docs/agentic/pm.md`.
 - **What to claim (execution):** meshq, below. Ready cards on an app board are pushed to meshq with `node tools/pm/agent.mjs <app> queue`. When the pull request merges, CI sets `pr:` from a `PM: <app>/<id>` line in the body and leaves the column unchanged. The SEM moves the card.
 
 - **Live work queue:** meshq on the Mini (`/Users/dugan/ai-agent-home/mesh`). Set `MESHQ_ME=<you>` and use `meshq.py`. See `MESH.md` in that tree.

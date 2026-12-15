@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// PM agent runner. Reads apps/<app>/pm/ (product.md, BOARD.md, briefs/), runs a role, applies only
-// FSM-legal moves, and with --write rewrites the files + the root BOARD.md rollup.
+// PM agent runner. Reads apps/<app>/pm/ (product.md, cards/, briefs/), runs a role, applies only
+// FSM-legal moves, and with --write rewrites only the card and brief files that changed (new items get collision-free ids).
 //
 //   node tools/pm/agent.mjs <app> status                       # deterministic report, no model
 //   node tools/pm/agent.mjs <app> queue [--lane openclaw@mini] # accepted tasks -> meshq add argv (JSON, not sent)
@@ -10,18 +10,18 @@
 // Model order (cheap first): ollama:<model> (local, OLLAMA_HOST, default http://127.0.0.1:11434),
 // then openrouter:<model> (needs OPENROUTER_API_KEY in the environment, e.g. `doppler run --`;
 // the key is never printed). --model none prints the prompt so any agent (Hermes, Antigravity,
-// Chief) can answer it and hand the reply back with --reply. --write rewrites the markdown and
-// regenerates pm.generated.js and BOARD.md; ship it through the normal PR flow.
+// Chief) can answer it and hand the reply back with --reply. --write rewrites the markdown (the generated
+// board views are refreshed locally and never committed); ship it through the normal PR flow.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { parseProduct, serializeProduct, serializeBoard, serializeBrief } from '../../libs/pm/src/model.js';
+import { parseProduct, serializeProduct, serializeCard, serializeBrief } from '../../libs/pm/src/model.js';
 import { readApp, readEpics } from './lib.mjs';
 import { buildPrompt, parseProposals, applyProposals, queueItems, report } from '../../libs/pm/src/runner.js';
 
 const [app, cmd = 'status', ...rest] = process.argv.slice(2);
 const opt = (name, def) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : def; };
 const flag = (name) => rest.includes(`--${name}`);
-if (!app || !existsSync(`apps/${app}/pm/BOARD.md`)) {
+if (!app || !existsSync(`apps/${app}/pm/product.md`)) {
   console.error('usage: node tools/pm/agent.mjs <app> status|queue|propose [...] (run from the repo root; app needs apps/<app>/pm/)');
   process.exit(2);
 }
@@ -73,9 +73,11 @@ if (cmd === 'status') {
   console.log(JSON.stringify({ role, model: replyFile ? 'reply-file' : model, applied, rejected: rejected.map((r) => ({ proposal: r.p, why: r.why })) }, null, 2));
   if (flag('write') && applied.length) {
     writeFileSync(`${dir}/product.md`, serializeProduct(next.product, parseProduct(productMd).doc.order));
-    writeFileSync(`${dir}/BOARD.md`, serializeBoard({ name: next.project.name, milestones: next.project.milestones, cards: next.project.backlog }));
+    mkdirSync(`${dir}/cards`, { recursive: true });
     mkdirSync(`${dir}/briefs`, { recursive: true });
-    for (const b of next.briefs ?? []) writeFileSync(`${dir}/briefs/${b.file}`, serializeBrief(b));
+    const putIfChanged = (path, text) => { if (!existsSync(path) || readFileSync(path, 'utf8') !== text) writeFileSync(path, text); };
+    for (const c of next.project.backlog) putIfChanged(`${dir}/cards/${c.id}.md`, serializeCard(c));
+    for (const b of next.briefs ?? []) putIfChanged(`${dir}/briefs/${b.file}`, serializeBrief(b));
     execFileSync(process.execPath, ['tools/pm/sync.mjs'], { stdio: 'inherit' });
   }
 } else {
