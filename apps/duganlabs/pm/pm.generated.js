@@ -680,19 +680,9 @@ export default {
         }
       },
       {
-        "id": "T3",
-        "kind": "task",
-        "status": "review",
-        "title": "List only GreenPut and BaseNative as products",
-        "props": {
-          "brief": "F3",
-          "pr": "https://github.com/DuganLabs/public/pull/89"
-        }
-      },
-      {
         "id": "T11",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "new-app seeds the PM product, board, and briefs",
         "props": {
           "brief": "F9",
@@ -700,8 +690,19 @@ export default {
           "roadmap": "R3",
           "size": "S",
           "lane": "openclaw@mini",
-          "last": "in_progress -> review by sem 2026-12-05 (PR open)",
+          "last": "review -> done by sem 2026-12-14 (#127 merged 48efc6b; new-app seeds pm files)",
           "pr": "https://github.com/DuganLabs/public/pull/127"
+        }
+      },
+      {
+        "id": "T3",
+        "kind": "task",
+        "status": "done",
+        "title": "List only GreenPut and BaseNative as products",
+        "props": {
+          "brief": "F3",
+          "pr": "https://github.com/DuganLabs/public/pull/89",
+          "last": "review -> done by sem 2026-12-14 (#89 merged fb7573a; duganlabs.com lists only GreenPut and BaseNative)"
         }
       },
       {

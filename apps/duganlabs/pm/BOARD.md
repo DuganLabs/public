@@ -263,20 +263,21 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P0
   - pr: https://github.com/DuganLabs/public/pull/186
   - last: ready -> review by sem 2026-12-14 (pr opened)
-- T3 — List only GreenPut and BaseNative as products
-  - brief: F3
-  - pr: https://github.com/DuganLabs/public/pull/89
+
+## Done
+
 - T11 — new-app seeds the PM product, board, and briefs
   - brief: F9
   - epic: E5
   - roadmap: R3
   - size: S
   - lane: openclaw@mini
-  - last: in_progress -> review by sem 2026-12-05 (PR open)
+  - last: review -> done by sem 2026-12-14 (#127 merged 48efc6b; new-app seeds pm files)
   - pr: https://github.com/DuganLabs/public/pull/127
-
-## Done
-
+- T3 — List only GreenPut and BaseNative as products
+  - brief: F3
+  - pr: https://github.com/DuganLabs/public/pull/89
+  - last: review -> done by sem 2026-12-14 (#89 merged fb7573a; duganlabs.com lists only GreenPut and BaseNative)
 - T58 — new-app scaffolds a GreenPut and BaseNative tenant site, with a live-steps checklist
   - brief: F33
   - epic: E14

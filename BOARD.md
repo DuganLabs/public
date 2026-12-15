@@ -9,11 +9,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
 | E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 3/24 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, greenput/F19, greenput/F20, greenput/F21, greenput/F22 |
-| E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 0/24 | basenative/F2 |
+| E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 1/24 | basenative/F2 |
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 14/14 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 8/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
-| E5 PM platform phase 2 | accepted | all | 0/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
+| E5 PM platform phase 2 | accepted | all | 1/6 | duganlabs/F4, duganlabs/F5, duganlabs/F6, duganlabs/F7, duganlabs/F8, duganlabs/F9 |
 | E6 Design baseline | proposed | all | 1/15 | basenative/F4, basenative/F5, basenative/F6, basenative/F7, basenative/F8, basenative/F9, duganlabs/F10, duganlabs/F11, pendingbusiness/F4 |
 | E7 Org usage, local models, and cost plan | proposed | duganlabs | 0/5 | duganlabs/F12, duganlabs/F13, duganlabs/F14, duganlabs/F15, duganlabs/F16 |
 | E8 Consent management platform: cookie consent, Google Consent Mode v2, GPC, region defaults | accepted | all | 0/4 | duganlabs/F17, duganlabs/F18, greenput/F7, greenput/F13 |
@@ -28,9 +28,9 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 5 | 3 | 1 | 1 | 4 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 42 | 7 | 0 | 3 | 6 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 42 | 7 | 0 | 1 | 8 | 31/33 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 17 | 6 | 0 | 3 | 5 | 22/27 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 3 | 0 | 1 | 2 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -40,13 +40,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (16)
+## Review (13)
 
-- basenative/T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate) (brief F2, epic E1, https://github.com/DuganLabs/public/pull/91)
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - duganlabs/T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge (brief F23, epic E14, https://github.com/DuganLabs/public/pull/186)
-- duganlabs/T3 — List only GreenPut and BaseNative as products (brief F3, https://github.com/DuganLabs/public/pull/89)
-- duganlabs/T11 — new-app seeds the PM product, board, and briefs (brief F9, epic E5, https://github.com/DuganLabs/public/pull/127)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14, https://github.com/DuganLabs/public/pull/184)
 - greenput/T23 — One-click unsubscribe, suppression, bounces and complaints (brief F21, epic E14, https://github.com/DuganLabs/public/pull/185)
