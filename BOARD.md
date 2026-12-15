@@ -34,7 +34,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | greenput | 29 | 0 | 0 | 0 | 8 | 26/31 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 1 | 6 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 2 | 0 | 0 | 5 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
-| t4bs | 1 | 2 | 0 | 0 | 4 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
+| t4bs | 1 | 1 | 1 | 0 | 4 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 0 | 1 | 0 | 0 | 4 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 0 | 0 | 0 | 0 | 5 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
@@ -46,13 +46,14 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - hipowerinc/T8 — Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon) (brief F4, epic E1)
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
-## In Progress (3)
+## In Progress (4)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2) (brief F32, epic E14)
+- t4bs/T6 — Private T4BS brand shell (see pendingbusiness/F4) (epic E6, https://github.com/DuganLabs/public/pull/235)
 
-## Ready (14)
+## Ready (13)
 
 - basenative/T16 — ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15) (brief F12, epic E6)
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
@@ -66,7 +67,6 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in to private.pendingbusiness.com (brief F3, epic E14)
 - pendingbusiness/T10 — Private PendingBusiness shell follows the pendingbusiness brand block: primary #475569, theme-color #475569 light / #1b1f25 dark (brief F8, epic E6)
 - t4bs/T5 — T4BS landing keeps the email signup as the primary action, with a "Sign in and play" link to private.t4bs.com (brief F3, epic E14)
-- t4bs/T6 — Private T4BS brand shell (see pendingbusiness/F4) (epic E6)
 - theduganhouse/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
 
 ## Briefs

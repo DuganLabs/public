@@ -49,7 +49,7 @@ const people = `
 
 const loading = (what) => `<p data-bn-region="status" role="status" aria-live="polite">Loading ${what}…</p>`;
 
-export default `<main aria-labelledby="admin-title" data-bn-view="admin">
+export default `<main id="main" aria-labelledby="admin-title" data-bn-view="admin">
   <h1 id="admin-title">Admin</h1>
 
   <template @if="forbidden">

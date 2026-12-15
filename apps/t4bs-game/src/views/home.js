@@ -115,7 +115,7 @@ export function createHome({ daily, error, starting, onShareLast, onSubmit }) {
     h("a", { href: "/submit", "data-bn-action": "home-submit", onClick: (e) => { e.preventDefault(); onSubmit(); } }, "Submit a phrase"),
   );
 
-  return h("main", { "aria-labelledby": "home-title", "data-bn-view": "home" },
+  return h("main", { id: "main", "aria-labelledby": "home-title", "data-bn-view": "home" },
     h("h1", { id: "home-title", class: "sr-only" }, "Tabs — today's puzzle"),
     statsSection,
     errAlert.el,

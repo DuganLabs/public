@@ -337,12 +337,20 @@ a[data-bn-variant="leave"]:hover { border-color: #E8920A; color: #E8920A; }
   font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: #9A9590;
 }
 [data-bn-region="input"] {
-  background: #0F0E0C; border: 1.5px solid #2A2724; border-radius: 6px;
+  background: #0F0E0C; border: 1.5px solid #988570; border-radius: 6px;
   color: #F0EDE4; font-family: 'DM Sans', sans-serif; font-size: 15px;
   padding: 11px 12px; outline: none; min-height: 44px; width: 100%;
   transition: border-color .15s;
 }
 [data-bn-region="input"]:focus { border-color: #E8920A; }
+/* t4bs/T6 (pendingbusiness/F4 contrast AC). The critical inline reset sets
+   button{color:inherit} outside any @layer, which beats the components
+   layer's own primary-button colour: "SIGN IN WITH PASSKEY" measured
+   #F0EDE4 on #E8920A = 2.1:1. Restate the on-primary pairing (#1A0A00,
+   7.86:1) here, unlayered, so it wins; and give the secondary button the
+   3:1 UI boundary the inputs now carry. */
+[data-bn="button"][data-variant="primary"] { color: var(--bn-color-on-primary, #1A0A00); }
+[data-bn="button"][data-variant="secondary"] { border-color: #7A7368; }
 [data-bn-region="hint"] { font-size: 10px; color: #A09B95; letter-spacing: .5px; }
 
 /* Error output — used standalone (lobby) and inside forms (submit/auth).
@@ -641,7 +649,7 @@ header[data-bn-region="header"] button,
 header[data-bn-region="header"] a[href="/moderate"],
 header[data-bn-region="header"] a[href="/admin"] {
   display: inline-flex; align-items: center; justify-content: center;
-  background: transparent; border: 1px solid #2E2C28; color: #9A9590;
+  background: transparent; border: 1px solid #7A7368; color: #9A9590;
   font-family: 'Bebas Neue', sans-serif; font-size: 12px; letter-spacing: 1.5px;
   padding: 0 11px; border-radius: 6px; height: 34px; min-width: 42px;
   text-decoration: none; cursor: pointer;

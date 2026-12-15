@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0C0B09" />
+    <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="dark" />
     <meta name="generator" content="BaseNative — basenative.dev" />
 
@@ -16,13 +17,13 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Tabs — quick category puzzles" />
     <meta property="og:description" content="Pick a category. Solve the hidden phrase. Stake the letters you're sure about." />
-    <meta property="og:image" content="https://t4bs.com/og/default.png" />
-    <meta property="og:image:secure_url" content="https://t4bs.com/og/default.png" />
+    <meta property="og:image" content="https://private.t4bs.com/og-default.png" />
+    <meta property="og:image:secure_url" content="https://private.t4bs.com/og-default.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:alt" content="Tabs — quick category puzzles" />
-    <meta property="og:url" content="https://t4bs.com/" />
+    <meta property="og:url" content="https://private.t4bs.com/" />
     <meta property="og:site_name" content="Tabs" />
     <meta property="og:locale" content="en_US" />
 
@@ -31,7 +32,7 @@
     <meta name="twitter:site" content="@t4bs" />
     <meta name="twitter:title" content="Tabs — quick category puzzles" />
     <meta name="twitter:description" content="Pick a category. Solve the hidden phrase. Stake the letters you're sure about." />
-    <meta name="twitter:image" content="https://t4bs.com/og/default.png" />
+    <meta name="twitter:image" content="https://private.t4bs.com/og-default.png" />
     <meta name="twitter:image:alt" content="Tabs — quick category puzzles" />
 
     <!-- iOS / web app -->
@@ -57,9 +58,13 @@
       .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     </style>
 
-    <link rel="canonical" href="https://t4bs.com/" />
+    <link rel="canonical" href="https://private.t4bs.com/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="mask-icon" href="/favicon.svg" color="#0C0B09" />
 
     <!-- Font hosting: preconnect (skips DNS+TLS handshake), preload-as-style
          hints high-priority fetch, then load with media=print + onload swap
@@ -93,8 +98,8 @@
         "@type": "Game",
         "name": "Tabs",
         "alternateName": "T4BS",
-        "url": "https://t4bs.com/",
-        "image": "https://t4bs.com/og/default.png",
+        "url": "https://private.t4bs.com/",
+        "image": "https://private.t4bs.com/og-default.png",
         "description": "Pick a category. Solve the hidden phrase. Stake the letters you're sure about.",
         "genre": "Word puzzle",
         "applicationCategory": "GameApplication",

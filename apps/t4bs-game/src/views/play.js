@@ -724,7 +724,7 @@ export function createPlay({
   });
 
   /* ── Root ─────────────────────────────────────────────────────────── */
-  const main = h("main", { "aria-labelledby": "play-title" },
+  const main = h("main", { id: "main", "aria-labelledby": "play-title" },
     announceEl, titleEl, dayLabel, previewNote, summary, grid, knowledge, bank, keyboard, endOverlay,
   );
   bindAttr(main, "data-bn-view", () => isDaily() ? "home" : "play");

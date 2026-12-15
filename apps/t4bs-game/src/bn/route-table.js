@@ -46,6 +46,12 @@ export function routeToView(ssrRoute) {
   }
 }
 
+/* Static brand files from public/ (t4bs/T6): served by Pages as-is. */
+export const STATIC_FILES = new Set([
+  "/favicon.svg", "/favicon.ico", "/favicon-light.png", "/favicon-dark.png",
+  "/apple-touch-icon.png", "/og-default.png", "/robots.txt", "/sitemap.xml",
+]);
+
 /* Asset / API / OG / share paths fall through to their own handlers
    so the SSR worker never intercepts them. `?legacy=1` is the escape
    hatch back to the static SPA shell at dist/index.html. */
@@ -57,6 +63,6 @@ export function shouldRenderSsr(pathname, search) {
   if (pathname.startsWith("/s/"))   return false;
   if (pathname.startsWith("/assets/")) return false;
   if (pathname === "/asset-manifest.json") return false;
-  if (pathname === "/favicon.svg" || pathname === "/robots.txt" || pathname === "/sitemap.xml") return false;
+  if (STATIC_FILES.has(pathname)) return false;
   return true;
 }

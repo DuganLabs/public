@@ -8,7 +8,8 @@ export default `<!DOCTYPE html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0C0B09" />
+    <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0C0B09" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="dark" />
     <meta name="generator" content="BaseNative — basenative.dev" />
 
@@ -19,8 +20,8 @@ export default `<!DOCTYPE html>
     <meta property="og:type" content="website" />
     <meta property="og:title" content="{{ title }}" />
     <meta property="og:description" content="{{ description }}" />
-    <meta property="og:image" content="https://t4bs.com/og/default.png" />
-    <meta property="og:image:secure_url" content="https://t4bs.com/og/default.png" />
+    <meta property="og:image" content="https://private.t4bs.com/og-default.png" />
+    <meta property="og:image:secure_url" content="https://private.t4bs.com/og-default.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/png" />
@@ -33,7 +34,7 @@ export default `<!DOCTYPE html>
     <meta name="twitter:site" content="@t4bs" />
     <meta name="twitter:title" content="{{ title }}" />
     <meta name="twitter:description" content="{{ description }}" />
-    <meta name="twitter:image" content="https://t4bs.com/og/default.png" />
+    <meta name="twitter:image" content="https://private.t4bs.com/og-default.png" />
     <meta name="twitter:image:alt" content="Tabs — quick category puzzles" />
 
     <meta name="mobile-web-app-capable" content="yes" />
@@ -89,10 +90,12 @@ export default `<!DOCTYPE html>
       header[data-bn-region=header] output[data-bn-role=tokens]{border:1.5px solid #4EAF7C;color:#4EAF7C}
       header[data-bn-region=header] ul{display:flex;align-items:center;gap:6px;list-style:none;padding:0;margin:0}
       header[data-bn-region=header] li{display:inline-flex}
-      header[data-bn-region=header] button,header[data-bn-region=header] a[href="/moderate"],header[data-bn-region=header] a[href="/admin"]{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid #2E2C28;color:#9A9590;font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:1.5px;padding:0 11px;border-radius:6px;height:34px;min-width:42px;text-decoration:none;cursor:pointer}
+      header[data-bn-region=header] button,header[data-bn-region=header] a[href="/moderate"],header[data-bn-region=header] a[href="/admin"]{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid #7A7368;color:#9A9590;font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:1.5px;padding:0 11px;border-radius:6px;height:34px;min-width:42px;text-decoration:none;cursor:pointer}
       header[data-bn-region=header] [data-bn-action=auth]{background:#E8920A;color:#1A0A00;border-color:#E8920A}
       header[data-bn-region=header] [data-bn-action=account]{color:#E8920A;border-color:rgba(232,146,10,.4);cursor:default}
       .is-hidden{display:none!important}
+      .skip{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-200%);padding:10px 14px;background:#E8920A;color:#1A0A00;font:600 14px 'DM Sans',system-ui,sans-serif;border-radius:6px;text-decoration:none}
+      .skip:focus{transform:none;outline:2px solid #F0EDE4;outline-offset:2px}
       @media (max-width:420px){
         header[data-bn-region=header]{padding:8px 10px}
         header[data-bn-region=header]>nav{gap:5px;min-width:0;flex-wrap:wrap;row-gap:4px}
@@ -109,7 +112,11 @@ export default `<!DOCTYPE html>
 
     <link rel="canonical" :href="canonicalUrl" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="mask-icon" href="/favicon.svg" color="#0C0B09" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -144,8 +151,8 @@ export default `<!DOCTYPE html>
         "@type": "Game",
         "name": "Tabs",
         "alternateName": "T4BS",
-        "url": "https://t4bs.com/",
-        "image": "https://t4bs.com/og/default.png",
+        "url": "https://private.t4bs.com/",
+        "image": "https://private.t4bs.com/og-default.png",
         "description": "Pick a category. Solve the hidden phrase. Every letter you didn't need is ten points.",
         "genre": "Word puzzle",
         "applicationCategory": "GameApplication",
@@ -157,6 +164,7 @@ export default `<!DOCTYPE html>
     </script>
   </head>
   <body :data-route="route">
+    <a class="skip" href="#main">Skip to main content</a>
     <div id="app">
       <!--BN_VIEW-->
     </div>

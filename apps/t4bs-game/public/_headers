@@ -13,6 +13,16 @@
 # Static assets in /public
 /favicon.svg
   Cache-Control: public, max-age=86400, must-revalidate
+/favicon.ico
+  Cache-Control: public, max-age=86400, must-revalidate
+/favicon-light.png
+  Cache-Control: public, max-age=86400, must-revalidate
+/favicon-dark.png
+  Cache-Control: public, max-age=86400, must-revalidate
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, must-revalidate
+/og-default.png
+  Cache-Control: public, max-age=86400, must-revalidate
 /robots.txt
   Cache-Control: public, max-age=86400
 /sitemap.xml

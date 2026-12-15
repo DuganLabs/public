@@ -470,7 +470,7 @@ effect(() => {
        and reported (T4-031). */
     const alert = bnAlert({ variant: "warning" });
     alert.content.textContent = `No page at ${window.location.pathname}.`;
-    mount(viewSlot, h("main", { "aria-labelledby": "gate-title", "data-bn-view": "gate" },
+    mount(viewSlot, h("main", { id: "main", "aria-labelledby": "gate-title", "data-bn-view": "gate" },
       h("h1", { id: "gate-title", class: "sr-only" }, "Page not found"),
       h("section", { "data-bn-region": "gate", "aria-live": "polite" },
         h("p", { "data-bn-region": "sticky", "data-bn-variant": "narrow" }, "Page not found"),

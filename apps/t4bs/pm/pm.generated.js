@@ -115,7 +115,7 @@ export default {
       {
         "id": "T6",
         "kind": "task",
-        "status": "accepted",
+        "status": "in_progress",
         "title": "Private T4BS brand shell (see pendingbusiness/F4)",
         "props": {
           "epic": "E6",
@@ -123,7 +123,9 @@ export default {
           "priority": "P1",
           "size": "M",
           "lane": "sem",
-          "source": "CDO design audit, 2026-12-05"
+          "source": "CDO design audit, 2026-12-05",
+          "pr": "https://github.com/DuganLabs/public/pull/235",
+          "last": "accepted -> in_progress by sem 2026-12-14 (pr opened)"
         }
       },
       {
