@@ -193,11 +193,8 @@
 
     /*
      * ── accent: interactive only ──────────────────────────────────
-     * Brand slate (pendingbusiness/T10, CDO decision 2026-12-14): the light primary
-     * is the pendingbusiness brand block #475569 (apps/pendingbusiness/www/content.json);
-     * this dark step is the same hue lifted until it clears 4.5:1 on every dark surface:
-     * #8696ab is 6.40 / 5.93 / 5.44 / 4.80:1 on bg / surface / surface-2 / surface-3;
-     * --accent-ink is 6.40:1 on the accent fill, so the primary button passes AA as text.
+     * Brand slate (T10): light is the brand primary; this dark step lifts it to 4.5:1+ on every
+     * surface (#8696ab 6.40 / 5.93 / 5.44 / 4.80:1); --accent-ink is 6.40:1 on the fill. docs/visual-language.md 3.2.
      *
      * It moved off #4EAF7C for two reasons. (1) That value was byte-identical
      * to Greenput's preset, which is why the two products looked alike.
