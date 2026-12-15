@@ -1,0 +1,969 @@
+{
+  "adr": "0009",
+  "rows": [
+    {
+      "kind": "dir",
+      "unit": "basenative-www",
+      "from": "apps/basenative",
+      "to": "apps/basenative/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T46"
+    },
+    {
+      "kind": "nx",
+      "unit": "basenative-www",
+      "from": "basenative",
+      "to": "basenative-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "basenative-www",
+      "from": "dl-basenative",
+      "to": "basenative-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-basenative-staging becomes basenative-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "boxsized-www",
+      "from": "apps/boxsized",
+      "to": "apps/boxsized/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T46"
+    },
+    {
+      "kind": "nx",
+      "unit": "boxsized-www",
+      "from": "boxsized",
+      "to": "boxsized-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "boxsized-www",
+      "from": "dl-boxsized",
+      "to": "boxsized-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-boxsized-staging becomes boxsized-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-www",
+      "from": "apps/greenput",
+      "to": "apps/greenput/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T41"
+    },
+    {
+      "kind": "nx",
+      "unit": "greenput-www",
+      "from": "greenput",
+      "to": "greenput-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "greenput-www",
+      "from": "dl-greenput",
+      "to": "greenput-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-greenput-staging becomes greenput-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "hipowerinc-www",
+      "from": "apps/hipowerinc",
+      "to": "apps/hipowerinc/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T46"
+    },
+    {
+      "kind": "nx",
+      "unit": "hipowerinc-www",
+      "from": "hipowerinc",
+      "to": "hipowerinc-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "hipowerinc-www",
+      "from": "gp-hipowerinc",
+      "to": "hipowerinc-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Billing is the project.json tag billing:greenput, not the Worker name. Staging: gp-hipowerinc-staging becomes hipowerinc-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "pendingbusiness-www",
+      "from": "apps/pendingbusiness",
+      "to": "apps/pendingbusiness/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T43"
+    },
+    {
+      "kind": "nx",
+      "unit": "pendingbusiness-www",
+      "from": "pendingbusiness",
+      "to": "pendingbusiness-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "pendingbusiness-www",
+      "from": "dl-pendingbusiness",
+      "to": "pendingbusiness-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-pendingbusiness-staging becomes pendingbusiness-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "t4bs-www",
+      "from": "apps/t4bs",
+      "to": "apps/t4bs/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T44"
+    },
+    {
+      "kind": "nx",
+      "unit": "t4bs-www",
+      "from": "t4bs",
+      "to": "t4bs-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "t4bs-www",
+      "from": "dl-t4bs",
+      "to": "t4bs-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-t4bs-staging becomes t4bs-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "theduganhouse-www",
+      "from": "apps/theduganhouse",
+      "to": "apps/theduganhouse/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T46"
+    },
+    {
+      "kind": "nx",
+      "unit": "theduganhouse-www",
+      "from": "theduganhouse",
+      "to": "theduganhouse-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "theduganhouse-www",
+      "from": "dl-theduganhouse",
+      "to": "theduganhouse-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-theduganhouse-staging becomes theduganhouse-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "visitnorthwood-www",
+      "from": "apps/visitnorthwood",
+      "to": "apps/visitnorthwood/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T46"
+    },
+    {
+      "kind": "nx",
+      "unit": "visitnorthwood-www",
+      "from": "visitnorthwood",
+      "to": "visitnorthwood-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "visitnorthwood-www",
+      "from": "dl-visitnorthwood",
+      "to": "visitnorthwood-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-visitnorthwood-staging becomes visitnorthwood-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "warrendugan-www",
+      "from": "apps/warrendugan",
+      "to": "apps/warrendugan/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T45"
+    },
+    {
+      "kind": "nx",
+      "unit": "warrendugan-www",
+      "from": "warrendugan",
+      "to": "warrendugan-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "warrendugan-www",
+      "from": "dl-warrendugan",
+      "to": "warrendugan-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-warrendugan-staging becomes warrendugan-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "warrenmd-www",
+      "from": "apps/warrenmd",
+      "to": "apps/warrenmd/www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T46"
+    },
+    {
+      "kind": "nx",
+      "unit": "warrenmd-www",
+      "from": "warrenmd",
+      "to": "warrenmd-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "warrenmd-www",
+      "from": "dl-warrenmd",
+      "to": "warrenmd-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-warrenmd-staging becomes warrenmd-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "duganlabs-www",
+      "from": "apps/duganlabs/www",
+      "to": "apps/duganlabs/www",
+      "tag": "path-only",
+      "status": "done",
+      "card": "T42",
+      "note": "Moved by #141 (T42)."
+    },
+    {
+      "kind": "nx",
+      "unit": "duganlabs-www",
+      "from": "duganlabs",
+      "to": "duganlabs-www",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "duganlabs-www",
+      "from": "dl-duganlabs",
+      "to": "duganlabs-www",
+      "tag": "live",
+      "status": "pending",
+      "card": "T50",
+      "note": "Staging: dl-duganlabs-staging becomes duganlabs-www-staging."
+    },
+    {
+      "kind": "dir",
+      "unit": "duganlabs-private",
+      "from": "apps/duganlabs/private",
+      "to": "apps/duganlabs/private",
+      "tag": "path-only",
+      "status": "done",
+      "card": "T42",
+      "note": "Moved by #141 (T42). Holds worker/, pages/ and tests/."
+    },
+    {
+      "kind": "nx",
+      "unit": "duganlabs-private",
+      "from": "duganlabs-private",
+      "to": "duganlabs-private",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "nx",
+      "unit": "duganlabs-private-worker",
+      "from": "duganlabs-worker",
+      "to": "duganlabs-private-worker",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47",
+      "note": "Package name of apps/duganlabs/private/worker (no project.json; Nx infers it from package.json)."
+    },
+    {
+      "kind": "nx",
+      "unit": "duganlabs-private-pages",
+      "from": "duganlabs-pages",
+      "to": "duganlabs-private-pages",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47",
+      "note": "Package name of apps/duganlabs/private/pages (static assets for the private Worker, not a Cloudflare Pages project)."
+    },
+    {
+      "kind": "worker",
+      "unit": "duganlabs-private",
+      "from": "duganlabs-private",
+      "to": "duganlabs-private",
+      "tag": "live",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "dir",
+      "unit": "pendingbusiness-private",
+      "from": "apps/pendingbusiness-app",
+      "to": "apps/pendingbusiness/private",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T43",
+      "note": "Nested workspace (site, core, worker) moves as one unit."
+    },
+    {
+      "kind": "nx",
+      "unit": "pendingbusiness-private",
+      "from": "pendingbusiness-app",
+      "to": "pendingbusiness-private",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "worker",
+      "unit": "pendingbusiness-private",
+      "from": "pending-business",
+      "to": "pending-business",
+      "tag": "live",
+      "status": "exception",
+      "note": "Exception E1: Plaid key material is bound to this Worker name and the unsynced Doppler config prd_pending_business."
+    },
+    {
+      "kind": "dir",
+      "unit": "t4bs-private",
+      "from": "apps/t4bs-game",
+      "to": "apps/t4bs/private",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T44",
+      "note": "Keeps its own npm lockfile (pnpm-workspace.yaml excludes it)."
+    },
+    {
+      "kind": "nx",
+      "unit": "t4bs-private",
+      "from": "t4bs-game",
+      "to": "t4bs-private",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47"
+    },
+    {
+      "kind": "pages",
+      "unit": "t4bs-private",
+      "from": "t4bs",
+      "to": "t4bs-private",
+      "tag": "live",
+      "status": "pending",
+      "card": "T51",
+      "note": "Pages projects cannot be renamed; a new project is created beside the old one. Serves private.t4bs.com."
+    },
+    {
+      "kind": "dir",
+      "unit": "warrendugan-private",
+      "from": "apps/warrendugan-private",
+      "to": "apps/warrendugan/private",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T45"
+    },
+    {
+      "kind": "nx",
+      "unit": "warrendugan-private",
+      "from": "warrendugan-private",
+      "to": "warrendugan-private",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "worker",
+      "unit": "warrendugan-private",
+      "from": "warrendugan-private",
+      "to": "warrendugan-private",
+      "tag": "live",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-api",
+      "from": "apps/greenput-platform/workspace/apps/api",
+      "to": "apps/greenput/api",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Serves api.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs)."
+    },
+    {
+      "kind": "nx",
+      "unit": "greenput-api",
+      "from": "api",
+      "to": "greenput-api",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Nested workspace project; the rule applies once it joins the root graph (after the P7 ADR)."
+    },
+    {
+      "kind": "worker",
+      "unit": "greenput-api",
+      "from": "greenput-api",
+      "to": "greenput-api",
+      "tag": "live",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-app",
+      "from": "apps/greenput-platform/workspace/apps/platform",
+      "to": "apps/greenput/app",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Serves app.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs)."
+    },
+    {
+      "kind": "nx",
+      "unit": "greenput-app",
+      "from": "platform",
+      "to": "greenput-app",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Nested workspace project; the rule applies once it joins the root graph (after the P7 ADR)."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-brand",
+      "from": "apps/greenput-platform/workspace/apps/brand-assets",
+      "to": "apps/greenput/brand",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Serves brand.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs)."
+    },
+    {
+      "kind": "nx",
+      "unit": "greenput-brand",
+      "from": "brand-assets",
+      "to": "greenput-brand",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Nested workspace project; the rule applies once it joins the root graph (after the P7 ADR)."
+    },
+    {
+      "kind": "worker",
+      "unit": "greenput-brand",
+      "from": "greenput-brand",
+      "to": "greenput-brand",
+      "tag": "live",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-marketing",
+      "from": "apps/greenput-platform/workspace/apps/marketing",
+      "to": "apps/greenput/marketing",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Serves no hostname of its own; reached through the dl-greenput service binding. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs)."
+    },
+    {
+      "kind": "nx",
+      "unit": "greenput-marketing",
+      "from": "marketing",
+      "to": "greenput-marketing",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Nested workspace project; the rule applies once it joins the root graph (after the P7 ADR)."
+    },
+    {
+      "kind": "worker",
+      "unit": "greenput-marketing",
+      "from": "greenput-marketing",
+      "to": "greenput-marketing",
+      "tag": "live",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-tenant",
+      "from": "apps/greenput-platform/workspace/apps/tenant-site",
+      "to": "apps/greenput/tenant",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Serves demo.greenput.com and *.greenput.com. Moving it out of the nested workspace waits for the P7 ADR (it imports the workspace libs)."
+    },
+    {
+      "kind": "nx",
+      "unit": "greenput-tenant",
+      "from": "tenant-site",
+      "to": "greenput-tenant",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Nested workspace project; the rule applies once it joins the root graph (after the P7 ADR)."
+    },
+    {
+      "kind": "worker",
+      "unit": "greenput-tenant",
+      "from": "greenput-tenant",
+      "to": "greenput-tenant",
+      "tag": "live",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "pages",
+      "unit": "greenput-app",
+      "from": "greenput-app",
+      "to": "greenput-app",
+      "tag": "live",
+      "status": "done",
+      "note": "Already matches (app.greenput.com). Staging greenput-app-staging also matches."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-e2e",
+      "from": "apps/greenput-platform/workspace/e2e",
+      "to": "apps/greenput/e2e",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Nested workspace e2e project; follows the P7 ADR."
+    },
+    {
+      "kind": "nx",
+      "unit": "greenput-platform",
+      "from": "greenput-platform",
+      "to": "greenput-platform",
+      "tag": "path-only",
+      "status": "retire",
+      "card": "T41",
+      "note": "Root-graph shell project for the nested workspace; retired when the workspace is dismantled (P7 ADR)."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-greenput-consent",
+      "from": "apps/greenput-platform/workspace/libs/shared/consent",
+      "to": "libs/greenput",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Reusable framework code (F30). Moves only after the P7 ADR; libs/greenput already holds the tenant-side consent code."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-design",
+      "from": "apps/greenput-platform/workspace/libs/shared/design",
+      "to": "apps/greenput-platform/workspace/libs/shared/design",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-documents",
+      "from": "apps/greenput-platform/workspace/libs/shared/documents",
+      "to": "apps/greenput-platform/workspace/libs/shared/documents",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-models",
+      "from": "apps/greenput-platform/workspace/libs/shared/models",
+      "to": "apps/greenput-platform/workspace/libs/shared/models",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-notifications",
+      "from": "apps/greenput-platform/workspace/libs/shared/notifications",
+      "to": "apps/greenput-platform/workspace/libs/shared/notifications",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-pricing",
+      "from": "apps/greenput-platform/workspace/libs/shared/pricing",
+      "to": "apps/greenput-platform/workspace/libs/shared/pricing",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-scheduling",
+      "from": "apps/greenput-platform/workspace/libs/shared/scheduling",
+      "to": "apps/greenput-platform/workspace/libs/shared/scheduling",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-testing",
+      "from": "apps/greenput-platform/workspace/libs/shared/testing",
+      "to": "apps/greenput-platform/workspace/libs/shared/testing",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-utils",
+      "from": "apps/greenput-platform/workspace/libs/shared/utils",
+      "to": "apps/greenput-platform/workspace/libs/shared/utils",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-shared-validators",
+      "from": "apps/greenput-platform/workspace/libs/shared/validators",
+      "to": "apps/greenput-platform/workspace/libs/shared/validators",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Stays in the nested workspace until the P7 ADR decides where it lives."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-basenative-auth-webauthn",
+      "from": "apps/greenput-platform/workspace/libs/basenative/auth-webauthn",
+      "to": "libs/basenative",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Duplicate of BaseNative code; converges into libs/basenative in P7 (ADR 0008)."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-basenative-fetch",
+      "from": "apps/greenput-platform/workspace/libs/basenative/fetch",
+      "to": "libs/basenative",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T54",
+      "note": "Duplicate of BaseNative code; converges into libs/basenative in P7 (ADR 0008)."
+    },
+    {
+      "kind": "dir",
+      "unit": "leads",
+      "from": "services/leads",
+      "to": "services/leads",
+      "tag": "path-only",
+      "status": "done",
+      "card": "T40",
+      "note": "Moved by #141 (T40, leads half)."
+    },
+    {
+      "kind": "nx",
+      "unit": "leads",
+      "from": "leads",
+      "to": "leads",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Already matches the rule for services/<name>."
+    },
+    {
+      "kind": "worker",
+      "unit": "leads",
+      "from": "dl-leads",
+      "to": "leads",
+      "tag": "live",
+      "status": "decision",
+      "card": "T49",
+      "note": "Open decision D3. Staging dl-leads-staging becomes leads-staging. D1 databases dl-leads and dl-leads-staging are never renamed."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-basenative",
+      "from": "libs/basenative",
+      "to": "libs/basenative",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Created by ADR 0008 P1 (#166)."
+    },
+    {
+      "kind": "nx",
+      "unit": "libs-basenative",
+      "from": "basenative-kit",
+      "to": "basenative",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47",
+      "note": "Transitional name until the site project basenative is renamed to basenative-www (E4). Tag scope:basenative."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-greenput",
+      "from": "libs/greenput",
+      "to": "libs/greenput",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Created by ADR 0008 P1 (#166)."
+    },
+    {
+      "kind": "nx",
+      "unit": "libs-greenput",
+      "from": "greenput-kit",
+      "to": "greenput",
+      "tag": "path-only",
+      "status": "pending",
+      "card": "T47",
+      "note": "Transitional name until the site project greenput is renamed to greenput-www (E4). Tag scope:greenput."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-coming-soon",
+      "from": "libs/coming-soon",
+      "to": "libs/coming-soon",
+      "tag": "path-only",
+      "status": "retire",
+      "card": "T62",
+      "note": "Shim since ADR 0008 P2. Importers repointed by T57 (#210); T62 (In Progress) deletes it. Not a third long-term root."
+    },
+    {
+      "kind": "nx",
+      "unit": "libs-coming-soon",
+      "from": "coming-soon",
+      "to": "coming-soon",
+      "tag": "path-only",
+      "status": "retire",
+      "card": "T62",
+      "note": "Dropped with the directory by T62."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-pm",
+      "from": "libs/pm",
+      "to": "libs/pm",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Stays: the TPM/SEM board and brief kit, not a product framework."
+    },
+    {
+      "kind": "nx",
+      "unit": "libs-pm",
+      "from": "pm",
+      "to": "pm",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Already matches."
+    },
+    {
+      "kind": "dir",
+      "unit": "libs-basenative-framework",
+      "from": "apps/basenative-framework",
+      "to": "libs/basenative-framework",
+      "tag": "path-only",
+      "status": "decision",
+      "card": "T40",
+      "note": "Open decision D1 (recommended target). 45 @basenative/* npm packages; npm names unchanged."
+    },
+    {
+      "kind": "nx",
+      "unit": "libs-basenative-framework",
+      "from": "basenative-framework",
+      "to": "basenative-framework",
+      "tag": "path-only",
+      "status": "decision",
+      "card": "T40",
+      "note": "Unchanged under the recommended D1 option; its inner projects keep their names (nested workspace, E5)."
+    },
+    {
+      "kind": "pages",
+      "unit": "basenative-docs",
+      "from": "basenative",
+      "to": "basenative-docs",
+      "tag": "live",
+      "status": "pending",
+      "card": "T51",
+      "note": "Deployed by .github/workflows/basenative.yml (--project-name basenative); the workflow's URL is basenative-docs.pages.dev. T48 confirms the live name before any rename.",
+      "as": "apps/basenative/docs"
+    },
+    {
+      "kind": "worker",
+      "unit": "basenative-worker",
+      "from": "basenative-worker",
+      "to": "basenative-worker",
+      "tag": "live",
+      "status": "exception",
+      "note": "Exception E3: example wrangler.toml under apps/basenative-framework/workspace/examples; no workflow deploys it."
+    },
+    {
+      "kind": "nx",
+      "unit": "tools-audit",
+      "from": "audit",
+      "to": "audit",
+      "tag": "path-only",
+      "status": "exception",
+      "note": "Exception E2: tools/* projects are exempt from the Nx rule."
+    },
+    {
+      "kind": "nx",
+      "unit": "tools-deploy-tools",
+      "from": "deploy-tools",
+      "to": "deploy-tools",
+      "tag": "path-only",
+      "status": "exception",
+      "note": "Exception E2: tools/* projects are exempt from the Nx rule."
+    },
+    {
+      "kind": "dir",
+      "unit": "tools",
+      "from": "tools/*",
+      "to": "tools/*",
+      "tag": "path-only",
+      "status": "done",
+      "note": "Unchanged (audit, brand, ci, deploy, nx, pm, repo-index, scripts, secrets, synthetic)."
+    },
+    {
+      "kind": "dir",
+      "unit": "pm-boards",
+      "from": "apps/<stem>/pm",
+      "to": "apps/<stem>/pm",
+      "tag": "path-only",
+      "status": "done",
+      "note": "All 11 boards already sit at apps/<stem>/pm."
+    },
+    {
+      "kind": "dir",
+      "unit": "duganlabs-private-worker",
+      "from": "apps/duganlabs/private/worker",
+      "to": "apps/duganlabs/private/worker",
+      "tag": "path-only",
+      "status": "done",
+      "card": "T42",
+      "note": "Moved with its parent by #141 (T42)."
+    },
+    {
+      "kind": "dir",
+      "unit": "duganlabs-private-pages",
+      "from": "apps/duganlabs/private/pages",
+      "to": "apps/duganlabs/private/pages",
+      "tag": "path-only",
+      "status": "done",
+      "card": "T42",
+      "note": "Moved with its parent by #141 (T42)."
+    },
+    {
+      "kind": "dir",
+      "unit": "greenput-platform",
+      "from": "apps/greenput-platform",
+      "to": "apps/greenput-platform",
+      "tag": "path-only",
+      "status": "deferred",
+      "card": "T41",
+      "note": "Shell project plus the workspace remainder (libs, e2e, scripts) stay until the P7 ADR dismantles the workspace."
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "E1",
+      "item": "Worker pending-business, Doppler config prd_pending_business",
+      "reason": "Plaid key material (PLAID_CREDENTIALS_KEKS) is set only on this Worker and lives in an unsynced Doppler config (ADR 0007, docs/PLAID-SECRETS.md, docs/org/DOPPLER.md). Chief's 2026-12-05 Plaid decision, recorded in brief F26. The directory and Nx project still follow the rule."
+    },
+    {
+      "id": "E2",
+      "item": "tools/* projects (audit, deploy-tools)",
+      "reason": "Internal tooling, not products; they have no domain stem."
+    },
+    {
+      "id": "E3",
+      "item": "Worker basenative-worker (example config)",
+      "reason": "An example wrangler.toml shipped inside the BaseNative framework workspace; no workflow deploys it, so there is nothing live to rename."
+    },
+    {
+      "id": "E4",
+      "item": "Nx projects basenative-kit and greenput-kit",
+      "reason": "The -kit suffix avoids a clash with the site projects basenative and greenput. Each library takes its directory name (basenative, greenput) when its site project is renamed to <stem>-www."
+    },
+    {
+      "id": "E5",
+      "item": "Projects inside nested workspaces (basenative-framework, greenput-platform, pendingbusiness-app)",
+      "reason": "Each nested workspace has its own Nx root and its own names; the rule applies to the root graph. Nested apps that leave a workspace (greenput api, app, brand, marketing, tenant) follow the rule when they join the root graph."
+    }
+  ]
+}
