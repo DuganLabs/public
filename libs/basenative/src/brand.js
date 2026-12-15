@@ -65,6 +65,20 @@ export function ensureContrast(hex, against, min, direction) {
   return direction === 'lighten' ? '#ffffff' : '#000000';
 }
 
+
+/** accent-strong must also read on its own soft tint (--accent-soft: the pill, chip and icon-tile background), not only on the bare surface. */
+function ensureOnTint(hex, surfaces, alpha, direction) {
+  const soft = (h, bg) => rgbToHex(hexToRgb(h).map((v, i) => alpha * v + (1 - alpha) * hexToRgb(bg)[i]));
+  const ok = (h) => surfaces.every((bg) => contrast(h, bg) >= 4.5 && contrast(h, soft(h, bg)) >= 4.5);
+  if (ok(hex)) return hex;
+  const [h, s, l] = hexToHsl(hex);
+  for (let i = 1; i <= 100; i++) {
+    const next = hslToHex([h, s, clamp(l + (direction === 'lighten' ? i : -i) * 0.01, 0, 1)]);
+    if (ok(next)) return next;
+  }
+  return direction === 'lighten' ? '#ffffff' : '#000000';
+}
+
 /**
  * Full theme from a brand primary (and an optional secondary used as the dark-mode
  * accent). Light: accent fills buttons and tiles with accentInk on top; accentStrong
@@ -73,9 +87,9 @@ export function ensureContrast(hex, against, min, direction) {
 export function deriveTheme(primary, secondary) {
   const accent = primary.toLowerCase();
   const accentInk = inkFor(accent);
-  const accentStrong = ensureContrast(accent, [SURFACE_LIGHT, CARD_LIGHT], 4.5, 'darken');
+  const accentStrong = ensureOnTint(accent, [SURFACE_LIGHT, CARD_LIGHT], 0.1, 'darken');
   const darkBase = secondary && contrast(secondary, SURFACE_DARK) >= 4.5 ? secondary : accent;
-  const accentDark = ensureContrast(darkBase.toLowerCase(), [SURFACE_DARK, CARD_DARK], 4.5, 'lighten');
+  const accentDark = ensureOnTint(darkBase.toLowerCase(), [SURFACE_DARK, CARD_DARK], 0.16, 'lighten');
   return {
     accent,
     accentInk,

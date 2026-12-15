@@ -184,3 +184,14 @@ test('small-size glyphs (16-24 px): VisitNorthwood, HiPowerInc, WarrenMD only; 1
     assert.equal(ico[6], SMALL.includes(app) ? 16 : 32, `${app} first ICO entry`);
   }
 });
+
+test('accent-strong text on its own soft tint (Private pill, status chips) is at least 4.5:1, light and dark, for every site (basenative T15, F11)', () => {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const hex = (v) => '#' + v.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+  const tint = (fg, bg, a) => hex(rgb(fg).map((v, i) => a * v + (1 - a) * rgb(bg)[i]));
+  for (const app of Object.keys(SHEET)) {
+    const t = withBrand(load(app)).theme;
+    for (const bg of [SURFACE_LIGHT, CARD_LIGHT]) assert.ok(contrast(t.accentStrong, tint(t.accentStrong, bg, 0.1)) >= 4.5, app + ' accent-strong on accent-soft (light) over ' + bg + ': ' + contrast(t.accentStrong, tint(t.accentStrong, bg, 0.1)).toFixed(2));
+    for (const bg of [SURFACE_DARK, CARD_DARK]) assert.ok(contrast(t.accentStrongDark, tint(t.accentStrongDark, bg, 0.16)) >= 4.5, app + ' accent-strong on accent-soft (dark) over ' + bg + ': ' + contrast(t.accentStrongDark, tint(t.accentStrongDark, bg, 0.16)).toFixed(2));
+  }
+});
