@@ -344,6 +344,11 @@ export function createPlay({
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
+      /* A focused link or button owns its own keys: Enter on the skip link
+         (t4bs/T6) must activate it, not be swallowed as the game's Enter.
+         The target of a keydown is the focused element. */
+      const t = e.target;
+      if (t && typeof t.closest === "function" && t.closest('a[href], button, [role="button"]')) return;
       if (e.key === "Enter") { e.preventDefault(); enter(); }
       else if (e.key === "Backspace") { e.preventDefault(); backspace(); }
       else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); typeLetter(e.key); }
@@ -724,7 +729,7 @@ export function createPlay({
   });
 
   /* ── Root ─────────────────────────────────────────────────────────── */
-  const main = h("main", { id: "main", "aria-labelledby": "play-title" },
+  const main = h("main", { id: "main", tabindex: "-1", "aria-labelledby": "play-title" },
     announceEl, titleEl, dayLabel, previewNote, summary, grid, knowledge, bank, keyboard, endOverlay,
   );
   bindAttr(main, "data-bn-view", () => isDaily() ? "home" : "play");
