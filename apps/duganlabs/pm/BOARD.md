@@ -230,20 +230,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2)
-  - brief: F32
-  - epic: E14
-  - priority: P0
-  - size: S
-  - after: T57
-  - source: TPM, 2026-12-14 (split from T57; ADR 0008 P6)
-  - why: T57 merged (#210, 63f25ff2) and is Done (#220), so T62 is unblocked. T62 owns the work deferred from T57's AC3: the 11-site parity snapshot test and the brand, gate, shims and site tests run in CI from their new home, and the remaining libs/coming-soon references go from verify-t7, verify-t8, verify-t9 and verify-t25, the repo-index description, AGENTS.md and the docs. T57's AC5 was accepted as unminified bundles byte-identical, plus matching token counts (TPM, 2026-12-14). First in the cross-app foundation order, ahead of basenative/T15.
-- T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
-  - brief: F34
-  - epic: E14
-  - priority: P0
-  - size: S
-  - source: TPM, 2026-12-14
 - T39 — ADR: target layout, Nx rule, Worker naming
   - brief: F26
   - epic: E12
@@ -265,10 +251,28 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## In Progress
 
+- T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2)
+  - brief: F32
+  - epic: E14
+  - priority: P0
+  - size: S
+  - after: T57
+  - source: TPM, 2026-12-14 (split from T57; ADR 0008 P6)
+  - why: T57 merged (#210, 63f25ff2) and is Done (#220), so T62 is unblocked. T62 owns the work deferred from T57's AC3: the 11-site parity snapshot test and the brand, gate, shims and site tests run in CI from their new home, and the remaining libs/coming-soon references go from verify-t7, verify-t8, verify-t9 and verify-t25, the repo-index description, AGENTS.md and the docs. T57's AC5 was accepted as unminified bundles byte-identical, plus matching token counts (TPM, 2026-12-14). First in the cross-app foundation order, ahead of basenative/T15.
+  - last: accepted -> in_progress by sem 2026-12-14 (SEM helper picked up on the Tower; ACs read from F32)
+
 ## Review
 
 ## Done
 
+- T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
+  - brief: F34
+  - epic: E14
+  - priority: P0
+  - size: S
+  - source: TPM, 2026-12-14
+  - pr: https://github.com/DuganLabs/public/pull/224
+  - last: accepted -> in_progress -> review -> done by sem 2026-12-15 (#224 merged a5f57630 by CAO; onboarding doc opens with new-app.mjs, links AGENTS.md New micro-site, lists the eight live steps with the --checklist owners; AGENTS.md map rows match main, libs/coming-soon still a shim until T62; onboarding-doc test 3/3 on the Tower)
 - T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
   - brief: F34
   - epic: E14
