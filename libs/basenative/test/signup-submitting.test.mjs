@@ -110,3 +110,113 @@ test('T21: a network failure restores the original button label and re-enables i
   assert.equal(h.button.disabled, false);
   assert.equal(h.status.getAttribute('role'), 'alert');
 });
+
+// Production bug (greenput.com, Dec 14 2026): when Cloudflare Turnstile shows its interactive
+// "Verify you are human" check, the form stayed on "Subscribing…" with no prompt, and a
+// Turnstile expiry or timeout left the button disabled. These tests run the real inline
+// client script against a mocked window.turnstile.
+const PROMPT = 'Tick “Verify you are human” below to finish.';
+
+function tsHarness() {
+  const { src, label } = clientScript();
+  const status = element({ className: 'status', textContent: '' });
+  status.classList = { contains: (c) => String(status.className).split(/\s+/).includes(c) };
+  const email = element({ value: 'synthetic+turnstile@example.com', checkValidity: () => true });
+  const consent = element({ checked: true });
+  const button = element({ textContent: label, disabled: false });
+  const form = element({
+    email, consent, elements: {}, dataset: { sitekey: '1x00000000000000000000AA' }, action: '/api/lead',
+    querySelector: (sel) => (sel === 'button[type="submit"]' ? button : null),
+  });
+  form.replaceWith = () => {};
+  const doc = {
+    getElementById: (id) => ({ lead: form, status, 'joined-tpl': { content: { cloneNode: () => ({}) } } })[id] ?? null,
+    querySelector: () => ({ focus() {} }),
+    createElement: () => element({}),
+    // Turnstile's api.js calls the onload callback once it has loaded.
+    head: { append() { setTimeout(() => sandbox.window.__ts(), 0); } },
+  };
+  const calls = [];
+  const mock = { opts: null, response: '', resets: 0 };
+  const turnstile = {
+    render(sel, opts) { mock.opts = opts; return 'w1'; },
+    getResponse() { return mock.response; },
+    reset() { mock.resets++; mock.response = ''; },
+  };
+  const sandbox = {
+    document: doc, turnstile,
+    FormData: class { constructor() { this.d = {}; } set(k, v) { this.d[k] = v; } get(k) { return this.d[k]; } },
+    fetch: async (url, init) => { calls.push({ url, token: init?.body?.get?.('cf-turnstile-response') }); return json(200, { ok: true }); },
+    setInterval, clearInterval, setTimeout, clearTimeout,
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(src, sandbox);
+  const submit = () => form.fire('submit', { preventDefault() {} });
+  const focus = () => form.fire('focusin');
+  const cb = (name) => { assert.equal(typeof mock.opts?.[name], 'function', 'turnstile is rendered with ' + name); mock.opts[name](); };
+  return { status, button, label, submit, focus, cb, mock, calls };
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+test('Turnstile: an interactive check that appears before submit keeps its prompt after submit', async () => {
+  const h = tsHarness();
+  await h.focus();
+  await sleep(20);
+  h.cb('before-interactive-callback');
+  assert.equal(h.status.textContent, PROMPT);
+  const pending = h.submit();
+  await sleep(30);
+  assert.equal(h.calls.length, 0, 'nothing is sent before the check is solved');
+  assert.equal(h.status.textContent, PROMPT, 'the status asks the user to complete the check');
+  assert.equal(h.button.textContent, 'Subscribing…');
+  assert.equal(h.button.disabled, true);
+  h.mock.response = 'tok-interactive';
+  await sleep(250);
+  await pending;
+});
+
+test('Turnstile: while the interactive check waits, the prompt stays, and submission continues when the token arrives', async () => {
+  const h = tsHarness();
+  await h.focus();
+  await sleep(20);
+  h.cb('before-interactive-callback');
+  const pending = h.submit();
+  await sleep(30);
+  await sleep(20);
+  assert.equal(h.status.textContent, PROMPT, 'the status asks the user to complete the check');
+  assert.equal(h.calls.length, 0);
+  h.cb('after-interactive-callback');
+  h.mock.response = 'tok-solved';
+  await sleep(250);
+  await pending;
+  assert.equal(h.calls.length, 1, 'submission continues automatically once the token arrives');
+  assert.equal(h.calls[0].token, 'tok-solved', 'the Turnstile token is sent with the signup');
+});
+
+for (const name of ['error-callback', 'expired-callback', 'timeout-callback']) {
+  test('Turnstile: ' + name + ' while submitting restores the button and shows an error', async () => {
+    const h = tsHarness();
+    // Replay the production case: the widget shows its interactive check before submit,
+    // the visitor submits, and the check stays unsolved (no token) until it fails or expires.
+    await h.focus();
+    await sleep(20);
+    h.cb('before-interactive-callback');
+    assert.ok(h.mock.opts, 'the Turnstile widget is rendered');
+    const pending = h.submit();
+    await sleep(30);
+    assert.equal(h.mock.response, '', 'no token yet: the check is unsolved');
+    assert.equal(h.status.textContent, PROMPT, 'the status asks the user to complete the check');
+    assert.equal(h.button.disabled, true);
+    assert.equal(h.calls.length, 0, 'nothing is sent while the check is unsolved');
+    h.cb(name);
+    await flush();
+    assert.equal(h.button.textContent, h.label, 'the original button label comes back');
+    assert.equal(h.button.disabled, false, 'the button is re-enabled');
+    assert.equal(h.button.getAttribute('aria-busy'), 'false', 'aria-busy is cleared');
+    assert.equal(h.status.getAttribute('role'), 'alert', 'an error is shown');
+    assert.notEqual(h.status.textContent, 'Subscribing…');
+    assert.equal(h.calls.length, 0, 'nothing is sent without a token');
+    await pending;
+  });
+}
