@@ -128,6 +128,70 @@ export function ensureOnTint(hex, surfaces, alpha, direction) {
   return direction === 'lighten' ? '#ffffff' : '#000000';
 }
 
+
+// CIEDE2000 between two #rrggbb colours (sRGB, D65). Used by ensureFill to keep a moved fill inside the F6 fidelity gate.
+function labOf(hex) {
+  const [r, g, b] = hexToRgb(hex).map((v) => toLinear(v / 255));
+  const xyz = [0.4124564 * r + 0.3575761 * g + 0.1804375 * b, 0.2126729 * r + 0.7151522 * g + 0.072175 * b, 0.0193339 * r + 0.119192 * g + 0.9503041 * b];
+  const [fx, fy, fz] = [xyz[0] / 0.95047, xyz[1], xyz[2] / 1.08883].map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116));
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+export function deltaE2000(x, y) {
+  const [L1, a1, b1] = labOf(x);
+  const [L2, a2, b2] = labOf(y);
+  const rad = Math.PI / 180;
+  const Cb = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2;
+  const G = 0.5 * (1 - Math.sqrt(Cb ** 7 / (Cb ** 7 + 25 ** 7)));
+  const a1p = (1 + G) * a1;
+  const a2p = (1 + G) * a2;
+  const C1 = Math.hypot(a1p, b1);
+  const C2 = Math.hypot(a2p, b2);
+  const hp = (b, a) => (b === 0 && a === 0 ? 0 : ((Math.atan2(b, a) / rad) + 360) % 360);
+  const h1 = hp(b1, a1p);
+  const h2 = hp(b2, a2p);
+  let dh = 0;
+  if (C1 * C2 !== 0) { dh = h2 - h1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360; }
+  const dH = 2 * Math.sqrt(C1 * C2) * Math.sin((dh * rad) / 2);
+  const Lb = (L1 + L2) / 2;
+  const Cbp = (C1 + C2) / 2;
+  let hb = h1 + h2;
+  if (C1 * C2 !== 0) hb = Math.abs(h1 - h2) <= 180 ? (h1 + h2) / 2 : h1 + h2 < 360 ? (h1 + h2 + 360) / 2 : (h1 + h2 - 360) / 2;
+  const T = 1 - 0.17 * Math.cos((hb - 30) * rad) + 0.24 * Math.cos(2 * hb * rad) + 0.32 * Math.cos((3 * hb + 6) * rad) - 0.2 * Math.cos((4 * hb - 63) * rad);
+  const Rt = -Math.sin(2 * 30 * Math.exp(-(((hb - 275) / 25) ** 2)) * rad) * 2 * Math.sqrt(Cbp ** 7 / (Cbp ** 7 + 25 ** 7));
+  const Sl = 1 + (0.015 * (Lb - 50) ** 2) / Math.sqrt(20 + (Lb - 50) ** 2);
+  const dl = (L2 - L1) / Sl;
+  const dc = (C2 - C1) / (1 + 0.045 * Cbp);
+  const dhh = dH / (1 + 0.015 * Cbp * T);
+  return Math.sqrt(dl ** 2 + dc ** 2 + dhh ** 2 + Rt * dc * dhh);
+}
+
+/** WCAG 1.4.11: a filled primary control against the page. */
+export const FILL_MIN = 3;
+/** basenative F6 design AC 3: the largest DeltaE2000 a moved fill may sit from its Dec 5 sheet colour. */
+export const FILL_MAX_DE = 10;
+
+/**
+ * A filled primary must reach FILL_MIN:1 against every page surface. Steps OKLCH lightness only (hue and chroma fixed, chroma
+ * clamped to sRGB). When the 3:1 colour is within FILL_MAX_DE of the sheet colour it becomes the fill. When it is not (a bright
+ * yellow would turn olive), the sheet fill stays and the 3:1 colour is returned as a 1px ring (F6 design AC 1 fallback).
+ * Returns { fill, ring: null } when hex already passes.
+ */
+export function ensureFill(hex, surfaces, direction) {
+  const ok = (h) => surfaces.every((bg) => contrast(h, bg) >= FILL_MIN);
+  if (ok(hex)) return { fill: hex, ring: null };
+  const [l, c, h] = hexToOklch(hex);
+  const sign = direction === 'lighten' ? 1 : -1;
+  let step = null;
+  for (let i = 1; i <= 400 && step === null; i++) {
+    const nl = l + sign * i * 0.0025;
+    if (nl < 0 || nl > 1) break;
+    const next = oklchToHex([nl, c, h]);
+    if (ok(next)) step = next;
+  }
+  if (step === null) step = direction === 'lighten' ? '#ffffff' : '#000000';
+  return deltaE2000(hex, step) <= FILL_MAX_DE ? { fill: step, ring: null } : { fill: hex, ring: step };
+}
+
 /**
  * Full theme from a brand primary (and an optional secondary used as the dark-mode
  * accent). Light: accent fills buttons and tiles with accentInk on top; accentStrong
@@ -135,12 +199,17 @@ export function ensureOnTint(hex, surfaces, alpha, direction) {
  */
 export function deriveTheme(primary, secondary) {
   const accent = primary.toLowerCase();
-  const accentInk = inkFor(accent);
+  const light = ensureFill(accent, [SURFACE_LIGHT, CARD_LIGHT], 'darken');
+  // Ink must read on the fill and on the mark tile (--accent, the sheet colour); they differ only when the fill moved.
+  const accentInk = [inkFor(accent), inkFor(light.fill)].find((k) => contrast(k, accent) >= 4.5 && contrast(k, light.fill) >= 4.5) ?? inkFor(light.fill);
   const accentStrong = ensureOnTint(accent, [SURFACE_LIGHT, CARD_LIGHT], 0.1, 'darken');
   const darkBase = secondary && contrast(secondary, SURFACE_DARK) >= 4.5 ? secondary : accent;
   const accentDark = ensureOnTint(darkBase.toLowerCase(), [SURFACE_DARK, CARD_DARK], 0.16, 'lighten');
+  // Dark needs no fill step: accentDark already reaches 4.5:1 on the dark page, above the 3:1 fill floor.
   return {
     accent,
+    accentFill: light.fill,
+    ...(light.ring ? { accentRing: light.ring } : {}),
     accentInk,
     accentStrong,
     accentDark,
@@ -197,6 +266,7 @@ export function validateBrand(brand, name = 'brand') {
     const t = deriveTheme(brand.primary, isHex(brand.secondary) ? brand.secondary : undefined);
     const f = faviconColors(t);
     need(contrast(t.accent, t.accentInk) >= 4.5, `${name}: ink on primary < 4.5:1`);
+    need(contrast(t.accentFill, SURFACE_LIGHT) >= FILL_MIN && contrast(t.accentFill, CARD_LIGHT) >= FILL_MIN || (t.accentRing && contrast(t.accentRing, SURFACE_LIGHT) >= FILL_MIN && contrast(t.accentRing, CARD_LIGHT) >= FILL_MIN), `${name}: filled primary < 3:1 on the light page and no 3:1 ring`);
     need(contrast(t.accentStrong, SURFACE_LIGHT) >= 4.5, `${name}: derived text color on light < 4.5:1`);
     need(contrast(t.accentDark, SURFACE_DARK) >= 4.5, `${name}: derived text color on dark < 4.5:1`);
     need(contrast(f.light, TAB_LIGHT) >= 3 && contrast(f.dark, TAB_DARK) >= 3, `${name}: favicon mark < 3:1 on a tab strip`);
