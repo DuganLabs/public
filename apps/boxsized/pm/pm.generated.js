@@ -87,7 +87,7 @@ export default {
       {
         "id": "T3",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate)",
         "props": {
           "epic": "E1",
@@ -95,7 +95,7 @@ export default {
           "size": "S",
           "lane": "openclaw@mini",
           "pr": "https://github.com/DuganLabs/public/pull/131",
-          "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
+          "last": "review -> done by sem 2026-12-15 (CDO re-QA 2026-12-14 PASS (live tokens equal deriveTheme on main; 64 pairs >= 4.5:1, live minimum 4.51))"
         }
       },
       {

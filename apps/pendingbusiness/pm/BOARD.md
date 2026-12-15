@@ -50,6 +50,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
+## Done
+
 - T6 — Private PendingBusiness and T4BS brand shell
   - brief: F4
   - epic: E6
@@ -57,8 +59,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - lane: sem
   - source: CDO design audit, 2026-12-05
-  - pr: https://github.com/DuganLabs/public/pull/197
-  - last: in_progress -> review by sem 2026-12-14 (pr opened)
+  - pr: https://github.com/DuganLabs/public/pull/197, https://github.com/DuganLabs/public/pull/225
+  - last: review -> done by sem 2026-12-15 (CDO re-QA 2026-12-14 PASS, #225: skip link is the first Tab stop on all 6 pages and jumps to main#main; /login canonical and og:url correct)
 - T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29)
   - epic: E1
   - roadmap: R3
@@ -66,10 +68,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - lane: openclaw@mini
   - decision: Chief, 2026-12-05
   - pr: https://github.com/DuganLabs/public/pull/131
-  - last: in_progress -> review by sem 2026-12-05 (pr opened)
-
-## Done
-
+  - last: review -> done by sem 2026-12-15 (CDO re-QA 2026-12-14 PASS (live tokens equal deriveTheme on main; 64 pairs >= 4.5:1, live minimum 4.51))
 - T2 — Move the owner hub from the apex /app to private.pendingbusiness.com
   - brief: F2
   - epic: E3

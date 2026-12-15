@@ -81,20 +81,6 @@ export default {
         }
       },
       {
-        "id": "T5",
-        "kind": "task",
-        "status": "review",
-        "title": "Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate)",
-        "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini",
-          "pr": "https://github.com/DuganLabs/public/pull/131",
-          "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
-        }
-      },
-      {
         "id": "T8",
         "kind": "task",
         "status": "review",
@@ -105,6 +91,20 @@ export default {
           "size": "M",
           "lane": "cao",
           "last": "in_progress -> review by cao 2026-12-09 (patch for Chief to push)"
+        }
+      },
+      {
+        "id": "T5",
+        "kind": "task",
+        "status": "done",
+        "title": "Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate)",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "pr": "https://github.com/DuganLabs/public/pull/131",
+          "last": "review -> done by sem 2026-12-15 (CDO re-QA 2026-12-14 PASS (live tokens equal deriveTheme on main; 64 pairs >= 4.5:1, live minimum 4.51))"
         }
       },
       {
