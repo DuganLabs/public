@@ -37,10 +37,10 @@ if [[ "$kind" == "worker" ]]; then
   "${WR[@]}" "${args[@]}" "$artifact"
 
   # Sync optional Worker secrets when present in the environment (never writes empty values).
-  # Coming-soon sites default to OWNER_EMAILS, OWNER_AUTH_SECRET, OWNER_SETUP_TOKEN if not listed.
+  # Coming-soon sites default to OWNER_EMAILS, OWNER_AUTH_SECRET, OWNER_SETUP_TOKEN, TEST_OWNER_EMAILS if not listed.
   secret_names=$(j_list secrets)
   if [[ -z "$secret_names" && -f "$appdir/content.json" ]]; then
-    secret_names=$'OWNER_EMAILS\nOWNER_AUTH_SECRET\nOWNER_SETUP_TOKEN'
+    secret_names=$'OWNER_EMAILS\nOWNER_AUTH_SECRET\nOWNER_SETUP_TOKEN\nTEST_OWNER_EMAILS'
   fi
   if [[ -n "$secret_names" ]]; then
     while IFS= read -r sname; do

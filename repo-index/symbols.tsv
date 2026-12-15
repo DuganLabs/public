@@ -8925,6 +8925,7 @@ readCraft	function	apps/greenput-platform/workspace/e2e/responsive/craft.ts	19
 readCredentialsRow	function	apps/pendingbusiness/private/workspace/worker/src/plaid.ts	32
 readDragData	function	apps/basenative-framework/workspace/packages/components/src/internal/drag.js	38
 readEpics	function	tools/pm/lib.mjs	33
+readerOwners	function	libs/basenative/src/auth/access.js	66
 readEstimateLineItem	function	apps/greenput-platform/workspace/libs/shared/models/src/estimate-line-item.ts	37
 readEstimateLineItem	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	62
 readEstimateLineItems	function	apps/greenput-platform/workspace/libs/shared/models/src/estimate-line-item.ts	63
@@ -9364,7 +9365,7 @@ RequiredSchema	export	apps/basenative-framework/workspace/packages/doppler/types
 RequiredSecret	export	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	3
 requireFeature	function	apps/greenput-platform/workspace/apps/api/src/middleware/plan-limits.ts	160
 requireModerator	function	apps/t4bs/private/functions/_shared/util.js	60
-requireOwner	function	libs/basenative/src/auth/access.js	62
+requireOwner	function	libs/basenative/src/auth/access.js	74
 requireOwner	export	libs/basenative/src/index.js	14
 requireRole	export	apps/basenative-framework/workspace/packages/admin/src/index.js	12
 requireRole	function	apps/basenative-framework/workspace/packages/admin/src/roles.js	85
