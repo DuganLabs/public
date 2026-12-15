@@ -169,9 +169,12 @@ importers:
 
   libs/pm:
     dependencies:
-      '@duganlabs/coming-soon':
+      '@duganlabs/basenative':
         specifier: workspace:*
-        version: link:../coming-soon
+        version: link:../basenative
+      '@duganlabs/greenput':
+        specifier: workspace:*
+        version: link:../greenput
 
   services/leads: {}
 

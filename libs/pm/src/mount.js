@@ -2,7 +2,8 @@
 // instead of copying createPrivateGate + pmUpstream. Owner auth is the same check
 // the basenative gate uses (requireOwner, fail closed, 302 to login on navigation,
 // 403 otherwise). Nothing here is served on the apex.
-import { createSite, createPrivateGate, isPrivateHost, requireOwner, PRIVATE_FORM_SITE_PATHS } from '@duganlabs/coming-soon';
+import { createPrivateGate, isPrivateHost, requireOwner, PRIVATE_FORM_SITE_PATHS } from '@duganlabs/basenative';
+import { createTenant as createSite } from '@duganlabs/greenput';
 import { pmUpstream } from './handler.js';
 
 export const PM_LINK = {
@@ -68,7 +69,7 @@ async function boardResponse(board, request, env, who) {
  * The board is at <mount>/pm and the login redirect is <mount>/login?next=<path>.
  * Every other path, including /, is the site unchanged.
  *
- * createSite: the site factory (default: the coming-soon kit). A GreenPut tenant
+ * createSite: the site factory (default: the GreenPut tenant, createTenant). A GreenPut tenant
  * passes createTenant from @duganlabs/greenput (hipowerinc, ADR 0008 P4).
  */
 export function mountPmBoard({ content, brandAssets, pm, links = [], next, siteOptions = {}, createSite: makeSite = createSite }) {

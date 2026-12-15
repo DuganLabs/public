@@ -5,7 +5,7 @@
 //
 // GET /pm -> kanban + briefs, /pm/briefs/<F#> -> one brief, /pm.json -> the model.
 // Anything else goes to `next`.
-import { withBrand } from '@duganlabs/coming-soon/brand';
+import { withBrand } from '@duganlabs/basenative/brand';
 import { pmPage, briefPage } from './page.js';
 
 const SECURITY = {

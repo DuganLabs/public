@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, existsSync } from 'node:fs';
-import { createSite } from '../../libs/coming-soon/src/index.js';
+import { createTenant as createSite } from '../../libs/greenput/src/tenant.js';
 
 const [outDir = 'dist/brand-shots', mode = 'local', ...only] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });

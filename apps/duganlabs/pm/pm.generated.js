@@ -587,20 +587,6 @@ export default {
         }
       },
       {
-        "id": "T57",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)",
-        "props": {
-          "brief": "F32",
-          "epic": "E14",
-          "priority": "P0",
-          "size": "M",
-          "after": "T55, T56",
-          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
-        }
-      },
-      {
         "id": "T27",
         "kind": "task",
         "status": "accepted",
@@ -688,6 +674,21 @@ export default {
           "priority": "P0",
           "pr": "https://github.com/DuganLabs/public/pull/186",
           "last": "ready -> review by sem 2026-12-14 (pr opened)"
+        }
+      },
+      {
+        "id": "T57",
+        "kind": "task",
+        "status": "review",
+        "title": "Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)",
+        "props": {
+          "brief": "F32",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "M",
+          "after": "T55, T56",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)",
+          "last": "accepted -> in_progress -> review by sem 2026-12-14 (P6 part 1: importers repointed to libs/basenative and libs/greenput)"
         }
       },
       {

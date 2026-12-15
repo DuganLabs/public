@@ -23,7 +23,7 @@ exports.createNodes = [
                   cache: true,
                   inputs: [
                     '{projectRoot}/content.json',
-                    '{workspaceRoot}/libs/coming-soon/src/content.js',
+                    '{workspaceRoot}/libs/greenput/src/content.js',
                     '{workspaceRoot}/tools/scripts/check-content.mjs',
                   ],
                   options: { command: `node tools/scripts/check-content.mjs ${root}/content.json` },
