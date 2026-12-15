@@ -657,7 +657,7 @@ export default {
       {
         "id": "T61",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "new-app --preflight: read-only go-live check of the repo-side onboarding steps",
         "props": {
           "brief": "F34",
@@ -666,7 +666,8 @@ export default {
           "size": "M",
           "after": "T59",
           "source": "TPM, 2026-12-14",
-          "last": "in_progress -> review by sem 2026-12-15 (PR 217; new-app-preflight tests 14/14 on the Tower, each step mutation-checked)"
+          "pr": "https://github.com/DuganLabs/public/pull/217",
+          "last": "review -> done by sem 2026-12-15 (#217 merged 0cb99914; main CI 49449727542 success; preflight tests 14/14 on Tower and Mac mini, each step mutation-checked)"
         }
       },
       {
