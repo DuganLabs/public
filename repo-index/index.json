@@ -3668,11 +3668,11 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          42,
-          4,
+          41,
+          5,
           0,
-          1,
-          16
+          0,
+          17
         ],
         "briefs": [
           {
@@ -3891,7 +3891,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          26,
+          27,
           0,
           0,
           1,

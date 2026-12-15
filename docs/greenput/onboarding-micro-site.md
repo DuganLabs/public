@@ -1,10 +1,43 @@
 # Onboarding a micro site onto GreenPut (vertical #1: email signup)
 
+Start with one command, from the repo root:
+
+```
+node tools/scripts/new-app.mjs example.com
+```
+
+It scaffolds `apps/<name>/` as a GreenPut and BaseNative tenant (content.json tenant contract with the signup on, a
+`createTenant` `src/index.js` with the owner `/pm` board, wrangler.toml, deploy.json with production blocked, project.json,
+package.json, a seeded `pm/`) and prints the live-steps checklist. It never overwrites a file and does none of the live steps.
+The short version is in AGENTS.md, section "New micro-site (GreenPut tenant)".
+
+- `node tools/scripts/new-app.mjs example.com --checklist` reprints the checklist.
+- `node tools/scripts/new-app.mjs example.com --preflight` is read-only (no network, writes nothing). It prints each
+  repo-checkable step as ok or open and the rest as `manual: <owner>`, and exits 1 while a repo-side step is open. Run it before the go-live PR.
+- Go live with one PR that removes `stages.production.blocked` from `apps/<name>/deploy.json`. Until then the Signup synthetic skips the site.
+
+## The eight live steps
+
+`new-app` does none of these; the owners are the ones `--checklist` prints.
+
+| # | Step | Owner |
+|---|---|---|
+| 1 | Cloudflare zone for the domain in the DuganLabs account (registrar nameservers) | Warren (registrar login), CTO adds the zone |
+| 2 | DNS: none by hand; the production deploy attaches the apex, www and private hostnames as Worker custom domains | SEM merges, CTO watches the deploy |
+| 3 | Worker route: remove `stages.production.blocked` from `apps/<name>/deploy.json` in the go-live PR | SEM |
+| 4 | D1 tenant row (name, slug, domain) in dl-leads and dl-leads-staging | CAO (signup vertical) |
+| 5 | Doppler config: OWNER_EMAILS for `dl-<name>` in duganlabs (pushed at deploy; never committed) | CTO (Doppler duganlabs) |
+| 6 | Turnstile: add the domain to the widget hostnames (Cloudflare settings change: ask Chief) and to `TURNSTILE_WIDGETS` in `libs/greenput/src/signup.js` | CTO for the widget, CAO for signup.js |
+| 7 | Signup: none by hand; `signup.enabled` is on with the sitekey, and the Signup synthetic covers the apex once it is live | CAO (signup vertical) |
+| 8 | Brand: add `content.brand`, run `pnpm brand:build <name>`, pass `brandAssets` in `src/index.js` | CAO, CDO review |
+
+## What a tenant is
+
 Every DuganLabs apex is a GreenPut tenant, and every tenant apex runs the email signup vertical:
 `form#lead` posting to `/api/lead` with Turnstile and consent, through the `LEADS` service binding into dl-leads.
 The form, the intake and the consent copy live in `libs/greenput` and `libs/basenative`; no site carries form code.
 
-A new micro site needs three things and nothing else:
+A new micro site needs three things and nothing else (`new-app` writes 1 and 2; 3 is a live step):
 
 1. **Tenant entry**: `apps/<name>/content.json` with the page copy plus
    `"signup": { "enabled": true, "turnstileSitekey": "<public sitekey>" }`, and the same key as the

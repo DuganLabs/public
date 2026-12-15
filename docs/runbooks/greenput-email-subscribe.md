@@ -23,7 +23,7 @@ Gate (a flow type is offered to customers only after all of these): 30 days on a
 ## Postal address and message kinds
 * The mailer (libs/greenput/src/mailer.js) takes a `kind` on every message: `transactional` (the default) or `commercial`.
 * A **transactional** message is a pure verification-code or account email with no marketing or promotional content. CAN-SPAM treats it as a transactional or relationship message, so it may send without a postal address. It still carries the one-click List-Unsubscribe headers where an unsubscribe link exists.
-* A **commercial** message is anything with marketing or promotional content. It refuses to send (`mailer: postal-address-missing`, nothing reaches the binding) while the Doppler value `MAIL_POSTAL_ADDRESS` is empty, and appends the address as a footer when it is set. The address is a business decision still open with Warren; it is empty today, so every commercial template fails closed. Never use a home address.
+* A **commercial** message is anything with marketing or promotional content. It refuses to send (`mailer: postal-address-missing`, nothing reaches the binding) while the Doppler value `MAIL_POSTAL_ADDRESS` is empty, and appends the address as a footer when it is set. The address is a business decision still open with Warren; it is empty today, so every commercial template fails closed. Never use a home address. A value that starts with `PLACEHOLDER` (trimmed, case-sensitive), such as `PLACEHOLDER-REPLACE-BEFORE-FIRST-CUSTOMER-MAIL`, counts as missing, so commercial mail still refuses with `postal-address-missing` until a real address (a virtual mailbox) replaces it.
 * A template declares its own kind; anything unknown is refused. A test pins both rules.
 
 ## Gated one-off test send (admin only)

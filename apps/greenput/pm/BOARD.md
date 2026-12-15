@@ -4,6 +4,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
+- T36 — Replace placeholder postal address with a real one (virtual mailbox) before the first commercial email
+  - epic: E14
+  - priority: P2
+  - size: S
+  - source: Warren via Chief, 2026-12-14 6:22 PM PT (postal address is a marked placeholder for now; the mailer treats a PLACEHOLDER prefix as missing)
 - T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records
   - brief: F28
   - epic: E14
