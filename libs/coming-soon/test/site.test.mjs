@@ -25,14 +25,24 @@ test('every app content.json passes the kit contract', () => {
   }
 });
 
+// Role addresses on our own send-only sending subdomain (no mailbox) may appear in app config, e.g. the Email Sending
+// allowed_sender_addresses in apps/greenput/wrangler.toml. Anything else, including a personal name on that domain, may not.
+const SENDER_ROLES = /\b(hello|no-reply|noreply|leads)@notify\.greenput\.com(?![\w-]|\.\w)/g;
+const stripAllowed = (text) => text.replace(/\byou@(example|company)\.com\b/g, '').replace(SENDER_ROLES, '');
+const ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/;
+
+test('only role sender addresses on notify.greenput.com are allowed in app config; personal addresses are still rejected', () => {
+  for (const ok of ['hello@notify.greenput.com', 'no-reply@notify.greenput.com', 'noreply@notify.greenput.com', 'leads@notify.greenput.com', 'you@example.com']) assert.doesNotMatch(stripAllowed('x = "' + ok + '"'), ADDRESS, ok);
+  for (const bad of ['warren@notify.greenput.com', 'hello@greenput.com', 'hello@notify.greenput.com.evil.example', 'hello@notify.greenput.org', 'someone@example.net', 'owner@duganlabs.com', 'xhello@notify.greenput.com']) assert.match(stripAllowed('x = "' + bad + '"'), ADDRESS, bad);
+});
+
 test('no owner email or other PII is committed in app config (public repo)', () => {
   for (const app of siteNames()) {
     for (const f of ['content.json', 'wrangler.toml', 'deploy.json']) {
       const p = `${appDir(app)}/${f}`;
       if (!existsSync(p)) continue;
-      // Generic form placeholders (you@example.com, you@company.com) are allowed; real addresses are not.
-      const text = readFileSync(p, 'utf8').replace(/\byou@(example|company)\.com\b/g, '');
-      assert.doesNotMatch(text, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/, p);
+      // Generic form placeholders (you@example.com, you@company.com) and the sender role addresses above are allowed; real addresses are not.
+      assert.doesNotMatch(stripAllowed(readFileSync(p, 'utf8')), ADDRESS, p);
     }
   }
 });
