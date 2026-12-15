@@ -99,7 +99,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --bg	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	182
 --bg	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	332
 --bg	css-var	libs/basenative/src/styles.js	11
---bg	css-var	libs/basenative/src/styles.js	14
+--bg	css-var	libs/basenative/src/styles.js	13
 --blue	css-var	apps/duganlabs/private/pages/css/tokens.css	32
 --blue	css-var	apps/duganlabs/private/pages/css/tokens.css	146
 --blue-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	33
@@ -142,14 +142,10 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --bn	css-var	apps/pendingbusiness/private/workspace/apps/site/test/partials.test.ts	36
 --bn	css-var	apps/pendingbusiness/private/workspace/apps/site/test/partials.test.ts	44
 --bn	css-var	apps/pendingbusiness/private/workspace/apps/site/test/settings.test.ts	72
---bn-accent	css-var	libs/basenative/src/styles.js	13
 --bn-accent	css-var	libs/basenative/test/tokens.test.mjs	22
---bn-accent-ink	css-var	libs/basenative/src/styles.js	13
 --bn-accent-ink	css-var	libs/basenative/test/tokens.test.mjs	8
---bn-bg	css-var	libs/basenative/src/styles.js	13
 --bn-bg	css-var	libs/basenative/test/tokens.test.mjs	7
 --bn-bg	css-var	libs/basenative/test/tokens.test.mjs	11
---bn-border	css-var	libs/basenative/src/styles.js	13
 --bn-builder-center-shift	css-var	apps/basenative-framework/workspace/examples/express/public/builder.js	1972
 --bn-builder-center-shift	css-var	apps/basenative-framework/workspace/packages/builder/src/builder-element.js	119
 --bn-color-accent-500	css-var	apps/t4bs/private/src/theme.css	59
@@ -311,7 +307,6 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --bn-control-height	css-var	apps/t4bs/private/src/theme.css	88
 --bn-control-height-sm	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	223
 --bn-elev-2	css-var	apps/basenative-framework/workspace/packages/builder/src/builder.css	12
---bn-fg	css-var	libs/basenative/src/styles.js	13
 --bn-focus-ring	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	131
 --bn-focus-ring	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	169
 --bn-focus-ring	css-var	apps/t4bs/private/src/theme.css	46
@@ -349,7 +344,6 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --bn-motion-base	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	230
 --bn-motion-fast	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	229
 --bn-motion-slow	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	231
---bn-muted	css-var	libs/basenative/src/styles.js	13
 --bn-plat-activity-view-close-button-wxh	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	10
 --bn-plat-activity-view-corner-radius-bottom	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	10
 --bn-plat-activity-view-corner-radius-top	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	10
@@ -748,7 +742,6 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --bn-space-component-y	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	153
 --bn-stage-glow	css-var	apps/basenative-framework/workspace/packages/builder/src/builder.css	39
 --bn-stage-paper	css-var	apps/basenative-framework/workspace/packages/builder/src/builder.css	40
---bn-surface	css-var	libs/basenative/src/styles.js	13
 --bn-transition-fast	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	226
 --bn-transition-normal	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	227
 --bn-transition-slow	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.ts	228
@@ -1450,7 +1443,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --content-toggle-knob	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	122
 --content-toggle-knob	css-var	apps/basenative-framework/workspace/packages/components/src/toggle/styles.css	3
 --control-border	css-var	libs/basenative/src/styles.js	11
---control-border	css-var	libs/basenative/src/styles.js	14
+--control-border	css-var	libs/basenative/src/styles.js	13
 --control-border	css-var	libs/basenative/test/tokens.test.mjs	9
 --control-border	css-var	libs/greenput/test/site.test.mjs	71
 --copy-code-size	css-var	apps/basenative-framework/workspace/examples/express/public/styles.css	3094
@@ -1485,13 +1478,13 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --ease-out-expo	css-var	apps/basenative-framework/workspace/examples/static/index.html	42
 --ease-spring	css-var	apps/basenative-framework/workspace/examples/static/index.html	43
 --err	css-var	libs/basenative/src/styles.js	12
---err	css-var	libs/basenative/src/styles.js	14
+--err	css-var	libs/basenative/src/styles.js	13
 --faint	css-var	apps/basenative-framework/workspace/packages/theme/src/audit.test.js	19
 --faint	css-var	libs/basenative/src/styles.js	11
---faint	css-var	libs/basenative/src/styles.js	14
+--faint	css-var	libs/basenative/src/styles.js	13
 --fallback	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	109
 --fg	css-var	libs/basenative/src/styles.js	11
---fg	css-var	libs/basenative/src/styles.js	14
+--fg	css-var	libs/basenative/src/styles.js	13
 --flex-field-code-narrow	css-var	apps/basenative-framework/workspace/packages/components/src/field/styles.css	16
 --flex-field-code-narrow	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	90
 --flex-field-group-control	css-var	apps/basenative-framework/workspace/packages/components/src/field/styles.css	9
@@ -1771,8 +1764,10 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gain	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	341
 --glow-a	css-var	libs/basenative/src/render.js	20
 --glow-a	css-var	libs/basenative/src/render.js	21
+--glow-a	css-var	libs/basenative/test/token-map.test.mjs	153
 --glow-b	css-var	libs/basenative/src/render.js	20
 --glow-b	css-var	libs/basenative/src/render.js	21
+--glow-b	css-var	libs/basenative/test/token-map.test.mjs	154
 --gp-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.spec.ts	198
 --gp-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	125
 --gp-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	350
@@ -2178,13 +2173,13 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --lift	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	306
 --lift	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	344
 --line	css-var	libs/basenative/src/styles.js	11
---line	css-var	libs/basenative/src/styles.js	14
+--line	css-var	libs/basenative/src/styles.js	13
 --line-height-body	css-var	apps/basenative-framework/workspace/examples/static/index.html	48
 --line-height-code	css-var	apps/basenative-framework/workspace/examples/static/index.html	49
 --line-height-snug	css-var	apps/basenative-framework/workspace/examples/static/index.html	51
 --line-height-tight	css-var	apps/basenative-framework/workspace/examples/static/index.html	50
 --line-strong	css-var	libs/basenative/src/styles.js	11
---line-strong	css-var	libs/basenative/src/styles.js	14
+--line-strong	css-var	libs/basenative/src/styles.js	13
 --loop-a	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	106
 --loop-b	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	107
 --loss	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	226
@@ -2302,7 +2297,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --motion-spring-stiff-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	195
 --motion-spring-stiff-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	437
 --muted	css-var	libs/basenative/src/styles.js	11
---muted	css-var	libs/basenative/src/styles.js	14
+--muted	css-var	libs/basenative/src/styles.js	13
 --name	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.js	95
 --noise-opacity	css-var	apps/basenative-framework/workspace/examples/static/index.html	97
 --noise-size	css-var	apps/basenative-framework/workspace/examples/static/index.html	98
@@ -2333,7 +2328,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --number-virtualizer-viewport-rows	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --number-virtualizer-viewport-rows	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	223
 --ok	css-var	libs/basenative/src/styles.js	12
---ok	css-var	libs/basenative/src/styles.js	14
+--ok	css-var	libs/basenative/src/styles.js	13
 --on-accent	css-var	apps/duganlabs/private/pages/css/tokens.css	46
 --on-accent	css-var	apps/duganlabs/private/pages/css/tokens.css	157
 --opacity-dot-pulse	css-var	apps/basenative-framework/workspace/examples/static/index.html	138
@@ -2561,7 +2556,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --scroll-snap-type-sidebar-subnav-list	css-var	apps/basenative-framework/workspace/packages/components/src/sidebar/styles.css	8
 --shadow	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	94
 --shadow	css-var	libs/basenative/src/styles.js	12
---shadow	css-var	libs/basenative/src/styles.js	14
+--shadow	css-var	libs/basenative/src/styles.js	13
 --shadow-btn	css-var	apps/basenative-framework/workspace/examples/static/index.html	93
 --shadow-card	css-var	apps/basenative-framework/workspace/examples/static/index.html	91
 --shadow-card	css-var	apps/basenative-framework/workspace/packages/components/src/card/styles.css	58
@@ -3225,7 +3220,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --surface	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	183
 --surface	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	333
 --surface	css-var	libs/basenative/src/styles.js	11
---surface	css-var	libs/basenative/src/styles.js	14
+--surface	css-var	libs/basenative/src/styles.js	13
 --surface-0	css-var	apps/basenative-framework/workspace/examples/static/index.html	17
 --surface-0	css-var	apps/duganlabs/private/pages/css/tokens.css	7
 --surface-0	css-var	apps/duganlabs/private/pages/css/tokens.css	124
@@ -4257,6 +4252,7 @@ CoerceResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/ind
 CoerceResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	87
 coerceScreenAnswers	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	47
 coerceScreenAnswers	function	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	214
+COLOR_ROLES	export	libs/basenative/src/token-map.js	20
 ColorValue	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	19
 Column	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	26
 columnOf	export	libs/pm/src/index.js	2
@@ -5457,6 +5453,7 @@ drawer	export	apps/basenative-framework/workspace/examples/express/public/basena
 drawer	export	apps/basenative-framework/workspace/packages/components/src/drawer/index.js	59
 drawer	export	apps/basenative-framework/workspace/packages/components/src/index.js	38
 drawer	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	88
+DRIFT	export	libs/basenative/src/token-map.js	271
 dropdown	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	31
 dropdown	export	apps/basenative-framework/workspace/packages/components/src/index.js	39
 dropdownMenu	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	31
@@ -8253,6 +8250,7 @@ ORGANIZATION_ID	export	apps/greenput-platform/workspace/apps/marketing/src/worke
 organizationLd	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/schema.ts	31
 originUpstream	function	libs/basenative/src/auth/gate.js	28
 originUpstream	export	libs/basenative/src/index.js	15
+OTHER_ROLES	export	libs/basenative/src/token-map.js	172
 otpRateLimit	export	apps/greenput-platform/workspace/apps/api/src/middleware/rate-limit.ts	121
 otpRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/otp.ts	78
 OtpSendInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/auth.ts	78
@@ -9294,6 +9292,7 @@ renderTenantShell	function	apps/greenput-platform/workspace/apps/tenant-site/src
 renderTimepicker	export	apps/basenative-framework/workspace/packages/date/src/index.js	2
 renderTimepicker	function	apps/basenative-framework/workspace/packages/date/src/timepicker.js	15
 renderTimepicker	function	apps/basenative-framework/workspace/packages/date/types/index.d.ts	55
+renderTokenMapMarkdown	function	libs/basenative/src/token-map.js	289
 renderToReadableStream	function	apps/basenative-framework/workspace/packages/server/src/stream.js	57
 renderToReadableStream	function	apps/basenative-framework/workspace/packages/server/types/stream.d.ts	31
 renderToStream	function	apps/basenative-framework/workspace/packages/server/src/stream.js	18
@@ -9477,6 +9476,7 @@ restore	function	apps/basenative-framework/workspace/packages/hmr/src/preserve.j
 restore	function	apps/basenative-framework/workspace/packages/hmr/types/preserve.d.ts	34
 RestoreResult	export	apps/basenative-framework/workspace/packages/hmr/types/preserve.d.ts	22
 ResvgWasmSource	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	31
+RETIRED_BN_ALIASES	export	libs/basenative/src/token-map.js	275
 retrieveCharge	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	576
 retrieveConnectAccount	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	627
 retrieveStripeCustomer	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	197
@@ -9653,6 +9653,8 @@ RtcTransportOptions	export	apps/basenative-framework/workspace/packages/realtime
 RtcTransportOptions	export	apps/greenput-platform/workspace/libs/shared/comms/src/rtc-transport.ts	27
 RtcTransportStatus	export	apps/basenative-framework/workspace/packages/realtime/types/index.d.ts	104
 RtcTransportStatus	export	apps/greenput-platform/workspace/libs/shared/comms/src/rtc-transport.ts	21
+RULE_BN_PREFIX	export	libs/basenative/src/token-map.js	9
+RULE_BN_PREFIX_DOC	export	libs/basenative/src/token-map.js	12
 RULES	export	apps/basenative-framework/workspace/scripts/ds-lint.js	53
 run	function	apps/basenative-framework/workspace/packages/cli/src/commands/analyze.js	18
 run	function	apps/basenative-framework/workspace/packages/cli/src/commands/build.js	6
@@ -10154,6 +10156,7 @@ smtp	export	apps/basenative-framework/workspace/packages/notify/src/index.js	3
 SmtpConfig	export	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	33
 snapshotAll	function	libs/greenput/test/parity.test.mjs	45
 SOFT_BOUNCE_LIMIT	export	services/leads/src/suppression.js	12
+SPACING_ROLES	export	libs/basenative/src/token-map.js	230
 Span	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	3
 Span	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	2
 spanAt	function	apps/basenative-framework/workspace/packages/validate/src/scan.js	23

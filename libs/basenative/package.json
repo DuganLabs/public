@@ -18,6 +18,7 @@
     "./brand": "./src/brand.js",
     "./icons": "./src/icons.js",
     "./logo": "./src/logo.js",
+    "./token-map": "./src/token-map.js",
     "./marks/*": "./src/marks/*.js",
     "./auth/*": "./src/auth/*.js"
   }

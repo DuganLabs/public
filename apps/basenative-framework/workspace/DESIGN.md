@@ -34,7 +34,21 @@ copy on public pages.
 ## Tokens
 
 Token names follow the category-first CTI+ shape (`--{category}-{type}-{item}-{variant}-{state}`),
-and **no new prefixes** (`--bn-*` is retired). The sheet declares 263
+and **no new prefixes**.
+
+`--bn-*` is retired. The one token sheet uses category-first names (`--color-*`,
+`--spacing-*`, `--size-*`, `--font-*`, `--shadow-*`, `--layer-*`, `--motion-*`,
+`--material-*`, `--palette-*`, `--number-*`). Do not add `--bn-*` aliases in
+`tokens.css`, in `@basenative/theme`, or in the `libs/basenative` page stylesheet
+(`src/styles.js`). The one leftover is `tokensCss()` in `libs/basenative/src/tokens.js`,
+which still emits a `--bn-*` tier (ADR 0008 P2); nothing renders it, and T8
+renames or drops it. The theme
+package bridges a theme onto those same roles (the CTI+ bridge in `bridge.css`);
+it is not a `--bn-*` ladder, and `tokens-legacy.css` is gone. Apps still pinned
+to BaseNative 2.x may declare `--bn-*` locally until they move to 3.x. Coming-soon
+tokens map onto these roles in `libs/basenative/TOKEN-MAP.md`.
+
+The sheet declares 263
 distinct custom properties inside `@layer tokens`. They are emitted in three blocks:
 
 1. **The system** (`:root`), Apple-style roles (`"system": "trinity"` in the JSON) plus core legacy aliases.
@@ -106,9 +120,9 @@ Rules:
 ### Spacing
 
 The scale is `--spacing-1` 0.25rem, `-2` 0.5, `-3` 0.75, `-4` 1, `-5` 1.25,
-`-6` 1.5, `-7` 2, `-8` 2.5, `-12` 3, `-16` 4 and `-20` 5rem, plus
-`--spacing-half` 0.125rem. Page gutters are `--spacing-margin` (1rem) and
-`--spacing-margin-wide` (1.25rem).
+`-6` 1.5, `-7` 2, `-8` 2.5, `-12` 3 and `-20` 5rem, plus `--spacing-0`. Page
+gutters are `--spacing-margin` (1rem) and `--spacing-margin-wide` (1.25rem).
+There is no `--spacing-16` or `--spacing-half` on the sheet; do not invent them.
 
 Rules:
 
