@@ -36,6 +36,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --accent-ink	css-var	libs/basenative/src/render.js	20
 --accent-ink	css-var	libs/basenative/src/render.js	21
 --accent-ink	css-var	libs/basenative/src/styles.js	12
+--accent-soft	css-var	libs/basenative/src/brand.js	112
 --accent-soft	css-var	libs/basenative/src/render.js	20
 --accent-soft	css-var	libs/basenative/src/render.js	21
 --accent-soft	css-var	libs/basenative/src/styles.js	12
@@ -4459,7 +4460,7 @@ contractorResultSchema	export	apps/greenput-platform/workspace/apps/mcp/src/cont
 ContractorSmsResult	export	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	94
 contrast	export	apps/basenative-framework/workspace/packages/theme/types/audit.d.ts	5
 contrast	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	96
-contrast	function	libs/basenative/src/brand.js	44
+contrast	function	libs/basenative/src/brand.js	86
 contrast	export	libs/basenative/src/index.js	2
 contrast	function	libs/basenative/src/tokens.js	23
 contrast	export	libs/greenput/src/content.js	18
@@ -5329,6 +5330,7 @@ DeliveryError	class	apps/greenput-platform/workspace/apps/api/src/lib/schedule-d
 DeliveryMissReason	export	apps/greenput-platform/workspace/apps/api/src/lib/schedule-delivery.ts	52
 DeliveryOutcome	export	apps/greenput-platform/workspace/apps/api/src/lib/schedule-delivery.ts	55
 Delta	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	221
+deltaE2000	function	tools/brand/color-metrics.mjs	31
 DEMO_WORKSPACE_SLUG	export	apps/greenput-platform/workspace/libs/shared/models/src/demo-workspace.ts	10
 DEPOSIT_PATH	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	36
 DEPOSIT_PATH	export	apps/greenput-platform/workspace/libs/shared/utils/src/share-links.ts	27
@@ -5336,7 +5338,7 @@ DepositRow	export	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	
 DepositSettleReason	export	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	100
 DepositStatus	export	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	97
 DeriveRule	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	159
-deriveTheme	function	libs/basenative/src/brand.js	87
+deriveTheme	function	libs/basenative/src/brand.js	136
 deriveTheme	export	libs/basenative/src/index.js	10
 derToP1363	function	libs/basenative/src/auth/webauthn.js	114
 describeAuthError	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/auth-errors.ts	34
@@ -5534,9 +5536,10 @@ enforced	function	apps/basenative-framework/workspace/scripts/axiom-check.js	230
 ENFORCED	export	apps/basenative-framework/workspace/scripts/axiom-check.js	20
 engine	export	apps/basenative-framework/workspace/packages/realtime/src/index.js	18
 ENROL_FAILED_MESSAGE	export	apps/greenput-platform/workspace/apps/platform/src/routes/accept-invite/accept-invite.ts	48
-ensureContrast	function	libs/basenative/src/brand.js	56
+ensureContrast	function	libs/basenative/src/brand.js	98
 ensureIssue	function	apps/basenative-framework/workspace/packages/cli/src/lib/gh.js	79
 ensureMilestone	function	apps/basenative-framework/workspace/packages/cli/src/lib/gh.js	57
+ensureOnTint	function	libs/basenative/src/brand.js	116
 ensureResvg	function	apps/basenative-framework/workspace/packages/favicon/src/wasm-node.js	65
 ensureResvg	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	44
 ensureResvg	function	apps/basenative-framework/workspace/packages/og-image/src/wasm.js	89
@@ -5725,7 +5728,7 @@ favicon	function	libs/basenative/src/site.js	21
 FAVICON_DARK	export	libs/basenative/src/logo.js	43
 FAVICON_LIGHT	export	libs/basenative/src/logo.js	42
 FaviconBundle	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	42
-faviconColors	function	libs/basenative/src/brand.js	104
+faviconColors	function	libs/basenative/src/brand.js	153
 faviconIco	export	libs/basenative/src/index.js	7
 faviconIco	function	libs/basenative/src/site.js	26
 FaviconSpec	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	25
@@ -5751,6 +5754,7 @@ fetchJson	function	apps/basenative-framework/workspace/packages/fetch/types/inde
 FicaBreakdown	export	apps/pendingbusiness-app/workspace/packages/core/src/tax/fica.ts	8
 ficaSE	function	apps/pendingbusiness-app/workspace/packages/core/src/tax/fica.ts	29
 ficaW2	function	apps/pendingbusiness-app/workspace/packages/core/src/tax/fica.ts	15
+fidelity	function	tools/brand/color-metrics.mjs	68
 field	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	34
 field	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	37
 field	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	49
@@ -6353,6 +6357,7 @@ hero	export	apps/basenative-framework/workspace/packages/components/types/index.
 HERO_DEMO_SOURCE	export	apps/basenative-framework/workspace/examples/express/site-data.js	181
 HexColorSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/branding.ts	4
 hexToHsl	function	libs/basenative/src/brand.js	20
+hexToOklch	function	libs/basenative/src/brand.js	45
 hexToRgb	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	50
 hexToRgb	function	apps/basenative-framework/workspace/packages/favicon/src/palette.js	31
 hexToRgb	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	20
@@ -6420,6 +6425,7 @@ htmlTags	function	apps/basenative-framework/workspace/packages/favicon/types/ind
 hub	function	libs/basenative/src/render.js	460
 hubStats	export	libs/greenput/src/index.js	8
 hubStats	function	libs/greenput/src/site.js	176
+hueDelta	function	tools/brand/color-metrics.mjs	22
 hydrate	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5514
 hydrate	function	apps/basenative-framework/workspace/packages/runtime/src/hydrate.js	452
 hydrate	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	2
@@ -6649,7 +6655,7 @@ InjectIntoWranglerArgs	export	apps/basenative-framework/workspace/packages/doppl
 INK_DARK	export	libs/basenative/src/brand.js	10
 INK_KEYS	export	apps/basenative-framework/workspace/packages/theme/src/index.js	25
 INK_KEYS	export	apps/basenative-framework/workspace/packages/theme/src/theme.js	52
-inkFor	export	libs/basenative/src/brand.js	50
+inkFor	export	libs/basenative/src/brand.js	92
 InkKey	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	25
 inkVar	export	apps/basenative-framework/workspace/packages/theme/src/audit.js	196
 inkVar	export	apps/basenative-framework/workspace/packages/theme/src/index.js	35
@@ -6807,7 +6813,7 @@ isGhAuthed	function	apps/basenative-framework/workspace/packages/cli/src/lib/gh.
 isGhInstalled	function	apps/basenative-framework/workspace/packages/cli/src/lib/gh.js	24
 isGitInstalled	function	apps/basenative-framework/workspace/packages/cli/src/lib/git.js	26
 isGitRepo	function	apps/basenative-framework/workspace/packages/cli/src/lib/git.js	30
-isHex	export	libs/basenative/src/brand.js	119
+isHex	export	libs/basenative/src/brand.js	168
 isIanaTimeZone	function	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	45
 isIanaTimeZone	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	61
 isIgnored	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	10
@@ -7827,6 +7833,7 @@ MIN_DURATION_MINUTES	export	apps/greenput-platform/workspace/libs/shared/pricing
 MIN_DURATION_MINUTES	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	87
 MIN_WORKSPACE_SLUG_BASE	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	19
 MIN_WORKSPACE_SLUG_BASE	export	apps/greenput-platform/workspace/libs/shared/utils/src/workspace-slug.ts	73
+minContrast	function	tools/brand/color-metrics.mjs	61
 minifyCss	function	apps/basenative-framework/workspace/packages/theme/src/css.js	51
 minifyCss	function	apps/greenput-platform/workspace/libs/shared/design/src/css.ts	27
 minifyCss	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	77
@@ -8134,6 +8141,8 @@ ogImageFor	function	apps/basenative-framework/workspace/examples/express/page.js
 ogPath	export	libs/basenative/src/render.js	32
 ogSvg	function	tools/brand/lib.mjs	65
 ok	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	54
+oklch	function	tools/brand/color-metrics.mjs	12
+oklchToHex	function	libs/basenative/src/brand.js	67
 on	function	apps/greenput-platform/workspace/apps/platform/src/lib/dom.ts	80
 onCardAction	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	171
 onCardMove	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	197
@@ -9494,6 +9503,7 @@ revokeSession	function	apps/greenput-platform/workspace/apps/api/src/lib/session
 rewindTo	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	74
 rewindTo	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	735
 rewrapField	function	apps/pendingbusiness-app/workspace/worker/src/crypto/plaidCredentials.ts	293
+rgb	export	tools/brand/color-metrics.mjs	6
 rgbToHex	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	51
 rgbToHex	function	apps/basenative-framework/workspace/packages/favicon/src/palette.js	49
 rgbToHex	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	20
@@ -9607,6 +9617,7 @@ routeToView	function	apps/t4bs-game/src/bn/route-table.js	37
 RouteView	export	apps/greenput-platform/workspace/apps/platform/src/routes/types.ts	11
 rovingTabIndex	function	apps/basenative-framework/workspace/packages/components/src/internal/tree.js	91
 RowActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	165
+rows	function	tools/brand/hue-report.mjs	13
 rowsFromLineItems	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	111
 rp	function	apps/t4bs-game/functions/_shared/webauthn.js	14
 RpConfig	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	8
@@ -10424,6 +10435,7 @@ suppress	function	services/leads/src/suppression.js	16
 suppressionCheck	export	services/leads/src/suppression.js	28
 suppressionCounts	function	services/leads/src/suppression.js	31
 surface	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	107
+SURFACE	export	tools/brand/color-metrics.mjs	3
 SURFACE_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	99
 SURFACE_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/surface/surface.ts	23
 SURFACE_DARK	export	libs/basenative/src/brand.js	5
@@ -10655,7 +10667,7 @@ Theme	export	apps/basenative-framework/workspace/packages/og-image/types/index.d
 Theme	export	apps/basenative-framework/workspace/packages/og-image/types/scene.d.ts	5
 Theme	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	114
 THEME_MODES	export	apps/basenative-framework/workspace/packages/components/src/theme-toggle/index.js	8
-themeColors	function	libs/basenative/src/brand.js	112
+themeColors	function	libs/basenative/src/brand.js	161
 themeColors	export	libs/basenative/src/index.js	10
 ThemeError	export	apps/basenative-framework/workspace/packages/theme/src/index.js	21
 ThemeError	class	apps/basenative-framework/workspace/packages/theme/src/theme.js	30
@@ -10703,6 +10715,7 @@ TimeZoneSchema	export	apps/greenput-platform/workspace/libs/shared/validators/sr
 timingSafeEqual	function	apps/greenput-platform/workspace/apps/api/src/lib/timing-safe.ts	16
 timingSafeEqual	function	apps/t4bs-game/functions/_shared/register-gate.js	14
 timingSafeEqual	function	libs/basenative/src/auth/webauthn.js	35
+TINT_ALPHA	export	tools/brand/color-metrics.mjs	4
 toast	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	62
 toast	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	68
 toast	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5557
@@ -11066,7 +11079,7 @@ validate	function	apps/greenput-platform/workspace/libs/shared/pricing/src/valid
 validateAdapter	function	apps/basenative-framework/workspace/packages/db/src/adapter.js	16
 validateAdapter	export	apps/basenative-framework/workspace/packages/db/src/index.js	1
 validateAdapter	function	apps/basenative-framework/workspace/packages/db/types/index.d.ts	59
-validateBrand	function	libs/basenative/src/brand.js	127
+validateBrand	function	libs/basenative/src/brand.js	176
 validateBrand	export	libs/basenative/src/index.js	10
 validateBridge	function	apps/basenative-framework/workspace/packages/theme/src/bridge.js	369
 validateBridge	export	apps/basenative-framework/workspace/packages/theme/src/index.js	41
@@ -11200,6 +11213,7 @@ watcher	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	10
 Watcher	export	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	26
 WatcherOptions	export	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	16
 Waterfall	export	apps/pendingbusiness-app/workspace/packages/core/src/types.ts	104
+wcag	function	tools/brand/color-metrics.mjs	9
 webauthn	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	11
 webauthn	export	libs/basenative/src/index.js	16
 webauthnAdapter	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	114
@@ -11274,7 +11288,7 @@ WireRow	export	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	9
 WireShape	export	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	148
 withAudit	function	apps/basenative-framework/workspace/packages/admin/src/audit.js	96
 withAudit	function	apps/basenative-framework/workspace/packages/admin/types/audit.d.ts	18
-withBrand	function	libs/basenative/src/brand.js	122
+withBrand	function	libs/basenative/src/brand.js	171
 withBrand	export	libs/basenative/src/index.js	10
 withDaily	function	apps/t4bs-game/functions/_shared/game.js	117
 withdraw	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	79

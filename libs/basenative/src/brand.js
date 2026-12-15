@@ -37,6 +37,48 @@ export function hslToHex([h, s, l]) {
   return rgbToHex([f(0) * 255, f(8) * 255, f(4) * 255]);
 }
 
+// OKLab / OKLCH (Bjorn Ottosson). ensureOnTint steps OKLCH lightness only, so a brand keeps its hue.
+const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const fromLinear = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+
+/** #rrggbb -> [L (0..1), C, h (degrees, 0..360)] in OKLCH. */
+export function hexToOklch(hex) {
+  const [r, g, b] = hexToRgb(hex).map((v) => toLinear(v / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(a, bb), ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360];
+}
+
+function oklchToLinear(L, C, h) {
+  const a = C * Math.cos((h * Math.PI) / 180);
+  const b = C * Math.sin((h * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+}
+const inGamut = (rgb) => rgb.every((v) => v >= -1e-6 && v <= 1 + 1e-6);
+
+/** [L, C, h] -> #rrggbb. Chroma is clamped (bisection, hue and lightness fixed) until the color fits sRGB. */
+export function oklchToHex([L, C, h]) {
+  const l = clamp(L, 0, 1);
+  let c = C;
+  if (!inGamut(oklchToLinear(l, c, h))) {
+    let lo = 0;
+    let hi = c;
+    for (let i = 0; i < 30; i++) {
+      const mid = (lo + hi) / 2;
+      if (inGamut(oklchToLinear(l, mid, h))) lo = mid; else hi = mid;
+    }
+    c = lo;
+  }
+  return rgbToHex(oklchToLinear(l, c, h).map((v) => fromLinear(clamp(v, 0, 1)) * 255));
+}
+
 function luminance(hex) {
   const c = hexToRgb(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -66,14 +108,21 @@ export function ensureContrast(hex, against, min, direction) {
 }
 
 
-/** accent-strong must also read on its own soft tint (--accent-soft: the pill, chip and icon-tile background), not only on the bare surface. */
-function ensureOnTint(hex, surfaces, alpha, direction) {
+/**
+ * accent-strong must also read on its own soft tint (--accent-soft: the pill, chip and icon-tile background), not only on the bare surface.
+ * Steps OKLCH lightness only (hue and chroma fixed, chroma clamped to sRGB), so the brand hue stays within the +-5 deg gate (basenative F6/F11/F12).
+ * Returns `hex` unchanged when it already passes.
+ */
+export function ensureOnTint(hex, surfaces, alpha, direction) {
   const soft = (h, bg) => rgbToHex(hexToRgb(h).map((v, i) => alpha * v + (1 - alpha) * hexToRgb(bg)[i]));
   const ok = (h) => surfaces.every((bg) => contrast(h, bg) >= 4.5 && contrast(h, soft(h, bg)) >= 4.5);
   if (ok(hex)) return hex;
-  const [h, s, l] = hexToHsl(hex);
-  for (let i = 1; i <= 100; i++) {
-    const next = hslToHex([h, s, clamp(l + (direction === 'lighten' ? i : -i) * 0.01, 0, 1)]);
+  const [l, c, h] = hexToOklch(hex);
+  const sign = direction === 'lighten' ? 1 : -1;
+  for (let i = 1; i <= 400; i++) {
+    const nl = l + sign * i * 0.0025;
+    if (nl < 0 || nl > 1) break;
+    const next = oklchToHex([nl, c, h]);
     if (ok(next)) return next;
   }
   return direction === 'lighten' ? '#ffffff' : '#000000';
