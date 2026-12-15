@@ -695,21 +695,6 @@ export default {
         }
       },
       {
-        "id": "T7",
-        "kind": "task",
-        "status": "review",
-        "title": "Portfolio roll-up at private.duganlabs.com/pm",
-        "props": {
-          "brief": "F5",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "M",
-          "lane": "openclaw@mini",
-          "priority": "P2",
-          "pr": "https://github.com/DuganLabs/public/pull/194"
-        }
-      },
-      {
         "id": "T25",
         "kind": "task",
         "status": "review",
@@ -720,6 +705,22 @@ export default {
           "priority": "P0",
           "pr": "https://github.com/DuganLabs/public/pull/186",
           "last": "ready -> review by sem 2026-12-14 (pr opened)"
+        }
+      },
+      {
+        "id": "T7",
+        "kind": "task",
+        "status": "done",
+        "title": "Portfolio roll-up at private.duganlabs.com/pm",
+        "props": {
+          "brief": "F5",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "M",
+          "lane": "openclaw@mini",
+          "priority": "P2",
+          "pr": "https://github.com/DuganLabs/public/pull/194",
+          "last": "review -> done by sem 2026-12-14 (#194 merged 6170b212; first green main CI including it is 49442455208 on 85580d8b, deploy-production duganlabs and duganlabs-private succeeded; unauthenticated GET private.duganlabs.com/pm, /pm.json and /pm/duganlabs return 302 to /login; duganlabs.com/pm 404 and www.duganlabs.com/pm 301 to it, no portfolio on the apex. Lighthouse was not run because it needs an owner passkey session)"
         }
       },
       {
