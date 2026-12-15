@@ -8,8 +8,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | Epic | Status | Apps | Cards done | Briefs |
 |---|---|---|---|---|
-| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 9/35 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, greenput/F30, pendingbusiness/F3, pendingbusiness/F7, t4bs/F3 |
-| E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 2/24 | basenative/F2 |
+| E14 GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding | accepted | all | 10/35 | duganlabs/F23, duganlabs/F24, duganlabs/F25, duganlabs/F31, duganlabs/F32, duganlabs/F33, duganlabs/F34, greenput/F19, greenput/F20, greenput/F21, greenput/F22, greenput/F28, greenput/F29, greenput/F30, pendingbusiness/F3, pendingbusiness/F7, t4bs/F3 |
+| E1 Product board and feature briefs on every app (libs/pm) | in_progress | all | 9/24 | basenative/F2 |
 | E2 Dec 5 brand sheet on all 11 sites | review | all | 14/14 | basenative/F1, boxsized/F1, duganlabs/F1, greenput/F1, hipowerinc/F1, pendingbusiness/F1, t4bs/F1, theduganhouse/F1, visitnorthwood/F1, warrendugan/F1, warrenmd/F1, warrenmd/F3 |
 | E3 Owner area only on private.<domain>, behind the shared passkey login | in_progress | all | 10/13 | boxsized/F2, duganlabs/F2, greenput/F2, greenput/F6, hipowerinc/F2, pendingbusiness/F2, pendingbusiness/F5, t4bs/F2, theduganhouse/F2, visitnorthwood/F2, warrendugan/F2, warrenmd/F2 |
 | E4 Per-page Open Graph cards on the branded template | proposed | all | 0/0 | — |
@@ -28,31 +28,23 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
-| basenative | 5 | 3 | 1 | 0 | 6 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
-| boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
+| basenative | 5 | 3 | 1 | 1 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
+| boxsized | 0 | 1 | 0 | 0 | 4 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 41 | 2 | 2 | 0 | 18 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 28 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
-| hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
-| pendingbusiness | 3 | 2 | 0 | 2 | 3 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
-| t4bs | 1 | 2 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
-| theduganhouse | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
-| visitnorthwood | 0 | 0 | 0 | 1 | 4 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
+| greenput | 28 | 0 | 0 | 0 | 8 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| hipowerinc | 0 | 1 | 0 | 1 | 6 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
+| pendingbusiness | 3 | 2 | 0 | 0 | 5 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
+| t4bs | 1 | 2 | 0 | 0 | 4 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
+| theduganhouse | 0 | 1 | 0 | 0 | 4 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
+| visitnorthwood | 0 | 0 | 0 | 0 | 5 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
-| warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
+| warrenmd | 0 | 0 | 0 | 0 | 5 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (11)
+## Review (3)
 
-- boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14, https://github.com/DuganLabs/public/pull/184)
-- hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- basenative/T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards) (brief F11, epic E6, https://github.com/DuganLabs/public/pull/218)
 - hipowerinc/T8 — Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon) (brief F4, epic E1)
-- pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6, https://github.com/DuganLabs/public/pull/197)
-- pendingbusiness/T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- t4bs/T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- theduganhouse/T3 — Serve /pm from the theduganhouse Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- visitnorthwood/T4 — Serve /pm from the visitnorthwood Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- warrenmd/T3 — Serve /pm from the warrenmd Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
 ## In Progress (3)
 

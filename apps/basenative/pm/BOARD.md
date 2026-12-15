@@ -73,8 +73,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
-## Done
-
 - T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)
   - brief: F11
   - epic: E6
@@ -82,8 +80,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - source: CDO QA of the /pm boards, relayed by SEM, 2026-12-14
   - why: Second in the cross-app Ready order, right after duganlabs/T57: the CDO's diff is ready and one shared fix in deriveTheme (libs/basenative/src/brand.js) unblocks the eight /pm Review cards. Same file as the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5), so land together or in sequence.
+  - note: Reopened: warrendugan dark hue drift 7.96° > 5°; awaiting OKLCH-only ensureOnTint follow-up.
   - pr: https://github.com/DuganLabs/public/pull/218
-  - last: review -> done by sem 2026-12-14 (#218 merged a65ce7a8; qa-131 harness 0 failing contrast pairs on all 9 /pm boards light and dark, 102 before; live apex CSS shows new accent-strong values; the eight /pm Review cards stay in Review until the CDO rechecks them)
+  - last: done -> review by sem 2026-12-15 (CDO re-QA 2026-12-14: F11 AC needs sign-off on all eight boards; warrendugan/T3 failed on OKLCH hue drift; 7 boards pass)
+## Done
+
 - T2 — Serve /pm from the basenative Worker (pmUpstream behind createPrivateGate)
   - brief: F2
   - epic: E1

@@ -170,16 +170,16 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
+
+## Done
+
 - T21 — Email subscribe flow type with double opt-in
   - brief: F19
   - epic: E14
   - priority: P0
   - lane: openclaw@mini
-  - pr: https://github.com/DuganLabs/public/pull/184
-  - last: accepted -> review by sem 2026-12-14 (pr opened)
-
-## Done
-
+  - pr: https://github.com/DuganLabs/public/pull/184, https://github.com/DuganLabs/public/pull/216
+  - last: review -> done by sem 2026-12-15 (CDO re-QA 2026-12-14 PASS, #216: with a mocked /api/lead a 500 and an abort both show Subscribing, disabled, aria-busy, and the label restores on error)
 - T23 — One-click unsubscribe, suppression, bounces and complaints
   - brief: F21
   - epic: E14

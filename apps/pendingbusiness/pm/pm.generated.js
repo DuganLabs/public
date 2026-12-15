@@ -160,7 +160,7 @@ export default {
       {
         "id": "T6",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "Private PendingBusiness and T4BS brand shell",
         "props": {
           "brief": "F4",
@@ -169,14 +169,14 @@ export default {
           "size": "M",
           "lane": "sem",
           "source": "CDO design audit, 2026-12-05",
-          "pr": "https://github.com/DuganLabs/public/pull/197",
-          "last": "in_progress -> review by sem 2026-12-14 (pr opened)"
+          "pr": "https://github.com/DuganLabs/public/pull/197, https://github.com/DuganLabs/public/pull/225",
+          "last": "review -> done by sem 2026-12-15 (CDO re-QA 2026-12-14 PASS, #225: skip link is the first Tab stop on all 6 pages and jumps to main#main; /login canonical and og:url correct)"
         }
       },
       {
         "id": "T3",
         "kind": "task",
-        "status": "review",
+        "status": "done",
         "title": "Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29)",
         "props": {
           "epic": "E1",
@@ -185,7 +185,7 @@ export default {
           "lane": "openclaw@mini",
           "decision": "Chief, 2026-12-05",
           "pr": "https://github.com/DuganLabs/public/pull/131",
-          "last": "in_progress -> review by sem 2026-12-05 (pr opened)"
+          "last": "review -> done by sem 2026-12-15 (CDO re-QA 2026-12-14 PASS (live tokens equal deriveTheme on main; 64 pairs >= 4.5:1, live minimum 4.51))"
         }
       },
       {
