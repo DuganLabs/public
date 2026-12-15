@@ -366,7 +366,8 @@
         "basenative-kit",
         "duganlabs-private",
         "greenput-kit",
-        "leads"
+        "leads",
+        "pm"
       ],
       "usedBy": [],
       "parent": null
@@ -2186,6 +2187,7 @@
       "usedBy": [
         "basenative",
         "boxsized",
+        "duganlabs",
         "greenput",
         "hipowerinc",
         "pendingbusiness",
@@ -3643,9 +3645,9 @@
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
           42,
-          5,
+          4,
           0,
-          1,
+          2,
           10
         ],
         "briefs": [
@@ -4341,5 +4343,5 @@
       }
     ]
   },
-  "symbolsCount": 11348
+  "symbolsCount": 11371
 }

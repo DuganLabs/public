@@ -585,20 +585,6 @@ export default {
         }
       },
       {
-        "id": "T7",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Portfolio roll-up at private.duganlabs.com/pm",
-        "props": {
-          "brief": "F5",
-          "epic": "E5",
-          "roadmap": "R3",
-          "size": "M",
-          "lane": "openclaw@mini",
-          "priority": "P2"
-        }
-      },
-      {
         "id": "T8",
         "kind": "task",
         "status": "accepted",
@@ -636,6 +622,20 @@ export default {
           "roadmap": "R3",
           "size": "S",
           "lane": "openclaw@mini"
+        }
+      },
+      {
+        "id": "T7",
+        "kind": "task",
+        "status": "review",
+        "title": "Portfolio roll-up at private.duganlabs.com/pm",
+        "props": {
+          "brief": "F5",
+          "epic": "E5",
+          "roadmap": "R3",
+          "size": "M",
+          "lane": "openclaw@mini",
+          "priority": "P2"
         }
       },
       {

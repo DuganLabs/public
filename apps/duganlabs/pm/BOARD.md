@@ -212,13 +212,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F25
   - epic: E14
   - priority: P1
-- T7 — Portfolio roll-up at private.duganlabs.com/pm
-  - brief: F5
-  - epic: E5
-  - roadmap: R3
-  - size: M
-  - lane: openclaw@mini
-  - priority: P2
 - T8 — Scheduled TPM and SEM loop on local Ollama
   - brief: F6
   - epic: E5
@@ -243,6 +236,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Review
 
+- T7 — Portfolio roll-up at private.duganlabs.com/pm
+  - brief: F5
+  - epic: E5
+  - roadmap: R3
+  - size: M
+  - lane: openclaw@mini
+  - priority: P2
 - T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge
   - brief: F23
   - epic: E14

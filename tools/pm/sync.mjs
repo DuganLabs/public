@@ -7,7 +7,7 @@
 // --check writes nothing and exits 1 when anything is invalid or stale (CI, via nx run pm:test).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { readAll, renderRootBoard, ROOT_BOARD, generatedPm } from './lib.mjs';
+import { readAll, renderRootBoard, ROOT_BOARD, generatedPm, generatedEpics, EPICS_GENERATED } from './lib.mjs';
 
 const check = process.argv.includes('--check');
 export const generated = generatedPm;
@@ -16,7 +16,7 @@ const { pms, epics, errors } = readAll('.');
 let bad = errors.length;
 for (const e of errors) console.error(e);
 const outputs = pms.map((pm) => [`apps/${pm.app}/pm/pm.generated.js`, generated(pm)]);
-if (!errors.length) outputs.push([ROOT_BOARD, renderRootBoard({ pms, epics })]);
+if (!errors.length) outputs.push([EPICS_GENERATED, generatedEpics(epics)], [ROOT_BOARD, renderRootBoard({ pms, epics })]);
 for (const [file, out] of outputs) {
   if (check) {
     if (!existsSync(file) || readFileSync(file, 'utf8') !== out) { console.error(`${file} is stale: run node tools/pm/sync.mjs`); bad++; }
