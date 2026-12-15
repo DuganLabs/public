@@ -59,6 +59,7 @@ import { nativeShare, mintShareCard, composeShareText } from "@basenative/share/
 
 import { api } from "../../lib/api.js";
 import { bnAlert, bnPending, bnSkeleton, mount, h } from "../../lib/dom.js";
+import { installSkipLinkFocus } from "../../lib/skip-link.js";
 import { createHeader }    from "../../components/header.js";
 import { createToast, makeToaster } from "../../components/toast.js";
 import { createHelpModal } from "../../components/help-modal.js";
@@ -145,6 +146,7 @@ const toaster = makeToaster(toast);
    second copy that can drift. */
 const router = createRouter([...routes]);
 interceptLinks(document, router);
+installSkipLinkFocus(document);
 
 effect(() => {
   const r = router.currentRoute();
@@ -563,7 +565,7 @@ const ROUTE_ACCESS = {
 function mountNotice(title, message) {
   const alert = bnAlert({ variant: "warning" });
   alert.content.textContent = message;
-  mount(viewSlot, h("main", { id: "main",
+  mount(viewSlot, h("main", { id: "main", tabindex: "-1",
     "aria-labelledby": "gate-title",
     "data-bn-view": "gate",
   },

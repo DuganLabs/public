@@ -15,7 +15,7 @@
 
 import { renderAlert } from "@basenative/components";
 
-export default `<main id="main" aria-labelledby="moderate-title" data-bn-view="moderate">
+export default `<main id="main" tabindex="-1" aria-labelledby="moderate-title" data-bn-view="moderate">
   <h1 id="moderate-title">Moderation</h1>
 
   <template @if="forbidden">

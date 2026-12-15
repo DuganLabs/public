@@ -5850,6 +5850,7 @@ FloatAllocation	export	apps/basenative-framework/workspace/packages/integrations
 FloatAllocation	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	4
 flowForService	function	apps/greenput-platform/workspace/apps/tenant-site/src/service-flow.ts	37
 FlowKey	export	apps/greenput-platform/workspace/apps/tenant-site/src/service-flow.ts	14
+focusSkipTarget	function	apps/t4bs-game/src/lib/skip-link.js	16
 FocusSnapshot	export	apps/basenative-framework/workspace/packages/hmr/types/preserve.d.ts	7
 FoldedEvents	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	100
 FoldedEvents	export	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	529
@@ -6692,6 +6693,7 @@ InstallPluginInput	export	apps/greenput-platform/workspace/libs/shared/validator
 InstallPluginSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	88
 InstallPluginSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/plugin.ts	12
 installPluginSuccess	export	apps/greenput-platform/workspace/mocks/handlers/plugins.handlers.ts	31
+installSkipLinkFocus	function	apps/t4bs-game/src/lib/skip-link.js	27
 InstitutionsGetByIdResponse	export	apps/pendingbusiness-app/workspace/worker/src/plaid.ts	174
 IntakeBookedOptions	export	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	1027
 IntakeBookingOptions	export	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	902
