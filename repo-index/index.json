@@ -4199,8 +4199,8 @@
         "board": "apps/t4bs/pm/BOARD.md",
         "columns": [
           1,
-          2,
-          0,
+          1,
+          1,
           0,
           4
         ],
@@ -4425,5 +4425,5 @@
       }
     ]
   },
-  "symbolsCount": 11424
+  "symbolsCount": 11426
 }

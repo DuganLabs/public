@@ -22,6 +22,9 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - why: Re-scoped 2026-12-14 (SEM triage): the landing keeps the E14 email signup (primary action, button "Notify me") and gains a secondary "Sign in and play" link. CDO design ACs attached 2026-12-14.
   - source: SEM triage, 2026-12-14
   - decision: Chief, 2026-12-05
+
+## In Progress
+
 - T6 — Private T4BS brand shell (see pendingbusiness/F4)
   - epic: E6
   - see: pendingbusiness/F4
@@ -29,8 +32,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - lane: sem
   - source: CDO design audit, 2026-12-05
-
-## In Progress
+  - pr: https://github.com/DuganLabs/public/pull/235
+  - last: accepted -> in_progress by sem 2026-12-14 (pr opened)
 
 ## Review
 
