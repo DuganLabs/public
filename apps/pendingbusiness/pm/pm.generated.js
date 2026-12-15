@@ -130,7 +130,7 @@ export default {
       {
         "id": "T6",
         "kind": "task",
-        "status": "accepted",
+        "status": "in_progress",
         "title": "Private PendingBusiness and T4BS brand shell",
         "props": {
           "brief": "F4",
@@ -138,7 +138,8 @@ export default {
           "priority": "P1",
           "size": "M",
           "lane": "sem",
-          "source": "CDO design audit, 2026-12-05"
+          "source": "CDO design audit, 2026-12-05",
+          "last": "ready -> in_progress by sem 2026-12-14 (branch sem/pb-t6)"
         }
       },
       {

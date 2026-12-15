@@ -29,6 +29,9 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+
+## In Progress
+
 - T6 — Private PendingBusiness and T4BS brand shell
   - brief: F4
   - epic: E6
@@ -36,8 +39,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - lane: sem
   - source: CDO design audit, 2026-12-05
-
-## In Progress
+  - last: ready -> in_progress by sem 2026-12-14 (branch sem/pb-t6)
 
 ## Review
 
