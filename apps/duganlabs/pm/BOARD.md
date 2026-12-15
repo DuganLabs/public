@@ -237,13 +237,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
-  - brief: F34
-  - epic: E14
-  - priority: P0
-  - size: M
-  - after: T59
-  - source: TPM, 2026-12-14
 - T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
   - brief: F34
   - epic: E14
@@ -270,6 +263,15 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P2
 
 ## In Progress
+
+- T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
+  - brief: F34
+  - epic: E14
+  - priority: P0
+  - size: M
+  - after: T59
+  - source: TPM, 2026-12-14
+  - last: accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ACs read from F34)
 
 ## Review
 
