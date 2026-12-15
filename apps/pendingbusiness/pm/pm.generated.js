@@ -119,10 +119,11 @@ export default {
         "props": {
           "brief": "F7",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "size": "S",
           "after": "greenput/T22, greenput/T31, duganlabs/T31",
-          "source": "SEM triage, 2026-12-14 (F24 PendingBusiness waitlist criterion)"
+          "source": "SEM triage, 2026-12-14 (F24 PendingBusiness waitlist criterion)",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). Sequenced after greenput T22 and T31."
         }
       },
       {
@@ -134,7 +135,7 @@ export default {
           "brief": "F3",
           "roadmap": "R4",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P0",
           "size": "S",
           "why": "Re-scoped 2026-12-14 (SEM triage): the apex keeps the E14 email signup (primary action, button \"Notify me\") and gains a secondary \"Sign in\" link. CDO design ACs attached 2026-12-14.",
           "source": "SEM triage, 2026-12-14",

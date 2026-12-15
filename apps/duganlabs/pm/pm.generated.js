@@ -100,8 +100,9 @@ export default {
         "props": {
           "brief": "F17",
           "epic": "E8",
-          "priority": "P0",
-          "gated_by": "lawyer_review: yes (default banner copy and category definitions). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog; E8 ranks below the E14 foundation cards."
+          "priority": "P2",
+          "gated_by": "lawyer_review: yes (default banner copy and category definitions). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog; E8 ranks below the E14 foundation cards.",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -112,8 +113,9 @@ export default {
         "props": {
           "brief": "F18",
           "epic": "E8",
-          "priority": "P0",
-          "gated_by": "lawyer_review: yes (region table), and after T19 (F17). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog."
+          "priority": "P2",
+          "gated_by": "lawyer_review: yes (region table), and after T19 (F17). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -124,9 +126,10 @@ export default {
         "props": {
           "brief": "F35",
           "epic": "E8",
-          "priority": "P1",
+          "priority": "P2",
           "size": "S",
-          "source": "CDO flag, Chief 2026-12-14"
+          "source": "CDO flag, Chief 2026-12-14",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -137,9 +140,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P0",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -150,9 +153,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P0",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -163,9 +166,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P0",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -176,9 +179,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) The /api/waitlist retirement on the PendingBusiness app is pendingbusiness/T9."
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) The /api/waitlist retirement on the PendingBusiness app is pendingbusiness/T9. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -189,9 +192,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -202,9 +205,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -215,9 +218,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -228,9 +231,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -241,9 +244,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -254,9 +257,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -267,9 +270,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "after": "greenput/T22, greenput/T31",
-          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)"
+          "why": "Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail."
         }
       },
       {
@@ -583,31 +586,20 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
         "id": "T27",
         "kind": "task",
-        "status": "accepted",
+        "status": "proposed",
         "title": "Dogfooding scorecard, runbook and acceptance gate",
         "props": {
           "brief": "F25",
           "epic": "E14",
-          "priority": "P1"
-        }
-      },
-      {
-        "id": "T60",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows",
-        "props": {
-          "brief": "F34",
-          "epic": "E14",
-          "priority": "P1",
-          "size": "S",
-          "source": "TPM, 2026-12-14"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). Dogfooding scorecard and acceptance gate for offering a flow to customers."
         }
       },
       {
@@ -618,9 +610,22 @@ export default {
         "props": {
           "brief": "F34",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P0",
           "size": "M",
           "after": "T59",
+          "source": "TPM, 2026-12-14"
+        }
+      },
+      {
+        "id": "T60",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows",
+        "props": {
+          "brief": "F34",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "S",
           "source": "TPM, 2026-12-14"
         }
       },
@@ -632,7 +637,7 @@ export default {
         "props": {
           "brief": "F26",
           "epic": "E12",
-          "priority": "P1"
+          "priority": "P0"
         }
       },
       {
