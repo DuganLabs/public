@@ -43,7 +43,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 ## Review (14)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
-- duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5)
+- duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5, https://github.com/DuganLabs/public/pull/194)
 - duganlabs/T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge (brief F23, epic E14, https://github.com/DuganLabs/public/pull/186)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14, https://github.com/DuganLabs/public/pull/184)
