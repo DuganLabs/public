@@ -27,18 +27,32 @@
 // never printed. Exit code 1 on any failure.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
 // The same widget map the tenant validator uses (no package import: this runs without pnpm install).
 import { TURNSTILE_WIDGETS as WIDGETS, sitekeyAllows } from '../../libs/greenput/src/signup.js';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TS = 'https://challenges.cloudflare.com';
 const failures = [];
 const fail = (msg) => { failures.push(msg); console.log(`::error::${msg}`); };
 const ok = (msg) => console.log(`ok  ${msg}`);
 
+const skippedBlocked = [];
+/** Reason string when apps/<app>/deploy.json has stages.production.blocked, else null. */
+function productionBlocked(app) {
+  const dPath = join(ROOT, 'apps', app, 'deploy.json');
+  if (!existsSync(dPath)) return null;
+  let d;
+  try { d = JSON.parse(readFileSync(dPath, 'utf8')); } catch { return null; }
+  const b = d?.stages?.production?.blocked;
+  return b === undefined || b === null || b === false ? null : String(b) || 'blocked';
+}
+/** Sites left out of the synthetic because their production deploy is blocked. */
+export const blockedSites = () => { readSites(); return [...skippedBlocked]; };
+
 function readSites() {
+  skippedBlocked.length = 0;
   const out = [];
   // apps/<site> plus one nested level (apps/duganlabs/www serves duganlabs.com).
   const apps = readdirSync(join(ROOT, 'apps')).flatMap((a) => existsSync(join(ROOT, 'apps', a, 'content.json'))
@@ -56,6 +70,11 @@ function readSites() {
     const sitekey = top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1] ?? null;
     // The apex of a privateForm site posts the plain email form; the pilot fields live on private.<domain>.
     const privateForm = c.privateForm === true;
+    // A site whose production deploy is blocked in deploy.json (a new-app scaffold before its go-live PR)
+    // is not live yet: keep it out of the synthetic so it cannot turn red before it exists (duganlabs T59).
+    // Removing stages.production.blocked in the go-live PR puts it back; no workflow change.
+    const blocked = productionBlocked(app);
+    if (blocked !== null) { skippedBlocked.push({ app, domain: c.domain, reason: blocked }); continue; }
     out.push({ app, domain: c.domain, source: c.source ?? app, sitekey, leadForm: privateForm ? null : c.leadForm ?? null, privateLeadForm: privateForm ? c.leadForm ?? null : null, privateForm, closed });
   }
   return out.sort((a, b) => a.domain.localeCompare(b.domain));
@@ -249,7 +268,12 @@ async function checkConfig() {
 
 const [mode, arg] = process.argv.slice(2);
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (mode === '--list') console.log(JSON.stringify([...sites(), ...closedSites()].map((s) => s.domain).sort()));
+  if (mode === '--list') {
+    const domains = [...sites(), ...closedSites()].map((s) => s.domain).sort();
+    // Skip notices go to stderr so stdout stays the JSON matrix the workflow reads.
+    for (const b of blockedSites()) console.error(`skip ${b.domain}: apps/${b.app}/deploy.json stages.production.blocked (${b.reason}); not live yet`);
+    console.log(JSON.stringify(domains));
+  }
   else if (mode === '--site' && arg) await checkSite(arg);
   else if (mode === '--config') await checkConfig();
   else { console.error('usage: signup-check.mjs --list | --site <domain> | --config'); process.exit(2); }

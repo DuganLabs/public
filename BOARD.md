@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 42 | 8 | 0 | 1 | 12 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 42 | 7 | 0 | 2 | 12 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 23 | 2 | 0 | 3 | 5 | 24/29 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 2 | 1 | 0 | 2 | 3 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -40,9 +40,10 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (14)
+## Review (15)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
+- duganlabs/T59 — Signup synthetic skips sites whose production deploy is blocked (brief F34, epic E14)
 - duganlabs/T25 — Built on BaseNative, Grown on GreenPut: subscribe component and footer badge (brief F23, epic E14, https://github.com/DuganLabs/public/pull/186)
 - greenput/T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - greenput/T21 — Email subscribe flow type with double opt-in (brief F19, epic E14, https://github.com/DuganLabs/public/pull/184)
@@ -61,14 +62,13 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (16)
+## Ready (15)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - duganlabs/T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1) (brief F32, epic E14)
 - duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
-- duganlabs/T59 — Signup synthetic skips sites whose production deploy is blocked (brief F34, epic E14)
 - duganlabs/T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows (brief F34, epic E14)
 - duganlabs/T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps (brief F34, epic E14)
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)

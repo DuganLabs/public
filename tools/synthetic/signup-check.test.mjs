@@ -1,7 +1,12 @@
 // Unit tests for the signup synthetic payload. Run: node --test tools/synthetic/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sites, closedSites, syntheticPayload, sitekeyAllows, widgets } from './signup-check.mjs';
+import { sites, closedSites, blockedSites, syntheticPayload, sitekeyAllows, widgets } from './signup-check.mjs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
 
 const entries = (fd) => Object.fromEntries([...fd.entries()]);
@@ -55,4 +60,58 @@ test('plain email-only sites send no extra lead-form fields', () => {
     const keys = Object.keys(entries(syntheticPayload(s))).sort();
     assert.deepEqual(keys, ['cf-turnstile-response', 'consent', 'consent_version', 'email'], s.domain);
   }
+});
+
+// duganlabs T59: the synthetic matrix skips a site whose production deploy is blocked in deploy.json.
+// Runs --list against a throwaway copy of the repo's apps/ tree (never the real apps/, never the network).
+const SCRIPT = fileURLToPath(new URL('./signup-check.mjs', import.meta.url));
+const REPO = fileURLToPath(new URL('../../', import.meta.url));
+const FIXTURE = 'zzt59fixture';
+const FIXTURE_DOMAIN = 'zzt59fixture.example';
+
+function fixtureRoot(blocked) {
+  const root = mkdtempSync(join(tmpdir(), 't59-'));
+  cpSync(join(REPO, 'apps'), join(root, 'apps'), { recursive: true, filter: (src) => !/[\\/]node_modules([\\/]|$)/.test(src) });
+  cpSync(join(REPO, 'libs'), join(root, 'libs'), { recursive: true });
+  mkdirSync(join(root, 'tools', 'synthetic'), { recursive: true });
+  cpSync(SCRIPT, join(root, 'tools', 'synthetic', 'signup-check.mjs'));
+  const dir = join(root, 'apps', FIXTURE);
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'content.json'), JSON.stringify({ name: 'T59 fixture', domain: FIXTURE_DOMAIN, source: FIXTURE }));
+  writeFileSync(join(dir, 'wrangler.toml'), 'name = "dl-zzt59fixture"\n');
+  const production = { env: null, url: 'https://' + FIXTURE_DOMAIN, ...(blocked ? { blocked: 'live steps pending: fixture' } : {}) };
+  writeFileSync(join(dir, 'deploy.json'), JSON.stringify({ kind: 'worker', stages: { production } }));
+  return root;
+}
+function listIn(root) {
+  const r = spawnSync(process.execPath, [join(root, 'tools', 'synthetic', 'signup-check.mjs'), '--list'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return { domains: JSON.parse(r.stdout), stderr: r.stderr };
+}
+
+test('T59: --list omits a fixture site whose deploy.json blocks production, keeps all 11 live sites, and says so on stderr', () => {
+  const root = fixtureRoot(true);
+  try {
+    const { domains, stderr } = listIn(root);
+    assert.ok(!domains.includes(FIXTURE_DOMAIN), 'blocked fixture must not be in the matrix');
+    assert.deepEqual(domains, APEXES);
+    assert.match(stderr, /skip zzt59fixture\.example: apps\/zzt59fixture\/deploy\.json stages\.production\.blocked/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('T59: removing stages.production.blocked (the go-live PR) puts the site back in the matrix', () => {
+  const root = fixtureRoot(false);
+  try {
+    const { domains, stderr } = listIn(root);
+    assert.ok(domains.includes(FIXTURE_DOMAIN), 'unblocked fixture must be in the matrix');
+    assert.equal(domains.length, APEXES.length + 1);
+    for (const d of APEXES) assert.ok(domains.includes(d), d);
+    assert.equal(stderr.trim(), '');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('T59: no site on main is blocked today, and the workflow builds its matrix from --list', () => {
+  assert.deepEqual(blockedSites(), []);
+  const wf = readFileSync(join(REPO, '.github', 'workflows', 'signup-synthetic.yml'), 'utf8');
+  assert.match(wf, /signup-check\.mjs --list/);
 });

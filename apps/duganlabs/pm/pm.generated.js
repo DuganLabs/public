@@ -616,19 +616,6 @@ export default {
         }
       },
       {
-        "id": "T59",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Signup synthetic skips sites whose production deploy is blocked",
-        "props": {
-          "brief": "F34",
-          "epic": "E14",
-          "priority": "P1",
-          "size": "S",
-          "source": "TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)"
-        }
-      },
-      {
         "id": "T60",
         "kind": "task",
         "status": "accepted",
@@ -692,6 +679,20 @@ export default {
           "size": "L",
           "lane": "openclaw@mini",
           "priority": "P2"
+        }
+      },
+      {
+        "id": "T59",
+        "kind": "task",
+        "status": "review",
+        "title": "Signup synthetic skips sites whose production deploy is blocked",
+        "props": {
+          "brief": "F34",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "source": "TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)",
+          "last": "accepted -> in_progress -> review by sem 2026-12-14 (implementation PR opened)"
         }
       },
       {
