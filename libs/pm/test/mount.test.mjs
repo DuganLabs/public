@@ -218,8 +218,9 @@ test('each domain worker is wired once, and duganlabs does not mount a second bo
     assert.equal((src.match(/pmUpstream\(/g) ?? []).length, 0, app);
   }
   for (const app of upstream) {
-    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
-    assert.match(src, /serviceUpstream\('UPSTREAM'\)/, app);
+    // The legacy UPSTREAM forward is retired (T179628): these mount the board and nothing else.
+    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(src, /serviceUpstream|UPSTREAM/, app);
   }
   for (const app of mounted) {
     const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
@@ -227,7 +228,7 @@ test('each domain worker is wired once, and duganlabs does not mount a second bo
   }
   const dugan = readFileSync(`${appDir('duganlabs')}/src/index.js`, 'utf8');
   assert.doesNotMatch(dugan, /mountPmBoard|pmUpstream/);
-  assert.match(dugan, /serviceUpstream\('UPSTREAM'\)/);
+  assert.doesNotMatch(dugan.replace(/^\s*\/\/.*$/gm, ''), /serviceUpstream|UPSTREAM/);
 });
 
 test('sem can move a Ready card to Review only through In Progress', () => {

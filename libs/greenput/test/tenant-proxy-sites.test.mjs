@@ -5,10 +5,12 @@ import { readFileSync } from 'node:fs';
 import { validateTenant } from '../src/index.js';
 
 const read = (s, f) => readFileSync(new URL(`../../../apps/${s}/${f}`, import.meta.url), 'utf8');
-const PROXY = { basenative: 'originUpstream', greenput: 'serviceUpstream', warrendugan: 'serviceUpstream' };
+// greenput and warrendugan no longer forward private.<domain> to a legacy Worker (apex-private-retired.test.mjs); they mount the board only.
+const PROXY = { basenative: 'originUpstream' };
+const PLAIN = ['greenput', 'warrendugan'];
 const MOUNT = ['pendingbusiness', 't4bs'];
 
-for (const s of [...Object.keys(PROXY), ...MOUNT]) {
+for (const s of [...Object.keys(PROXY), ...PLAIN, ...MOUNT]) {
   test(`${s}: createTenant through mountPmBoard, no coming-soon dependency`, () => {
     const entry = read(s, 'src/index.js');
     assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
@@ -27,6 +29,12 @@ for (const [s, fn] of Object.entries(PROXY)) {
     const entry = read(s, 'src/index.js');
     assert.match(entry, new RegExp(`import \\{ ${fn} \\} from '@duganlabs/basenative';`));
     assert.equal(JSON.parse(read(s, 'package.json')).dependencies['@duganlabs/basenative'], 'workspace:*');
+  });
+}
+
+for (const s of PLAIN) {
+  test(`${s}: no upstream proxy`, () => {
+    assert.doesNotMatch(read(s, 'src/index.js').replace(/^\s*\/\/.*$/gm, ''), /serviceUpstream|originUpstream|UPSTREAM/);
   });
 }
 

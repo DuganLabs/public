@@ -153,13 +153,14 @@ export async function verify() {
     return 'board, json and ' + own.briefs.length + ' brief links; board, json and F5 return 200';
   });
 
-  await check('AC6 a private path the portfolio does not handle still reaches serviceUpstream(UPSTREAM)', async () => {
+  await check('AC6 a private path the portfolio does not handle returns the platform 404 and reaches no other Worker (UPSTREAM forward retired, T179628)', async () => {
     const before = upstreamCalls.length;
     const res = await get('https://private.duganlabs.com/docs', asOwner);
-    must((await res.text()) === 'LEGACY SITE' && upstreamCalls.length === before + 1 && upstreamCalls.at(-1) === '/docs', 'upstream not reached');
+    must(res.status === 404 && (await res.text()) !== 'LEGACY SITE', '/docs returned ' + res.status);
     const lookalike = await get('https://private.duganlabs.com/pm-old', asOwner);
-    must((await lookalike.text()) === 'LEGACY SITE', '/pm-old should fall through to the legacy site');
-    return '/docs and /pm-old reach the legacy site';
+    must(lookalike.status === 404, '/pm-old returned ' + lookalike.status);
+    must(upstreamCalls.length === before, 'a legacy upstream was called');
+    return '/docs and /pm-old are 404 and reach no upstream';
   });
 
   await check('AC7 response: nonce CSP, cache-control private no-store, noindex, no style attributes, read-only', async () => {

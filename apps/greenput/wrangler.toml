@@ -1,6 +1,6 @@
 # greenput.com: standard DuganLabs site Worker (libs/coming-soon).
-# NOTE: greenput.com carries Proton Mail (MX/TXT): never touch them. Only the
-# marketing site (greenput-marketing: apex + www) moves to private.greenput.com.
+# NOTE: greenput.com carries Proton Mail (MX/TXT): never touch them. The old marketing site
+# (Worker greenput-marketing) has no route and no binding here any more.
 # app./api./demo./brand. and tenant *.greenput.com stay public: they are the
 # product pilot customers use. Reserve "private" as a tenant slug.
 # Config as code. Nothing here has been deployed; routes go live only with
@@ -17,18 +17,13 @@ observability = { enabled = true }
 routes = [
   { pattern = "greenput.com/*", zone_name = "greenput.com" },
   { pattern = "www.greenput.com/*", zone_name = "greenput.com" },
-  # Owner-only legacy site: passkey gate in this Worker, legacy Worker behind UPSTREAM.
+  # Owner-only host: passkey gate and owner pages in this Worker; no other Worker is forwarded to.
   { pattern = "private.greenput.com/*", zone_name = "greenput.com" },
 ]
 
 [[services]]
 binding = "LEADS"
 service = "dl-leads"
-
-# Legacy site that owns private.greenput.com today; gated by createPrivateGate.
-[[services]]
-binding = "UPSTREAM"
-service = "greenput-marketing"
 
 # GreenPut email (T22): the Cloudflare Email Sending binding, no API key, restricted to the notify.greenput.com sender.
 # The mailer (libs/greenput/src/mailer.js) stays inert until EMAIL_FROM and MAIL_SENDING=on also exist. Those two come from
@@ -51,9 +46,6 @@ routes = []
 [[env.staging.services]]
 binding = "LEADS"
 service = "dl-leads-staging"
-[[env.staging.services]]
-binding = "UPSTREAM"
-service = "greenput-marketing-staging"
 [env.staging.vars]
 PRIVATE_HOST = "dl-greenput-staging.greenput.workers.dev" # staging exercises the private-host gate here
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2" # Turnstile widget "DuganLabs landing pages (staging)" (public)

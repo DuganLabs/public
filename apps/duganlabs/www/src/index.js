@@ -1,4 +1,4 @@
-import { createPrivateGate, serviceUpstream } from '@duganlabs/basenative';
+import { createPrivateGate } from '@duganlabs/basenative';
 import { createTenant } from '@duganlabs/greenput';
 import { portfolioUpstream, PORTFOLIO_LINK } from '@duganlabs/pm/portfolio';
 import content from '../content.json';
@@ -27,12 +27,11 @@ import warrenmdContent from '../../../warrenmd/content.json';
 import warrenmdPm from '../../../warrenmd/pm/pm.generated.js';
 
 // private.duganlabs.com is the only owner area: hub at /, leads at /leads, login at /login.
-// The legacy site (Worker duganlabs) stays behind the same passkey login at its own paths, and its
-// home page is also reachable at /site. Reached through the UPSTREAM service binding.
 // /pm on this host is the cross-app portfolio (brief F5, card T7): every apps/<app>/pm board and pm/EPICS.md,
 // read-only, behind the same gate (no session: 302 to /login, no upstream call). This app's own board is at
-// /pm/duganlabs so F4 never needs a second board at /pm. Any other private path still reaches UPSTREAM.
-const links = [PORTFOLIO_LINK, { href: '/site', icon: 'layers', title: 'DuganLabs blog and legacy site', text: 'Legacy site · behind the same login' }];
+// /pm/duganlabs so F4 never needs a second board at /pm. Any other private path is the platform's 404: the
+// legacy site Worker (duganlabs-private) is no longer forwarded to, so there is no UPSTREAM binding.
+const links = [PORTFOLIO_LINK];
 
 // t4bs and pendingbusiness own private.<domain>/, so their boards sit at /owner/pm.
 const apps = [
@@ -51,5 +50,5 @@ const apps = [
 
 export default createPrivateGate(createTenant(content, brandAssets, { links }), {
   domain: content.domain,
-  upstream: portfolioUpstream({ content, apps, epics, next: serviceUpstream('UPSTREAM') }),
+  upstream: portfolioUpstream({ content, apps, epics }),
 });

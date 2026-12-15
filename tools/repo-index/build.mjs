@@ -56,7 +56,7 @@ const PURPOSE = {
   basenative: 'Coming-soon site for basenative.com (BaseNative marketing).',
   'basenative-framework':
     'BaseNative design system and runtime; npm packages under @basenative/*.',
-  greenput: 'Coming-soon site for greenput.com, with a private-host gate to the marketing Worker.',
+  greenput: 'Coming-soon site for greenput.com, with the owner hub on private.greenput.com (no marketing Worker forward).',
   'greenput-platform':
     'GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets.',
   pendingbusiness: 'Coming-soon site for pendingbusiness.com, with an APP binding to the private app.',
@@ -64,12 +64,12 @@ const PURPOSE = {
     'Private PendingBusiness app, served at private.pendingbusiness.com.',
   t4bs: 'Coming-soon site for t4bs.com.',
   't4bs-game': 'T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com.',
-  duganlabs: 'Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker.',
+  duganlabs: 'Coming-soon site for duganlabs.com, with the owner hub and portfolio on private.duganlabs.com (no legacy Worker forward).',
   'duganlabs-private':
-    'Legacy duganlabs.com site, now served at private.duganlabs.com.',
+    'Legacy duganlabs.com site (blog, ecosystem). Unrouted: no Worker binds it. Worker and KV kept, not deleted.',
   'warrendugan-private':
-    'Legacy warrendugan.com site, now served at private.warrendugan.com/site.',
-  warrendugan: 'Coming-soon site for warrendugan.com, with a private-host gate to the legacy site.',
+    'Legacy warrendugan.com site. Unrouted: no Worker binds it. Worker kept, not deleted.',
+  warrendugan: 'Coming-soon site for warrendugan.com, with the owner hub on private.warrendugan.com (no legacy Worker forward).',
   warrenmd: 'Coming-soon site for warrenmd.com (games, builds, side quests).',
   boxsized: 'Coming-soon site for boxsized.com (dev notes).',
   hipowerinc:
