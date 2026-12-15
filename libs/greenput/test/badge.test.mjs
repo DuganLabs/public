@@ -38,8 +38,8 @@ test('every app apex in the repo renders the badge except greenput.com', async (
   const root = new URL('../../../apps/', import.meta.url);
   let n = 0;
   for (const d of readdirSync(root)) {
-    const p = new URL(d + '/content.json', root);
-    if (!existsSync(p)) continue;
+    const p = [d + '/content.json', d + '/www/content.json'].map((x) => new URL(x, root)).find((u) => existsSync(u));
+    if (!p) continue;
     const content = JSON.parse(readFileSync(p, 'utf8'));
     if (typeof content.domain !== 'string' || content.privateForm === undefined && false) continue;
     let site;
@@ -61,8 +61,8 @@ test('approved footer wording is pinned: every tenant apex badge reads exactly "
   const root = new URL('../../../apps/', import.meta.url);
   let n = 0;
   for (const d of readdirSync(root)) {
-    const p = new URL(d + '/content.json', root);
-    if (!existsSync(p)) continue;
+    const p = [d + '/content.json', d + '/www/content.json'].map((x) => new URL(x, root)).find((u) => existsSync(u));
+    if (!p) continue;
     const content = JSON.parse(readFileSync(p, 'utf8'));
     let site;
     try { site = createTenant(content); } catch { continue; }
