@@ -73,7 +73,7 @@ export default {
       {
         "id": "T5",
         "kind": "task",
-        "status": "proposed",
+        "status": "accepted",
         "title": "Light-mode brand fill contrast (see basenative/F6)",
         "props": {
           "epic": "E6",

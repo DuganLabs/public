@@ -29,13 +29,13 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | App | Backlog | Ready | In Progress | Review | Done | Briefs (open/total) | Board |
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
-| boxsized | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
+| boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 41 | 7 | 0 | 1 | 14 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 24 | 2 | 0 | 3 | 5 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
-| hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
+| hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 1 | 0 | 2 | 3 | 6/7 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 2 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
-| theduganhouse | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
+| theduganhouse | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 0 | 0 | 0 | 1 | 4 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
@@ -61,11 +61,12 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (15)
+## Ready (18)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
+- boxsized/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
 - duganlabs/T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1) (brief F32, epic E14)
 - duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
 - duganlabs/T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows (brief F34, epic E14)
@@ -75,9 +76,11 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - greenput/T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert) (brief F20, epic E14)
 - greenput/T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records (brief F28, epic E14)
+- hipowerinc/T7 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in to private.pendingbusiness.com (brief F3, epic E14)
 - t4bs/T5 — T4BS landing keeps the email signup as the primary action, with a "Sign in and play" link to private.t4bs.com (brief F3, epic E14)
 - t4bs/T6 — Private T4BS brand shell (see pendingbusiness/F4) (epic E6)
+- theduganhouse/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
 
 ## Briefs
 
@@ -88,7 +91,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative/F3 Retire Canon Staging into BaseNative | done | 3/3 | [F3-retire-canon-staging-into-basenative.md](apps/basenative/pm/briefs/F3-retire-canon-staging-into-basenative.md) |
 | basenative/F4 Design ACs in the brief template | done | 4/4 | [F4-design-acs-in-the-brief-template.md](apps/basenative/pm/briefs/F4-design-acs-in-the-brief-template.md) |
 | basenative/F5 Dogfood BaseNative on the DuganLabs sites | accepted | 0/4 | [F5-dogfood-basenative-on-the-duganlabs-sites.md](apps/basenative/pm/briefs/F5-dogfood-basenative-on-the-duganlabs-sites.md) |
-| basenative/F6 Light-mode brand fill contrast | proposed | 0/4 | [F6-light-mode-brand-fill-contrast.md](apps/basenative/pm/briefs/F6-light-mode-brand-fill-contrast.md) |
+| basenative/F6 Light-mode brand fill contrast | proposed | 0/9 | [F6-light-mode-brand-fill-contrast.md](apps/basenative/pm/briefs/F6-light-mode-brand-fill-contrast.md) |
 | basenative/F7 Visual QA gate in CI | proposed | 0/3 | [F7-visual-qa-gate-in-ci.md](apps/basenative/pm/briefs/F7-visual-qa-gate-in-ci.md) |
 | basenative/F8 Hidden WebAuthn field accessible name | proposed | 0/2 | [F8-webauthn-field-accessible-name.md](apps/basenative/pm/briefs/F8-webauthn-field-accessible-name.md) |
 | basenative/F9 BaseNative docs and component-count consistency | proposed | 0/3 | [F9-basenative-docs-and-component-count.md](apps/basenative/pm/briefs/F9-basenative-docs-and-component-count.md) |

@@ -4,6 +4,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
+## Ready
+
 - T5 — Light-mode brand fill contrast (see basenative/F6)
   - epic: E6
   - see: basenative/F6
@@ -11,8 +13,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - lane: sem
   - source: CDO design audit, 2026-12-05
-
-## Ready
 
 ## In Progress
 
