@@ -46,6 +46,11 @@ function agent(cwd, reply, ...args) {
 }
 
 const moveCard = [{ op: 'move', id: 'T64', to: 'in_progress', note: 'T64 test' }];
+// The card under test must start in Ready whatever the live board says today.
+function readyCard(cwd) {
+  const f = join(cwd, CARD);
+  writeFileSync(f, readFileSync(f, 'utf8').replace(/^- status: .*$/m, '- status: accepted'));
+}
 const moveF4 = [{ op: 'move', id: 'F4', to: 'in_progress', note: 'T64 test' }];
 
 function stubSerializer(cwd, body) {
@@ -57,6 +62,7 @@ function stubSerializer(cwd, body) {
 
 test('a normal --write move changes only the moved card and leaves every brief byte-identical', () => {
   const cwd = fixture();
+  readyCard(cwd);
   try {
     const before = snapshot(cwd);
     assert.ok(before.has(F4) && before.has(CARD), 'fixture snapshot sees briefs and cards');
@@ -68,6 +74,7 @@ test('a normal --write move changes only the moved card and leaves every brief b
 
 test('CRLF working copy: --write does not rewrite untouched briefs or cards to LF', () => {
   const cwd = fixture();
+  readyCard(cwd);
   try {
     for (const sub of ['briefs', 'cards']) {
       const d = join(cwd, 'apps/duganlabs/pm', sub);
@@ -115,6 +122,7 @@ test('an interrupted write never leaves a brief empty or partial (atomic temp fi
 
 test('refuses to write a brief whose serialized output is empty, names the file, exits non-zero, writes nothing', () => {
   const cwd = fixture();
+  readyCard(cwd);
   try {
     stubSerializer(cwd, "if (b.id === 'F4') return '';");
     const before = snapshot(cwd);
@@ -127,6 +135,7 @@ test('refuses to write a brief whose serialized output is empty, names the file,
 
 test('refuses to shrink a brief the proposal did not edit; --allow-shrink permits it', () => {
   const cwd = fixture();
+  readyCard(cwd);
   try {
     // Trailing blank lines are dropped by serializeBrief, so the untouched F5 would be rewritten shorter.
     const f5name = readdirSync(join(cwd, 'apps/duganlabs/pm/briefs')).find((f) => f.startsWith('F5-'));
