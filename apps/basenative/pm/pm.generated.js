@@ -222,7 +222,7 @@ export default {
       {
         "id": "T15",
         "kind": "task",
-        "status": "in_progress",
+        "status": "review",
         "title": "deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)",
         "props": {
           "brief": "F11",
@@ -231,7 +231,7 @@ export default {
           "size": "S",
           "source": "CDO QA of the /pm boards, relayed by SEM, 2026-12-14",
           "why": "Second in the cross-app Ready order, right after duganlabs/T57: the CDO's diff is ready and one shared fix in deriveTheme (libs/basenative/src/brand.js) unblocks the eight /pm Review cards. Same file as the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5), so land together or in sequence.",
-          "last": "accepted -> in_progress by sem 2026-12-14 (CDO deriveTheme contrast fix, PR #218)"
+          "last": "in_progress -> review by sem 2026-12-14 (PR #218 merged a65ce7a8; CDO qa-131 harness: 102 failing contrast pairs on the old code, 0 on all 9 /pm boards light and dark with the fix; new brand test fails on old brand.js and passes with the fix)"
         }
       },
       {
