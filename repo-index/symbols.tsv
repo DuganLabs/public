@@ -4153,8 +4153,10 @@ checkbox	export	apps/basenative-framework/workspace/packages/components/src/chec
 checkbox	export	apps/basenative-framework/workspace/packages/components/src/index.js	30
 checkbox	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	80
 checkComparePage	function	apps/basenative-framework/workspace/scripts/check-compare-page.js	77
+checkCoverage	function	tools/deploy/layout-check.mjs	142
 Checked	export	apps/pendingbusiness-app/workspace/worker/src/routes/fields.ts	12
 checkLimit	function	apps/greenput-platform/workspace/apps/api/src/middleware/plan-limits.ts	113
+checkNames	function	tools/deploy/layout-check.mjs	130
 checkOnboarding	function	apps/pendingbusiness-app/workspace/worker/src/routes/onboarding.ts	192
 checkPassiveHouseCertifiable	function	apps/basenative-framework/workspace/examples/configurator/passive-house-engine.js	131
 checkTwilioVerification	function	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	102
@@ -5399,6 +5401,7 @@ directives	export	apps/basenative-framework/workspace/packages/runtime/src/index
 DIRECTIVES	export	apps/basenative-framework/workspace/packages/mcp/src/directives.js	9
 DIRECTIVES	export	apps/basenative-framework/workspace/packages/mcp/src/index.js	3
 DIRECTIVES	export	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	92
+dirProblems	function	tools/deploy/layout-check.mjs	55
 disableDebug	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5501
 disableDebug	function	apps/basenative-framework/workspace/packages/runtime/src/debug.js	60
 disableDebug	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	10
@@ -5720,6 +5723,7 @@ exists	export	tools/pm/verify-lib.mjs	12
 expandCompound	function	apps/basenative-framework/workspace/scripts/lib/css-model.js	247
 expect	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	150
 EXPECTED_APPS	export	tools/pm/verify-t7-portfolio.mjs	22
+expectedName	function	tools/deploy/layout-check.mjs	47
 explain	function	apps/greenput-platform/workspace/e2e/responsive/measure.ts	298
 exportToHTML	export	apps/basenative-framework/workspace/packages/visual-builder/src/index.js	3
 exportToHTML	function	apps/basenative-framework/workspace/packages/visual-builder/src/serializer.js	93
@@ -7388,6 +7392,7 @@ keyState	function	apps/basenative-framework/workspace/packages/keyboard/types/in
 KeyStatus	export	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	18
 KeyType	export	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	3
 kind	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	23
+KINDS	export	tools/deploy/layout-check.mjs	24
 knowledgeSummary	function	apps/t4bs-game/src/lib/game.js	95
 kv	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	83
 kv	export	apps/basenative-framework/workspace/packages/flags/src/index.js	4
@@ -7608,6 +7613,7 @@ loadFontBuffers	function	apps/basenative-framework/workspace/packages/og-image/t
 loadFonts	function	apps/basenative-framework/workspace/packages/og-image/src/fonts.js	244
 loadFonts	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	45
 loadFonts	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	78
+loadMap	function	tools/deploy/layout-check.mjs	203
 loadMessages	export	apps/basenative-framework/workspace/packages/i18n/src/index.js	5
 loadMessages	function	apps/basenative-framework/workspace/packages/i18n/src/loader.js	11
 loadMessages	function	apps/basenative-framework/workspace/packages/i18n/types/index.d.ts	46
@@ -7732,6 +7738,7 @@ mark	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	24
 MARK_KEYS	export	libs/basenative/src/index.js	13
 MARK_KEYS	export	libs/basenative/src/marks/index.js	14
 markAssetSvg	function	apps/greenput-platform/workspace/apps/brand-assets/src/lib/brand-card.ts	320
+markdown	function	tools/deploy/layout-check.mjs	187
 MARKDOWN_TOKEN_BUDGET	export	apps/basenative-framework/workspace/scripts/component-index.js	57
 markInvalid	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/settings-forms.ts	138
 MarkOptions	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	23
@@ -8406,6 +8413,7 @@ parseCustomProperties	function	apps/greenput-platform/workspace/libs/shared/desi
 parseCustomProperties	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	92
 parseDateRange	function	apps/greenput-platform/workspace/apps/api/src/routes/reports.ts	19
 parseDeclarations	function	apps/basenative-framework/workspace/scripts/lib/css-model.js	71
+parseDir	function	tools/deploy/layout-check.mjs	39
 parseDocument	function	apps/basenative-framework/workspace/packages/hmr/src/patch.js	62
 parseDocument	function	apps/basenative-framework/workspace/packages/hmr/types/patch.d.ts	20
 parseDollars	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/job-change-orders.ts	45
@@ -8951,6 +8959,7 @@ readPhoto	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.
 readPhoto	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	535
 readRegexLiteral	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	100
 readReleaseState	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	269
+readRepo	function	tools/deploy/layout-check.mjs	158
 readRepoFile	export	apps/basenative-framework/workspace/scripts/compare-stats.js	471
 readSettingsTab	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	97
 readTemplateLiteral	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	130
@@ -10303,10 +10312,12 @@ StationUnavailable	class	apps/basenative-framework/workspace/packages/station/ty
 StationUnavailable	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	10
 StatItem	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	16
 statsSummary	function	apps/t4bs-game/shared/admin-stats.js	69
+status	function	tools/deploy/layout-check.mjs	116
 STATUS_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimates.ts	69
 STATUS_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/jobs.ts	104
 STATUS_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/opportunities/opportunities.ts	67
 statusBadge	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/badge.ts	80
+STATUSES	export	tools/deploy/layout-check.mjs	26
 step	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	66
 step	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	46
 step	function	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	45
@@ -10531,6 +10542,7 @@ tag	export	apps/basenative-framework/workspace/examples/express/public/basenativ
 tag	export	apps/basenative-framework/workspace/packages/components/src/index.js	63
 tag	export	apps/basenative-framework/workspace/packages/components/src/tag/index.js	46
 tag	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	117
+TAGS	export	tools/deploy/layout-check.mjs	25
 TaxBracket	export	apps/pendingbusiness-app/workspace/packages/core/src/types.ts	31
 TaxThreshold	export	apps/pendingbusiness-app/workspace/packages/core/src/types.ts	119
 td	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/bind.ts	107
@@ -11124,6 +11136,7 @@ validateIconSet	function	apps/basenative-framework/workspace/packages/theme/src/
 validateLayout	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	16
 validateLayout	function	apps/basenative-framework/workspace/packages/keyboard/src/layouts.js	110
 validateLayout	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	61
+validateMap	function	tools/deploy/layout-check.mjs	72
 ValidateOptions	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	55
 validateRequired	function	apps/basenative-framework/workspace/packages/doppler/src/required.js	51
 validateRequired	function	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	15
@@ -11355,6 +11368,7 @@ Wizard	export	apps/basenative-framework/workspace/packages/forms/types/index.d.t
 WizardOptions	export	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	67
 WizardResult	export	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	74
 WizardStep	export	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	61
+WORD	export	tools/deploy/layout-check.mjs	28
 WORD_BONUS	export	apps/t4bs-game/shared/pure.js	28
 wordmark	function	apps/basenative-framework/workspace/packages/favicon/src/glyphs.js	113
 wordmark	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	43
