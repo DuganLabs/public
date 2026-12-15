@@ -20,10 +20,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T9 — Retire POST /api/waitlist on the PendingBusiness app; the waitlist runs through the GreenPut signup flow
   - brief: F7
   - epic: E14
-  - priority: P1
+  - priority: P2
   - size: S
   - after: greenput/T22, greenput/T31, duganlabs/T31
   - source: SEM triage, 2026-12-14 (F24 PendingBusiness waitlist criterion)
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). Sequenced after greenput T22 and T31.
 
 ## Ready
 
@@ -31,11 +32,19 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F3
   - roadmap: R4
   - epic: E14
-  - priority: P1
+  - priority: P0
   - size: S
   - why: Re-scoped 2026-12-14 (SEM triage): the apex keeps the E14 email signup (primary action, button "Notify me") and gains a secondary "Sign in" link. CDO design ACs attached 2026-12-14.
   - source: SEM triage, 2026-12-14
   - decision: Chief, 2026-12-05
+- T10 — Private PendingBusiness shell follows the pendingbusiness brand block: primary #475569, theme-color #475569 light / #1b1f25 dark
+  - brief: F8
+  - epic: E6
+  - priority: P2
+  - size: S
+  - after: pendingbusiness/T6
+  - source: CDO QA of pendingbusiness/T6, relayed by SEM, 2026-12-14
+  - why: Follow-up to T6, which stays in Review. The CDO's decision is the design AC. Skip link and canonical fixes stay inside T6.
 
 ## In Progress
 

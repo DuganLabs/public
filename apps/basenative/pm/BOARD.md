@@ -26,10 +26,10 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - lane: sem
   - source: CDO design audit, 2026-12-05
-- T12 — Hidden WebAuthn field accessible name
+- T12 — Hidden WebAuthn field accessible name: aria-label="Username (passkey autofill)" on the hidden input in libs/basenative/src/render.js (7 /login pages)
   - brief: F8
   - epic: E6
-  - priority: P3
+  - priority: P2
   - size: XS
   - lane: sem
   - source: CDO design audit, 2026-12-05
@@ -43,6 +43,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+- T15 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)
+  - brief: F11
+  - epic: E6
+  - priority: P1
+  - size: S
+  - source: CDO QA of the /pm boards, relayed by SEM, 2026-12-14
+  - why: Second in the cross-app Ready order, right after duganlabs/T57: the CDO's diff is ready and one shared fix in deriveTheme (libs/basenative/src/brand.js) unblocks the eight /pm Review cards. Same file as the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5), so land together or in sequence.
 - T7 — Map coming-soon tokens onto BaseNative roles
   - brief: F5
   - epic: E6

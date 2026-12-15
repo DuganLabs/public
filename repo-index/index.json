@@ -3565,7 +3565,7 @@
         "board": "apps/basenative/pm/BOARD.md",
         "columns": [
           5,
-          3,
+          4,
           1,
           0,
           5
@@ -3630,6 +3630,12 @@
             "title": "Local models fine-tuned on BaseNative: research and feasibility",
             "status": "proposed",
             "file": "apps/basenative/pm/briefs/F10-local-models-fine-tuned-on-basenative.md"
+          },
+          {
+            "id": "F11",
+            "title": "deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)",
+            "status": "accepted",
+            "file": "apps/basenative/pm/briefs/F11-derivetheme-contrast-private-pill-and-status-chips.md"
           }
         ]
       },
@@ -3662,11 +3668,11 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          41,
-          6,
-          0,
-          2,
-          14
+          42,
+          4,
+          1,
+          1,
+          15
         ],
         "briefs": [
           {
@@ -3885,11 +3891,11 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          24,
-          2,
+          26,
           0,
-          3,
-          5
+          0,
+          1,
+          7
         ],
         "briefs": [
           {
@@ -4116,7 +4122,7 @@
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
           3,
-          1,
+          2,
           0,
           2,
           3
@@ -4163,6 +4169,12 @@
             "title": "Retire POST /api/waitlist on the PendingBusiness app",
             "status": "proposed",
             "file": "apps/pendingbusiness/pm/briefs/F7-retire-the-pendingbusiness-app-waitlist-route.md"
+          },
+          {
+            "id": "F8",
+            "title": "Private PendingBusiness shell follows the pendingbusiness brand block",
+            "status": "accepted",
+            "file": "apps/pendingbusiness/pm/briefs/F8-private-shell-follows-the-pendingbusiness-brand-block.md"
           }
         ]
       },

@@ -4,73 +4,98 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
+- T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records
+  - brief: F28
+  - epic: E14
+  - priority: P2
+  - size: S
+  - source: TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). notify.greenput.com sending DNS.
+- T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert)
+  - brief: F20
+  - epic: E14
+  - priority: P2
+  - size: M
+  - source: TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)
+  - why: #192 wired only the EMAIL binding on dl-greenput. Still left on T22: branded text and HTML templates, brand, the postal-address footer and log privacy (see F20). post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). Email templates, brand, postal footer and real send.
 - T31 — Warren: go on the final consent copy for the double opt-in and confirmation email; the DOI flag stays off for every tenant until it's done
   - epic: E14
-  - priority: P0
-  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here.
+  - priority: P2
+  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here. Go-live gate: Before DOI is turned on, exclude /unsubscribe/* and /confirm/* from the CF beacon (go-live condition from greenput T23, CDO QA, Dec 14). See duganlabs/T63 (beacon card). post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T34 — Declare the send_email binding on the other tenant Workers, as #192 did for dl-greenput; MAIL_SENDING stays off (protected paths)
   - brief: F28
   - epic: E14
-  - priority: P0
+  - priority: P2
   - size: M
   - after: T33, T22
   - source: TPM, 2026-12-14 (split from T22)
-  - why: Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records his go on the final consent copy (T31) and Chief approves MAIL_SENDING=on.
+  - why: Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records his go on the final consent copy (T31) and Chief approves MAIL_SENDING=on. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T35 — Set MAIL_EVENTS_SECRET in Doppler and enable bounce and complaint intake on dl-leads
   - brief: F30
   - epic: E14
-  - priority: P1
+  - priority: P2
   - size: S
   - after: T34
   - source: SEM triage, 2026-12-14 (greenput T23 gap: intake inert until MAIL_EVENTS_SECRET exists)
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T15 — Cookie consent on GreenPut: shared CMP, Consent Mode v2, GPC, Do Not Sell or Share
   - brief: F13
   - epic: E8
-  - priority: P0
+  - priority: P2
   - gated_by: lawyer_review: yes (banner copy, which tags count as sale or share, whether lead routing is a sale), and after F7 (T9), duganlabs F17 (T19) and F18 (T20). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T9 — Consent ledger service
   - brief: F7
   - epic: E8
-  - priority: P0
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T10 — TCPA written consent capture with versioned disclosures
   - brief: F8
   - epic: E9
-  - priority: P0
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T11 — Opt-out, STOP and revocation by any reasonable means
   - brief: F9
   - epic: E9
-  - priority: P0
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T12 — Quiet hours and Do Not Call gate before outbound
   - brief: F10
   - epic: E9
-  - priority: P0
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T32 — Dogfood: dl-leads send, bounce and complaint counters plus a /scorecard route for the private.duganlabs.com scorecard
   - epic: E14
   - brief: F29
-  - priority: P1
-  - why: source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first.
+  - priority: P2
+  - why: source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
   - after: T34
 - T13 — Compliance audit log
   - brief: F11
   - epic: E9
-  - priority: P1
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T16 — Privacy and communication preferences center
   - brief: F14
   - epic: E9
-  - priority: P1
+  - priority: P2
   - gated_by: after F7 (T9), F9 (T11) and F13 (T15), none merged. Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T17 — Data subject requests with verification and deadline clock
   - brief: F15
   - epic: E9
-  - priority: P1
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T18 — Retention schedules and TCPA record retention
   - brief: F16
   - epic: E9
   - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T19 — Lawful basis, records of processing, DPAs and service-provider terms
   - brief: F17
   - epic: E9
   - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T30 — Admin page on private.greenput.com
   - brief: F6
   - epic: E3
@@ -83,10 +108,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F12
   - epic: E9
   - priority: P3
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T20 — Sensitive personal information limits (deferred)
   - brief: F18
   - epic: E9
   - priority: P3
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T4 — TPM pass: next briefs from content.json and the README/PRD
   - epic: E1
   - roadmap: R3
@@ -95,66 +122,45 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T25 — W1: Live Turnstile and a real lead in D1 from hipowerinc.com
   - brief: F23
   - epic: E13
-  - priority: P1
+  - priority: P2
   - size: S
-  - why: First paid invoice, step 1. CAO executing.
+  - why: First paid invoice, step 1. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
   - blocked_by: no Turnstile result stored per lead; no real hipowerinc lead yet (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
 - T29 — Guards: protected paths, gemma4 default, usage ledger, dedup/spam flags
   - brief: F27
   - epic: E13
-  - priority: P1
+  - priority: P2
   - size: M
-  - why: Runs alongside W1. CAO executing.
+  - why: Runs alongside W1. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
   - blocked_by: no model-usage ledger; spam flagged by hand only; no tests for the gemma4 default or the ledger (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
 - T26 — W2: Routing lookup and email + SMS notification to the pilot operator
   - brief: F24
   - epic: E13
-  - priority: P1
+  - priority: P2
   - size: M
-  - why: After W1. CAO executing.
+  - why: After W1. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
   - blocked_by: operator contact inactive; lead_events empty; no Twilio sender or A2P result; no retry test (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
 - T27 — W3: Bilateral confirm, booking fee ($1), Stripe invoice via webhook
   - brief: F25
   - epic: E13
-  - priority: P1
+  - priority: P2
   - size: L
-  - why: After W2. CAO executing.
+  - why: After W2. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
   - blocked_by: no Stripe customer or invoice for HiPowerInc (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
 - T28 — W4: Full end-to-end lead trail to paid invoice (T25-T27 integrated)
   - brief: F26
   - epic: E13
-  - priority: P1
+  - priority: P2
   - size: S
-  - why: After W3. Closes E13.
+  - why: After W3. Closes E13. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
   - blocked_by: no real lead trail; no F26 evidence (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix.
 
 ## Ready
-
-- T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert)
-  - brief: F20
-  - epic: E14
-  - priority: P0
-  - size: M
-  - source: TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)
-  - why: #192 wired only the EMAIL binding on dl-greenput. Still left on T22: branded text and HTML templates, brand, the postal-address footer and log privacy (see F20). Stays in Ready.
-- T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records
-  - brief: F28
-  - epic: E14
-  - priority: P0
-  - size: S
-  - source: TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)
 
 ## In Progress
 
 ## Review
 
-- T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate)
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
-  - pr: https://github.com/DuganLabs/public/pull/131
-  - last: in_progress -> review by sem 2026-12-05 (pr opened)
 - T21 — Email subscribe flow type with double opt-in
   - brief: F19
   - epic: E14
@@ -162,16 +168,24 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/184
   - last: accepted -> review by sem 2026-12-14 (pr opened)
+
+## Done
+
 - T23 — One-click unsubscribe, suppression, bounces and complaints
   - brief: F21
   - epic: E14
   - priority: P0
   - lane: openclaw@mini
   - pr: https://github.com/DuganLabs/public/pull/185
-  - last: accepted -> review by sem 2026-12-14 (pr opened)
-
-## Done
-
+  - last: review -> done by sem 2026-12-14 (#185 merged 58b4b526; CDO visual QA qa-131 passed, verified from a local render because double opt-in is off)
+  - note: Before double opt-in goes live: exclude /unsubscribe/* and /confirm/* from the auto-injected CF Analytics beacon. Tracked as a go-live gate on greenput/T31 and an AC in greenput F19 (groom-8, #214).
+- T3 — Serve /pm from the greenput Worker (pmUpstream behind createPrivateGate)
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - pr: https://github.com/DuganLabs/public/pull/131
+  - last: review -> done by sem 2026-12-14 (#131 merged d1b7177; CDO visual QA qa-131 passed the greenput /pm board, local render 375/1280 light and dark)
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
   - brief: F1
   - epic: E2

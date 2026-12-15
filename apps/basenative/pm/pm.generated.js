@@ -143,11 +143,11 @@ export default {
         "id": "T12",
         "kind": "task",
         "status": "proposed",
-        "title": "Hidden WebAuthn field accessible name",
+        "title": "Hidden WebAuthn field accessible name: aria-label=\"Username (passkey autofill)\" on the hidden input in libs/basenative/src/render.js (7 /login pages)",
         "props": {
           "brief": "F8",
           "epic": "E6",
-          "priority": "P3",
+          "priority": "P2",
           "size": "XS",
           "lane": "sem",
           "source": "CDO design audit, 2026-12-05"
@@ -165,6 +165,20 @@ export default {
           "size": "S",
           "lane": "cao",
           "source": "CDO design audit, 2026-12-05"
+        }
+      },
+      {
+        "id": "T15",
+        "kind": "task",
+        "status": "accepted",
+        "title": "deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)",
+        "props": {
+          "brief": "F11",
+          "epic": "E6",
+          "priority": "P1",
+          "size": "S",
+          "source": "CDO QA of the /pm boards, relayed by SEM, 2026-12-14",
+          "why": "Second in the cross-app Ready order, right after duganlabs/T57: the CDO's diff is ready and one shared fix in deriveTheme (libs/basenative/src/brand.js) unblocks the eight /pm Review cards. Same file as the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5), so land together or in sequence."
         }
       },
       {
@@ -630,10 +644,10 @@ export default {
       "props": {
         "owner": "tpm",
         "tier": "0",
-        "worker": "CDO +1",
+        "worker": "CAO +0",
         "epic": "E6",
         "cards": "T12",
-        "priority": "P3",
+        "priority": "P2",
         "size": "XS",
         "lane": "sem",
         "source": "CDO design audit, 2026-12-05"
@@ -641,7 +655,7 @@ export default {
       "sections": [
         {
           "name": "Problem",
-          "text": "The Dec 5 audit found `<input id=\"passkey-user\" class=\"webauthn-fill\" name=\"username\" autocomplete=\"username webauthn\" tabindex=\"-1\">` visually hidden, with no accessible name, on every `private.<d>/login` page. The field is the WebAuthn conditional-UI input in `libs/coming-soon/src/webauthn.js` and `render.js`."
+          "text": "The Dec 5 audit found `<input id=\"passkey-user\" class=\"webauthn-fill\" name=\"username\" autocomplete=\"username webauthn\" tabindex=\"-1\">` visually hidden, with no accessible name, on every `private.<d>/login` page. The field is the WebAuthn conditional-UI input in `libs/coming-soon/src/webauthn.js` and `render.js`. Re-found by the CDO QA relayed by SEM on 2026-12-14: the input is now `libs/basenative/src/render.js` line 295, it has no aria-label, and it affects 7 /login pages. Carded again on the existing card basenative/T12 rather than a duplicate."
         },
         {
           "name": "Users",
@@ -657,7 +671,7 @@ export default {
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] Add `aria-label=\"Username\"` (or an equivalent name) without breaking passkey autofill. Checked with VoiceOver and a browser conditional-UI run.\n- [ ] No visual change. Screenshots at 375 and 1280 are unchanged."
+          "text": "- [ ] Add `aria-label=\"Username (passkey autofill)\"` to the hidden input in `libs/basenative/src/render.js` without breaking passkey autofill. Checked with VoiceOver and a browser conditional-UI run.\n- [ ] No visual change. Screenshots at 375 and 1280 are unchanged."
         },
         {
           "name": "Metrics",
@@ -764,6 +778,54 @@ export default {
         {
           "name": "Links",
           "text": "- `apps/basenative-framework/workspace/packages/`\n- `apps/basenative-framework/workspace/llms-full.txt`\n- `apps/basenative-framework/workspace/packages/evals/`"
+        }
+      ]
+    },
+    {
+      "id": "F11",
+      "kind": "brief",
+      "slug": "derivetheme-contrast-private-pill-and-status-chips",
+      "file": "F11-derivetheme-contrast-private-pill-and-status-chips.md",
+      "title": "deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CDO +1",
+        "epic": "E6",
+        "cards": "T15",
+        "priority": "P1",
+        "size": "S",
+        "source": "CDO QA of the /pm boards, relayed by SEM, 2026-12-14"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The CDO's QA of the private /pm boards found that the only failure is contrast: the Private pill and the status chips measure 3.87-4.23:1, below 4.5:1 for text. It fails on the eight /pm cards in Review: boxsized/T3, hipowerinc/T5, theduganhouse/T3, pendingbusiness/T3, t4bs/T3, visitnorthwood/T4, warrendugan/T3 and warrenmd/T3. The colors come from the shared theme, `deriveTheme` in `libs/basenative/src/brand.js`, so one shared fix clears all eight."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, reading the /pm boards on each private host; SEM, who closes the eight Review cards; the CDO, who re-runs QA."
+        },
+        {
+          "name": "Outcome",
+          "text": "Pill and chip text on every private /pm board is at least 4.5:1 in light and dark, and the eight /pm Review cards can close."
+        },
+        {
+          "name": "Scope",
+          "text": "In: one shared fix in `deriveTheme` in `libs/basenative/src/brand.js`. The CDO has a diff ready, and it matches the basenative F6 design ACs.\nOut: the F6 fill and `accent-strong` work itself (basenative F6: basenative T10, boxsized T5, hipowerinc T7, theduganhouse T5), and any per-site override.\nSequencing: the F6 contrast cards change the same file, so this card and those land together or one after the other, never as conflicting parallel edits.\nRank: second in the cross-app Ready order, right after duganlabs/T57, because the diff is ready and it unblocks eight cards.\nTier 0: the diff exists and the change is a token adjustment with a measured check."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] Chip and pill text is at least 4.5:1 in light and dark on all eight private /pm boards (boxsized, hipowerinc, theduganhouse, pendingbusiness, t4bs, visitnorthwood, warrendugan, warrenmd).\n- [ ] The fix follows the F6 design ACs: only OKLCH lightness changes, the hue stays fixed, and chroma is clamped to the sRGB gamut. No hand-picked hexes.\n- [ ] The CDO re-runs QA on the eight boards and signs off.\n- [ ] After that sign-off, SEM can close the eight Review cards: boxsized/T3, hipowerinc/T5, theduganhouse/T3, pendingbusiness/T3, t4bs/T3, visitnorthwood/T4, warrendugan/T3 and warrenmd/T3.\n- [ ] The F6 brand contrast tests still pass, and the change lands together with or in sequence with the F6 contrast cards (boxsized/T5, hipowerinc/T7, theduganhouse/T5)."
+        },
+        {
+          "name": "Metrics",
+          "text": "Private /pm boards where the Private pill or status chips are below 4.5:1: 8 today; target 0."
+        },
+        {
+          "name": "Links",
+          "text": "- libs/basenative/src/brand.js (deriveTheme)\n- basenative F6 (design ACs 1-5)"
         }
       ]
     }
