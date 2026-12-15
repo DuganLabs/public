@@ -30,7 +30,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 1 | 5 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 41 | 3 | 1 | 0 | 18 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| duganlabs | 41 | 2 | 2 | 0 | 18 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 27 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 2 | 0 | 2 | 3 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
@@ -55,18 +55,18 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - warrendugan/T3 — Serve /pm from the warrendugan Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - warrenmd/T3 — Serve /pm from the warrenmd Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 
-## In Progress (2)
+## In Progress (3)
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
+- duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2) (brief F32, epic E14)
 
-## Ready (13)
+## Ready (12)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - boxsized/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
-- duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - hipowerinc/T7 — Light-mode brand fill contrast (see basenative/F6) (epic E6)

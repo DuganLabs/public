@@ -230,10 +230,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
-- T39 — ADR: target layout, Nx rule, Worker naming
-  - brief: F26
-  - epic: E12
-  - priority: P0
 - T8 — Scheduled TPM and SEM loop on local Ollama
   - brief: F6
   - epic: E5
@@ -251,6 +247,11 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## In Progress
 
+- T39 — ADR: target layout, Nx rule, Worker naming
+  - brief: F26
+  - epic: E12
+  - priority: P0
+  - last: accepted -> in_progress by sem 2026-12-15 (SEM helper picked up on the Tower; ADR 0009 for brief F26; T62 files left alone)
 - T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2)
   - brief: F32
   - epic: E14
