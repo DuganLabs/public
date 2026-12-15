@@ -30,8 +30,8 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 |---|---|---|---|---|---|---|---|
 | basenative | 5 | 3 | 1 | 0 | 5 | 7/10 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
-| duganlabs | 41 | 7 | 0 | 1 | 14 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 24 | 2 | 0 | 3 | 5 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| duganlabs | 42 | 6 | 0 | 1 | 14 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
+| greenput | 26 | 0 | 0 | 3 | 5 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 1 | 0 | 2 | 3 | 6/7 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 2 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
@@ -61,21 +61,18 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (18)
+## Ready (15)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
 - basenative/T9 — Upgrade t4bs-game and pendingbusiness-app to BaseNative 3.x (brief F5, epic E6)
 - boxsized/T5 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
 - duganlabs/T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1) (brief F32, epic E14)
-- duganlabs/T27 — Dogfooding scorecard, runbook and acceptance gate (brief F25, epic E14)
-- duganlabs/T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows (brief F34, epic E14)
 - duganlabs/T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps (brief F34, epic E14)
+- duganlabs/T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows (brief F34, epic E14)
 - duganlabs/T39 — ADR: target layout, Nx rule, Worker naming (brief F26, epic E12)
 - duganlabs/T8 — Scheduled TPM and SEM loop on local Ollama (brief F6, epic E5)
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
-- greenput/T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert) (brief F20, epic E14)
-- greenput/T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records (brief F28, epic E14)
 - hipowerinc/T7 — Light-mode brand fill contrast (see basenative/F6) (epic E6)
 - pendingbusiness/T5 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in to private.pendingbusiness.com (brief F3, epic E14)
 - t4bs/T5 — T4BS landing keeps the email signup as the primary action, with a "Sign in and play" link to private.t4bs.com (brief F3, epic E14)

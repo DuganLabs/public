@@ -14,85 +14,88 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T19 — Shared consent management platform package
   - brief: F17
   - epic: E8
-  - priority: P0
+  - priority: P2
   - gated_by: lawyer_review: yes (default banner copy and category definitions). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog; E8 ranks below the E14 foundation cards.
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T20 — Consent Mode v2 signals and region-aware defaults
   - brief: F18
   - epic: E8
-  - priority: P0
+  - priority: P2
   - gated_by: lawyer_review: yes (region table), and after T19 (F17). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T63 — Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that
   - brief: F35
   - epic: E8
-  - priority: P1
+  - priority: P2
   - size: S
   - source: CDO flag, Chief 2026-12-14
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T28 — Rollout: greenput apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P0
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T29 — Rollout: duganlabs apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P0
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T30 — Rollout: basenative apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P0
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T31 — Rollout: pendingbusiness apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) The /api/waitlist retirement on the PendingBusiness app is pendingbusiness/T9.
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) The /api/waitlist retirement on the PendingBusiness app is pendingbusiness/T9. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T32 — Rollout: t4bs apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T33 — Rollout: boxsized apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T34 — Rollout: hipowerinc apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T35 — Rollout: theduganhouse apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T36 — Rollout: visitnorthwood apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T37 — Rollout: warrendugan apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T38 — Rollout: warrenmd apex end-to-end subscribe, confirm and unsubscribe through the GreenPut flow (apex signup delivered by #181)
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
   - after: greenput/T22, greenput/T31
-  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.)
+  - why: Apex part done by #181: the apex serves the shared email signup (form#lead posting to /api/lead, the GreenPut signup vertical intake). Not met yet: an end-to-end subscribe, confirm and unsubscribe through the GreenPut flow, which needs mail sending (greenput T22) and double opt-in on (after greenput T31, Warren's go on the final consent copy). Stays in Backlog. (Re-scoped 2026-12-14 after SEM triage.) post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). The remaining part is the end-to-end confirm and unsubscribe through mail.
 - T54 — Create libs/greenput and move reusable framework parts from greenput-platform (path only)
   - brief: F30
   - epic: E12
@@ -224,7 +227,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T26 — Migrate existing dl-leads signups and retire ad hoc lead forms
   - brief: F24
   - epic: E14
-  - priority: P1
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
+- T27 — Dogfooding scorecard, runbook and acceptance gate
+  - brief: F25
+  - epic: E14
+  - priority: P2
+  - why: post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). Dogfooding scorecard and acceptance gate for offering a flow to customers.
 
 ## Ready
 
@@ -235,27 +244,23 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - after: T55, T56
   - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
-- T27 — Dogfooding scorecard, runbook and acceptance gate
-  - brief: F25
-  - epic: E14
-  - priority: P1
-- T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
-  - brief: F34
-  - epic: E14
-  - priority: P1
-  - size: S
-  - source: TPM, 2026-12-14
 - T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
   - brief: F34
   - epic: E14
-  - priority: P1
+  - priority: P0
   - size: M
   - after: T59
+  - source: TPM, 2026-12-14
+- T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
+  - brief: F34
+  - epic: E14
+  - priority: P0
+  - size: S
   - source: TPM, 2026-12-14
 - T39 — ADR: target layout, Nx rule, Worker naming
   - brief: F26
   - epic: E12
-  - priority: P1
+  - priority: P0
 - T8 — Scheduled TPM and SEM loop on local Ollama
   - brief: F6
   - epic: E5

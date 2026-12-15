@@ -105,7 +105,7 @@ export default {
           "brief": "F3",
           "roadmap": "R4",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P0",
           "size": "S",
           "why": "Re-scoped 2026-12-14 (SEM triage): the landing keeps the E14 email signup (primary action, button \"Notify me\") and gains a secondary \"Sign in and play\" link. CDO design ACs attached 2026-12-14.",
           "source": "SEM triage, 2026-12-14",

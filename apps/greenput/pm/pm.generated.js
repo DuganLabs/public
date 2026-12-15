@@ -109,14 +109,42 @@ export default {
     "milestones": [],
     "backlog": [
       {
+        "id": "T33",
+        "kind": "task",
+        "status": "proposed",
+        "title": "notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records",
+        "props": {
+          "brief": "F28",
+          "epic": "E14",
+          "priority": "P2",
+          "size": "S",
+          "source": "TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). notify.greenput.com sending DNS."
+        }
+      },
+      {
+        "id": "T22",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert)",
+        "props": {
+          "brief": "F20",
+          "epic": "E14",
+          "priority": "P2",
+          "size": "M",
+          "source": "TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)",
+          "why": "#192 wired only the EMAIL binding on dl-greenput. Still left on T22: branded text and HTML templates, brand, the postal-address footer and log privacy (see F20). post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers). Email templates, brand, postal footer and real send."
+        }
+      },
+      {
         "id": "T31",
         "kind": "task",
         "status": "proposed",
         "title": "Warren: go on the final consent copy for the double opt-in and confirmation email; the DOI flag stays off for every tenant until it's done",
         "props": {
           "epic": "E14",
-          "priority": "P0",
-          "why": "Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here."
+          "priority": "P2",
+          "why": "Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -127,11 +155,11 @@ export default {
         "props": {
           "brief": "F28",
           "epic": "E14",
-          "priority": "P0",
+          "priority": "P2",
           "size": "M",
           "after": "T33, T22",
           "source": "TPM, 2026-12-14 (split from T22)",
-          "why": "Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records his go on the final consent copy (T31) and Chief approves MAIL_SENDING=on."
+          "why": "Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records his go on the final consent copy (T31) and Chief approves MAIL_SENDING=on. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -142,10 +170,11 @@ export default {
         "props": {
           "brief": "F30",
           "epic": "E14",
-          "priority": "P1",
+          "priority": "P2",
           "size": "S",
           "after": "T34",
-          "source": "SEM triage, 2026-12-14 (greenput T23 gap: intake inert until MAIL_EVENTS_SECRET exists)"
+          "source": "SEM triage, 2026-12-14 (greenput T23 gap: intake inert until MAIL_EVENTS_SECRET exists)",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -156,8 +185,9 @@ export default {
         "props": {
           "brief": "F13",
           "epic": "E8",
-          "priority": "P0",
-          "gated_by": "lawyer_review: yes (banner copy, which tags count as sale or share, whether lead routing is a sale), and after F7 (T9), duganlabs F17 (T19) and F18 (T20). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog."
+          "priority": "P2",
+          "gated_by": "lawyer_review: yes (banner copy, which tags count as sale or share, whether lead routing is a sale), and after F7 (T9), duganlabs F17 (T19) and F18 (T20). Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -168,7 +198,8 @@ export default {
         "props": {
           "brief": "F7",
           "epic": "E8",
-          "priority": "P0"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -179,7 +210,8 @@ export default {
         "props": {
           "brief": "F8",
           "epic": "E9",
-          "priority": "P0"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -190,7 +222,8 @@ export default {
         "props": {
           "brief": "F9",
           "epic": "E9",
-          "priority": "P0"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -201,7 +234,8 @@ export default {
         "props": {
           "brief": "F10",
           "epic": "E9",
-          "priority": "P0"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -212,8 +246,8 @@ export default {
         "props": {
           "epic": "E14",
           "brief": "F29",
-          "priority": "P1",
-          "why": "source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first.",
+          "priority": "P2",
+          "why": "source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).",
           "after": "T34"
         }
       },
@@ -225,7 +259,8 @@ export default {
         "props": {
           "brief": "F11",
           "epic": "E9",
-          "priority": "P1"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -236,8 +271,9 @@ export default {
         "props": {
           "brief": "F14",
           "epic": "E9",
-          "priority": "P1",
-          "gated_by": "after F7 (T9), F9 (T11) and F13 (T15), none merged. Design ACs from the CDO are attached (2026-12-14). Stays in Backlog."
+          "priority": "P2",
+          "gated_by": "after F7 (T9), F9 (T11) and F13 (T15), none merged. Design ACs from the CDO are attached (2026-12-14). Stays in Backlog.",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -248,7 +284,8 @@ export default {
         "props": {
           "brief": "F15",
           "epic": "E9",
-          "priority": "P1"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -259,7 +296,8 @@ export default {
         "props": {
           "brief": "F16",
           "epic": "E9",
-          "priority": "P2"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -270,7 +308,8 @@ export default {
         "props": {
           "brief": "F17",
           "epic": "E9",
-          "priority": "P2"
+          "priority": "P2",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -303,7 +342,8 @@ export default {
         "props": {
           "brief": "F12",
           "epic": "E9",
-          "priority": "P3"
+          "priority": "P3",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -314,7 +354,8 @@ export default {
         "props": {
           "brief": "F18",
           "epic": "E9",
-          "priority": "P3"
+          "priority": "P3",
+          "why": "post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers)."
         }
       },
       {
@@ -337,9 +378,9 @@ export default {
         "props": {
           "brief": "F23",
           "epic": "E13",
-          "priority": "P1",
+          "priority": "P2",
           "size": "S",
-          "why": "First paid invoice, step 1. CAO executing.",
+          "why": "First paid invoice, step 1. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).",
           "blocked_by": "no Turnstile result stored per lead; no real hipowerinc lead yet (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
         }
       },
@@ -351,9 +392,9 @@ export default {
         "props": {
           "brief": "F27",
           "epic": "E13",
-          "priority": "P1",
+          "priority": "P2",
           "size": "M",
-          "why": "Runs alongside W1. CAO executing.",
+          "why": "Runs alongside W1. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).",
           "blocked_by": "no model-usage ledger; spam flagged by hand only; no tests for the gemma4 default or the ledger (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
         }
       },
@@ -365,9 +406,9 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E13",
-          "priority": "P1",
+          "priority": "P2",
           "size": "M",
-          "why": "After W1. CAO executing.",
+          "why": "After W1. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).",
           "blocked_by": "operator contact inactive; lead_events empty; no Twilio sender or A2P result; no retry test (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
         }
       },
@@ -379,9 +420,9 @@ export default {
         "props": {
           "brief": "F25",
           "epic": "E13",
-          "priority": "P1",
+          "priority": "P2",
           "size": "L",
-          "why": "After W2. CAO executing.",
+          "why": "After W2. CAO executing. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).",
           "blocked_by": "no Stripe customer or invoice for HiPowerInc (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
         }
       },
@@ -393,37 +434,10 @@ export default {
         "props": {
           "brief": "F26",
           "epic": "E13",
-          "priority": "P1",
+          "priority": "P2",
           "size": "S",
-          "why": "After W3. Closes E13.",
+          "why": "After W3. Closes E13. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).",
           "blocked_by": "no real lead trail; no F26 evidence (CAO review of main 854e580, 2026-12-14). Most gaps wait on a real pilot lead, the Stripe customer and invoice, and the Twilio number. The verify script prints VERIFIED unconditionally; CAO is carding a fix."
-        }
-      },
-      {
-        "id": "T22",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert)",
-        "props": {
-          "brief": "F20",
-          "epic": "E14",
-          "priority": "P0",
-          "size": "M",
-          "source": "TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)",
-          "why": "#192 wired only the EMAIL binding on dl-greenput. Still left on T22: branded text and HTML templates, brand, the postal-address footer and log privacy (see F20). Stays in Ready."
-        }
-      },
-      {
-        "id": "T33",
-        "kind": "task",
-        "status": "accepted",
-        "title": "notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records",
-        "props": {
-          "brief": "F28",
-          "epic": "E14",
-          "priority": "P0",
-          "size": "S",
-          "source": "TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)"
         }
       },
       {
