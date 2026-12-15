@@ -2078,43 +2078,12 @@
       "dependsOn": [],
       "usedBy": [
         "basenative",
-        "coming-soon",
         "duganlabs",
         "greenput",
         "greenput-kit",
         "pm",
         "warrendugan"
       ],
-      "parent": null
-    },
-    {
-      "name": "coming-soon",
-      "type": "lib",
-      "path": "libs/coming-soon",
-      "purpose": "Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain.",
-      "domain": null,
-      "tags": [
-        "npm:private",
-        "scope:shared",
-        "type:kit"
-      ],
-      "entry": [
-        "libs/coming-soon/src/index.js"
-      ],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
-      "keyFiles": [
-        "libs/coming-soon/src/index.js",
-        "libs/coming-soon/package.json",
-        "libs/coming-soon/project.json"
-      ],
-      "test": "node --test 'libs/coming-soon/test/*.test.mjs'",
-      "dependsOn": [
-        "basenative-kit",
-        "greenput-kit"
-      ],
-      "usedBy": [],
       "parent": null
     },
     {
@@ -2147,7 +2116,6 @@
       "usedBy": [
         "basenative",
         "boxsized",
-        "coming-soon",
         "duganlabs",
         "greenput",
         "hipowerinc",
@@ -2234,16 +2202,6 @@
         "libs/greenput/src/content.js",
         "libs/greenput/src/leads-store.js",
         "libs/greenput/src/footer.js"
-      ],
-      "present": true
-    },
-    {
-      "area": "Site kit shim",
-      "path": "libs/coming-soon/src",
-      "change": "Re-exports BaseNative and GreenPut so the 11 site Workers and libs/pm keep importing @duganlabs/coming-soon until P6. Do not add code here.",
-      "files": [
-        "libs/coming-soon/src/index.js",
-        "libs/coming-soon/src/site.js"
       ],
       "present": true
     },
@@ -2947,10 +2905,6 @@
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
-      },
-      "coming-soon": {
-        "secrets": [],
-        "vars": []
       },
       "duganlabs": {
         "secrets": [],

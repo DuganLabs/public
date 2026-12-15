@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Render every owner-facing page (login, owner-setup, /app hub, /app/leads) from the
 // shared lib at 320/768/1280 in light and dark. Usage from the repo root:
-//   node libs/coming-soon/scripts/ui-screenshots.mjs [outDir] [app]
+//   node libs/greenput/scripts/ui-screenshots.mjs [outDir] [app]
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { createSite } from '../src/index.js';
+import { createTenant as createSite } from '../src/tenant.js';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const app = process.argv[3] ?? 'basenative';
-const outDir = process.argv[2] ?? 'libs/coming-soon/test/screenshots';
+const outDir = process.argv[2] ?? 'libs/greenput/test/screenshots';
 const c = JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8'));
 const site = createSite(c);
 const leads = [

@@ -1,6 +1,6 @@
 // Lead flow on GreenPut tenants (ADR 0008 P3): /api/lead (and the email
 // subscribe), consent and SMS-consent versioning, the private lead form,
-// booking links and the Stripe webhook proxy. Moved from libs/coming-soon.
+// booking links and the Stripe webhook proxy. Moved from the retired coming-soon kit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTenant as createSite } from '../src/tenant.js';

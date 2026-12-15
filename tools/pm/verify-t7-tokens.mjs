@@ -58,7 +58,7 @@ try {
 
 console.log('\n3. Checking brand test exists...');
 try {
-  const testPath = path.join(dir, 'libs/coming-soon/test/brand.test.mjs');
+  const testPath = path.join(dir, 'libs/greenput/test/brand.test.mjs');
   if (existsSync(testPath)) {
     console.log('   OK: brand.test.mjs exists for visual QA');
     const content = readFileSync(testPath, 'utf8');

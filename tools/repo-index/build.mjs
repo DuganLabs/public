@@ -51,8 +51,6 @@ const SKIP_DIRS = new Set([
 
 /** Known one-line purposes when package.json / content.json are too thin. */
 const PURPOSE = {
-  'coming-soon':
-    'Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain.',
   leads:
     'Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding.',
   basenative: 'Coming-soon site for basenative.com (BaseNative marketing).',
@@ -118,15 +116,6 @@ const HOTSPOTS = [
       'libs/greenput/src/content.js',
       'libs/greenput/src/leads-store.js',
       'libs/greenput/src/footer.js',
-    ],
-  },
-  {
-    area: 'Site kit shim',
-    path: 'libs/coming-soon/src',
-    change: 'Re-exports BaseNative and GreenPut so the 11 site Workers and libs/pm keep importing @duganlabs/coming-soon until P6. Do not add code here.',
-    files: [
-      'libs/coming-soon/src/index.js',
-      'libs/coming-soon/src/site.js',
     ],
   },
   {
@@ -1018,7 +1007,7 @@ function renderIndex(data) {
   w('');
   w('## How to use');
   w('');
-  w('- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form and site routing: `libs/coming-soon`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`. New micro site (tenant entry + domain + Turnstile hostname): `docs/greenput/onboarding-micro-site.md`.');
+  w('- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form, consent and site routing (createTenant): `libs/greenput`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`. New micro site (tenant entry + domain + Turnstile hostname): `docs/greenput/onboarding-micro-site.md`.');
   w('- Per-site name, colors, copy, OG: `apps/<domain>/content.json`.');
   w('- New domain: `node tools/scripts/new-app.mjs example.com` (GreenPut tenant on createTenant; seeds `apps/<name>/pm/` and prints the live-steps checklist).');
   w('- Routes and Worker/Pages names: `repo-index/routes.md`, or each app\u2019s `wrangler.toml`.');
@@ -1068,7 +1057,7 @@ function renderIndex(data) {
 
   w('## Architecture notes');
   w('');
-  w('- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site UI and owner auth are `libs/basenative`; `libs/coming-soon` is the site kit (routing, lead form) and re-exports the moved modules until P6. Anything that involves billing or hosting runs through GreenPut.');
+  w('- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site UI and owner auth are `libs/basenative`; `libs/greenput` hosts every site as a tenant (routing, lead form, consent). Anything that involves billing or hosting runs through GreenPut.');
   w('- Placement in the single DuganLabs Cloudflare account follows billing: DuganLabs-paid apps sit alongside GreenPut; GreenPut-billed apps (for example HiPowerInc) sit under GreenPut. Hosting is at cost; revenue is from the leads architecture.');
   w('- `private.<domain>` is the owner area. The public apex is the coming-soon page and lead form. `/app` on the apex redirects to `private.`. A site with `privateForm: true` (hipowerinc) has no public form: its lead form is at `private.<domain>/lead-form` behind the owner login and posts to the same dl-leads pipeline.');
   w('- `services/leads` has no public route. Sites reach it through the `LEADS` service binding.');

@@ -6,7 +6,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 
 ## How to use
 
-- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form and site routing: `libs/coming-soon`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`. New micro site (tenant entry + domain + Turnstile hostname): `docs/greenput/onboarding-micro-site.md`.
+- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form, consent and site routing (createTenant): `libs/greenput`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`. New micro site (tenant entry + domain + Turnstile hostname): `docs/greenput/onboarding-micro-site.md`.
 - Per-site name, colors, copy, OG: `apps/<domain>/content.json`.
 - New domain: `node tools/scripts/new-app.mjs example.com` (GreenPut tenant on createTenant; seeds `apps/<name>/pm/` and prints the live-steps checklist).
 - Routes and Worker/Pages names: `repo-index/routes.md`, or each app’s `wrangler.toml`.
@@ -45,7 +45,6 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 |---|---|---|---|---|
 | basenative-framework | `apps/basenative-framework` | BaseNative design system and runtime; npm packages under @basenative/*. | `basenative-worker` | — |
 | basenative-kit | `libs/basenative` | BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell and layout, brand and marks, security headers, the private-host gate and owner passkey login (src/auth), and the passkey store contract. Never imports GreenPut (ADR 0008). | — | — |
-| coming-soon | `libs/coming-soon` | Shared landing, lead form, passkey login, and owner hub for every DuganLabs domain. | — | — |
 | greenput-kit | `libs/greenput` | GreenPut tenant hosting for every DuganLabs site: tenant contract and validator, footer credit, and the home of lead flows, consent, email subscribe and billing. Builds on @duganlabs/basenative only (ADR 0008). | — | — |
 | pm | `libs/pm` | BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | — | — |
 
@@ -55,7 +54,6 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 |---|---|---|---|
 | Shared UI, runtime, site Worker, owner login (BaseNative) | `libs/basenative/src` | createSite (the site Worker), page layouts and stylesheet, brand and marks, security headers, tokens, page shell. Owner passkey login, its HTTP handlers and the private-host gate live in src/auth/ (protected path). Never imports GreenPut (ADR 0008). | `libs/basenative/src/site.js`, `libs/basenative/src/render.js`, `libs/basenative/src/styles.js`, `libs/basenative/src/brand.js`, `libs/basenative/src/headers.js`, `libs/basenative/src/auth/passkeys.js`, `libs/basenative/src/auth/gate.js`, `libs/basenative/src/auth/webauthn.js`, `libs/basenative/src/auth/access.js`, `libs/basenative/src/auth-store.js` |
 | Tenant hosting: lead flow, consent, booking, billing (GreenPut) | `libs/greenput/src` | createTenant (BaseNative createSite plus GreenPut), /api/lead and email subscribe, private lead form, consent version, booking links, Stripe webhook proxy, leads view, dl-leads passkey storage, content.json contract, footer credit. Lead routing changes need Warren. | `libs/greenput/src/tenant.js`, `libs/greenput/src/site.js`, `libs/greenput/src/consent.js`, `libs/greenput/src/content.js`, `libs/greenput/src/leads-store.js`, `libs/greenput/src/footer.js` |
-| Site kit shim | `libs/coming-soon/src` | Re-exports BaseNative and GreenPut so the 11 site Workers and libs/pm keep importing @duganlabs/coming-soon until P6. Do not add code here. | `libs/coming-soon/src/index.js`, `libs/coming-soon/src/site.js` |
 | Per-site brand and copy | `apps/<domain>/content.json` | Name, description, colors, OG, logo mark. Do not fork the kit; edit content.json. | — |
 | New domain app | `tools/scripts/new-app.mjs` | Scaffolds apps/<name> as a GreenPut tenant (content.json tenant contract, createTenant src/index.js with the /pm board, wrangler, deploy with production blocked, project), seeds apps/<name>/pm from tools/pm/seed.mjs, runs pm sync and prints the live-steps checklist (--checklist). | `tools/scripts/new-app.mjs`, `tools/nx/coming-soon-site.js`, `tools/pm/seed.mjs` |
 | Deploy and routes | `tools/deploy` | Build once, deploy staging then production. Per-app routes and secrets live in wrangler.toml and deploy.json. | `tools/deploy/deploy.sh`, `tools/deploy/build-worker.mjs`, `tools/deploy/deploy.schema.json`, `tools/deploy/plan.mjs`, `tools/deploy/fingerprint.mjs` |
@@ -75,7 +73,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 
 ## Architecture notes
 
-- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site UI and owner auth are `libs/basenative`; `libs/coming-soon` is the site kit (routing, lead form) and re-exports the moved modules until P6. Anything that involves billing or hosting runs through GreenPut.
+- Every DuganLabs domain shares IaC, auth, and the BaseNative UI runtime. Shared site UI and owner auth are `libs/basenative`; `libs/greenput` hosts every site as a tenant (routing, lead form, consent). Anything that involves billing or hosting runs through GreenPut.
 - Placement in the single DuganLabs Cloudflare account follows billing: DuganLabs-paid apps sit alongside GreenPut; GreenPut-billed apps (for example HiPowerInc) sit under GreenPut. Hosting is at cost; revenue is from the leads architecture.
 - `private.<domain>` is the owner area. The public apex is the coming-soon page and lead form. `/app` on the apex redirects to `private.`. A site with `privateForm: true` (hipowerinc) has no public form: its lead form is at `private.<domain>/lead-form` behind the owner login and posts to the same dl-leads pipeline.
 - `services/leads` has no public route. Sites reach it through the `LEADS` service binding.

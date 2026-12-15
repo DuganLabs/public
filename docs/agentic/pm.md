@@ -206,7 +206,7 @@ The linter (`lint()` in `model.js`) adds cross-file rules:
   checkboxes, `code`, and http(s) links only.
 - `/pm.json` returns the model.
 
-**Page rules.** It is server-rendered with the shared coming-soon `layout` and tokens. It uses a
+**Page rules.** It is server-rendered with the shared BaseNative `layout` and tokens. It uses a
 nonce CSP, no inline style attributes, `private, no-store` and `noindex`.
 
 **Writing.** In phase 1 the page is read-only. Owner actions come in phase 2 and will open a PR, so
@@ -266,7 +266,7 @@ CREATE TABLE pm_event (app TEXT NOT NULL, id TEXT NOT NULL, from_status TEXT, to
 
 ## New apps
 
-`node tools/scripts/new-app.mjs <domain>` scaffolds the coming-soon app, then calls `seedApp` in
+`node tools/scripts/new-app.mjs <domain>` scaffolds the GreenPut tenant app, then calls `seedApp` in
 `tools/pm/seed.mjs` for that app. The seed writes:
 
 - `product.md` from `content.json`. The default new-app content is `status: coming-soon` and

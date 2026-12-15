@@ -23,8 +23,8 @@ Each product is spread over sibling directories under `apps/`: `greenput` and `g
 | ADR 0008 P0 (#165) | The BaseNative / GreenPut boundary ADR. |
 | ADR 0008 P1 (#166) | `libs/basenative` and `libs/greenput` exist; the one-way boundary check target is on `basenative-kit`. |
 | ADR 0008 P2 to P5c (#167, #168, #169, #170, #178, #174) | All 11 sites run on `createTenant`; shared UI, runtime and owner login live in `libs/basenative`; lead, consent, billing and subscribe code live in `libs/greenput`. |
-| ADR 0008 P6 part 1 (#210, T57) | Every `libs/coming-soon` importer repointed. |
-| ADR 0008 P6 part 2 (T62) | In progress by another helper: deletes `libs/coming-soon`. This ADR does not touch T62's files. |
+| ADR 0008 P6 part 1 (#210, T57) | Every importer of the retired coming-soon shim repointed. |
+| ADR 0008 P6 part 2 (T62) | In progress by another helper: deletes the retired coming-soon shim. This ADR does not touch T62's files. |
 | ADR 0008 P7 | Not started. It converges `apps/greenput-platform` and `@basenative/*` with the libs and needs its own ADR. |
 
 ## Decision
@@ -32,7 +32,7 @@ Each product is spread over sibling directories under `apps/`: `greenput` and `g
 1. **No TLD in folder names.** A folder name has no dot, no TLD and no hyphenated TLD (`example.com` becomes `apps/example/…`, never `apps/example-com`). Names are lowercase words joined by hyphens.
 2. **Paths mirror the URL.** `apps/<domain-stem>/<subdomain>`, with `www` for the apex and `private` for `private.<domain>`. `apps/greenput/api` serves `api.greenput.com`.
 3. **Each domain keeps its board at `apps/<domain-stem>/pm`.** `node tools/scripts/new-app.mjs` scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm` (F28).
-4. **Library code has two framework roots, `libs/basenative` and `libs/greenput`.** `libs/basenative` is UI, design system, runtime and owner login. `libs/greenput` is lead flows, consent, email subscribe, billing and hosting. `libs/coming-soon` is retired (T62), not a third root. `libs/pm` stays as the repo's board and brief kit, `services/leads` as the leads Worker. The coming-soon and pm decisions are therefore: coming-soon is deleted, pm stays.
+4. **Library code has two framework roots, `libs/basenative` and `libs/greenput`.** `libs/basenative` is UI, design system, runtime and owner login. `libs/greenput` is lead flows, consent, email subscribe, billing and hosting. The coming-soon shim is retired (T62), not a third root. `libs/pm` stays as the repo's board and brief kit, `services/leads` as the leads Worker. The coming-soon and pm decisions are therefore: coming-soon is deleted, pm stays.
 5. **GreenPut depends on BaseNative one way only.** `libs/greenput` may import `libs/basenative`, never the reverse. ADR 0008 enforces it with the `check` target on `basenative-kit` because the repo has no root ESLint config. F28 and F30 want an Nx module-boundary lint on the `scope:basenative` and `scope:greenput` tags, which both kit projects already carry. Resolution: keep the `check` target until the tag lint exists and passes the same fixtures, then remove the target in the same PR. Neither replaces the other earlier.
 6. **Nx names are checkable.** For `apps/<stem>/<sub>` the project name is `<stem>-<sub>`; for `apps/<stem>/<sub>/<part>` it is `<stem>-<sub>-<part>`; for `libs/<name>` and `services/<name>` it is `<name>`. `tools/*` projects are exempt (E2). The rule is implemented in `tools/deploy/layout-check.mjs` (`expectedName`, `checkNames`) and unit-tested; F28 runs `node tools/deploy/layout-check.mjs --names` in CI. `--repo` checks that every project, Worker, Pages project and directory is in the map below; `--map` checks the map itself.
 7. **Worker and Pages names equal the Nx project name** (staging adds `-staging`). No `dl-` or `gp-` prefix (decision D2 below). Billing is a `billing:greenput` tag in the project's `project.json`, not a name prefix. F26 said billing sits in `deploy.json`; it does not, the tag is in `apps/hipowerinc/project.json`.
@@ -114,7 +114,7 @@ Generated from `docs/adr/0009-layout-map.json` by `node tools/deploy/layout-chec
 | `services/leads` | same | path-only | done | T40 | Moved by #141 (T40, leads half). |
 | `libs/basenative` | same | path-only | done |  | Created by ADR 0008 P1 (#166). |
 | `libs/greenput` | same | path-only | done |  | Created by ADR 0008 P1 (#166). |
-| `libs/coming-soon` | same | path-only | retire | T62 | Shim since ADR 0008 P2. Importers repointed by T57 (#210); T62 (In Progress) deletes it. Not a third long-term root. |
+| `retired coming-soon shim` | same | path-only | retire | T62 | Shim since ADR 0008 P2. Importers repointed by T57 (#210); T62 deleted it. Not a third long-term root. |
 | `libs/pm` | same | path-only | done |  | Stays: the TPM/SEM board and brief kit, not a product framework. |
 | `apps/basenative-framework` | `libs/basenative-framework` | path-only | decision | T40 | Open decision D1 (recommended target). 45 @basenative/* npm packages; npm names unchanged. |
 | `tools/*` | same | path-only | done |  | Unchanged (audit, brand, ci, deploy, nx, pm, repo-index, scripts, secrets, synthetic). |

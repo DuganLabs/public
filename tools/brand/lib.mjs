@@ -1,7 +1,7 @@
 // Brand asset generator (dev-time; output is committed under apps/<d>/brand/).
 // Wordmark and OG text are converted to outlines with opentype.js from Inter (OFL,
 // @fontsource/inter), so every SVG here is font-independent and byte-deterministic.
-// PNGs are rasterised with resvg. CI does not rasterise: libs/coming-soon/test/brand.test.mjs
+// PNGs are rasterised with resvg. CI does not rasterise: libs/greenput/test/brand.test.mjs
 // recomputes the SVG sources and compares their hashes with the committed ones.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

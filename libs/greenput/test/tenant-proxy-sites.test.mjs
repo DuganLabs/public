@@ -16,7 +16,7 @@ for (const s of [...Object.keys(PROXY), ...MOUNT]) {
     assert.doesNotMatch(entry, /coming-soon/);
     const pkg = JSON.parse(read(s, 'package.json'));
     assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
-    assert.equal(pkg.dependencies['@duganlabs/coming-soon'], undefined);
+    assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
     assert.ok(JSON.parse(read(s, 'project.json')).implicitDependencies.includes('greenput-kit'));
     assert.deepEqual(validateTenant(JSON.parse(read(s, 'content.json'))), []);
   });

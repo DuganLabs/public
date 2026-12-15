@@ -1,7 +1,7 @@
 // Semantic design tokens for every BaseNative-rendered page. Names follow the
 // BaseNative --bn-* tier convention (@basenative/theme); the short aliases
-// (--bg, --fg, --control-border, ...) keep the libs/coming-soon stylesheet
-// working while it moves here (ADR 0008, P2).
+// (--bg, --fg, --control-border, ...) keep the page stylesheet
+// working (ADR 0008, P2).
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export const TOKENS = Object.freeze({

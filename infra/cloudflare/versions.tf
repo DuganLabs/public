@@ -1,6 +1,6 @@
 # Cloudflare control plane for the monorepo: Turnstile (landing-page widgets) and
 # D1 (leads). NOT APPLIED YET (Phase 3). Cloudflare Access is not used: every
-# owner area is private.<domain> behind the shared passkey gate (libs/coming-soon).
+# owner area is private.<domain> behind the shared passkey gate (libs/basenative).
 #
 #   doppler run -- terraform -chdir=infra/cloudflare plan
 #

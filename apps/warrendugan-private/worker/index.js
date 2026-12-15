@@ -1,7 +1,7 @@
 // Legacy warrendugan.com site (formerly Worker `warrendugan-www`, source in the
 // archived DuganLabs/warrendugan repo apps/www). Served only at
 // private.warrendugan.com through dl-warrendugan's UPSTREAM binding, behind the
-// shared owner passkey gate (libs/coming-soon createPrivateGate; home at /site).
+// shared owner passkey gate (libs/basenative createPrivateGate; home at /site).
 // The old contact form wrote to the warrendugan-sys D1; visitors now use the
 // apex lead form (dl-leads), so /contact is a static page and there is no D1.
 const SECURITY_HEADERS = {

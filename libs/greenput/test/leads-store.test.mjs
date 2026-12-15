@@ -1,5 +1,5 @@
 // The dl-leads PasskeyStore adapter must send dl-leads exactly the requests
-// site.js sent before P2 (moved here from libs/coming-soon in ADR 0008 P3).
+// site.js sent before P2 (moved here from the retired coming-soon kit in ADR 0008 P3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { leadsPasskeyStore } from '../src/leads-store.js';

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSite, createPrivateGate, originUpstream, serviceUpstream } from '../src/index.js';
-import { signOwnerSession, OWNER_SESSION_COOKIE } from '../src/webauthn.js';
+import { createTenant as createSite } from '../src/tenant.js';
+import { createPrivateGate, originUpstream, serviceUpstream } from '@duganlabs/basenative/auth/gate';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative/auth/webauthn';
 
 const content = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
 const env = { OWNER_AUTH_SECRET: 'unit-test-secret-value-1234567890', OWNER_EMAILS: 'owner@example.org', LEADS: { fetch: async () => new Response('{}') } };
@@ -174,7 +175,7 @@ test('signed-in owner reaches the legacy site at its own paths and its home at /
 });
 
 test('sitePaths hands the owner-only lead form and its intake to the site, not the upstream', async () => {
-  const { PRIVATE_FORM_SITE_PATHS } = await import('../src/index.js');
+  const { PRIVATE_FORM_SITE_PATHS } = await import('@duganlabs/basenative/auth/gate');
   const calls = [];
   const upstream = async (request) => { calls.push(request.url); return new Response('UP'); };
   const pilot = { ...content, form: false, privateForm: true, leadForm: { fields: ['name'], services: [] } };

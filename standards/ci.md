@@ -23,7 +23,7 @@ This replaces the org's Sep 14 manual-only (`workflow_dispatch`) rule **for this
 
 ## Skip unchanged deploys
 
-`nx affected` is coarse: any edit to `libs/coming-soon` (even a test) marks all 11 sites
+`nx affected` is coarse: any edit to `libs/basenative` or `libs/greenput` (even a test) marks all 11 sites
 affected. The deploy plan narrows that to what would really change on Cloudflare.
 
 - **Fingerprint** (`tools/deploy/fingerprint.mjs`): sha256 over the artifact `deploy.json`

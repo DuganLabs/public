@@ -93,7 +93,7 @@ try {
 
 console.log('\n4. Checking package.json dependencies...');
 try {
-  const comingSoonPkg = path.join(dir, 'libs/coming-soon/package.json');
+  const comingSoonPkg = path.join(dir, 'libs/basenative/package.json');
   if (existsSync(comingSoonPkg)) {
     console.log('   OK: coming-soon package.json exists');
     const pkg = JSON.parse(readFileSync(comingSoonPkg, 'utf8'));
