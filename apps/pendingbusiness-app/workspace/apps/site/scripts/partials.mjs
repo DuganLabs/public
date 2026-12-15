@@ -95,7 +95,7 @@ export const PARTIALS = {
       type: 'submit',
       attrs: 'id="login-submit"',
     }) +
-    '<input class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="">' +
+    '<input class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="" aria-label="Handle (passkey autofill)">' +
     handleField({
       id: 'login-handle',
       helpText: 'Optional. Leave blank to use the passkey on this device.',

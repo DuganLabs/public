@@ -29,6 +29,10 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+## In Progress
+
+## Review
+
 - T6 — Private PendingBusiness and T4BS brand shell
   - brief: F4
   - epic: E6
@@ -36,11 +40,8 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: M
   - lane: sem
   - source: CDO design audit, 2026-12-05
-
-## In Progress
-
-## Review
-
+  - pr: https://github.com/DuganLabs/public/pull/197
+  - last: in_progress -> review by sem 2026-12-14 (pr opened)
 - T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29)
   - epic: E1
   - roadmap: R3

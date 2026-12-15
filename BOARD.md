@@ -33,14 +33,14 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | duganlabs | 41 | 8 | 0 | 2 | 11 | 32/34 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
 | greenput | 23 | 2 | 0 | 3 | 5 | 24/29 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 1 | 0 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
-| pendingbusiness | 3 | 1 | 0 | 1 | 3 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
+| pendingbusiness | 3 | 0 | 0 | 2 | 3 | 5/6 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 2 | 1 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |
 | theduganhouse | 1 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/theduganhouse/pm/BOARD.md) |
 | visitnorthwood | 0 | 0 | 0 | 1 | 4 | 0/2 | [BOARD.md](apps/visitnorthwood/pm/BOARD.md) |
 | warrendugan | 0 | 0 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/warrendugan/pm/BOARD.md) |
 | warrenmd | 0 | 0 | 0 | 1 | 4 | 0/3 | [BOARD.md](apps/warrenmd/pm/BOARD.md) |
 
-## Review (14)
+## Review (15)
 
 - boxsized/T3 — Serve /pm from the boxsized Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - duganlabs/T7 — Portfolio roll-up at private.duganlabs.com/pm (brief F5, epic E5, https://github.com/DuganLabs/public/pull/194)
@@ -50,6 +50,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - greenput/T23 — One-click unsubscribe, suppression, bounces and complaints (brief F21, epic E14, https://github.com/DuganLabs/public/pull/185)
 - hipowerinc/T5 — Serve /pm from the hipowerinc Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - hipowerinc/T8 — Pilot lead form only behind the private.hipowerinc.com login (apex back to plain coming-soon) (brief F4, epic E1)
+- pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6, https://github.com/DuganLabs/public/pull/197)
 - pendingbusiness/T3 — Serve /owner/pm on private.pendingbusiness.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - t4bs/T3 — Serve /owner/pm on private.t4bs.com under the shared /owner* hub (CHI-29) (epic E1, https://github.com/DuganLabs/public/pull/131)
 - theduganhouse/T3 — Serve /pm from the theduganhouse Worker (pmUpstream behind createPrivateGate) (epic E1, https://github.com/DuganLabs/public/pull/131)
@@ -61,7 +62,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 
 - basenative/T3 — Kanban (BOARD.md) and feature briefs on /pm, root BOARD.md rollup (brief F2, epic E1)
 
-## Ready (15)
+## Ready (14)
 
 - basenative/T7 — Map coming-soon tokens onto BaseNative roles (brief F5, epic E6)
 - basenative/T8 — Coming-soon consumes BaseNative tokens and components (brief F5, epic E6)
@@ -76,7 +77,6 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 - duganlabs/T9 — Owner actions on /pm open a pull request (brief F7, epic E5)
 - greenput/T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert) (brief F20, epic E14)
 - greenput/T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare (plan only; apply needs Warren) (brief F28, epic E14)
-- pendingbusiness/T6 — Private PendingBusiness and T4BS brand shell (brief F4, epic E6)
 - t4bs/T6 — Private T4BS brand shell (see pendingbusiness/F4) (epic E6)
 
 ## Briefs

@@ -4086,9 +4086,9 @@
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
           3,
-          1,
           0,
-          1,
+          0,
+          2,
           3
         ],
         "briefs": [
@@ -4361,5 +4361,5 @@
       }
     ]
   },
-  "symbolsCount": 11372
+  "symbolsCount": 11386
 }

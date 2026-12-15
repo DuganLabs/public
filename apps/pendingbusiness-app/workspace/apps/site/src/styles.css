@@ -90,10 +90,10 @@
    */
   --bn-color-primary-500: var(--accent);
   --bn-color-primary-600: var(--accent);
-  --bn-color-primary-700: color-mix(in srgb, var(--accent) 80%, white);
+  --bn-color-primary-700: color-mix(in srgb, var(--accent) 80%, var(--lift));
   --bn-color-on-primary: var(--accent-ink);
   --bn-color-on-accent: var(--accent-ink);
-  --bn-color-error-500: color-mix(in srgb, var(--loss) 80%, white);
+  --bn-color-error-500: color-mix(in srgb, var(--loss) 80%, var(--lift));
   --bn-color-error-600: var(--loss);
   --bn-color-on-error: var(--bg);
 
@@ -121,8 +121,8 @@
    * those live behind a prefers-color-scheme media query — so a section-level
    * error alert rendered #fef2f2 light-pink on PB's near-black card for anyone
    * whose OS was set to light, which is most of the time this app is used on a
-   * borrowed machine. PB has exactly one theme, so these are declared once,
-   * unlayered, and neither media query can reach them. Measured on
+   * borrowed machine. These are declared once, unlayered, over tokens that already
+   * switch with the OS theme, so the package's own media query cannot reach them. Measured on
    * --surface-2: error 5.04:1, success 7.72:1, warning 8.11:1, info 5.87:1.
    */
   --bn-color-error-bg: color-mix(in srgb, var(--loss) 12%, var(--surface-2));
@@ -302,8 +302,47 @@
       Arial, sans-serif;
     --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', monospace;
 
+    /* Hover steps move toward this: white on the dark ground, black on the light one. */
+    --lift: white;
+
     font: 400 var(--type-base) / var(--leading) var(--sans);
-    color-scheme: dark;
+    color-scheme: light dark;
+  }
+
+  /*
+   * ── light theme (T6) ─────────────────────────────────────────
+   * The product follows prefers-color-scheme. Dark above is the default and
+   * the parent DuganLabs pair; this block re-points the same tokens for an OS
+   * set to light, so every rule below keeps reading var(--bg), var(--ink) and
+   * friends and nothing else changes. Warm paper ground, warm near-black ink:
+   * the same hue family as the dark ramp, mirrored. Measured with WCAG 2.x
+   * relative luminance (test/brand-shell.test.ts and
+   * tools/pm/verify-t6-pb-brand-shell.mjs recompute every pair from this
+   * file):
+   *   ink        15.71 / 16.85 / 17.73 / 13.97:1 on bg / surface / surface-2 / surface-3
+   *   ink-muted   7.53 /  8.08 /  8.50 /  6.70:1
+   *   ink-dim     6.23 /  6.68 /  7.03 /  5.54:1  (floor of the system)
+   *   accent      5.74 /  6.16 /  6.48 /  5.11:1; --accent-ink white on accent 6.48:1
+   *   gain 5.94, loss 6.18, caution 6.05:1 on bg (all four surfaces >= 5.28:1)
+   * Direction still rides on a sign, a badge or a labelled column, never on
+   * hue alone.
+   */
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f4f1ea;
+      --surface: #fbf9f4;
+      --surface-2: #ffffff;
+      --surface-3: #e9e4d8;
+      --ink: #1a1814;
+      --ink-muted: #524c42;
+      --ink-dim: #5f584c;
+      --accent: #0a6683;
+      --accent-ink: #ffffff;
+      --gain: #0d6a37;
+      --loss: #b0143c;
+      --caution: #7d5200;
+      --lift: black;
+    }
   }
 
   @media (pointer: coarse) {
@@ -458,7 +497,7 @@
     text-decoration-thickness: 1px;
 
     &:hover {
-      color: color-mix(in srgb, var(--accent) 78%, white);
+      color: color-mix(in srgb, var(--accent) 78%, var(--lift));
     }
   }
 
@@ -684,8 +723,8 @@
 
   body[data-bn-page='login'] .auth-form [data-bn='button'].is-ok,
   body[data-bn-page='login'] .auth-form button[type='submit'].is-ok {
-    background: var(--ok, #11743f);
-    color: #fff;
+    background: var(--gain);
+    color: var(--bg);
   }
 
   body[data-bn-page='login'] .webauthn-fill {
@@ -706,11 +745,11 @@
   }
 
   body[data-bn-page='login'] #login-status[data-state='error'] {
-    color: var(--danger, var(--err, #b4231b));
+    color: var(--danger);
   }
 
   body[data-bn-page='login'] #login-status[data-state='ok'] {
-    color: var(--ok, #11743f);
+    color: var(--gain);
   }
 
   body[data-bn-page='login'] .auth-fine {
