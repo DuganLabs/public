@@ -113,7 +113,7 @@ const MUTATIONS = {
   'one brand file missing': [(s) => rmSync(join(s.app, 'brand/og-home.png')), 'brand', /missing og-home\.png/],
   'production blocked again': [(s) => jsonFile(join(s.app, 'deploy.json'), (d) => { d.stages.production.blocked = 'live steps pending'; }), 'deploy', /still blocked/],
   'deploy.json deleted': [(s) => rmSync(join(s.app, 'deploy.json')), 'deploy', /deploy\.json is missing/],
-  'pm board missing': [(s) => rmSync(join(s.app, 'pm/BOARD.md')), 'pm', /missing BOARD\.md/],
+  'pm board missing': [(s) => rmSync(join(s.app, 'pm/cards'), { recursive: true }), 'pm', /missing cards/],
 };
 for (const [name, [mutate, which, why]] of Object.entries(MUTATIONS)) {
   test('mutation: ' + name + ' turns only its step open and exits 1', () => {

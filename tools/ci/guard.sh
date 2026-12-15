@@ -60,5 +60,22 @@ else
   echo "guard: warning: dependencies not installed, skipped libs/coming-soon site.test.mjs (run pnpm install; CI runs it in lint-test-build)"
 fi
 
+# 7. PM sources are valid, no generated PM file is tracked, and the generated views are rebuilt. Run this before every PR:
+#    BOARD.md, apps/*/pm/BOARD.md, apps/*/pm/pm.generated.js and pm/epics.generated.mjs are generated and never committed
+#    (they conflicted on every merge); cards are one file each (apps/<app>/pm/cards/<ID>.md). Pure node: no install needed.
+if ! out=$(node tools/pm/sync.mjs 2>&1); then
+  err "PM sources invalid, or a generated PM file is tracked (node tools/pm/sync.mjs):"; echo "$out" | head -12
+else
+  echo "guard: $out"
+fi
+# 8. The committed repo index is current (it holds no boards; those are generated). Needs the Nx graph, so only when installed.
+if [[ -d node_modules/nx ]]; then
+  if ! out=$(node tools/repo-index/build.mjs --check 2>&1); then
+    err "repo-index is stale (run pnpm repo-index and commit repo-index/):"; echo "$out" | head -8
+  fi
+else
+  echo "guard: warning: dependencies not installed, skipped repo-index --check (CI runs it after pnpm install)"
+fi
+
 [[ $fail -eq 0 ]] && echo "guard: ok"
 exit $fail

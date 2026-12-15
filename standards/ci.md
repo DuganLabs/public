@@ -85,4 +85,4 @@ A contributor is any **commit author** of a CI pipeline execution, bots included
 
 ## PM proof on merge
 
-`.github/workflows/pm-merge.yml`. When a pull request merges to `main` and its body has a line `PM: <app>/<T#|F#>` (a title that starts with that token counts too), this workflow opens one follow-up pull request. That pull request sets `pr:` or `prs:` and runs `node tools/pm/sync.mjs`, then squash-merges once `verify` is green. It does not push to `main`. It uses only `GITHUB_TOKEN`. The follow-up title, body, commit message and diff contain no `PM:` line. The card's column does not change.
+`.github/workflows/pm-merge.yml`. When a pull request merges to `main` and its body has a line `PM: <app>/<T#|F#>` (a title that starts with that token counts too), this workflow opens one follow-up pull request. That pull request rewrites only the named card or brief file to set `pr:` or `prs:` (the generated board files are not committed, so it cannot conflict), then squash-merges once `verify` is green. It does not push to `main`. It uses only `GITHUB_TOKEN`. The follow-up title, body, commit message and diff contain no `PM:` line. The card's column does not change.

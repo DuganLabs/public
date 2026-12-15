@@ -3,15 +3,15 @@
 //   --title-file title.txt --body-file body.txt [--write] [--root .] [--github-output "$GITHUB_OUTPUT"]
 //
 // When a pull request merges to main, CI runs this. It sets pr: on each named card and appends the
-// URL to prs: on each named brief, then regenerates pm.generated.js, the root BOARD.md and the repo
-// index (`node tools/pm/sync.mjs`). Status and column do not change. Unknown ids are not created.
+// URL to prs: on each named brief by rewriting only those card and brief files (the generated board views
+// and pm.generated.js are not committed, so nothing else changes). Status and column do not change. Unknown ids are not created.
 // With no PM: line, it writes nothing. Stdout is JSON (no source body, no secrets). A one-line
 // summary goes to stderr. --write is the only path that touches the tree.
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { readAll } from './lib.mjs';
-import { serializeBoard, serializeBrief } from '../../libs/pm/src/model.js';
+import { serializeCard, serializeBrief } from '../../libs/pm/src/model.js';
 import { applyMergeProof } from '../../libs/pm/src/merge.js';
 
 function putIfChanged(path, next) {
@@ -21,19 +21,19 @@ function putIfChanged(path, next) {
   return true;
 }
 
-/** Write boards and briefs for the apps that gained proof. Returns paths whose bytes changed. */
+/** Write only the card and brief files that gained proof (one file per item, so this follow-up cannot conflict with any other PR). Returns paths whose bytes changed. */
 export function writeChanged(root, { pms, updates }) {
   const written = [];
-  for (const app of new Set(updates.map((u) => u.app))) {
-    const pm = pms.find((p) => p.app === app);
-    const boardPath = join(root, 'apps', app, 'pm', 'BOARD.md');
-    const board = serializeBoard({ name: pm.project.name, milestones: pm.project.milestones, cards: pm.project.backlog });
-    if (putIfChanged(boardPath, board)) written.push(boardPath);
-    for (const u of updates) {
-      if (u.app !== app || u.field !== 'prs') continue;
+  for (const u of updates) {
+    const pm = pms.find((p) => p.app === u.app);
+    if (u.field === 'prs') {
       const b = pm.briefs.find((x) => x.id === u.id);
-      const briefPath = join(root, 'apps', app, 'pm', 'briefs', b.file);
+      const briefPath = join(root, 'apps', u.app, 'pm', 'briefs', b.file);
       if (putIfChanged(briefPath, serializeBrief(b))) written.push(briefPath);
+    } else {
+      const c = pm.project.backlog.find((x) => x.id === u.id);
+      const cardPath = join(root, 'apps', u.app, 'pm', 'cards', `${c.id}.md`);
+      if (putIfChanged(cardPath, serializeCard(c))) written.push(cardPath);
     }
   }
   return written;

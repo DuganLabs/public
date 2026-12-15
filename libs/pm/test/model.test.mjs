@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { parseProduct, parseBoard, parseBrief, serializeProduct, serializeBoard, serializeBrief, loadPm, nextId, summary, acProgress, parseEpics } from '../src/model.js';
+import { parseProduct, parseBoard, parseBrief, parseCard, serializeProduct, serializeBoard, serializeBrief, serializeCard, loadPm, newId, cardOrder, summary, acProgress, parseEpics } from '../src/model.js';
 import { applyProposals, parseProposals, queueItems, report, buildPrompt } from '../src/runner.js';
 import { product, board, brief } from './fixtures.mjs';
 
@@ -18,8 +18,8 @@ test('parses product, board columns and briefs into the model', () => {
   assert.equal(pm.briefs[0].props.tier, '0');
   assert.equal(pm.briefs[0].props.worker, 'SEM +1');
   assert.deepEqual(acProgress(pm.briefs[0]), { done: 1, total: 2 });
-  assert.equal(nextId(pm, 'task'), 'T6');
-  assert.equal(nextId(pm, 'brief'), 'F2');
+  assert.match(newId(pm, 'task'), /^T\d{6}$/, 'new ids are the prefix and six digits, not max+1');
+  assert.match(newId(pm, 'brief'), /^F\d{6}$/);
   assert.deepEqual(summary(pm).columns, { Backlog: 1, Ready: 1, 'In Progress': 1, Review: 1, Done: 1 });
 });
 
@@ -74,11 +74,13 @@ test('runner: cards move between columns only by FSM-legal, role-allowed moves; 
     { op: 'move', id: 'F1', to: 'done' },
   ]) + '\n```';
   const { pm: next, applied, rejected } = applyProposals(pm, parseProposals(reply), { role: 'sem', at: '2026-12-05T10:00:00Z' });
-  assert.deepEqual(applied.map((a) => a.id), ['T6', 'T1']);
-  const t6 = next.project.backlog.find((t) => t.id === 'T6');
+  assert.match(applied[0].id, /^T\d{6}$/);
+  assert.equal(applied[1].id, 'T1');
+  const newT = applied[0].id;
+  const t6 = next.project.backlog.find((t) => t.id === newT);
   assert.equal(t6.status, 'proposed');
   assert.deepEqual(t6.props, { brief: 'F1', by: 'sem' });
-  assert.equal(next.briefs[0].props.cards, 'T1, T2, T6', 'brief links the new card back');
+  assert.equal(next.briefs[0].props.cards, 'T1, T2', 'the brief file is not edited when a card is added (its cards are derived from the cards that name it)');
   assert.equal(next.project.backlog.find((t) => t.id === 'T1').props.last, 'accepted -> in_progress by sem 2026-12-05 (claimed)');
   assert.deepEqual(rejected.map((r) => r.why.replace(/ \(.*$/, '')), [
     'sem may not add roadmap items',
@@ -97,9 +99,9 @@ test('runner: cards move between columns only by FSM-legal, role-allowed moves; 
 test('TPM writes a brief from the template', () => {
   const pm = loadPm({ app: 'demo', product, board, briefs });
   const { pm: next, applied } = applyProposals(pm, [{ op: 'add', kind: 'brief', title: 'Faster demos!', props: { roadmap: 'R1' }, fill: { problem: 'Slow.', acceptance: 'Under a second' } }], { role: 'tpm' });
-  assert.deepEqual(applied.map((a) => a.id), ['F2']);
+  assert.match(applied[0].id, /^F\d{6}$/);
   const b = next.briefs[1];
-  assert.equal(b.file, 'F2-faster-demos.md');
+  assert.equal(b.file, `${applied[0].id}-faster-demos.md`);
   const md = serializeBrief(b);
   assert.match(md, /- status: proposed/);
   assert.match(md, /## Problem\n\nSlow\./);
@@ -137,9 +139,15 @@ test('every app board, brief and the epics file lint clean, round-trip, and hold
   assert.ok(epics.length >= 1);
   for (const pm of pms) {
     const dir = new URL(`apps/${pm.app}/pm/`, root);
-    const files = [readFileSync(new URL('product.md', dir), 'utf8'), readFileSync(new URL('BOARD.md', dir), 'utf8')];
-    const b = parseBoard(files[1]).doc;
-    assert.equal(serializeBoard({ name: b.name, milestones: b.milestones, cards: b.cards }), files[1], `${pm.app} BOARD.md round-trips`);
+    const files = [readFileSync(new URL('product.md', dir), 'utf8')];
+    for (const f of readdirSync(new URL('cards/', dir)).filter((x) => x.endsWith('.md'))) {
+      const md = readFileSync(new URL(`cards/${f}`, dir), 'utf8');
+      const c = parseCard(md, { file: f });
+      assert.deepEqual(c.errors, [], `${pm.app}/cards/${f}`);
+      assert.equal(serializeCard(c.doc), md, `${pm.app}/cards/${f} round-trips`);
+      files.push(md);
+    }
+    assert.equal(pm.project.backlog.length, files.length - 1, `${pm.app}: every card file loads`);
     const p = parseProduct(files[0]).doc;
     assert.equal(serializeProduct(p, p.order), files[0], `${pm.app} product.md round-trips`);
     for (const f of readdirSync(new URL('briefs/', dir)).filter((x) => x.endsWith('.md'))) {

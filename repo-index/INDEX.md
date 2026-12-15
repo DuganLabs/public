@@ -13,7 +13,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 - Secret *names* only (never values): `repo-index/secrets.md`. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).
 - BaseNative packages: `repo-index/basenative.md`; source in `apps/basenative-framework/workspace/packages/`.
 - Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.
-- What to work on next: root `BOARD.md` (generated rollup), each app’s `apps/<app>/pm/BOARD.md` and `pm/briefs/`; per-app columns and briefs in `repo-index/boards.md`.
+- What to work on next: run `node tools/pm/sync.mjs` (`pnpm install` does it), then read the generated, uncommitted rollup `BOARD.md` and each app’s `apps/<app>/pm/BOARD.md`. Sources: one file per card (`apps/<app>/pm/cards/<ID>.md`) and per brief (`pm/briefs/`). New items get collision-free ids (`T483920`); old T-numbers stay.
 
 ## Apps
 
@@ -72,7 +72,6 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | `repo-index/routes.md` | route pattern to project, Worker / Pages name, stage |
 | `repo-index/secrets.md` | secret and var NAMES per project and for CI (never values) |
 | `repo-index/basenative.md` | @basenative/* package table: path and purpose |
-| `repo-index/boards.md` | per-app kanban column counts, briefs, epics |
 
 ## Architecture notes
 

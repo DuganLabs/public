@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { transition, refusal, OPEN, isState } from './fsm.js';
-import { nextId, summary, newBrief, splitList } from './model.js';
+import { newId, summary, newBrief, briefCardIds } from './model.js';
 
 const PACK_DIR = new URL('../agents/', import.meta.url);
 export const ROLE_PACKS = { 'tpm': 'tpm.md', 'sem': 'sem.md' };
@@ -87,7 +87,7 @@ export function applyProposals(pm, proposals, { role, at = new Date().toISOStrin
       }
       delete props.state;
       delete props.status;
-      const id = nextId(next, p.kind);
+      const id = newId(next, p.kind);
       let item;
       if (p.kind === 'brief') {
         const fill = {};
@@ -99,10 +99,7 @@ export function applyProposals(pm, proposals, { role, at = new Date().toISOStrin
         item = { id, kind: p.kind, status: 'proposed', title, props };
       }
       list.push(item);
-      if (p.kind === 'task' && props.brief) {
-        const b = next.briefs.find((x) => x.id === props.brief);
-        if (b) b.props.cards = [...splitList(b.props.cards), id].join(', ');
-      }
+      // The brief is not edited: its cards are derived from this card's brief: prop, so adding a card never conflicts on the brief file.
       applied.push({ op: 'add', id: item.id, title });
     } else if (p.op === 'move') {
       const hit = find(p.id);
@@ -144,6 +141,6 @@ export function report(pm) {
   const ready = pm.project.backlog.filter((t) => t.status === 'accepted').map((t) => `${t.id} ${t.title}`);
   const review = pm.project.backlog.filter((t) => t.status === 'review').map((t) => `${t.id} ${t.title}`);
   const orphanRoadmap = pm.product.roadmap.filter((r) => OPEN.has(r.status) && r.status !== 'proposed' && !pm.project.backlog.some((t) => t.props.roadmap === r.id)).map((r) => `${r.id} ${r.title}`);
-  const briefsWithoutCards = (pm.briefs ?? []).filter((b) => b.status === 'accepted' && !splitList(b.props.cards).length).map((b) => `${b.id} ${b.title}`);
+  const briefsWithoutCards = (pm.briefs ?? []).filter((b) => b.status === 'accepted' && !briefCardIds(b).length).map((b) => `${b.id} ${b.title}`);
   return { app: pm.app, counts: s, ready, blocked, review, roadmapWithoutTasks: orphanRoadmap, briefsWithoutCards };
 }

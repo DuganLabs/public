@@ -1,0 +1,12 @@
+# Generated files stay out of diffs and language stats. The PM files (BOARD.md, pm.generated.js, epics.generated.mjs) are not
+# committed at all (see .gitignore). A merge driver cannot help on GitHub: its server side merge ignores .gitattributes drivers,
+# so nothing depends on one. Sources are one file per card and brief (apps/<app>/pm/cards, pm/briefs), which never conflict.
+# Locally, `git config merge.ours.driver true` makes a rebase keep your copy of the two big generated repo-index files;
+# run `pnpm repo-index` afterwards (guard.sh and CI fail until it is current).
+repo-index/index.json linguist-generated -diff merge=ours
+repo-index/symbols.tsv linguist-generated -diff merge=ours
+repo-index/INDEX.md linguist-generated
+repo-index/apps.md linguist-generated
+repo-index/routes.md linguist-generated
+repo-index/secrets.md linguist-generated
+repo-index/basenative.md linguist-generated

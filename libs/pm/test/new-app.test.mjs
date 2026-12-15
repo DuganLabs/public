@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseBoard, serializeBoard } from '../src/model.js';
+import { parseCard, serializeCard } from '../src/model.js';
 import { seedProduct, seedCards } from '../../../tools/pm/seed.mjs';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
@@ -37,7 +37,7 @@ test('seedProduct vision is todo without a headline, and joins headline and idea
   assert.match(dotted, /## Vision\n\nHello\. A thing\.\n/);
 });
 
-test('new-app example.com seeds product.md, BOARD.md and briefs/, and sync includes the app', () => {
+test('new-app example.com seeds product.md, cards/ and briefs/, and sync includes the app', () => {
   const cwd = tempRepo();
   try {
     const first = run(newApp, ['example.com'], cwd);
@@ -45,7 +45,7 @@ test('new-app example.com seeds product.md, BOARD.md and briefs/, and sync inclu
     const pm = join(cwd, 'apps/example/pm');
     const contentPath = join(cwd, 'apps/example/content.json');
     const productPath = join(pm, 'product.md');
-    const boardPath = join(pm, 'BOARD.md');
+    const cardsDir = join(pm, 'cards');
     assert.equal(existsSync(join(pm, 'project.md')), false);
     assert.deepEqual(readdirSync(join(pm, 'briefs')), ['.gitkeep']);
     assert.equal(readFileSync(join(pm, 'briefs/.gitkeep'), 'utf8'), '');
@@ -58,24 +58,27 @@ test('new-app example.com seeds product.md, BOARD.md and briefs/, and sync inclu
     assert.equal(readFileSync(productPath, 'utf8'), seedProduct(content));
     assert.match(readFileSync(productPath, 'utf8'), /## Vision\n\ntodo\n/);
 
-    const board = readFileSync(boardPath, 'utf8');
-    const parsed = parseBoard(board);
-    assert.deepEqual(parsed.errors, []);
-    assert.equal(serializeBoard({ name: parsed.doc.name, milestones: parsed.doc.milestones, cards: parsed.doc.cards }), board);
-    assert.equal(board, serializeBoard({ name: content.name, cards: seedCards('example') }));
-    const byId = Object.fromEntries(parsed.doc.cards.map((c) => [c.id, c]));
+    assert.deepEqual(readdirSync(cardsDir).sort(), ['T1.md', 'T2.md']);
+    const byId = {};
+    for (const c of seedCards('example')) {
+      const text = readFileSync(join(cardsDir, `${c.id}.md`), 'utf8');
+      const parsed = parseCard(text, { file: `${c.id}.md` });
+      assert.deepEqual(parsed.errors, []);
+      assert.equal(serializeCard(parsed.doc), text);
+      assert.equal(text, serializeCard(c));
+      byId[c.id] = parsed.doc;
+    }
     assert.equal(byId.T1.status, 'accepted');
     assert.equal(byId.T1.title, 'Serve /pm from the example Worker (pmUpstream behind createPrivateGate)');
     assert.equal(byId.T1.props.epic, 'E1');
     assert.equal(byId.T1.props.roadmap, 'R2');
     assert.equal(byId.T1.props.size, 'S');
-    assert.match(board, /## Ready\n\n- T1 — Serve \/pm from the example Worker/);
     assert.equal(byId.T2.status, 'proposed');
     assert.equal(byId.T2.title, 'First TPM pass: briefs from content.json and the README/PRD');
     assert.equal(byId.T2.props.epic, 'E1');
     assert.equal(byId.T2.props.roadmap, 'R2');
     assert.equal(byId.T2.props.size, 'S');
-    assert.match(board, /## Backlog\n\n- T2 — First TPM pass: briefs from content.json and the README\/PRD/);
+    const boardPath = join(cardsDir, 'T2.md');
 
     const productBefore = readFileSync(productPath, 'utf8');
     const boardBefore = readFileSync(boardPath, 'utf8');
@@ -118,6 +121,7 @@ test('new-app example.com seeds product.md, BOARD.md and briefs/, and sync inclu
     assert.match(rootBoard, /\| example \|/);
     assert.match(rootBoard, /example\/T1 — Serve \/pm from the example Worker \(pmUpstream behind createPrivateGate\) \(epic E1\)/);
     assert.match(readFileSync(join(pm, 'pm.generated.js'), 'utf8'), /"app": "example"/);
+    assert.match(readFileSync(join(pm, 'BOARD.md'), 'utf8'), /## Ready\n\n- T1 — Serve \/pm from the example Worker/, 'the generated board view');
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

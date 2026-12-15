@@ -5,11 +5,10 @@
 // owner session, so it is reported as NOT RUN and never counted as met.
 //   node tools/pm/verify-t7-portfolio.mjs
 import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../libs/basenative/src/auth/webauthn.js';
 import { COLUMNS } from '../../libs/pm/src/model.js';
-import { readAll, pmApps, ROOT_BOARD } from './lib.mjs';
+import { readAll, pmApps, renderRootBoard } from './lib.mjs';
 
 // Workers import content.json without an attribute (the bundler handles it); give Node the same.
 registerHooks({
@@ -71,7 +70,8 @@ export async function verify() {
   const asOwner = { headers: { cookie } };
 
   const { pms, epics, errors } = readAll(rootDir);
-  const rootBoard = parseRootBoard(readFileSync(new URL(ROOT_BOARD, root), 'utf8'));
+  // The root BOARD.md is generated and not committed, so render it here instead of reading a file that may not exist.
+  const rootBoard = parseRootBoard(renderRootBoard({ pms, epics }));
   let page = '';
   let model = null;
 

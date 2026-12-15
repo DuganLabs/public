@@ -40,7 +40,7 @@ test('new-app scaffolds a GreenPut tenant that builds and passes the contract, b
     const r = run([newApp, DOMAIN], cwd);
     assert.equal(r.status, 0, r.stderr + r.stdout);
     const app = join(cwd, 'apps', NAME);
-    for (const f of ['content.json', 'src/index.js', 'wrangler.toml', 'deploy.json', 'project.json', 'package.json', 'pm/product.md', 'pm/BOARD.md', 'pm/briefs/.gitkeep', 'pm/pm.generated.js']) {
+    for (const f of ['content.json', 'src/index.js', 'wrangler.toml', 'deploy.json', 'project.json', 'package.json', 'pm/product.md', 'pm/cards/T1.md', 'pm/cards/T2.md', 'pm/briefs/.gitkeep', 'pm/pm.generated.js']) {
       assert.ok(existsSync(join(app, f)), f + ' is scaffolded');
     }
     assert.ok(existsSync(join(cwd, 'BOARD.md')), 'new-app ran pm sync (root BOARD.md)');
