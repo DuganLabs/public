@@ -21,7 +21,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 - T31 — Warren: go on the final consent copy for the double opt-in and confirmation email; the DOI flag stays off for every tenant until it's done
   - epic: E14
   - priority: P2
-  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here. post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
+  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records his go on the final consent copy here. Go-live gate: Before DOI is turned on, exclude /unsubscribe/* and /confirm/* from the CF beacon (go-live condition from greenput T23, CDO QA, Dec 14). See duganlabs/T63 (beacon card). post-customers (Warren's call via Chief, 2026-12-14 6:22 PM PT: foundation first; this only matters once there are customers).
 - T34 — Declare the send_email binding on the other tenant Workers, as #192 did for dl-greenput; MAIL_SENDING stays off (protected paths)
   - brief: F28
   - epic: E14
