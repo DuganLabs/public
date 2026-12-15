@@ -25,7 +25,7 @@ Each of the 10 apps serves its own board behind the passkey login. Where the pro
 ## Scope
 
 In: boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd.
-Out: basenative, which already serves /pm. Out: the cross-app layout of private.duganlabs.com/pm (F5). Out: editing the board from the page (F7). Out: moving the existing per-app E1 "Serve /pm" cards; they stay where they are.
+Out: duganlabs T4 (dropped 2026-12-14, superseded by F5/T7). Out: basenative, which already serves /pm. Out: the cross-app layout of private.duganlabs.com/pm (F5). Out: editing the board from the page (F7). Out: moving the existing per-app E1 "Serve /pm" cards; they stay where they are.
 
 ## Acceptance criteria
 

@@ -4,21 +4,24 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T32 — Dogfood: dl-leads send, bounce and complaint counters plus a /scorecard route for the private.duganlabs.com scorecard
+- T31 — Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done
   - epic: E14
-  - priority: P1
-  - why: source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first.
-- T4 — TPM pass: next briefs from content.json and the README/PRD
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
-- T9 — Consent ledger service
-  - brief: F7
-  - epic: E8
   - priority: P0
+  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here.
+- T34 — Declare the send_email binding and EMAIL_FROM on the tenant Workers; MAIL_SENDING stays off (protected paths)
+  - brief: F28
+  - epic: E14
+  - priority: P0
+  - size: M
+  - after: T33, T22
+  - source: TPM, 2026-12-14 (split from T22)
+  - why: Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records the T31 lawyer review and Chief approves MAIL_SENDING=on.
 - T15 — Cookie consent on GreenPut: shared CMP, Consent Mode v2, GPC, Do Not Sell or Share
   - brief: F13
+  - epic: E8
+  - priority: P0
+- T9 — Consent ledger service
+  - brief: F7
   - epic: E8
   - priority: P0
 - T10 — TCPA written consent capture with versioned disclosures
@@ -33,6 +36,12 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F10
   - epic: E9
   - priority: P0
+- T32 — Dogfood: dl-leads send, bounce and complaint counters plus a /scorecard route for the private.duganlabs.com scorecard
+  - epic: E14
+  - brief: F29
+  - priority: P1
+  - why: source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first.
+  - after: T34
 - T13 — Compliance audit log
   - brief: F11
   - epic: E9
@@ -53,6 +62,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F17
   - epic: E9
   - priority: P2
+- T30 — Admin page on private.greenput.com
+  - brief: F6
+  - epic: E3
+  - priority: P2
+- T24 — Lead flows for private subdomains (TBD)
+  - brief: F22
+  - epic: E14
+  - priority: P3
 - T14 — Notice at collection and privacy policy generator (deferred)
   - brief: F12
   - epic: E9
@@ -61,25 +78,26 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F18
   - epic: E9
   - priority: P3
-- T24 — Lead flows for private subdomains (TBD)
-  - brief: F22
-  - epic: E14
-  - priority: P3
-- T30 — Admin page on private.greenput.com
-  - brief: F6
-  - epic: E3
-  - priority: P2
-- T31 — Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done
-  - epic: E14
-  - priority: P0
-  - why: Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here.
+- T4 — TPM pass: next briefs from content.json and the README/PRD
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
 
 ## Ready
 
-- T22 — Email sending from notify.greenput.com
+- T22 — Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert)
   - brief: F20
   - epic: E14
   - priority: P0
+  - size: M
+  - source: TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)
+- T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare (plan only; apply needs Warren)
+  - brief: F28
+  - epic: E14
+  - priority: P0
+  - size: S
+  - source: TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)
 - T25 — [DONE] W1: Live Turnstile and a real lead in D1 from hipowerinc.com
   - brief: F23
   - epic: E13

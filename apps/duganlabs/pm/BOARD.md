@@ -4,13 +4,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Backlog
 
-- T57 — Retire libs/coming-soon and repoint Nx plugin, new-app, pm, synthetic and repo-index (P6)
+- T62 — Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2)
   - brief: F32
   - epic: E14
-  - priority: P1
-  - size: M
-  - after: T55, T56
-  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
+  - priority: P0
+  - size: S
+  - after: T57
+  - source: TPM, 2026-12-14 (split from T57; ADR 0008 P6)
 - T19 — Shared consent management platform package
   - brief: F17
   - epic: E8
@@ -23,61 +23,69 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F24
   - epic: E14
   - priority: P0
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
   - after: T25
 - T29 — Rollout: duganlabs coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P0
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
   - after: T25
 - T30 — Rollout: basenative coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P0
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
   - after: T25
 - T31 — Rollout: pendingbusiness coming-soon page on the GreenPut email-subscribe flow (after #133)
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T32 — Rollout: t4bs coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T33 — Rollout: boxsized coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T34 — Rollout: hipowerinc coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T35 — Rollout: theduganhouse coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T36 — Rollout: visitnorthwood coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T37 — Rollout: warrendugan coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T38 — Rollout: warrenmd coming-soon page on the GreenPut email-subscribe flow
   - brief: F24
   - epic: E14
   - priority: P1
+  - why: Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.
 - T54 — Create libs/greenput and move reusable framework parts from greenput-platform (path only)
   - brief: F30
-  - epic: E12
-  - priority: P1
-- T39 — ADR: target layout, Nx rule, Worker naming
-  - brief: F26
   - epic: E12
   - priority: P1
 - T40 — Move basenative-framework to libs/basenative and leads to services/leads (path only)
   - brief: F27
   - epic: E12
   - priority: P1
+  - why: The leads half is done on main by #141 (services/leads). The basenative-framework half waits on T39: libs/basenative already exists as @duganlabs/basenative (ADR 0008 P1).
 - T41 — Move GreenPut coming-soon to apps/greenput/www and deployable platform apps to apps/greenput/<subdomain> (path only)
   - brief: F27
   - epic: E12
@@ -86,6 +94,7 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - brief: F27
   - epic: E12
   - priority: P1
+  - why: Done on main by #141 (E12 slice 1: apps/duganlabs/www and apps/duganlabs/private). SEM to verify and close.
 - T43 — Move pendingbusiness to apps/pendingbusiness/www and pendingbusiness-app to apps/pendingbusiness/private (path only)
   - brief: F27
   - epic: E12
@@ -208,9 +217,39 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+- T57 — Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)
+  - brief: F32
+  - epic: E14
+  - priority: P0
+  - size: M
+  - after: T55, T56
+  - source: Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)
 - T27 — Dogfooding scorecard, runbook and acceptance gate
   - brief: F25
   - epic: E14
+  - priority: P1
+- T59 — Signup synthetic skips sites whose production deploy is blocked
+  - brief: F34
+  - epic: E14
+  - priority: P1
+  - size: S
+  - source: TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)
+- T60 — Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows
+  - brief: F34
+  - epic: E14
+  - priority: P1
+  - size: S
+  - source: TPM, 2026-12-14
+- T61 — new-app --preflight: read-only go-live check of the repo-side onboarding steps
+  - brief: F34
+  - epic: E14
+  - priority: P1
+  - size: M
+  - after: T59
+  - source: TPM, 2026-12-14
+- T39 — ADR: target layout, Nx rule, Worker naming
+  - brief: F26
+  - epic: E12
   - priority: P1
 - T8 — Scheduled TPM and SEM loop on local Ollama
   - brief: F6
@@ -226,11 +265,6 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: L
   - lane: openclaw@mini
   - priority: P2
-- T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)
-  - epic: E1
-  - roadmap: R3
-  - size: S
-  - lane: openclaw@mini
 
 ## In Progress
 
@@ -313,6 +347,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - size: S
   - lane: openclaw@mini
   - why: Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.
+  - state: dropped
+- T4 — Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)
+  - epic: E1
+  - roadmap: R3
+  - size: S
+  - lane: openclaw@mini
+  - why: Superseded by T7 (brief F5): private.duganlabs.com/pm is the cross-app portfolio, and apps/duganlabs/www/src/index.js mounts no second single-app board there. Dropped by TPM 2026-12-14 on SEM triage.
   - state: dropped
 - T1 — Apply the Dec 5 brand sheet (name, description, colors, OG, favicon, draft mark)
   - brief: F1

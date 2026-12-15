@@ -16,6 +16,8 @@
 
 The product pairs need to move under one domain-stem directory each, with `www` for the apex and `private` for the private app, without touching anything live. Libraries and the leads Worker still sit under apps/.
 
+Status 2026-12-14: the duganlabs pair (T42) and the leads half of T40 are done on main by #141. The basenative-framework half of T40 and the greenput-platform parts wait on the F26 ADR (T39) because of the libs/basenative name collision and ADR 0008 P7.
+
 ## Users
 
 Every agent and human working in the repo.

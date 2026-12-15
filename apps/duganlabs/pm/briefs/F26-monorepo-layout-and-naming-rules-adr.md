@@ -1,6 +1,6 @@
 # F26 — Monorepo layout and naming rules (ADR): one directory per product
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 3
 - worker: CAO +1
@@ -8,7 +8,6 @@
 - cards: T39
 - priority: P1
 - size: S
-- after: Dec 9 usage reset
 - source: Chief, 2026-12-05 (the owner's direction: paths mirror URLs, www for the apex, no TLD in folder names)
 - prs: 
 
@@ -56,10 +55,18 @@ Current to target (path only in F27):
 
 Out: doing any move or rename (F27, F29, F30).
 
+Facts on main (2026-12-14) the ADR must start from:
+
+- #141 (E12 slice 1) already moved apps/leads to services/leads, apps/duganlabs to apps/duganlabs/www and apps/duganlabs-private to apps/duganlabs/private, with `tools/deploy/app-dir.mjs` resolving app name to directory.
+- `libs/basenative` already exists and is `@duganlabs/basenative` (UI and runtime, ADR 0008 P1). The table above sends `apps/basenative-framework` (45 `@basenative/*` packages) to the same path, so the ADR must pick a different target or merge plan. Until it does, T40's basenative-framework half stays in Backlog.
+- `libs/greenput` exists with createTenant, signup, DOI, mailer and the dogfood gate. `apps/greenput-platform` convergence is ADR 0008 P7 (its own ADR), so F30 must not move its code before that ADR.
+- Existing ADR 0008 states the Nx boundary check (a `check` target on libs/basenative) rather than an Nx tag lint; the ADR must reconcile this with the tag-lint wording in F28 and F30.
+
 ## Acceptance criteria
 
 - [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.
 - [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`, that library code has two framework roots (`libs/basenative` and `libs/greenput`) with the coming-soon and pm decisions above, and that greenput depends on basenative one way only (F30).
+- [ ] The ADR resolves the libs/basenative name collision and says which rows are already done by #141 and ADR 0008 (P1 to P6).
 - [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.
 - [ ] The Nx naming rule is checkable by a script (used in F28's CI check).
 - [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts.

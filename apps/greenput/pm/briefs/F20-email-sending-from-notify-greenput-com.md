@@ -12,11 +12,13 @@
 - regulation: CAN-SPAM 15 U.S.C. 7704(a)(1) (accurate headers), 7704(a)(5) (postal address and opt-out notice); Gmail and Yahoo bulk-sender requirements (SPF, DKIM, DMARC)
 - lawyer_review: yes (CAN-SPAM footer and postal address choice)
 - source: Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)
-- prs: 
+- prs: https://github.com/DuganLabs/public/pull/187
 
 ## Problem
 
 Confirmation and subscriber emails need a dedicated, authenticated sending domain so they reach inboxes and don't harm the reputation of the main domains.
+
+State on main (2026-12-14): #187 added the send_email-binding mailer (`libs/greenput/src/mailer.js`, inert until the EMAIL binding, EMAIL_FROM and MAIL_SENDING=on all exist). #184 and #185 added the double opt-in confirmation mail with the RFC 8058 List-Unsubscribe headers and the suppression guard. Still missing here: branded HTML and text templates with a CAN-SPAM footer (sender identity and postal address), and a send log without bodies. DNS in Terraform and enabling the binding on the tenants are split into greenput F28 (T33, T34).
 
 ## Users
 
@@ -24,21 +26,23 @@ Subscribers; site owners; GreenPut operations.
 
 ## Outcome
 
-All GreenPut flow email goes through Cloudflare Email Sending from notify.greenput.com with SPF, DKIM and DMARC aligned. Every message carries CAN-SPAM-required content and the RFC 8058 one-click headers.
+All GreenPut flow email goes through Cloudflare Email Sending from notify.greenput.com with SPF, DKIM and DMARC aligned (F28). Every message carries CAN-SPAM-required content and the RFC 8058 one-click headers.
 
 ## Scope
 
-In: notify.greenput.com DNS (SPF, DKIM, DMARC, starting at p=none and moving to quarantine), sending from a GreenPut Worker, templates rendered with BaseNative, required headers, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), per-site From names, send logs without message bodies.
-Out: marketing campaigns and newsletters (later).
+In (T22, code only, inert): templates rendered with BaseNative for each flow mail (HTML and text parts), per-site From names, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), send logs without message bodies or addresses.
+Out: notify.greenput.com DNS and the binding on the tenants (F28); turning sending on (needs T31, Warren's lawyer review, and Chief); marketing campaigns and newsletters (later).
 
 ## Acceptance criteria
 
-- [ ] DNS for notify.greenput.com is managed in `infra/cloudflare` (Terraform), and SPF, DKIM and DMARC pass on a test send to Gmail and Outlook (header screenshots in the PR).
-- [ ] Every message sets `List-Unsubscribe` (an HTTPS URL, plus mailto if used) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, and DKIM signs both headers.
-- [ ] Every message has an accurate From name, a non-deceptive subject, the sender's postal address and a visible unsubscribe link. The address comes from Doppler or config, never from the repo.
-- [ ] Send credentials and keys come only from Doppler.
-- [ ] Any Cloudflare Email Sending cost or plan change is flagged to CFO and Chief before setup.
-- [ ] Templates follow the brand block in content.json for each site. Standard Design ACs apply; CDO design ACs attached before Ready.
+- [x] A send_email-binding mailer exists, fails closed without the binding, EMAIL_FROM and MAIL_SENDING=on, and needs no API key (#187, `libs/greenput/test/mailer.test.mjs`).
+- [x] The confirmation mail carries `List-Unsubscribe` (HTTPS) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` and goes through the suppression guard (#185).
+- [ ] Every message has an HTML part and a plain-text part, an accurate From name from the sending site's name, and a non-deceptive subject that starts with the site name, e.g. "T4BS: Confirm your email".
+- [ ] Every message has a footer with the sender's postal address and a visible unsubscribe link. The address comes from Doppler or config (the variable name is chosen in the PR and added to repo-index/secrets.md), never from the repo. A test fails a message built without it.
+- [ ] Send logs and errors carry counts and codes only. A test asserts no recipient address and no body is logged.
+- [ ] Send credentials and keys come only from Doppler (none are used today; the binding needs none).
+- [ ] No tenant sets signup.doubleOptIn.enabled in this card (T31 blocks it).
+- [ ] Templates follow the brand block in content.json for each site. Standard Design ACs apply; the CDO design ACs below are attached.
 
 ## Design acceptance criteria
 
@@ -57,4 +61,5 @@ Delivery rate, bounce rate below 2%, complaint rate below 0.1% (source: sending 
 
 - Epic: pm/EPICS.md
 - Implementation home: `libs/greenput` (E12, duganlabs F30).
-- Depends on: F19, F21; `infra/cloudflare` (DNS, Terraform); `@basenative/notify` (`apps/basenative-framework/workspace/packages/notify`, SMTP and SendGrid today, needs a Cloudflare Email Sending transport); Doppler.
+- Depends on: F19, F21; `libs/greenput/src/mailer.js`, `libs/greenput/src/doi.js`; Doppler.
+- Split to: greenput F28 (DNS in infra/cloudflare, binding on the tenants).

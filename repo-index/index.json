@@ -3644,11 +3644,11 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          42,
-          4,
+          41,
+          8,
           0,
           2,
-          10
+          11
         ],
         "briefs": [
           {
@@ -3804,7 +3804,7 @@
           {
             "id": "F26",
             "title": "Monorepo layout and naming rules (ADR): one directory per product",
-            "status": "proposed",
+            "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F26-monorepo-layout-and-naming-rules-adr.md"
           },
           {
@@ -3848,6 +3848,12 @@
             "title": "Repeatable micro-site onboarding: new-app scaffolds a GreenPut and BaseNative tenant site",
             "status": "accepted",
             "file": "apps/duganlabs/pm/briefs/F33-repeatable-micro-site-onboarding-new-app-scaffol.md"
+          },
+          {
+            "id": "F34",
+            "title": "Repeatable micro-site onboarding: close the gaps after new-app (synthetic, docs, preflight)",
+            "status": "accepted",
+            "file": "apps/duganlabs/pm/briefs/F34-onboarding-gaps-synthetic-docs-and-preflight.md"
           }
         ]
       },
@@ -3855,8 +3861,8 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          17,
-          6,
+          18,
+          7,
           0,
           3,
           5
@@ -4023,6 +4029,18 @@
             "title": "Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags",
             "status": "accepted",
             "file": "apps/greenput/pm/briefs/F27-revenue-path-guards.md"
+          },
+          {
+            "id": "F28",
+            "title": "notify.greenput.com in Terraform, and the sender declared on the tenants (inert)",
+            "status": "accepted",
+            "file": "apps/greenput/pm/briefs/F28-notify-greenput-com-dns-and-sender-enablement.md"
+          },
+          {
+            "id": "F29",
+            "title": "dl-leads send, bounce and complaint counters and a /scorecard route",
+            "status": "proposed",
+            "file": "apps/greenput/pm/briefs/F29-dogfood-counters-and-scorecard-route.md"
           }
         ]
       },
@@ -4067,8 +4085,8 @@
         "app": "pendingbusiness",
         "board": "apps/pendingbusiness/pm/BOARD.md",
         "columns": [
-          2,
-          2,
+          3,
+          1,
           0,
           1,
           3
@@ -4088,8 +4106,8 @@
           },
           {
             "id": "F3",
-            "title": "Apex shows \"PendingBusiness. Private.\" plus sign-in",
-            "status": "accepted",
+            "title": "Apex shows \"PendingBusiness. Private.\", keeps the email signup and links sign-in",
+            "status": "proposed",
             "file": "apps/pendingbusiness/pm/briefs/F3-apex-shows-pendingbusiness-private-plus-sign-in.md"
           },
           {
@@ -4116,8 +4134,8 @@
         "app": "t4bs",
         "board": "apps/t4bs/pm/BOARD.md",
         "columns": [
-          1,
           2,
+          1,
           0,
           1,
           3
@@ -4137,8 +4155,8 @@
           },
           {
             "id": "F3",
-            "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
-            "status": "accepted",
+            "title": "Landing copy is \"T4BS. A game. Sign in and play.\" and keeps the email signup",
+            "status": "proposed",
             "file": "apps/t4bs/pm/briefs/F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md"
           }
         ]
@@ -4343,5 +4361,5 @@
       }
     ]
   },
-  "symbolsCount": 11371
+  "symbolsCount": 11372
 }

@@ -84,6 +84,22 @@ export default {
     "milestones": [],
     "backlog": [
       {
+        "id": "T5",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Landing copy is \"T4BS. A game. Sign in and play.\" and keeps the email signup",
+        "props": {
+          "brief": "F3",
+          "roadmap": "R4",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "why": "Re-scoped 2026-12-14 (SEM triage): the Dec 5 plan removed the landing email form, which conflicts with E14 (email signup on every apex). The landing keeps the signup and gains a sign-in link to private.t4bs.com. UI: waits for CDO design ACs.",
+          "source": "SEM triage, 2026-12-14",
+          "decision": "Chief, 2026-12-05"
+        }
+      },
+      {
         "id": "T7",
         "kind": "task",
         "status": "proposed",
@@ -94,19 +110,6 @@ export default {
           "priority": "P2",
           "after": "T5",
           "source": "Chief, 2026-12-05"
-        }
-      },
-      {
-        "id": "T5",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
-        "props": {
-          "brief": "F3",
-          "roadmap": "R4",
-          "size": "S",
-          "why": "Brand-sheet line on the landing. Drop the v1 pitch (shared lives, unlimited free play, all-in shove).",
-          "decision": "Chief, 2026-12-05"
         }
       },
       {
@@ -277,36 +280,46 @@ export default {
       "kind": "brief",
       "slug": "landing-copy-is-t4bs-a-game-sign-in-and-play",
       "file": "F3-landing-copy-is-t4bs-a-game-sign-in-and-play.md",
-      "title": "Landing copy is \"T4BS. A game. Sign in and play.\"",
-      "status": "accepted",
+      "title": "Landing copy is \"T4BS. A game. Sign in and play.\" and keeps the email signup",
+      "status": "proposed",
       "props": {
         "owner": "tpm",
         "tier": "1",
         "worker": "CAO +1",
         "roadmap": "R4",
+        "epic": "E14",
         "cards": "T5",
-        "decision": "Chief, 2026-12-05"
+        "decision": "Chief, 2026-12-05",
+        "source": "SEM triage, 2026-12-14 (re-scoped: the Dec 5 plan removed the landing email form, which conflicts with E14)"
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "The t4bs.com landing still pitches the v1 game. `apps/t4bs/content.json` points say \"unlimited free play\", \"Four lives for an entire phrase\", and \"An all-in shove ends the round one way or the other.\" The brand-sheet line is already the meta description: \"T4BS. A game. Sign in and play.\""
+          "text": "The t4bs.com landing still pitches the v1 game. `apps/t4bs/content.json` points say \"unlimited free play\", \"Four lives for an entire phrase\", and \"An all-in shove ends the round one way or the other.\" The brand-sheet line is already the meta description: \"T4BS. A game. Sign in and play.\"\n\nThe Dec 5 plan removed the landing email form. E14 (Warren via Chief, 2026-12-14) puts the email signup on every apex: `signup.enabled` is true in content.json and `validateTenant` fails a tenant whose apex lacks a working signup (#181). So the landing keeps the signup and adds a sign-in link."
         },
         {
           "name": "Users",
-          "text": "Visitor. Player, once they sign in."
+          "text": "Visitor, who can leave an email. Player, once they sign in at private.t4bs.com."
         },
         {
           "name": "Outcome",
-          "text": "The t4bs.com landing uses the brand-sheet copy \"T4BS. A game. Sign in and play.\" and no longer pitches shared lives, unlimited free play, or an all-in shove."
+          "text": "The t4bs.com landing uses the brand-sheet copy \"T4BS. A game. Sign in and play.\" with the standard email signup and a sign-in link, and no longer pitches shared lives, unlimited free play, or an all-in shove."
         },
         {
           "name": "Scope",
-          "text": "In: the t4bs.com landing. Copy comes only from the brand block in `apps/t4bs/content.json`. Layout, header, tokens, favicon, and meta follow the acceptance criteria below.\nOut: the game in `apps/t4bs-game`, and per-page OG titles (epic E4)."
+          "text": "In: the t4bs.com landing. Copy comes only from the brand block in `apps/t4bs/content.json`. Keep the apex email signup (form#lead, Turnstile, consent) as the GreenPut signup vertical renders it. Remove the Coming soon pill, the \"One subject…\" headline and the three feature cards.\nOut: the game in `apps/t4bs-game`, per-page OG titles (epic E4), changes to the signup vertical, any double opt-in change (T31).\nUI brief: waits for CDO design ACs before Ready. Moved back to Backlog on 2026-12-14."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] The t4bs.com landing shows \"T4BS. A game. Sign in and play.\"\n- [ ] The landing does not mention shared lives, unlimited free play, or an all-in shove\n\ndecision: CDO, 2026-12-05\n\n- [ ] Use the existing BaseNative layout, header (mark, wordmark, Log in) and tokens; no hand-rolled replacements. The brand block in apps/t4bs/content.json is the only copy source; commit the pnpm brand:build output.\n- [ ] Hero centered vertically in the viewport; no empty card grid or leftover sections; no horizontal scroll at 375, 768 or 1280px.\n- [ ] WCAG AA: one h1 with the product name; sign-in is a real link or button with an accessible name and a visible focus ring; contrast at least 4.5:1 for text and 3:1 for the button outline in both color schemes; html lang set; tab order header, hero, sign-in.\n- [ ] Mono favicon switches white/black with prefers-color-scheme; theme-color, og:title and og:description match the new copy; no v1 pitch left in meta.\n- [ ] PR includes screenshots at 375 and 1280, light and dark (4 per app).\n- [ ] Visible copy is exactly \"T4BS. A game. Sign in and play.\": h1 \"T4BS.\", subline \"A game.\", primary button \"Sign in and play\" linking to the existing sign-in route, magenta accent kept.\n- [ ] Remove the Coming soon pill, the \"One subject…\" headline, the early-access email form and consent checkbox, and the three feature cards (daily/free play, four lives, all-in shove). Move the privacy link to the footer.\n- [ ] grep finds no \"shared lives\", \"unlimited free\", \"all-in\" or \"early access\" in the app or its content.json."
+          "text": "- [ ] The t4bs.com landing shows \"T4BS. A game. Sign in and play.\" and a sign-in link to private.t4bs.com.\n- [ ] The landing renders form#lead with an email input, an allowed Turnstile sitekey and the consent text, and a no-JS POST still 303s to /?joined=1. `apex-signup.test.mjs`, `check-content.mjs` and the Signup synthetic stay green; `signup.enabled` stays true.\n- [ ] The landing does not mention shared lives, unlimited free play, or an all-in shove; grep finds no \"shared lives\", \"unlimited free\" or \"all-in\" in the app or its content.json.\n- [ ] CDO design ACs attached before Ready (see below)."
+        },
+        {
+          "name": "Design ACs (CDO of 2026-12-05, kept)",
+          "text": "decision: CDO, 2026-12-05\n\n- [ ] Use the existing BaseNative layout, header (mark, wordmark, Log in) and tokens; no hand-rolled replacements. The brand block in apps/t4bs/content.json is the only copy source; commit the pnpm brand:build output.\n- [ ] Hero centered vertically in the viewport; no empty card grid or leftover sections; no horizontal scroll at 375, 768 or 1280px.\n- [ ] WCAG AA: one h1 with the product name; sign-in is a real link or button with an accessible name and a visible focus ring; contrast at least 4.5:1 for text and 3:1 for the button outline in both color schemes; html lang set; tab order header, hero, signup, sign-in.\n- [ ] Mono favicon switches white/black with prefers-color-scheme; theme-color, og:title and og:description match the new copy; no v1 pitch left in meta.\n- [ ] PR includes screenshots at 375 and 1280, light and dark (4 per app).\n- [ ] Move the privacy link to the footer. Magenta accent kept."
+        },
+        {
+          "name": "Design ACs superseded on 2026-12-14 (CDO to re-issue with the signup kept)",
+          "text": "- Visible copy exactly \"T4BS. A game. Sign in and play.\" with a primary \"Sign in and play\" button and nothing else.\n- Remove the early-access email form and consent checkbox.\n- grep finds no \"early access\" (the signup form's own wording may use it until the CDO sets the copy)."
         },
         {
           "name": "Metrics",
@@ -314,7 +327,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Brand description: `apps/t4bs/content.json` (`brand.description`)\n- Landing points: `apps/t4bs/content.json` (`points`)"
+          "text": "- Brand description: `apps/t4bs/content.json` (`brand.description`)\n- Landing points: `apps/t4bs/content.json` (`points`)\n- Signup vertical: `libs/greenput/src/signup.js`"
         }
       ]
     }

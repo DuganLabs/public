@@ -109,37 +109,29 @@ export default {
     "milestones": [],
     "backlog": [
       {
-        "id": "T32",
+        "id": "T31",
         "kind": "task",
         "status": "proposed",
-        "title": "Dogfood: dl-leads send, bounce and complaint counters plus a /scorecard route for the private.duganlabs.com scorecard",
+        "title": "Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done",
         "props": {
           "epic": "E14",
-          "priority": "P1",
-          "why": "source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first."
+          "priority": "P0",
+          "why": "Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here."
         }
       },
       {
-        "id": "T4",
+        "id": "T34",
         "kind": "task",
         "status": "proposed",
-        "title": "TPM pass: next briefs from content.json and the README/PRD",
+        "title": "Declare the send_email binding and EMAIL_FROM on the tenant Workers; MAIL_SENDING stays off (protected paths)",
         "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
-        }
-      },
-      {
-        "id": "T9",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Consent ledger service",
-        "props": {
-          "brief": "F7",
-          "epic": "E8",
-          "priority": "P0"
+          "brief": "F28",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "M",
+          "after": "T33, T22",
+          "source": "TPM, 2026-12-14 (split from T22)",
+          "why": "Touches **/wrangler.toml, so the PR needs warren-approved. Sending stays inert until Warren records the T31 lawyer review and Chief approves MAIL_SENDING=on."
         }
       },
       {
@@ -149,6 +141,17 @@ export default {
         "title": "Cookie consent on GreenPut: shared CMP, Consent Mode v2, GPC, Do Not Sell or Share",
         "props": {
           "brief": "F13",
+          "epic": "E8",
+          "priority": "P0"
+        }
+      },
+      {
+        "id": "T9",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Consent ledger service",
+        "props": {
+          "brief": "F7",
           "epic": "E8",
           "priority": "P0"
         }
@@ -184,6 +187,19 @@ export default {
           "brief": "F10",
           "epic": "E9",
           "priority": "P0"
+        }
+      },
+      {
+        "id": "T32",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Dogfood: dl-leads send, bounce and complaint counters plus a /scorecard route for the private.duganlabs.com scorecard",
+        "props": {
+          "epic": "E14",
+          "brief": "F29",
+          "priority": "P1",
+          "why": "source: dogfood (duganlabs brief F25) (found building duganlabs T27). The scorecard maths and gate exist (libs/greenput gate.js, scorecard.js) but dl-leads keeps no send counts, intake or unsubscribe latencies, and has no aggregate route. Touches services/leads, so the PR needs warren-approved. Also needs the T22 sender live first.",
+          "after": "T34"
         }
       },
       {
@@ -242,6 +258,28 @@ export default {
         }
       },
       {
+        "id": "T30",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Admin page on private.greenput.com",
+        "props": {
+          "brief": "F6",
+          "epic": "E3",
+          "priority": "P2"
+        }
+      },
+      {
+        "id": "T24",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Lead flows for private subdomains (TBD)",
+        "props": {
+          "brief": "F22",
+          "epic": "E14",
+          "priority": "P3"
+        }
+      },
+      {
         "id": "T14",
         "kind": "task",
         "status": "proposed",
@@ -264,47 +302,41 @@ export default {
         }
       },
       {
-        "id": "T24",
+        "id": "T4",
         "kind": "task",
         "status": "proposed",
-        "title": "Lead flows for private subdomains (TBD)",
+        "title": "TPM pass: next briefs from content.json and the README/PRD",
         "props": {
-          "brief": "F22",
-          "epic": "E14",
-          "priority": "P3"
-        }
-      },
-      {
-        "id": "T30",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Admin page on private.greenput.com",
-        "props": {
-          "brief": "F6",
-          "epic": "E3",
-          "priority": "P2"
-        }
-      },
-      {
-        "id": "T31",
-        "kind": "task",
-        "status": "proposed",
-        "title": "Warren: F19 lawyer review of the double opt-in and confirmation email copy; the DOI flag stays off for every tenant until it's done",
-        "props": {
-          "epic": "E14",
-          "priority": "P0",
-          "why": "Warren-owned item (Chief, 2026-12-14). Nothing in code, config or content may set signup.doubleOptIn.enabled on any tenant until Warren records the review result here."
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini"
         }
       },
       {
         "id": "T22",
         "kind": "task",
         "status": "accepted",
-        "title": "Email sending from notify.greenput.com",
+        "title": "Email sending: branded text and HTML templates, CAN-SPAM footer, send log (code only; inert)",
         "props": {
           "brief": "F20",
           "epic": "E14",
-          "priority": "P0"
+          "priority": "P0",
+          "size": "M",
+          "source": "TPM, 2026-12-14 (mailer, headers and unsubscribe landed in #187, #184, #185; DNS and enablement split to T33, T34)"
+        }
+      },
+      {
+        "id": "T33",
+        "kind": "task",
+        "status": "accepted",
+        "title": "notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare (plan only; apply needs Warren)",
+        "props": {
+          "brief": "F28",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "S",
+          "source": "TPM, 2026-12-14 (split from T22: F20 DNS acceptance criterion)"
         }
       },
       {
@@ -1506,12 +1538,12 @@ export default {
         "regulation": "CAN-SPAM 15 U.S.C. 7704(a)(1) (accurate headers), 7704(a)(5) (postal address and opt-out notice); Gmail and Yahoo bulk-sender requirements (SPF, DKIM, DMARC)",
         "lawyer_review": "yes (CAN-SPAM footer and postal address choice)",
         "source": "Chief, 2026-12-05 (the owner's direction: email subscribe as the basic GreenPut flow)",
-        "prs": ""
+        "prs": "https://github.com/DuganLabs/public/pull/187"
       },
       "sections": [
         {
           "name": "Problem",
-          "text": "Confirmation and subscriber emails need a dedicated, authenticated sending domain so they reach inboxes and don't harm the reputation of the main domains."
+          "text": "Confirmation and subscriber emails need a dedicated, authenticated sending domain so they reach inboxes and don't harm the reputation of the main domains.\n\nState on main (2026-12-14): #187 added the send_email-binding mailer (`libs/greenput/src/mailer.js`, inert until the EMAIL binding, EMAIL_FROM and MAIL_SENDING=on all exist). #184 and #185 added the double opt-in confirmation mail with the RFC 8058 List-Unsubscribe headers and the suppression guard. Still missing here: branded HTML and text templates with a CAN-SPAM footer (sender identity and postal address), and a send log without bodies. DNS in Terraform and enabling the binding on the tenants are split into greenput F28 (T33, T34)."
         },
         {
           "name": "Users",
@@ -1519,15 +1551,15 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "All GreenPut flow email goes through Cloudflare Email Sending from notify.greenput.com with SPF, DKIM and DMARC aligned. Every message carries CAN-SPAM-required content and the RFC 8058 one-click headers."
+          "text": "All GreenPut flow email goes through Cloudflare Email Sending from notify.greenput.com with SPF, DKIM and DMARC aligned (F28). Every message carries CAN-SPAM-required content and the RFC 8058 one-click headers."
         },
         {
           "name": "Scope",
-          "text": "In: notify.greenput.com DNS (SPF, DKIM, DMARC, starting at p=none and moving to quarantine), sending from a GreenPut Worker, templates rendered with BaseNative, required headers, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), per-site From names, send logs without message bodies.\nOut: marketing campaigns and newsletters (later)."
+          "text": "In (T22, code only, inert): templates rendered with BaseNative for each flow mail (HTML and text parts), per-site From names, a CAN-SPAM footer (sender identity, a valid postal address taken from config rather than the repo, unsubscribe notice), send logs without message bodies or addresses.\nOut: notify.greenput.com DNS and the binding on the tenants (F28); turning sending on (needs T31, Warren's lawyer review, and Chief); marketing campaigns and newsletters (later)."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] DNS for notify.greenput.com is managed in `infra/cloudflare` (Terraform), and SPF, DKIM and DMARC pass on a test send to Gmail and Outlook (header screenshots in the PR).\n- [ ] Every message sets `List-Unsubscribe` (an HTTPS URL, plus mailto if used) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, and DKIM signs both headers.\n- [ ] Every message has an accurate From name, a non-deceptive subject, the sender's postal address and a visible unsubscribe link. The address comes from Doppler or config, never from the repo.\n- [ ] Send credentials and keys come only from Doppler.\n- [ ] Any Cloudflare Email Sending cost or plan change is flagged to CFO and Chief before setup.\n- [ ] Templates follow the brand block in content.json for each site. Standard Design ACs apply; CDO design ACs attached before Ready."
+          "text": "- [x] A send_email-binding mailer exists, fails closed without the binding, EMAIL_FROM and MAIL_SENDING=on, and needs no API key (#187, `libs/greenput/test/mailer.test.mjs`).\n- [x] The confirmation mail carries `List-Unsubscribe` (HTTPS) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` and goes through the suppression guard (#185).\n- [ ] Every message has an HTML part and a plain-text part, an accurate From name from the sending site's name, and a non-deceptive subject that starts with the site name, e.g. \"T4BS: Confirm your email\".\n- [ ] Every message has a footer with the sender's postal address and a visible unsubscribe link. The address comes from Doppler or config (the variable name is chosen in the PR and added to repo-index/secrets.md), never from the repo. A test fails a message built without it.\n- [ ] Send logs and errors carry counts and codes only. A test asserts no recipient address and no body is logged.\n- [ ] Send credentials and keys come only from Doppler (none are used today; the binding needs none).\n- [ ] No tenant sets signup.doubleOptIn.enabled in this card (T31 blocks it).\n- [ ] Templates follow the brand block in content.json for each site. Standard Design ACs apply; the CDO design ACs below are attached."
         },
         {
           "name": "Design acceptance criteria",
@@ -1539,7 +1571,7 @@ export default {
         },
         {
           "name": "Links",
-          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: F19, F21; `infra/cloudflare` (DNS, Terraform); `@basenative/notify` (`apps/basenative-framework/workspace/packages/notify`, SMTP and SendGrid today, needs a Cloudflare Email Sending transport); Doppler."
+          "text": "- Epic: pm/EPICS.md\n- Implementation home: `libs/greenput` (E12, duganlabs F30).\n- Depends on: F19, F21; `libs/greenput/src/mailer.js`, `libs/greenput/src/doi.js`; Doppler.\n- Split to: greenput F28 (DNS in infra/cloudflare, binding on the tenants)."
         }
       ]
     },
@@ -1898,6 +1930,106 @@ export default {
         {
           "name": "Links",
           "text": "- Epic: pm/EPICS.md (E13)\n- Tier 3: cross-cutting guardrails that need judgment (brief-dispatch-policy rule 2)."
+        }
+      ]
+    },
+    {
+      "id": "F28",
+      "kind": "brief",
+      "slug": "notify-greenput-com-dns-and-sender-enablement",
+      "file": "F28-notify-greenput-com-dns-and-sender-enablement.md",
+      "title": "notify.greenput.com in Terraform, and the sender declared on the tenants (inert)",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CTO +1",
+        "epic": "E14",
+        "cards": "T33, T34",
+        "priority": "P0",
+        "size": "M",
+        "after": "F20",
+        "regulation": "CAN-SPAM; Gmail and Yahoo bulk-sender requirements (SPF, DKIM, DMARC)",
+        "lawyer_review": "no (copy and footer are F20; sending stays off until T31 is done)",
+        "source": "TPM, 2026-12-14 (split from greenput F20: its DNS, cost and test-send criteria)"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "F20 asks for notify.greenput.com DNS managed in infra/cloudflare, and the tenant Workers to be able to send. Neither is in the repo:\n\n- `infra/cloudflare` has only d1.tf, turnstile.tf, variables.tf and versions.tf. Nothing declares notify.greenput.com.\n- `apps/greenput-platform/workspace/apps/marketing/wrangler.toml` already uses a send_email binding named EMAIL with EMAIL_FROM set to a \"leads\" address on notify.greenput.com, and its comment says notify.greenput.com is a sending subdomain onboarded to Email Sending on its own (the apex MX, SPF and DKIM that Proton Mail uses are never touched). So the live records exist outside Terraform.\n- No tenant site Worker declares the EMAIL binding or EMAIL_FROM (`libs/greenput/src/mailer.js` header says so), so the T22 mailer stays on the fail-closed noopMailer everywhere."
+        },
+        {
+          "name": "Users",
+          "text": "GreenPut operations (CTO, who owns Cloudflare); the owner, who approves apply and protected paths."
+        },
+        {
+          "name": "Outcome",
+          "text": "The notify.greenput.com records are declared in Terraform and match what is live, and every tenant Worker declares the EMAIL binding and EMAIL_FROM, with MAIL_SENDING still off so nothing sends."
+        },
+        {
+          "name": "Scope",
+          "text": "In: T33, read the live notify.greenput.com records (SPF, DKIM, DMARC) and the Email Sending onboarding state, declare them in infra/cloudflare, and ship a plan-only PR. T34, add `[[send_email]] name = \"EMAIL\"` and an EMAIL_FROM var to the tenant wrangler.toml files (staging first), keep MAIL_SENDING unset, and run one staging test send.\nOut: terraform apply (Warren's yes, AGENTS.md rule 4); setting MAIL_SENDING=on in production; enabling signup.doubleOptIn on any tenant (T31); moving DMARC from p=none to quarantine (a later decision with delivery data); templates (F20)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] T33: the PR description lists the live records read for notify.greenput.com (names and record types, no keys) and the Email Sending onboarding state.\n- [ ] T33: `terraform plan` on infra/cloudflare shows no change to the live notify.greenput.com records and none to the greenput.com apex MX, SPF or DKIM. The PR does not run apply.\n- [ ] T33: the PR asks CFO and Chief whether the existing marketing-Worker binding means the Email Sending plan cost is already covered, and flags any plan or cost change before it is made.\n- [ ] T34: the PR lists the protected paths it touches (`**/wrangler.toml`) and waits for warren-approved on the head SHA. It starts after T33 and T22 are merged.\n- [ ] T34: every tenant Worker declares the EMAIL binding and an EMAIL_FROM var on notify.greenput.com as a plain var, not a secret. `tools/secrets/drift.mjs` and `pnpm repo-index --check` pass.\n- [ ] T34: with MAIL_SENDING unset, `mailerReady` is false and the noopMailer is used on every tenant (existing mailer tests, plus one assertion per tenant Worker config).\n- [ ] T34: one staging test send to a mailbox the owner controls shows SPF, DKIM and DMARC pass, and DKIM signs List-Unsubscribe and List-Unsubscribe-Post. Header screenshots go in the PR with no personal address visible.\n- [ ] Production MAIL_SENDING=on is not set by this brief; the runbook step (docs/runbooks/greenput-email-subscribe.md) names Chief as the approver."
+        },
+        {
+          "name": "Metrics",
+          "text": "Tenants declaring the sender: 0 of 11 today, target 11 of 11 with sending still off."
+        },
+        {
+          "name": "Links",
+          "text": "- libs/greenput/src/mailer.js; docs/runbooks/greenput-email-subscribe.md\n- apps/greenput-platform/workspace/apps/marketing/wrangler.toml\n- infra/cloudflare; greenput F20, F19, T31"
+        }
+      ]
+    },
+    {
+      "id": "F29",
+      "kind": "brief",
+      "slug": "dogfood-counters-and-scorecard-route",
+      "file": "F29-dogfood-counters-and-scorecard-route.md",
+      "title": "dl-leads send, bounce and complaint counters and a /scorecard route",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "3",
+        "worker": "CAO +1",
+        "epic": "E14",
+        "cards": "T32",
+        "priority": "P1",
+        "size": "M",
+        "after": "F28",
+        "source": "dogfood (duganlabs brief F25), found building duganlabs T27"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The scorecard maths and the dogfood gate exist (`libs/greenput/src/scorecard.js`, `gate.js`, #189) but dl-leads keeps no send counts, no intake or unsubscribe latencies and has no aggregate route, so the private.duganlabs.com scorecard has nothing real to show. It also needs a live sender (F28)."
+        },
+        {
+          "name": "Users",
+          "text": "The owner, reading the scorecard behind the passkey gate; SEM and CTO, running the F25 gate."
+        },
+        {
+          "name": "Outcome",
+          "text": "dl-leads exposes per-domain counters only, in the shape `buildScorecard` accepts, through the LEADS binding."
+        },
+        {
+          "name": "Scope",
+          "text": "In: counters in services/leads (sent, pending, confirmed, unsubscribed, suppressed, hardBounces, softBounces, complaints, flowErrors, intake and unsubscribe latencies), a read-only aggregate route reached only through the LEADS binding, tests. Touches services/leads (protected).\nOut: the scorecard page on private.duganlabs.com (duganlabs T27); customer-facing SLAs; sending itself (F20, F28)."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] The route returns rows that `buildScorecard` accepts unchanged; it rejects nothing by accident and returns no email address, name, hash or free text (`buildScorecard` already throws on unknown fields; a test feeds the real output through it).\n- [ ] dl-leads still has no public route: a request not made through the LEADS binding gets no scorecard data.\n- [ ] Counters come from real events (sends, mail events via /mail-event, intake and unsubscribe timing), with a test per counter. Rates show \"no data\" until there is a denominator.\n- [ ] A migration, if any, is additive and listed as a protected path in the PR; the PR waits for warren-approved.\n- [ ] Starts only after F28 (T34) is merged and a sender is live, so the counters are exercised by real sends."
+        },
+        {
+          "name": "Metrics",
+          "text": "Domains reporting counters: 0 today, target 11 of 11."
+        },
+        {
+          "name": "Links",
+          "text": "- libs/greenput/src/scorecard.js, gate.js; docs/runbooks/greenput-email-subscribe.md\n- services/leads; duganlabs F25 (T27)"
         }
       ]
     }

@@ -79,17 +79,17 @@ export default {
     "milestones": [],
     "backlog": [
       {
-        "id": "T57",
+        "id": "T62",
         "kind": "task",
         "status": "proposed",
-        "title": "Retire libs/coming-soon and repoint Nx plugin, new-app, pm, synthetic and repo-index (P6)",
+        "title": "Delete libs/coming-soon, move its tests and parity snapshots, and update docs and repo-index (P6 part 2)",
         "props": {
           "brief": "F32",
           "epic": "E14",
-          "priority": "P1",
-          "size": "M",
-          "after": "T55, T56",
-          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
+          "priority": "P0",
+          "size": "S",
+          "after": "T57",
+          "source": "TPM, 2026-12-14 (split from T57; ADR 0008 P6)"
         }
       },
       {
@@ -123,6 +123,7 @@ export default {
           "brief": "F24",
           "epic": "E14",
           "priority": "P0",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.",
           "after": "T25"
         }
       },
@@ -135,6 +136,7 @@ export default {
           "brief": "F24",
           "epic": "E14",
           "priority": "P0",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.",
           "after": "T25"
         }
       },
@@ -147,6 +149,7 @@ export default {
           "brief": "F24",
           "epic": "E14",
           "priority": "P0",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it.",
           "after": "T25"
         }
       },
@@ -158,7 +161,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -169,7 +173,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -180,7 +185,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -191,7 +197,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -202,7 +209,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -213,7 +221,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -224,7 +233,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -235,7 +245,8 @@ export default {
         "props": {
           "brief": "F24",
           "epic": "E14",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Apex signup is on for all 11 apexes by #181 (shared form, no per-site form code; apex-signup.test.mjs and the Signup synthetic cover this domain) and the footer badge by #186. SEM to check this card against the F24 acceptance criteria and close it, or name the gap. TPM does not move it."
         }
       },
       {
@@ -250,17 +261,6 @@ export default {
         }
       },
       {
-        "id": "T39",
-        "kind": "task",
-        "status": "proposed",
-        "title": "ADR: target layout, Nx rule, Worker naming",
-        "props": {
-          "brief": "F26",
-          "epic": "E12",
-          "priority": "P1"
-        }
-      },
-      {
         "id": "T40",
         "kind": "task",
         "status": "proposed",
@@ -268,7 +268,8 @@ export default {
         "props": {
           "brief": "F27",
           "epic": "E12",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "The leads half is done on main by #141 (services/leads). The basenative-framework half waits on T39: libs/basenative already exists as @duganlabs/basenative (ADR 0008 P1)."
         }
       },
       {
@@ -290,7 +291,8 @@ export default {
         "props": {
           "brief": "F27",
           "epic": "E12",
-          "priority": "P1"
+          "priority": "P1",
+          "why": "Done on main by #141 (E12 slice 1: apps/duganlabs/www and apps/duganlabs/private). SEM to verify and close."
         }
       },
       {
@@ -574,6 +576,20 @@ export default {
         }
       },
       {
+        "id": "T57",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Repoint every libs/coming-soon importer to libs/basenative and libs/greenput (P6 part 1)",
+        "props": {
+          "brief": "F32",
+          "epic": "E14",
+          "priority": "P0",
+          "size": "M",
+          "after": "T55, T56",
+          "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
+        }
+      },
+      {
         "id": "T27",
         "kind": "task",
         "status": "accepted",
@@ -581,6 +597,57 @@ export default {
         "props": {
           "brief": "F25",
           "epic": "E14",
+          "priority": "P1"
+        }
+      },
+      {
+        "id": "T59",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Signup synthetic skips sites whose production deploy is blocked",
+        "props": {
+          "brief": "F34",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "source": "TPM, 2026-12-14 (onboarding gap found reading tools/synthetic/signup-check.mjs)"
+        }
+      },
+      {
+        "id": "T60",
+        "kind": "task",
+        "status": "accepted",
+        "title": "Onboarding docs lead with new-app and its live-steps checklist; refresh the stale AGENTS.md map rows",
+        "props": {
+          "brief": "F34",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "S",
+          "source": "TPM, 2026-12-14"
+        }
+      },
+      {
+        "id": "T61",
+        "kind": "task",
+        "status": "accepted",
+        "title": "new-app --preflight: read-only go-live check of the repo-side onboarding steps",
+        "props": {
+          "brief": "F34",
+          "epic": "E14",
+          "priority": "P1",
+          "size": "M",
+          "after": "T59",
+          "source": "TPM, 2026-12-14"
+        }
+      },
+      {
+        "id": "T39",
+        "kind": "task",
+        "status": "accepted",
+        "title": "ADR: target layout, Nx rule, Worker naming",
+        "props": {
+          "brief": "F26",
+          "epic": "E12",
           "priority": "P1"
         }
       },
@@ -610,18 +677,6 @@ export default {
           "size": "L",
           "lane": "openclaw@mini",
           "priority": "P2"
-        }
-      },
-      {
-        "id": "T4",
-        "kind": "task",
-        "status": "accepted",
-        "title": "Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)",
-        "props": {
-          "epic": "E1",
-          "roadmap": "R3",
-          "size": "S",
-          "lane": "openclaw@mini"
         }
       },
       {
@@ -766,6 +821,20 @@ export default {
           "size": "S",
           "lane": "openclaw@mini",
           "why": "Superseded by the 2026-12-14 grooming pass (TPM). Open a new pass card when briefs need a refresh.",
+          "state": "dropped"
+        }
+      },
+      {
+        "id": "T4",
+        "kind": "task",
+        "status": "dropped",
+        "title": "Serve /pm from the duganlabs Worker (pmUpstream behind createPrivateGate)",
+        "props": {
+          "epic": "E1",
+          "roadmap": "R3",
+          "size": "S",
+          "lane": "openclaw@mini",
+          "why": "Superseded by T7 (brief F5): private.duganlabs.com/pm is the cross-app portfolio, and apps/duganlabs/www/src/index.js mounts no second single-app board there. Dropped by TPM 2026-12-14 on SEM triage.",
           "state": "dropped"
         }
       },
@@ -965,7 +1034,7 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In: boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd.\nOut: basenative, which already serves /pm. Out: the cross-app layout of private.duganlabs.com/pm (F5). Out: editing the board from the page (F7). Out: moving the existing per-app E1 \"Serve /pm\" cards; they stay where they are."
+          "text": "In: boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd.\nOut: duganlabs T4 (dropped 2026-12-14, superseded by F5/T7). Out: basenative, which already serves /pm. Out: the cross-app layout of private.duganlabs.com/pm (F5). Out: editing the board from the page (F7). Out: moving the existing per-app E1 \"Serve /pm\" cards; they stay where they are."
         },
         {
           "name": "Acceptance criteria",
@@ -1013,7 +1082,7 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In: private.duganlabs.com/pm and /pm.json on the dl-duganlabs Worker, reading every apps/<app>/pm/pm.generated.js plus pm/EPICS.md.\nOut: replacing the other apps' own /pm pages (F4). Out: a D1 mirror. Out: owner writes (F7). Out: the legacy site, which stays on the UPSTREAM binding for paths this page does not handle."
+          "text": "In: private.duganlabs.com/pm and /pm.json on the dl-duganlabs Worker, reading every apps/<app>/pm/pm.generated.js plus pm/EPICS.md.\nTakes over the route that duganlabs T4 (\"Serve /pm from the duganlabs Worker\") would have served; T4 was dropped on 2026-12-14 and apps/duganlabs/www/src/index.js mounts no second single-app board. Out: replacing the other apps' own /pm pages (F4). Out: a D1 mirror. Out: owner writes (F7). Out: the legacy site, which stays on the UPSTREAM binding for paths this page does not handle."
         },
         {
           "name": "Acceptance criteria",
@@ -1970,6 +2039,10 @@ export default {
           "text": "- [ ] Each domain app's rollout card closes only when its landing page uses the shared component, a test signup confirms end to end, and its old form path is removed.\n- [ ] Existing signups get no marketing until they confirm. The single re-permission email is sent once, through F20, with one-click unsubscribe.\n- [ ] The PendingBusiness waitlist runs through the GreenPut flow after #133, with no second write path left behind.\n- [ ] dl-leads stops receiving direct writes from sites, and its remaining role is documented in the runbook (F25).\n- [ ] Rollout order: greenput, then duganlabs and basenative, then the rest."
         },
         {
+          "name": "Status on main (2026-12-14)",
+          "text": "- #181 put the email signup on all 11 apexes through createTenant with no per-site form code. `libs/greenput/test/apex-signup.test.mjs` boots all 11 Workers and posts a no-JS signup through the real dl-leads Worker, and the Signup synthetic checks every apex. No apex code under apps/pendingbusiness or apps/pendingbusiness-app references a waitlist route. #186 added the footer badge. These cover the per-domain rollout cards T28 to T38 as far as the apex form goes; SEM verifies each card against the criteria above and moves it, TPM does not.\n- Still open here: T26 (migrate existing dl-leads rows as pending and send one re-permission email). It needs the sender (greenput F28), double opt-in (T31, Warren's lawyer review) and counsel on the email copy, so it stays in Backlog."
+        },
+        {
           "name": "Metrics",
           "text": "Domains migrated out of 11, and re-permission confirmation rate (source: rollout cards and flow events)."
         },
@@ -2037,7 +2110,7 @@ export default {
       "slug": "monorepo-layout-and-naming-rules-adr",
       "file": "F26-monorepo-layout-and-naming-rules-adr.md",
       "title": "Monorepo layout and naming rules (ADR): one directory per product",
-      "status": "proposed",
+      "status": "accepted",
       "props": {
         "owner": "tpm",
         "tier": "3",
@@ -2046,7 +2119,6 @@ export default {
         "cards": "T39",
         "priority": "P1",
         "size": "S",
-        "after": "Dec 9 usage reset",
         "source": "Chief, 2026-12-05 (the owner's direction: paths mirror URLs, www for the apex, no TLD in folder names)",
         "prs": ""
       },
@@ -2065,11 +2137,11 @@ export default {
         },
         {
           "name": "Scope",
-          "text": "In: the target layout `apps/<domain-stem>/<subdomain>`, with no TLD in the folder name, `www` for the apex, `private` for `private.<domain>`, and the per-domain board at `apps/<domain-stem>/pm`. Two framework library roots, matching \"Built on GreenPut with BaseNative\": `libs/basenative` (UI, design system, runtime; today `apps/basenative-framework`, npm names unchanged) and `libs/greenput` (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC, reusable by every app; F30). All other shared library code is BaseNative; GreenPut is the exception. Reusable framework parts of `greenput-platform/workspace` move into `libs/greenput`. GreenPut's deployable apps (API, platform, marketing, tenant sites) live under `apps/greenput/<subdomain>`. The leads Worker (no public route) becomes `services/leads`. The Nx rule is `<domain-stem>-<subdomain>` (e.g. `greenput-www`, `greenput-private`). The Worker/Pages rule stays `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name). Exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).\n\nCurrent to target (path only in F27):\n\n| Today | Target |\n|---|---|\n| `apps/greenput` | `apps/greenput/www` |\n| reusable framework code in `apps/greenput-platform/workspace` (lead flows, consent, email, billing and hosting IaC) | `libs/greenput` (F30) |\n| GreenPut deployable apps in that workspace (API, platform, marketing, tenant sites, brand) | `apps/greenput/<subdomain>` (e.g. `api`, `platform`, `marketing`, `tenant`, `brand` as the ADR maps each hostname) |\n| `apps/duganlabs` | `apps/duganlabs/www` |\n| `apps/duganlabs-private` | `apps/duganlabs/private` |\n| `apps/pendingbusiness` | `apps/pendingbusiness/www` |\n| `apps/pendingbusiness-app` | `apps/pendingbusiness/private` |\n| `apps/t4bs` | `apps/t4bs/www` |\n| `apps/t4bs-game` | `apps/t4bs/private` |\n| `apps/warrendugan` | `apps/warrendugan/www` |\n| `apps/warrendugan-private` | `apps/warrendugan/private` |\n| `apps/basenative`, `boxsized`, `hipowerinc`, `theduganhouse`, `visitnorthwood`, `warrenmd` | `apps/<stem>/www` |\n| each domain's `pm/` | `apps/<stem>/pm` |\n| `apps/basenative-framework` | `libs/basenative` |\n| `apps/leads` | `services/leads` |\n\n### Library roots: coming-soon and pm\n\n- `libs/coming-soon` is not kept as a third long-term root. It is today's assembler of landing chrome plus lead intake. After E11 those concerns split along the two frameworks: chrome, tokens and components fold into `libs/basenative`; the lead form, subscribe flow and consent wiring fold into `libs/greenput`. During the move window it may stay as a thin importer of both, then be retired once the coming-soon rollout (E11 F24) no longer needs it. A third framework root would recreate the split this epic removes.\n- `libs/pm` stays as it is. It is the monorepo's TPM/SEM board and brief kit (model, FSM, /pm page), not a product framework and not GreenPut or BaseNative UI. Folding it into either root would mix org tooling with a shipping product library.\n- `libs/greenput` builds on `libs/basenative` wherever it can (UI components, theme, forms, runtime, auth helpers). Dependencies run one way only, greenput → basenative, never the reverse, enforced by an Nx module-boundary lint with tags `scope:basenative` and `scope:greenput` (F30). GreenPut reimplements no UI primitive that BaseNative already has; any gap becomes a BaseNative card first.\n\nOut: doing any move or rename (F27, F29, F30)."
+          "text": "In: the target layout `apps/<domain-stem>/<subdomain>`, with no TLD in the folder name, `www` for the apex, `private` for `private.<domain>`, and the per-domain board at `apps/<domain-stem>/pm`. Two framework library roots, matching \"Built on GreenPut with BaseNative\": `libs/basenative` (UI, design system, runtime; today `apps/basenative-framework`, npm names unchanged) and `libs/greenput` (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC, reusable by every app; F30). All other shared library code is BaseNative; GreenPut is the exception. Reusable framework parts of `greenput-platform/workspace` move into `libs/greenput`. GreenPut's deployable apps (API, platform, marketing, tenant sites) live under `apps/greenput/<subdomain>`. The leads Worker (no public route) becomes `services/leads`. The Nx rule is `<domain-stem>-<subdomain>` (e.g. `greenput-www`, `greenput-private`). The Worker/Pages rule stays `<product>-<part>` with `-staging` for staging and no `dl-`/`gp-` prefixes (billing placement lives in deploy.json, not the name). Exceptions list (`pending-business` stays, under the existing ADR exception per Chief's Dec 5 Plaid decision).\n\nCurrent to target (path only in F27):\n\n| Today | Target |\n|---|---|\n| `apps/greenput` | `apps/greenput/www` |\n| reusable framework code in `apps/greenput-platform/workspace` (lead flows, consent, email, billing and hosting IaC) | `libs/greenput` (F30) |\n| GreenPut deployable apps in that workspace (API, platform, marketing, tenant sites, brand) | `apps/greenput/<subdomain>` (e.g. `api`, `platform`, `marketing`, `tenant`, `brand` as the ADR maps each hostname) |\n| `apps/duganlabs` | `apps/duganlabs/www` |\n| `apps/duganlabs-private` | `apps/duganlabs/private` |\n| `apps/pendingbusiness` | `apps/pendingbusiness/www` |\n| `apps/pendingbusiness-app` | `apps/pendingbusiness/private` |\n| `apps/t4bs` | `apps/t4bs/www` |\n| `apps/t4bs-game` | `apps/t4bs/private` |\n| `apps/warrendugan` | `apps/warrendugan/www` |\n| `apps/warrendugan-private` | `apps/warrendugan/private` |\n| `apps/basenative`, `boxsized`, `hipowerinc`, `theduganhouse`, `visitnorthwood`, `warrenmd` | `apps/<stem>/www` |\n| each domain's `pm/` | `apps/<stem>/pm` |\n| `apps/basenative-framework` | `libs/basenative` |\n| `apps/leads` | `services/leads` |\n\n### Library roots: coming-soon and pm\n\n- `libs/coming-soon` is not kept as a third long-term root. It is today's assembler of landing chrome plus lead intake. After E11 those concerns split along the two frameworks: chrome, tokens and components fold into `libs/basenative`; the lead form, subscribe flow and consent wiring fold into `libs/greenput`. During the move window it may stay as a thin importer of both, then be retired once the coming-soon rollout (E11 F24) no longer needs it. A third framework root would recreate the split this epic removes.\n- `libs/pm` stays as it is. It is the monorepo's TPM/SEM board and brief kit (model, FSM, /pm page), not a product framework and not GreenPut or BaseNative UI. Folding it into either root would mix org tooling with a shipping product library.\n- `libs/greenput` builds on `libs/basenative` wherever it can (UI components, theme, forms, runtime, auth helpers). Dependencies run one way only, greenput → basenative, never the reverse, enforced by an Nx module-boundary lint with tags `scope:basenative` and `scope:greenput` (F30). GreenPut reimplements no UI primitive that BaseNative already has; any gap becomes a BaseNative card first.\n\nOut: doing any move or rename (F27, F29, F30).\n\nFacts on main (2026-12-14) the ADR must start from:\n\n- #141 (E12 slice 1) already moved apps/leads to services/leads, apps/duganlabs to apps/duganlabs/www and apps/duganlabs-private to apps/duganlabs/private, with `tools/deploy/app-dir.mjs` resolving app name to directory.\n- `libs/basenative` already exists and is `@duganlabs/basenative` (UI and runtime, ADR 0008 P1). The table above sends `apps/basenative-framework` (45 `@basenative/*` packages) to the same path, so the ADR must pick a different target or merge plan. Until it does, T40's basenative-framework half stays in Backlog.\n- `libs/greenput` exists with createTenant, signup, DOI, mailer and the dogfood gate. `apps/greenput-platform` convergence is ADR 0008 P7 (its own ADR), so F30 must not move its code before that ADR.\n- Existing ADR 0008 states the Nx boundary check (a `check` target on libs/basenative) rather than an Nx tag lint; the ADR must reconcile this with the tag-lint wording in F28 and F30."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.\n- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`, that library code has two framework roots (`libs/basenative` and `libs/greenput`) with the coming-soon and pm decisions above, and that greenput depends on basenative one way only (F30).\n- [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.\n- [ ] The Nx naming rule is checkable by a script (used in F28's CI check).\n- [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts."
+          "text": "- [ ] The ADR is in `docs/adr/` and lists every current directory, Nx project, Worker and Pages project, mapped to its target name.\n- [ ] The ADR states that folder names contain no TLD, that paths mirror the URL with `www` for the apex, that new-app scaffolds `apps/<domain-stem>/www` plus `apps/<domain-stem>/pm`, that library code has two framework roots (`libs/basenative` and `libs/greenput`) with the coming-soon and pm decisions above, and that greenput depends on basenative one way only (F30).\n- [ ] The ADR resolves the libs/basenative name collision and says which rows are already done by #141 and ADR 0008 (P1 to P6).\n- [ ] Every mapping is tagged either `path-only` or `live`. Live means it changes a Worker name, route, service or D1 binding, Doppler config, secrets-push target or deploy.json target.\n- [ ] The Nx naming rule is checkable by a script (used in F28's CI check).\n- [ ] Exceptions are listed with a reason, and Chief signs off on the ADR before F27 starts."
         },
         {
           "name": "Metrics",
@@ -2103,7 +2175,7 @@ export default {
       "sections": [
         {
           "name": "Problem",
-          "text": "The product pairs need to move under one domain-stem directory each, with `www` for the apex and `private` for the private app, without touching anything live. Libraries and the leads Worker still sit under apps/."
+          "text": "The product pairs need to move under one domain-stem directory each, with `www` for the apex and `private` for the private app, without touching anything live. Libraries and the leads Worker still sit under apps/.\n\nStatus 2026-12-14: the duganlabs pair (T42) and the leads half of T40 are done on main by #141. The basenative-framework half of T40 and the greenput-platform parts wait on the F26 ADR (T39) because of the libs/basenative name collision and ADR 0008 P7."
         },
         {
           "name": "Users",
@@ -2153,7 +2225,7 @@ export default {
       "sections": [
         {
           "name": "Problem",
-          "text": "Repo tools assume `apps/<domain>/` is both the site and the PM home. That includes `tools/scripts/new-app.mjs`, `tools/nx/coming-soon-site.js`, `tools/repo-index/build.mjs`, `tools/pm` (sync, seed, agent), `tools/deploy/*`, `tools/secrets/drift.mjs`, CI workflow path filters, AGENTS.md and CLAUDE.md. Moving directories without updating them breaks CI and the /pm boards."
+          "text": "Repo tools assume `apps/<domain>/` is both the site and the PM home. That includes `tools/scripts/new-app.mjs`, `tools/nx/coming-soon-site.js`, `tools/repo-index/build.mjs`, `tools/pm` (sync, seed, agent), `tools/deploy/*`, `tools/secrets/drift.mjs`, CI workflow path filters, AGENTS.md and CLAUDE.md. Moving directories without updating them breaks CI and the /pm boards.\n\nStatus 2026-12-14: `tools/deploy/app-dir.mjs` already resolves app name to directory for deploy, build and brand tools (#141). The shared helper in this brief should extend it rather than add a second one. #182 already scaffolds tenant sites; the layout change (apps/<stem>/www) waits on T39."
         },
         {
           "name": "Users",
@@ -2254,7 +2326,7 @@ export default {
       "sections": [
         {
           "name": "Problem",
-          "text": "Reusable GreenPut mechanics (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC) today live inside `apps/greenput-platform/workspace`, mixed with deployable apps (API, platform, marketing, tenant sites). Other domains cannot take a clean dependency on that framework. Library code is otherwise BaseNative; GreenPut is the exception, and it needs its own framework root the way BaseNative has `libs/basenative`."
+          "text": "Reusable GreenPut mechanics (lead flows, the consent ledger and CMP, email subscribe, billing and hosting IaC) today live inside `apps/greenput-platform/workspace`, mixed with deployable apps (API, platform, marketing, tenant sites). Other domains cannot take a clean dependency on that framework. Library code is otherwise BaseNative; GreenPut is the exception, and it needs its own framework root the way BaseNative has `libs/basenative`.\n\nStatus 2026-12-14: libs/greenput exists (ADR 0008 P1 to P5c), and the E8 and E11 briefs already name it as their home. What is left in this brief is moving reusable parts out of apps/greenput-platform/workspace, which is ADR 0008 P7 and needs its own ADR first. T54 stays in Backlog until that ADR exists."
         },
         {
           "name": "Users",
@@ -2343,10 +2415,10 @@ export default {
         "owner": "tpm",
         "tier": "3",
         "worker": "CAO +1",
-        "cards": "T57",
+        "cards": "T57, T62",
         "prs": "",
         "epic": "E14",
-        "priority": "P1",
+        "priority": "P0",
         "size": "M",
         "after": "F31",
         "source": "Chief, 2026-12-14 (Warren: GreenPut foundation first; ADR 0008)"
@@ -2354,7 +2426,7 @@ export default {
       "sections": [
         {
           "name": "Problem",
-          "text": "libs/coming-soon is a compatibility shim after P2 to P5. Until it is retired, the Nx site plugin, new-app.mjs, libs/pm, tools/synthetic and the repo index still point at it, and new sites can be scaffolded on the old kit."
+          "text": "libs/coming-soon is now a 33-line shim: `src/index.js` re-exports BaseNative and GreenPut (createTenant is exported as createSite), and its remaining files are one-line re-exports. All 11 sites are on createTenant (F31 done), but these still import or point at it (found by grep on 2026-12-14):\n\n- libs/pm: `src/mount.js`, `src/handler.js` and `src/page.js` import `@duganlabs/coming-soon` (and its `/brand`, `/render`, `/escape`, `/logo` subpaths), `package.json` depends on it, and `test/handler.test.mjs` imports it.\n- `apps/duganlabs/private/worker/index.js` imports `../../../../libs/coming-soon/src/access.js` by relative path.\n- `tools/brand/{lib,preview,shots,small-marks}.mjs` import `libs/coming-soon/src/{brand,logo,index}.js`.\n- `tools/nx/coming-soon-site.js` lists `libs/coming-soon/src/content.js` as a check input (and nx.json loads the plugin).\n- `tools/pm/verify-t7-tokens.mjs`, `verify-t8-components.mjs`, `verify-t9-upgrade.mjs` and `verify-t25-turnstile.mjs` read libs/coming-soon paths.\n- `tools/repo-index/build.mjs` still describes libs/coming-soon as the site kit; AGENTS.md and docs/agentic/pm.md list it.\n- The parity snapshot guard for all 11 sites (`libs/coming-soon/test/parity.test.mjs`, `parity.snapshots.json`) and `brand`, `gate`, `shims` and `site` tests live only in libs/coming-soon.\n\nUntil these move, new code can still be written against the old kit."
         },
         {
           "name": "Users",
@@ -2362,23 +2434,23 @@ export default {
         },
         {
           "name": "Outcome",
-          "text": "Nothing imports libs/coming-soon, and the tooling reads libs/greenput and libs/basenative."
+          "text": "Nothing imports libs/coming-soon, its guard tests live in libs/basenative or libs/greenput, and the directory is gone."
         },
         {
           "name": "Scope",
-          "text": "In: delete libs/coming-soon after F31, repoint tools/nx/coming-soon-site.js, tools/scripts/new-app.mjs, libs/pm, tools/synthetic and the repo index, and update docs. Out: the live Worker renames (F29), the P7 convergence."
+          "text": "In, card T57 (repoint, libs/coming-soon still present): libs/pm imports from `@duganlabs/basenative` (UI, auth, gate) and `@duganlabs/greenput` (tenant), keeping libs/pm free of any GreenPut import it does not need; the duganlabs private Worker import; tools/brand; the Nx plugin input; the tools/pm verify scripts (repoint or retire, with a line in the PR saying which).\nIn, card T62 (delete, after T57 merges): delete libs/coming-soon; move parity, brand, gate, shims and site tests with their snapshots to the library that owns the code; drop the `coming-soon` Nx project and its `implicitDependencies` entries; update tools/repo-index/build.mjs, AGENTS.md, docs/agentic/pm.md and ADR 0008 (P6 done); regenerate repo-index.\nOut: the live Worker renames (F29); the P7 convergence (separate ADR); comment-only wording in each wrangler.toml (protected path `**/wrangler.*`, left for a later approved sweep); history lines in product.md files; `apps/greenput-platform/workspace/**` verification scripts (P7 territory).\nTier 3 (not 0 or 1) because the repoint spans libs/pm exports, tests and snapshots and needs judgment about which library owns each symbol."
         },
         {
           "name": "Acceptance criteria",
-          "text": "- [ ] grep finds no import of libs/coming-soon or @duganlabs/coming-soon outside git history.\n- [ ] The Nx build, tests, synthetic and `node tools/pm/sync.mjs --check` pass in CI.\n- [ ] Every site still builds to byte-identical output apart from F31 changes.\n- [ ] If .github/workflows changes, the PR lists it as a protected path."
+          "text": "- [ ] `grep -rn \"@duganlabs/coming-soon\\|libs/coming-soon\"` finds nothing in code, tooling, tests, package.json files or docs, except wrangler.toml comments, product.md history lines, apps/greenput-platform/workspace/** and ADR 0008's history.\n- [ ] T57 and T62 are separate PRs; after T57 alone, every site still builds and the parity test still passes unchanged.\n- [ ] The 11-site parity snapshot test and the brand, gate, shims and site tests still run in CI from their new home, with the same snapshot values (no `UPDATE_SNAPSHOTS` rewrite of unrelated sites).\n- [ ] `nx affected -t check test build`, the Signup synthetic and `node tools/pm/sync.mjs --check` pass in CI, and `pnpm repo-index --check` is clean.\n- [ ] Every site builds to byte-identical output (`tools/deploy/build-worker.mjs` before and after), and no other change is mixed in.\n- [ ] libs/basenative never imports libs/greenput (the existing boundary check stays green).\n- [ ] If .github/workflows changes, the PR lists it as a protected path."
         },
         {
           "name": "Metrics",
-          "text": "Imports of libs/coming-soon: from the current count to 0."
+          "text": "Imports of libs/coming-soon: from the 2026-12-14 count (libs/pm 3 files plus package.json, 1 Worker, 4 brand tools, 1 Nx plugin) to 0."
         },
         {
           "name": "Links",
-          "text": "- docs/adr/0008-basenative-greenput-boundary.md"
+          "text": "- docs/adr/0008-basenative-greenput-boundary.md\n- libs/coming-soon/src/index.js, libs/coming-soon/package.json\n- duganlabs F31 (done), F33"
         }
       ]
     },
@@ -2429,6 +2501,55 @@ export default {
         {
           "name": "Links",
           "text": "- tools/scripts/new-app.mjs\n- docs/adr/0008-basenative-greenput-boundary.md\n- duganlabs F28"
+        }
+      ]
+    },
+    {
+      "id": "F34",
+      "kind": "brief",
+      "slug": "onboarding-gaps-synthetic-docs-and-preflight",
+      "file": "F34-onboarding-gaps-synthetic-docs-and-preflight.md",
+      "title": "Repeatable micro-site onboarding: close the gaps after new-app (synthetic, docs, preflight)",
+      "status": "accepted",
+      "props": {
+        "owner": "tpm",
+        "tier": "1",
+        "worker": "CAO +1",
+        "epic": "E14",
+        "cards": "T59, T60, T61",
+        "priority": "P1",
+        "size": "M",
+        "after": "F33",
+        "source": "TPM, 2026-12-14 (gaps found reading tools/synthetic, tools/scripts/new-app.mjs and docs/greenput/onboarding-micro-site.md after #181 and #182)"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "F33 (#182) scaffolds a tenant site and prints a live-steps checklist, but three gaps remain on main:\n\n- `tools/synthetic/signup-check.mjs --list` builds the Signup synthetic matrix (every 6 hours) from every apps/*/content.json and never reads deploy.json. A scaffolded site is blocked in production until its live steps are done, so it would go red in the synthetic before it exists.\n- `docs/greenput/onboarding-micro-site.md` (the page repo-index links for onboarding) does not mention `new-app.mjs` or the checklist, and AGENTS.md's map still describes apps/<domain> as the \"coming-soon kit\" and libs/coming-soon as the landing library.\n- Nothing checks the repo-side steps before the go-live PR. The checklist lists eight steps by hand; some are checkable from the repo (the sitekey's widget lists the domain in TURNSTILE_WIDGETS, the content.json tenant contract, brand assets committed, deploy.json still blocked)."
+        },
+        {
+          "name": "Users",
+          "text": "The owner and CAO adding a micro-site; SEM, who reviews the go-live PR; the Signup synthetic's on-call."
+        },
+        {
+          "name": "Outcome",
+          "text": "A scaffolded site never turns the Signup synthetic red before it is live, the onboarding doc starts with the one command, and a read-only preflight tells CAO which steps are still open before the go-live PR."
+        },
+        {
+          "name": "Scope",
+          "text": "In: T59, the synthetic list skips a site whose production deploy is blocked (and says so in --list output or a log line); T60, the onboarding doc and the AGENTS.md map rows; T61, `node tools/scripts/new-app.mjs <domain> --preflight` (read-only: it writes nothing and calls no network).\nOut: any live step (zone, DNS, D1 row, Doppler, Turnstile widget change, which stay with their owners in the checklist); the new directory layout (E12 F28, T47); consent or copy changes. Tier 1: small scripts and docs with tests, no cross-library judgment."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] T59: with a fixture site whose deploy.json has `stages.production.blocked`, `signup-check.mjs --list` omits it, and the existing 11 sites (none blocked today) are still all listed. A unit test in tools/synthetic/signup-check.test.mjs covers both.\n- [ ] T59: a site gets back in the matrix by removing the `blocked` key in the go-live PR; no workflow file change is needed (.github/workflows stays untouched).\n- [ ] T60: docs/greenput/onboarding-micro-site.md opens with `node tools/scripts/new-app.mjs <domain>`, links the AGENTS.md \"New micro-site\" section, and lists the eight live steps with the owner of each, as printed by `--checklist`.\n- [ ] T60: the AGENTS.md map rows for `apps/<domain>/` and `libs/coming-soon/` match main (createTenant tenants; libs/coming-soon is a shim until F32). It does not claim libs/coming-soon is removed before T62 merges.\n- [ ] T61: `new-app.mjs example.com --preflight` (after a scaffold) prints each repo-checkable step as ok or open: the content.json tenant contract (validateTenant), the sitekey's widget listing the domain in TURNSTILE_WIDGETS, brand assets present, deploy.json blocked or unblocked, a pm/ board present. It prints each non-repo step as \"manual: <owner>\" and exits 1 if any repo-checkable step is open.\n- [ ] T61: a test covers a passing and a failing scaffold, and removes its throwaway site. The command makes no network call and writes no file.\n- [ ] No secrets or personal data in the scripts, docs or fixtures."
+        },
+        {
+          "name": "Metrics",
+          "text": "Red Signup synthetic jobs caused by a not-yet-live scaffold: target 0. Manual edits needed between `new-app` and the go-live PR: tracked per onboarding (F33 target is none)."
+        },
+        {
+          "name": "Links",
+          "text": "- tools/synthetic/signup-check.mjs, tools/scripts/new-app.mjs\n- docs/greenput/onboarding-micro-site.md, AGENTS.md (\"New micro-site\")\n- duganlabs F33 (#182), E14 in pm/EPICS.md"
         }
       ]
     }
