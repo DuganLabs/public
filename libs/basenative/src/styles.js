@@ -1,4 +1,4 @@
-// One stylesheet for every DuganLabs landing, login and leads page. Inlined
+// One stylesheet for every DuganLabs landing, login and leads page. Token roles: TOKEN-MAP.md. Inlined
 // per response (~7 KB) so a landing is one request: no web fonts, no framework,
 // only Baseline "Widely available" CSS (custom properties, grid, clamp(),
 // :focus-visible, clip-path, 100svh, prefers-color-scheme, prefers-reduced-motion,
@@ -9,8 +9,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100vh;min-height:100svh;overflow-x:clip;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   font-size:1rem;line-height:1.5;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 :root{--bg:#fbfbfa;--surface:#ffffff;--fg:#0b0c0e;--muted:#565a63;--faint:#656972;--line:rgba(12,14,18,.1);--line-strong:rgba(12,14,18,.22);--control-border:#71757f;
-  --accent:#1d1d1f;--accent-ink:#ffffff;--accent-strong:#1d1d1f;--accent-soft:rgba(29,29,31,.08);--ok:#11743f;--err:#b4231b;--radius:14px;--shadow:0 1px 2px rgba(12,14,18,.04),0 8px 24px -12px rgba(12,14,18,.12);
-  --bn-bg:var(--bg);--bn-surface:var(--surface);--bn-fg:var(--fg);--bn-muted:var(--muted);--bn-accent:var(--accent);--bn-accent-ink:var(--accent-ink);--bn-border:var(--control-border)}
+  --accent:#1d1d1f;--accent-ink:#ffffff;--accent-strong:#1d1d1f;--accent-soft:rgba(29,29,31,.08);--ok:#11743f;--err:#b4231b;--radius:14px;--shadow:0 1px 2px rgba(12,14,18,.04),0 8px 24px -12px rgba(12,14,18,.12)}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0c0e;--surface:#131418;--fg:#f3f4f6;--muted:#a3a7b0;--faint:#9499a3;--line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.22);--control-border:#8b909b;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -16px rgba(0,0,0,.6);--ok:#5bd08f;--err:#ff8a80}}
 a{color:inherit}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
