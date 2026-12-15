@@ -12,11 +12,13 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 | Path | What |
 |---|---|
 | `repo-index/` | Generated map: `INDEX.md` (read first, slim), sub-indexes `apps.md` `routes.md` `secrets.md` `basenative.md` `boards.md` (on demand), `index.json`, `symbols.tsv`. |
-| `apps/<domain>/` | One per domain. `content.json` + `src/index.js` (coming-soon kit), `wrangler.toml`, `deploy.json`, `project.json` (identity only; targets inferred by `tools/nx/coming-soon-site.js`). |
+| `apps/<domain>/` | One per domain, a GreenPut tenant. `content.json` (tenant contract) + `src/index.js` (`createTenant` from `@duganlabs/greenput`, owner `/pm` board mounted), `wrangler.toml`, `deploy.json`, `project.json` (identity only; targets inferred by `tools/nx/coming-soon-site.js`). New one: `new-app.mjs`, see docs/greenput/onboarding-micro-site.md. |
 | `services/leads/` | `dl-leads` Worker + D1: the one lead store. No public route; reached only via the `LEADS` service binding. |
 | `apps/duganlabs/private/` | The previous duganlabs.com site, now served at private.duganlabs.com behind Cloudflare Access. |
 | `libs/pm/` | TPM + SEM kit: a markdown kanban per app (`apps/<app>/pm/BOARD.md`), feature briefs (`pm/briefs/F#-slug.md`, template `libs/pm/templates/brief.md`), `product.md`, a lifecycle FSM and linter, the `/pm` board on private.<domain>, and agent role packs. `tools/pm/` seeds, syncs (root `BOARD.md` rollup + `pm/EPICS.md`) and runs the PM agents. See `docs/agentic/pm.md`. |
-| `libs/coming-soon/` | Landing, login, privacy, private hub, leads view, Access JWT check, security headers. |
+| `libs/basenative/` | BaseNative UI and runtime for every site: `createSite`, page shell, brand, headers, the private-host gate and owner passkey login (`src/auth/`, protected). Never imports GreenPut (ADR 0008). |
+| `libs/greenput/` | GreenPut tenant hosting: `createTenant`, the `/api/lead` signup vertical, consent, mailer, billing. Builds on `@duganlabs/basenative` only. |
+| `libs/coming-soon/` | Shim until ADR 0008 P6 (duganlabs T62 deletes it): re-exports `libs/basenative` and `libs/greenput`, with the old parity tests. Add no code here. |
 | `tools/deploy/` | `build-worker.mjs` (build once), `deploy.sh <app> <stage>`, `deploy.schema.json`, `push-runtime-secrets.sh`. |
 | `tools/secrets/` | Names-only manifest and `drift.mjs` (CI fails if a Worker has a secret name Doppler does not). |
 | `tools/ci/guard.sh` | Public-repo guards (Plaid, secret files, PII). |
