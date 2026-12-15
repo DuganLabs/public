@@ -3659,8 +3659,8 @@
         "app": "duganlabs",
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
-          41,
-          7,
+          42,
+          6,
           0,
           1,
           14
@@ -3882,8 +3882,8 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          24,
-          2,
+          26,
+          0,
           0,
           3,
           5
