@@ -614,10 +614,10 @@ f.addEventListener('submit',async(e)=>{e.preventDefault();em.removeAttribute('ar
 if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();return}
 for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?(d.length===10||(d.length===11&&d[0]==='1')):n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
 if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();return}
-const b=f.querySelector('button[type="submit"]');b.disabled=true;say('Sending…',false);
+const b=f.querySelector('button[type="submit"]');const bl=b.textContent;b.disabled=true;b.setAttribute('aria-busy','true');b.textContent='Subscribing…';say('Subscribing…',false);
 try{await load();const tk=await token();const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
 const r=await fetch(f.action,{method:'POST',body:fd,headers:{accept:'application/json'}});const j=await r.json().catch(()=>({}));
 if(r.ok&&j.ok){const tpl=document.getElementById('joined-tpl');const addr=em.value;f.replaceWith(tpl.content.cloneNode(true));const ve=document.getElementById('v-email');if(ve)ve.value=addr;document.querySelector('.joined').focus();return}
 if(f.elements[j.error]&&j.error!=='consent')f.elements[j.error].setAttribute('aria-invalid','true');if(j.error==='consent')co.setAttribute('aria-invalid','true');
 say(j.message||${JSON.stringify(ERRORS.server)},true);if(key&&wid!==undefined)turnstile.reset(wid)}
-catch{say(${JSON.stringify(ERRORS.verify)},true);if(key&&wid!==undefined&&!inter){tsErr=false;turnstile.reset(wid)}}finally{b.disabled=false}});})();`;
+catch{say(${JSON.stringify(ERRORS.verify)},true);if(key&&wid!==undefined&&!inter){tsErr=false;turnstile.reset(wid)}}finally{b.disabled=false;b.setAttribute('aria-busy','false');b.textContent=bl}});})();`;
