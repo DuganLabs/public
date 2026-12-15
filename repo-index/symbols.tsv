@@ -4916,6 +4916,7 @@ createRegistry	function	apps/basenative-framework/workspace/packages/marketplace
 createRemoteProvider	export	apps/basenative-framework/workspace/packages/flags/src/index.js	3
 createRemoteProvider	function	apps/basenative-framework/workspace/packages/flags/src/providers/remote.js	4
 createRemoteProvider	function	apps/basenative-framework/workspace/packages/flags/types/index.d.ts	37
+createReport	function	tools/pm/verify-lib.mjs	27
 createReportsApi	function	apps/greenput-platform/workspace/apps/platform/src/api/reports.ts	112
 createRequestLogger	function	apps/greenput-platform/workspace/apps/api/src/lib/logger.ts	112
 createResendTransport	export	apps/basenative-framework/workspace/packages/notify/src/index.js	5
@@ -5113,9 +5114,11 @@ d1	export	apps/basenative-framework/workspace/packages/db/src/index.js	6
 d1	export	apps/greenput-platform/workspace/libs/shared/testing/src/index.ts	2
 d1	export	apps/greenput-platform/workspace/libs/shared/testing/src/index.ts	3
 d1	function	services/leads/test/_d1.mjs	5
+d1	function	tools/pm/verify-lib.mjs	72
 d1Challenges	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/d1-stores.js	148
 d1Challenges	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/d1-stores.d.ts	18
 d1Challenges	function	apps/t4bs-game/functions/_shared/d1.js	324
+d1check	function	tools/pm/verify-lib.mjs	87
 d1Credentials	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/d1-stores.js	102
 d1Credentials	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/d1-stores.d.ts	17
 d1Credentials	function	apps/t4bs-game/functions/_shared/d1.js	298
@@ -5711,6 +5714,7 @@ exchangePublicToken	export	apps/basenative-framework/workspace/packages/integrat
 ExchangeResult	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	23
 ExchangeResult	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	5
 ExecuteResult	export	apps/basenative-framework/workspace/packages/db/types/index.d.ts	7
+exists	export	tools/pm/verify-lib.mjs	12
 expandCompound	function	apps/basenative-framework/workspace/scripts/lib/css-model.js	247
 expect	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	150
 EXPECTED_APPS	export	tools/pm/verify-t7-portfolio.mjs	22
@@ -5727,6 +5731,7 @@ extractStaticSegments	function	apps/basenative-framework/workspace/scripts/lib/t
 extractTemplate	export	apps/basenative-framework/workspace/packages/evals/src/index.js	3
 extractTemplate	function	apps/basenative-framework/workspace/packages/evals/src/providers.js	149
 extractTemplate	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	164
+fail	export	tools/pm/verify-lib.mjs	15
 FailedExpression	export	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	16
 FailureStage	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	84
 FakeFetcher	export	apps/greenput-platform/workspace/apps/platform/src/test/helpers.ts	47
@@ -5996,6 +6001,7 @@ GENERIC_ERROR_MESSAGE	export	apps/t4bs-game/src/lib/api.js	46
 GEO_UPDATED	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	101
 GEOMETRY_DEFAULTS	export	apps/basenative-framework/workspace/packages/theme/src/index.js	31
 GEOMETRY_DEFAULTS	export	apps/basenative-framework/workspace/packages/theme/src/theme.js	93
+get	function	tools/pm/verify-lib.mjs	94
 getAccounts	function	apps/basenative-framework/workspace/packages/integrations/src/plaid.js	260
 getAccounts	function	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	124
 getAccounts	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	28
@@ -8027,6 +8033,7 @@ NodeMiddleware	export	apps/basenative-framework/workspace/packages/hmr/types/ind
 nonCodeRanges	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	245
 noopMailer	export	libs/greenput/src/doi.js	99
 noopMailer	export	libs/greenput/src/index.js	5
+normalise	function	tools/pm/verify-lib.mjs	22
 normaliseBrandOrigin	function	apps/greenput-platform/workspace/libs/shared/design/src/brand-assets.ts	203
 normaliseBrandOrigin	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	51
 normalizeHandle	function	apps/pendingbusiness-app/workspace/worker/src/auth/stores.ts	39
@@ -8439,6 +8446,7 @@ parseStageList	function	apps/basenative-framework/workspace/scripts/publish-rele
 parseTimestamp	function	apps/pendingbusiness-app/workspace/apps/site/src/lib/dates.ts	29
 PARTIALS	export	apps/pendingbusiness-app/workspace/apps/site/scripts/partials.mjs	91
 partitionSmokeSpecs	function	apps/basenative-framework/workspace/scripts/npm-smoke.mjs	93
+pass	export	tools/pm/verify-lib.mjs	14
 PASSKEY_BUTTON_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/onboarding/onboarding.ts	144
 PASSKEY_PROMPT_TIMEOUT_MS	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	27
 PASSKEY_PROMPT_TIMEOUT_MS	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/prompt-timeout.ts	25
@@ -8910,6 +8918,7 @@ rcNum	function	apps/greenput-platform/workspace/libs/shared/pricing/src/rate-car
 react	export	apps/basenative-framework/workspace/benchmarks/llm/react/build.mjs	22
 reactiveList	function	apps/t4bs-game/src/lib/dom.js	91
 read	export	apps/duganlabs/private/tests/helpers/css.mjs	8
+read	export	tools/pm/verify-lib.mjs	11
 readAll	function	tools/pm/lib.mjs	37
 readApp	function	tools/pm/lib.mjs	28
 readCookie	function	apps/t4bs-game/functions/_shared/util.js	84
@@ -9603,6 +9612,7 @@ root	export	apps/basenative-framework/workspace/packages/components/src/toolbar/
 root	export	apps/basenative-framework/workspace/packages/components/src/tooltip/index.js	7
 root	export	apps/basenative-framework/workspace/packages/components/src/tree/index.js	6
 root	export	apps/basenative-framework/workspace/packages/components/src/virtualizer/index.js	6
+ROOT	export	tools/pm/verify-lib.mjs	10
 ROOT_BOARD	export	tools/pm/lib.mjs	8
 roundTo	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	24
 roundTo	export	apps/greenput-platform/workspace/libs/shared/pricing/src/pricing.ts	13
@@ -9686,6 +9696,7 @@ runSuite	export	apps/basenative-framework/workspace/packages/evals/src/index.js	
 runSuite	function	apps/basenative-framework/workspace/packages/evals/src/run.js	104
 runSuite	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	253
 RunSuiteOptions	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	239
+runTests	function	tools/pm/verify-lib.mjs	58
 runtime	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	43
 runtime	export	apps/duganlabs/private/pages/js/signals.js	1
 runtime	export	apps/warrendugan-private/pages/js/signals.js	1
@@ -10071,6 +10082,7 @@ skeleton	export	apps/basenative-framework/workspace/packages/components/src/inde
 skeleton	export	apps/basenative-framework/workspace/packages/components/src/index.js	83
 skeleton	export	apps/basenative-framework/workspace/packages/components/src/skeleton/index.js	41
 skeleton	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	112
+skip	export	tools/pm/verify-lib.mjs	17
 SKIP_ATTR	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	21
 SKIP_ATTR	export	apps/basenative-framework/workspace/packages/hmr/src/protocol.js	37
 SKIP_ATTR	export	apps/basenative-framework/workspace/packages/hmr/types/protocol.d.ts	15
@@ -11205,6 +11217,7 @@ waitForUpstream	function	apps/basenative-framework/workspace/packages/hmr/types/
 WALLS	export	apps/basenative-framework/workspace/examples/configurator/panel-catalog.js	121
 wantsHtml	function	apps/greenput-platform/workspace/apps/marketing/src/worker/contact.ts	227
 warn	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	57
+warn	export	tools/pm/verify-lib.mjs	16
 WARNING	export	apps/basenative-framework/workspace/packages/validate/src/codes.js	15
 WARNING	export	apps/basenative-framework/workspace/packages/validate/src/index.js	2
 WARNING	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	20

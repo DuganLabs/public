@@ -9,6 +9,10 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
   - priority: P2
   - size: S
   - source: Warren via Chief, 2026-12-14 6:22 PM PT (postal address is a marked placeholder for now; the mailer treats a PLACEHOLDER prefix as missing)
+- T37 — Note: T25-T29 verify scripts now fail closed
+  - epic: E13
+  - priority: P2
+  - why: tools/pm/verify-t25..t29 print VERIFIED only when every check ran and passed; a failed, blank, warning or skipped check exits 1 with FAILED or INCOMPLETE. One source in tools/pm, resolved from the repo root; the duplicate copies under apps/greenput-platform were removed. T25 POSTs /api/lead only with --live and only a synthetic+ address. Cards T25-T29 are not moved by this note.
 - T33 — notify.greenput.com SPF, DKIM and DMARC as Terraform in infra/cloudflare: plan, then apply with Chief approval if the plan touches only notify.greenput.com records
   - brief: F28
   - epic: E14

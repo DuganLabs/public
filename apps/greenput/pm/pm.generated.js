@@ -121,6 +121,17 @@ export default {
         }
       },
       {
+        "id": "T37",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Note: T25-T29 verify scripts now fail closed",
+        "props": {
+          "epic": "E13",
+          "priority": "P2",
+          "why": "tools/pm/verify-t25..t29 print VERIFIED only when every check ran and passed; a failed, blank, warning or skipped check exits 1 with FAILED or INCOMPLETE. One source in tools/pm, resolved from the repo root; the duplicate copies under apps/greenput-platform were removed. T25 POSTs /api/lead only with --live and only a synthetic+ address. Cards T25-T29 are not moved by this note."
+        }
+      },
+      {
         "id": "T33",
         "kind": "task",
         "status": "proposed",

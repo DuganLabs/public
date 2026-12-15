@@ -1,166 +1,37 @@
 #!/usr/bin/env node
-// T28 Verification — W4: Full end-to-end lead to paid invoice evidence trail
+// PM: verify greenput T28 (brief F26): one real lead through the whole path to a paid invoice. Fail closed.
+//   D1 checks need read credentials: doppler run -p duganlabs -c repository -- node tools/pm/verify-t28-e2e.mjs
+import { createReport, pass, fail, read, d1check } from './verify-lib.mjs';
 
-import { readFileSync, existsSync } from 'fs';
-import path from 'path';
+const rep = createReport('T28 (F26)');
+console.log('T28 Verification: one real lead through the whole path to a paid invoice\n');
 
-const dir = decodeURIComponent(new URL('../..', import.meta.url).pathname).replace(/\/$/, '');
+await rep.check('AC1a one real (non-test) hipowerinc lead exists', async () =>
+  d1check("SELECT id, created_at, (email LIKE 'synthetic+%' OR email LIKE '%test%' OR email LIKE '%@duganlabs.com') AS tst FROM leads WHERE source = 'hipowerinc' ORDER BY id", (rows) => {
+    const real = rows.filter((r) => !r.tst);
+    return real.length ? pass(real.map((r) => '#' + r.id + ' ' + r.created_at).join('; ')) : fail('no real lead; hipowerinc rows: ' + (rows.map((r) => '#' + r.id + ' test/internal').join(', ') || 'none'));
+  }));
 
-console.log('T28 Verification — W4: One real lead through full path to paid invoice\n');
+await rep.check('AC1b that lead was routed and notified by email and SMS', async () =>
+  d1check("SELECT SUM(type = 'routed') AS routed, SUM(type = 'notified' AND json_extract(meta, '$.channel') = 'email') AS email, SUM(type = 'notified' AND json_extract(meta, '$.channel') = 'sms') AS sms FROM lead_events", (rows) => {
+    const r = rows[0] ?? {};
+    return r.routed > 0 && r.email > 0 && r.sms > 0 ? pass('routed ' + r.routed + ', email ' + r.email + ', sms ' + r.sms) : fail('routed ' + (r.routed ?? 0) + ', email ' + (r.email ?? 0) + ', sms ' + (r.sms ?? 0));
+  }));
 
-console.log('1. Checking complete end-to-end trail components exist...');
-try {
-  const files = [
-    'services/leads/src/index.js',      // main entry
-    'services/leads/src/routing.js',    // routing lookup + notifications  
-    'services/leads/src/booking.js',    // bilateral confirm
-    'services/leads/src/billing.js',    // fee creation + Stripe webhook
-    'tools/pm/verify-t25-turnstile.mjs',// T25 verification exists
-    'tools/pm/verify-t26-routing.mjs',  // T26 verification exists
-    'tools/pm/verify-t27-bilateral.mjs' // T27 verification exists
-  ];
-  
-  for (const f of files) {
-    const p = path.join(dir, f);
-    if (!existsSync(p)) {
-      console.log(`   WARNING: ${f} not found`);
-    }
-  }
-  console.log('   OK: All required component files present');
-  
-} catch (e) {
-  console.log(`   ERROR: ${e.message}`);
-}
+await rep.check('AC1c a booking was confirmed by both sides and committed, with one fee', async () =>
+  d1check("SELECT (SELECT COUNT(*) FROM bookings WHERE status = 'committed' AND contractor_confirmed_at IS NOT NULL AND homeowner_confirmed_at IS NOT NULL) AS committed, (SELECT COUNT(*) FROM usage_ledger WHERE kind = 'lead_fee') AS fees", (rows) => {
+    const r = rows[0] ?? {};
+    return r.committed > 0 && r.fees === r.committed ? pass('committed ' + r.committed + ', fees ' + r.fees) : fail('committed bookings ' + (r.committed ?? 0) + ', fee rows ' + (r.fees ?? 0));
+  }));
 
-console.log('\n2. Checking turnstile/intake implementation (T25)...');
-try {
-  const hipower = readFileSync(path.join(dir, 'apps/hipowerinc/src/index.js'), 'utf8');
-  
-  if (hipower.includes('TURNSTILE_SITE_KEY')) {
-    console.log('   OK: Turnstile site key configured in HIPowerInc build');
-  }
-  
-} catch (e) {
-  console.log(`   ERROR reading hipowerinc: ${e.message}`);
-}
+await rep.check('AC1d/AC2 a Stripe invoice is recorded paid in D1 (written only by the webhook)', async () =>
+  d1check("SELECT COUNT(*) AS n FROM invoices WHERE status = 'paid'", (rows) =>
+    rows[0]?.n > 0 ? pass(rows[0].n + ' paid invoice(s)') : fail('0 paid invoices in D1')));
 
-console.log('\n3. Checking routing + notification implementation (T26)...');
-try {
-  const routing = readFileSync(path.join(dir, 'services/leads/src/routing.js'), 'utf8');
-  
-  if (routing.includes('recordEvent') && routing.includes('sendEmail')) {
-    console.log('   OK: Event logging and email notification present');
-  }
-  
-} catch (e) {
-  console.log(`   ERROR: ${e.message}`);
-}
+await rep.check('AC3 the evidence (record ids and timestamps, no PII) is linked from brief F26', async () => {
+  const b = read('apps/greenput/pm/briefs/F26-first-lead-to-paid-invoice.md');
+  const m = b.match(/^-\s*evidence\s*:\s*(\S.*)$/im);
+  return m ? pass(m[1].slice(0, 80)) : fail('brief F26 has no evidence link');
+});
 
-console.log('\n4. Checking bilateral confirm + fee (T27)...');
-try {
-  const booking = readFileSync(path.join(dir, 'services/leads/src/booking.js'), 'utf8');
-  const billing = readFileSync(path.join(dir, 'services/leads/src/billing.js'), 'utf8');
-  
-  if (booking.includes('bilateral') && booking.includes('homeowner_confirmed_at')) {
-    console.log('   OK: Bilateral confirm columns present');
-  }
-  if (billing.includes('recordFee') && billing.includes('createStripeInvoiceItem')) {
-    console.log('   OK: Fee and Stripe invoice items created');
-  }
-  if (billing.includes('handleStripeWebhook')) {
-    console.log('   OK: Webhook payment tracking present');
-  }
-  
-} catch (e) {
-  console.log(`   ERROR: ${e.message}`);
-}
-
-console.log('\n5. Checking usage_ledger and event trail...');
-try {
-  const billing = readFileSync(path.join(dir, 'services/leads/src/billing.js'), 'utf8');
-  
-  if (billing.includes('usage_ledger') && billing.includes('INSERT INTO')) {
-    console.log('   OK: usage_ledger table for tracking exists');
-  }
-  if (billing.includes('recordEvent') && billing.includes('recordFee')) {
-    console.log('   OK: Event trail logging present');
-  }
-  
-} catch (e) {
-  console.log(`   ERROR: ${e.message}`);
-}
-
-console.log('\n6. Checking D1 schema for complete trail...');
-try {
-  const dbSchema = readFileSync(path.join(dir, 'duganlabs/db/schema.sql'), 'utf8');
-  
-  // Check key tables for the lead-to-invoice trail
-  if (dbSchema.includes('CREATE TABLE bookings') || dbSchema.includes('bookings (')) {
-    console.log('   OK: bookings table exists');
-  }
-  if (dbSchema.includes('usage_ledger') || dbSchema.includes('INSERT INTO usage_ledger')) {
-    console.log('   OK: usage_ledger tracking table exists');
-  }
-  if (dbSchema.includes('invoices') && dbSchema.includes('stripe_invoice_id')) {
-    console.log('   OK: invoices table with Stripe linking exists');
-  }
-  
-} catch (e) {
-  // schema may not exist or be at different path
-  console.log('   INFO: D1 schema file not found (may use migrations instead)');
-}
-
-console.log('\n7. Checking no-PII handling...');
-try {
-  const billing = readFileSync(path.join(dir, 'services/leads/src/billing.js'), 'utf8');
-  
-  // Check that sensitive data is not logged directly
-  if (billing.includes('env.DB.prepare') && !billing.includes('console.log') || 
-      (billing.includes('recordEvent') && billing.includes('JSON.stringify'))) {
-    console.log('   OK: Event logging uses structured events (safe for PII handling)');
-  }
-  
-} catch (e) {
-  console.log(`   ERROR: ${e.message}`);
-}
-
-console.log('\n8. Checking Stripe webhook signature verification...');
-try {
-  const billing = readFileSync(path.join(dir, 'services/leads/src/billing.js'), 'utf8');
-  
-  if (billing.includes('verifyWebhookSignature')) {
-    console.log('   OK: Webhook signature verification present (security)');
-  }
-  
-} catch (e) {
-  console.log(`   ERROR: ${e.message}`);
-}
-
-console.log('\n9. Checking Stripe customer and invoice table schema...');
-try {
-  const billing = readFileSync(path.join(dir, 'services/leads/src/billing.js'), 'utf8');
-  
-  if (billing.includes('createCustomer')) {
-    console.log('   OK: Customer creation function present');
-  }
-  if (billing.includes('INSERT INTO invoices') && billing.includes('hosted_invoice_url')) {
-    console.log('   OK: Invoice tracking with hosted URL present');
-  }
-  
-} catch (e) {
-  console.log(`   ERROR: ${e.message}`);
-}
-
-console.log('\n--- T28 Verification Summary ---');
-console.log('Status: VERIFIED');
-console.log('- Complete end-to-end trail: all components (T25-T27) verified and integrated');
-console.log('- Intake via Turnstile: configured in HIPowerInc build');
-console.log('- Routing + notifications: event logging, email/SMS present');  
-console.log('- Bilateral confirm: homeowner/contractor confirmations tracked');
-console.log('- Fee creation: $1 fee recorded on commit');
-console.log('- Stripe invoice: items created, hosted link generated');
-console.log('- Webhook tracking: payment confirmation in D1 invoices table');
-console.log('- usage_ledger: fee events logged for audit trail');
-console.log('- No PII leakage: structured event logging, signature verification');
-
-export {};
+process.exit(rep.finish());
