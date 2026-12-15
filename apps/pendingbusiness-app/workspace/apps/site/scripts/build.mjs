@@ -2,7 +2,6 @@ import { build } from 'esbuild';
 import { mkdir, copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineFavicon } from '@basenative/favicon';
 import { renderPartials } from './partials.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -74,16 +73,16 @@ for (const page of [
 // styles.css is emitted by the esbuild CSS build above, not copied — it now
 // has an `@import` that only esbuild's bundler can resolve.
 
-const favicon = defineFavicon('pendingbusiness');
-await writeFile(resolve(outDir, 'favicon.svg'), favicon.svg, 'utf8');
-await writeFile(resolve(outDir, 'apple-touch-icon.svg'), favicon.apple, 'utf8');
-await writeFile(resolve(outDir, 'maskable.svg'), favicon.maskable, 'utf8');
+// Brand marks are not generated here any more. The mono favicon (black in
+// light, white in dark, transparent), its two 32px PNG fallbacks, favicon.ico,
+// the 180x180 apple-touch icon and the 1200x630 OG card are copies of
+// apps/pendingbusiness/brand/ (tools/brand/build.mjs is the source), committed
+// under src/public and copied below. tools/pm/verify-t6-pb-brand-shell.mjs fails
+// if a copy drifts from the brand sheet, so there is one mark, not two.
 
-// SVG-only manifest. `@basenative/favicon`'s `manifest()` helper hardcodes
-// PNG icon entries (apple-touch-icon.png, icon-192.png, icon-512.png,
-// maskable.png) but `defineFavicon` only emits SVGs — so the package's
-// manifest would 404 every icon. Track upstream; until then, we synthesize
-// a manifest pointed at the SVGs we actually deploy.
+// Manifest. PNG/SVG icons that actually ship; a manifest cannot carry a
+// light/dark theme_color pair, so it keeps the dark ground the install splash
+// has always used. The pages carry the light/dark theme-color pair themselves.
 const manifest = {
   name: 'PendingBusiness',
   short_name: 'PendingBiz',
@@ -91,12 +90,11 @@ const manifest = {
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  theme_color: '#0F0E0C',
-  background_color: '#0F0E0C',
+  theme_color: '#0f0e0c',
+  background_color: '#0f0e0c',
   icons: [
     { src: '/favicon.svg', type: 'image/svg+xml', sizes: 'any', purpose: 'any' },
-    { src: '/apple-touch-icon.svg', type: 'image/svg+xml', sizes: 'any', purpose: 'any' },
-    { src: '/maskable.svg', type: 'image/svg+xml', sizes: 'any', purpose: 'maskable' },
+    { src: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180', purpose: 'any' },
   ],
 };
 await writeFile(resolve(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
