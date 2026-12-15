@@ -464,6 +464,21 @@ export default {
         }
       },
       {
+        "id": "T38",
+        "kind": "task",
+        "status": "proposed",
+        "title": "Signup button: show a wait state during an interactive Turnstile challenge, and align the idle \"Request access\" and busy \"Subscribing…\" labels (T21 polish)",
+        "props": {
+          "brief": "F31",
+          "epic": "E14",
+          "priority": "P2",
+          "size": "XS",
+          "lane": "cao",
+          "source": "CDO QA recheck, Dec 14, 2026, relayed by SEM",
+          "why": "Two T21 polish nits. Needs CDO copy AC for the label wording."
+        }
+      },
+      {
         "id": "T21",
         "kind": "task",
         "status": "done",
@@ -2151,6 +2166,54 @@ export default {
         {
           "name": "Links",
           "text": "- services/leads/src/suppression.js; libs/greenput/src/unsubscribe.js (reportMailEvent)\n- docs/runbooks/greenput-email-subscribe.md; greenput F21"
+        }
+      ]
+    },
+    {
+      "id": "F31",
+      "kind": "brief",
+      "slug": "signup-button-turnstile-wait-and-busy-label",
+      "file": "F31-signup-button-turnstile-wait-and-busy-label.md",
+      "title": "Signup button: Turnstile wait state and matching busy label (T21 polish)",
+      "status": "proposed",
+      "props": {
+        "owner": "tpm",
+        "tier": "0",
+        "worker": "CAO +0",
+        "epic": "E14",
+        "cards": "T38",
+        "priority": "P2",
+        "size": "XS",
+        "source": "CDO QA recheck, Dec 14, 2026, relayed by SEM"
+      },
+      "sections": [
+        {
+          "name": "Problem",
+          "text": "The CDO's recheck of greenput/T21 (PR #216) passed, with two nits in `libs/basenative/src/render.js`:\n1. While an interactive Turnstile challenge is waiting, the submit button stays on \"Subscribing…\" and disabled.\n2. The idle label reads \"Request access\" (the default CTA for private-beta sites) while the busy label says \"Subscribing…\"."
+        },
+        {
+          "name": "Users",
+          "text": "Visitors signing up on a tenant apex."
+        },
+        {
+          "name": "Outcome",
+          "text": "The button tells the visitor when it is waiting on verification, and its idle and busy labels match."
+        },
+        {
+          "name": "Scope",
+          "text": "In: the submit button states and labels in the shared signup script in `libs/basenative/src/render.js`.\nOut: Turnstile configuration, and the double opt-in flow."
+        },
+        {
+          "name": "Acceptance criteria",
+          "text": "- [ ] While an interactive Turnstile challenge is waiting, the button shows a waiting or verify state, or restores its idle label and enabled state. It does not stay on \"Subscribing…\".\n- [ ] The idle and busy labels match. Needs CDO copy AC: the CDO decides the wording before this is built.\n- [ ] `libs/basenative/test/signup-submitting.test.mjs` still passes, with a case for the challenge wait."
+        },
+        {
+          "name": "Metrics",
+          "text": "none"
+        },
+        {
+          "name": "Links",
+          "text": "- libs/basenative/src/render.js (signup submit handler)\n- greenput T21, F19"
         }
       ]
     }

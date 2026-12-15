@@ -230,6 +230,13 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+- T64 — agent.mjs --write emptied the F4 brief during the T61 Done move: atomic brief writes, refuse empty or shrunken output, regression test
+  - brief: F36
+  - epic: E5
+  - priority: P1
+  - size: S
+  - source: SEM, 2026-12-14 (T61 Done move, #217, board #222)
+  - why: Tooling bug in tools/pm, which the duganlabs board owns under E5. First on this Ready list. Not UI, so no CDO design ACs.
 - T8 — Scheduled TPM and SEM loop on local Ollama
   - brief: F6
   - epic: E5

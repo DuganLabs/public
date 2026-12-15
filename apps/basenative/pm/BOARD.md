@@ -43,6 +43,14 @@ Kanban for this app. Columns follow the libs/pm lifecycle FSM (docs/agentic/pm.m
 
 ## Ready
 
+- T16 — ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15)
+  - brief: F12
+  - epic: E6
+  - priority: P1
+  - size: S
+  - after: basenative/T15
+  - source: CDO QA recheck, Dec 14, 2026, relayed by SEM
+  - why: Follow-up to T15: warrendugan/T3 fails in dark mode with OKLCH hue drift of 7.96°, over the 5° gate. The CDO has a local prototype that holds hue within 0.6° at a minimum of 4.50:1. SEM pulls it as soon as it is Ready.
 - T7 — Map coming-soon tokens onto BaseNative roles
   - brief: F5
   - epic: E6
