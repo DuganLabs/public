@@ -2717,6 +2717,7 @@
       "CALLS_APP_SECRET",
       "CLOUDFLARE_ACCOUNT_ID",
       "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_API_TOKEN_READONLY",
       "DL_LEADS_BOOKING_LINK_SECRET",
       "DL_LEADS_BOOKING_LINK_SECRET_STAGING",
       "DL_LEADS_IP_SALT",
@@ -2784,7 +2785,6 @@
       "CONSENT_ENC_KEY",
       "CONTACT_WORKSPACE_SLUG",
       "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
-      "DATABASE",
       "DEFAULT_LOCALE",
       "DEV_ACCESS_EMAIL",
       "EMAIL",
@@ -2796,7 +2796,6 @@
       "GREENPUT_MCP_BOOKING_SINK_FILE",
       "GREENPUT_MCP_DATA_MODE",
       "GREENPUT_MCP_TELEMETRY_FILE",
-      "HOMEPATH",
       "LEAD_WEBHOOK_URL",
       "LIGHTHOUSE_CATEGORIES",
       "LIGHTHOUSE_CDP_PORT",
@@ -2836,13 +2835,15 @@
       "TWILIO_FROM_NUMBER",
       "TWILIO_VERIFY_SERVICE_SID",
       "VAPID_PUBLIC_KEY",
-      "VAPID_SUBJECT"
+      "VAPID_SUBJECT",
+      "VERIFY_D1_ID"
     ],
     "byProject": {
       "_repo": {
         "secrets": [
           "CLOUDFLARE_ACCOUNT_ID",
           "CLOUDFLARE_API_TOKEN",
+          "CLOUDFLARE_API_TOKEN_READONLY",
           "DL_LEADS_BOOKING_LINK_SECRET",
           "DL_LEADS_BOOKING_LINK_SECRET_STAGING",
           "DL_LEADS_IP_SALT",
@@ -2865,15 +2866,14 @@
           "OWNER_SETUP_TOKEN"
         ],
         "vars": [
-          "DATABASE",
           "EMAIL_FROM",
           "GREENPUT_CALLS_APP_ID",
-          "HOMEPATH",
           "MAIL_POSTAL_ADDRESS",
           "MAIL_SENDING",
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
-          "PR_NUMBER"
+          "PR_NUMBER",
+          "VERIFY_D1_ID"
         ]
       },
       "audit": {
@@ -3025,7 +3025,6 @@
           "CLOUDFLARE_ZONE_ID",
           "CONTACT_WORKSPACE_SLUG",
           "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
-          "DATABASE",
           "EMAIL",
           "EMAIL_FROM",
           "ENVIRONMENT",
@@ -3034,7 +3033,6 @@
           "GREENPUT_MCP_BOOKING_SINK_FILE",
           "GREENPUT_MCP_DATA_MODE",
           "GREENPUT_MCP_TELEMETRY_FILE",
-          "HOMEPATH",
           "MIN_ACCESSIBILITY",
           "MIN_BEST_PRACTICES",
           "MIN_PERFORMANCE",
@@ -3891,7 +3889,7 @@
         "app": "greenput",
         "board": "apps/greenput/pm/BOARD.md",
         "columns": [
-          27,
+          28,
           0,
           0,
           1,
@@ -4409,5 +4407,5 @@
       }
     ]
   },
-  "symbolsCount": 11405
+  "symbolsCount": 11423
 }

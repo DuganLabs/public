@@ -21,7 +21,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | E10 Google Tag Manager container as code (optional, opt-in per app) | proposed | all | 0/4 | duganlabs/F19, duganlabs/F20, duganlabs/F21, duganlabs/F22 |
 | E11 Built on GreenPut with BaseNative: email subscribe everywhere | dropped | all | 0/0 | — |
 | E12 Standard naming and one directory per product | accepted | all | 1/16 | duganlabs/F26, duganlabs/F27, duganlabs/F28, duganlabs/F29, duganlabs/F30 |
-| E13 First paid invoice | in_progress | greenput, hipowerinc | 0/5 | greenput/F23, greenput/F24, greenput/F25, greenput/F26, greenput/F27 |
+| E13 First paid invoice | in_progress | greenput, hipowerinc | 0/6 | greenput/F23, greenput/F24, greenput/F25, greenput/F26, greenput/F27 |
 | E15 Local models fine-tuned on BaseNative | proposed | basenative | 0/1 | basenative/F10 |
 
 ## Apps
@@ -31,7 +31,7 @@ Planning lives here and in the app boards. Agents still **claim** work from the 
 | basenative | 5 | 3 | 1 | 0 | 6 | 8/11 | [BOARD.md](apps/basenative/pm/BOARD.md) |
 | boxsized | 0 | 1 | 0 | 1 | 3 | 0/2 | [BOARD.md](apps/boxsized/pm/BOARD.md) |
 | duganlabs | 41 | 2 | 2 | 0 | 18 | 33/35 | [BOARD.md](apps/duganlabs/pm/BOARD.md) |
-| greenput | 27 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
+| greenput | 28 | 0 | 0 | 1 | 7 | 25/30 | [BOARD.md](apps/greenput/pm/BOARD.md) |
 | hipowerinc | 0 | 1 | 0 | 2 | 5 | 1/4 | [BOARD.md](apps/hipowerinc/pm/BOARD.md) |
 | pendingbusiness | 3 | 2 | 0 | 2 | 3 | 7/8 | [BOARD.md](apps/pendingbusiness/pm/BOARD.md) |
 | t4bs | 1 | 2 | 0 | 1 | 3 | 2/3 | [BOARD.md](apps/t4bs/pm/BOARD.md) |

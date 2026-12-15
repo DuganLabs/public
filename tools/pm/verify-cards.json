@@ -1,0 +1,11 @@
+{
+  "verify-t25-turnstile.mjs": { "board": "greenput", "card": "T25" },
+  "verify-t26-routing.mjs": { "board": "greenput", "card": "T26" },
+  "verify-t27-bilateral.mjs": { "board": "greenput", "card": "T27" },
+  "verify-t28-e2e.mjs": { "board": "greenput", "card": "T28" },
+  "verify-t29-guards.mjs": { "board": "greenput", "card": "T29" },
+  "verify-t7-tokens.mjs": { "board": "basenative", "card": "T7" },
+  "verify-t8-components.mjs": { "board": "basenative", "card": "T8" },
+  "verify-t9-upgrade.mjs": { "board": "basenative", "card": "T9" },
+  "verify-t7-portfolio.mjs": { "board": "duganlabs", "card": "T7" }
+}
