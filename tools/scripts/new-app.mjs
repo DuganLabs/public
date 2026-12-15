@@ -2,6 +2,7 @@
 // Scaffold a DuganLabs micro-site as a GreenPut tenant (ADR 0008, duganlabs F33).
 //   node tools/scripts/new-app.mjs <domain> [--ready] [--live] [--prod] [--billing=greenput] [--sitekey=0x...] [--no-sync]
 //   node tools/scripts/new-app.mjs <domain> --checklist      # print the live steps only, write nothing
+//   node tools/scripts/new-app.mjs <domain> --preflight      # read-only go-live check of the repo-side steps (duganlabs T61)
 // Writes apps/<name>/{content.json,src/index.js,wrangler.toml,deploy.json,project.json,package.json}:
 // a createTenant Worker (BaseNative createSite plus GreenPut: footer credit, lead and signup
 // flow) with the owner PM board at private.<domain>/pm, and the email signup vertical switched on
@@ -11,18 +12,19 @@
 // The signup synthetic (tools/synthetic/signup-check.mjs) finds the app by its content.json.
 // Existing files are never overwritten. Nothing live is touched: production stays blocked in
 // deploy.json until the printed live steps are done (--prod leaves it unblocked).
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seedApp } from '../pm/seed.mjs';
 import { readApp, readEpics, generatedPm, EPICS_FILE } from '../pm/lib.mjs';
-import { TURNSTILE_WIDGETS } from '../../libs/greenput/src/signup.js';
+import { TURNSTILE_WIDGETS, sitekeyAllows } from '../../libs/greenput/src/signup.js';
+import { validateTenant } from '../../libs/greenput/src/tenant.js';
 
 // Turnstile widget "DuganLabs landing pages (staging)": public sitekey every staging Worker uses.
 const STAGING_SITEKEY = '0x4AAAAAAGUyuK_Dx6XpaYx2';
 
-const USAGE = 'usage: new-app.mjs <domain> [--ready] [--live] [--prod] [--billing=greenput] [--sitekey=0x...] [--no-sync] [--checklist]';
+const USAGE = 'usage: new-app.mjs <domain> [--ready] [--live] [--prod] [--billing=greenput] [--sitekey=0x...] [--no-sync] [--checklist] [--preflight]';
 const [domain, ...flags] = process.argv.slice(2);
 if (!domain || !/^[a-z0-9-]+\.[a-z]{2,}$/.test(domain)) {
   console.error(USAGE);
@@ -32,6 +34,7 @@ const name = domain.split('.')[0];
 const dir = join('apps', name);
 const todo = !flags.includes('--ready');
 const live = flags.includes('--live'); // domain has a live site today; prod cut-over waits for its move to private.<domain>
+const preflight = flags.includes('--preflight'); // read-only: no sitekey pick, no writes, no network
 const prod = flags.includes('--prod'); // production unblocked from the first merge (live steps already done)
 const billing = flags.find((f) => f.startsWith('--billing='))?.split('=')[1];
 if (billing && !['duganlabs', 'greenput'].includes(billing)) {
@@ -42,30 +45,95 @@ if (billing && !['duganlabs', 'greenput'].includes(billing)) {
 // Signup sitekey: --sitekey, else the first production widget with room (max 10 hostnames).
 const sitekey = flags.find((f) => f.startsWith('--sitekey='))?.split('=')[1]
   ?? Object.entries(TURNSTILE_WIDGETS).find(([, hosts]) => hosts.length < 10)?.[0];
-if (!sitekey || !(sitekey in TURNSTILE_WIDGETS)) {
+if (!preflight && (!sitekey || !(sitekey in TURNSTILE_WIDGETS))) {
   console.error('new-app: no Turnstile widget with room; pass --sitekey=<a key in TURNSTILE_WIDGETS> (libs/greenput/src/signup.js)');
   process.exit(2);
 }
 
-/** Steps that touch live state. new-app never does them; each names who does it. */
-function liveSteps(d, n) {
+/**
+ * Steps that touch live state. new-app never does them; each names who does it. The third entry says
+ * how --preflight treats the step: 'repo' (checkable from the repo), 'manual' (live only) or 'both'.
+ */
+function liveSteps(d, n, key = sitekey) {
   return [
-    ['Cloudflare zone for ' + d + ' in the DuganLabs account (registrar nameservers)', 'Warren (registrar login), CTO adds the zone'],
-    ['DNS: none by hand. The production deploy attaches ' + d + ', www.' + d + ' and private.' + d + ' as Worker custom domains (wrangler.toml routes)', 'SEM merges, CTO watches the deploy'],
-    ['Worker route: remove stages.production.blocked from apps/' + n + '/deploy.json in the go-live PR; deploy.yml then ships dl-' + n + ' (staging deploys from the first merge)', 'SEM'],
-    ['D1 tenant row: tenants (name, slug ' + n + ', domain ' + d + ') in dl-leads and dl-leads-staging', 'CAO (signup vertical)'],
-    ['Doppler config: OWNER_EMAILS for dl-' + n + ' in duganlabs (pushed with wrangler secret bulk at deploy; never committed)', 'CTO (Doppler duganlabs)'],
-    ['Turnstile: add ' + d + ' to widget ' + sitekey + ' (infra/cloudflare/turnstile.tf, a Cloudflare settings change: ask Chief) and to TURNSTILE_WIDGETS in libs/greenput/src/signup.js; until then nx check fails on the widget', 'CTO for the widget, CAO for signup.js'],
-    ['Signup: none by hand. content.json signup.enabled is on with sitekey ' + sitekey + '; the Signup synthetic covers the apex once it is live', 'CAO (signup vertical)'],
-    ['Brand: add content.brand, run pnpm brand:build ' + n + ', then pass brandAssets in src/index.js', 'CAO, CDO review'],
+    ['Cloudflare zone for ' + d + ' in the DuganLabs account (registrar nameservers)', 'Warren (registrar login), CTO adds the zone', 'manual'],
+    ['DNS: none by hand. The production deploy attaches ' + d + ', www.' + d + ' and private.' + d + ' as Worker custom domains (wrangler.toml routes)', 'SEM merges, CTO watches the deploy', 'manual'],
+    ['Worker route: remove stages.production.blocked from apps/' + n + '/deploy.json in the go-live PR; deploy.yml then ships dl-' + n + ' (staging deploys from the first merge)', 'SEM', 'repo'],
+    ['D1 tenant row: tenants (name, slug ' + n + ', domain ' + d + ') in dl-leads and dl-leads-staging', 'CAO (signup vertical)', 'manual'],
+    ['Doppler config: OWNER_EMAILS for dl-' + n + ' in duganlabs (pushed with wrangler secret bulk at deploy; never committed)', 'CTO (Doppler duganlabs)', 'manual'],
+    ['Turnstile: add ' + d + ' to widget ' + key + ' (infra/cloudflare/turnstile.tf, a Cloudflare settings change: ask Chief) and to TURNSTILE_WIDGETS in libs/greenput/src/signup.js; until then nx check fails on the widget', 'CTO for the widget, CAO for signup.js', 'both'],
+    ['Signup: none by hand. content.json signup.enabled is on with sitekey ' + key + '; the Signup synthetic covers the apex once it is live', 'CAO (signup vertical)', 'repo'],
+    ['Brand: add content.brand, run pnpm brand:build ' + n + ', then pass brandAssets in src/index.js', 'CAO, CDO review', 'repo'],
   ];
 }
 
 function printChecklist() {
   console.log('\nLive steps for ' + domain + ' (new-app does none of these):');
   liveSteps(domain, name).forEach(([step, owner], i) => console.log('  ' + (i + 1) + '. ' + step + ' [owner: ' + owner + ']'));
+  console.log('\nBefore the go-live PR: node tools/scripts/new-app.mjs ' + domain + ' --preflight (read-only; exits 1 while a repo-side step is open).');
   console.log('\nIn the repo next: pnpm install, then (once the widget lists the domain, step 6) pnpm exec nx run ' + name + ':build && node tools/pm/sync.mjs --check, and open the PR.');
 }
+
+/** Files tools/brand/build.mjs writes into apps/<name>/brand (a test keeps this list equal to a built site's). */
+const BRAND_FILES = ['assets.generated.js', 'apple-touch-icon.png', 'favicon-dark.png', 'favicon-light.png', 'favicon.ico', 'favicon.svg', 'logo-dark.svg', 'logo-light.svg', 'og-home.png', 'og-privacy.png'];
+
+/**
+ * --preflight: read-only go-live check of the repo-side onboarding steps (duganlabs T61, F34). It reads
+ * apps/<name>/ and libs/greenput/src/signup.js relative to the current directory (the repo root), writes
+ * nothing and makes no network call. Each repo-checkable step prints "ok" or "open"; every step that only
+ * a person can do prints "manual: <owner>". Exit 1 while any repo-checkable step is open.
+ */
+async function runPreflight() {
+  const shown = 'apps/' + name;
+  const text = (f) => { try { return readFileSync(join(dir, f), 'utf8'); } catch { return null; } };
+  const json = (f) => { const t = text(f); if (t === null) return undefined; try { return JSON.parse(t); } catch { return null; } };
+  let widgets = TURNSTILE_WIDGETS;
+  const local = join(process.cwd(), 'libs/greenput/src/signup.js');
+  if (existsSync(local)) widgets = (await import(pathToFileURL(local).href)).TURNSTILE_WIDGETS ?? widgets;
+  const content = json('content.json');
+  const results = [];
+  const check = (label, errors) => results.push({ label, errors });
+
+  // 1. content.json tenant contract. The widget half of it is its own line below, so it is not counted twice.
+  const key = content?.signup?.turnstileSitekey;
+  if (content === undefined) check('content.json tenant contract (validateTenant)', [shown + '/content.json is missing (run new-app first)']);
+  else if (content === null) check('content.json tenant contract (validateTenant)', [shown + '/content.json is not valid JSON']);
+  else {
+    const withDomain = typeof key === 'string' ? { ...widgets, [key]: [...(widgets[key] ?? []), domain] } : widgets;
+    const errors = validateTenant(content, { widgets: withDomain });
+    if (content.domain !== domain) errors.unshift('domain: content.json says ' + JSON.stringify(content.domain) + ', not ' + domain);
+    check('content.json tenant contract (validateTenant)', errors);
+  }
+  // 2. The sitekey's widget lists the domain in TURNSTILE_WIDGETS.
+  check('Turnstile widget ' + (typeof key === 'string' ? key : '(no signup.turnstileSitekey)') + ' lists ' + domain + ' in TURNSTILE_WIDGETS (libs/greenput/src/signup.js)',
+    typeof key === 'string' && sitekeyAllows(key, domain, widgets) ? [] : ['not listed: add the hostname to the widget, then to TURNSTILE_WIDGETS']);
+  // 3. Brand assets are committed (content.brand and every file pnpm brand:build writes).
+  const missing = BRAND_FILES.filter((f) => !existsSync(join(dir, 'brand', f)));
+  check('brand assets (content.brand and ' + shown + '/brand/*)', [
+    ...(content && typeof content === 'object' && content.brand ? [] : ['content.brand is not set']),
+    ...(missing.length ? ['missing ' + missing.join(', ') + ' (run pnpm brand:build ' + name + ')'] : []),
+  ]);
+  // 4. deploy.json: production is unblocked (the go-live PR removes stages.production.blocked).
+  const deploy = json('deploy.json');
+  const blocked = deploy?.stages?.production?.blocked;
+  check('deploy.json production unblocked (go-live PR removes stages.production.blocked)',
+    deploy === undefined ? [shown + '/deploy.json is missing'] : deploy === null || !deploy.stages?.production ? [shown + '/deploy.json is not a valid deploy file'] : blocked ? ['still blocked: ' + blocked] : []);
+  // 5. The pm/ board exists.
+  const pmMissing = ['BOARD.md', 'product.md', 'pm.generated.js'].filter((f) => !existsSync(join(dir, 'pm', f)));
+  check('pm board (' + shown + '/pm/BOARD.md, product.md, pm.generated.js)', pmMissing.length ? ['missing ' + pmMissing.join(', ') + ' (run new-app, then node tools/pm/sync.mjs)'] : []);
+
+  console.log('Preflight for ' + domain + ' (read-only, no network; ' + shown + '):');
+  for (const { label, errors } of results) {
+    console.log('  ' + (errors.length ? 'open  ' : 'ok    ') + label);
+    for (const e of errors) console.log('          - ' + e);
+  }
+  for (const [step, owner, kind] of liveSteps(domain, name, typeof key === 'string' ? key : sitekey)) if (kind !== 'repo') console.log('  manual: ' + owner + ' | ' + step);
+  const open = results.filter((r) => r.errors.length).length;
+  console.log('\n' + (open ? open + ' repo-side step(s) open: not ready for the go-live PR.' : 'Every repo-side step is ok; the manual steps above are still the owners\' to confirm.'));
+  process.exit(open ? 1 : 0);
+}
+
+if (preflight) await runPreflight();
 
 if (flags.includes('--checklist')) {
   printChecklist();
