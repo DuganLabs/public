@@ -13,7 +13,7 @@ const SOURCE = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const HTTPS_URL = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i;
 const MONOGRAM = /^[A-Za-z0-9]{1,3}$/;
 const ICON_NAMES = new Set(Object.keys(icons));
-const OPTIONAL_THEME_HEX = ['accentInk', 'accentStrong', 'accentDark', 'accentInkDark', 'accentStrongDark'];
+const OPTIONAL_THEME_HEX = ['accentInk', 'accentFill', 'accentRing', 'accentStrong', 'accentDark', 'accentInkDark', 'accentStrongDark'];
 
 export { contrast };
 
