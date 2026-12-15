@@ -3669,8 +3669,8 @@
         "board": "apps/duganlabs/pm/BOARD.md",
         "columns": [
           42,
-          5,
-          0,
+          4,
+          1,
           1,
           15
         ],
