@@ -3,6 +3,7 @@
 // (lifted only for hipowerinc when tenants.stripe_live_allowed = 1), same webhook signature check.
 // Loaded lazily so unit tests and the Workers that never bill stay light.
 import { recordEvent } from './routing.js';
+import { isSyntheticEmail } from './synthetic.js';
 
 export const loadStripe = () => import('../../../apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts');
 
@@ -31,6 +32,9 @@ async function insertLedger(env, tenantId, leadId, kind, qty, unit, description)
 
 /** Exactly one fee (and one of each pass-through line) per lead: the unique (lead_id, kind) index is the guard. */
 export async function recordFee(env, booking, tenant) {
+  // A synthetic+ lead is never billed: no lead fee and no pass-through lines.
+  const who = await env.DB.prepare('SELECT email FROM leads WHERE id = ?').bind(booking.lead_id).first();
+  if (isSyntheticEmail(who?.email)) return false;
   let fee = false;
   if (tenant.lead_fee_cents > 0) {
     fee = await insertLedger(env, tenant.id, booking.lead_id, 'lead_fee', 1, tenant.lead_fee_cents, `Lead fee, booking ${booking.id}`);
