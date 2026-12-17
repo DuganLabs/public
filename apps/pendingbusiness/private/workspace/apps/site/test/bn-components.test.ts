@@ -26,6 +26,8 @@ describe('BaseNative 3.x component helpers (pendingbusiness-app)', () => {
   it('delegates alert role and emits 3.x-backed component markup hooks', () => {
     expect(renderAlert('Failed', { variant: 'error' })).toContain('role="alert"');
     expect(renderAlert('Saved', { variant: 'success' })).toContain('role="status"');
+    expect(renderAlert('Check this', { variant: 'warning' })).toContain('role="alert"');
+    expect(renderAlert('Failed', { variant: 'danger' })).toContain('role="alert"');
     expect(renderButton('Save', { variant: 'primary' })).toContain('data-bn="button"');
     expect(renderBadge('Active', { variant: 'success' })).toContain('data-bn="badge"');
     expect(renderDialog({ id: 'c1', title: 'Confirm', description: 'Sure?' })).toContain(

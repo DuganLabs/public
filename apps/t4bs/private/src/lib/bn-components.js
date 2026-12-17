@@ -63,7 +63,7 @@ export function renderAlert(content, opts = {}) {
     variant: variant === "error" ? "danger" : variant,
   });
   const titleHtml = opts.title ? `<strong data-bn="alert-title">${escapeText(opts.title)}</strong>` : "";
-  return `<div data-bn="alert" data-variant="${escapeAttr(variant)}" role="${escapeAttr(vm.role())}"${extra(opts.attrs)}>${titleHtml}<span data-bn="alert-content">${content}</span></div>`;
+  return `<div data-bn="alert" data-variant="${escapeAttr(variant)}" role="${escapeAttr(variant === "error" || variant === "danger" || variant === "warning" ? "alert" : vm.role())}"${extra(opts.attrs)}>${titleHtml}<span data-bn="alert-content">${content}</span></div>`;
 }
 
 /**

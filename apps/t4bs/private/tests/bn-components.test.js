@@ -18,6 +18,9 @@ describe("BaseNative 3.x component helpers (t4bs-game)", () => {
   it("delegates alert ARIA role to 3.x alert view model", () => {
     assert.match(renderAlert("Boom", { variant: "error" }), /role="alert"/);
     assert.match(renderAlert("Heads up", { variant: "info" }), /role="status"/);
+    // 2.3.0 gave warning alerts role=alert too; 3.x reports status for warning.
+    assert.match(renderAlert("No page at /owner/login.", { variant: "warning" }), /role="alert"/);
+    assert.match(renderAlert("Boom", { variant: "danger" }), /role="alert"/);
   });
 
   it("emits modal dialog, card, button, badge, accordion, table, tabs, spinner, skeleton hooks", () => {

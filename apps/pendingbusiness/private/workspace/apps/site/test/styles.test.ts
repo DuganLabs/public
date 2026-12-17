@@ -406,3 +406,133 @@ describe('rendered markup and the stylesheet agree', () => {
     expect(source).not.toMatch(/\[data-bn='input'\]\[type='number'\][^{]*\{[^}]*var\(--mono\)/);
   });
 });
+
+describe('PB short token names win over BaseNative 3.3.0 unlayered aliases', () => {
+  /*
+   * BaseNative 3.3.0 ships --accent, --surface-2, --surface-3, --border,
+   * --border-strong, --danger, --radius-sm and --radius-pill as unlayered
+   * :root aliases. PB declares the same names in @layer tokens, and unlayered
+   * beats layered, so the effective value is decided by the cascade, not by
+   * what PB's block says. This resolves the cascade over the bundled
+   * stylesheet the way a browser does for :root (importance, then unlayered
+   * over layered, then source order; every selector involved is :root or a
+   * :root[...] form of equal or lower specificity that matches a root with no
+   * data-theme), then substitutes var() references.
+   */
+  type Decl = { value: string; layered: boolean; important: boolean; order: number };
+
+  function rootDecls(css: string, scheme: 'light' | 'dark'): Map<string, Decl> {
+    const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const winners = new Map<string, Decl>();
+    let order = 0;
+    const beats = (a: Decl, b: Decl | undefined): boolean => {
+      if (!b) return true;
+      if (a.important !== b.important) return a.important;
+      const aLayered = a.important ? !a.layered : a.layered;
+      const bLayered = b.important ? !b.layered : b.layered;
+      if (aLayered !== bLayered) return !aLayered;
+      return a.order > b.order;
+    };
+    const mediaApplies = (q: string): boolean => {
+      const m = /prefers-color-scheme:\s*(light|dark)/.exec(q);
+      return m ? m[1] === scheme : false;
+    };
+    const selectorMatchesRoot = (sel: string): boolean =>
+      sel.split(',').some(s => {
+        s = s.trim();
+        if (s === ':root' || s === 'html') return true;
+        if (s === ':root:not([data-theme="light"])' || s === ":root:not([data-theme='light'])")
+          return true;
+        return false;
+      });
+    const record = (body: string, layered: boolean) => {
+      for (const d of body.split(';')) {
+        const i = d.indexOf(':');
+        if (i < 0) continue;
+        const name = d.slice(0, i).trim();
+        if (!name.startsWith('--')) continue;
+        let value = d.slice(i + 1).trim();
+        const important = /!important$/.test(value);
+        value = value.replace(/\s*!important$/, '');
+        const cand = { value, layered, important, order: order++ };
+        if (beats(cand, winners.get(name))) winners.set(name, cand);
+      }
+    };
+    const walk = (chunk: string, layered: boolean, active: boolean) => {
+      let i = 0;
+      while (i < chunk.length) {
+        const open = chunk.indexOf('{', i);
+        if (open < 0) break;
+        const prelude = chunk.slice(i, open).trim().replace(/^;+/, '').trim();
+        let depth = 1;
+        let j = open + 1;
+        while (j < chunk.length && depth > 0) {
+          if (chunk[j] === '{') depth++;
+          else if (chunk[j] === '}') depth--;
+          j++;
+        }
+        const body = chunk.slice(open + 1, j - 1);
+        if (prelude.startsWith('@media')) {
+          walk(body, layered, active && mediaApplies(prelude));
+        } else if (prelude.startsWith('@layer')) {
+          if (body.trim()) walk(body, true, active);
+        } else if (prelude.startsWith('@')) {
+          // @supports, @keyframes, @font-face: not token sources here.
+        } else if (active && selectorMatchesRoot(prelude)) {
+          record(body, layered);
+        }
+        i = j;
+      }
+    };
+    walk(text, false, true);
+    return winners;
+  }
+
+  function resolve(decls: Map<string, Decl>, name: string, depth = 0): string {
+    const d = decls.get(name);
+    if (!d || depth > 20) return '';
+    return d.value
+      .replace(/var\((--[a-z0-9-]+)(?:,\s*([^)]*))?\)/g, (_, ref: string, fallback?: string) => {
+        const v = resolve(decls, ref, depth + 1);
+        return v || (fallback ?? '');
+      })
+      .trim()
+      .toLowerCase();
+  }
+
+  const expected = {
+    dark: {
+      '--accent': '#8696ab',
+      '--surface-2': '#221f1b',
+      '--surface-3': '#2c2924',
+      '--danger': '#ff6b8a',
+      '--radius-sm': '5px',
+      '--radius-pill': '999px',
+    },
+    light: {
+      '--accent': '#475569',
+      '--surface-2': '#ffffff',
+      '--surface-3': '#e9e4d8',
+      '--danger': '#b0143c',
+      '--radius-sm': '5px',
+      '--radius-pill': '999px',
+    },
+  } as const;
+
+  for (const scheme of ['light', 'dark'] as const) {
+    it('computes PB brand values on :root in ' + scheme + ' mode', () => {
+      const decls = rootDecls(bundled, scheme);
+      for (const [name, want] of Object.entries(expected[scheme])) {
+        expect(resolve(decls, name), name + ' (' + scheme + ')').toBe(want);
+      }
+      // --border / --border-strong are PB's ink-at-alpha rules, not the
+      // package's grey separators.
+      expect(resolve(decls, '--border')).toMatch(
+        /^color-mix\(in srgb, #(1a1814|f0ede4) 14%, transparent\)$/,
+      );
+      expect(resolve(decls, '--border-strong')).toMatch(
+        /^color-mix\(in srgb, #(1a1814|f0ede4) 26%, transparent\)$/,
+      );
+    });
+  }
+});

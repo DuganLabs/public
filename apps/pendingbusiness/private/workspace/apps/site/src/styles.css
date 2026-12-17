@@ -168,6 +168,31 @@
   --font-size-sm: var(--type-sm);
   --shadow-focus: 0 0 0 1px var(--bg), 0 0 0 3px var(--accent);
   --color-focus-ring: var(--accent);
+
+  /*
+   * PB's own short names, restated.
+   *
+   * BaseNative 3.3.0's generated tokens.css declares --accent, --surface-2,
+   * --surface-3, --border, --border-strong, --danger, --radius-sm and
+   * --radius-pill as unlayered :root aliases of its own palette (3.3.0 also
+   * moved its token sheet out of @layer tokens). PB declares the same names
+   * inside @layer tokens below, and an unlayered declaration beats a layered
+   * one, so without this block every PB page took BaseNative's amber accent,
+   * grey surfaces and 0.625rem radius-sm (light CTA label 2.46:1, focus ring
+   * 2.18:1). Restating PB's values here, unlayered and after the import,
+   * gives them back. Dark is the default, as in the layered block; the light
+   * overrides are in an unlayered media query after @layer tokens.
+   * Colours that derive from other PB tokens (--danger, --border,
+   * --border-strong) read those tokens, so they follow the theme.
+   */
+  --surface-2: #221f1b;
+  --surface-3: #2c2924;
+  --accent: #8696ab;
+  --danger: var(--loss);
+  --border: var(--rule);
+  --border-strong: var(--rule-strong);
+  --radius-sm: 5px;
+  --radius-pill: 999px;
 }
 
 @layer tokens {
@@ -351,6 +376,15 @@
       --row-y: var(--space-3);
       --cell-x: var(--space-3);
     }
+  }
+}
+
+/* Light overrides for the restated short names above (unlayered, see there). */
+@media (prefers-color-scheme: light) {
+  :root {
+    --surface-2: #ffffff;
+    --surface-3: #e9e4d8;
+    --accent: #475569;
   }
 }
 
