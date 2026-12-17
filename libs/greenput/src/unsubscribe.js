@@ -79,6 +79,30 @@ export function normalizeMailEvent(raw) {
   return { type, email, at };
 }
 
+/**
+ * Map one Cloudflare Email Sending event (Queues event subscription, T35 / greenput F30) to the
+ * { type, email, at } shape reportMailEvent posts. Anything that is not a bounce or complaint returns null.
+ * - message.complained -> complaint
+ * - message.bounced with bounce.type hard -> hard_bounce; with bounce.type soft (retries exhausted) -> soft_bounce
+ * - message.deferred is not counted: delivery is still being retried, and the terminal message.bounced follows.
+ * Events already in the normalized shape pass through normalizeMailEvent.
+ */
+export function fromProviderMailEvent(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const type = typeof raw.type === 'string' ? raw.type : '';
+  if (!type.startsWith('cf.email.sending.')) return normalizeMailEvent(raw);
+  const p = raw.payload && typeof raw.payload === 'object' ? raw.payload : {};
+  const at = raw.metadata?.eventTimestamp;
+  const email = p.recipient;
+  if (type === 'cf.email.sending.message.complained') return normalizeMailEvent({ type: 'complaint', email, at });
+  if (type === 'cf.email.sending.message.bounced') {
+    const bt = p.bounce?.type;
+    if (bt === 'hard') return normalizeMailEvent({ type: 'hard_bounce', email, at });
+    if (bt === 'soft') return normalizeMailEvent({ type: 'soft_bounce', email, at });
+  }
+  return null;
+}
+
 export async function reportMailEvent(env, raw) {
   const normalized = normalizeMailEvent(raw);
   if (!normalized) {
@@ -92,7 +116,9 @@ export async function reportMailEvent(env, raw) {
   try {
     const response = await env.LEADS.fetch('https://leads.internal/mail-event', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: env.MAIL_EVENTS_SECRET
+        ? { 'content-type': 'application/json', authorization: 'Bearer ' + env.MAIL_EVENTS_SECRET }
+        : { 'content-type': 'application/json' },
       body: JSON.stringify(normalized)
     });
     return { ok: response.ok, status: response.status };

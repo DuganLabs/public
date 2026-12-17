@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listUnsubscribeHeaders, isOneClickBody, guardMailer, normalizeMailEvent, reportMailEvent, MAIL_EVENT_TYPES, UNSUB_TTL_DAYS_DEFAULT } from '../src/unsubscribe.js';
+import { listUnsubscribeHeaders, isOneClickBody, guardMailer, normalizeMailEvent, fromProviderMailEvent, reportMailEvent, MAIL_EVENT_TYPES, UNSUB_TTL_DAYS_DEFAULT } from '../src/unsubscribe.js';
 import { verificationCodeEmail, validateDoubleOptIn, resolveDoubleOptIn } from '../src/doi.js';
 
 test('RFC 8058 headers: https only, no injection', () => {
@@ -53,6 +53,30 @@ test('reportMailEvent posts the normalized event to dl-leads and reports every f
   assert.deepEqual(await reportMailEvent(env, { type: 'x' }), { ok: false, error: 'invalid-event' });
   assert.deepEqual(await reportMailEvent({}, { type: 'complaint', email: 'a@x.io' }), { ok: false, error: 'no-leads-binding' });
   assert.deepEqual(await reportMailEvent({ LEADS: { fetch: async () => { throw new Error('x'); } } }, { type: 'complaint', email: 'a@x.io' }), { ok: false, error: 'unreachable' });
+});
+
+test('reportMailEvent authenticates to dl-leads with MAIL_EVENTS_SECRET when the caller has it (T35)', async () => {
+  const calls = [];
+  const LEADS = { fetch: async (url, init) => { calls.push(init); return new Response('{}', { status: 200 }); } };
+  await reportMailEvent({ LEADS, MAIL_EVENTS_SECRET: 'test-secret' }, { type: 'complaint', email: 'a@x.io' });
+  assert.equal(calls[0].headers.authorization, 'Bearer test-secret');
+  await reportMailEvent({ LEADS }, { type: 'complaint', email: 'a@x.io' });
+  assert.equal(calls[1].headers.authorization, undefined);
+});
+
+test('fromProviderMailEvent maps Cloudflare Email Sending bounce and complaint events (T35)', () => {
+  const at = '2026-12-17T10:00:00.000Z';
+  const ev = (type, payload) => ({ type, source: { type: 'email.sending', domain: 'notify.greenput.com' }, payload, metadata: { eventTimestamp: at } });
+  assert.deepEqual(fromProviderMailEvent(ev('cf.email.sending.message.bounced', { recipient: ' A@Example.invalid ', bounce: { type: 'hard' } })), { type: 'hard_bounce', email: 'a@example.invalid', at });
+  assert.deepEqual(fromProviderMailEvent(ev('cf.email.sending.message.bounced', { recipient: 's@example.invalid', bounce: { type: 'soft' } })), { type: 'soft_bounce', email: 's@example.invalid', at });
+  assert.deepEqual(fromProviderMailEvent(ev('cf.email.sending.message.complained', { recipient: 'c@example.invalid' })), { type: 'complaint', email: 'c@example.invalid', at });
+  for (const other of ['cf.email.sending.message.delivered', 'cf.email.sending.message.deferred', 'cf.email.sending.message.failed', 'cf.email.sending.message.rejected']) {
+    assert.equal(fromProviderMailEvent(ev(other, { recipient: 'd@example.invalid', bounce: { type: 'soft' } })), null, other);
+  }
+  assert.equal(fromProviderMailEvent(ev('cf.email.sending.message.bounced', { recipient: 'x@example.invalid' })), null, 'bounce without a type');
+  assert.equal(fromProviderMailEvent(ev('cf.email.sending.message.complained', {})), null, 'no recipient');
+  assert.deepEqual(fromProviderMailEvent({ type: 'complaint', email: 'n@example.invalid', at }), { type: 'complaint', email: 'n@example.invalid', at }, 'normalized events pass through');
+  assert.equal(fromProviderMailEvent(null), null);
 });
 
 test('the code email carries the RFC 8058 unsubscribe headers (no body line); the tenant config validates the link lifetime', () => {
