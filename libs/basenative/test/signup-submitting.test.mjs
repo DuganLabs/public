@@ -13,7 +13,7 @@ function clientScript() {
   const doc = String(landing(site, {}, { nonce: 'n' }));
   const m = doc.match(/<script nonce="n">([\s\S]*?)<\/script>/);
   assert.ok(m, 'landing inlines the signup client script');
-  const label = doc.match(/<button class="btn" type="submit">([^<]*)<\/button>/);
+  const label = doc.match(/<button class="btn" type="submit"[^>]*>((?:[^<]|<(?!\/button>))*)<\/button>/);
   assert.ok(label, 'signup form has a submit button');
   return { src: m[1], label: label[1] };
 }

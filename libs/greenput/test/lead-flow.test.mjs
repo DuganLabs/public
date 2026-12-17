@@ -101,7 +101,7 @@ test('leadForm renders fields, an unchecked SMS box separate from the required c
   const h = await r.text();
   for (const id of ['name', 'phone', 'email', 'service', 'zip', 'consent', 'sms_consent']) assert.match(h, new RegExp(`id="${id}"`), id);
   assert.match(h, /data-sitekey="0xKEY"/);
-  assert.match(h, /<input id="sms_consent" type="checkbox" name="sms_consent" value="yes">/, 'not required, not pre-checked');
+  assert.match(h, /<input id="sms_consent" type="checkbox" name="sms_consent" value="yes"[^>]*>/, 'not required, not pre-checked');
   assert.match(h, /<option value="Lighting">/);
 });
 
@@ -140,7 +140,7 @@ test('booking links: GET describes only, POST acts, webhook is proxied raw; site
   assert.equal(g.status, 200);
   assert.deepEqual(JSON.parse(calls[0].init.body), { token: 'abcdefghij.klmnop', act: false });
   assert.match(gh, /Lighting in 92101/);
-  assert.match(gh, /<form method="post" action="\/b\/abcdefghij.klmnop"><button class="btn" type="submit">Accept this booking/);
+  assert.match(gh, /<form method="post" action="\/b\/abcdefghij.klmnop"><button class="btn" type="submit"[^>]*>Accept this booking/);
   assert.match(g.headers.get('cache-control'), /no-store/);
   const p = await site.fetch(new Request('https://demo.com/b/abcdefghij.klmnop', { method: 'POST' }), { LEADS });
   const ph = await p.text();

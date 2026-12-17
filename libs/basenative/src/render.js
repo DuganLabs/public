@@ -152,7 +152,7 @@ function footer(c) {
   const byline = operatorByline(c);
   const bylineBit = byline ? html`. ${byline}.` : '';
   const termsLink = byline ? html`<a href="/terms">Terms</a>` : '';
-  return html`<footer class="foot"><div class="wrap">
+  return html`<footer class="foot" data-bn="site-footer" data-variant="default"><div class="wrap">
   <span>© ${year} ${c.name}${bylineBit}${c.brand?.attribution ? '' : parent}${attrib}</span>
   <nav aria-label="Footer"><a href="/privacy">Privacy</a>${termsLink}<a href="/login">Log in</a></nav>
 </div></footer>`;
@@ -174,14 +174,14 @@ function signupForm(c, env, state, priv = false) {
   // A privateForm site shows its pilot fields only on private.<domain>/lead-form; its apex keeps the plain email signup.
   if (c.leadForm && (priv || !c.privateForm)) return leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv });
   return html`<form id="lead" class="signup" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
-  <div class="field">
+  <div class="field" data-bn="field" data-variant="field">
     <label class="sr-only" for="email">Email address</label>
     <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}>
-    <button class="btn" type="submit">${cta}</button>
+    <button class="btn" type="submit" data-bn="button" data-variant="primary">${cta}</button>
   </div>
   <input type="hidden" name="consent_version" value="${c.consentVersion}">
   <div class="consent">
-    <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''}>
+    <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''} data-bn="checkbox" data-variant="checkbox">
     <span class="consent-text">${consentLabel(c, consent)}</span>
   </div>
   <div id="ts"></div>
@@ -197,22 +197,22 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
   const bad = (k) => (state.error === k ? raw(' aria-invalid="true"') : '');
   const sms = lf.smsConsent;
   return html`<form id="lead" class="signup lf" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
-  ${has('name') ? html`<div class="lf-row"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" enterkeyhint="next" required maxlength="120"${bad('name')}></div>` : ''}
-  ${has('phone') ? html`<div class="lf-row"><label for="phone">Mobile phone</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" required maxlength="20"${bad('phone')}></div>` : ''}
-  <div class="lf-row"><label for="email">Email</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}></div>
-  ${has('service') ? html`<div class="lf-row"><label for="service">Service needed</label><select id="service" name="service" required${bad('service')}><option value="">Choose a service</option>${lf.services.map((x) => html`<option value="${x}">${x}</option>`)}</select></div>` : ''}
-  ${has('zip') ? html`<div class="lf-row"><label for="zip">ZIP code</label><input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" enterkeyhint="done" required maxlength="5"${bad('zip')}></div>` : ''}
+  ${has('name') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" enterkeyhint="next" required maxlength="120"${bad('name')}></div>` : ''}
+  ${has('phone') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="phone">Mobile phone</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" required maxlength="20"${bad('phone')}></div>` : ''}
+  <div class="lf-row" data-bn="field" data-variant="field"><label for="email">Email</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}></div>
+  ${has('service') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="service">Service needed</label><select id="service" name="service" required${bad('service')}><option value="">Choose a service</option>${lf.services.map((x) => html`<option value="${x}">${x}</option>`)}</select></div>` : ''}
+  ${has('zip') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="zip">ZIP code</label><input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" enterkeyhint="done" required maxlength="5"${bad('zip')}></div>` : ''}
   <input type="hidden" name="consent_version" value="${c.consentVersion}">
   <div class="consent">
-    <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''}>
+    <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''} data-bn="checkbox" data-variant="checkbox">
     <span class="consent-text">${consentLabel(c, c.consentText?.lead ?? consent.replace('Email me about', 'Contact me about my request with'))}</span>
   </div>
   ${sms ? html`<div class="consent">
-    <input id="sms_consent" type="checkbox" name="sms_consent" value="yes">
+    <input id="sms_consent" type="checkbox" name="sms_consent" value="yes" data-bn="checkbox" data-variant="checkbox">
     <span class="consent-text"><label for="sms_consent">${sms.text}</label></span>
   </div>` : ''}
   <div id="ts"></div>
-  <button class="btn" type="submit">${cta}</button>
+  <button class="btn" type="submit" data-bn="button" data-variant="primary">${cta}</button>
   <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
 </form>
 <template id="joined-tpl">${joined(c, priv)}</template>`;
@@ -226,16 +226,16 @@ const consentLabel = (c, text) => c.consentText
 /** The 6-digit verification code step (a host that confirms signups by emailed code). */
 function codeForm(c, { email = '', error = '' } = {}) {
   return html`<form id="verify" class="signup verify" method="post" action="/verify" novalidate>
-  <div class="lf-row"><label for="v-email">Email</label><input id="v-email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required maxlength="254" value="${email}"></div>
-  <div class="lf-row"><label for="v-code">6-digit code</label><input id="v-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" enterkeyhint="done" required minlength="6" maxlength="6"${error ? raw(' aria-invalid="true" aria-describedby="v-status"') : ''}></div>
-  <button class="btn" type="submit">Verify</button>
+  <div class="lf-row" data-bn="field" data-variant="field"><label for="v-email">Email</label><input id="v-email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required maxlength="254" value="${email}"></div>
+  <div class="lf-row" data-bn="field" data-variant="field"><label for="v-code">6-digit code</label><input id="v-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" enterkeyhint="done" required minlength="6" maxlength="6"${error ? raw(' aria-invalid="true" aria-describedby="v-status"') : ''}></div>
+  <button class="btn" type="submit" data-bn="button" data-variant="primary">Verify</button>
   ${error ? html`<p id="v-status" class="status err" role="alert">${error}</p>` : ''}
 </form>`;
 }
 
 /** /verify: enter the emailed code. */
 export function codePage(c, { nonce, path = '/verify', home = '/', title = 'Enter your code', text = '', email = '', error = '' }) {
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
   ${markEl(c)}
   <h1>${title}</h1>${text ? html`<p>${text}</p>` : ''}
   ${codeForm(c, { email, error })}
@@ -351,14 +351,14 @@ ${footer(c)}`;
 
 export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS }) {
   const target = host && host.startsWith('private.') ? host : c.name;
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth" data-bn="card" data-variant="default">
   ${markEl(c)}
   <span class="eyebrow">Owner access</span>
   <h1>Sign in</h1>
   <p class="lead">Use the passkey already on this device to continue to ${target}.</p>
   <form id="passkey-login" class="auth-form" method="post" action="${paths.auth}/login/verify" novalidate>
     <input id="passkey-user" class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="">
-    <button id="passkey-btn" class="btn" type="submit">
+    <button id="passkey-btn" class="btn" type="submit" data-bn="button" data-variant="primary">
       <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
       <span class="btn-label">Sign in with passkey</span>
     </button>
@@ -380,7 +380,7 @@ export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS })
 }
 
 export function ownerSetup(c, { nonce, signedIn = false, email = '', paths = OWNER_PATHS }) {
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth">
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth" data-bn="card" data-variant="default">
   ${markEl(c)}
   <span class="eyebrow">Owner access</span>
   <h1>Set up a passkey</h1>
@@ -394,7 +394,7 @@ export function ownerSetup(c, { nonce, signedIn = false, email = '', paths = OWN
       <label for="setup-token">Setup token</label>
       <input id="setup-token" name="setupToken" type="password" autocomplete="one-time-code" required maxlength="256">
     </div>`}
-    <button id="enroll-btn" class="btn" type="submit">
+    <button id="enroll-btn" class="btn" type="submit" data-bn="button" data-variant="primary">
       <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
       <span class="btn-label">Create passkey</span>
     </button>
@@ -443,7 +443,7 @@ export function terms(c, { nonce, analytics = '' }) {
 
 
 export function message(c, { nonce, title, text, status = 'Not found', path = '/', home = '/' }) {
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
   ${markEl(c)}
   <h1>${title}</h1><p>${text}</p>
   <a class="back" href="${home}">← Back to ${c.name}</a>
@@ -455,8 +455,8 @@ const ACTION_LABEL = { confirm_contractor: 'Accept this booking', confirm_homeow
 /** Signed booking-link page. d is dl-leads' /booking answer: GET shows what the link does, POST shows the result. */
 /** A notice page with at most one POST button (e.g. confirm your email, send a new link). Nothing happens on GET. */
 export function actionPage(c, { nonce, title, text, path = '/', home = '/', action = null, links = [] }) {
-  const form = action ? html`<form method="post" action="${action.href}"><button class="btn" type="submit">${action.label}</button></form>` : '';
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  const form = action ? html`<form method="post" action="${action.href}"><button class="btn" type="submit" data-bn="button" data-variant="primary">${action.label}</button></form>` : '';
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
   ${markEl(c)}
   <h1>${title}</h1><p>${text}</p>
   ${form}
@@ -468,7 +468,7 @@ export function actionPage(c, { nonce, title, text, path = '/', home = '/', acti
 
 export function bookingPage(c, { nonce, path, home, token, act, d }) {
   let title; let text; let forms = '';
-  const form = (t, action) => html`<form method="post" action="/b/${t}"><button class="btn" type="submit">${ACTION_LABEL[action]}</button></form>`;
+  const form = (t, action) => html`<form method="post" action="/b/${t}"><button class="btn" type="submit" data-bn="button" data-variant="primary">${ACTION_LABEL[action]}</button></form>`;
   if (act) {
     title = d.title ?? 'No change'; text = d.text ?? 'This link is not valid.';
     if (d.ok && d.next?.token) forms = html`<p class="muted">Changed your mind?</p>${form(d.next.token, d.next.action)}`;
@@ -476,7 +476,7 @@ export function bookingPage(c, { nonce, path, home, token, act, d }) {
     title = c.name; text = `${d.tenant}: ${d.service || 'service request'}${d.zip ? ` in ${d.zip}` : ''}. ${d.status === 'open' ? 'Press the button to continue.' : d.status === 'committed' ? 'This booking is already confirmed.' : `This booking is ${d.status}.`}`;
     if (d.status === 'open' || (d.status === 'committed' && d.action.startsWith('cancel'))) forms = form(token, d.action);
   } else { title = 'Link not valid'; text = 'This link is invalid or has expired.'; }
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card">
+  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
   ${markEl(c)}
   <h1>${title}</h1><p>${text}</p>
   ${forms}
@@ -593,8 +593,8 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
         ${source ? html`<input type="hidden" name="source" value="${source}">` : ''}
         <label class="sr-only" for="q">Search leads</label>
         <input id="q" name="q" type="search" value="${q ?? ''}" placeholder="Search email or name" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
-        <button class="btn ghost" type="submit">Search</button>
-        <a class="btn ghost" href="${paths.csv}${qs(source)}">Export CSV</a>
+        <button class="btn ghost" type="submit" data-bn="button" data-variant="ghost">Search</button>
+        <a class="btn ghost" href="${paths.csv}${qs(source)}" data-bn="button" data-variant="ghost">Export CSV</a>
       </form>
     </search>
   </div>

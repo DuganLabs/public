@@ -191,7 +191,7 @@ test('dev bypass works only on localhost; leads view escapes data, fixes .nil AR
   assert.match(body, /&lt;b&gt;x@example.com&lt;\/b&gt;/);
   assert.doesNotMatch(body, /<b>x@example.com<\/b>/);
   assert.doesNotMatch(body, /class="nil"[^>]*aria-label/, 'no aria-label on plain <span>');
-  assert.match(body, /<button class="btn ghost" type="submit">Search<\/button>/);
+  assert.match(body, /<button class="btn ghost" type="submit"[^>]*>Search<\/button>/);
   assert.match(body, /href="\/"[^>]*>← Private hub/);
   assert.match(body, /class="skip" href="#main"/);
 
