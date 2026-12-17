@@ -41,9 +41,9 @@ describe('requireAuth (passkey session gate)', () => {
     expect(result).toBeUndefined();
   });
 
-  it('allows /api/waitlist without a session', async () => {
-    const result = await requireAuth(reqFor('/api/waitlist'), env);
-    expect(result).toBeUndefined();
+  it('rejects the retired waitlist path without a session (401, brief F7)', async () => {
+    const result = await requireAuth(reqFor('/api/' + 'waitlist'), env);
+    expect(result?.status).toBe(401);
   });
 
   it('allows /api/auth/* (passkey ceremony) without a session', async () => {

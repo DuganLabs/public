@@ -92,7 +92,7 @@ What-if scenarios for W-4 configurations: projected withholding, refund/owed, fl
 - `GET /api/auth/me` — current user (or `{ user: null }`)
 - `POST /api/auth/logout` — clear session
 
-All other `/api/*` routes require a valid `pb_auth` cookie. Public exceptions: `/api/health`, `/api/waitlist`, `/api/auth/*`.
+All other `/api/*` routes require a valid `pb_auth` cookie. Public exceptions: `/api/health`, `/api/auth/*`. The old waitlist POST route is retired (brief F7).
 
 ### Data (the router in `worker/src/index.ts` is the source of truth)
 
