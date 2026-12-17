@@ -782,6 +782,8 @@ export async function createStripeInvoice(
     readonly daysUntilDue?: number;
     readonly collectionMethod?: 'send_invoice' | 'charge_automatically';
     readonly idempotencyKey?: string;
+    /** Include the customer's pending invoice items (dl-leads pushes fees as pending items). Default: Stripe's default. */
+    readonly pendingInvoiceItems?: boolean;
   },
 ): Promise<StripeInvoice> {
   assertStripeTestMode(env);
@@ -797,6 +799,7 @@ export async function createStripeInvoice(
         : {}),
       ...(params.description ? { description: params.description } : {}),
       auto_advance: true,
+      ...(params.pendingInvoiceItems ? { pending_invoice_items_behavior: 'include' } : {}),
       metadata: {
         workspace_id: params.workspaceId,
         stripe_mode: 'test',
