@@ -58,10 +58,43 @@ export async function findDuplicate(env, tenant, lead) {
   return row?.id ?? null;
 }
 
-/** SMS to the contractor. No-op until TWILIO_FROM_NUMBER (plus the account creds) exist. */
+// T26 (greenput F24): notification is email-only until Twilio is approved (A2P 10DLC or toll-free registration
+// recorded in brief F24). Flip to true only then; until that, no SMS is sent whatever Twilio vars are set.
+export const SMS_NOTIFY_ENABLED = false;
+
+/** SMS to the contractor. Skipped while SMS_NOTIFY_ENABLED is false, and until TWILIO_FROM_NUMBER (plus the account creds) exist. */
 export async function smsHook(env, contractor, lead, send = sendSms) {
+  if (!SMS_NOTIFY_ENABLED) return { skipped: true };
   if (!env.TWILIO_FROM_NUMBER || !env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !contractor.notify_phone) return { skipped: true };
   return send(env, { to: contractor.notify_phone, body: `New lead: ${lead.name || 'customer'}${lead.service ? `, ${lead.service}` : ''}${lead.zip ? `, ${lead.zip}` : ''}. Check your email for details.` });
+}
+
+async function priorOutcome(env, leadId) {
+  const { results } = await env.DB.prepare(
+    "SELECT type, meta FROM lead_events WHERE lead_id = ? AND type IN ('routed', 'unrouted', 'duplicate', 'notified', 'notify_failed') ORDER BY id",
+  ).bind(leadId).all();
+  const ev = results ?? [];
+  const routed = ev.find((e) => e.type === 'routed');
+  if (routed) {
+    const emailOk = ev.some((e) => e.type === 'notified' && /"channel":"email"/.test(e.meta ?? '') && !/"kind":"duplicate"/.test(e.meta ?? ''));
+    let contractorId = null;
+    try { contractorId = JSON.parse(routed.meta ?? '{}').contractorId ?? null; } catch { /* keep null */ }
+    return { kind: 'routed', emailOk, contractorId };
+  }
+  const other = ev.find((e) => e.type === 'unrouted' || e.type === 'duplicate');
+  return other ? { kind: other.type } : null;
+}
+
+async function retryFailedEmail(env, tenant, lead, prior, email) {
+  const base = { routed: prior.kind === 'routed', tenantId: tenant.id, retry: true };
+  if (prior.kind !== 'routed' || prior.emailOk) return { ...base, notified: prior.kind === 'routed' && prior.emailOk, reason: 'already-routed' };
+  const c = prior.contractorId == null ? null : await env.DB.prepare('SELECT id, notify_email FROM contractors WHERE id = ? AND active = 1').bind(prior.contractorId).first();
+  if (!c?.notify_email) return { ...base, notified: false, reason: 'already-routed' };
+  await createBooking(env, { leadId: lead.id, tenantId: tenant.id, contractorId: c.id });
+  const links = { confirm: await bookingLink(env, tenant, lead.id, 'confirm_contractor'), spam: await bookingLink(env, tenant, lead.id, 'spam') };
+  const r = await email(env, { to: c.notify_email, ...leadEmail(tenant, lead, links) });
+  await recordEvent(env, lead.id, tenant.id, r.success ? 'notified' : 'notify_failed', { channel: 'email', contractorId: c.id, retry: true, ...(r.success ? {} : { error: String(r.error).slice(0, 200) }) });
+  return { ...base, notified: !!r.success, contractorId: c.id };
 }
 
 /** Tag, route, record events and notify. Never throws: a routing failure must not fail the signup. */
@@ -72,6 +105,10 @@ export async function routeLead(env, lead, deps = {}) {
     const tenant = await resolveTenant(env, lead);
     if (!tenant) return { routed: false, reason: 'no-tenant' };
     await env.DB.prepare('UPDATE leads SET tenant_id = ? WHERE id = ?').bind(tenant.id, lead.id).run();
+    // Retry guard (T26): a lead that already has a routing outcome is never routed or notified twice, so a retry
+    // sends no duplicate email. The one exception: a routed lead whose email failed gets one more email attempt.
+    const prior = await priorOutcome(env, lead.id);
+    if (prior) return await retryFailedEmail(env, tenant, lead, prior, email);
     await recordEvent(env, lead.id, tenant.id, 'created');
     const dup = await findDuplicate(env, tenant, lead);
     if (dup) {
