@@ -26,6 +26,28 @@
       "parent": null
     },
     {
+      "name": "auth-tools",
+      "type": "app",
+      "path": "tools/auth",
+      "purpose": "Read-only test owner (svc-test-owner) tools: sign-in check and enrollment with a CDP virtual passkey, orphan test-passkey removal, and the one-step revoke.",
+      "domain": null,
+      "tags": [
+        "scope:tools",
+        "type:ci"
+      ],
+      "entry": [],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "tools/auth/project.json"
+      ],
+      "test": "node --test tools/auth/test-owner-lib.test.mjs",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "basenative",
       "type": "app",
       "path": "apps/basenative/www",
@@ -1335,14 +1357,18 @@
               "private.t4bs.com/owner/*"
             ],
             "bindings": [
-              "LEADS"
+              "LEADS",
+              "GAME_DB"
             ],
             "services": [
               "dl-leads",
               "dl-leads-staging"
             ],
-            "d1": [],
+            "d1": [
+              "tabs-db"
+            ],
             "vars": [
+              "OWNER_HANDLES",
               "TURNSTILE_SITE_KEY",
               "PRIVATE_HOST"
             ],
@@ -1361,14 +1387,18 @@
           "private.t4bs.com/owner/*"
         ],
         "bindings": [
-          "LEADS"
+          "LEADS",
+          "GAME_DB"
         ],
         "services": [
           "dl-leads",
           "dl-leads-staging"
         ],
-        "d1": [],
+        "d1": [
+          "tabs-db"
+        ],
         "vars": [
+          "OWNER_HANDLES",
           "TURNSTILE_SITE_KEY",
           "PRIVATE_HOST"
         ],
@@ -1445,9 +1475,12 @@
             "routes": [],
             "bindings": [
               "DB",
-              "OG_CACHE"
+              "OG_CACHE",
+              "OWNER"
             ],
-            "services": [],
+            "services": [
+              "dl-t4bs"
+            ],
             "d1": [
               "tabs-db"
             ],
@@ -1469,9 +1502,12 @@
         "routes": [],
         "bindings": [
           "DB",
-          "OG_CACHE"
+          "OG_CACHE",
+          "OWNER"
         ],
-        "services": [],
+        "services": [
+          "dl-t4bs"
+        ],
         "d1": [
           "tabs-db"
         ],
@@ -2778,6 +2814,7 @@
       "EMAIL",
       "EMAIL_FROM",
       "ENVIRONMENT",
+      "GAME_DB",
       "GOOGLE_OAUTH_CLIENT_ID",
       "GP_OG_FONT_DIR",
       "GREENPUT_CALLS_APP_ID",
@@ -2855,7 +2892,6 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
-          "TEST_OWNER_CREDENTIALS",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -2865,7 +2901,6 @@
           "MAIL_SENDING",
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
-          "TEST_OWNER_KEY_OUT",
           "VERIFY_D1_ID"
         ]
       },
@@ -2875,6 +2910,16 @@
           "LIGHTHOUSE_CDP_PORT",
           "LIGHTHOUSE_PRESETS",
           "LIGHTHOUSE_TARGETS"
+        ]
+      },
+      "auth-tools": {
+        "secrets": [
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_CREDENTIALS",
+          "TEST_OWNER_EMAILS"
+        ],
+        "vars": [
+          "TEST_OWNER_KEY_OUT"
         ]
       },
       "basenative": {
@@ -3097,6 +3142,8 @@
       "t4bs": {
         "secrets": [],
         "vars": [
+          "GAME_DB",
+          "OWNER_HANDLES",
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -3108,6 +3155,7 @@
         ],
         "vars": [
           "ADMIN_HANDLES",
+          "OWNER",
           "PUBLIC_ORIGIN",
           "RP_ID",
           "RP_NAME",

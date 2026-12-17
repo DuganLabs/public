@@ -18,6 +18,13 @@ database_id = "390583c4-e2b5-434b-8939-6f69d842b1af"
 binding = "OG_CACHE"
 id = "2ff81a1e263a42d69cfa92584eedfa65"
 
+# The dl-t4bs Worker (apps/t4bs/www): the shared owner hub at /owner on this
+# host. The game asks it who a dl_owner_session cookie belongs to
+# (functions/_shared/owner-session.js, t4bs/T7). Deploy the hub first.
+[[services]]
+binding = "OWNER"
+service = "dl-t4bs"
+
 # Public env vars (non-secret) — secrets live in Pages env or Doppler.
 # ADMIN_HANDLES seeds the admin role at login: any handle in this list whose
 # DB role is below 'admin' is upgraded on successful auth. Keep it minimal.

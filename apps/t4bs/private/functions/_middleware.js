@@ -9,16 +9,18 @@
 import { shouldRenderSsr } from "../src/bn/route-table.js";
 import { renderSsr } from "./_shared/ssr.js";
 import { harden } from "./_shared/security.js";
+import { ownerLoginUrl } from "./_shared/owner-session.js";
 
 export const onRequest = async (ctx) => {
   const { request, next } = ctx;
   const url = new URL(request.url);
 
-  // /login (pendingbusiness/F4, t4bs/T6): the private shell has no login page of
-  // its own. Owner passkey sign-in lives at /owner/login, which the dl-t4bs
-  // Worker route serves on this host, so /login redirects there rather than 404s.
+  // /login (t4bs/T7, brief pendingbusiness/F5): the game's own sign-in (the
+  // passkey modal and /api/auth/login-*) is retired. The one sign-in on this
+  // host is the shared passkey login the dl-t4bs Worker serves at /owner/login,
+  // so old links move there permanently and keep a same-origin ?next.
   if ((request.method === "GET" || request.method === "HEAD") && (url.pathname === "/login" || url.pathname === "/login/")) {
-    return harden(new Response(null, { status: 302, headers: { Location: "/owner/login", "Cache-Control": "no-store" } }), { request });
+    return harden(new Response(null, { status: 301, headers: { Location: ownerLoginUrl(url.searchParams.get("next")), "Cache-Control": "no-store" } }), { request });
   }
 
   // SSR is the default. `?legacy=1` is the escape hatch back to the

@@ -63,7 +63,7 @@ import { installSkipLinkFocus } from "../../lib/skip-link.js";
 import { createHeader }    from "../../components/header.js";
 import { createToast, makeToaster } from "../../components/toast.js";
 import { createHelpModal } from "../../components/help-modal.js";
-import { createAuthModal } from "../../components/auth-modal.js";
+import { ownerLoginHref, signIn, signOut } from "../../lib/owner-login.js";
 import { createHome }     from "../../views/home.js";
 import { createPlay }     from "../../views/play.js";
 import { createSessionState, shareGrid } from "../../lib/session-state.js";
@@ -115,7 +115,6 @@ const error = signal(null);
 const stats = signal({});
 const toast = signal(null);
 const helpOpen = signal(false);
-const authOpen = signal(false);
 
 /* The round as the client holds it — one server view, not nine derived
    signals (see lib/session-state.js). */
@@ -444,20 +443,15 @@ const header = createHeader({
   view, user, score, lives, tokens,
   onLogo:   () => router.navigate("/"),
   onHelp:   () => helpOpen.set(true),
-  onAuth:   () => authOpen.set(true),
+  onAuth:   () => signIn(),
   onMod:    () => router.navigate("/moderate"),
   onAdmin:  () => router.navigate("/admin"),
-  onLogout: async () => { await api.logout(); user.set(null); },
+  onLogout: () => signOut(),
 });
 
 const helpModal = createHelpModal({
   open: () => helpOpen(),
   onClose: () => helpOpen.set(false),
-});
-const authModal = createAuthModal({
-  open: () => authOpen(),
-  onClose: () => authOpen.set(false),
-  onAuthed: (u) => { user.set(u); authOpen.set(false); },
 });
 
 const viewSlot = h("div", { "data-bn-region": "view-slot" });
@@ -500,18 +494,11 @@ container.append(header, viewSlot);
 
 /* Mount BEFORE registering the view-switching effect below. That effect
    runs immediately on creation (it's a plain `effect()`, not deferred),
-   and — for a signed-out visitor whose route is /submit, or any other
-   guarded route — its first pass calls `authOpen.set(true)`/navigates
-   synchronously. authModal's own `effect()` reacts to that in the same
-   tick: if the modal weren't in the document yet, `dlg.showModal()`
-   would throw "not in a Document" (now guarded in auth-modal.js too,
-   but a still-detached dialog can only ever silently fail to open —
-   mounting first is what lets it actually show). */
+   so the shell and the help dialog must already be in the document. */
 mount(root,
   container,
   createToast(toast),
   helpModal,
-  authModal,
 );
 
 /* ── Route access ──────────────────────────────────────────────────
@@ -530,8 +517,8 @@ mount(root,
         the queue they had actually asked for.
 
    So the route now HOLDS. A guarded view renders its own gate in place
-   — still at /moderate, still reloadable — and the auth modal opens
-   over it. `user` is a signal this effect reads, so a successful
+   — still at /moderate, still reloadable — with a link to the shared
+   sign-in (/owner/login, t4bs/T7) that comes back to this URL. `user` is a signal this effect reads, so a successful
    sign-in re-runs it and the real view mounts on the URL the visitor
    came in on. Nothing to remember, nothing to replay. */
 
@@ -562,9 +549,14 @@ const ROUTE_ACCESS = {
  *  so if it were a bare <section> the page would lose its only main
  *  landmark — the same rule tests/ssr-audit.test.js holds every SSR
  *  route to. */
-function mountNotice(title, message) {
+/** @param {string} title @param {string} message @param {{ signIn?: boolean }} [opts] */
+function mountNotice(title, message, opts = {}) {
   const alert = bnAlert({ variant: "warning" });
   alert.content.textContent = message;
+  /* Signed out: one plain link to the shared sign-in, back to this URL. */
+  const signInLink = opts.signIn
+    ? [h("a", { href: ownerLoginHref(window.location.pathname + window.location.search), "data-bn-action": "gate-sign-in" }, "Sign in")]
+    : [];
   mount(viewSlot, h("main", { id: "main", tabindex: "-1",
     "aria-labelledby": "gate-title",
     "data-bn-view": "gate",
@@ -573,6 +565,7 @@ function mountNotice(title, message) {
     h("section", { "data-bn-region": "gate", "aria-live": "polite" },
       h("p", { "data-bn-region": "sticky", "data-bn-variant": "narrow" }, title),
       alert.el,
+      ...signInLink,
       h("a", { href: "/", "data-bn-action": "gate-home" }, "Play today's puzzle"),
     ),
   ));
@@ -599,9 +592,8 @@ function canEnter(routeName) {
   }
 
   if (!user()) {
-    // Signed out: stay on this URL so signing in lands here, not home.
-    mountNotice(access.title, access.gate);
-    authOpen.set(true);
+    // Signed out: stay on this URL; the shared sign-in comes back here.
+    mountNotice(access.title, access.gate, { signIn: true });
     return false;
   }
 
@@ -627,7 +619,7 @@ effect(() => {
       onShareLast: null,
       onSubmit: () => {
         if (user()) router.navigate("/submit");
-        else authOpen.set(true);
+        else signIn("/submit");
       },
     }));
   } else if (v === "submit") {

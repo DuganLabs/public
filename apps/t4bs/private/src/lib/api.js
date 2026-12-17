@@ -98,7 +98,6 @@ export const api = {
   registerVerify:  (attestation)                   => post("/auth/register-verify",  { attestation }),
   loginOptions:    (handle)                        => post("/auth/login-options",    { handle }),
   loginVerify:     (assertion)                     => post("/auth/login-verify",     { assertion }),
-  logout:       ()                                 => post("/auth/logout"),
   devLogin:     (handle)                           => post("/auth/dev-login", { handle }),
 
   /* submissions + moderation */

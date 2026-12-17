@@ -1,9 +1,7 @@
-import { json, isAdmin, isModerator, getRole } from "../../_shared/util.js";
-import { adapter } from "../../_shared/webauthn.js";
+import { json, isAdmin, isModerator, getRole, currentUser } from "../../_shared/util.js";
 
 export const onRequestGet = async ({ request, env }) => {
-  const auth = adapter(env);
-  const u = await auth.currentUser(request);
+  const u = await currentUser(request, env);
   if (!u) return json({ user: null });
   return json({
     user: {

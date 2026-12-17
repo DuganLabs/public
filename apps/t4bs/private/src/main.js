@@ -17,7 +17,7 @@ import "@basenative/combobox/css";
    imports (see that file for why tokens/components/states, why not
    layers.css, and why not the package's reset.css/layout.css) — this
    file is documented above as "identical to [hydrate.js] minus the
-   SSR seed", and the toast/help-modal/auth-modal components it also
+   SSR seed", and the toast/help-modal components it also
    mounts now render [data-bn="dialog"]/[data-bn="tabs"] markup that
    needs this CSS. */
 import "@basenative/components/tokens.css";
@@ -38,7 +38,7 @@ import { installSkipLinkFocus } from "./lib/skip-link.js";
 import { createHeader } from "./components/header.js";
 import { createToast, makeToaster } from "./components/toast.js";
 import { createHelpModal } from "./components/help-modal.js";
-import { createAuthModal } from "./components/auth-modal.js";
+import { signIn, signOut } from "./lib/owner-login.js";
 import { createHome } from "./views/home.js";
 import { createPlay } from "./views/play.js";
 import { createSessionState, shareGrid } from "./lib/session-state.js";
@@ -76,7 +76,6 @@ const error = signal(null);
 const stats = signal({});
 const toast = signal(null);
 const helpOpen = signal(false);
-const authOpen = signal(false);
 
 /* The round as the client holds it — one server view, not nine derived
    signals (see lib/session-state.js). */
@@ -333,20 +332,15 @@ const header = createHeader({
   view, user, score, lives, tokens,
   onLogo:   () => router.navigate("/"),
   onHelp:   () => helpOpen.set(true),
-  onAuth:   () => authOpen.set(true),
+  onAuth:   () => signIn(),
   onMod:    () => router.navigate("/moderate"),
   onAdmin:  () => router.navigate("/admin"),
-  onLogout: async () => { await api.logout(); user.set(null); },
+  onLogout: () => signOut(),
 });
 
 const helpModal = createHelpModal({
   open: helpOpen.peek ? () => helpOpen() : helpOpen,
   onClose: () => helpOpen.set(false),
-});
-const authModal = createAuthModal({
-  open: () => authOpen(),
-  onClose: () => authOpen.set(false),
-  onAuthed: (u) => { user.set(u); authOpen.set(false); },
 });
 
 // View slot — replaced reactively when the route or session changes.
@@ -384,18 +378,11 @@ container.append(header, viewSlot);
 
 /* Mount BEFORE registering the view-switching effect below. That effect
    runs immediately on creation (it's a plain `effect()`, not deferred),
-   and — for a signed-out visitor whose route is /submit, or any other
-   guarded route — its first pass calls `authOpen.set(true)`/navigates
-   synchronously. authModal's own `effect()` reacts to that in the same
-   tick: if the modal weren't in the document yet, `dlg.showModal()`
-   would throw "not in a Document" (now guarded in auth-modal.js too,
-   but a still-detached dialog can only ever silently fail to open —
-   mounting first is what lets it actually show). */
+   so the shell and the help dialog must already be in the document. */
 mount(root,
   container,
   createToast(toast),
   helpModal,
-  authModal,
 );
 
 // Re-mount the active view when `view` changes. Effects own DOM lifetime;
@@ -410,13 +397,12 @@ effect(() => {
       onShareLast: null,
       onSubmit: () => {
         if (user()) router.navigate("/submit");
-        else authOpen.set(true);
+        else signIn("/submit");
       },
     }));
   } else if (v === "submit") {
     if (!user()) {
-      router.navigate("/");
-      authOpen.set(true);
+      signIn("/submit");
       return;
     }
     loadCategories();
