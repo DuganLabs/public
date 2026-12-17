@@ -48,21 +48,21 @@
  * Not a fork: no component CSS file is modified.
  */
 :root {
-  --bn-color-surface: var(--surface);
-  --bn-color-surface-raised: var(--surface-2);
-  --bn-color-surface-muted: var(--surface-2);
-  --bn-color-surface-subtle: var(--surface-2);
-  --bn-color-surface-inset: var(--bg);
-  --bn-color-zebra: var(--zebra);
-  --bn-color-text: var(--ink);
-  --bn-color-text-muted: var(--ink-muted);
-  --bn-color-text-subtle: var(--ink-dim);
-  --bn-color-text-inverse: var(--accent-ink);
-  --bn-color-border: var(--rule);
-  --bn-color-border-strong: var(--rule-strong);
-  --bn-color-border-focus: var(--accent);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-2);
+  --color-surface-muted: var(--surface-2);
+  --color-surface-subtle: var(--surface-2);
+  --color-surface-inset: var(--bg);
+  --color-bkg-zebra: var(--zebra);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
+  --color-text-subtle: var(--ink-dim);
+  --color-text-inverse: var(--accent-ink);
+  --color-border: var(--rule);
+  --color-border-strong: var(--rule-strong);
+  --color-border-focus: var(--accent);
   /*
-   * --bn-color-border-control is the sole boundary of an input, select,
+   * --color-border-control is the sole boundary of an input, select,
    * checkbox or secondary button, so WCAG 1.4.11 wants 3:1 against the fill
    * behind it. PB's decorative --border (ink at 12%) measures 1.40:1 on
    * --surface-2 and was never going to clear that — it was fine as a table
@@ -70,7 +70,7 @@
    * and is already the palette's "quiet but legible" step, so the controls
    * get a compliant boundary without a grey from outside PB's palette.
    */
-  --bn-color-border-control: var(--ink-muted);
+  --color-border-control: var(--ink-muted);
   /*
    * Brand fills, and what is readable on them.
    *
@@ -82,20 +82,20 @@
    * to 2.72:1 on hover — all under WCAG 1.4.3's 4.5:1 floor, on the one dialog
    * that asks you to lock yourself out of your own account.
    *
-   * components 0.8.0 reads --bn-color-on-primary / --bn-color-on-error for those
+   * components 0.8.0 reads --color-text-on-primary / --color-text-on-error for those
    * foregrounds, so the fills can just be the brand colours and the text can be
    * the near-black PB's own buttons have always used:
    *   Confirm  #0f0e0c on #4eaf7c → 7.12:1  (hover #71bf96 → 8.82:1)
    *   Revoke   #0f0e0c on #ff6b8a → 7.09:1  (hover #ff89a1 → 8.59:1)
    */
-  --bn-color-primary-500: var(--accent);
-  --bn-color-primary-600: var(--accent);
-  --bn-color-primary-700: color-mix(in srgb, var(--accent) 80%, var(--lift));
-  --bn-color-on-primary: var(--accent-ink);
-  --bn-color-on-accent: var(--accent-ink);
-  --bn-color-error-500: color-mix(in srgb, var(--loss) 80%, var(--lift));
-  --bn-color-error-600: var(--loss);
-  --bn-color-on-error: var(--bg);
+  --palette-primary-500: var(--accent);
+  --palette-primary-600: var(--accent);
+  --palette-primary-700: color-mix(in srgb, var(--accent) 80%, var(--lift));
+  --color-text-on-primary: var(--accent-ink);
+  --color-text-on-accent: var(--accent-ink);
+  --palette-error-500: color-mix(in srgb, var(--loss) 80%, var(--lift));
+  --palette-error-600: var(--loss);
+  --color-text-on-error: var(--bg);
 
   /*
    * Badge and alert tints. renderBadge's five variants and renderAlert read
@@ -106,14 +106,14 @@
    * chip on the card it sits on and the text keeps the hue at full strength.
    * `primary` maps to the info pair: it is chrome, not a money direction.
    */
-  --bn-color-success-badge-bg: color-mix(in srgb, var(--gain) 16%, var(--surface-2));
-  --bn-color-success-badge-text: var(--gain);
-  --bn-color-warning-badge-bg: color-mix(in srgb, var(--caution) 16%, var(--surface-2));
-  --bn-color-warning-badge-text: var(--caution);
-  --bn-color-error-badge-bg: color-mix(in srgb, var(--loss) 18%, var(--surface-2));
-  --bn-color-error-badge-text: var(--loss);
-  --bn-color-info-bg: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
-  --bn-color-info-text: var(--accent);
+  --color-bkg-success-badge: color-mix(in srgb, var(--gain) 16%, var(--surface-2));
+  --color-text-success-badge: var(--gain);
+  --color-bkg-warning-badge: color-mix(in srgb, var(--caution) 16%, var(--surface-2));
+  --color-text-warning-badge: var(--caution);
+  --color-bkg-error-badge: color-mix(in srgb, var(--loss) 18%, var(--surface-2));
+  --color-text-error-badge: var(--loss);
+  --color-bkg-info: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  --color-text-info: var(--accent);
 
   /*
    * Alert tints, and the field-error ink. renderAlert reads the first three
@@ -125,48 +125,49 @@
    * switch with the OS theme, so the package's own media query cannot reach them. Measured on
    * --surface-2: error 5.04:1, success 7.72:1, warning 8.11:1, info 5.87:1.
    */
-  --bn-color-error-bg: color-mix(in srgb, var(--loss) 12%, var(--surface-2));
-  --bn-color-error-border: color-mix(in srgb, var(--loss) 40%, transparent);
-  --bn-color-error-text: var(--loss);
-  --bn-color-error-fg: var(--loss);
-  --bn-color-success-bg: color-mix(in srgb, var(--gain) 12%, var(--surface-2));
-  --bn-color-success-border: color-mix(in srgb, var(--gain) 40%, transparent);
-  --bn-color-success-text: var(--gain);
-  --bn-color-warning-bg: color-mix(in srgb, var(--caution) 12%, var(--surface-2));
-  --bn-color-warning-border: color-mix(in srgb, var(--caution) 40%, transparent);
-  --bn-color-warning-text: var(--caution);
-  --bn-color-info-border: color-mix(in srgb, var(--accent) 40%, transparent);
+  --color-bkg-error: color-mix(in srgb, var(--loss) 12%, var(--surface-2));
+  --color-border-error: color-mix(in srgb, var(--loss) 40%, transparent);
+  --color-text-error: var(--loss);
+  --color-text-error-fg: var(--loss);
+  --color-bkg-success: color-mix(in srgb, var(--gain) 12%, var(--surface-2));
+  --color-border-success: color-mix(in srgb, var(--gain) 40%, transparent);
+  --color-text-success: var(--gain);
+  --color-bkg-warning: color-mix(in srgb, var(--caution) 12%, var(--surface-2));
+  --color-border-warning: color-mix(in srgb, var(--caution) 40%, transparent);
+  --color-text-warning: var(--caution);
+  --color-border-info: color-mix(in srgb, var(--accent) 40%, transparent);
 
   /*
-   * --bn-color-surface is both "the page" and "a filled control on the page" in
+   * --color-surface is both "the page" and "a filled control on the page" in
    * 0.7.0; 0.8.0 splits the second role out. PB's inputs, selects and secondary
    * buttons sit a step above the card they live on, so point the control token
    * at --surface-2 — exactly what the site's own input rule used before the
    * package started rendering them.
    */
-  --bn-color-surface-control: var(--surface-2);
-  --bn-color-surface-card: var(--surface);
+  --color-surface-control: var(--surface-2);
+  --color-surface-card: var(--surface);
 
   /* Control geometry: PB's 48px tap target and its input padding, so the
      package's shared control rules land on the shapes the site already had. */
-  --bn-control-height: var(--touch-target);
-  --bn-space-component-y: var(--space-3);
-  --bn-space-component-x: var(--space-4);
-  --bn-radius-sm: var(--radius-sm);
-  --bn-radius-md: var(--radius-sm);
-  --bn-radius-lg: var(--radius);
-  --bn-radius-container: var(--radius);
-  --bn-radius-full: var(--radius-pill);
-  --bn-space-1: var(--space-1);
-  --bn-space-2: var(--space-2);
-  --bn-space-3: var(--space-3);
-  --bn-space-4: var(--space-4);
-  --bn-space-6: var(--space-6);
-  --bn-space-8: var(--space-8);
-  --bn-font-family: var(--sans);
-  --bn-font-size-xs: var(--type-micro);
-  --bn-font-size-sm: var(--type-sm);
-  --bn-focus-ring: 0 0 0 1px var(--bg), 0 0 0 3px var(--accent);
+  --size-control-height: var(--touch-target);
+  --spacing-component-y: var(--space-3);
+  --spacing-component-x: var(--space-4);
+  --size-radius-sm: var(--radius-sm);
+  --size-radius-legacy-md: var(--radius-sm);
+  --size-radius-legacy-container: var(--radius);
+  --size-radius-legacy-container: var(--radius);
+  --size-radius-pill: var(--radius-pill);
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --font-family-sans: var(--sans);
+  --font-size-xs: var(--type-micro);
+  --font-size-sm: var(--type-sm);
+  --shadow-focus: 0 0 0 1px var(--bg), 0 0 0 3px var(--accent);
+  --color-focus-ring: var(--accent);
 }
 
 @layer tokens {
@@ -808,7 +809,7 @@
     /*
      * The section links are the most-used control on every signed-in page,
      * and they are the one control that never reached --touch-target: every
-     * button on the site resolves to it through --bn-control-height (see the
+     * button on the site resolves to it through --size-control-height (see the
      * bridge at the top of this file), while these sized themselves from
      * 13px text plus 8px of padding — about 36px.
      *
@@ -1546,8 +1547,8 @@
      *     <span data-bn="field-help">…</span>   (when helpText is set)
      *   </div>
      * and the package already paints the control itself from
-     * --bn-color-surface-control / --bn-color-border-control /
-     * --bn-radius-control / --bn-control-height, every one of which the bridge
+     * --color-surface-control / --color-border-control /
+     * --size-radius-legacy-control / --size-control-height, every one of which the bridge
      * at the top of this file points at PB's own values. What is left here is
      * what no token carries: PB's label typography and its field geometry.
      *
@@ -1700,7 +1701,7 @@
    * submits, the hover — is gone: the package's own rules do it, reading the
    * --bn-* bridge at the top of this file. Only two things remain.
    *
-   * 1. PB's roomier horizontal padding. --bn-space-component-x is a density
+   * 1. PB's roomier horizontal padding. --spacing-component-x is a density
    *    knob shared with inputs, which want the tighter value, so the button's
    *    own padding is set here instead.
    * 2. The landing CTA, which is an <a> and cannot be a <button>. It borrows
@@ -1717,21 +1718,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--bn-space-2);
-    min-block-size: var(--bn-control-height);
-    padding: var(--bn-space-component-y) var(--space-6);
+    gap: var(--spacing-2);
+    min-block-size: var(--size-control-height);
+    padding: var(--spacing-component-y) var(--space-6);
     border: 1px solid transparent;
-    border-radius: var(--bn-radius-control);
-    background: var(--bn-color-primary-600);
-    color: var(--bn-color-on-primary);
-    font-size: var(--bn-font-size-component);
+    border-radius: var(--size-radius-legacy-control);
+    background: var(--palette-primary-600);
+    color: var(--color-text-on-primary);
+    font-size: var(--font-size-component);
     font-weight: var(--weight-strong);
     text-decoration: none;
     cursor: pointer;
     transition: background 120ms ease;
 
     &:hover {
-      background: var(--bn-color-primary-700);
+      background: var(--palette-primary-700);
     }
   }
 

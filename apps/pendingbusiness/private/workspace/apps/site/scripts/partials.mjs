@@ -28,7 +28,7 @@
  * exists only because renderInput has no adornment slot; it goes away the day
  * one lands upstream.
  */
-import { renderButton, renderInput, renderSelect } from '@basenative/components';
+import { renderButton, renderInput, renderSelect } from './bn-components.mjs';
 
 /**
  * Only the filing statuses the tax engine has 2026 brackets for.

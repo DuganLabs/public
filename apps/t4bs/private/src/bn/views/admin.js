@@ -8,7 +8,7 @@
    aria wiring are the package's; initTabs() on the client makes them
    switch. The forbidden notice is renderAlert. */
 
-import { renderAlert, renderButton, renderTabs } from "@basenative/components";
+import { renderAlert, renderButton, renderTabs } from "../../lib/bn-components.js";
 
 const people = `
       <section aria-labelledby="admin-search-title" data-bn-region="search">

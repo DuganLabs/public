@@ -113,7 +113,7 @@ describe('site rules', () => {
     // Every button on the site is renderButton output now, so the 48px
     // target reaches it through the package's shared control rule rather
     // than a site rule of our own.
-    expect(source).toMatch(/--bn-control-height:\s*var\(--touch-target\)/);
+    expect(source).toMatch(/--size-control-height:\s*var\(--touch-target\)/);
     expect(source).toMatch(/\[data-bn='btn-primary'\]\s*\{/);
     expect(source).not.toMatch(/button:not\(\[data-bn='button'\]\)/);
   });
@@ -148,7 +148,7 @@ describe('site rules', () => {
   });
 
   /*
-   * Every button resolves to a 48px target through --bn-control-height; the
+   * Every button resolves to a 48px target through --size-control-height; the
    * header nav was the one control that never did — 16px tall, no padding,
    * on all four signed-in pages.
    */
@@ -208,23 +208,23 @@ describe('site rules', () => {
   /*
    * The confirm dialog shipped a Confirm button at 3.66:1 and a Revoke at
    * 3.68:1 (2.72:1 hovered) because @basenative/components 0.7.0 hardcoded
-   * white on whatever --bn-color-primary-600 / --bn-color-error-600 resolved
+   * white on whatever --palette-primary-600 / --palette-error-600 resolved
    * to, and there was no token for the foreground. These pin the fix: the
    * fills are the brand colours and the labels are the dark inks.
    */
   it('renders readable text on the filled button variants', () => {
-    expect(source).toMatch(/--bn-color-primary-600:\s*var\(--accent\)/);
-    expect(source).toMatch(/--bn-color-on-primary:\s*var\(--accent-ink\)/);
+    expect(source).toMatch(/--palette-primary-600:\s*var\(--accent\)/);
+    expect(source).toMatch(/--color-text-on-primary:\s*var\(--accent-ink\)/);
     expect(contrast(token('--accent'), token('--accent-ink'))).toBeGreaterThanOrEqual(4.5);
 
     // --danger is an alias of --loss in the palette; the hex lives on --loss.
-    expect(source).toMatch(/--bn-color-error-600:\s*var\(--loss\)/);
-    expect(source).toMatch(/--bn-color-on-error:\s*var\(--bg\)/);
+    expect(source).toMatch(/--palette-error-600:\s*var\(--loss\)/);
+    expect(source).toMatch(/--color-text-on-error:\s*var\(--bg\)/);
     expect(contrast(token('--loss'), token('--bg'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("points the component control surface at the site's own input fill", () => {
-    expect(source).toMatch(/--bn-color-surface-control:\s*var\(--surface-2\)/);
+    expect(source).toMatch(/--color-surface-control:\s*var\(--surface-2\)/);
     expect(contrast(token('--ink'), token('--surface-2'))).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -371,17 +371,17 @@ describe('rendered markup and the stylesheet agree', () => {
      * unlayered or a light-mode OS gets a #fef2f2 alert on a near-black card.
      */
     for (const name of [
-      '--bn-color-success-badge-bg',
-      '--bn-color-warning-badge-bg',
-      '--bn-color-error-badge-bg',
-      '--bn-color-info-bg',
-      '--bn-color-error-bg',
-      '--bn-color-error-border',
-      '--bn-color-error-text',
-      '--bn-color-error-fg',
-      '--bn-color-success-bg',
-      '--bn-color-warning-bg',
-      '--bn-color-info-border',
+      '--color-bkg-success-badge',
+      '--color-bkg-warning-badge',
+      '--color-bkg-error-badge',
+      '--color-bkg-info',
+      '--color-bkg-error',
+      '--color-border-error',
+      '--color-text-error',
+      '--color-text-error-fg',
+      '--color-bkg-success',
+      '--color-bkg-warning',
+      '--color-border-info',
     ]) {
       const at = source.indexOf(`${name}:`);
       expect(at, `${name} is not bridged`).toBeGreaterThan(-1);

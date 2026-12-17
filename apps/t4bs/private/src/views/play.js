@@ -20,7 +20,7 @@
 
 import { signal, computed, effect } from "@basenative/runtime";
 import { Keyboard } from "@basenative/keyboard";
-import { renderCard, renderDialog } from "@basenative/components";
+import { renderCard, renderDialog } from "../lib/bn-components.js";
 import { bnButton, fromHTML, h } from "../lib/dom.js";
 import { bindAttr, bindHidden, bindText } from "../lib/bind.js";
 import { api } from "../lib/api.js";
