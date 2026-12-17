@@ -1,7 +1,7 @@
 {
   "name": "WarrenMD",
   "domain": "warrenmd.com",
-  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna" },
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna", "doubleOptIn": { "enabled": true } },
   "source": "warrenmd",
   "analyticsToken": "d0ad65bc0f754f27be417a479608ded9",
   "status": "coming-soon",

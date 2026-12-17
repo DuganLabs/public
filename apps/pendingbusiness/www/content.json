@@ -4,6 +4,7 @@
   "signup": {
     "enabled": true,
     "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL",
+    "doubleOptIn": { "enabled": true },
     "cta": "Notify me",
     "signin": {
       "label": "Sign in",

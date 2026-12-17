@@ -1,7 +1,7 @@
 {
   "name": "HiPowerInc",
   "domain": "hipowerinc.com",
-  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna" },
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna", "doubleOptIn": { "enabled": true } },
   "source": "hipowerinc",
   "analyticsToken": "03b4b51cd2da4710825184277c2b9475",
   "status": "coming-soon",

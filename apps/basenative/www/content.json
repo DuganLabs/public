@@ -1,7 +1,7 @@
 {
   "name": "BaseNative",
   "domain": "basenative.com",
-  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL" },
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL", "doubleOptIn": { "enabled": true } },
   "source": "basenative",
   "analyticsToken": "bfbc564b877241fcb678e48418b252c1",
   "status": "coming-soon",

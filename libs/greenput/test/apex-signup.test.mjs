@@ -2,8 +2,8 @@
 // Each of the 11 sites is loaded from its real Worker entry (apps/<site>/src/index.js, what the
 // deploy bundles) with its production TURNSTILE_SITE_KEY from wrangler.toml. The apex must render
 // form#lead -> /api/lead with an email input, consent and a sitekey whose Turnstile widget allows the
-// host (libs/greenput/src/signup.js TURNSTILE_WIDGETS), and a no-JS POST must answer 303 /?joined=1 after
-// going through the real dl-leads Worker (services/leads) with siteverify and D1 stubbed.
+// host (libs/greenput/src/signup.js TURNSTILE_WIDGETS), and a no-JS POST must answer 303 /?joined=1 and send one
+// verification email (double opt-in on every apex) after going through the real dl-leads Worker (services/leads) with siteverify and D1 stubbed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -28,10 +28,11 @@ async function leadsBinding(sitekey) {
   const verified = [];
   const DB = { prepare: (sql) => ({ bind: (...args) => ({
     run: async () => { if (/INSERT INTO leads/.test(sql)) inserts.push(args); return { meta: { changes: 1, last_row_id: inserts.length } }; },
-    first: async () => ({ n: 0 }),
+    // Double opt-in: the new pending row reads back; counts are 0; nothing is suppressed.
+    first: async () => (/SELECT \* FROM leads/.test(sql) ? { id: inserts.length, email: args[0], source: args[1], status: 'pending' } : /COUNT\(/.test(sql) ? { n: 0 } : null),
     all: async () => ({ results: [] }),
   }) }) };
-  const env = { TURNSTILE_SECRETS: JSON.stringify({ [sitekey]: 'stub-secret' }), IP_SALT: 'test', DB };
+  const env = { TURNSTILE_SECRETS: JSON.stringify({ [sitekey]: 'stub-secret' }), IP_SALT: 'test', BOOKING_LINK_SECRET: 'test', DB };
   const pending = [];
   return {
     inserts, verified, pending,
@@ -46,6 +47,9 @@ async function leadsBinding(sitekey) {
   };
 }
 
+// Production mail settings (Doppler EMAIL_FROM + MAIL_SENDING=on) and a stub send_email binding: every apex runs double opt-in.
+const mailEnv = (sent) => ({ EMAIL: { send: async (m) => { sent.push(m); return { messageId: 'stub-' + sent.length }; } }, EMAIL_FROM: 'hello@notify.greenput.com', MAIL_SENDING: 'on' });
+
 for (const app of SITES) {
   test(app + ': apex renders form#lead with email + allowed sitekey, and POST /api/lead -> 303 through dl-leads', async () => {
     const content = JSON.parse(readFileSync(new URL('apps/' + app + '/content.json', root), 'utf8'));
@@ -55,7 +59,8 @@ for (const app of SITES) {
     assert.ok(sitekeyAllows(sitekey, host), sitekey + ' is not a widget that allows ' + host);
     const worker = (await import(new URL('apps/' + app + '/src/index.js', root).href)).default;
     const LEADS = await leadsBinding(sitekey);
-    const env = { TURNSTILE_SITE_KEY: sitekey, LEADS, OWNER_EMAILS: 'owner@example.com' };
+    const sent = [];
+    const env = { TURNSTILE_SITE_KEY: sitekey, LEADS, OWNER_EMAILS: 'owner@example.com', ...mailEnv(sent) };
     const r = await worker.fetch(new Request('https://' + host + '/'), env, { waitUntil() {} });
     assert.equal(r.status, 200);
     const html = await r.text();
@@ -77,7 +82,14 @@ for (const app of SITES) {
     assert.equal(LEADS.inserts.length, 1, 'one row written to dl-leads');
     assert.equal(LEADS.inserts[0][3], content.source, 'source set server-side');
     assert.equal(LEADS.inserts[0][4], host);
-    assert.equal(LEADS.pending.length, 1, 'only the new-lead webhook ping: an email signup is never routed to a contractor');
+    assert.equal(LEADS.pending.length, 0, 'a double opt-in signup is pending, not a lead: no webhook ping and never routed to a contractor');
+    assert.equal(sent.length, 1, 'one verification email');
+    assert.equal(sent[0].to, 'synthetic+' + content.source + '@duganlabs.com');
+    assert.equal(sent[0].from.email, 'hello@notify.greenput.com');
+    assert.match(sent[0].subject, /verification code$/);
+    assert.match(sent[0].text, /\n\d{6}\n/);
+    assert.match(sent[0].text, new RegExp('https://' + host.replace(/\./g, '\\.') + '/confirm/'));
+    assert.ok(sent[0].headers?.['List-Unsubscribe'], 'List-Unsubscribe header');
 
     const bad = new FormData();
     bad.set('email', 'x@example.com'); bad.set('consent', 'yes'); bad.set('cf-turnstile-response', 'wrong');
@@ -93,7 +105,7 @@ for (const app of SITES) {
 async function renderApex(app, query = '') {
   const content = JSON.parse(readFileSync(new URL('apps/' + app + '/content.json', root), 'utf8'));
   const worker = (await import(new URL('apps/' + app + '/src/index.js', root).href)).default;
-  const env = { TURNSTILE_SITE_KEY: prodSitekey(app), LEADS: await leadsBinding(prodSitekey(app)), OWNER_EMAILS: 'owner@example.com' };
+  const env = { TURNSTILE_SITE_KEY: prodSitekey(app), LEADS: await leadsBinding(prodSitekey(app)), OWNER_EMAILS: 'owner@example.com', ...mailEnv([]) };
   const r = await worker.fetch(new Request('https://' + content.domain + '/' + query), env, { waitUntil() {} });
   return { status: r.status, html: await r.text() };
 }
@@ -124,8 +136,10 @@ test('pendingbusiness T5: no-JS error state keeps the form and shows the inline 
   assert.match(html, /id="email"[^>]*aria-describedby="status"[^>]*aria-invalid="true"/);
   assert.match(html, /Sign in<\/a>/);
   const ok = await renderApex('pendingbusiness/www', '?joined=1');
-  assert.match(ok.html, /You're on the list\./);
-  assert.doesNotMatch(ok.html, /Check your inbox/);
+  // Double opt-in: the success state asks for the emailed 6-digit code.
+  assert.match(ok.html, /Check your inbox\./);
+  assert.match(ok.html, /<form id="verify"[^>]*action="\/verify"/);
+  assert.doesNotMatch(ok.html, /You're on the list\./);
 });
 
 test('signup.cta and signup.signin: set, unset and invalid values', async () => {
@@ -147,7 +161,7 @@ test('signup.cta and signup.signin: set, unset and invalid values', async () => 
   const page = async (content) => (await createTenant(content, assets).fetch(new Request('https://t4bs.com/'), { TURNSTILE_SITE_KEY: content.signup.turnstileSitekey }, { waitUntil() {} })).text();
   const plain = await page(base);
   assert.match(plain, /<button class="btn" type="submit"[^>]*>Get early access<\/button>/, 'unset signup.cta keeps today\'s label');
-  assert.doesNotMatch(plain, /signin/);
+  assert.doesNotMatch(plain, /class="signin"/);
   const set = await page({ ...base, signup: { ...base.signup, cta: 'Notify me' } });
   assert.match(set, /<button class="btn" type="submit"[^>]*>Notify me<\/button>/);
 });
@@ -163,7 +177,7 @@ test('t4bs T5: hero copy, Notify me, Sign in and play link, and the v1 pitch mar
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'DOM order h1, subline, form, sign-in link');
   assert.match(main, /<button class="btn" type="submit"[^>]*>Notify me<\/button>/);
   assert.match(main, /name="cf-turnstile-response"|cf-turnstile|data-sitekey/, 'Turnstile present');
-  assert.ok((main.match(/<button[^>]*class="btn"/g) ?? []).length === 1, 'one filled button in the hero');
+  assert.ok((main.replace(/<form id="verify"[\s\S]*?<\/form>/g, '').match(/<button[^>]*class="btn"/g) ?? []).length === 1, 'one filled button in the hero (the verify form is the code step after signup)');
   assert.match(html, /<meta name="description" content="T4BS\. A game\. Sign in and play\.">/);
   assert.match(html, /<label for="consent">/);
   assert.doesNotMatch(html, /<input id="consent"[^>]*checked/);
@@ -181,8 +195,10 @@ test('t4bs T5: no-JS error and success states keep the form and the sign-in link
   assert.match(html, /id="email"[^>]*aria-describedby="status"[^>]*aria-invalid="true"/);
   assert.match(html, /Sign in and play<\/a>/);
   const ok = await renderApex('t4bs/www', '?joined=1');
-  assert.match(ok.html, /You're on the list\./);
-  assert.doesNotMatch(ok.html, /Check your inbox/);
+  // Double opt-in: the success state asks for the emailed 6-digit code.
+  assert.match(ok.html, /Check your inbox\./);
+  assert.match(ok.html, /<form id="verify"[^>]*action="\/verify"/);
+  assert.doesNotMatch(ok.html, /You're on the list\./);
 });
 
 test('t4bs T5: content.json sets signup.cta, signup.signin and the OG title, and has no v1 pitch', async () => {

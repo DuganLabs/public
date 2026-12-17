@@ -45,7 +45,9 @@ test('signup vertical: all 11 tenants turn it on with a sitekey whose widget all
     assert.equal(top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1], c.signup.turnstileSitekey, `${s}: wrangler.toml production TURNSTILE_SITE_KEY matches the contract`);
     const d = describeTenant(c);
     assert.equal(d.publicForm, true, s);
-    assert.deepEqual({ ...d.signup }, { enabled: true, turnstileSitekey: c.signup.turnstileSitekey, path: '/api/lead', formId: 'lead' }, s);
+    const { doubleOptIn, ...signup } = d.signup;
+    assert.deepEqual(signup, { enabled: true, turnstileSitekey: c.signup.turnstileSitekey, path: '/api/lead', formId: 'lead' }, s);
+    assert.equal(doubleOptIn?.enabled, true, s + ': double opt-in sends the verification email');
   }
 });
 
