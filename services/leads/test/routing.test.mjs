@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { d1 } from './_d1.mjs';
-import { routeLead, matchRule, zipMatches, leadEmail, smsHook } from '../src/routing.js';
+import { routeLead, matchRule, zipMatches, leadEmail, smsHook, SMS_NOTIFY_ENABLED } from '../src/routing.js';
 
 const seedLead = (db, extra = {}) => Number(db.prepare(`INSERT INTO leads (email, name, source, host, consent_version) VALUES ('a@x.io', 'Ann', 'hipowerinc', 'hipowerinc.com', 'v1')`).run().lastInsertRowid) + (extra.n ?? 0);
 const lead = (id, o = {}) => ({ id, source: 'hipowerinc', host: 'hipowerinc.com', email: 'a@x.io', name: 'Ann', phone: '+15551230000', service: 'Panel upgrade', zip: '92101', smsConsent: true, ...o });
@@ -92,13 +92,12 @@ test('tenant resolves from host when the source differs (www. and private. strip
   assert.equal(r.routed, true);
 });
 
-test('sms hook is a no-op until TWILIO_FROM_NUMBER exists, then uses the shared sender', async () => {
+test('sms hook is skipped while notification is email-only (Twilio not approved), even with Twilio vars set', async () => {
   const c = { notify_phone: '+15550001111' };
+  assert.equal(SMS_NOTIFY_ENABLED, false);
   assert.deepEqual(await smsHook({}, c, lead(1), async () => { throw new Error('no call'); }), { skipped: true });
-  let body;
   const env = { TWILIO_FROM_NUMBER: '+15559990000', TWILIO_ACCOUNT_SID: 'AC', TWILIO_AUTH_TOKEN: 't' };
-  assert.deepEqual(await smsHook(env, c, lead(1), async (_e, p) => { body = p; return { success: true }; }), { success: true });
-  assert.equal(body.to, '+15550001111');
+  assert.deepEqual(await smsHook(env, c, lead(1), async () => { throw new Error('no sms'); }), { skipped: true });
 });
 
 test('email html escapes lead text', () => {
@@ -130,4 +129,59 @@ test('addLead end to end: validates, stores consent + sms fields, routes via wai
     assert.equal(noSms.status, 200);
     assert.equal(db.prepare(`SELECT sms_consent FROM leads WHERE email = 'm@x.io'`).get().sms_consent, 0, 'no consent version -> no SMS opt-in recorded');
   } finally { globalThis.fetch = realFetch; }
+});
+
+// T26 (greenput F24): email-only notification to the pilot operator, and retries never send a duplicate email.
+const events = (db) => db.prepare('SELECT type FROM lead_events ORDER BY id').all().map((e) => e.type);
+
+test('retry after a successful email sends no duplicate email and records no second routed event', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const id = seedLead(db);
+  let sent = 0;
+  const ok = async () => { sent++; return { success: true }; };
+  await routeLead({ DB }, lead(id), { email: ok });
+  const r = await routeLead({ DB }, lead(id), { email: ok });
+  const r2 = await routeLead({ DB }, lead(id), { email: ok });
+  assert.equal(sent, 1);
+  assert.equal(r.reason, 'already-routed');
+  assert.equal(r2.notified, true);
+  assert.deepEqual(events(db), ['created', 'routed', 'notified']);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+});
+
+test('retry after a failed email sends exactly one more email; once it succeeds, later retries send nothing', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const id = seedLead(db);
+  let sent = 0;
+  await routeLead({ DB }, lead(id), { email: async () => { sent++; return { success: false, error: 'boom' }; } });
+  const r = await routeLead({ DB }, lead(id), { email: async () => { sent++; return { success: true }; } });
+  assert.equal(r.notified, true);
+  await routeLead({ DB }, lead(id), { email: async () => { sent++; return { success: true }; } });
+  assert.equal(sent, 2);
+  assert.deepEqual(events(db), ['created', 'routed', 'notify_failed', 'notified']);
+});
+
+test('retry of an unrouted lead (no match) stays unrouted and sends nothing', async () => {
+  const { db, DB } = d1();
+  const id = seedLead(db);
+  let sent = 0;
+  const dep = { email: async () => { sent++; return { success: true }; } };
+  await routeLead({ DB }, lead(id), dep);
+  const r = await routeLead({ DB }, lead(id), dep);
+  assert.equal(r.reason, 'already-routed');
+  assert.equal(sent, 0);
+  assert.deepEqual(events(db), ['created', 'unrouted']);
+});
+
+test('routed lead: the email goes to the pilot operator and no SMS is attempted, even with Twilio vars set', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const id = seedLead(db);
+  let emails = 0;
+  const env = { DB, TWILIO_FROM_NUMBER: '+15559990000', TWILIO_ACCOUNT_SID: 'AC', TWILIO_AUTH_TOKEN: 't' };
+  const r = await routeLead(env, lead(id), { email: async () => { emails++; return { success: true }; }, });
+  assert.deepEqual([r.routed, r.notified, emails], [true, true, 1]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM lead_events WHERE meta LIKE '%sms%'").get().n, 0);
 });
