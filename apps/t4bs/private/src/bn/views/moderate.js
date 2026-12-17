@@ -13,7 +13,7 @@
    picks role="alert" for the error variant, so the role is no longer
    asserted by hand. */
 
-import { renderAlert } from "../../lib/bn-components.js";
+import { renderAlert } from "@basenative/components";
 
 export default `<main id="main" tabindex="-1" aria-labelledby="moderate-title" data-bn-view="moderate">
   <h1 id="moderate-title">Moderation</h1>

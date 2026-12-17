@@ -4,7 +4,7 @@
    the same markup. Built on @basenative/components' renderTable /
    renderBadge; every interpolated value is escaped here. */
 
-import { renderBadge, renderTable } from "./bn-components.js";
+import { renderBadge, renderTable } from "@basenative/components";
 import { escapeAttr, escapeText } from "@basenative/runtime/shared/escape";
 
 const pct = (n) => (n === null || n === undefined ? "—" : String(n));

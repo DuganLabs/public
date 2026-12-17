@@ -27,7 +27,7 @@
    Time", which this line used to say, was wrong for everybody outside
    one zone. "Your midnight" is true wherever it is read. */
 
-import { renderAlert } from "../../lib/bn-components.js";
+import { renderAlert } from "@basenative/components";
 import playBoardHtml from "./play-board.js";
 
 export default `<main id="main" tabindex="-1" aria-labelledby="home-title" data-bn-view="home">

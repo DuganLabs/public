@@ -23,7 +23,7 @@ import { bindText, bindAttr, bindStyleVar } from './lib/bind.js';
 import { withSubmitting } from './lib/forms.js';
 import { confirmDialog } from './lib/dialog.js';
 import { bindTable, figure, identity, badge, note, text, type TableState } from './lib/table.js';
-import { renderButton } from './lib/bn-components.js';
+import { renderButton } from '@basenative/components';
 import { escapeAttr } from '@basenative/runtime/shared/escape';
 import { usd, usdOwed, usdSigned, pct, stamp, fraction, DASH } from './lib/format.js';
 

@@ -14,7 +14,7 @@
    the page free of per-row listeners that would leak on every reload. */
 
 import { signal, effect } from "@basenative/runtime";
-import { initTabs, renderTabs } from "../lib/bn-components.js";
+import { initTabs, renderTabs } from "@basenative/components";
 import { renderAdminQueueList, renderAdminUserList } from "@basenative/admin/components";
 import { bnAlert, bnButton, h } from "../lib/dom.js";
 import { bindHidden, bindText } from "../lib/bind.js";

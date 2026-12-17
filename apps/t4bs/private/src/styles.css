@@ -191,16 +191,16 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
    [data-bn="card"] / [data-bn="dialog"] rules reading theme.css's
    --bn-* mapping. What's left here is the two things those tokens
    can't carry — T4BS's modal width and its centred text — plus one
-   correction: [data-bn="card"] paints itself var(--color-surface),
+   correction: [data-bn="card"] paints itself var(--bn-color-surface),
    which in T4BS IS the page background (#0C0B09), so a card would
    dissolve into the page. Point it at the raised surface, the same
    #1C1916 T4BS's modal cards have always used. */
 [data-bn="card"] {
-  background: var(--color-surface-raised);
+  background: var(--bn-color-surface-raised);
   /* Every card in T4BS is a modal card, so it takes the modal step of
      the radius ladder (14px) rather than the container step (12px) the
      package defaults a card to. */
-  border-radius: var(--size-radius-legacy-modal);
+  border-radius: var(--bn-radius-modal);
   width: min(420px, 96vw); text-align: center;
   max-height: 92vh; overflow: auto;
 }
@@ -301,19 +301,19 @@ a[data-bn-variant="leave"] {
 a[data-bn-variant="leave"] {
   display: flex; align-items: center; justify-content: center;
   inline-size: 100%; min-block-size: 44px; padding: 0 16px;
-  border: 1px solid var(--color-border, #2E2C28); border-radius: 8px;
+  border: 1px solid var(--bn-color-border, #2E2C28); border-radius: 8px;
   color: #F0EDE4; text-decoration: none;
   font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px;
 }
 a[data-bn-variant="leave"]:hover { border-color: #E8920A; color: #E8920A; }
 
 /* One standing correction, because upstream's default assumes a light
-   theme: the secondary variant paints itself var(--color-surface),
+   theme: the secondary variant paints itself var(--bn-color-surface),
    which in T4BS IS the page background (#0C0B09), so the button would
    dissolve into the page and leave only its border. Point it at the
    raised surface — the same #1C1916 T4BS's secondary buttons have
    always used. */
-[data-bn="button"][data-variant="secondary"] { background: var(--color-surface-raised); }
+[data-bn="button"][data-variant="secondary"] { background: var(--bn-color-surface-raised); }
 
 /* Disabled buttons, T4BS's reading of "unavailable". The package already
    dims to opacity .5, sets cursor: not-allowed and suppresses the hover
@@ -349,14 +349,14 @@ a[data-bn-variant="leave"]:hover { border-color: #E8920A; color: #E8920A; }
    #F0EDE4 on #E8920A = 2.1:1. Restate the on-primary pairing (#1A0A00,
    7.86:1) here, unlayered, so it wins; and give the secondary button the
    3:1 UI boundary the inputs now carry. */
-[data-bn="button"][data-variant="primary"] { color: var(--color-text-on-primary, #1A0A00); }
+[data-bn="button"][data-variant="primary"] { color: var(--bn-color-on-primary, #1A0A00); }
 [data-bn="button"][data-variant="secondary"] { border-color: #7A7368; }
 [data-bn-region="hint"] { font-size: 10px; color: #A09B95; letter-spacing: .5px; }
 
 /* Error output — used standalone (lobby) and inside forms (submit/auth).
    The box itself is @basenative/components' [data-bn="alert"]
    [data-variant="error"], whose background / border / text colour all
-   resolve through the --color-bkg-error | -border | -text tokens
+   resolve through the --bn-color-error-bg | -border | -text tokens
    theme.css points at T4BS's own error red — so the eight declarations
    that used to restate that here are gone. What is left is the brand
    typography those tokens can't carry. The lobby variant under
@@ -520,7 +520,7 @@ a[data-bn-variant="leave"]:hover { border-color: #E8920A; color: #E8920A; }
 
   /* absent ("not in this word", and the key is disabled) — #988570 on
      #1E1C18 = 4.80:1. Reuses
-     --color-text-muted's value (theme.css) instead of a one-off. */
+     --bn-color-text-muted's value (theme.css) instead of a one-off. */
   --kb-key-absent: #1E1C18;
   --kb-key-absent-fg: #988570;
 
@@ -531,7 +531,7 @@ a[data-bn-variant="leave"]:hover { border-color: #E8920A; color: #E8920A; }
    fails AA) despite @basenative/keyboard's own --kb-key-primary-fg
    token existing for exactly this. Belt-and-suspenders: set the color
    directly on the class (theme.css sets the token too), same
-   #1A0A00/7.86:1 pairing --color-text-on-primary carries. */
+   #1A0A00/7.86:1 pairing --bn-color-on-primary carries. */
 .bn-kb-key--enter { color: #1A0A00; }
 .bn-kb-key--wide { flex: 1.5; }
 .bn-confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
@@ -824,7 +824,7 @@ main[data-bn-view] > header[data-bn-region="play-summary"] > h1 {
 
 /* "#42 · capital cities" — #7A7570 measured 4.31:1 at 12px (fails AA's
    4.5:1 for normal-size text). #988570 is the same brand muted token
-   already used elsewhere (theme.css --color-text-muted) at 5.55:1. */
+   already used elsewhere (theme.css --bn-color-text-muted) at 5.55:1. */
 main[data-bn-view] [data-bn-bind="num"] {
   font-size: 12px; text-transform: uppercase; letter-spacing: 2.5px; color: #988570;
   margin-bottom: 10px; width: 100%; max-width: 540px; text-align: center;
