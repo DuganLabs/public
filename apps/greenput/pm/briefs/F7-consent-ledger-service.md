@@ -1,8 +1,8 @@
 # F7 — Consent ledger service
 
-- status: proposed
+- status: accepted
 - owner: tpm
-- tier: 0
+- tier: 1
 - worker: CAO +1
 - epic: E8
 - cards: T9
