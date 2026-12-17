@@ -799,7 +799,9 @@ export async function createStripeInvoice(
         : {}),
       ...(params.description ? { description: params.description } : {}),
       auto_advance: true,
-      ...(params.pendingInvoiceItems ? { pending_invoice_items_behavior: 'include' } : {}),
+      ...(params.pendingInvoiceItems
+        ? { pending_invoice_items_behavior: 'include' }
+        : {}),
       metadata: {
         workspace_id: params.workspaceId,
         stripe_mode: 'test',
