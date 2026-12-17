@@ -72,6 +72,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -188,6 +189,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -347,6 +349,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -639,7 +642,8 @@
           "MAIL_TEST_TOKEN",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN"
+          "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN"
         ],
         "stages": {
           "staging": {
@@ -929,6 +933,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -1159,6 +1164,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -1376,6 +1382,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -1613,6 +1620,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -1728,6 +1736,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -1843,6 +1852,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -2044,6 +2054,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -2861,6 +2872,7 @@
       "OWNER_SETUP_TOKEN",
       "PLAID_CREDENTIALS_KEK_CURRENT",
       "PLAID_CREDENTIALS_KEKS",
+      "PM_GITHUB_TOKEN",
       "SENDGRID_API_KEY",
       "SESSION_SECRET",
       "STRIPE_SECRET_KEY",
@@ -2931,6 +2943,9 @@
       "OLLAMA_HOST",
       "OWNER",
       "OWNER_HANDLES",
+      "PM_ACTIONS_DRY_RUN",
+      "PM_GITHUB_BASE_BRANCH",
+      "PM_GITHUB_REPO",
       "PR_NUMBER",
       "PRIVATE_HOST",
       "PUBLIC_ORIGIN",
@@ -2982,6 +2997,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3019,6 +3035,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3084,6 +3101,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3105,6 +3123,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3129,7 +3148,8 @@
           "MAIL_TEST_TOKEN",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN"
+          "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN"
         ],
         "vars": [
           "PRIVATE_HOST",
@@ -3207,6 +3227,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3242,6 +3263,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3264,6 +3286,16 @@
           "SESSION_TTL_DAYS"
         ]
       },
+      "pm": {
+        "secrets": [
+          "PM_GITHUB_TOKEN"
+        ],
+        "vars": [
+          "PM_ACTIONS_DRY_RUN",
+          "PM_GITHUB_BASE_BRANCH",
+          "PM_GITHUB_REPO"
+        ]
+      },
       "t4bs": {
         "secrets": [
           "EMAIL_FROM",
@@ -3271,6 +3303,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3302,6 +3335,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3316,6 +3350,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3330,6 +3365,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
@@ -3348,6 +3384,7 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [

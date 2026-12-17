@@ -106,15 +106,15 @@ export function buildPortfolio({ apps, epics = [], own = 'duganlabs', now = new 
 const notFound = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY } });
 
 /** Upstream for createPrivateGate: the portfolio at /pm and /pm.json, the host's own board under /pm/<own>. */
-export function portfolioUpstream({ content, apps, epics = [], own = 'duganlabs', next = notFound, home = '/', logout = '/logout' }) {
+export function portfolioUpstream({ content, apps, epics = [], own = 'duganlabs', next = notFound, home = '/', logout = '/logout', openPr = null }) {
   if (!content || !Array.isArray(apps) || !apps.length) throw new Error('portfolioUpstream needs { content, apps }');
   const mine = apps.find((a) => a.app === own);
   const c = withBrand(content);
   const ownBase = PORTFOLIO_PATH + '/' + own;
-  const ownBoard = mine ? pmUpstream({ content, pm: mine.pm, base: ownBase, home, logout, next }) : null;
+  const ownBoard = mine ? pmUpstream({ content, pm: mine.pm, base: ownBase, home, logout, next, ...(typeof openPr === 'function' ? { openPr } : {}) }) : null;
   return async (request, env, who = {}) => {
     const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
-    if (ownBoard && (path === ownBase || path === ownBase + '.json' || path.startsWith(ownBase + '/briefs/'))) return ownBoard(request, env, who);
+    if (ownBoard && (path === ownBase || path === ownBase + '.json' || path === ownBase + '/actions' || path.startsWith(ownBase + '/briefs/'))) return ownBoard(request, env, who);
     if (path !== PORTFOLIO_PATH && path !== PORTFOLIO_PATH + '.json') return next(request, env, who);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD', ...SECURITY } });
