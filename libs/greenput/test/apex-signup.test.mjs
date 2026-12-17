@@ -131,6 +131,8 @@ test('pendingbusiness T5: no-JS error state keeps the form and shows the inline 
 test('signup.cta and signup.signin: set, unset and invalid values', async () => {
   const { validateTenant } = await import('../src/tenant.js');
   const base = JSON.parse(readFileSync(new URL('apps/t4bs/www/content.json', root), 'utf8'));
+  delete base.signup.cta; // t4bs T5 set it; the unset case is a tenant without signup.cta
+  delete base.signup.signin;
   assert.equal(base.signup.cta, undefined);
   assert.deepEqual(validateTenant({ ...base, signup: { ...base.signup, cta: 'Notify me' } }), []);
   for (const bad of ['', '   ', 5, 'x'.repeat(29)]) {
@@ -148,4 +150,47 @@ test('signup.cta and signup.signin: set, unset and invalid values', async () => 
   assert.doesNotMatch(plain, /signin/);
   const set = await page({ ...base, signup: { ...base.signup, cta: 'Notify me' } });
   assert.match(set, /<button class="btn" type="submit">Notify me<\/button>/);
+});
+
+// t4bs T5 (F3): the apex is the centered "T4BS." / "A game." hero with the email
+// signup (button "Notify me") as the primary action and a secondary "Sign in and play" link to private.
+test('t4bs T5: hero copy, Notify me, Sign in and play link, and the v1 pitch markup is gone', async () => {
+  const { status, html } = await renderApex('t4bs/www');
+  assert.equal(status, 200);
+  const main = html.match(/<main[\s\S]*?<\/main>/)[0];
+  const order = ['<h1 id="h">T4BS.</h1>', 'class="lede subline">A game.</p>', '<form id="lead"', '</form>', '<p class="signin"><a href="https://private.t4bs.com/">Sign in and play</a></p>'].map((s) => main.indexOf(s));
+  order.forEach((i, k) => assert.ok(i >= 0, 'missing hero part ' + k));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'DOM order h1, subline, form, sign-in link');
+  assert.match(main, /<button class="btn" type="submit">Notify me<\/button>/);
+  assert.match(main, /name="cf-turnstile-response"|cf-turnstile|data-sitekey/, 'Turnstile present');
+  assert.ok((main.match(/<button[^>]*class="btn"/g) ?? []).length === 1, 'one filled button in the hero');
+  assert.match(html, /<meta name="description" content="T4BS\. A game\. Sign in and play\.">/);
+  assert.match(html, /<label for="consent">/);
+  assert.doesNotMatch(html, /<input id="consent"[^>]*checked/);
+  const header = html.match(/<header[\s\S]*?<\/header>/)[0];
+  assert.doesNotMatch(header, /Log in/, 'header Log in removed');
+  assert.match(html.match(/<footer[\s\S]*?<\/footer>/)[0], /Log in/, 'footer Log in stays');
+  for (const gone of ['early access', 'Coming soon', 'class="eyebrow"', 'One subject', 'shared lives', 'unlimited free', 'all-in', 'class="visual"', 'class="points"', 'class="point"', 'No mercy']) {
+    assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), 'apex still shows: ' + gone);
+  }
+});
+
+test('t4bs T5: no-JS error and success states keep the form and the sign-in link', async () => {
+  const { html } = await renderApex('t4bs/www', '?error=email');
+  assert.match(html, /<p id="status" class="status err" role="alert" aria-live="assertive">Please enter a valid email address.<\/p>/);
+  assert.match(html, /id="email"[^>]*aria-describedby="status"[^>]*aria-invalid="true"/);
+  assert.match(html, /Sign in and play<\/a>/);
+  const ok = await renderApex('t4bs/www', '?joined=1');
+  assert.match(ok.html, /You're on the list\./);
+  assert.doesNotMatch(ok.html, /Check your inbox/);
+});
+
+test('t4bs T5: content.json sets signup.cta, signup.signin and the OG title, and has no v1 pitch', async () => {
+  const raw = readFileSync(new URL('apps/t4bs/www/content.json', root), 'utf8');
+  const c = JSON.parse(raw);
+  assert.equal(c.signup.enabled, true);
+  assert.equal(c.signup.cta, 'Notify me');
+  assert.deepEqual(c.signup.signin, { label: 'Sign in and play', href: 'https://private.t4bs.com/' });
+  assert.equal(c.brand.og?.title, 'T4BS.');
+  assert.doesNotMatch(raw, /shared lives|unlimited free|all-in/i);
 });

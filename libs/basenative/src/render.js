@@ -278,7 +278,12 @@ function visual(c) {
 function signinHero(c) {
   const d = c.brand?.description ?? '';
   const i = d.indexOf('. ');
-  return i < 0 ? { h1: d, sub: '' } : { h1: d.slice(0, i + 1), sub: d.slice(i + 2) };
+  if (i < 0) return { h1: d, sub: '' };
+  // The subline is the second sentence; anything after it (t4bs: "Sign in and play.") stays in the description only.
+  const rest = d.slice(i + 2);
+  const j = rest.indexOf('. ');
+  return { h1: d.slice(0, i + 1), sub: j < 0 ? rest : rest.slice(0, j + 1) };
+
 }
 
 export function landing(c, env, { nonce, state = {}, analytics = '' }) {
