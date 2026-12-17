@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSqliteD1, type SqliteD1 } from './helpers/sqlite-d1.js';
 import { handleInternal } from '../src/routes/internal-passkeys.js';
@@ -293,6 +294,41 @@ describe('F5 migration: existing PendingBusiness passkeys on the shared /owner l
       hubEnv,
     );
     expect(res.status).toBe(401);
+  });
+
+  it('0007 backfills an empty rp_id too, so no app key is left untagged and offered to every RP', async () => {
+    // A row whose rp_id is '' (not NULL) would fall through to the label fallback in
+    // the shared login and, with no label, match every RP. Re-run the migration's
+    // backfill statement over such rows.
+    d1.raw.exec("UPDATE credentials SET rp_id = ''");
+    d1.raw.exec(
+      "UPDATE credentials SET rp_id = '  ' WHERE id = (SELECT id FROM credentials ORDER BY created_at LIMIT 1)",
+    );
+    const sql = readFileSync(
+      path.join(
+        ROOT,
+        'apps/pendingbusiness/private/workspace/migrations/0007_credentials_rp_id.sql',
+      ),
+      'utf8',
+    );
+    const backfill = sql.split('\n').filter(l => /^UPDATE credentials/.test(l));
+    expect(backfill).toHaveLength(1);
+    d1.raw.exec(backfill[0]);
+    const tags = (d1.raw.prepare('SELECT rp_id FROM credentials').all() as { rp_id: string }[]).map(
+      r => r.rp_id,
+    );
+    expect(tags).toEqual([APEX, APEX, APEX]);
+
+    // Tagged keys are offered only for their own RP: another site's login options
+    // (same store, rpId t4bs.com) list none of them.
+    const optRes = await auth.authLoginOptions(
+      { domain: 't4bs.com', name: 'T4BS' },
+      new URL('https://private.t4bs.com/owner/api/auth/login/options'),
+      hubEnv,
+    );
+    const opt = (await optRes.json()) as { rpId: string; allowCredentials: { id: string }[] };
+    expect(opt.rpId).toBe('t4bs.com');
+    for (const k of keys) expect(opt.allowCredentials.map(c => c.id)).not.toContain(k.id);
   });
 
   it('rollback: dropping the rp_id column leaves every key and counter in place', () => {

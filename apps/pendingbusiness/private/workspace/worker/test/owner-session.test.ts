@@ -28,6 +28,7 @@ const req = (cookie?: string, method = 'GET') =>
   });
 const userCount = (d1: SqliteD1) =>
   (d1.raw.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n;
+const dumpUsers = (d1: SqliteD1) => d1.raw.prepare('SELECT * FROM users ORDER BY id').all();
 
 describe('shared owner session -> app user', () => {
   let d1: SqliteD1;
@@ -51,16 +52,51 @@ describe('shared owner session -> app user', () => {
     expect((await sessionUser(req(ownerCookie('second@example.com')), envFor(d1)))?.id).toBe(5);
   });
 
-  it('the read-only test owner gets its own empty row, never the owner row', async () => {
-    const before = userCount(d1);
+  it('a read-only test owner GET with no row of its own writes 0 rows and is not signed in to the app', async () => {
+    const before = dumpUsers(d1);
     const me = await sessionUser(req(ownerCookie('reader-svc@example.com')), envFor(d1));
+    expect(me).toBeNull();
+    expect(dumpUsers(d1)).toEqual(before);
+    await sessionUser(req(ownerCookie('reader-svc@example.com'), 'HEAD'), envFor(d1));
+    expect(dumpUsers(d1)).toEqual(before);
+  });
+
+  it('a read-only test owner may read the row that carries its own email, still without writing', async () => {
+    d1.raw
+      .prepare(
+        "INSERT INTO users (id, email, display_name, filing_status, state) VALUES (6, 'reader-svc@example.com', 'R', 'single', 'CA')",
+      )
+      .run();
+    const before = dumpUsers(d1);
+    const me = await sessionUser(req(ownerCookie('reader-svc@example.com')), envFor(d1));
+    expect(me?.id).toBe(6);
+    expect(dumpUsers(d1)).toEqual(before);
+  });
+
+  it('a signed-in owner with no row gets their own empty row (owner-only), never the owner row', async () => {
+    const before = userCount(d1);
+    const me = await sessionUser(req(ownerCookie('second@example.com')), envFor(d1));
     expect(me).not.toBeNull();
     expect(me!.id).not.toBe(1);
-    expect(me!.role).toBe('user');
     expect(userCount(d1)).toBe(before + 1);
-    const again = await sessionUser(req(ownerCookie('reader-svc@example.com')), envFor(d1));
+    const again = await sessionUser(req(ownerCookie('second@example.com')), envFor(d1));
     expect(again!.id).toBe(me!.id);
     expect(userCount(d1)).toBe(before + 1);
+  });
+
+  it('users.email is UNIQUE, which the ON CONFLICT(email) insert relies on', () => {
+    const idx = d1.raw.prepare('PRAGMA index_list(users)').all() as {
+      name: string;
+      unique: number;
+    }[];
+    const cols = idx
+      .filter(i => i.unique)
+      .map(i =>
+        (d1.raw.prepare(`PRAGMA index_info(${i.name})`).all() as { name: string }[]).map(
+          c => c.name,
+        ),
+      );
+    expect(cols).toContainEqual(['email']);
   });
 
   it('the read-only test owner is not signed in for a write', async () => {

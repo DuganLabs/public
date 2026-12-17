@@ -13,4 +13,4 @@
 --   ALTER TABLE credentials DROP COLUMN rp_id;
 -- and redeploy the previous Worker; nothing else depends on the column.
 ALTER TABLE credentials ADD COLUMN rp_id TEXT;
-UPDATE credentials SET rp_id = 'pendingbusiness.com' WHERE rp_id IS NULL;
+UPDATE credentials SET rp_id = 'pendingbusiness.com' WHERE rp_id IS NULL OR trim(rp_id) = '';

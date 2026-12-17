@@ -90,13 +90,19 @@ export async function appUserFor(who: OwnerIdentity, env: Env): Promise<SessionU
     }
   }
 
-  // A signed-in owner with no row yet (fresh database, or the read-only test
-  // owner): give them their own empty row, so they never see anyone else's data.
+  // The read-only test owner (svc-test-owner) never writes: with no row of its own
+  // it is not signed in to the app (normal signed-out view). It may still read the
+  // row that carries its own email, above.
+  if (who.role !== 'owner') return null;
+
+  // A signed-in owner with no row yet (a fresh database, or a second owner email):
+  // give them their own empty row, so they never see anyone else's data. users.email
+  // is UNIQUE (0001_init.sql), which ON CONFLICT(email) relies on.
   const created = await env.DB.prepare(
     "INSERT INTO users (email, display_name, filing_status, state) VALUES (?, ?, 'single', 'CA') " +
       'ON CONFLICT(email) DO UPDATE SET email = excluded.email RETURNING id, handle, role',
   )
-    .bind(who.email, who.role === 'reader' ? 'Test owner' : 'Owner')
+    .bind(who.email, 'Owner')
     .first<UserRow>();
   return created ? toSessionUser(created, who) : null;
 }
