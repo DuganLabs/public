@@ -14,6 +14,7 @@
 //   POST /unsubscribe { token, act?, resubscribe? }  one-click unsubscribe link, RFC 8058 (src/suppression.js)
 //   POST /suppression/check { email }                suppressed? (the site Worker asks before every send)
 //   POST /mail-event                bounce / complaint intake, 404 until MAIL_EVENTS_SECRET exists (T22)
+//   queue dl-mail-events            Cloudflare Email Sending bounce / complaint events -> reportMailEvent (T35, greenput F30)
 //   POST /stripe/webhook          invoice.paid | voided | payment_failed -> invoices (src/billing.js)
 //   GET  /leads?source=&q=&format=json|csv
 import { routeLead } from './routing.js';
@@ -23,6 +24,7 @@ import { handleStripeWebhook } from './billing.js';
 import { requestDoi, doiAction, confirmCode } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
 import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
+import { fromProviderMailEvent, reportMailEvent } from '../../../libs/greenput/src/unsubscribe.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -308,6 +310,32 @@ export default {
     } catch (e) {
       console.error('leads error', e?.message);
       return json({ error: 'server' }, 500);
+    }
+  },
+
+  /**
+   * T35 (greenput F30): bounce and complaint events from Cloudflare Email Sending, delivered by an event
+   * subscription on the notify.greenput.com sending domain to the dl-mail-events queue. Each event goes through
+   * reportMailEvent, which posts it to this Worker's own /mail-event with MAIL_EVENTS_SECRET. Events that are not
+   * bounces or complaints are acked and dropped. A failed report is retried; after max_retries it is dropped by the queue.
+   */
+  async queue(batch, env) {
+    const self = {
+      MAIL_EVENTS_SECRET: env.MAIL_EVENTS_SECRET,
+      LEADS: { fetch: (url, init) => mailEvent(env, new Request(url, init)) },
+    };
+    for (const msg of batch.messages) {
+      const ev = fromProviderMailEvent(msg.body);
+      if (!ev) {
+        msg.ack();
+        continue;
+      }
+      const r = await reportMailEvent(self, ev);
+      if (r.ok) msg.ack();
+      else {
+        console.error('mail event not recorded', r.status ?? r.error);
+        msg.retry();
+      }
     }
   },
 };

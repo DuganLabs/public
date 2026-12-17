@@ -3160,7 +3160,9 @@
         ]
       },
       "greenput-kit": {
-        "secrets": [],
+        "secrets": [
+          "MAIL_EVENTS_SECRET"
+        ],
         "vars": [
           "EMAIL",
           "EMAIL_FROM",

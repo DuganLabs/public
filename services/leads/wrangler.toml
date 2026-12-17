@@ -17,6 +17,14 @@ EMAIL_FROM = "leads@notify.greenput.com"
 [[send_email]]
 name = "EMAIL"
 
+# T35 (greenput F30): Cloudflare Email Sending events for notify.greenput.com arrive on dl-mail-events
+# through an event subscription (Queues > Event subscriptions, source email.sending). Production only.
+[[queues.consumers]]
+queue = "dl-mail-events"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 5
+
 [[d1_databases]]
 binding = "DB"
 database_name = "dl-leads"

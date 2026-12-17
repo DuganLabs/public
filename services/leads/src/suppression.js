@@ -3,7 +3,8 @@
 //   (SOFT_BOUNCE_LIMIT) end all mail to that address on every site. Checked before every token is minted and again by
 //   the site Worker right before a send.
 // - Unsubscribe is per site (the lead row) and reversible only through the full double opt-in again.
-// - POST /mail-event stays inert (404) until a MAIL_EVENTS_SECRET exists, i.e. until the T22 sender is wired.
+// - POST /mail-event stays inert (404) until a MAIL_EVENTS_SECRET exists. The dl-mail-events queue consumer
+//   (index.js queue) feeds it Cloudflare Email Sending bounce and complaint events through reportMailEvent (T35).
 import { verifyUnsub } from './links.js';
 import { doiConfig, ipLimited, restart } from './doi.js';
 import { hashEmail, isSuppressed, iso, json, lastSubmitId, ledger, sha256 } from './ledger.js';
