@@ -4,6 +4,7 @@
 - owner: tpm
 - tier: 3
 - worker: CAO +1
+- design_ac: CDO design ACs provided (CDO, 2026-12-16)
 - epic: E3
 - cards: T30
 - priority: P2
@@ -78,6 +79,41 @@ The standard design ACs in `libs/pm/templates/brief.md` (`## Design ACs (UI brie
 - [ ] Destructive actions use a danger-styled button and a confirm dialog that traps focus, closes on Esc and returns focus to the button that opened it.
 - [ ] Tables have a header row, a caption or aria-label, and a stacked layout at 375px with no horizontal page scroll.
 - [ ] admin.greenput.com returns a 301 to the new route, or a 410 if it's retired. It never serves a stale page.
+
+### CDO design ACs (2026-12-16)
+
+- [ ] 1. Standard design ACs 1–10 apply, each N/A only with a reason.
+- [ ] 2. BaseNative owner shell and greenput tokens (primary #0b6b45); no raw values (DS009), no glyph icons (DS010), no JSX.
+- [ ] 3. Same mark, favicon and light/dark shell as the apex and private.*; the owner hub gets one "Admin" link.
+- [ ] 4. theme-color pair derived from the greenput brand block, matching greenput.com; color-scheme light dark, no flash.
+- [ ] 5. noindex, Cache-Control no-store, in no sitemap.
+- [ ] 6. At 1280: one h1 "Admin", then sections Metrics, Workspaces, Users, Activity, Flags.
+- [ ] 7. At 375: one column; tables stack or scroll inside a labelled, focusable box; no page-level sideways scroll at 375, 768 or 1280.
+- [ ] 8. Every section passes in light and dark at 375 and 1280.
+- [ ] 9. Tables are semantic BaseNative table or datagrid with a caption, th scope=col, and th scope=row where a row has a key.
+- [ ] 10. Sortable columns, if the admin API supports sorting, use a header button plus aria-sort on one column at a time, announced politely.
+- [ ] 11. Pagination, if the admin API supports it, uses BaseNative with aria-current and named controls.
+- [ ] 12. Fields and toggles use BaseNative with visible labels; toggles have native semantics, work with Space, and show state in text as well as colour.
+- [ ] 13. If an admin passkey step exists: one button; waiting, success, failed-retry and unsupported states; errors announced; no prompt on page load.
+- [ ] 14. Loading has aria-busy and a polite status, with no layout shift.
+- [ ] 15. Empty uses the BaseNative empty-state with one sentence.
+- [ ] 16. Errors are inline alerts with "Try again"; 401/403 shows "Admin sign-in required", never raw JSON.
+- [ ] 17. Delete uses a danger button and a dialog naming the item; Cancel focused first, focus trapped, Esc closes, focus returns to the opener, result announced.
+- [ ] 18. Flag changes are confirmed or undoable, and announced.
+- [ ] 19. Focus order: skip link, nav, h1, tabs, controls, table, pager; skip link targets main#main with tabindex=-1; no traps outside dialogs.
+- [ ] 20. Focus rings are at least 3:1 and never hidden under sticky headers.
+- [ ] 21. Targets at least 24 px; primary controls and row actions 44 px.
+- [ ] 22. In light and dark, text at least 4.5:1 (badges included); UI, icons and rings at least 3:1.
+- [ ] 23. Reduced motion turns off shimmer and transitions.
+- [ ] 24. With no JS, the shell and headings render with a message; never a blank page.
+- [ ] 25. Signed-in checks use only svc-test-owner (#283) via tools/auth/test-owner-check.mjs; Doppler duganlabs secrets are never printed; nothing depends on Warren; the account is read-only.
+- [ ] 26. If svc-test-owner can't get gp_admin_session, its shots show the shell and the "Admin sign-in required" state; data, empty, error and dialog states are checked on staging or with local fixtures, and the PR says which came from where.
+- [ ] 27. Never delete real data; test the dialog with fixtures or a mock.
+- [ ] 28. Synthetic data only, PII masked, no secrets.
+- [ ] 29. Screenshot set at 375 and 1280, light and dark: loading, populated, empty, error, sign-in required, dialog open, flag on and off; plus the hub's Admin link at 1280 light and the signed-out 302 (status only).
+- [ ] 30. Every screenshot is read before its state is called done.
+
+Open for the worker to report: whether the admin API supports sorting or pagination (ACs 10–11 apply only if so) and whether svc-test-owner can get an admin session (AC 26 covers both). Full text: /workspace/design-audit/f3-signoff-greenput-f6-acs.md.
 
 ## Metrics
 

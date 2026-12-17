@@ -36,6 +36,7 @@ Out: a D1 event log. Out: an agent marking an item done with no merged pull requ
 - [ ] Prioritize makes that card the first card in its Backlog or Ready column, in a pull request, without changing its status. A card in In Progress, Review, or Done is not reordered by this action.
 - [ ] A done move from the page uses role owner. refusal(item, 'done', { role: 'owner' }) returns null even when pr and prs are empty. The same move with role tpm, sem, worker, or ci returns "done needs proof: a merged PR (pr: <url>) or the owner" and is not written.
 - [ ] The credential that opens the pull request is read from Doppler at runtime. It is not committed, and it is not printed on the page, in the pull request body, or in logs.
+- [ ] Verified without Warren: the owner write paths (accept, drop, prioritize, done) are proven in CI with a fixture owner session and a stubbed GitHub client in dry-run mode that records the pull request it would open; the live check uses the read-only svc-test-owner account only for the refusal and no-write paths. No AC needs Warren to sign in or click (Chief, 2026-12-16).
 
 decision: CDO, 2026-12-05
 

@@ -30,7 +30,7 @@ Out: the signup copy already accepted on pendingbusiness/F3 (card T5) and t4bs/F
 ## Acceptance criteria
 
 - [ ] One passkey sign-in per domain, with rpId equal to the apex domain.
-- [ ] Existing passkeys keep working (3 untagged on PendingBusiness, 2 on T4BS), with a migration path for tagging them.
+- [ ] Existing passkeys keep working (3 untagged on PendingBusiness, 2 on T4BS): proven without Warren by a migration test that runs the stored credential records (exported shape, no secrets or PII) through the tagging migration and the shared verifier, plus a live sign-in with the svc-test-owner test account. No AC needs Warren to sign in or click (Chief, 2026-12-16).
 - [ ] No lost user or app data. A migration is documented with a rollback.
 - [ ] The `pb_auth` cookie, the PendingBusiness `/login` page, and the T4BS in-app modal are retired or redirect to the shared login.
 - [ ] The "Owner access" label (eyebrow) on the shared `/owner/login` is player-neutral, so a T4BS player who reaches it is not told this is owner access. Source: CDO design QA of t4bs/T6, call (b) and follow-up 5 (/workspace/design-audit/t4bs-t6-review.md, Dec 14, 2026).

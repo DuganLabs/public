@@ -71,6 +71,15 @@ HERO COPY DECISION. The signup is the primary action and the sign-in link is sec
 - [ ] The meta description is byte-equal to "PendingBusiness. Private.", and OG has no invitation, treasury, yield or member copy.
 - [ ] The PR lists screenshots at 375 and 1280, in light and dark, for idle, success and one error.
 
+### CDO sign-off additions (2026-12-16)
+
+- [ ] "Sign in" is a real `<a href="https://private.pendingbusiness.com/">`, not a button or role=button; it works with Enter and with no JS.
+- [ ] The link target is at least 24x24 CSS px, aiming for 44 px tall.
+- [ ] The h1 plus subline equal brand.description "PendingBusiness. Private." in apps/pendingbusiness/www/content.json; the CTA and link labels come from the E14 decision.
+- [ ] Non-blocking: if T38/F31 changes the shared busy label, this brief follows T38 rather than "Subscribing…".
+
+Source: CDO F3 sign-off, /workspace/design-audit/f3-signoff-greenput-f6-acs.md (2026-12-16).
+
 ## Metrics
 
 none

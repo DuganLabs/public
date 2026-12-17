@@ -71,6 +71,15 @@ HERO COPY DECISION. The signup is the primary action and the sign-in link is sec
 - [ ] The meta description is byte-equal to "T4BS. A game. Sign in and play.", and OG has no v1 pitch.
 - [ ] Screenshots are of t4bs.com in the same matrix.
 
+### CDO sign-off additions (2026-12-16)
+
+- [ ] "Sign in and play" is a real `<a href="https://private.t4bs.com/">`; it works with Enter and with no JS.
+- [ ] The link target is at least 24x24 CSS px, aiming for 44 px tall.
+- [ ] In light and dark, text is at least 4.5:1, and the link text, underline and focus ring at least 3:1 (not only the fill).
+- [ ] Non-blocking: if T38/F31 changes the shared busy label, this brief follows T38 rather than "Subscribing…".
+
+Source: CDO F3 sign-off, /workspace/design-audit/f3-signoff-greenput-f6-acs.md (2026-12-16).
+
 ## Metrics
 
 none
