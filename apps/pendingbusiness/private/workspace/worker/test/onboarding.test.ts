@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import {
   postOnboarding,
   isOnboarded,
@@ -53,11 +54,7 @@ function makeDB(store: FakeStore): D1Database {
     function run(): unknown[] | number {
       const s = sql.replace(/\s+/g, ' ').trim();
 
-      if (
-        s.startsWith(
-          'SELECT u.id AS id, u.handle AS handle, u.role AS role, s.expires_at AS expiresAt FROM user_sessions',
-        )
-      ) {
+      if (s.startsWith('SELECT id, handle, role FROM users WHERE email = ?')) {
         const sess = store.sessions.find(x => x.id === bindings[0]);
         if (!sess) return [];
         const u = store.users.find(x => x.id === sess.user_id);
@@ -104,13 +101,14 @@ function fakeEnv(store: FakeStore): Env {
     DB: makeDB(store),
     ASSETS: {} as Fetcher,
     OWNER_EMAIL: 'owner@example.com',
+    OWNER: fakeOwnerHub(),
     RP_NAME: 'PendingBusiness',
     RP_ID: 'localhost',
     RP_ORIGIN: 'http://localhost:8787',
   };
 }
 
-const COOKIE = 'pb_auth=session-token-abc';
+const COOKIE = 'dl_owner_session=session-token-abc';
 
 function authedReq(url: string, init: RequestInit = {}): Request {
   return new Request(url, {

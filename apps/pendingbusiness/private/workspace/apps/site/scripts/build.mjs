@@ -16,7 +16,6 @@ await build({
     resolve(srcDir, 'main.ts'),
     resolve(srcDir, 'settings.ts'),
     resolve(srcDir, 'account.ts'),
-    resolve(srcDir, 'login.ts'),
     resolve(srcDir, 'welcome.ts'),
   ],
   outdir: outDir,
@@ -59,14 +58,7 @@ async function copyTree(from, to) {
 // @basenative/components' renderInput / renderSelect / renderButton. A page
 // with no marker comes through byte-identical, so this stays a substitution
 // step rather than a template engine.
-for (const page of [
-  'index.html',
-  'app.html',
-  'settings.html',
-  'account.html',
-  'login.html',
-  'welcome.html',
-]) {
+for (const page of ['index.html', 'app.html', 'settings.html', 'account.html', 'welcome.html']) {
   const html = await readFile(resolve(srcDir, page), 'utf8');
   await writeFile(resolve(outDir, page), renderPartials(html, page), 'utf8');
 }

@@ -25,7 +25,8 @@
  */
 
 const REDIRECT_TARGETS = {
-  unauthenticated: '/login',
+  // The shared /owner passkey login (brief F5); it honours ?next=.
+  unauthenticated: '/owner/login',
   onboarding: '/welcome',
 } as const;
 

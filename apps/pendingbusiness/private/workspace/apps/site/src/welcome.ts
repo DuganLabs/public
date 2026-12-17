@@ -39,7 +39,7 @@ async function bootstrap(): Promise<void> {
   try {
     const data = (await me()) as MeResponse;
     if (!data.user) {
-      navigateNow('/login');
+      navigateNow('/owner/login?next=%2Fwelcome');
       return;
     }
     if (!data.onboardingRequired) {

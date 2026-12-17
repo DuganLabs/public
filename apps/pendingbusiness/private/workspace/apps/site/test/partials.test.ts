@@ -52,8 +52,6 @@ describe('form fields', () => {
   it('keeps every id and name the views query', () => {
     const all = Object.values(partials).join('');
     for (const id of [
-      'login-handle',
-      'enroll-handle',
       'onboarding-email',
       'onboarding-filing-status',
       'onboarding-state',
@@ -92,7 +90,6 @@ describe('form fields', () => {
       expect(all).toContain(`id="${id}"`);
     }
     for (const name of [
-      'handle',
       'email',
       'filingStatus',
       'state',
@@ -132,11 +129,9 @@ describe('form fields', () => {
   });
 
   it('keeps the browser-behaviour attributes the hand-written markup carried', () => {
-    expect(partials['login-fields']).toContain('autocomplete="username webauthn"');
-    expect(partials['login-fields']).toContain('pattern="[a-z0-9_-]{2,24}"');
-    // Not `required` on login: the handle is optional for usernameless flows.
-    expect(partials['login-fields']).not.toMatch(/<input[^>]*\srequired/);
-    expect(partials['passkey-fields']).toMatch(/<input[^>]*\srequired/);
+    // The app's own sign-in and enrolment forms are retired (brief F5).
+    expect(partials['login-fields']).toBeUndefined();
+    expect(partials['passkey-fields']).toBeUndefined();
     // Chrome autofills a saved site password into Plaid's secret without this.
     expect(partials['plaid-creds-fields']).toContain('autocomplete="new-password"');
     expect(partials['plaid-creds-fields']).toContain('type="password"');
@@ -155,8 +150,6 @@ describe('form fields', () => {
    */
   it('carries a width hint on every control whose width is not the default', () => {
     for (const [name, id] of [
-      ['login-fields', 'login-handle'],
-      ['passkey-fields', 'enroll-handle'],
       ['onboarding-fields', 'onboarding-state'],
       ['plaid-creds-fields', 'plaid-client-id'],
     ] as const) {
@@ -172,8 +165,6 @@ describe('form fields', () => {
 
   it('wires the field hints through helpText, so aria-describedby points at them', () => {
     for (const [name, id] of [
-      ['login-fields', 'login-handle'],
-      ['passkey-fields', 'enroll-handle'],
       ['plaid-creds-fields', 'plaid-env'],
       ['onboarding-fields', 'onboarding-filing-status'],
     ] as const) {
@@ -233,8 +224,6 @@ describe('form fields', () => {
 
   it('gives every form exactly one submit button', () => {
     for (const name of [
-      'login-fields',
-      'passkey-fields',
       'onboarding-fields',
       'plaid-creds-fields',
       'scenario-fields',

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import { readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import worker, { PAGES } from '../src/index.js';
@@ -50,7 +51,7 @@ function fakeDB(usersCount = 1): D1Database {
     let binds: unknown[] = [];
     const rows = (): unknown[] => {
       if (s.startsWith('SELECT COUNT(*) AS n FROM users')) return [{ n: usersCount }];
-      if (s.startsWith('SELECT u.id AS id, u.handle AS handle')) {
+      if (s.startsWith('SELECT id, handle, role FROM users WHERE email = ?')) {
         return binds[0] === 'valid'
           ? [{ id: 1, handle: 'warren', role: 'admin', expiresAt: 9999999999 }]
           : [];
@@ -91,6 +92,7 @@ function env(usersCount = 1): Env {
     DB: fakeDB(usersCount),
     ASSETS: fakeAssets(),
     OWNER_EMAIL: 'owner@example.com',
+    OWNER: fakeOwnerHub(),
     RP_NAME: 'PendingBusiness',
     RP_ID: 'localhost',
     RP_ORIGIN: 'http://localhost:8787',
@@ -103,8 +105,8 @@ const ctx: ExecutionContext = {
   props: {},
 };
 
-const SIGNED_IN = { Cookie: 'pb_auth=valid' };
-const SIGNED_OUT = { Cookie: 'pb_auth=stale' };
+const SIGNED_IN = { Cookie: 'dl_owner_session=valid' };
+const SIGNED_OUT = { Cookie: 'dl_owner_session=stale' };
 
 function get(
   path: string,
@@ -133,7 +135,6 @@ function location(res: Response): string {
  * is covered under both, automatically.
  */
 const gated = Object.entries(PAGES).filter(([, p]) => p.gated);
-const publicPages = Object.entries(PAGES).filter(([, p]) => !p.gated);
 
 /*
  * An independent anchor for the tests below. Everything else here iterates
@@ -189,10 +190,11 @@ describe('every page answers on exactly one URL', () => {
 
 describe('authenticated pages never render without a session', () => {
   for (const [route, page] of gated) {
-    it(`${route} redirects a signed-out visitor to / without serving the page`, async () => {
+    it(`${route} sends a signed-out visitor to the shared /owner/login, coming back to ${route}`, async () => {
       const res = await get(route, SIGNED_OUT);
       expect(res.status).toBe(302);
-      expect(location(res)).toBe('/');
+      expect(location(res)).toBe('/owner/login');
+      expect(new URL(res.headers.get('Location') ?? '').searchParams.get('next')).toBe(route);
       expect(await res.text()).not.toMatch(/APP|SETTINGS|WELCOME/);
     });
 
@@ -204,14 +206,71 @@ describe('authenticated pages never render without a session', () => {
   }
 });
 
-describe('public pages stay public', () => {
-  for (const [route, page] of publicPages) {
-    it(`${route} is served with no session (passkey enrolment / sign-in)`, async () => {
-      const res = await get(route);
-      expect(res.status).toBe(200);
-      expect(await res.text()).toBe(PAGE_BODY[page.asset]);
-    });
-  }
+describe('one sign-in: the shared /owner login (brief F5)', () => {
+  const target = (res: Response) => new URL(res.headers.get('Location') ?? '');
+
+  it('every page but the landing is gated', () => {
+    expect(Object.values(PAGES).every(p => p.gated)).toBe(true);
+  });
+
+  it('/login is gone: a 301 to /owner/login that returns to /app by default', async () => {
+    const res = await get('/login');
+    expect(res.status).toBe(301);
+    expect(target(res).pathname).toBe('/owner/login');
+    expect(target(res).searchParams.get('next')).toBe('/app');
+    expect(res.headers.get('Set-Cookie')).toMatch(/^pb_auth=; Path=\/; Max-Age=0/);
+  });
+
+  it('/login keeps the return path it was given', async () => {
+    const res = await get('/login?next=%2Fsettings%3Ftab%3Dincome');
+    expect(res.status).toBe(301);
+    expect(target(res).searchParams.get('next')).toBe('/settings?tab=income');
+  });
+
+  it('/login drops an off-site return path', async () => {
+    for (const next of ['//evil.example', 'https://evil.example/', '/%2F%2Fevil.example']) {
+      const res = await get('/login?next=' + encodeURIComponent(next));
+      expect(target(res).origin).toBe('https://pendingbusiness.com');
+      expect(target(res).searchParams.get('next')).toBe('/app');
+    }
+  });
+
+  it('/login.html redirects the same way', async () => {
+    const res = await get('/login.html');
+    expect(res.status).toBe(301);
+    expect(target(res).pathname).toBe('/owner/login');
+  });
+
+  it('the app passkey ceremony is retired (404)', async () => {
+    for (const path of ['login-options', 'login-verify', 'register-options', 'register-verify']) {
+      const res = await worker.fetch(
+        new Request('https://pendingbusiness.com/api/auth/' + path, { method: 'POST' }),
+        env(),
+        ctx,
+      );
+      expect(res.status, path).toBe(404);
+    }
+  });
+
+  it('the retired pb_auth cookie is not a session', async () => {
+    const res = await get('/app', { Cookie: 'pb_auth=valid' });
+    expect(res.status).toBe(302);
+    expect(location(res)).toBe('/owner/login');
+  });
+
+  it('logout clears the retired cookie and points at the shared /owner/logout', async () => {
+    const res = await worker.fetch(
+      new Request('https://pendingbusiness.com/api/auth/logout', {
+        method: 'POST',
+        headers: SIGNED_IN,
+      }),
+      env(),
+      ctx,
+    );
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { redirect: string }).redirect).toBe('/owner/logout');
+    expect(res.headers.get('Set-Cookie')).toMatch(/^pb_auth=;/);
+  });
 });
 
 describe('unknown paths', () => {
@@ -289,9 +348,9 @@ describe('public landing', () => {
     expect(body.enrolmentOpen).toBe(false);
   });
 
-  it('/api/auth/me reports enrolment open to a stranger while the users table is empty', async () => {
+  it('/api/auth/me never reports enrolment open, even on an empty users table (passkeys are added on /owner/owner-setup)', async () => {
     const body = (await (await get('/api/auth/me', {}, 0)).json()) as { enrolmentOpen: boolean };
-    expect(body.enrolmentOpen).toBe(true);
+    expect(body.enrolmentOpen).toBe(false);
   });
 
   it('/api/auth/me never reports enrolment open to a signed-in user', async () => {

@@ -353,7 +353,7 @@ export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS })
   const target = host && host.startsWith('private.') ? host : c.name;
   const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth" data-bn="card" data-variant="default">
   ${markEl(c)}
-  <span class="eyebrow">Owner access</span>
+  <span class="eyebrow">Welcome back</span>
   <h1>Sign in</h1>
   <p class="lead">Use the passkey already on this device to continue to ${target}.</p>
   <form id="passkey-login" class="auth-form" method="post" action="${paths.auth}/login/verify" novalidate>

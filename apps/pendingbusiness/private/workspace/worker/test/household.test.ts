@@ -8,6 +8,7 @@
  * reject — all schema facts.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import { getHousehold, patchHousehold, HOUSEHOLD_FIELDS } from '../src/routes/household.js';
 import { loadSituation } from '../src/routes/situation.js';
 import type { Env } from '../src/env.js';
@@ -18,6 +19,7 @@ function envFor(d1: SqliteD1): Env {
     DB: d1.db,
     ASSETS: {} as Fetcher,
     OWNER_EMAIL: 'owner@example.com',
+    OWNER: fakeOwnerHub(),
     RP_NAME: 'PendingBusiness',
     RP_ID: 'localhost',
     RP_ORIGIN: 'http://localhost:8787',

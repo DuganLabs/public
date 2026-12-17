@@ -57,12 +57,11 @@ describe('light theme', () => {
 });
 
 describe('page head', () => {
-  it('has six pages', () =>
+  it('has five pages', () =>
     expect(pages.sort()).toEqual([
       'account.html',
       'app.html',
       'index.html',
-      'login.html',
       'settings.html',
       'welcome.html',
     ]));

@@ -6,8 +6,9 @@
  *   - /api/waitlist
  *   - /api/auth/* (the passkey ceremony itself)
  *
- * Everything else requires a valid `pb_auth` cookie. The cookie is issued
- * by @basenative/auth-webauthn after a successful passkey login/registration.
+ * Everything else requires the shared owner session (dl_owner_session, issued
+ * by the /owner passkey login; see ../auth/owner-session.ts). The app's own
+ * pb_auth cookie is retired (brief F5).
  */
 import type { Env } from '../env.js';
 import { sessionUser } from '../auth/session.js';

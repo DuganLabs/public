@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import {
   postPlaidCredentials,
   postLinkToken,
@@ -77,7 +78,7 @@ function makeDb(
           calls.push({ sql: normalized, binds: lastBinds });
           // adapter.currentUser — any cookie resolves to user 7 (not 1, so a
           // route that silently fell back to the old owner constant would fail).
-          if (normalized.startsWith('SELECT u.id AS id, u.handle AS handle')) {
+          if (normalized.startsWith('SELECT id, handle, role FROM users WHERE email = ?')) {
             return { id: 7, handle: 'warren', role: 'admin', expiresAt: 9999999999 } as T;
           }
           if (
@@ -131,6 +132,7 @@ function makeEnv(db: FakeDb): Env {
     } as unknown as D1Database,
     ASSETS: {} as Fetcher,
     OWNER_EMAIL: 'owner@example.com',
+    OWNER: fakeOwnerHub(),
     RP_NAME: 'PendingBusiness',
     RP_ID: 'localhost',
     RP_ORIGIN: 'http://localhost:8787',
@@ -146,7 +148,7 @@ function jsonRequest(body: unknown): Request {
   });
 }
 
-const SESSION = { Cookie: 'pb_auth=session-token' };
+const SESSION = { Cookie: 'dl_owner_session=session-token' };
 
 describe('postPlaidCredentials — verifies with Plaid before storing', () => {
   let fetchMock: ReturnType<typeof vi.fn>;

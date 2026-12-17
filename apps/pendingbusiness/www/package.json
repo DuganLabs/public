@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@duganlabs/basenative": "workspace:*",
     "@duganlabs/greenput": "workspace:*",
     "@duganlabs/pm": "workspace:*"
   }

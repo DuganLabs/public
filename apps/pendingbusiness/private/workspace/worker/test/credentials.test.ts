@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import { listCredentials, renameCredential, revokeCredential } from '../src/routes/credentials.js';
 import type { Env } from '../src/env.js';
 
@@ -61,11 +62,7 @@ function makeDB(store: FakeStore): D1Database {
       const s = sql.replace(/\s+/g, ' ').trim();
 
       // Session lookup (used by adapter.currentUser)
-      if (
-        s.startsWith(
-          'SELECT u.id AS id, u.handle AS handle, u.role AS role, s.expires_at AS expiresAt FROM user_sessions',
-        )
-      ) {
+      if (s.startsWith('SELECT id, handle, role FROM users WHERE email = ?')) {
         const sess = store.sessions.find(x => x.id === bindings[0]);
         if (!sess) return [];
         const u = store.users.find(x => x.id === sess.user_id);
@@ -160,6 +157,7 @@ function fakeEnv(store: FakeStore): Env {
     DB: makeDB(store),
     ASSETS: {} as Fetcher,
     OWNER_EMAIL: 'owner@example.com',
+    OWNER: fakeOwnerHub(),
     RP_NAME: 'PendingBusiness',
     RP_ID: 'localhost',
     RP_ORIGIN: 'http://localhost:8787',
@@ -186,7 +184,7 @@ const noopCtx: ExecutionContext = {
   props: {},
 };
 
-const SESSION_COOKIE = 'pb_auth=session-token-abc';
+const SESSION_COOKIE = 'dl_owner_session=session-token-abc';
 
 describe('GET /api/auth/credentials', () => {
   let store: FakeStore;

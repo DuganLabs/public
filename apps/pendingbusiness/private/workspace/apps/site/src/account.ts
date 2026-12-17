@@ -1,5 +1,6 @@
 /**
- * Account page — passkey enrollment + per-credential management.
+ * Account page — per-credential management. New passkeys are added on the
+ * shared /owner/owner-setup page (brief F5: one sign-in per domain).
  *
  * BaseNative-flavored: a credential-list signal drives a `bindList` render,
  * `me` state lives in another signal that fans out to multiple bindings.
@@ -7,26 +8,19 @@
  * they're row-local, but the canonical credential list re-renders from
  * the signal whenever it changes.
  */
-import { registerPasskey, isPasskeySupported, me, logout } from '@basenative/auth-webauthn/client';
+import { me, logout } from '@basenative/auth-webauthn/client';
 import { signal, computed } from '@basenative/runtime';
 import { bindText, bindAttr, bindHidden, bindList } from './lib/bind.js';
 import { apiFetch } from './lib/auth-fetch.js';
 import { attachCredentialStyles } from './lib/credential-styles.js';
 import { confirmDialog } from './lib/dialog.js';
 import { bnBadge, bnButton } from './lib/markup.js';
-import { withSubmitting } from './lib/forms.js';
-import { describeAuthError } from './lib/auth-errors.js';
 
 attachCredentialStyles();
 
 interface MeResponse {
   user: { handle: string; role: string; isAdmin: boolean } | null;
   onboardingRequired?: boolean;
-  /**
-   * True only while the `users` table is empty — the one-time bootstrap of a
-   * fresh database, when a signed-out visitor must still be able to enrol.
-   */
-  enrolmentOpen?: boolean;
 }
 
 interface Credential {
@@ -44,27 +38,21 @@ const meState = signal<MeResponse | null>(null);
 const credentials = signal<Credential[]>([]);
 const meStatusText = signal<string>('Loading…');
 const meStatusState = signal<'ok' | 'error' | null>(null);
-const enrollStatusText = signal<string>('');
-const enrollStatusState = signal<'ok' | 'error' | null>(null);
 const passkeysStatusText = signal<string>('');
 const passkeysStatusState = signal<'ok' | 'error' | null>(null);
 
 const isSignedIn = computed(() => meState()?.user != null);
-const enrolmentOpen = computed(() => meState()?.enrolmentOpen === true);
 
 // ─── element references ──────────────────────────────────────
 
 const logoutBtn = document.getElementById('btn-logout');
 const loginLink = document.getElementById('link-login');
-const enrollForm = document.getElementById('passkey-form');
 const passkeyList = document.getElementById('passkey-list');
 
 // ─── DOM bindings ────────────────────────────────────────────
 
 bindText('me-status', meStatusText);
 bindAttr('me-status', 'data-state', () => meStatusState() ?? null);
-bindText('enroll-status', enrollStatusText);
-bindAttr('enroll-status', 'data-state', () => enrollStatusState() ?? null);
 bindText('passkeys-status', passkeysStatusText);
 bindAttr('passkeys-status', 'data-state', () => passkeysStatusState() ?? null);
 
@@ -80,30 +68,19 @@ bindHidden(
 
 bindList<Credential>(passkeyList, credentials, c => renderCredential(c, credentials().length));
 
-// Anonymous state: the page is public on purpose (it is where the first
-// passkey ever gets enrolled), so the *content* has to know who is looking.
-// A stranger sees no Dashboard / Settings links — both would bounce them to
-// the landing page — and no enrolment form, which the worker refuses with
-// `enrollment-closed` for any handle it does not already know. The one
-// exception is bootstrap: an empty `users` table is signed-out by definition
-// and must still be able to enrol, so `/api/auth/me` reports `enrolmentOpen`.
+// The worker only serves /account with a session, but the content still knows
+// who is looking (a session can end while the page is open): a stranger sees
+// no Dashboard / Settings links and no "Add a passkey" link.
 const isAnonymous = computed(() => !isSignedIn());
 bindHidden('nav-app', isAnonymous);
 bindHidden('nav-settings', isAnonymous);
-bindHidden(
-  'enroll-section',
-  computed(() => !isSignedIn() && !enrolmentOpen()),
-);
+bindHidden('enroll-section', isAnonymous);
 
 // ─── helpers ────────────────────────────────────────────────
 
 function setMeStatus(text: string, state: 'ok' | 'error' | null = null): void {
   meStatusText.set(text);
   meStatusState.set(state);
-}
-function setEnrollStatus(text: string, state: 'ok' | 'error' | null = null): void {
-  enrollStatusText.set(text);
-  enrollStatusState.set(state);
 }
 function setPasskeysStatus(text: string, state: 'ok' | 'error' | null = null): void {
   passkeysStatusText.set(text);
@@ -119,8 +96,6 @@ async function refreshMe(): Promise<void> {
         'Signed in as ' + [data.user.handle, data.user.role].filter(Boolean).join(' · '),
         'ok',
       );
-      const input = enrollForm?.querySelector<HTMLInputElement>('input[name="handle"]');
-      if (input && !input.value) input.value = data.user.handle;
       // If onboarding is required (placeholder email still set), kick them
       // to /welcome — the manager UI is meaningless until they're real.
       if (data.onboardingRequired) {
@@ -313,38 +288,9 @@ async function revokeCredential(c: Credential, displayName: string, total: numbe
 
 if (logoutBtn) {
   logoutBtn.addEventListener('click', async () => {
-    await logout();
-    await refreshMe();
-  });
-}
-
-if (!isPasskeySupported()) {
-  setEnrollStatus('This browser does not support passkeys.', 'error');
-}
-
-if (enrollForm instanceof HTMLFormElement) {
-  enrollForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    await withSubmitting(enrollForm, async () => {
-      const data = new FormData(enrollForm);
-      const handle = String(data.get('handle') ?? '')
-        .trim()
-        .toLowerCase();
-      if (!/^[a-z0-9_-]{2,24}$/.test(handle)) {
-        setEnrollStatus('Handle must be 2-24 chars: a-z, 0-9, _, -', 'error');
-        return;
-      }
-      setEnrollStatus('Creating passkey…');
-      try {
-        await registerPasskey(handle);
-        setEnrollStatus('Passkey set up.', 'ok');
-        // After a fresh enrollment of a NEW user, /me will report
-        // onboardingRequired=true and refreshMe will redirect to /welcome.
-        await refreshMe();
-      } catch (err) {
-        setEnrollStatus(describeAuthError(err, 'Enrollment failed.'), 'error');
-      }
-    });
+    // Clear the retired app cookie, then end the shared session on /owner/logout.
+    await logout().catch(() => undefined);
+    window.location.assign('/owner/logout');
   });
 }
 

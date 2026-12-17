@@ -89,7 +89,8 @@ async function run() {
       await page.click('#passkey-btn');
 
       try {
-        await page.waitForFunction(() => window.location.pathname !== '/login', { timeout: 20000 });
+        // The shared login may sit under a mount (/owner/login on PendingBusiness and T4BS, brief F5).
+        await page.waitForFunction(() => !window.location.pathname.endsWith('/login'), { timeout: 20000 });
       } catch (e) {
         const statusText = await page.textContent('#status').catch(() => '');
         console.error(`LOGIN FAILED ${statusText}`);
@@ -101,7 +102,7 @@ async function run() {
     for (const p of paths) {
       const res = await page.goto(`${base}${p}`, { waitUntil: 'domcontentloaded' });
       const finalPath = new URL(page.url()).pathname;
-      const signedIn = finalPath !== '/login';
+      const signedIn = !finalPath.endsWith('/login');
 
       const h1s = await page.locator('h1').allTextContents().then(t => t.slice(0, 3));
       const h2s = await page.locator('h2').allTextContents().then(t => t.slice(0, 8).map(s => s.trim()));

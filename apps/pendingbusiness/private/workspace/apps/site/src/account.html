@@ -83,7 +83,7 @@
         <h2 id="signed-in-heading"><output id="me-status" aria-live="polite">Loading…</output></h2>
         <p data-bn="actions">
           <!--bn:logout-button-->
-          <a id="link-login" href="/login" hidden>Sign in</a>
+          <a id="link-login" href="/owner/login?next=/account" hidden>Sign in</a>
         </p>
       </section>
 
@@ -104,8 +104,15 @@
           Your browser or password manager (1Password, iCloud Keychain, etc.) stores the private key
           — we only ever see the public key.
         </p>
-        <output id="enroll-status" aria-live="polite"></output>
-        <form id="passkey-form" novalidate><!--bn:passkey-fields--></form>
+        <p>
+          New passkeys are added on the shared sign-in page for this site, so every device signs in
+          the same way.
+        </p>
+        <p data-bn="actions">
+          <a id="link-add-passkey" href="/owner/owner-setup" data-bn="btn-secondary"
+            >Add a passkey</a
+          >
+        </p>
       </section>
     </main>
 

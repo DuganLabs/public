@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import { getSituation } from '../src/routes/situation.js';
 import { listScenarios, postScenario, deleteScenario } from '../src/routes/scenario.js';
 import { listAccounts, postLinkToken } from '../src/routes/plaid.js';
-import { postRegisterOptions } from '../src/routes/auth.js';
 import { pbWebAuthnStores } from '../src/auth/stores.js';
 import { MODELLED_FILING_STATUSES } from '@pendingbusiness/core';
 import type { Env } from '../src/env.js';
@@ -79,11 +79,7 @@ function makeDB(store: Store): D1Database {
     let changes = 1;
     const record = () => store.calls.push({ sql: s, binds });
     function rows(): unknown[] {
-      if (
-        s.startsWith(
-          'SELECT u.id AS id, u.handle AS handle, u.role AS role, s.expires_at AS expiresAt',
-        )
-      ) {
+      if (s.startsWith('SELECT id, handle, role FROM users WHERE email = ?')) {
         const sess = store.sessions.find(x => x.id === binds[0]);
         const u = sess && store.users.find(x => x.id === sess.user_id);
         return u ? [{ id: u.id, handle: u.handle, role: u.role, expiresAt: sess!.expires_at }] : [];
@@ -215,6 +211,7 @@ function fakeEnv(store: Store): Env {
     DB: makeDB(store),
     ASSETS: {} as Fetcher,
     OWNER_EMAIL: 'owner@example.com',
+    OWNER: fakeOwnerHub(),
     RP_NAME: 'PendingBusiness',
     RP_ID: 'localhost',
     RP_ORIGIN: 'http://localhost:8787',
@@ -225,8 +222,8 @@ function fakeEnv(store: Store): Env {
   };
 }
 
-const WARREN = 'pb_auth=tok-warren';
-const MALLORY = 'pb_auth=tok-mallory';
+const WARREN = 'dl_owner_session=tok-warren';
+const MALLORY = 'dl_owner_session=tok-mallory';
 
 function get(path: string, cookie?: string): Request {
   return new Request(`https://pb.com${path}`, cookie ? { headers: { Cookie: cookie } } : {});
@@ -527,66 +524,12 @@ describe("per-user scoping — a second user never touches the first user's rows
   });
 });
 
-describe('closed enrolment — POST /api/auth/register-options', () => {
+// The app passkey ceremony (register-options) is retired (brief F5): sign-in and
+// enrolment are the shared /owner login. The store still refuses new users.
+describe('closed enrolment — the users store', () => {
   let store: Store;
   beforeEach(() => {
     store = seed();
-  });
-
-  it('refuses an unknown handle while any user exists (no row created)', async () => {
-    const res = await postRegisterOptions(
-      post('/api/auth/register-options', { handle: 'qa-stranger' }),
-      fakeEnv(store),
-    );
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: 'enrollment-closed' });
-    expect(store.users.map(u => u.handle)).toEqual(['warren', 'mallory']);
-    expect(store.calls.some(c => c.sql.startsWith('INSERT INTO'))).toBe(false);
-    expect(store.challenges).toHaveLength(0);
-  });
-
-  it('still issues options for a handle that already exists', async () => {
-    const res = await postRegisterOptions(
-      post('/api/auth/register-options', { handle: 'Warren' }),
-      fakeEnv(store),
-    );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { challenge: string; user: { name: string } };
-    expect(typeof body.challenge).toBe('string');
-    expect(body.user.name).toBe('warren');
-    expect(store.users).toHaveLength(2);
-    expect(store.challenges).toEqual([
-      { challenge: body.challenge, user_id: 1, purpose: 'register' },
-    ]);
-  });
-
-  it('bootstraps the first user when the users table is empty', async () => {
-    store.users = [];
-    store.sessions = [];
-    const res = await postRegisterOptions(
-      post('/api/auth/register-options', { handle: 'first-user' }),
-      fakeEnv(store),
-    );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { challenge: string; user: { name: string } };
-    expect(body.user.name).toBe('first-user');
-    expect(store.users).toHaveLength(1);
-    expect(store.users[0]).toMatchObject({
-      handle: 'first-user',
-      email: 'first-user@placeholder.invalid',
-      role: 'user',
-    });
-    expect(store.challenges[0]).toMatchObject({ user_id: 1, purpose: 'register' });
-  });
-
-  it('delegates malformed handles to the package (400 bad-handle), without touching users', async () => {
-    const res = await postRegisterOptions(
-      post('/api/auth/register-options', { handle: 'X' }),
-      fakeEnv(store),
-    );
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: 'bad-handle' });
-    expect(store.users).toHaveLength(2);
   });
 
   it('pbUsers.create refuses once any user exists (belt and braces at the store)', async () => {

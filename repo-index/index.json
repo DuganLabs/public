@@ -1183,6 +1183,7 @@
       ],
       "test": null,
       "dependsOn": [
+        "basenative-kit",
         "greenput-kit",
         "leads",
         "pendingbusiness-app",
@@ -1223,9 +1224,12 @@
             ],
             "bindings": [
               "ASSETS",
+              "OWNER",
               "DB"
             ],
-            "services": [],
+            "services": [
+              "dl-pendingbusiness"
+            ],
             "d1": [
               "pendingbusiness"
             ],
@@ -1249,9 +1253,12 @@
         ],
         "bindings": [
           "ASSETS",
+          "OWNER",
           "DB"
         ],
-        "services": [],
+        "services": [
+          "dl-pendingbusiness"
+        ],
         "d1": [
           "pendingbusiness"
         ],
@@ -2103,6 +2110,7 @@
         "duganlabs",
         "greenput",
         "greenput-kit",
+        "pendingbusiness",
         "pm",
         "warrendugan"
       ],
@@ -2796,6 +2804,7 @@
       "NPM_CONFIG_PROVENANCE",
       "OBSERVATORY_MIN_GRADE",
       "OLLAMA_HOST",
+      "OWNER",
       "OWNER_HANDLES",
       "PR_NUMBER",
       "PRIVATE_HOST",
@@ -3080,6 +3089,7 @@
         ],
         "vars": [
           "ADMIN_HANDLES",
+          "OWNER",
           "RP_ID",
           "RP_NAME",
           "RP_ORIGIN",
