@@ -8227,7 +8227,7 @@ onRequestGet	export	apps/t4bs/private/functions/api/puzzles.js	4
 onRequestGet	export	apps/t4bs/private/functions/api/session/[id].js	4
 onRequestGet	export	apps/t4bs/private/functions/og/[name].js	14
 onRequestGet	export	apps/t4bs/private/functions/og/score/[id].js	12
-onRequestGet	export	apps/t4bs/private/functions/s/[id].js	66
+onRequestGet	export	apps/t4bs/private/functions/s/[id].js	69
 onRequestPatch	export	apps/t4bs/private/functions/api/admin/puzzles/[id].js	9
 onRequestPost	export	apps/t4bs/private/functions/api/admin/puzzles.js	8
 onRequestPost	export	apps/t4bs/private/functions/api/allin.js	5

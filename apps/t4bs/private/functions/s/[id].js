@@ -27,7 +27,10 @@ const PAGE_STYLE = `html,body{margin:0;min-height:100%;background:#0C0B09;color:
     p{margin:0;font-size:18px;color:#988570;}
     img{display:block;width:min(100%,640px);height:auto;aspect-ratio:1200/630;border-radius:14px;border:1px solid #2C2926;}
     a{color:#E8920A;text-decoration:none;font-weight:700;}
-    a.play{display:inline-block;background:#E8920A;color:#1A0A00;border-radius:100px;padding:14px 28px;font-size:16px;letter-spacing:.5px;}`;
+    a.play{display:inline-block;background:#E8920A;color:#1A0A00;border-radius:100px;padding:14px 28px;font-size:16px;letter-spacing:.5px;}
+    a.skip{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-200%);padding:10px 14px;background:#E8920A;color:#1A0A00;font:600 14px 'DM Sans',system-ui,sans-serif;border-radius:6px;text-decoration:none}
+    a.skip:focus{transform:none;outline:2px solid #F0EDE4;outline-offset:2px}
+`;
 
 /* No redirect. This page IS the share: the card image, the category, and
    one button to play today's puzzle. It used to bounce every human to "/"
@@ -128,6 +131,7 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
 
   <meta property="og:image:secure_url" content="${esc(ogImage)}" />
   <meta property="og:image:type" content="image/png" />
+  <link rel="canonical" href="${esc(shareUrl)}" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
@@ -137,12 +141,13 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
     <style>${PAGE_STYLE}</style>
 </head>
 <body>
-  <div class="wrap">
+  <a class="skip" href="#main">Skip to main content</a>
+  <main id="main" tabindex="-1" class="wrap">
     <h1>Tabs</h1>
     <img src="${esc(ogImage)}" width="1200" height="630" alt="${esc(card.category)} — ${card.score} points, ${card.won ? "solved" : "played"}" />
     <p>${esc(card.category)} — your turn</p>
     <p><a class="play" href="${esc(playUrl)}">Play today's puzzle</a></p>
-  </div>
+  </main>
 </body>
 </html>`;
 

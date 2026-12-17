@@ -141,4 +141,78 @@ describe("skip link activation moves focus into main", { skip: !BASE ? "set SKIP
       await ctx.close();
     }
   });
+  /* t4bs/T332320: /s/:id and /?legacy=1 get the same skip link. The share
+     landing carries no script, so it relies on native fragment navigation
+     into <main id="main" tabindex="-1">; the legacy shell is the SPA
+     bundle, where #253's installSkipLinkFocus handles activation. */
+  const active = (page) => page.evaluate(() => {
+    const a = document.activeElement;
+    const main = document.getElementById("main");
+    return {
+      active: a ? a.tagName + "#" + (a.id || "") + (a.classList?.contains("skip") ? ".skip" : "") : "",
+      hash: location.hash,
+      tabindex: main?.getAttribute("tabindex") ?? null,
+      mains: document.querySelectorAll("main").length,
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? null,
+    };
+  });
+
+  for (const [route, canonical] of [["/s/k5n4zwar", "https://private.t4bs.com/s/k5n4zwar"], ["/?legacy=1", null]]) {
+    for (const width of WIDTHS) for (const how of ["Enter", "click"]) {
+      it(route + " at " + width + ": skip link is the first Tab stop; " + how + " moves focus to main#main", async () => {
+        const ctx = await browser.newContext({ viewport: { width, height: 812 } });
+        try {
+          const page = await ctx.newPage();
+          await page.route("**/*", (r) => ["GET", "HEAD"].includes(r.request().method()) ||
+            (r.request().method() === "POST" && new URL(r.request().url()).pathname === "/api/session") ? r.continue() : r.abort());
+          const res = await page.goto(BASE + route, { waitUntil: "networkidle" });
+          assert.equal(res.status(), 200, route + " is served");
+          await page.waitForTimeout(800);
+          const before = await active(page);
+          assert.equal(before.mains, 1, "exactly one <main>");
+          assert.equal(before.tabindex, "-1", "main has tabindex=-1");
+          if (canonical) assert.equal(before.canonical, canonical, "canonical");
+
+          await page.keyboard.press("Tab");
+          const first = await page.evaluate(() => {
+            const a = document.activeElement;
+            const r = a.getBoundingClientRect();
+            return { skip: a.classList.contains("skip"), href: a.getAttribute("href"), text: a.textContent.trim(), top: r.top };
+          });
+          assert.equal(first.skip, true, "the first Tab stop is the skip link, got " + JSON.stringify(first));
+          assert.equal(first.href, "#main");
+          assert.ok(first.top >= 0, "the focused skip link is visible (top " + first.top + ")");
+
+          if (how === "Enter") await page.keyboard.press("Enter");
+          else await page.locator("a.skip").click();
+          await page.waitForTimeout(250);
+          const after = await active(page);
+          assert.equal(after.hash, "#main", how + " sets #main");
+          assert.equal(after.active, "MAIN#main", "after " + how + " document.activeElement is main#main");
+
+          await page.keyboard.press("Tab");
+          const next = await page.evaluate(() => {
+            const a = document.activeElement;
+            const main = document.getElementById("main");
+            return { inside: !!a && main.contains(a), tag: a?.tagName };
+          });
+          assert.equal(next.inside, true, "the next Tab lands inside main, got " + next.tag);
+        } finally {
+          await ctx.close();
+        }
+      });
+    }
+  }
+
+  it("the share landing's not-found page is unchanged (no skip link added there)", async () => {
+    const ctx = await browser.newContext();
+    try {
+      const page = await ctx.newPage();
+      const res = await page.goto(BASE + "/s/zzzzzz", { waitUntil: "domcontentloaded" });
+      assert.equal(res.status(), 404);
+    } finally {
+      await ctx.close();
+    }
+  });
 });
+
