@@ -26,6 +26,13 @@ service = "dl-leads"
 binding = "UPSTREAM"
 service = "warrendugan-private"
 
+# Public signup verification email: the Cloudflare Email Sending binding (no API key), restricted to the notify.greenput.com
+# sender, as in apps/greenput/wrangler.toml. The mailer stays inert until EMAIL_FROM and MAIL_SENDING=on also exist; both come
+# from Doppler duganlabs through the deploy (deploy.json secrets), never from [vars]. Staging declares no binding, so it never sends.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["hello@notify.greenput.com"]
+
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
 #   OWNER_EMAILS   who may open /app and private.<domain> (passkey gate)

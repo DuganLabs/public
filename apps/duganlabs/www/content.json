@@ -1,7 +1,7 @@
 {
   "name": "DuganLabs",
   "domain": "duganlabs.com",
-  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL" },
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL", "doubleOptIn": { "enabled": true } },
   "source": "duganlabs",
   "analyticsToken": "6981519c3a644291a8fbd89f5fd51fdb",
   "status": "coming-soon",

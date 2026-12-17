@@ -1,4 +1,4 @@
-// T22: the sender wiring is declared as code, mail settings come only from Doppler through the deploy, and double opt-in stays off.
+// T22: the sender wiring is declared as code, mail settings come only from Doppler through the deploy, and every public site runs double opt-in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -34,9 +34,23 @@ test('EMAIL_FROM and MAIL_SENDING come from Doppler through the deploy, never fr
   assert.ok(manifest.workers['dl-leads'].secrets.includes('MAIL_EVENTS_SECRET'));
 });
 
-test('double opt-in stays off on every tenant until the F19 lawyer review is recorded', () => {
-  const files = [];
-  for (const d of readdirSync(new URL('apps/', root))) for (const f of ['content.json', 'www/content.json']) if (existsSync(new URL('apps/' + d + '/' + f, root))) files.push('apps/' + d + '/' + f);
-  assert.ok(files.length >= 11, 'found ' + files.length + ' tenant contents');
-  for (const f of files) assert.notEqual(JSON.parse(read(f)).signup?.doubleOptIn?.enabled, true, f);
+const SITES = { greenput: 'apps/greenput', basenative: 'apps/basenative/www', boxsized: 'apps/boxsized/www', duganlabs: 'apps/duganlabs/www', hipowerinc: 'apps/hipowerinc/www', pendingbusiness: 'apps/pendingbusiness/www', t4bs: 'apps/t4bs/www', theduganhouse: 'apps/theduganhouse/www', visitnorthwood: 'apps/visitnorthwood/www', warrendugan: 'apps/warrendugan/www', warrenmd: 'apps/warrenmd/www' };
+
+test('all 11 public sites send the signup verification email: double opt-in on, EMAIL binding in production only, mail settings from Doppler', () => {
+  const manifest = JSON.parse(read('tools/secrets/manifest.json'));
+  for (const [app, dir] of Object.entries(SITES)) {
+    assert.equal(JSON.parse(read(dir + '/content.json')).signup?.doubleOptIn?.enabled, true, app + ' double opt-in');
+    const toml = read(dir + '/wrangler.toml');
+    const [prod, staging = ''] = toml.split(/^\[env\.staging\]/m);
+    assert.match(prod, /\[\[send_email\]\]\nname = "EMAIL"\nallowed_sender_addresses = \["hello@notify\.greenput\.com"\]/, app + ' EMAIL binding');
+    assert.ok(!/send_email/.test(staging), app + ' staging must not be able to send');
+    assert.ok(!/^(EMAIL_FROM|MAIL_SENDING)\s*=/m.test(toml), app + ' no mail [vars]');
+    const deploy = JSON.parse(read(dir + '/deploy.json'));
+    for (const n of ['OWNER_EMAILS', 'OWNER_AUTH_SECRET', 'OWNER_SETUP_TOKEN', 'EMAIL_FROM', 'MAIL_SENDING']) assert.ok(deploy.secrets.includes(n), app + ' deploy ' + n);
+    const worker = toml.match(/^name = "([^"]+)"/m)[1];
+    for (const n of ['EMAIL_FROM', 'MAIL_SENDING']) {
+      assert.ok(manifest.workers[worker].secrets.includes(n), worker + ' ' + n);
+      assert.ok(!manifest.workers[worker + '-staging'].secrets.includes(n), worker + '-staging ' + n);
+    }
+  }
 });

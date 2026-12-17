@@ -1,7 +1,7 @@
 {
   "name": "VisitNorthwood",
   "domain": "visitnorthwood.com",
-  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna" },
+  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXUM0-4nsXFna", "doubleOptIn": { "enabled": true } },
   "source": "visitnorthwood",
   "analyticsToken": "d673c33d84e945f6932434c90fd63b50",
   "status": "coming-soon",

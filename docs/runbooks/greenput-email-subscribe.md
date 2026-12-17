@@ -6,15 +6,15 @@ Gate (a flow type is offered to customers only after all of these): 30 days on a
 
 ## Overview
 * Visitor submits email form via `createTenant` in `libs/greenput`.
-* Double opt-in is OFF for all tenants until Warren records his go on the final consent copy (greenput T31) on greenput board card T31.
-* Set `signup.doubleOptIn.enabled` in tenant `content.json` only after T31 review.
+* Double opt-in is ON for all 11 public sites (Warren via Chief, Dec 17 2026): every public signup gets the 6-digit verification email and link from hello@notify.greenput.com.
+* `signup.doubleOptIn.enabled` lives in each tenant `content.json`.
 * Confirmation and subscriber mail processed via mailer in `libs/greenput/src/mailer.js`.
 * Lead states: `pending`, `confirmed`, `unsubscribed`, `suppressed`.
 * Only `confirmed` status counts as a lead.
 * All consent history is recorded in the `consent_events` ledger table.
 
 ## Setup
-* The `EMAIL` `send_email` binding is declared in apps/greenput/wrangler.toml (production only, sender restricted to notify.greenput.com).
+* The `EMAIL` `send_email` binding is declared in all 11 public site wrangler.toml files (production only, sender restricted to notify.greenput.com).
 * EMAIL_FROM and MAIL_SENDING live in Doppler duganlabs/repository (and prd_gates) and reach the Worker through the deploy; MAIL_EVENTS_SECRET and BOOKING_LINK_SECRET reach dl-leads the same way (DL_LEADS_* names).
 * Set `EMAIL_FROM` to an address on `notify.greenput.com`.
 * Set `MAIL_SENDING=on`.

@@ -66,7 +66,14 @@
         "config": "apps/basenative/www/wrangler.toml",
         "artifact": "dist/apps/basenative/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -88,6 +95,7 @@
             "path": "apps/basenative/www/wrangler.toml",
             "names": [
               "dl-basenative",
+              "EMAIL",
               "dl-basenative-staging"
             ],
             "main": "apps/basenative/www/src/index.js",
@@ -113,6 +121,7 @@
         ],
         "names": [
           "dl-basenative",
+          "EMAIL",
           "dl-basenative-staging"
         ],
         "main": "apps/basenative/www/src/index.js",
@@ -173,7 +182,14 @@
         "config": "apps/boxsized/www/wrangler.toml",
         "artifact": "dist/apps/boxsized/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -195,6 +211,7 @@
             "path": "apps/boxsized/www/wrangler.toml",
             "names": [
               "dl-boxsized",
+              "EMAIL",
               "dl-boxsized-staging"
             ],
             "main": "apps/boxsized/www/src/index.js",
@@ -220,6 +237,7 @@
         ],
         "names": [
           "dl-boxsized",
+          "EMAIL",
           "dl-boxsized-staging"
         ],
         "main": "apps/boxsized/www/src/index.js",
@@ -323,7 +341,14 @@
         "config": "apps/duganlabs/www/wrangler.toml",
         "artifact": "dist/apps/duganlabs/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -345,6 +370,7 @@
             "path": "apps/duganlabs/www/wrangler.toml",
             "names": [
               "dl-duganlabs",
+              "EMAIL",
               "dl-duganlabs-staging"
             ],
             "main": "apps/duganlabs/www/src/index.js",
@@ -372,6 +398,7 @@
         ],
         "names": [
           "dl-duganlabs",
+          "EMAIL",
           "dl-duganlabs-staging"
         ],
         "main": "apps/duganlabs/www/src/index.js",
@@ -896,7 +923,14 @@
         "config": "apps/hipowerinc/www/wrangler.toml",
         "artifact": "dist/apps/hipowerinc/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -918,6 +952,7 @@
             "path": "apps/hipowerinc/www/wrangler.toml",
             "names": [
               "gp-hipowerinc",
+              "EMAIL",
               "gp-hipowerinc-staging"
             ],
             "main": "apps/hipowerinc/www/src/index.js",
@@ -943,6 +978,7 @@
         ],
         "names": [
           "gp-hipowerinc",
+          "EMAIL",
           "gp-hipowerinc-staging"
         ],
         "main": "apps/hipowerinc/www/src/index.js",
@@ -1117,7 +1153,14 @@
         "config": "apps/pendingbusiness/www/wrangler.toml",
         "artifact": "dist/apps/pendingbusiness/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -1139,6 +1182,7 @@
             "path": "apps/pendingbusiness/www/wrangler.toml",
             "names": [
               "dl-pendingbusiness",
+              "EMAIL",
               "dl-pendingbusiness-staging"
             ],
             "main": "apps/pendingbusiness/www/src/index.js",
@@ -1168,6 +1212,7 @@
         ],
         "names": [
           "dl-pendingbusiness",
+          "EMAIL",
           "dl-pendingbusiness-staging"
         ],
         "main": "apps/pendingbusiness/www/src/index.js",
@@ -1325,7 +1370,14 @@
         "config": "apps/t4bs/www/wrangler.toml",
         "artifact": "dist/apps/t4bs/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -1347,6 +1399,7 @@
             "path": "apps/t4bs/www/wrangler.toml",
             "names": [
               "dl-t4bs",
+              "EMAIL",
               "dl-t4bs-staging"
             ],
             "main": "apps/t4bs/www/src/index.js",
@@ -1377,6 +1430,7 @@
         ],
         "names": [
           "dl-t4bs",
+          "EMAIL",
           "dl-t4bs-staging"
         ],
         "main": "apps/t4bs/www/src/index.js",
@@ -1553,7 +1607,14 @@
         "config": "apps/theduganhouse/www/wrangler.toml",
         "artifact": "dist/apps/theduganhouse/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -1575,6 +1636,7 @@
             "path": "apps/theduganhouse/www/wrangler.toml",
             "names": [
               "dl-theduganhouse",
+              "EMAIL",
               "dl-theduganhouse-staging"
             ],
             "main": "apps/theduganhouse/www/src/index.js",
@@ -1600,6 +1662,7 @@
         ],
         "names": [
           "dl-theduganhouse",
+          "EMAIL",
           "dl-theduganhouse-staging"
         ],
         "main": "apps/theduganhouse/www/src/index.js",
@@ -1659,7 +1722,14 @@
         "config": "apps/visitnorthwood/www/wrangler.toml",
         "artifact": "dist/apps/visitnorthwood/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -1681,6 +1751,7 @@
             "path": "apps/visitnorthwood/www/wrangler.toml",
             "names": [
               "dl-visitnorthwood",
+              "EMAIL",
               "dl-visitnorthwood-staging"
             ],
             "main": "apps/visitnorthwood/www/src/index.js",
@@ -1706,6 +1777,7 @@
         ],
         "names": [
           "dl-visitnorthwood",
+          "EMAIL",
           "dl-visitnorthwood-staging"
         ],
         "main": "apps/visitnorthwood/www/src/index.js",
@@ -1765,7 +1837,14 @@
         "config": "apps/warrendugan/www/wrangler.toml",
         "artifact": "dist/apps/warrendugan/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -1787,6 +1866,7 @@
             "path": "apps/warrendugan/www/wrangler.toml",
             "names": [
               "dl-warrendugan",
+              "EMAIL",
               "dl-warrendugan-staging"
             ],
             "main": "apps/warrendugan/www/src/index.js",
@@ -1814,6 +1894,7 @@
         ],
         "names": [
           "dl-warrendugan",
+          "EMAIL",
           "dl-warrendugan-staging"
         ],
         "main": "apps/warrendugan/www/src/index.js",
@@ -1957,7 +2038,14 @@
         "config": "apps/warrenmd/www/wrangler.toml",
         "artifact": "dist/apps/warrenmd/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -1979,6 +2067,7 @@
             "path": "apps/warrenmd/www/wrangler.toml",
             "names": [
               "dl-warrenmd",
+              "EMAIL",
               "dl-warrenmd-staging"
             ],
             "main": "apps/warrenmd/www/src/index.js",
@@ -2004,6 +2093,7 @@
         ],
         "names": [
           "dl-warrenmd",
+          "EMAIL",
           "dl-warrenmd-staging"
         ],
         "main": "apps/warrenmd/www/src/index.js",
@@ -2923,7 +3013,14 @@
         ]
       },
       "basenative": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
@@ -2981,7 +3078,14 @@
         ]
       },
       "boxsized": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
@@ -2995,7 +3099,14 @@
         ]
       },
       "duganlabs": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
@@ -3090,7 +3201,14 @@
         ]
       },
       "hipowerinc": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
@@ -3118,7 +3236,14 @@
         ]
       },
       "pendingbusiness": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "OWNER_HANDLES",
           "PRIVATE_HOST",
@@ -3140,7 +3265,14 @@
         ]
       },
       "t4bs": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "GAME_DB",
           "OWNER_HANDLES",
@@ -3164,21 +3296,42 @@
         ]
       },
       "theduganhouse": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
       },
       "visitnorthwood": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
       },
       "warrendugan": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
@@ -3189,7 +3342,14 @@
         "vars": []
       },
       "warrenmd": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
