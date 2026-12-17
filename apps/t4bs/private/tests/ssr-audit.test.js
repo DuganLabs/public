@@ -368,3 +368,58 @@ describe("share landing copy — functions/s/[id].js", () => {
     assert.equal(og(html, "og:url"), "https://staging.t4bs.com/s/k5n4zwar");
   });
 });
+
+/* t4bs/T332320 — the /s/{id} share landing gets the same skip link as the
+   game shell (#253), a <main id="main" tabindex="-1"> landmark to land
+   it on, and a canonical that matches its og:url on the private host.
+   The `?legacy=1` static shell gets the same skip link. Behaviour (Tab,
+   Enter, click) is checked in tests/skip-link.browser.test.mjs. */
+describe("t4bs/T332320 share landing and legacy shell skip links", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const CARD = {
+    id: "k5n4zwar", sessionId: "s1", userId: null, puzzleId: 7,
+    category: "Proverbs", score: 87, won: 1, grid: "",
+    createdAt: "2026-09-15T00:00:00Z",
+  };
+  const landing = async (env = {}) => {
+    const res = await shareLanding({
+      request: new Request("https://private.t4bs.com/s/k5n4zwar"),
+      env: { PUBLIC_ORIGIN: "https://private.t4bs.com", DB: { prepare: () => ({ bind: () => ({ first: async () => ({ ...CARD }) }) }) }, ...env },
+      params: { id: "k5n4zwar" },
+    });
+    assert.equal(res.status, 200);
+    return await res.text();
+  };
+  const bodyOf = (html) => html.slice(html.search(/<body[^>]*>/)).replace(/^<body[^>]*>\s*/, "");
+
+  it("/s/:id opens with the skip link, first in <body>", async () => {
+    assert.match(bodyOf(await landing()), /^<a class="skip" href="#main">Skip to main content<\/a>/);
+  });
+
+  it("/s/:id wraps its content in exactly one <main id=\"main\" tabindex=\"-1\">", async () => {
+    const html = await landing();
+    assert.equal((html.match(/<main\b/g) || []).length, 1);
+    assert.match(html, /<main id="main" tabindex="-1"[^>]*>[\s\S]*Play today's puzzle[\s\S]*<\/main>/);
+  });
+
+  it("/s/:id has a canonical on the private host, equal to its og:url", async () => {
+    const html = await landing();
+    const want = "https://private.t4bs.com/s/k5n4zwar";
+    assert.ok(html.includes('<link rel="canonical" href="' + want + '" />'), "canonical " + want);
+    assert.ok(html.includes('<meta property="og:url" content="' + want + '" />'), "og:url " + want);
+    assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
+  });
+
+  it("/s/:id skip link is hidden until focused, then fixed top-left (same as #253)", async () => {
+    const html = await landing();
+    assert.match(html, /a\.skip\{position:fixed;top:8px;left:8px;[^}]*transform:translateY\(-200%\)/);
+    assert.match(html, /a\.skip:focus\{transform:none/);
+  });
+
+  it("/?legacy=1 shell opens with the skip link, first in <body>", () => {
+    const html = readFileSync(join(here, "../index.html"), "utf8");
+    assert.match(bodyOf(html), /^<a class="skip" href="#main">Skip to main content<\/a>/);
+    assert.match(html, /a\.skip\{position:fixed;top:8px;left:8px;[^}]*transform:translateY\(-200%\)/);
+    assert.match(html, /a\.skip:focus\{transform:none/);
+  });
+});

@@ -102,12 +102,12 @@ export const SSR_CRITICAL_STYLE_HASH =
  *  hash. Vite does not minify inline <style> in HTML, so the source and
  *  built blocks are byte-identical and one hash covers both. */
 export const LEGACY_CRITICAL_STYLE_HASH =
-  "'sha256-G2qTec3kzh8MFSk/1bChxfXe124gqj7g5BnI3vp5154='";
+  "'sha256-yZTjNg5+svL+ODx6hT8M/6r95ovHgH2TOqCqeIBt7cE='";
 
 /** PAGE_STYLE in functions/s/[id].js — the share-landing chrome, used
  *  by both the real landing page and its not-found variant. */
 export const SHARE_PAGE_STYLE_HASH =
-  "'sha256-6iVEUOWWcxJGyQeabqBdSH4RueN9k86Le1VYt9wcyNM='";
+  "'sha256-NDkMpSh1lA1kFmFk7SsuV6Bn4uJ9be0ExlD6x3TCydc='";
 
 /** The `onload="this.media='all'"` attribute on the Google Fonts
  *  stylesheet link, in BOTH view trees. This is the media=print swap
