@@ -368,7 +368,10 @@ describe('POST /api/admin/auth/webauthn/register/verify, real library', () => {
     expect(rows[0].request_id).toBe(res.headers.get('X-Request-ID'));
     expect(JSON.parse(rows[0].metadata ?? '{}')).toMatchObject({
       surface: 'admin',
-      expectedOrigins: ['https://private.greenput.com', 'https://admin.greenput.com'],
+      expectedOrigins: [
+        'https://private.greenput.com',
+        'https://admin.greenput.com',
+      ],
     });
   });
 
@@ -387,7 +390,11 @@ describe('POST /api/admin/auth/webauthn/register/verify, real library', () => {
     const res = await send(
       adminRouter,
       url,
-      responseBody('https://private.greenput.com', 'webauthn.create', CHALLENGE),
+      responseBody(
+        'https://private.greenput.com',
+        'webauthn.create',
+        CHALLENGE,
+      ),
       { adminSession: { isAdmin: true, adminId: 'a1', email: 'r@g.com' } },
     );
     expect(res.status).toBe(500);
