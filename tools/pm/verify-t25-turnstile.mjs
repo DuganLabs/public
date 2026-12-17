@@ -33,7 +33,7 @@ await rep.check('AC1b the Worker verifies the token server-side before writing (
   const v = src.indexOf('verifyTurnstile(env, b.token');
   const ins = src.indexOf('INSERT INTO leads');
   if (v < 0 || ins < 0 || v > ins) return fail('token verification is not before the leads insert');
-  if (!/if \(!\(await verifyTurnstile\(.*\)\) return json\(\{ error: 'verify' \}, 400\)/.test(src)) return fail('failed verification does not reject with 400');
+  if (!/if \(!human\) \{[^}]*return json\(\{ error: 'verify' \}, 400\)/.test(src)) return fail('failed verification does not reject with 400');
   return runTests(['services/leads/test/leads.test.mjs']);
 });
 

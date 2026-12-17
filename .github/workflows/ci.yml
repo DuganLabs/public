@@ -264,6 +264,7 @@ jobs:
           OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
           OWNER_AUTH_SECRET: ${{ secrets.OWNER_AUTH_SECRET }}
           OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
+          TEST_OWNER_EMAILS: ${{ secrets.TEST_OWNER_EMAILS }}
           TURNSTILE_SECRETS: ${{ secrets.DL_LEADS_TURNSTILE_SECRETS_STAGING }}
           IP_SALT: ${{ secrets.DL_LEADS_IP_SALT }}
           BOOKING_LINK_SECRET: ${{ secrets.DL_LEADS_BOOKING_LINK_SECRET_STAGING }}
@@ -320,6 +321,7 @@ jobs:
           OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
           OWNER_AUTH_SECRET: ${{ secrets.OWNER_AUTH_SECRET }}
           OWNER_SETUP_TOKEN: ${{ secrets.OWNER_SETUP_TOKEN }}
+          TEST_OWNER_EMAILS: ${{ secrets.TEST_OWNER_EMAILS }}
           TURNSTILE_SECRETS: ${{ secrets.DL_LEADS_TURNSTILE_SECRETS }}
           IP_SALT: ${{ secrets.DL_LEADS_IP_SALT }}
           BOOKING_LINK_SECRET: ${{ secrets.DL_LEADS_BOOKING_LINK_SECRET }}

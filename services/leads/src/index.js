@@ -123,8 +123,8 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
   const service = typeof b.service === 'string' ? b.service.slice(0, 60) : null;
   const smsConsent = b.smsConsent === true && !!b.phone && typeof b.smsConsentVersion === 'string' && b.smsConsentVersion.length > 0;
   const res = await env.DB.prepare(
-    `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, phone, service, zip, consent_at, sms_consent, sms_consent_version, sms_consent_at, consent_text_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?, ?, CASE WHEN ? = 1 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END, ?)
+    `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, phone, service, zip, consent_at, sms_consent, sms_consent_version, sms_consent_at, consent_text_hash, turnstile, turnstile_verified_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ?, ?, CASE WHEN ? = 1 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END, ?, 'pass', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
      ON CONFLICT (email, source) DO NOTHING`,
   ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null,
     b.phone ?? null, service, b.zip ?? null, smsConsent ? 1 : 0, smsConsent ? b.smsConsentVersion.slice(0, 20) : null, smsConsent ? 1 : 0, textHash).run();
