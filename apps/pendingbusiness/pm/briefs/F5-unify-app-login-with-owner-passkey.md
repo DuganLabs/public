@@ -1,6 +1,6 @@
 # F5 — Unify app login with the shared /owner passkey
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 3
 - worker: CAO +1
