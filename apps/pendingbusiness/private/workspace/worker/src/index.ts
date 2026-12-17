@@ -18,7 +18,6 @@ import { requireAuth } from './middleware/auth.js';
 import { sessionUser } from './auth/session.js';
 import { applySecurityHeaders } from './middleware/security.js';
 import { health } from './routes/health.js';
-import { postWaitlist } from './routes/waitlist.js';
 import { getSituation } from './routes/situation.js';
 import { postScenario, listScenarios, deleteScenario } from './routes/scenario.js';
 import { getHousehold, patchHousehold } from './routes/household.js';
@@ -91,7 +90,6 @@ function serveAsset(env: Env, request: Request, asset: string): Promise<Response
 }
 
 router.get('/api/health', health);
-router.post('/api/waitlist', postWaitlist);
 
 // The public landing has no link to the dashboard on purpose (it is the
 // marketing page for people without a passkey). A visitor whose session

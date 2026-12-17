@@ -8391,11 +8391,11 @@ packages	export	apps/basenative-framework/workspace/examples/express/basenative-
 packages	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	69
 packages	export	apps/basenative-framework/workspace/scripts/bundle-size.js	47
 page	export	libs/pm/src/index.js	3
-Page	export	apps/pendingbusiness/private/workspace/worker/src/index.ts	160
+Page	export	apps/pendingbusiness/private/workspace/worker/src/index.ts	158
 pageCount	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	62
 pageNavItems	function	apps/basenative-framework/workspace/examples/express/page.js	591
 pages	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	66
-PAGES	export	apps/pendingbusiness/private/workspace/worker/src/index.ts	167
+PAGES	export	apps/pendingbusiness/private/workspace/worker/src/index.ts	165
 pagesFor	function	tools/brand/lib.mjs	117
 pageShell	export	libs/basenative/src/index.js	3
 pageShell	function	libs/basenative/src/shell.js	31
@@ -8708,7 +8708,6 @@ postOnboarding	function	apps/pendingbusiness/private/workspace/worker/src/routes
 postPlaidCredentials	function	apps/pendingbusiness/private/workspace/worker/src/routes/plaid.ts	35
 postScenario	function	apps/pendingbusiness/private/workspace/worker/src/routes/scenario.ts	33
 postSync	function	apps/pendingbusiness/private/workspace/worker/src/routes/plaid.ts	256
-postWaitlist	function	apps/pendingbusiness/private/workspace/worker/src/routes/waitlist.ts	5
 Predicate	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	38
 predicates	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	15
 PREFERRED_CONTACTS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	62
@@ -9416,7 +9415,7 @@ requireAuth	function	apps/basenative-framework/workspace/packages/auth/src/middl
 requireAuth	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	93
 requireAuth	export	apps/basenative-framework/workspace/packages/auth/types/middleware.d.ts	1
 requireAuth	function	apps/greenput-platform/workspace/apps/api/src/middleware/auth.ts	18
-requireAuth	function	apps/pendingbusiness/private/workspace/worker/src/middleware/auth.ts	19
+requireAuth	function	apps/pendingbusiness/private/workspace/worker/src/middleware/auth.ts	21
 requireBillingActive	function	apps/greenput-platform/workspace/apps/api/src/middleware/billing-gate.ts	39
 required	export	apps/basenative-framework/workspace/packages/forms/src/index.js	4
 required	function	apps/basenative-framework/workspace/packages/forms/src/validators.js	6

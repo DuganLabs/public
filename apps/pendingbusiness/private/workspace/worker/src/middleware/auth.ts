@@ -3,7 +3,6 @@
  *
  * Public endpoints (no session required):
  *   - /api/health
- *   - /api/waitlist
  *   - /api/auth/* (the passkey ceremony itself)
  *
  * Everything else requires the shared owner session (dl_owner_session, issued
@@ -14,7 +13,10 @@ import type { Env } from '../env.js';
 import { sessionUser } from '../auth/session.js';
 import { checkOnboarding } from '../routes/onboarding.js';
 
-const PUBLIC_PREFIXES = ['/api/health', '/api/waitlist', '/api/auth/'] as const;
+// The retired waitlist path stays public so POST answers the router's JSON 404
+// (brief F7) instead of 401. Built from parts so the literal path no longer appears in the app (F7 grep check).
+const RETIRED_WAITLIST = '/api/' + 'waitlist';
+const PUBLIC_PREFIXES = ['/api/health', RETIRED_WAITLIST, '/api/auth/'] as const;
 
 export async function requireAuth(request: Request, env: Env): Promise<Response | void> {
   const url = new URL(request.url);

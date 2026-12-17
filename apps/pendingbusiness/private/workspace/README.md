@@ -43,7 +43,7 @@ Required GitHub Actions secrets:
 
 ## Auth
 
-Passkey (WebAuthn) login via [`@basenative/auth-webauthn`](https://github.com/DuganLabs/basenative/tree/main/packages/auth-webauthn). All `/api/*` routes are gated except `/api/health`, `/api/waitlist`, and the passkey ceremony itself (`/api/auth/*`).
+Passkey (WebAuthn) login via [`@basenative/auth-webauthn`](https://github.com/DuganLabs/basenative/tree/main/packages/auth-webauthn). All `/api/*` routes are gated except `/api/health` and the passkey ceremony itself (`/api/auth/*`). The app's old waitlist POST route is retired (brief F7); signups go through the GreenPut signup on the apex.
 
 Set up a passkey from `/account.html` once per device. Sessions live for 30 days in an `HttpOnly; Secure; SameSite=Lax` cookie (`pb_auth`). Admin handles are seeded from `ADMIN_HANDLES` in [worker/wrangler.toml](worker/wrangler.toml) on login.
 
