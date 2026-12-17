@@ -105,7 +105,7 @@ test('pendingbusiness T5: hero copy, Notify me, Sign in link, and the old invite
   const order = ['<h1 id="h">PendingBusiness.</h1>', 'class="lede subline">Private.</p>', '<form id="lead"', '</form>', '<p class="signin"><a href="https://private.pendingbusiness.com/">Sign in</a></p>'].map((s) => main.indexOf(s));
   order.forEach((i, k) => assert.ok(i >= 0, 'missing hero part ' + k));
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'DOM order h1, subline, form, sign-in link');
-  assert.match(main, /<button class="btn" type="submit">Notify me<\/button>/);
+  assert.match(main, /<button class="btn" type="submit"[^>]*>Notify me<\/button>/);
   assert.match(html, /<meta name="description" content="PendingBusiness\. Private\.">/);
   assert.match(html, /<title>PendingBusiness\. Private\.<\/title>/);
   assert.match(html, /<label for="consent">Yes, email me news and updates about PendingBusiness from pendingbusiness.com\./);
@@ -146,10 +146,10 @@ test('signup.cta and signup.signin: set, unset and invalid values', async () => 
   const assets = (await import('../../../apps/t4bs/www/brand/assets.generated.js')).default;
   const page = async (content) => (await createTenant(content, assets).fetch(new Request('https://t4bs.com/'), { TURNSTILE_SITE_KEY: content.signup.turnstileSitekey }, { waitUntil() {} })).text();
   const plain = await page(base);
-  assert.match(plain, /<button class="btn" type="submit">Get early access<\/button>/, 'unset signup.cta keeps today\'s label');
+  assert.match(plain, /<button class="btn" type="submit"[^>]*>Get early access<\/button>/, 'unset signup.cta keeps today\'s label');
   assert.doesNotMatch(plain, /signin/);
   const set = await page({ ...base, signup: { ...base.signup, cta: 'Notify me' } });
-  assert.match(set, /<button class="btn" type="submit">Notify me<\/button>/);
+  assert.match(set, /<button class="btn" type="submit"[^>]*>Notify me<\/button>/);
 });
 
 // t4bs T5 (F3): the apex is the centered "T4BS." / "A game." hero with the email
@@ -161,7 +161,7 @@ test('t4bs T5: hero copy, Notify me, Sign in and play link, and the v1 pitch mar
   const order = ['<h1 id="h">T4BS.</h1>', 'class="lede subline">A game.</p>', '<form id="lead"', '</form>', '<p class="signin"><a href="https://private.t4bs.com/">Sign in and play</a></p>'].map((s) => main.indexOf(s));
   order.forEach((i, k) => assert.ok(i >= 0, 'missing hero part ' + k));
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'DOM order h1, subline, form, sign-in link');
-  assert.match(main, /<button class="btn" type="submit">Notify me<\/button>/);
+  assert.match(main, /<button class="btn" type="submit"[^>]*>Notify me<\/button>/);
   assert.match(main, /name="cf-turnstile-response"|cf-turnstile|data-sitekey/, 'Turnstile present');
   assert.ok((main.match(/<button[^>]*class="btn"/g) ?? []).length === 1, 'one filled button in the hero');
   assert.match(html, /<meta name="description" content="T4BS\. A game\. Sign in and play\.">/);
