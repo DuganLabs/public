@@ -85,7 +85,7 @@ function harness({ condOptionsDelay = 0, modalOptionsDelay = 0, modal = 'ok', ig
 
 test('a click while autofill is waiting signs in (the conditional request is aborted first)', async () => {
   const h = harness();
-  await tick(5); // autofill request is pending
+  for (let i = 0; i < 200 && !h.log.includes('get conditional'); i++) await tick(5); // autofill request is pending
   assert.deepEqual(h.log, ['get conditional']);
   h.click();
   await tick(40);
@@ -115,7 +115,7 @@ test('five sign-ins in a row with the click racing autofill all succeed', async 
 
 test('a dismissed prompt says so, resets the button and restarts autofill', async () => {
   const h = harness({ modal: 'dismiss' });
-  await tick(5);
+  for (let i = 0; i < 200 && !h.log.includes('get conditional'); i++) await tick(5);
   h.click();
   await tick(40);
   assert.equal(h.st.textContent, 'Passkey prompt was dismissed.');
@@ -126,7 +126,7 @@ test('a dismissed prompt says so, resets the button and restarts autofill', asyn
 
 test("a click does not hang when the browser ignores the abort of the autofill request", async () => {
   const h = harness({ ignoreAbort: true });
-  await tick(5);
+  for (let i = 0; i < 200 && !h.log.includes('get conditional'); i++) await tick(5);
   assert.deepEqual(h.log, ['get conditional']);
   const t = Date.now();
   h.click();
