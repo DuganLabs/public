@@ -1,4 +1,5 @@
-import { withOwnerSessionProbe } from '@duganlabs/basenative';
+// By path, like apps/duganlabs/private: this app's package deps stay greenput + pm.
+import { withOwnerSessionProbe } from '../../../../libs/basenative/src/auth/session-probe.js';
 import { createTenant } from '@duganlabs/greenput';
 import { mountPmBoard } from '@duganlabs/pm';
 import content from '../content.json';

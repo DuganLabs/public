@@ -1183,7 +1183,6 @@
       ],
       "test": null,
       "dependsOn": [
-        "basenative-kit",
         "greenput-kit",
         "leads",
         "pendingbusiness-app",
@@ -2110,7 +2109,6 @@
         "duganlabs",
         "greenput",
         "greenput-kit",
-        "pendingbusiness",
         "pm",
         "warrendugan"
       ],
