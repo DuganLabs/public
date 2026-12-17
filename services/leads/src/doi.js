@@ -77,8 +77,8 @@ export async function requestDoi(env, b, ipHash, textHash = null, now = Date.now
   const n = nonce();
   const code = newCode();
   const ins = await env.DB.prepare(
-    "INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, consent_at, status, doi_nonce, doi_sends, doi_last_sent_at, consent_text_hash, doi_code_hash, doi_code_expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 1, ?, ?, ?, ?) ON CONFLICT (email, source) DO NOTHING",
-  ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null, iso(now), n, iso(now), textHash, await codeHash(env, n, code), codeExpiry(now)).run();
+    "INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, consent_at, status, doi_nonce, doi_sends, doi_last_sent_at, consent_text_hash, doi_code_hash, doi_code_expires_at, turnstile, turnstile_verified_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 1, ?, ?, ?, ?, 'pass', ?) ON CONFLICT (email, source) DO NOTHING",
+  ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null, iso(now), n, iso(now), textHash, await codeHash(env, n, code), codeExpiry(now), iso(now)).run();
   const row = await env.DB.prepare('SELECT * FROM leads WHERE email = ? AND source = ?').bind(b.email, b.source).first();
   await onRow?.(row); // the consent 'submit' row goes in before this signup's 'request' / 'resend'
   if (ins?.meta?.changes > 0) {
