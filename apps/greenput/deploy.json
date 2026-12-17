@@ -12,7 +12,8 @@
     "MAIL_POSTAL_ADDRESS",
     "MAIL_TEST_TOKEN",
     "MAIL_TEST_ALLOW",
-    "PM_GITHUB_TOKEN"
+    "PM_GITHUB_TOKEN",
+    "TEST_OWNER_EMAILS"
   ],
   "stages": {
     "staging": {

@@ -643,7 +643,8 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN"
+          "PM_GITHUB_TOKEN",
+          "TEST_OWNER_EMAILS"
         ],
         "stages": {
           "staging": {
@@ -3150,7 +3151,8 @@
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN"
+          "PM_GITHUB_TOKEN",
+          "TEST_OWNER_EMAILS"
         ],
         "vars": [
           "PRIVATE_HOST",
