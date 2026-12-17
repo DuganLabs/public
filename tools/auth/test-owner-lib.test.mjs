@@ -52,3 +52,19 @@ test('orphan removal refuses when unsafe', () => {
   assert.throws(() => planOrphanRemoval(rows, { testEmail: T, keepId: '', rpId: 'pendingbusiness.com' }), /no usable id/);
   assert.equal(deleteSql({ orphans: [], testEmail: T, rpId: 'pendingbusiness.com' }), '');
 });
+
+import { spawnSync } from 'node:child_process';
+
+test('--apply without --expect is refused before any database access', () => {
+  const script = new URL('./remove-orphan-test-owner.mjs', import.meta.url);
+  const env = { ...process.env, PATH: '/nonexistent', TEST_OWNER_EMAILS: T, TEST_OWNER_CREDENTIALS: JSON.stringify({ 'pendingbusiness.com': { id: K } }) };
+  const run = (...a) => spawnSync(process.execPath, [script.pathname, ...a], { encoding: 'utf8', env });
+  const r = run('--rp', 'pendingbusiness.com', '--apply');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--apply needs --expect N/);
+  const bad = run('--rp', 'pendingbusiness.com', '--apply', '--expect', 'two');
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /non-negative integer/);
+  const dry = run('--rp', 'pendingbusiness.com');
+  assert.doesNotMatch(dry.stderr, /needs --expect/);
+});

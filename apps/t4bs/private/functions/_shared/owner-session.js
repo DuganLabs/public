@@ -48,9 +48,12 @@ export async function probeOwner(request, env) {
     if (!res.ok) return null;
     const body = await res.json();
     if (!body || body.ok !== true || typeof body.email !== "string" || !body.email) return null;
+    // Allow-list, like PendingBusiness: only the known roles count; a missing or
+    // new role is signed out (fail closed).
+    if (body.role !== "owner" && body.role !== "reader") return null;
     return {
       email: body.email.trim().toLowerCase(),
-      role: body.role === "reader" ? "reader" : "owner",
+      role: body.role,
       primary: body.primary === true,
     };
   } catch {
@@ -89,7 +92,11 @@ export async function gameUserFor(who, env) {
 
 /** @param {Request} request @param {any} env */
 export async function ownerUser(request, env) {
-  return gameUserFor(await probeOwner(request, env), env);
+  try {
+    return await gameUserFor(await probeOwner(request, env), env);
+  } catch {
+    return null; // a database error after the probe reads as signed out, not a 500
+  }
 }
 
 /** Same-origin path to come back to after signing in, or "/". @param {string | null | undefined} next */

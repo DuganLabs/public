@@ -77,6 +77,7 @@ const PURPOSE = {
   theduganhouse: 'Coming-soon site for theduganhouse.com (family hub).',
   visitnorthwood: 'Coming-soon site for visitnorthwood.com (local guide).',
   audit: 'Post-deploy Lighthouse audit (report-only).',
+  'auth-tools': 'Read-only test owner (svc-test-owner) tools: sign-in check and enrollment with a CDP virtual passkey, orphan test-passkey removal, and the one-step revoke.',
   'ci-tools': 'Repo CI guards: guard.sh, protected paths, and the rebase guard that stops a push whose rebase lost test edits.',
   'deploy-tools':
     'Deploy plan and fingerprint: CI skips a deploy when the built bundle is unchanged (tests for tools/deploy).',

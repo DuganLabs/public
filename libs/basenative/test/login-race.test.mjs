@@ -22,7 +22,7 @@ function clientScript() {
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
 /** A fake page and a browser that enforces one pending WebAuthn request. */
-function harness({ condOptionsDelay = 0, modalOptionsDelay = 0, modal = 'ok' } = {}) {
+function harness({ condOptionsDelay = 0, modalOptionsDelay = 0, modal = 'ok', ignoreAbort = false } = {}) {
   const log = [];
   let pending = null;
   let optionsCalls = 0;
@@ -53,7 +53,7 @@ function harness({ condOptionsDelay = 0, modalOptionsDelay = 0, modal = 'ok' } =
         pending = m;
         const settle = (fn) => (v) => { pending = null; fn(v); };
         if (m === 'conditional') {
-          opts.signal?.addEventListener('abort', () => settle(reject)(new DOMException('aborted', 'AbortError')));
+          if (!ignoreAbort) opts.signal?.addEventListener('abort', () => settle(reject)(new DOMException('aborted', 'AbortError')));
           return; // waits for the user to pick from autofill: never, here
         }
         setTimeout(() => {
@@ -122,4 +122,19 @@ test('a dismissed prompt says so, resets the button and restarts autofill', asyn
   assert.equal(h.label.textContent, 'Sign in with passkey');
   assert.equal(h.location.assigned, null);
   assert.deepEqual(h.log, ['get conditional', 'get optional', 'get conditional']);
+});
+
+test("a click does not hang when the browser ignores the abort of the autofill request", async () => {
+  const h = harness({ ignoreAbort: true });
+  await tick(5);
+  assert.deepEqual(h.log, ['get conditional']);
+  const t = Date.now();
+  h.click();
+  await tick(2600);
+  assert.ok(Date.now() - t < 3500);
+  // The wait ended: the click went ahead (here the stuck autofill request refuses the modal
+  // get, so the page reports it and the button is usable again), instead of hanging forever.
+  assert.ok(h.log.includes('get optional'), h.log.join(','));
+  assert.equal(h.st.textContent, 'Sign-in didn’t complete. Try again.');
+  assert.equal(h.label.textContent, 'Sign in with passkey');
 });

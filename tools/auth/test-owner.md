@@ -20,7 +20,7 @@ Automated checks sign in to private.<domain> without Warren, using a CDP virtual
   - The key file is written as soon as the authenticator holds the credential, before the page redirect, so a failed redirect can't orphan a key.
   - Merge the file into `TEST_OWNER_CREDENTIALS` with the doppler CLI, then delete the file.
 - **Check:** `doppler run -p duganlabs -c repository -- node tools/auth/test-owner-check.mjs --base <origin> /pm` prints the login landing and one JSON line per page (status, title, headings, card count, form fields). It never submits.
-- **Orphans:** `doppler run -p duganlabs -c repository -- node tools/auth/remove-orphan-test-owner.mjs --rp <domain> [--expect N] [--apply]`.
+- **Orphans:** `doppler run -p duganlabs -c repository -- node tools/auth/remove-orphan-test-owner.mjs --rp <domain> [--expect N] [--apply --expect N] (`--expect` is required with `--apply`)`.
   - It is a dry run by default.
   - It removes only dl-leads rows whose email is the test owner's and whose rp_id is `<domain>`, other than the kept credential. The owner's keys never match.
 - **Revoke (one step):** `tools/auth/revoke-test-owner.sh <staging|production>`. Sessions stop on the next request.

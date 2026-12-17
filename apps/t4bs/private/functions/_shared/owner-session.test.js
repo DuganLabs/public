@@ -81,3 +81,24 @@ describe("safeNext() / ownerLoginUrl()", () => {
     assert.equal(ownerLoginUrl(null), "/owner/login?next=%2F");
   });
 });
+
+describe("fail closed", () => {
+  it("an unknown or missing role from the hub is signed out", async () => {
+    const c = "dl_owner_session=t";
+    for (const role of ["admin", "viewer", "", undefined, 1]) {
+      const who = await probeOwner(req(c), { OWNER: hub(Response.json({ ok: true, email: "o@example.com", role, primary: true })) });
+      assert.equal(who, null, String(role));
+    }
+    const owner = await probeOwner(req(c), { OWNER: hub(Response.json({ ok: true, email: "o@example.com", role: "owner", primary: true })) });
+    assert.equal(owner.role, "owner");
+  });
+  it("a database error after the probe reads as signed out, not a 500", async () => {
+    const { ownerUser } = await import("./owner-session.js");
+    const env = {
+      ADMIN_HANDLES: "wmd",
+      OWNER: hub(Response.json({ ok: true, email: "o@example.com", role: "owner", primary: true })),
+      DB: { prepare() { throw new Error("D1_ERROR: database unavailable"); } },
+    };
+    assert.equal(await ownerUser(req("dl_owner_session=t"), env), null);
+  });
+});

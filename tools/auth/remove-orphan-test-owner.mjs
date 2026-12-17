@@ -19,7 +19,9 @@ const rpId = String(opt('--rp') || '').toLowerCase();
 const expect = opt('--expect') === undefined ? undefined : Number(opt('--expect'));
 const apply = args.includes('--apply');
 const staging = args.includes('--staging');
-if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(rpId)) { console.error('usage: --rp <domain> [--expect N] [--apply] [--staging]'); process.exit(2); }
+if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(rpId)) { console.error('usage: --rp <domain> [--expect N] [--apply --expect N] [--staging]'); process.exit(2); }
+if (expect !== undefined && (!Number.isInteger(expect) || expect < 0)) { console.error('--expect must be a non-negative integer'); process.exit(2); }
+if (apply && expect === undefined) { console.error('REFUSED: --apply needs --expect N (the number of orphans the dry run showed)'); process.exit(2); }
 
 const testEmail = (process.env.TEST_OWNER_EMAILS || '').split(',')[0];
 let creds = {};
