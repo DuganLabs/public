@@ -21,44 +21,43 @@
   /* Surfaces — bg #0C0B09 from CLAUDE.md, with raised/muted steps
      matching the dialog/card chrome already in this file
      ([data-bn-region="end-overlay"] > article, line ~126). */
-  --color-surface: #0C0B09;
-  --color-surface-subtle: #15130F;
+  --bn-color-surface: #0C0B09;
+  --bn-color-surface-subtle: #15130F;
   /* -muted is upstream's generic hover tone (secondary/ghost buttons,
      menu items, dialog-close). #242018 is the hover T4BS's buttons
      already used, so pointing the token at it keeps every hovered
      surface in the app on one value. */
-  --color-surface-muted: #242018;
-  --color-surface-raised: #1C1916;
-  --color-surface-inset: #0C0B09;
-  --color-surface-inverse: #F0EDE4;
+  --bn-color-surface-muted: #242018;
+  --bn-color-surface-raised: #1C1916;
+  --bn-color-surface-inset: #0C0B09;
+  --bn-color-surface-inverse: #F0EDE4;
 
   /* Text — fg #F0EDE4, muted #988570 from CLAUDE.md. */
-  --color-text: #F0EDE4;
-  --color-text-muted: #988570;
-  --color-text-subtle: #6B5F4F;
-  --color-text-inverse: #0C0B09;
-  --color-text-link: #E8920A;
+  --bn-color-text: #F0EDE4;
+  --bn-color-text-muted: #988570;
+  --bn-color-text-subtle: #6B5F4F;
+  --bn-color-text-inverse: #0C0B09;
+  --bn-color-text-link: #E8920A;
 
   /* Border — matches the dialog border already used at line ~126. */
-  --color-border: #2C2926;
-  --color-border-strong: #3A332B;
-  --color-border-focus: #E8920A;
-  --shadow-focus: 0 0 0 2px #0C0B09, 0 0 0 4px #E8920A;
-  --color-focus-ring: #E8920A;
+  --bn-color-border: #2C2926;
+  --bn-color-border-strong: #3A332B;
+  --bn-color-border-focus: #E8920A;
+  --bn-focus-ring: 0 0 0 2px #0C0B09, 0 0 0 4px #E8920A;
 
   /* Border — control boundary (components 0.6.0). WCAG 1.4.11 requires
-     3:1 against the surface a control sits on; --color-border /
+     3:1 against the surface a control sits on; --bn-color-border /
      -strong above are decorative-only (1.58:1 for -strong against bg)
-     and stay that way. Reuse --color-text-muted's value instead:
+     and stay that way. Reuse --bn-color-text-muted's value instead:
      5.55:1 on bg, 4.94:1 on surface-raised, 5.23:1 on surface-subtle —
      clears 3:1 everywhere inputs/selects/comboboxes/checkboxes render. */
-  --color-border-control: #988570;
+  --bn-color-border-control: #988570;
 
   /* Accent — accent #E8920A from CLAUDE.md. Used for
      [data-bn="tab"][aria-selected="true"]'s underline
-     (--palette-accent-600) among others. */
-  --palette-accent-500: #E8920A;
-  --palette-accent-600: #E8920A;
+     (--bn-color-accent-600) among others. */
+  --bn-color-accent-500: #E8920A;
+  --bn-color-accent-600: #E8920A;
 
   /* Primary — what [data-bn="button"][data-variant="primary"] paints
      itself with. Same accent orange, with the -700 step carrying the
@@ -66,9 +65,9 @@
      aliases --bn-color-accent-* TO --bn-color-primary-*, so these are
      declared after the accent block above purely for readability; each
      name is set explicitly and neither inherits from the other here. */
-  --palette-primary-500: #E8920A;
-  --palette-primary-600: #E8920A;
-  --palette-primary-700: #FFA830;
+  --bn-color-primary-500: #E8920A;
+  --bn-color-primary-600: #E8920A;
+  --bn-color-primary-700: #FFA830;
 
   /* Foreground on a filled brand box (components 0.8.0). Accent orange
      is light: #FFFFFF on #E8920A is 2.46:1, well under WCAG 1.4.3's
@@ -77,34 +76,34 @@
      existed, --bn-color-white was hardcoded into the component CSS and
      this file had nothing to point at, which is why every button in
      this app was hand-rolled as [data-bn-button] instead. */
-  --color-text-on-primary: #1A0A00;
-  --color-text-on-accent: #1A0A00;
+  --bn-color-on-primary: #1A0A00;
+  --bn-color-on-accent: #1A0A00;
   /* Error red #E84444 is light too: the page fg #F0EDE4 lands at 3.36:1
      on it. The same near-black is 4.91:1. */
-  --color-text-on-error: #1A0A00;
+  --bn-color-on-error: #1A0A00;
 
   /* Control height — T4BS's 44px minimum tap target (WCAG 2.5.5), the
      min-height its buttons and inputs have always carried. Upstream
      defaults to 2.5rem/40px. */
-  --size-control-height: 44px;
+  --bn-control-height: 44px;
 
   /* Status — reuse the tile-state palette from CLAUDE.md so any
      future alert/badge/toast adoption inherits the same greens/
      yellows/reds already on screen during play. */
-  --palette-success-500: #3F9D5B;
-  --palette-success-600: #3F9D5B;
-  --color-bkg-success: rgb(63 157 91 / 0.12);
-  --color-border-success: rgb(63 157 91 / 0.4);
-  --color-text-success: #3F9D5B;
+  --bn-color-success-500: #3F9D5B;
+  --bn-color-success-600: #3F9D5B;
+  --bn-color-success-bg: rgb(63 157 91 / 0.12);
+  --bn-color-success-border: rgb(63 157 91 / 0.4);
+  --bn-color-success-text: #3F9D5B;
 
-  --palette-warning-500: #E8B73B;
-  --palette-warning-600: #E8B73B;
-  --color-bkg-warning: rgb(232 183 59 / 0.12);
-  --color-border-warning: rgb(232 183 59 / 0.4);
-  --color-text-warning: #E8B73B;
+  --bn-color-warning-500: #E8B73B;
+  --bn-color-warning-600: #E8B73B;
+  --bn-color-warning-bg: rgb(232 183 59 / 0.12);
+  --bn-color-warning-border: rgb(232 183 59 / 0.4);
+  --bn-color-warning-text: #E8B73B;
 
-  --palette-error-500: #E84444;
-  --palette-error-600: #E84444;
+  --bn-color-error-500: #E84444;
+  --bn-color-error-600: #E84444;
   /* -bg/-border/-text are what [data-bn="alert"][data-variant="error"]
      paints itself with. Set to the exact rgba/hex triple T4BS's own
      [data-bn-region="error"] box has always used (styles.css), so the
@@ -112,22 +111,22 @@
      screen now that the box is the package's alert. #FF6E6E measures
      6.77:1 on that tint over the page background and 5.90:1 on the same
      tint over a card — comfortably AA both ways. */
-  --color-bkg-error: rgb(255 77 77 / 0.08);
-  --color-border-error: rgb(255 77 77 / 0.3);
-  --color-text-error: #FF6E6E;
-  /* --color-text-error-fg (components 0.6.0): the text-safe error color
+  --bn-color-error-bg: rgb(255 77 77 / 0.08);
+  --bn-color-error-border: rgb(255 77 77 / 0.3);
+  --bn-color-error-text: #FF6E6E;
+  /* --bn-color-error-fg (components 0.6.0): the text-safe error color
      [data-bn="field-error"] reads — same red as -600/-text above, no
      separate value needed. */
-  --color-text-error-fg: var(--palette-error-600);
+  --bn-color-error-fg: var(--bn-color-error-600);
 
-  --palette-info-500: #E8920A;
-  --palette-info-600: #E8920A;
-  --color-bkg-info: rgb(232 146 10 / 0.12);
-  --color-border-info: rgb(232 146 10 / 0.4);
-  --color-text-info: #E8920A;
+  --bn-color-info-500: #E8920A;
+  --bn-color-info-600: #E8920A;
+  --bn-color-info-bg: rgb(232 146 10 / 0.12);
+  --bn-color-info-border: rgb(232 146 10 / 0.4);
+  --bn-color-info-text: #E8920A;
 
   /* Type — DM Sans is already the body font (this file, `body{}` above). */
-  --font-family-sans: 'DM Sans', system-ui, sans-serif;
+  --bn-font-family: 'DM Sans', system-ui, sans-serif;
 
   /* Radius ladder (components 0.6.0) — matches the corner radii T4BS's
      own chrome already uses, so renderDialog()/renderTabs()/inputs
@@ -136,21 +135,21 @@
      containers (cards/panels, styles.css ~253/387) = 12px,
      modal surfaces ([data-bn-region="end-overlay"] > article,
      styles.css ~126) = 14px. */
-  --size-radius-legacy-control: 8px;
-  --size-radius-legacy-container: 12px;
-  --size-radius-legacy-modal: 14px;
+  --bn-radius-control: 8px;
+  --bn-radius-container: 12px;
+  --bn-radius-modal: 14px;
 
   /* Elevation — same drop shadow the end-of-round overlay's <article>
      already uses (styles.css ~128), so [data-bn="dialog"] reads as
      the same weight of "floating card". */
-  --shadow-modal: 0 28px 72px rgb(0 0 0 / 0.7);
+  --bn-shadow-modal: 0 28px 72px rgb(0 0 0 / 0.7);
 
   /* Scrim — same tone/opacity as the end-overlay backdrop (styles.css
      ~118: rgba(10,9,7,.92)) minus its blur (component CSS hardcodes
      its own backdrop-filter: blur(4px)), so [data-bn="dialog"]'s
      ::backdrop dims to the same near-black T4BS already uses instead
      of upstream's neutral rgb(0 0 0 / 0.4). */
-  --color-bkg-scrim: rgb(10 9 7 / 0.92);
+  --bn-scrim: rgb(10 9 7 / 0.92);
 
   /* --bn-motion-fast/-base/-slow (components 0.6.0): NOT overridden.
      Upstream's defaults (150ms/200ms/300ms ease, aliased from
@@ -182,12 +181,12 @@
    wins over the package's `@layer combobox` declaration once both are
    competing for the same element.
      bg/listbox-bg #0F0E0C, fg #F0EDE4 — one step darker than
-       --color-surface (#0C0B09) so the field reads as a raised
+       --bn-color-surface (#0C0B09) so the field reads as a raised
        control against the page, same relationship styles.css already
        uses for [data-bn-region="input"].
-     border #988570 — reuses --color-border-control (see its comment
+     border #988570 — reuses --bn-color-border-control (see its comment
        above: 5.55:1 on this bg, clears the WCAG 1.4.11 3:1 control-
-       boundary minimum; the decorative --color-border is too faint
+       boundary minimum; the decorative --bn-color-border is too faint
        for that).
      option-bg-hover #242018 / -active #2E2A22 — distinguishable dark
        steps up from the field bg, same "hover < active" relationship
@@ -242,7 +241,7 @@
        instead (#F0EDE4 on #E8920A — axe-measured 2.1:1, fails AA). Set
        explicitly here, and belt-and-suspenders as a plain `color` rule
        on `.bn-kb-key--enter` in styles.css, matching the 7.86:1
-       --color-text-on-primary text color (this file, above) now used
+       --bn-color-on-primary text color (this file, above) now used
        everywhere else an accent-orange background needs readable
        text. */
     --kb-key-primary-fg: #1A0A00;

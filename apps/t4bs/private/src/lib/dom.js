@@ -2,7 +2,7 @@
    Axioms: semantic HTML, zero inline style (via class= only), hosts pass through. */
 
 import { effect } from "@basenative/runtime";
-import { renderAlert, renderButton, renderSkeleton, renderSpinner } from "./bn-components.js";
+import { renderAlert, renderButton, renderSkeleton, renderSpinner } from "@basenative/components";
 import { escapeText } from "@basenative/runtime/shared/escape";
 
 /**

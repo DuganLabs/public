@@ -9,7 +9,7 @@
  * `document.createElement('button')` and hand-style it — which is exactly what
  * this app had been doing on /account.
  */
-import { renderBadge, renderButton } from './bn-components.js';
+import { renderBadge, renderButton } from '@basenative/components';
 
 /** Parse trusted markup from a package renderer into its single root element. */
 export function fromHtml<T extends Element = HTMLElement>(html: string): T {

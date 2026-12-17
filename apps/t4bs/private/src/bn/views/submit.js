@@ -17,7 +17,7 @@
    wholesale on hydration, and nothing read its data-bn-bind marker. The
    live error box is created by the client view's bnAlert(). */
 
-import { renderButton } from "../../lib/bn-components.js";
+import { renderButton } from "@basenative/components";
 
 export default `<main id="main" tabindex="-1" aria-labelledby="submit-title" data-bn-view="submit">
   <h1 id="submit-title">Submit a phrase</h1>

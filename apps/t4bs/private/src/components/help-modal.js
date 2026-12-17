@@ -9,7 +9,7 @@
    building the whole thing as one string. */
 
 import { effect } from "@basenative/runtime";
-import { renderButton, renderCard, renderDialog } from "../lib/bn-components.js";
+import { renderButton, renderCard, renderDialog } from "@basenative/components";
 import { fromHTML } from "../lib/dom.js";
 
 const HELP_CONTENT = `

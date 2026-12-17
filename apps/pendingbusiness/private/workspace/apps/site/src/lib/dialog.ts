@@ -21,7 +21,7 @@
  * Focus management: we restore focus to the previously-focused element
  * on close, so keyboard users land back where they were.
  */
-import { nextId, renderButton, renderDialog } from './bn-components.js';
+import { nextId, renderButton, renderDialog } from '@basenative/components';
 
 export interface ConfirmOpts {
   title: string;

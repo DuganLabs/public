@@ -19,7 +19,7 @@
    existing `data-tone` attribute, which is what this file does. */
 
 import { effect } from "@basenative/runtime";
-import { createToaster } from "@basenative/components/toast";
+import { createToaster, showToast, dismissToast } from "@basenative/components";
 import { h } from "../lib/dom.js";
 
 /* Matches the previous hand-rolled implementation's timing exactly.
@@ -63,16 +63,16 @@ export function makeToaster(toastSignal) {
   let currentId = null;
 
   effect(() => {
-    const active = toaster.items();
+    const active = toaster.toasts();
     const last = active.length ? active[active.length - 1] : null;
-    toastSignal.set(last ? { text: last.message, type: last.tone } : null);
+    toastSignal.set(last ? { text: last.message, type: last.variant } : null);
   });
 
   return (text, type = "good") => {
-    if (currentId != null) toaster.dismiss(currentId);
+    if (currentId != null) dismissToast(toaster, currentId);
     currentId = null;
     requestAnimationFrame(() => {
-      currentId = toaster.push({ message: text, tone: type });
+      currentId = showToast(toaster, { message: text, variant: type });
     });
   };
 }

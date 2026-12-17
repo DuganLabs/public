@@ -18,7 +18,7 @@
  * has no option for: a `<colgroup>` of fixed widths, a per-row `data-row`
  * variant, and `aria-busy` on the body while loading.
  */
-import { renderTable, renderAlert, renderBadge } from './bn-components.js';
+import { renderTable, renderAlert, renderBadge } from '@basenative/components';
 import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
 import { effect } from '@basenative/runtime';
 
