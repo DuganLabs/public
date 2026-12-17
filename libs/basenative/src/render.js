@@ -59,8 +59,9 @@ export function beaconTag(token, nonce) {
   return `<script defer nonce="${esc(nonce)}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
 }
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '' }) {
-  const pageUrl = `https://${c.domain}${path}`;
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false }) {
+  // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
+  const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path)}`;
   const tc = themeColors(c.theme);
   return '<!doctype html>' + html`<html lang="en">
@@ -78,7 +79,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-${noindex ? '' : html`<link rel="canonical" href="${pageUrl}">`}
+${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageUrl}">`}
 <meta property="og:site_name" content="${c.name}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
@@ -375,6 +376,9 @@ export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS })
     body,
     path: paths.login,
     noindex: true,
+    // t4bs/T763800: on private.t4bs.com the login page names itself there (canonical + og:url),
+    // like the game pages. Other sites keep the apex og:url and no canonical. og:image stays the apex brand card.
+    ...(host === 'private.t4bs.com' && c.domain === 't4bs.com' ? { canonicalHost: host, canonicalOnNoindex: true } : {}),
     scripts: `<script nonce="${esc(nonce)}">${authClientScript(paths.auth)}</script>`,
   });
 }
