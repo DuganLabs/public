@@ -7,7 +7,7 @@ import {
   buildOwnerSessionCookie, derToP1363, verifyWebAuthnRegistration, verifyWebAuthnAssertion, OWNER_SESSION_COOKIE, SESSION_TTL_SECONDS,
 } from '../src/auth/webauthn.js';
 import { coseToSpki } from '../src/auth/cose.js';
-import { allowedOwners, requireOwner } from '../src/auth/access.js';
+import { allowedOwners, readerOwners, requireOwner } from '../src/auth/access.js';
 import { createPrivateGate, isPrivateHost, PRIVATE_FORM_SITE_PATHS } from '../src/auth/gate.js';
 import { memoryPasskeyStore } from '../src/auth-store.js';
 
@@ -121,7 +121,7 @@ test('requireOwner accepts only a valid session for a listed owner', async () =>
   assert.deepEqual(allowedOwners(ENV), ['owner@example.com', 'second@example.com']);
   const req = (cookie) => new Request(ORIGIN + '/', { headers: cookie ? { cookie } : {} });
   const good = await signOwnerSession('owner@example.com', SECRET);
-  assert.deepEqual(await requireOwner(req(`${OWNER_SESSION_COOKIE}=${good}`), ENV), { email: 'owner@example.com', method: 'passkey' });
+  assert.deepEqual(await requireOwner(req(`${OWNER_SESSION_COOKIE}=${good}`), ENV), { email: 'owner@example.com', method: 'passkey', role: 'owner' });
   const stranger = await signOwnerSession('stranger@example.com', SECRET);
   assert.deepEqual(await requireOwner(req(`${OWNER_SESSION_COOKIE}=${stranger}`), ENV), { deny: 'bad-token' });
   assert.deepEqual(await requireOwner(req(), ENV), { deny: 'no-token' });
@@ -148,4 +148,16 @@ test('the private-host gate: public host untouched, private host owner-only', as
   assert.equal(await (await get('https://private.example.com/docs', cookie)).text(), 'upstream /docs owner@example.com');
   assert.equal(await (await get('https://private.example.com/site', cookie)).text(), 'upstream / owner@example.com', 'home maps to upstream root');
   assert.throws(() => createPrivateGate(site, { domain: 'example.com' }), /needs/);
+});
+
+test('read-only test owner: GET/HEAD only, never alone, revoked by removing TEST_OWNER_EMAILS', async () => {
+  const env = { ...ENV, TEST_OWNER_EMAILS: 'svc-test-owner@example.invalid' };
+  assert.deepEqual(readerOwners(env), ['svc-test-owner@example.invalid']);
+  const tok = await signOwnerSession('svc-test-owner@example.invalid', SECRET);
+  const req = (method) => new Request(ORIGIN + '/pm', { method, headers: { cookie: `${OWNER_SESSION_COOKIE}=${tok}` } });
+  assert.deepEqual(await requireOwner(req('GET'), env), { email: 'svc-test-owner@example.invalid', method: 'passkey', role: 'reader' });
+  assert.equal((await requireOwner(req('HEAD'), env)).role, 'reader');
+  for (const m of ['POST', 'PUT', 'PATCH', 'DELETE']) assert.deepEqual(await requireOwner(req(m), env), { deny: 'read-only' });
+  assert.deepEqual(await requireOwner(req('GET'), ENV), { deny: 'bad-token' }, 'revoked when the list is gone');
+  assert.deepEqual(await requireOwner(req('GET'), { OWNER_AUTH_SECRET: SECRET, TEST_OWNER_EMAILS: 'svc-test-owner@example.invalid' }), { deny: 'not-configured' }, 'readers never enable auth alone');
 });

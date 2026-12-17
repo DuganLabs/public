@@ -58,10 +58,23 @@ export function allowedOwners(env) {
     .filter(Boolean);
 }
 
-/** Returns { email, method } or { deny: reason }. */
+/**
+ * Read-only test owner (svc-test-owner): emails in TEST_OWNER_EMAILS (Doppler duganlabs) may read owner
+ * pages with a passkey session but every non-GET/HEAD request is denied server-side. Revoke by removing
+ * TEST_OWNER_EMAILS from the Worker (tools/auth/revoke-test-owner.sh); sessions die on the next request.
+ */
+export function readerOwners(env) {
+  return String(env.TEST_OWNER_EMAILS ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** Returns { email, method, role } or { deny: reason }. role is 'owner' or 'reader' (read-only). */
 export async function requireOwner(request, env) {
   const url = new URL(request.url);
   const owners = allowedOwners(env);
+  const readers = readerOwners(env);
   // Local development only: wrangler dev on localhost with DEV_ACCESS_EMAIL
   // in .dev.vars. Never honoured on a real hostname.
   if (LOCAL.has(url.hostname) && env.DEV_ACCESS_EMAIL) {
@@ -80,7 +93,11 @@ export async function requireOwner(request, env) {
     if (sessionToken) {
       const claims = await verifyOwnerSession(sessionToken, env.OWNER_AUTH_SECRET);
       if (claims?.email && owners.includes(claims.email.toLowerCase())) {
-        return { email: claims.email, method: 'passkey' };
+        return { email: claims.email, method: 'passkey', role: 'owner' };
+      }
+      if (claims?.email && readers.includes(claims.email.toLowerCase())) {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return { deny: 'read-only' };
+        return { email: claims.email, method: 'passkey', role: 'reader' };
       }
       if (!hasAccessAuth) return { deny: 'bad-token' };
     }
@@ -102,7 +119,7 @@ export async function requireOwner(request, env) {
         claims = null;
       }
       if (claims?.email && owners.includes(String(claims.email).toLowerCase())) {
-        return { email: claims.email, method: 'access' };
+        return { email: claims.email, method: 'access', role: 'owner' };
       }
       return { deny: claims?.email ? 'not-owner' : 'bad-token' };
     }

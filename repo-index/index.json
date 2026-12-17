@@ -2734,6 +2734,8 @@
       "STRIPE_SECRET_KEY",
       "STRIPE_WEBHOOK_SECRET",
       "SUPPRESSION_SALT",
+      "TEST_OWNER_CREDENTIALS",
+      "TEST_OWNER_EMAILS",
       "TURNSTILE_SECRET_KEY",
       "TURNSTILE_SECRETS",
       "TWILIO_API_KEY_SECRET",
@@ -2811,6 +2813,7 @@
       "STATION_QUEUE_DB",
       "STATION_TUNNEL_URL",
       "STRIPE_PUBLISHABLE_KEY",
+      "TEST_OWNER_KEY_OUT",
       "TURNSTILE_SITE_KEY",
       "TWILIO_ACCOUNT_SID",
       "TWILIO_FROM_NUMBER",
@@ -2844,7 +2847,9 @@
           "OPENROUTER_API_KEY",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN"
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_CREDENTIALS",
+          "TEST_OWNER_EMAILS"
         ],
         "vars": [
           "EMAIL_FROM",
@@ -2853,6 +2858,7 @@
           "MAIL_SENDING",
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
+          "TEST_OWNER_KEY_OUT",
           "VERIFY_D1_ID"
         ]
       },
@@ -2910,7 +2916,8 @@
         "secrets": [
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN"
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
         ],
         "vars": [
           "ACCESS_AUD",

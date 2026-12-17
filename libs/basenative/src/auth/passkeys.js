@@ -4,7 +4,7 @@
 // (../auth-store.js contract) and never knows what backs it. Moved from
 // libs/coming-soon/src/site.js in ADR 0008 P3; behavior unchanged.
 import { coseToSpki, b64urlEncode as coseB64url } from './cose.js';
-import { allowedOwners, requireOwner } from './access.js';
+import { allowedOwners, readerOwners, requireOwner } from './access.js';
 import {
   b64urlEncode,
   buildOwnerSessionCookie,
@@ -58,7 +58,7 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
   function sessionEmailFor(match, env) {
     const owners = allowedOwners(env);
     const email = String(match?.email ?? '').trim().toLowerCase();
-    if (email && owners.includes(email)) return email;
+    if (email && (owners.includes(email) || readerOwners(env).includes(email))) return email;
     const handle = String(match?.handle ?? '').trim().toLowerCase();
     if (handle && ownerHandles(env).includes(handle) && owners[0]) return owners[0];
     return '';
@@ -234,8 +234,10 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
   async function authorizeRegistration(request, env, email, setupToken) {
     const owners = allowedOwners(env);
     const normalized = String(email ?? '').trim().toLowerCase();
-    if (!normalized || !owners.includes(normalized)) return { ok: false, message: "That email isn't authorized to set up a passkey on this site." };
-    const existingOwner = await requireOwner(request, env);
+    const isReader = !owners.includes(normalized) && readerOwners(env).includes(normalized);
+    if (!normalized || (!owners.includes(normalized) && !isReader)) return { ok: false, message: "That email isn't authorized to set up a passkey on this site." };
+    // A read-only test owner enrolls only through the setup token; an owner session never enrolls one.
+    const existingOwner = isReader ? { deny: 'reader' } : await requireOwner(request, env);
     if (!existingOwner.deny) return { ok: true, email: normalized };
     if (env.OWNER_SETUP_TOKEN && setupToken && (await timingSafeEqual(setupToken, env.OWNER_SETUP_TOKEN))) {
       return { ok: true, email: normalized };
