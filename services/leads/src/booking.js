@@ -4,7 +4,7 @@
 import { sendEmail } from '../../../apps/greenput-platform/workspace/libs/shared/notifications/src/email.ts';
 import { recordEvent } from './routing.js';
 import { signLink, verifyLink } from './links.js';
-import { recordFee, recordReversal, syncLedger, loadStripe } from './billing.js';
+import { recordFee, recordReversal, syncLedger, issueBookingInvoice, loadStripe } from './billing.js';
 
 const linkUrl = (tenant, token) => (tenant.domain && token ? `https://${tenant.domain}/b/${token}` : null);
 export const bookingLink = async (env, tenant, leadId, action) => linkUrl(tenant, await signLink(env, leadId, action));
@@ -41,6 +41,7 @@ async function commitIfReady(env, leadId, deps) {
   await recordEvent(env, leadId, r.tenant_id, 'committed');
   await recordFee(env, asBooking(r), asTenant(r));
   await syncLedger(env, asTenant(r), deps.stripe).catch(() => {});
+  await issueBookingInvoice(env, asBooking(r), asTenant(r), { stripe: deps.stripe, email: deps.email ?? sendEmail }).catch(() => {});
 }
 
 const stamp = (env, id, col) => env.DB.prepare(`UPDATE bookings SET ${col} = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND status = 'open' AND ${col} IS NULL`).bind(id).run();
@@ -113,7 +114,7 @@ export async function applyLink(env, token, deps = {}) {
     const w = await stamp(env, r.id, 'homeowner_confirmed_at');
     if (w?.meta?.changes > 0) await recordEvent(env, v.leadId, r.tenant_id, 'homeowner_confirmed');
   }
-  await commitIfReady(env, v.leadId, { stripe });
+  await commitIfReady(env, v.leadId, { stripe, email });
   const after = await load(env, v.leadId);
   return done(after.status, action === 'confirm_contractor' ? 'cancel_contractor' : 'cancel_homeowner');
 }

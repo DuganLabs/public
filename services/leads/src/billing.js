@@ -108,3 +108,49 @@ export async function handleStripeWebhook(env, raw, signature, loader = loadStri
   ).bind(inv.id, tenant?.id ?? null, status, inv.hosted_invoice_url ?? null, inv.total ?? inv.amount_due ?? 0, inv.amount_paid ?? 0, iso(inv.period_start), iso(inv.period_end), event.created ?? 0).run();
   return { status: 200, body: { ok: true, status, matchedTenant: !!tenant } };
 }
+
+/**
+ * T27 (greenput F25): after a booking commits and its ledger rows are pushed, issue one Stripe invoice for the tenant's
+ * Customer that picks up the pending items, finalize it, and email the hosted invoice link to the pilot operator.
+ * Test mode only unless the tenant allows live (stripe_live_allowed stays 0). Idempotent per booking: the invoice id is
+ * stored on bookings (migration 0010) and the Stripe idempotency key is booking-<id>. Never throws.
+ */
+export async function issueBookingInvoice(env, booking, tenant, deps = {}) {
+  const { stripe: loader = loadStripe, email = null } = deps;
+  try {
+    if (!tenant.stripe_customer_id) return { skipped: 'no-customer' };
+    const b = await env.DB.prepare('SELECT stripe_invoice_id FROM bookings WHERE id = ?').bind(booking.id).first();
+    if (b?.stripe_invoice_id) return { skipped: 'already-issued', invoiceId: b.stripe_invoice_id };
+    const cnt = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(stripe_item_id IS NULL) AS unsynced FROM usage_ledger WHERE lead_id = ?').bind(booking.lead_id).first();
+    if (!cnt?.n || cnt.unsynced) return { skipped: 'ledger-not-synced' };
+    if (liveStripeAllowed(tenant)) return { skipped: 'live-not-in-scope' }; // T27 is Stripe test mode only
+    const stripe = await loader();
+    const draft = await stripe.createStripeInvoice(env, {
+      customerId: tenant.stripe_customer_id, workspaceId: tenant.slug, description: 'Booking ' + booking.id,
+      collectionMethod: 'send_invoice', daysUntilDue: 14, idempotencyKey: 'booking-' + booking.id, pendingInvoiceItems: true,
+    });
+    const inv = draft.status === 'draft' ? await stripe.finalizeStripeInvoice(env, draft.id) : draft;
+    const won = await env.DB.prepare('UPDATE bookings SET stripe_invoice_id = ?, hosted_invoice_url = ? WHERE id = ? AND stripe_invoice_id IS NULL')
+      .bind(inv.id, inv.hosted_invoice_url ?? null, booking.id).run();
+    if (!(won?.meta?.changes > 0)) return { skipped: 'already-issued', invoiceId: inv.id };
+    await recordEvent(env, booking.lead_id, tenant.id, 'invoice_issued', { invoiceId: inv.id, livemode: false });
+    // Stored as 'open' until the signed webhook says paid; payment is never inferred from here.
+    await env.DB.prepare("INSERT INTO invoices (stripe_invoice_id, tenant_id, status, hosted_invoice_url, amount_cents, amount_paid_cents, last_event_at) VALUES (?, ?, 'open', ?, ?, 0, 0) ON CONFLICT (stripe_invoice_id) DO NOTHING")
+      .bind(inv.id, tenant.id, inv.hosted_invoice_url ?? null, inv.amount_due ?? 0).run();
+    let mailed = false;
+    if (email && inv.hosted_invoice_url) {
+      const c = await env.DB.prepare('SELECT notify_email FROM contractors WHERE id = (SELECT contractor_id FROM bookings WHERE id = ?) AND active = 1').bind(booking.id).first();
+      if (c?.notify_email) {
+        const url = inv.hosted_invoice_url;
+        const r = await email(env, { to: c.notify_email, subject: tenant.name + ': invoice for confirmed booking ' + booking.id, text: 'A booking was confirmed by both sides.\n\nView and pay the invoice: ' + url, html: '<p>A booking was confirmed by both sides.</p><p><a href="' + url + '">View and pay the invoice</a></p>' }).catch(() => ({ success: false }));
+        mailed = !!r?.success;
+        await recordEvent(env, booking.lead_id, tenant.id, mailed ? 'invoice_link_sent' : 'notify_failed', { channel: 'email', kind: 'invoice' });
+      }
+    }
+    return { issued: true, invoiceId: inv.id, hostedInvoiceUrl: inv.hosted_invoice_url ?? null, mailed };
+  } catch (e) {
+    await recordEvent(env, booking.lead_id, tenant.id, 'invoice_failed', { code: String(e?.code ?? 'error').slice(0, 40) }).catch(() => {});
+    console.error('booking invoice failed', e?.code ?? e?.message);
+    return { failed: true };
+  }
+}
