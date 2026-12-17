@@ -1,5 +1,6 @@
 import { serviceUpstream } from '@duganlabs/basenative';
 import { createTenant } from '@duganlabs/greenput';
+import { ADMIN_LINK, adminRoute } from '@duganlabs/greenput/admin';
 import { envMailer } from '@duganlabs/greenput/mailer';
 import { mailTestRoute } from '@duganlabs/greenput/mailtest';
 import { mountPmBoard } from '@duganlabs/pm';
@@ -7,10 +8,13 @@ import content from '../content.json';
 import brandAssets from '../brand/assets.generated.js';
 import pm from '../pm/pm.generated.js';
 
-// private.greenput.com is the only owner area: hub at /, leads at /leads, login at /login.
-// /pm is this app's board. Every other private path reaches the legacy site (Worker
-// greenput-marketing) through the UPSTREAM service binding. Its home is also at /site.
-const links = [{ href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Legacy site · behind the same login' }];
+// private.greenput.com is the only owner area: hub at /, leads at /leads, login at /login,
+// /pm for the board, and /admin for the GreenPut platform admin console (greenput T30 / F6).
+// Every other private path reaches the legacy site (Worker greenput-marketing) through UPSTREAM.
+const links = [
+  ADMIN_LINK,
+  { href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Legacy site · behind the same login' },
+];
 
 const site = mountPmBoard({
   content,
@@ -25,6 +29,8 @@ const site = mountPmBoard({
 export default {
   async fetch(request, env, ctx) {
     const gated = await mailTestRoute(request, env, { mailer: envMailer(env, content.name), siteName: content.name, domain: content.domain });
-    return gated ?? site.fetch(request, env, ctx);
+    if (gated) return gated;
+    const admin = await adminRoute(request, env, { content });
+    return admin ?? site.fetch(request, env, ctx);
   },
 };

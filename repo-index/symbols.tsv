@@ -3454,9 +3454,15 @@ AdjustInventorySchema	export	apps/greenput-platform/workspace/libs/shared/valida
 AdjustInventorySchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/inventory.ts	41
 adjustInventorySuccess	export	apps/greenput-platform/workspace/mocks/handlers/inventory.handlers.ts	54
 admin	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	170
+ADMIN_CSS	export	libs/greenput/src/admin.js	48
+ADMIN_JS	export	libs/greenput/src/admin.js	114
+ADMIN_LINK	export	libs/greenput/src/admin.js	18
+ADMIN_PATH	export	libs/greenput/src/admin.js	17
 ADMIN_SETUP_TOKEN_HEADER	export	apps/greenput-platform/workspace/apps/api/src/middleware/admin-setup.ts	12
 ADMIN_SETUP_TOKEN_MIN_LENGTH	export	apps/greenput-platform/workspace/apps/api/src/middleware/admin-setup.ts	20
 adminHandles	function	apps/t4bs/private/functions/_shared/util.js	40
+adminPage	function	libs/greenput/src/admin.js	603
+adminRoute	function	libs/greenput/src/admin.js	682
 adminRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/admin.ts	17
 AdminSession	export	apps/greenput-platform/workspace/apps/api/src/middleware/admin-auth.ts	4
 AdminSetupInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/admin.ts	8
@@ -9469,6 +9475,7 @@ resetTokensForTesting	function	apps/greenput-platform/workspace/apps/platform/sr
 resetVehicleCounter	function	apps/greenput-platform/workspace/mocks/data/vehicles.fixtures.ts	38
 resetWebhookCounter	function	apps/greenput-platform/workspace/mocks/data/webhooks.fixtures.ts	43
 resetWorkspaceUserCounter	function	apps/greenput-platform/workspace/mocks/data/workspace.fixtures.ts	71
+resolveAdminApiOrigin	function	libs/greenput/src/admin.js	39
 ResolveApiBaseOptions	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/api-base.ts	8
 ResolveApiBaseOptions	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	45
 resolveAvailabilityForDate	function	apps/greenput-platform/workspace/libs/shared/utils/src/availability.ts	51

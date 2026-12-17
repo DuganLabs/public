@@ -18,7 +18,8 @@
     "./mailer": "./src/mailer.js",
     "./mailtest": "./src/mailtest.js",
     "./gate": "./src/gate.js",
-    "./scorecard": "./src/scorecard.js"
+    "./scorecard": "./src/scorecard.js",
+    "./admin": "./src/admin.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

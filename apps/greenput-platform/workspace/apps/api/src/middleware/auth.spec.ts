@@ -84,6 +84,15 @@ describe('corsHeaders', () => {
       ).toBe('https://admin.greenput.com');
     });
 
+    it('allows private.greenput.com with credentials', () => {
+      const headers = corsHeaders('https://private.greenput.com', env);
+      expect(headers['Access-Control-Allow-Origin']).toBe(
+        'https://private.greenput.com',
+      );
+      expect(headers['Access-Control-Allow-Credentials']).toBe('true');
+      expect(headers['Vary']).toBe('Origin');
+    });
+
     it('allows tenant subdomain', () => {
       expect(
         corsHeaders('https://demo-electric.greenput.com', env)[

@@ -368,7 +368,7 @@ describe('POST /api/admin/auth/webauthn/register/verify, real library', () => {
     expect(rows[0].request_id).toBe(res.headers.get('X-Request-ID'));
     expect(JSON.parse(rows[0].metadata ?? '{}')).toMatchObject({
       surface: 'admin',
-      expectedOrigins: ['https://admin.greenput.com'],
+      expectedOrigins: ['https://private.greenput.com', 'https://admin.greenput.com'],
     });
   });
 
@@ -377,6 +377,17 @@ describe('POST /api/admin/auth/webauthn/register/verify, real library', () => {
       adminRouter,
       url,
       responseBody('https://admin.greenput.com', 'webauthn.create', CHALLENGE),
+      { adminSession: { isAdmin: true, adminId: 'a1', email: 'r@g.com' } },
+    );
+    expect(res.status).toBe(500);
+    expect(errorLogs()[0].code).not.toBe('RP_ORIGIN_UNSUPPORTED');
+  });
+
+  it('accepts https://private.greenput.com for admin passkey registration', async () => {
+    const res = await send(
+      adminRouter,
+      url,
+      responseBody('https://private.greenput.com', 'webauthn.create', CHALLENGE),
       { adminSession: { isAdmin: true, adminId: 'a1', email: 'r@g.com' } },
     );
     expect(res.status).toBe(500);
@@ -411,6 +422,16 @@ describe('POST /api/admin/auth/webauthn/login/verify, real library', () => {
       responseBody('https://admin.greenput.com', 'webauthn.get', CHALLENGE),
     );
     expect(res.status).toBe(500);
+  });
+
+  it('accepts https://private.greenput.com for admin passkey login', async () => {
+    const res = await send(
+      adminRouter,
+      url,
+      responseBody('https://private.greenput.com', 'webauthn.get', CHALLENGE),
+    );
+    expect(res.status).toBe(500);
+    expect(errorLogs()[0].code).not.toBe('RP_ORIGIN_UNSUPPORTED');
   });
 
   it('keeps the admin challenge, so a refusal costs no replay window', async () => {
