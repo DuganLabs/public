@@ -137,14 +137,14 @@ describe("static brand files and /login", () => {
       assert.ok(!/https:\/\/t4bs\.com/.test(t), f + " has no apex URL");
     }
   });
-  it("/login redirects to /owner/login (302), GET and HEAD", async () => {
+  it("/login moves to /owner/login (301, t4bs/T7), GET and HEAD", async () => {
     for (const method of ["GET", "HEAD"]) {
       const res = await onRequest({
         request: new Request("https://private.t4bs.com/login", { method }),
         env: {}, next: async () => new Response("next", { status: 404 }),
       });
-      assert.equal(res.status, 302);
-      assert.equal(res.headers.get("location"), "/owner/login");
+      assert.equal(res.status, 301);
+      assert.equal(res.headers.get("location"), "/owner/login?next=%2F");
     }
   });
   it("/login does not intercept POST", async () => {
@@ -152,6 +152,6 @@ describe("static brand files and /login", () => {
       request: new Request("https://private.t4bs.com/login", { method: "POST" }),
       env: {}, next: async () => new Response("next", { status: 404 }),
     });
-    assert.notEqual(res.status, 302);
+    assert.notEqual(res.status, 301);
   });
 });

@@ -7,6 +7,7 @@ Entry points, deploy labels, tests, and dependency edges for every Nx project. G
 | Project | Type | Path | Purpose | Entry | Deploy | Test | Depends on | Used by |
 |---|---|---|---|---|---|---|---|---|
 | audit | app | `tools/audit` | Post-deploy Lighthouse audit (report-only). | — | — | — | — | — |
+| auth-tools | app | `tools/auth` | No description found. | — | — | `node --test tools/auth/test-owner-lib.test.mjs` | — | — |
 | basenative | app | `apps/basenative/www` | Coming-soon site for basenative.com (BaseNative marketing). | `apps/basenative/www/src/index.js` | Worker · dl-basenative · routes basenative.com/*, www.basenative.com/*, private.basenative.com/* · production: https://basenative.com; staging: https://dl-basenative-staging.greenput.workers.dev | — | basenative-kit, greenput-kit, leads, pm | — |
 | boxsized | app | `apps/boxsized/www` | Coming-soon site for boxsized.com (dev notes). | `apps/boxsized/www/src/index.js` | Worker · dl-boxsized · routes boxsized.com, www.boxsized.com, private.boxsized.com · production: https://boxsized.com; staging: https://dl-boxsized-staging.greenput.workers.dev | — | greenput-kit, leads, pm | — |
 | ci-tools | app | `tools/ci` | Repo CI guards: guard.sh, protected paths, and the rebase guard that stops a push whose rebase lost test edits. | — | — | `node --test tools/ci/rebase-guard.test.mjs` | — | — |

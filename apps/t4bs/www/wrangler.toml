@@ -21,10 +21,24 @@ routes = [
 binding = "LEADS"
 service = "dl-leads"
 
+# The T4BS game's D1 (Pages project t4bs, apps/t4bs/private), so the shared
+# /owner login offers the game's existing passkeys (t4bs/T7, brief
+# pendingbusiness/F5). A Worker cannot bind to a Pages project, so the hub reads
+# credentials/users here instead of over an APP service binding
+# (src/game-passkeys.js). It writes only a verified key's counter and rp_id tag.
+# Not added to staging (the game has no staging database).
+[[d1_databases]]
+binding = "GAME_DB"
+database_name = "tabs-db"
+database_id = "390583c4-e2b5-434b-8939-6f69d842b1af"
+
 # Secrets (never committed; this repo is public). Pushed from Doppler
 # duganlabs/repository at deploy with `wrangler secret bulk`:
 #   OWNER_EMAILS   who may open /app and private.<domain> (passkey gate)
 [vars]
+# Game handles whose existing passkeys sign in as the primary owner. Values are
+# handles, not emails.
+OWNER_HANDLES = "wmd"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGUwXnIJpHMI3vwL" # Turnstile widget "DuganLabs landing pages (live)" (public)
 
 [env.staging]

@@ -332,7 +332,7 @@ describe("no component renders with an undeclared variant", () => {
     "src/views/home.js", "src/views/play.js", "src/views/submit.js",
     "src/views/moderate.js", "src/views/admin.js",
     "src/components/header.js", "src/components/toast.js",
-    "src/components/help-modal.js", "src/components/auth-modal.js",
+    "src/components/help-modal.js",
     "src/bn/client/hydrate.js", "src/main.js",
     "src/bn/views/home.js", "src/bn/views/play.js", "src/bn/views/play-board.js", "src/bn/views/submit.js",
     "src/bn/views/moderate.js", "src/bn/views/admin.js", "src/bn/views/not_found.js",

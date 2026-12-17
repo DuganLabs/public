@@ -20,6 +20,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | Project | Path | Purpose | Worker / Pages | Production |
 |---|---|---|---|---|
 | audit | `tools/audit` | Post-deploy Lighthouse audit (report-only). | — | — |
+| auth-tools | `tools/auth` | No description found. | — | — |
 | basenative | `apps/basenative/www` | Coming-soon site for basenative.com (BaseNative marketing). | `dl-basenative` | basenative.com |
 | boxsized | `apps/boxsized/www` | Coming-soon site for boxsized.com (dev notes). | `dl-boxsized` | boxsized.com |
 | ci-tools | `tools/ci` | Repo CI guards: guard.sh, protected paths, and the rebase guard that stops a push whose rebase lost test edits. | — | — |

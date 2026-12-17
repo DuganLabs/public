@@ -60,7 +60,7 @@ export function createHelpModal({ open, onClose }) {
 
   effect(() => {
     const isOpen = open();
-    // Guard `isConnected` — see the matching comment in auth-modal.js.
+    // Guard `isConnected`: showModal() throws on a dialog that is not in the document yet.
     if (isOpen && !dlg.open && dlg.isConnected) dlg.showModal();
     else if (!isOpen && dlg.open) dlg.close();
   });

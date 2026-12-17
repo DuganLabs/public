@@ -3433,7 +3433,6 @@ ACTIONS	export	services/leads/src/links.js	4
 ActivityEntry	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	622
 activityHandlers	export	apps/greenput-platform/workspace/mocks/handlers/activity.handlers.ts	37
 adapter	export	apps/basenative-framework/workspace/packages/db/src/index.js	1
-adapter	function	apps/t4bs/private/functions/_shared/webauthn.js	29
 AdapterFactory	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/handlers.d.ts	8
 AdapterResult	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	88
 adapters	export	apps/basenative-framework/workspace/packages/db/src/index.js	4
@@ -3456,7 +3455,7 @@ adjustInventorySuccess	export	apps/greenput-platform/workspace/mocks/handlers/in
 admin	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	170
 ADMIN_SETUP_TOKEN_HEADER	export	apps/greenput-platform/workspace/apps/api/src/middleware/admin-setup.ts	12
 ADMIN_SETUP_TOKEN_MIN_LENGTH	export	apps/greenput-platform/workspace/apps/api/src/middleware/admin-setup.ts	20
-adminHandles	function	apps/t4bs/private/functions/_shared/util.js	39
+adminHandles	function	apps/t4bs/private/functions/_shared/util.js	40
 adminRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/admin.ts	17
 AdminSession	export	apps/greenput-platform/workspace/apps/api/src/middleware/admin-auth.ts	4
 AdminSetupInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/admin.ts	8
@@ -3485,7 +3484,6 @@ alert	export	apps/basenative-framework/workspace/packages/components/types/index
 ALL_IN_PER_TILE	export	apps/t4bs/private/shared/pure.js	29
 ALLOWED_PHOTO_TYPES	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	105
 ALLOWED_PHOTO_TYPES	export	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	33
-allowedOwnerEmails	function	apps/t4bs/private/functions/_shared/register-gate.js	26
 allowedOwners	function	libs/basenative/src/auth/access.js	54
 allowedOwners	export	libs/basenative/src/index.js	14
 ANALYTICS_REPORT_ORIGIN	export	apps/t4bs/private/functions/_shared/security.js	159
@@ -3664,14 +3662,12 @@ AuthCard	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared
 AuthCardArgs	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/auth-card.ts	167
 AuthContext	export	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	15
 AuthCookie	export	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	2
-authDialogHtml	function	apps/t4bs/private/src/components/auth-modal.js	61
 AuthenticationResponseJSON	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	33
 AuthenticationResponseJSON	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/types.ts	37
 AuthErrorKind	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/error-kind.ts	13
 AuthErrorKind	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	23
 authHandlers	export	apps/greenput-platform/workspace/mocks/handlers/auth.handlers.ts	78
 AuthMiddleware	export	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	27
-authorizeRegistration	function	apps/t4bs/private/functions/_shared/register-gate.js	47
 authRateLimit	export	apps/greenput-platform/workspace/apps/api/src/middleware/rate-limit.ts	102
 authRequired	function	apps/pendingbusiness/private/workspace/worker/src/auth/session.ts	48
 AuthResult	export	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	97
@@ -3722,12 +3718,13 @@ avatar	export	apps/basenative-framework/workspace/examples/express/public/basena
 avatar	export	apps/basenative-framework/workspace/packages/components/src/avatar/index.js	36
 avatar	export	apps/basenative-framework/workspace/packages/components/src/index.js	24
 avatar	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	74
+b64ToB64url	export	tools/auth/test-owner-lib.mjs	17
 b64urlDecode	function	libs/basenative/src/auth/webauthn.js	19
 b64urlEncode	function	libs/basenative/src/auth/cose.js	92
 b64urlEncode	function	libs/basenative/src/auth/webauthn.js	12
+b64urlToB64	export	tools/auth/test-owner-lib.mjs	16
 b64uToBytes	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	48
 b64uToBytes	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	116
-b64uToBytes	export	apps/t4bs/private/functions/_shared/webauthn.js	23
 badge	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	17
 badge	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5471
 badge	export	apps/basenative-framework/workspace/packages/components/src/badge/index.js	34
@@ -4025,7 +4022,6 @@ button	export	apps/basenative-framework/workspace/packages/components/src/index.
 button	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	77
 bytesToB64u	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	57
 bytesToB64u	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	118
-bytesToB64u	export	apps/t4bs/private/functions/_shared/webauthn.js	23
 c	export	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	20
 CA_MFJ_2026	export	apps/pendingbusiness/private/workspace/packages/core/src/tax/brackets-2026.ts	68
 Cache	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	33
@@ -4637,7 +4633,6 @@ createAuditApi	function	apps/greenput-platform/workspace/apps/platform/src/api/a
 createAuditEntry	function	apps/greenput-platform/workspace/mocks/data/activity.fixtures.ts	15
 createAuditEntryList	function	apps/greenput-platform/workspace/mocks/data/activity.fixtures.ts	36
 createAuditResponse	function	apps/greenput-platform/workspace/mocks/data/activity.fixtures.ts	43
-createAuthModal	function	apps/t4bs/private/src/components/auth-modal.js	95
 createAuthStore	function	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/auth-store.ts	103
 createAuthStore	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	2
 createAvailabilityApi	function	apps/greenput-platform/workspace/apps/platform/src/api/availability.ts	19
@@ -5115,7 +5110,7 @@ ctcAfterPhaseout	function	apps/pendingbusiness/private/workspace/packages/core/s
 CTI_BRIDGED	export	apps/basenative-framework/workspace/packages/theme/src/bridge.js	142
 CTI_BRIDGED	export	apps/basenative-framework/workspace/packages/theme/src/index.js	41
 currency	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	30
-currentUser	function	apps/t4bs/private/functions/_shared/util.js	24
+currentUser	function	apps/t4bs/private/functions/_shared/util.js	26
 custom	export	apps/basenative-framework/workspace/packages/forms/src/index.js	4
 custom	function	apps/basenative-framework/workspace/packages/forms/src/validators.js	69
 custom	function	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	59
@@ -5366,6 +5361,7 @@ deleteLeadNotFound	export	apps/greenput-platform/workspace/mocks/handlers/lead.h
 deleteLeadSuccess	export	apps/greenput-platform/workspace/mocks/handlers/lead.handlers.ts	42
 deleteLiability	function	apps/pendingbusiness/private/workspace/worker/src/routes/liabilities.ts	201
 deleteScenario	function	apps/pendingbusiness/private/workspace/worker/src/routes/scenario.ts	146
+deleteSql	function	tools/auth/test-owner-lib.mjs	40
 deleteVehicleSuccess	export	apps/greenput-platform/workspace/mocks/handlers/vehicles.handlers.ts	26
 deleteWebhookSuccess	export	apps/greenput-platform/workspace/mocks/handlers/webhooks.handlers.ts	27
 deleteWorkspaceUserSuccess	export	apps/greenput-platform/workspace/mocks/handlers/workspace.handlers.ts	47
@@ -5412,7 +5408,6 @@ detectPackageManager	function	apps/basenative-framework/workspace/packages/cli/s
 detectRuntime	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	43
 detectRuntime	function	apps/basenative-framework/workspace/packages/og-image/src/runtime.js	48
 detectRuntime	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	9
-devLogin	function	apps/t4bs/private/src/lib/auth.js	67
 devtoolsHooks	export	apps/basenative-framework/workspace/packages/runtime/src/devtools-hooks.js	8
 diagnostic	function	apps/basenative-framework/workspace/packages/validate/src/codes.js	91
 Diagnostic	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	94
@@ -5994,6 +5989,8 @@ fuzzyFilter	function	apps/basenative-framework/workspace/packages/combobox/src/f
 fuzzyFilter	export	apps/basenative-framework/workspace/packages/combobox/src/index.js	27
 fuzzyFilter	export	apps/basenative-framework/workspace/packages/combobox/types/index.d.ts	71
 gameEngine	function	apps/t4bs/private/functions/_shared/game.js	15
+gamePasskeys	function	apps/t4bs/www/src/game-passkeys.js	27
+gameUserFor	function	apps/t4bs/private/functions/_shared/owner-session.js	72
 gate	export	libs/basenative/src/index.js	16
 gate	export	libs/greenput/src/index.js	10
 GATE	export	libs/greenput/src/gate.js	4
@@ -6157,7 +6154,7 @@ getReviewsError500	export	apps/greenput-platform/workspace/mocks/handlers/review
 getReviewsSlow	export	apps/greenput-platform/workspace/mocks/handlers/review.handlers.ts	56
 getReviewsSuccess	export	apps/greenput-platform/workspace/mocks/handlers/review.handlers.ts	11
 getReviewStatsSuccess	export	apps/greenput-platform/workspace/mocks/handlers/review.handlers.ts	25
-getRole	function	apps/t4bs/private/functions/_shared/util.js	35
+getRole	function	apps/t4bs/private/functions/_shared/util.js	36
 getSituation	function	apps/pendingbusiness/private/workspace/worker/src/routes/situation.ts	17
 getTasksPageContext	function	apps/basenative-framework/workspace/examples/express/site-data.js	335
 getTechnicianReportSuccess	export	apps/greenput-platform/workspace/mocks/handlers/reports.handlers.ts	160
@@ -6819,7 +6816,7 @@ invoiceSubscriptionId	function	apps/greenput-platform/workspace/apps/api/src/lib
 InvoiceWorkspaceRow	export	apps/greenput-platform/workspace/libs/shared/documents/src/index.ts	16
 InvoiceWorkspaceRow	export	apps/greenput-platform/workspace/libs/shared/documents/src/invoice.ts	62
 ipLimited	function	services/leads/src/doi.js	38
-isAdmin	function	apps/t4bs/private/functions/_shared/util.js	36
+isAdmin	function	apps/t4bs/private/functions/_shared/util.js	37
 isAlreadyStagedOutput	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	164
 isApiError	function	apps/basenative-framework/workspace/packages/fetch/src/api-error.js	38
 isApiError	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	165
@@ -6880,16 +6877,14 @@ isLeadFormErrorKey	function	apps/greenput-platform/workspace/apps/tenant-site/sr
 isLegacyBoard	export	tools/pm/lib.mjs	16
 isLifecycleActionName	function	apps/greenput-platform/workspace/apps/platform/src/routes/leads/lifecycle.ts	71
 isModelled	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/filing-status.ts	93
-isModerator	function	apps/t4bs/private/functions/_shared/util.js	37
+isModerator	function	apps/t4bs/private/functions/_shared/util.js	38
 iso	export	services/leads/src/ledger.js	3
 isOnboarded	function	apps/pendingbusiness/private/workspace/worker/src/routes/onboarding.ts	84
 isOneClickBody	function	libs/greenput/src/unsubscribe.js	14
-isOwnerHandle	function	apps/t4bs/private/functions/_shared/register-gate.js	33
 isPanelPhotoEnabled	function	apps/greenput-platform/workspace/libs/shared/pricing/src/flags.ts	144
 isPanelPhotoEnabled	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	146
 isPasskeySupported	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/client.js	28
 isPasskeySupported	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/client.d.ts	15
-isPasskeySupported	export	apps/t4bs/private/src/lib/auth.js	10
 isPhotoStatus	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	113
 isPhotoStatus	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	50
 isPlaceholder	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	335
@@ -7712,7 +7707,6 @@ loginOptionsHandler	function	apps/basenative-framework/workspace/packages/auth-w
 loginOptionsHandler	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/handlers.d.ts	20
 loginPasskey	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/client.js	75
 loginPasskey	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/client.d.ts	18
-loginPasskey	function	apps/t4bs/private/src/lib/auth.js	55
 loginSlow	export	apps/greenput-platform/workspace/mocks/handlers/auth.handlers.ts	60
 loginSuccess	export	apps/greenput-platform/workspace/mocks/handlers/auth.handlers.ts	5
 loginUnauthorized	export	apps/greenput-platform/workspace/mocks/handlers/auth.handlers.ts	41
@@ -8089,7 +8083,6 @@ normalizeUsMobile	function	apps/greenput-platform/workspace/apps/platform/src/co
 normalizeUsMobileE164	function	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	31
 normHandle	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	39
 normHandle	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	112
-normHandle	export	apps/t4bs/private/functions/_shared/webauthn.js	23
 NOT_CONFIRMED	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	30
 NOT_CONFIRMED	export	apps/greenput-platform/workspace/libs/shared/pricing/src/quote-stage.ts	32
 note	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	124
@@ -8207,11 +8200,11 @@ oneOf	export	apps/basenative-framework/workspace/packages/config/src/index.js	2
 oneOf	function	apps/basenative-framework/workspace/packages/config/src/schema.js	41
 oneOf	function	apps/basenative-framework/workspace/packages/config/types/index.d.ts	31
 oneOfField	function	apps/pendingbusiness/private/workspace/worker/src/routes/fields.ts	55
-onRequest	export	apps/t4bs/private/functions/_middleware.js	13
+onRequest	export	apps/t4bs/private/functions/_middleware.js	14
 onRequestGet	export	apps/t4bs/private/functions/api/admin/catalogue.js	7
 onRequestGet	export	apps/t4bs/private/functions/api/admin/schedule.js	19
 onRequestGet	export	apps/t4bs/private/functions/api/admin/stats.js	6
-onRequestGet	export	apps/t4bs/private/functions/api/auth/me.js	4
+onRequestGet	export	apps/t4bs/private/functions/api/auth/me.js	3
 onRequestGet	export	apps/t4bs/private/functions/api/daily.js	8
 onRequestGet	export	apps/t4bs/private/functions/api/health.js	7
 onRequestGet	export	apps/t4bs/private/functions/api/moderate/catalogue.js	14
@@ -8226,11 +8219,6 @@ onRequestGet	export	apps/t4bs/private/functions/s/[id].js	66
 onRequestPatch	export	apps/t4bs/private/functions/api/admin/puzzles/[id].js	9
 onRequestPost	export	apps/t4bs/private/functions/api/admin/puzzles.js	8
 onRequestPost	export	apps/t4bs/private/functions/api/allin.js	5
-onRequestPost	export	apps/t4bs/private/functions/api/auth/login-options.js	4
-onRequestPost	export	apps/t4bs/private/functions/api/auth/login-verify.js	5
-onRequestPost	export	apps/t4bs/private/functions/api/auth/logout.js	4
-onRequestPost	export	apps/t4bs/private/functions/api/auth/register-options.js	5
-onRequestPost	export	apps/t4bs/private/functions/api/auth/register-verify.js	6
 onRequestPost	export	apps/t4bs/private/functions/api/cascade.js	7
 onRequestPost	export	apps/t4bs/private/functions/api/guess.js	5
 onRequestPost	export	apps/t4bs/private/functions/api/log.js	10
@@ -8305,25 +8293,31 @@ OutboxItem	export	apps/basenative-framework/workspace/packages/realtime/types/in
 OutboxItem	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	20
 OUTSTANDING_LEAD_FEES_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	20
 OWNER	export	tools/ci/protected-paths.mjs	10
-OWNER_HANDLE	export	apps/t4bs/private/functions/_shared/register-gate.js	9
+OWNER_COOKIE	export	apps/t4bs/private/functions/_shared/owner-session.js	24
 OWNER_LOGIN_PATH	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	18
+OWNER_LOGOUT	export	apps/t4bs/private/src/lib/owner-login.js	21
 OWNER_LOGOUT_PATH	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	19
 OWNER_PATHS	export	libs/basenative/src/render.js	489
+OWNER_PROBE_URL	export	apps/t4bs/private/functions/_shared/owner-session.js	25
 OWNER_SESSION_COOKIE	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	17
 OWNER_SESSION_COOKIE	export	libs/basenative/src/auth/webauthn.js	9
 OWNER_SESSION_COOKIE	export	libs/basenative/src/index.js	17
 OWNER_SESSION_PROBE_PATH	export	libs/basenative/src/auth/session-probe.js	14
 OWNER_SESSION_PROBE_PATH	export	libs/basenative/src/index.js	15
 OWNER_SETUP_PATH	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	20
+ownerArea	function	tools/auth/test-owner-lib.mjs	4
 ownerCookie	function	apps/pendingbusiness/private/workspace/worker/test/helpers/owner-hub.ts	14
 ownerIdentity	function	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	35
 OwnerIdentity	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	27
+ownerLoginHref	function	apps/t4bs/private/src/lib/owner-login.js	17
 ownerLoginUrl	function	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	61
+ownerLoginUrl	function	apps/t4bs/private/functions/_shared/owner-session.js	104
 ownerRoutes	export	libs/greenput/src/index.js	8
 ownerRoutes	function	libs/greenput/src/site.js	182
 ownerSessionProbe	function	libs/basenative/src/auth/session-probe.js	22
 ownerSessionProbe	export	libs/basenative/src/index.js	15
 ownerSetup	function	libs/basenative/src/render.js	382
+ownerUser	function	apps/t4bs/private/functions/_shared/owner-session.js	91
 Package	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	1
 PACKAGE_ROOT	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	5
 PACKAGE_ROOT	export	apps/basenative-framework/workspace/packages/claude-config/src/paths.js	10
@@ -8622,6 +8616,7 @@ PlaidLinkSession	export	apps/basenative-framework/workspace/packages/integration
 PlaidLinkSession	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	18
 plaidPost	function	apps/pendingbusiness/private/workspace/worker/src/plaid.ts	71
 plan	function	tools/deploy/plan.mjs	56
+planOrphanRemoval	function	tools/auth/test-owner-lib.mjs	27
 platform	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	88
 PLATFORM_COMPONENTS_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	11
 PLATFORM_COMPONENTS_CSS	export	apps/greenput-platform/workspace/scripts/platform/embed-sheet.mjs	24
@@ -8630,8 +8625,8 @@ PLATFORM_TOKENS_CSS	export	apps/greenput-platform/workspace/scripts/platform/emb
 PlatformDeps	export	apps/greenput-platform/workspace/apps/platform/src/deps.ts	66
 PlatformRoute	export	apps/greenput-platform/workspace/apps/platform/src/routes/table.ts	45
 PLAY_LAYOUT	export	apps/t4bs/private/src/lib/keyboard-layout.js	9
-PLAYER_COOKIE	export	apps/t4bs/private/functions/_shared/util.js	81
-playerIdentity	function	apps/t4bs/private/functions/_shared/util.js	105
+PLAYER_COOKIE	export	apps/t4bs/private/functions/_shared/util.js	82
+playerIdentity	function	apps/t4bs/private/functions/_shared/util.js	106
 playgroundPreviewCsp	function	apps/basenative-framework/workspace/examples/express/page.js	356
 playwright	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	150
 plugin	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	93
@@ -8774,6 +8769,7 @@ PRIVATE_FORM_SITE_PATHS	export	libs/basenative/src/auth/gate.js	15
 PRIVATE_FORM_SITE_PATHS	export	libs/basenative/src/index.js	16
 PRIVATE_ORIGIN	export	apps/t4bs/private/src/bn/server/render.js	258
 probe	export	libs/basenative/src/index.js	15
+probeOwner	function	apps/t4bs/private/functions/_shared/owner-session.js	39
 product	export	libs/pm/test/fixtures.mjs	2
 PRODUCT_SECTIONS	export	libs/pm/src/model.js	18
 progress	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	46
@@ -8970,7 +8966,7 @@ read	export	apps/duganlabs/private/tests/helpers/css.mjs	8
 read	export	tools/pm/verify-lib.mjs	11
 readAll	function	tools/pm/lib.mjs	55
 readApp	function	tools/pm/lib.mjs	39
-readCookie	function	apps/t4bs/private/functions/_shared/util.js	84
+readCookie	function	apps/t4bs/private/functions/_shared/util.js	85
 readCraft	function	apps/greenput-platform/workspace/e2e/responsive/craft.ts	19
 readCredentialsRow	function	apps/pendingbusiness/private/workspace/worker/src/plaid.ts	32
 readDragData	function	apps/basenative-framework/workspace/packages/components/src/internal/drag.js	38
@@ -9067,7 +9063,6 @@ registerOptionsHandler	function	apps/basenative-framework/workspace/packages/aut
 registerOptionsHandler	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/handlers.d.ts	18
 registerPasskey	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/client.js	60
 registerPasskey	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/client.d.ts	17
-registerPasskey	function	apps/t4bs/private/src/lib/auth.js	12
 registerPhoneVerifyElement	function	apps/greenput-platform/workspace/apps/platform/src/components/gp-phone-verify.ts	562
 registerPlugin	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5538
 registerPlugin	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	1
@@ -9399,7 +9394,7 @@ requestLogger	function	apps/basenative-framework/workspace/packages/logger/types
 RequestOptions	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	136
 RequestOptions	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	28
 requireAdmin	function	apps/greenput-platform/workspace/apps/api/src/middleware/admin-auth.ts	10
-requireAdmin	function	apps/t4bs/private/functions/_shared/util.js	67
+requireAdmin	function	apps/t4bs/private/functions/_shared/util.js	68
 requireAdminSetupToken	function	apps/greenput-platform/workspace/apps/api/src/middleware/admin-setup.ts	46
 requireAuth	export	apps/basenative-framework/workspace/packages/auth/src/index.js	4
 requireAuth	function	apps/basenative-framework/workspace/packages/auth/src/middleware.js	33
@@ -9414,7 +9409,7 @@ required	function	apps/basenative-framework/workspace/packages/forms/types/index
 RequiredSchema	export	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	9
 RequiredSecret	export	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	3
 requireFeature	function	apps/greenput-platform/workspace/apps/api/src/middleware/plan-limits.ts	160
-requireModerator	function	apps/t4bs/private/functions/_shared/util.js	60
+requireModerator	function	apps/t4bs/private/functions/_shared/util.js	61
 requireOwner	function	libs/basenative/src/auth/access.js	74
 requireOwner	export	libs/basenative/src/index.js	14
 requireRole	export	apps/basenative-framework/workspace/packages/admin/src/index.js	12
@@ -9429,7 +9424,7 @@ requireTenant	export	apps/basenative-framework/workspace/packages/tenant/src/ind
 requireTenant	function	apps/basenative-framework/workspace/packages/tenant/src/middleware.js	32
 requireTenant	function	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	82
 RequireTenantOptions	export	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	56
-requireUser	function	apps/t4bs/private/functions/_shared/util.js	54
+requireUser	function	apps/t4bs/private/functions/_shared/util.js	55
 rescheduleQuotedJob	function	apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts	841
 RescheduleQuotedJobInput	export	apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts	816
 RescheduleQuotedJobOutcome	export	apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts	827
@@ -9692,7 +9687,6 @@ RowActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/route
 rows	function	tools/brand/fill-report.mjs	13
 rows	function	tools/brand/hue-report.mjs	13
 rowsFromLineItems	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	111
-rp	function	apps/t4bs/private/functions/_shared/webauthn.js	14
 RpConfig	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	8
 rpOriginRefusal	function	apps/greenput-platform/workspace/apps/api/src/lib/webauthn-origin.ts	112
 RpOriginRefusalInput	export	apps/greenput-platform/workspace/apps/api/src/lib/webauthn-origin.ts	15
@@ -9762,6 +9756,8 @@ RuntimeName	export	apps/basenative-framework/workspace/packages/og-image/types/i
 RuntimeOptions	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	90
 s3	export	apps/basenative-framework/workspace/packages/upload/src/index.js	3
 safeNext	function	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	53
+safeNext	function	apps/t4bs/private/functions/_shared/owner-session.js	96
+safeNext	function	apps/t4bs/private/src/lib/owner-login.js	9
 safeWriteAll	function	tools/pm/safe-write.mjs	60
 saltAfterPhaseout	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/thresholds.ts	26
 sanitizeClientName	function	apps/greenput-platform/workspace/apps/mcp/src/server.ts	78
@@ -9852,7 +9848,7 @@ seed	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/ser
 seed	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	6
 seed	function	apps/duganlabs/private/worker/seed-blog.js	22
 SEED_PUZZLES	export	apps/t4bs/private/shared/seed-puzzles.js	146
-seedAdminRole	function	apps/t4bs/private/functions/_shared/util.js	46
+seedAdminRole	function	apps/t4bs/private/functions/_shared/util.js	47
 seedApp	function	tools/pm/seed.mjs	38
 SeedBundle	export	apps/greenput-platform/workspace/libs/shared/pricing/src/seed-loader.ts	24
 seedCards	function	tools/pm/seed.mjs	30
@@ -10095,7 +10091,9 @@ signDoi	function	services/leads/src/links.js	37
 signedCents	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/job-change-orders.ts	37
 signedOrigin	function	apps/greenput-platform/workspace/apps/api/src/lib/webauthn-origin.ts	36
 signIn	function	apps/pendingbusiness/private/workspace/worker/test/helpers/sqlite-d1.ts	118
+signIn	function	apps/t4bs/private/src/lib/owner-login.js	24
 signLink	function	services/leads/src/links.js	12
+signOut	function	apps/t4bs/private/src/lib/owner-login.js	30
 signOwnerSession	function	libs/basenative/src/auth/webauthn.js	57
 signOwnerSession	export	libs/basenative/src/index.js	17
 signPayload	function	apps/greenput-platform/workspace/apps/api/src/lib/webhooks/dispatcher.ts	49
@@ -10398,7 +10396,6 @@ StorePhotoInput	export	apps/greenput-platform/workspace/libs/shared/pricing/src/
 StorePhotoInput	export	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	189
 stores	export	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	401
 stores	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	3
-stores	function	apps/t4bs/private/functions/_shared/webauthn.js	25
 StreamOptions	export	apps/basenative-framework/workspace/packages/server/types/stream.d.ts	10
 streamTransport	function	apps/basenative-framework/workspace/packages/logger/src/index.js	83
 streamTransport	function	apps/basenative-framework/workspace/packages/logger/types/index.d.ts	35
@@ -10794,7 +10791,6 @@ timezone	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/inde
 TimeZoneSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	54
 TimeZoneSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	59
 timingSafeEqual	function	apps/greenput-platform/workspace/apps/api/src/lib/timing-safe.ts	16
-timingSafeEqual	function	apps/t4bs/private/functions/_shared/register-gate.js	14
 timingSafeEqual	function	libs/basenative/src/auth/webauthn.js	35
 TINT_ALPHA	export	tools/brand/color-metrics.mjs	4
 toast	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	62
@@ -11140,7 +11136,6 @@ user	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts
 USER_ROLES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	146
 userIdBytes	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	64
 userIdBytes	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	120
-userIdBytes	export	apps/t4bs/private/functions/_shared/webauthn.js	23
 userLabel	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/jobs.ts	244
 UserRecord	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	14
 UserRole	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	147
@@ -11211,7 +11206,6 @@ ValidatorResult	export	apps/basenative-framework/workspace/packages/config/types
 validators	export	apps/basenative-framework/workspace/packages/forms/src/index.js	4
 validHandle	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/server.js	43
 validHandle	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	114
-validHandle	export	apps/t4bs/private/functions/_shared/webauthn.js	23
 ValueItem	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	573
 ValueSource	export	apps/basenative-framework/workspace/packages/combobox/types/index.d.ts	18
 varReferences	function	apps/basenative-framework/workspace/scripts/lib/css-model.js	409
@@ -11269,7 +11263,7 @@ virtualizer	export	apps/basenative-framework/workspace/packages/components/src/i
 virtualizer	export	apps/basenative-framework/workspace/packages/components/src/virtualizer/index.js	117
 virtualizer	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	125
 VisibleEntry	export	apps/basenative-framework/workspace/packages/combobox/types/index.d.ts	40
-visitorZone	function	apps/t4bs/private/functions/_shared/util.js	143
+visitorZone	function	apps/t4bs/private/functions/_shared/util.js	144
 vitals	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	9
 VitalsMetrics	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	179
 VitalsReporter	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	188
@@ -11387,6 +11381,7 @@ WithdrawLeadSchema	export	apps/greenput-platform/workspace/libs/shared/validator
 WithdrawLeadSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/lead.ts	99
 WITHDRAWN_REASON_LABELS	export	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	1131
 withErrorHandler	function	apps/greenput-platform/workspace/apps/api/src/middleware/error-handler.ts	21
+withGamePasskeys	function	apps/t4bs/www/src/game-passkeys.js	75
 withGuards	function	apps/basenative-framework/workspace/packages/router/src/guards.js	138
 withGuards	export	apps/basenative-framework/workspace/packages/router/src/index.js	4
 withGuards	function	apps/basenative-framework/workspace/packages/router/types/guards.d.ts	54

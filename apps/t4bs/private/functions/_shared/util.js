@@ -1,7 +1,7 @@
 /* HTTP helpers + auth context for Cloudflare Pages Functions. */
 
 import { d1Users } from "./d1.js";
-import { adapter } from "./webauthn.js";
+import { ownerUser } from "./owner-session.js";
 
 export const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
@@ -21,9 +21,10 @@ export async function readJson(request) {
   catch { return {}; }
 }
 
+/* The signed-in game user: the shared /owner passkey session, resolved by the
+   hub (./owner-session.js, t4bs/T7). null when signed out. */
 export async function currentUser(request, env) {
-  const auth = adapter(env);
-  return await auth.currentUser(request);
+  return await ownerUser(request, env);
 }
 
 /* ─── Roles ─────────────────────────────────────────────────────
