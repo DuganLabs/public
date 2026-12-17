@@ -162,7 +162,7 @@ const STATUS_LABEL = { 'coming-soon': 'Coming soon', 'private-beta': 'Private be
 const eyebrow = (c) => c.eyebrow ?? STATUS_LABEL[c.status];
 
 function signupForm(c, env, state, priv = false) {
-  const cta = c.cta ?? (c.status === 'private-beta' ? 'Request access' : 'Get early access');
+  const cta = c.signup?.cta ?? c.cta ?? (c.status === 'private-beta' ? 'Request access' : 'Get early access');
   // A host (GreenPut) can pass its versioned consent statements as c.consentText = { signup, lead }.
   const consent = c.consentText?.signup ?? (c.todo
     ? `Email me when ${c.domain} launches. No spam; unsubscribe anytime.`
@@ -273,7 +273,40 @@ function visual(c) {
 </div></div>`;
 }
 
+// signup.signin ({ label, href }): the apex is a centered hero of h1, subline (both from brand.description),
+// the shared signup form, then a secondary sign-in text link. No eyebrow, visual, points or header login.
+function signinHero(c) {
+  const d = c.brand?.description ?? '';
+  const i = d.indexOf('. ');
+  return i < 0 ? { h1: d, sub: '' } : { h1: d.slice(0, i + 1), sub: d.slice(i + 2) };
+}
+
 export function landing(c, env, { nonce, state = {}, analytics = '' }) {
+  const signin = c.signup?.signin;
+  if (signin && !c.todo) {
+    const { h1, sub } = signinHero(c);
+    const hero = html`<section class="hero solo signin-hero" aria-labelledby="h">
+  <div><h1 id="h">${h1}</h1>
+  ${sub ? html`<p class="lede subline">${sub}</p>` : ''}
+  ${c.form !== false ? signupForm(c, env, state) : ''}
+  <p class="signin"><a href="${signin.href}">${signin.label}</a></p></div>
+</section>`;
+    // Scoped to this layout so every other apex stays byte-identical (parity snapshot).
+    const css = '<style nonce="' + esc(nonce) + '">.signin-main{display:flex;flex-direction:column;justify-content:center}.hero.signin-hero,.hero.signin-hero.solo{max-width:640px;margin-inline:auto;padding:48px 0;text-align:center}.signin-hero .lede{margin-inline:auto}.signin-hero .signup{margin-inline:auto;text-align:left}.signin{margin:20px 0 0}.signin a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px;padding:0 8px}</style>';
+    const body = html`${raw(css)}<div class="glow" aria-hidden="true"></div>
+${nav(c, { login: false })}
+<main id="main" tabindex="-1" class="wrap signin-main">${hero}</main>
+${footer(c)}`;
+    return layout(c, {
+      title: c.brand?.description ?? c.name,
+      description: c.brand?.description ?? c.name,
+      nonce,
+      body,
+      path: '/',
+      noindex: !!c.noindex,
+      scripts: (c.form !== false ? `<script nonce="${esc(nonce)}">${CLIENT}</script>` : '') + beaconTag(analytics, nonce),
+    });
+  }
   const todo = !!c.todo;
   const hasForm = c.form !== false;
   const title = todo ? `${c.domain} · Coming soon` : c.headline === c.name ? c.name : `${c.name} · ${c.headline}`;

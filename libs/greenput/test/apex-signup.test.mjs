@@ -87,3 +87,65 @@ for (const app of SITES) {
     assert.equal(LEADS.inserts.length, 1, 'a failed Turnstile check writes nothing');
   });
 }
+
+// pendingbusiness T5 (F3): the apex is the centered "PendingBusiness. Private." hero with the email
+// signup (button "Notify me") as the primary action and a secondary "Sign in" link to private.
+async function renderApex(app, query = '') {
+  const content = JSON.parse(readFileSync(new URL('apps/' + app + '/content.json', root), 'utf8'));
+  const worker = (await import(new URL('apps/' + app + '/src/index.js', root).href)).default;
+  const env = { TURNSTILE_SITE_KEY: prodSitekey(app), LEADS: await leadsBinding(prodSitekey(app)), OWNER_EMAILS: 'owner@example.com' };
+  const r = await worker.fetch(new Request('https://' + content.domain + '/' + query), env, { waitUntil() {} });
+  return { status: r.status, html: await r.text() };
+}
+
+test('pendingbusiness T5: hero copy, Notify me, Sign in link, and the old invite/treasury markup is gone', async () => {
+  const { status, html } = await renderApex('pendingbusiness/www');
+  assert.equal(status, 200);
+  const main = html.match(/<main[\s\S]*?<\/main>/)[0];
+  const order = ['<h1 id="h">PendingBusiness.</h1>', 'class="lede subline">Private.</p>', '<form id="lead"', '</form>', '<p class="signin"><a href="https://private.pendingbusiness.com/">Sign in</a></p>'].map((s) => main.indexOf(s));
+  order.forEach((i, k) => assert.ok(i >= 0, 'missing hero part ' + k));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'DOM order h1, subline, form, sign-in link');
+  assert.match(main, /<button class="btn" type="submit">Notify me<\/button>/);
+  assert.match(html, /<meta name="description" content="PendingBusiness\. Private\.">/);
+  assert.match(html, /<title>PendingBusiness\. Private\.<\/title>/);
+  assert.match(html, /<label for="consent">Yes, email me news and updates about PendingBusiness from pendingbusiness.com\./);
+  assert.doesNotMatch(html, /<input id="consent"[^>]*checked/);
+  const header = html.match(/<header[\s\S]*?<\/header>/)[0];
+  assert.doesNotMatch(header, /Log in/, 'header Log in removed');
+  assert.match(html.match(/<footer[\s\S]*?<\/footer>/)[0], /Log in/, 'footer Log in stays');
+  for (const gone of ['Request an invitation', 'Request access', 'Get early access', 'Private beta', 'class="eyebrow"', 'treasury', 'class="visual"', 'class="points"', 'class="point"', 'invitation', 'yield', 'member']) {
+    assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), 'apex still shows: ' + gone);
+  }
+});
+
+test('pendingbusiness T5: no-JS error state keeps the form and shows the inline message', async () => {
+  const { html } = await renderApex('pendingbusiness/www', '?error=email');
+  assert.match(html, /<p id="status" class="status err" role="alert" aria-live="assertive">Please enter a valid email address.<\/p>/);
+  assert.match(html, /id="email"[^>]*aria-describedby="status"[^>]*aria-invalid="true"/);
+  assert.match(html, /Sign in<\/a>/);
+  const ok = await renderApex('pendingbusiness/www', '?joined=1');
+  assert.match(ok.html, /You're on the list\./);
+  assert.doesNotMatch(ok.html, /Check your inbox/);
+});
+
+test('signup.cta and signup.signin: set, unset and invalid values', async () => {
+  const { validateTenant } = await import('../src/tenant.js');
+  const base = JSON.parse(readFileSync(new URL('apps/t4bs/www/content.json', root), 'utf8'));
+  assert.equal(base.signup.cta, undefined);
+  assert.deepEqual(validateTenant({ ...base, signup: { ...base.signup, cta: 'Notify me' } }), []);
+  for (const bad of ['', '   ', 5, 'x'.repeat(29)]) {
+    assert.ok(validateTenant({ ...base, signup: { ...base.signup, cta: bad } }).some((e) => e.startsWith('signup.cta')), 'rejected: ' + JSON.stringify(bad));
+  }
+  assert.deepEqual(validateTenant({ ...base, signup: { ...base.signup, signin: { label: 'Sign in and play', href: 'https://private.t4bs.com/' } } }), []);
+  for (const bad of [{ label: '', href: 'https://private.t4bs.com/' }, { label: 'Sign in', href: 'http://private.t4bs.com/' }, 'Sign in']) {
+    assert.ok(validateTenant({ ...base, signup: { ...base.signup, signin: bad } }).some((e) => e.startsWith('signup.signin')), 'rejected: ' + JSON.stringify(bad));
+  }
+  const { createTenant } = await import('../src/tenant.js');
+  const assets = (await import('../../../apps/t4bs/www/brand/assets.generated.js')).default;
+  const page = async (content) => (await createTenant(content, assets).fetch(new Request('https://t4bs.com/'), { TURNSTILE_SITE_KEY: content.signup.turnstileSitekey }, { waitUntil() {} })).text();
+  const plain = await page(base);
+  assert.match(plain, /<button class="btn" type="submit">Get early access<\/button>/, 'unset signup.cta keeps today\'s label');
+  assert.doesNotMatch(plain, /signin/);
+  const set = await page({ ...base, signup: { ...base.signup, cta: 'Notify me' } });
+  assert.match(set, /<button class="btn" type="submit">Notify me<\/button>/);
+});

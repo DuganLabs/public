@@ -1,14 +1,25 @@
 {
   "name": "PendingBusiness",
   "domain": "pendingbusiness.com",
-  "signup": { "enabled": true, "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL" },
+  "signup": {
+    "enabled": true,
+    "turnstileSitekey": "0x4AAAAAAGUwXnIJpHMI3vwL",
+    "cta": "Notify me",
+    "signin": {
+      "label": "Sign in",
+      "href": "https://private.pendingbusiness.com/"
+    }
+  },
   "source": "pendingbusiness",
   "analyticsToken": "082de1934002430e9156d3c6e18ab34e",
   "status": "private-beta",
   "brand": {
     "primary": "#475569",
     "mark": "pendingbusiness",
-    "description": "PendingBusiness. Private."
+    "description": "PendingBusiness. Private.",
+    "og": {
+      "title": "PendingBusiness."
+    }
   },
   "_sources": "Copy from pendingbusiness.com (h1, Principles paragraph, 'Membership is by invitation') and the PendingBusiness README on 2026-11-26. Ink from its theme-color #0F0E0C.",
   "privateUrl": "https://private.pendingbusiness.com/",
@@ -50,6 +61,5 @@
         "detail": "Highest rate retired first"
       }
     ]
-  },
-  "cta": "Request an invitation"
+  }
 }
