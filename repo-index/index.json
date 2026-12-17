@@ -2919,6 +2919,7 @@
       "GAME_DB",
       "GOOGLE_OAUTH_CLIENT_ID",
       "GP_OG_FONT_DIR",
+      "GREENPUT_API_URL",
       "GREENPUT_CALLS_APP_ID",
       "GREENPUT_MCP_BOOKING_SINK_FILE",
       "GREENPUT_MCP_DATA_MODE",
@@ -3161,6 +3162,7 @@
         "vars": [
           "EMAIL",
           "EMAIL_FROM",
+          "GREENPUT_API_URL",
           "MAIL_POSTAL_ADDRESS",
           "TURNSTILE_SITE_KEY"
         ]

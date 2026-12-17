@@ -64,11 +64,11 @@ function adminRpConfig(
     }
   }
 
-  // Production
+  // Production (private.greenput.com/admin replaces retired admin.greenput.com)
   return {
     rpID: 'greenput.com',
     rpName: 'Greenput Admin',
-    origins: ['https://admin.greenput.com'],
+    origins: ['https://private.greenput.com', 'https://admin.greenput.com'],
   };
 }
 
