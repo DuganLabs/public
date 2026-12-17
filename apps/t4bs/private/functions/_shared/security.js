@@ -94,7 +94,7 @@ import { securityHeaders } from "@basenative/middleware/security-headers";
  *  tests/header-parity.test.js exists to prevent). Verified identical
  *  across all six SSR routes. */
 export const SSR_CRITICAL_STYLE_HASH =
-  "'sha256-dLoMMLq7rIY9Kl0VA/DBoFfby95CqmkT0e2+lYcV1lo='";
+  "'sha256-WRfmDHZrXtCzuFSuVZCVIQ4MUb5uJI+GPBufxxYkREc='";
 
 /** <style data-bn-critical> in index.html — the same idea for the
  *  `?legacy=1` static shell. Deliberately a different block from the
@@ -102,12 +102,12 @@ export const SSR_CRITICAL_STYLE_HASH =
  *  hash. Vite does not minify inline <style> in HTML, so the source and
  *  built blocks are byte-identical and one hash covers both. */
 export const LEGACY_CRITICAL_STYLE_HASH =
-  "'sha256-yZTjNg5+svL+ODx6hT8M/6r95ovHgH2TOqCqeIBt7cE='";
+  "'sha256-YEMBbIeFDeRVRL14XB3uYU/6/FBYxOJKa4NdJUzFA4w='";
 
 /** PAGE_STYLE in functions/s/[id].js — the share-landing chrome, used
  *  by both the real landing page and its not-found variant. */
 export const SHARE_PAGE_STYLE_HASH =
-  "'sha256-NDkMpSh1lA1kFmFk7SsuV6Bn4uJ9be0ExlD6x3TCydc='";
+  "'sha256-6aVS25wgLSb+uz2xBraarAwkO4V7VduJFWqxqoNlxOE='";
 
 /** The `onload="this.media='all'"` attribute on the Google Fonts
  *  stylesheet link, in BOTH view trees. This is the media=print swap

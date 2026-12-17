@@ -155,3 +155,133 @@ describe("static brand files and /login", () => {
     assert.notEqual(res.status, 301);
   });
 });
+
+import { deriveTheme, themeColors } from "../../../../libs/basenative/src/brand.js";
+import { onRequestGet as shareOnRequestGet } from "../functions/s/[id].js";
+
+const t4bsBrand = JSON.parse(readFileSync(join(game, "..", "www", "content.json"), "utf8")).brand;
+const DERIVED_THEME_COLORS = themeColors(deriveTheme(t4bsBrand.primary));
+
+describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (brief F4)", () => {
+  const expectThemeAndScheme = (html, label) => {
+    const darkMatches = html.match(/<meta\s+name="theme-color"[^>]*media="\(prefers-color-scheme:\s*dark\)"[^>]*>/gi) || [];
+    const lightMatches = html.match(/<meta\s+name="theme-color"[^>]*media="\(prefers-color-scheme:\s*light\)"[^>]*>/gi) || [];
+    assert.equal(darkMatches.length, 1, label + ": exactly one dark theme-color");
+    assert.equal(lightMatches.length, 1, label + ": exactly one light theme-color");
+    assert.match(darkMatches[0], new RegExp('content="' + DERIVED_THEME_COLORS.dark + '"', "i"), label + ": dark theme-color matches derived " + DERIVED_THEME_COLORS.dark);
+    assert.match(lightMatches[0], new RegExp('content="' + DERIVED_THEME_COLORS.light + '"', "i"), label + ": light theme-color matches derived " + DERIVED_THEME_COLORS.light);
+    assert.ok(!/name="theme-color"[^>]*content="#(?:0C0B09|2f1629)"/i.test(html), label + ": no legacy #0C0B09 or stale #2f1629 theme-color");
+    assert.match(html, /<meta\s+name="color-scheme"\s+content="dark"\s*\/?>/i, label + ": color-scheme is dark");
+    assert.ok(!/<meta\s+name="color-scheme"\s+content="light dark"/i.test(html), label + ": color-scheme is not light dark");
+  };
+
+  it("derived themeColors for t4bs brand.primary equals #c4168a (light) / #2f1628 (dark)", () => {
+    assert.equal(DERIVED_THEME_COLORS.light.toLowerCase(), "#c4168a");
+    assert.equal(DERIVED_THEME_COLORS.dark.toLowerCase(), "#2f1628");
+  });
+
+  for (const [name, ctx] of Object.entries(ROUTES)) {
+    it("SSR route " + name + " serves derived theme-color pair and color-scheme: dark", () => {
+      expectThemeAndScheme(render(ctx), "SSR " + name);
+    });
+  }
+
+  it("index.html (?legacy=1) serves derived theme-color pair and color-scheme: dark", () => {
+    expectThemeAndScheme(readFileSync(join(game, "index.html"), "utf8"), "index.html");
+  });
+
+  it("/s/:id found and not-found templates serve derived theme-color pair and color-scheme: dark", async () => {
+    const fakeCard = { id: "abc123", category: "Test", score: 42, won: 1 };
+    const foundRes = await shareOnRequestGet({
+      request: new Request("https://private.t4bs.com/s/abc123"),
+      env: { PUBLIC_ORIGIN: "https://private.t4bs.com", DB: { prepare: () => ({ bind: () => ({ first: async () => fakeCard }) }) } },
+      params: { id: "abc123" },
+    });
+    assert.equal(foundRes.status, 200);
+    expectThemeAndScheme(await foundRes.text(), "/s/:id found");
+
+    const notFoundRes = await shareOnRequestGet({
+      request: new Request("https://private.t4bs.com/s/missing1"),
+      env: { PUBLIC_ORIGIN: "https://private.t4bs.com", DB: { prepare: () => ({ bind: () => ({ first: async () => null }) }) } },
+      params: { id: "missing1" },
+    });
+    assert.equal(notFoundRes.status, 404);
+    expectThemeAndScheme(await notFoundRes.text(), "/s/:id not-found");
+  });
+
+  it("src/styles.css has zero raw colour literals outside comments and never uses --bn-color-text-subtle", () => {
+    const css = readFileSync(join(game, "src/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const raw = css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g) || [];
+    assert.deepEqual(raw, [], "raw colour literals remain in src/styles.css");
+    assert.ok(!/--bn-color-text-subtle\b/.test(css), "--bn-color-text-subtle must not be used for normal text");
+  });
+
+  it("every var(--*) in shell CSS and inline style blocks is defined", () => {
+    const theme = readFileSync(join(game, "src/theme.css"), "utf8");
+    const styles = readFileSync(join(game, "src/styles.css"), "utf8");
+    const defs = new Set();
+    for (const m of (theme + "\n" + styles).matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defs.add(m[1]);
+    // Upstream @basenative/components tokens referenced by styles.css (none should be undefined)
+    for (const tok of ["--bn-color-surface", "--bn-color-surface-raised", "--bn-color-border", "--bn-color-on-primary"]) defs.add(tok);
+    const missing = [];
+    for (const m of styles.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+      if (!defs.has(m[1])) missing.push(m[1]);
+    }
+    assert.deepEqual(missing, [], "undefined var() references in src/styles.css");
+
+    const checkInline = (label, block) => {
+      const iDefs = new Set();
+      for (const m of block.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) iDefs.add(m[1]);
+      const iMissing = [];
+      for (const m of block.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+        if (!iDefs.has(m[1])) iMissing.push(m[1]);
+      }
+      assert.deepEqual(iMissing, [], label + " has undefined var() references");
+    };
+    checkInline("index.html", readFileSync(join(game, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "").match(/<style data-bn-critical>([\s\S]*?)<\/style>/)[1]);
+    checkInline("layout.js", readFileSync(join(game, "src/bn/views/layout.js"), "utf8").replace(/<!--[\s\S]*?-->/g, "").match(/<style data-bn-critical>([\s\S]*?)<\/style>/)[1]);
+    checkInline("functions/s/[id].js", readFileSync(join(game, "functions/s/[id].js"), "utf8").match(/const PAGE_STYLE = `([\s\S]*?)`;/)[1]);
+  });
+
+  it("defines a single :root[data-theme=\"light\"] hook, no prefers-color-scheme: light CSS rule, and dark CSS color-scheme", () => {
+    const theme = readFileSync(join(game, "src/theme.css"), "utf8");
+    const styles = readFileSync(join(game, "src/styles.css"), "utf8");
+    assert.match(theme, /:root\s*\{[^}]*color-scheme:\s*dark;/);
+    assert.equal((theme.match(/:root\[data-theme="light"\]\s*\{/g) || []).length, 1);
+    assert.ok(!/prefers-color-scheme:\s*light/i.test(theme + styles));
+  });
+
+  it("dark default and provisional light token pairs clear WCAG 2.2 AA contrast", () => {
+    const srgb = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const lum = (hex) => {
+      const n = hex.replace("#", "");
+      return 0.2126 * srgb(parseInt(n.slice(0, 2), 16)) + 0.7152 * srgb(parseInt(n.slice(2, 4), 16)) + 0.0722 * srgb(parseInt(n.slice(4, 6), 16));
+    };
+    const cr = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    const parse = (block) => Object.fromEntries([...block.matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]));
+    const theme = readFileSync(join(game, "src/theme.css"), "utf8");
+    const dark = parse(theme.match(/:root\s*\{([\s\S]*?)\n\}/)[1]);
+    const light = { ...dark, ...parse(theme.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/)[1]) };
+    const pairs = [
+      ["text on surface", "--bn-color-text", "--bn-color-surface", 4.5],
+      ["text on card", "--bn-color-text", "--t4bs-surface-card", 4.5],
+      ["muted on surface", "--bn-color-text-muted", "--bn-color-surface", 4.5],
+      ["muted on raised", "--bn-color-text-muted", "--bn-color-surface-raised", 4.5],
+      ["secondary on card", "--t4bs-text-secondary", "--t4bs-surface-card", 4.5],
+      ["accent on surface", "--bn-color-accent-500", "--bn-color-surface", 4.5],
+      ["on-primary on primary", "--bn-color-on-primary", "--bn-color-primary-500", 4.5],
+      ["on-error on error", "--bn-color-on-error", "--bn-color-error-500", 4.5],
+      ["error-text on surface", "--bn-color-error-text", "--bn-color-surface", 4.5],
+      ["token-accent on surface", "--t4bs-token-accent", "--bn-color-surface", 4.5],
+      ["token-on on token-accent", "--t4bs-token-on", "--t4bs-token-accent", 4.5],
+      ["border-control on input", "--bn-color-border-control", "--t4bs-surface-input", 3.0],
+      ["border-header-btn on card", "--t4bs-border-header-btn", "--t4bs-surface-card", 3.0],
+      ["focus-outline on surface", "--t4bs-focus-outline", "--bn-color-surface", 3.0],
+      ["focus-outline on card", "--t4bs-focus-outline", "--t4bs-surface-card", 3.0],
+    ];
+    for (const [label, fg, bg, min] of pairs) {
+      assert.ok(cr(dark[fg], dark[bg]) >= min, "dark " + label + " below " + min);
+      assert.ok(cr(light[fg], light[bg]) >= min, "light " + label + " below " + min);
+    }
+  });
+});
