@@ -76,39 +76,9 @@ const MAX_KIDS = 20;
 const MAX_AUGUSTA_DAYS = 14;
 const MAX_PRIORITY = 1_000;
 
-/** Handle field: same pattern and autocomplete on both the login and enrollment forms. */
-const handleField = options =>
-  renderInput({
-    name: 'handle',
-    id: options.id,
-    label: 'Handle',
-    helpText: options.helpText,
-    required: options.required,
-    attrs:
-      'autocomplete="username webauthn" spellcheck="false" pattern="[a-z0-9_-]{2,24}" data-field="sm"',
-  });
-
 export const PARTIALS = {
-  'login-fields':
-    renderButton('Sign in with passkey', {
-      variant: 'primary',
-      type: 'submit',
-      attrs: 'id="login-submit"',
-    }) +
-    '<input class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" value="" aria-label="Handle (passkey autofill)">' +
-    handleField({
-      id: 'login-handle',
-      helpText: 'Optional. Leave blank to use the passkey on this device.',
-      required: false,
-    }),
-
-  'passkey-fields':
-    handleField({
-      id: 'enroll-handle',
-      helpText: '2–24 characters: a–z, 0–9, underscore or hyphen.',
-      required: true,
-    }) + renderButton('Set up passkey', { variant: 'primary', type: 'submit' }),
-
+  // The app's own login and enrolment forms are retired (brief F5): sign-in
+  // and new passkeys are the shared /owner login and /owner/owner-setup.
   'logout-button': renderButton('Log out', {
     variant: 'secondary',
     attrs: 'id="btn-logout" hidden',

@@ -47,13 +47,20 @@ export interface SqliteD1 {
   raw: DatabaseSync;
 }
 
-/** In-memory SQLite with every file in migrations/ applied, in name order. */
-export function createSqliteD1(): SqliteD1 {
+/**
+ * In-memory SQLite with every file in migrations/ applied, in name order.
+ * `beforeMigration` runs just before each file, so a migration test can seed rows
+ * in the shape they had before that migration ran.
+ */
+export function createSqliteD1(
+  opts: { beforeMigration?: (file: string, raw: DatabaseSync) => void } = {},
+): SqliteD1 {
   const raw = new Database(':memory:');
   raw.exec('PRAGMA foreign_keys = ON');
   for (const file of readdirSync(MIGRATIONS_DIR)
     .filter(f => f.endsWith('.sql'))
     .sort()) {
+    opts.beforeMigration?.(file, raw);
     raw.exec(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8'));
   }
 
@@ -105,8 +112,8 @@ export function createSqliteD1(): SqliteD1 {
 
 /**
  * A signed-in user. Inserts a `users` row (or reuses `id` when given, e.g. the
- * seeded user 1) and a `user_sessions` row for it, and returns the Cookie
- * header that resolves to that user through the real auth adapter.
+ * seeded user 1) and returns the shared owner-session Cookie header that
+ * resolves to that user through ./owner-hub.ts and the real email mapping.
  */
 export function signIn(
   raw: DatabaseSync,
@@ -127,9 +134,6 @@ export function signIn(
       ) as { id: number };
     id = r.id;
   }
-  const token = `tok-${user.handle}`;
-  raw
-    .prepare('INSERT INTO user_sessions (id, user_id, expires_at) VALUES (?, ?, ?)')
-    .run(token, id, 9_999_999_999);
-  return { id, cookie: `pb_auth=${token}` };
+  const row = raw.prepare('SELECT email FROM users WHERE id = ?').get(id) as { email: string };
+  return { id, cookie: `dl_owner_session=${row.email}` };
 }

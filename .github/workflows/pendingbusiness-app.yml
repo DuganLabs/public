@@ -8,12 +8,15 @@ on:
     branches: [main]
     paths:
       - 'apps/pendingbusiness/private/workspace/**'
+      # Shared auth the app relies on (session probe, owner session): a fix there reruns this workflow.
+      - 'libs/basenative/src/auth/**'
       - '.github/workflows/pendingbusiness-app.yml'
       - '!**/*.md'
   pull_request:
     branches: [main]
     paths:
       - 'apps/pendingbusiness/private/workspace/**'
+      - 'libs/basenative/src/auth/**'
       - '.github/workflows/pendingbusiness-app.yml'
       - '!**/*.md'
 

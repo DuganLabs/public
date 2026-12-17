@@ -19,7 +19,7 @@ export async function handleInternal(request: Request, env: Env): Promise<Respon
   if (request.method === 'GET' && url.pathname === '/internal/owner-passkeys') {
     const r = await env.DB.prepare(
       `SELECT c.id AS credential_id, u.email AS email, u.handle AS handle,
-              c.public_key AS public_key, c.counter AS counter
+              c.public_key AS public_key, c.counter AS counter, c.rp_id AS rp_id
          FROM credentials c
          JOIN users u ON u.id = c.user_id`,
     ).all<{
@@ -28,6 +28,7 @@ export async function handleInternal(request: Request, env: Env): Promise<Respon
       handle: string | null;
       public_key: string;
       counter: number;
+      rp_id: string | null;
     }>();
     return Response.json({
       passkeys: (r.results ?? []).map(row => ({
@@ -36,6 +37,7 @@ export async function handleInternal(request: Request, env: Env): Promise<Respon
         handle: row.handle ?? '',
         public_key: row.public_key,
         counter: Number(row.counter ?? 0),
+        rp_id: row.rp_id ?? '',
       })),
     });
   }
@@ -44,14 +46,20 @@ export async function handleInternal(request: Request, env: Env): Promise<Respon
     const body = (await request.json().catch(() => null)) as {
       credentialId?: unknown;
       counter?: unknown;
+      rpId?: unknown;
     } | null;
     const credentialId = typeof body?.credentialId === 'string' ? body.credentialId : '';
     const counter = Number(body?.counter);
     if (!credentialId || !Number.isFinite(counter) || counter < 0) {
       return Response.json({ ok: false }, { status: 400 });
     }
-    await env.DB.prepare('UPDATE credentials SET counter = ? WHERE id = ?')
-      .bind(counter, credentialId)
+    // A key that signed in on the shared login is bound to that rpId: tag it
+    // lazily if migration 0007 left it untagged (same rule as owner_passkeys).
+    const rpId = typeof body?.rpId === 'string' ? body.rpId.trim().toLowerCase() : '';
+    await env.DB.prepare(
+      "UPDATE credentials SET counter = ?, rp_id = COALESCE(rp_id, NULLIF(?, '')) WHERE id = ?",
+    )
+      .bind(counter, rpId, credentialId)
       .run();
     return Response.json({ ok: true });
   }

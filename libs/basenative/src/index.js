@@ -12,6 +12,7 @@ export { icon, icons } from './icons.js';
 export { hasMark, inlineMark, faviconSvg } from './logo.js';
 export { marks, MARK_KEYS } from './marks/index.js';
 export { requireOwner, allowedOwners, verifyAccessJwt } from './auth/access.js';
+export { withOwnerSessionProbe, ownerSessionProbe, OWNER_SESSION_PROBE_PATH } from './auth/session-probe.js';
 export { createPrivateGate, isPrivateHost, originUpstream, serviceUpstream, PRIVATE_FORM_PATH, PRIVATE_FORM_SITE_PATHS } from './auth/gate.js';
 export { signOwnerSession, verifyOwnerSession, buildOwnerSessionCookie, randomChallenge, verifyWebAuthnRegistration, verifyWebAuthnAssertion, OWNER_SESSION_COOKIE } from './auth/webauthn.js';
 export { coseToSpki } from './auth/cose.js';

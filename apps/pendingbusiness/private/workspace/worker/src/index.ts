@@ -42,14 +42,8 @@ import {
   listAccounts,
   postSync,
 } from './routes/plaid.js';
-import {
-  postRegisterOptions,
-  postRegisterVerify,
-  postLoginOptions,
-  postLoginVerify,
-  getMe,
-  postLogout,
-} from './routes/auth.js';
+import { getMe, postLogout } from './routes/auth.js';
+import { ownerLoginUrl, safeNext, clearRetiredCookie } from './auth/owner-session.js';
 import { listCredentials, renameCredential, revokeCredential } from './routes/credentials.js';
 import { postOnboarding } from './routes/onboarding.js';
 import { handleInternal } from './routes/internal-passkeys.js';
@@ -109,11 +103,8 @@ router.get('/', async (request, env) => {
   return serveAsset(env, request, '/index.html');
 });
 
-// Passkey auth ceremony — see @basenative/auth-webauthn.
-router.post('/api/auth/register-options', postRegisterOptions);
-router.post('/api/auth/register-verify', postRegisterVerify);
-router.post('/api/auth/login-options', postLoginOptions);
-router.post('/api/auth/login-verify', postLoginVerify);
+// Sign-in is the shared /owner passkey login (brief F5). The app's own passkey
+// ceremony routes are retired, so /api/auth/{register,login}-* now 404.
 router.get('/api/auth/me', getMe);
 router.post('/api/auth/logout', postLogout);
 
@@ -163,8 +154,8 @@ router.post('/api/plaid/sync', postSync);
  * Deriving both routes from one entry is what stops that recurring: a page
  * cannot now be registered under one spelling and forgotten under the other.
  *
- * `gated: false` is deliberate for /account (where passkeys get enrolled) and
- * /login — both have to work for someone with no session.
+ * Every page is gated. A signed-out visitor is sent to the shared
+ * /owner/login with the page as its return path (brief F5).
  */
 export interface Page {
   asset: string;
@@ -177,14 +168,20 @@ export const PAGES: Readonly<Record<string, Page>> = {
   '/app': { asset: '/app.html', gated: true },
   '/settings': { asset: '/settings.html', gated: true },
   '/welcome': { asset: '/welcome.html', gated: true },
-  '/account': { asset: '/account.html', gated: false },
-  '/login': { asset: '/login.html', gated: false },
+  '/account': { asset: '/account.html', gated: true },
 };
 
 for (const [route, page] of Object.entries(PAGES)) {
   router.get(route, async (request, env) => {
     if (page.gated && !(await sessionUser(request, env))) {
-      return Response.redirect(new URL('/', request.url).toString(), 302);
+      const url = new URL(request.url);
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: ownerLoginUrl(request, url.pathname + url.search),
+          'Cache-Control': 'no-store',
+        },
+      });
     }
     return serveAsset(env, request, page.asset);
   });
@@ -192,6 +189,17 @@ for (const [route, page] of Object.entries(PAGES)) {
   // The asset name is a build artifact, not an address. 301, because the
   // clean route is the canonical one and this is not coming back.
   router.get(page.asset, request => Response.redirect(new URL(route, request.url).toString(), 301));
+}
+
+// The app's own /login page is retired (brief F5): /login and its old asset
+// name 301 to the shared /owner/login, keeping the return path (?next=, else
+// /app), and expire the retired pb_auth cookie on the way.
+for (const path of ['/login', '/login.html']) {
+  router.get(path, request => {
+    const next = safeNext(new URL(request.url).searchParams.get('next')) || '/app';
+    const headers = clearRetiredCookie(new Headers({ Location: ownerLoginUrl(request, next) }));
+    return new Response(null, { status: 301, headers });
+  });
 }
 
 // The landing page's own asset name, for the same reason.

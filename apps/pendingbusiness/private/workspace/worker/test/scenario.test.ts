@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import { postScenario, deleteScenario } from '../src/routes/scenario.js';
 import type { Env } from '../src/env.js';
 
@@ -29,7 +30,7 @@ function fake(opts: { session?: boolean; deleteChanges?: number } = {}): Fake {
       return stmt;
     },
     first: async () => {
-      if (nextSql.includes('FROM user_sessions')) {
+      if (nextSql.includes('COLLATE NOCASE')) {
         return session ? { id: 1, handle: 'warren', role: 'admin', expiresAt: 9999999999 } : null;
       }
       if (nextSql.includes('FROM users')) {
@@ -104,6 +105,7 @@ function fake(opts: { session?: boolean; deleteChanges?: number } = {}): Fake {
       DB,
       ASSETS: {} as Fetcher,
       OWNER_EMAIL: 'owner@example.com',
+      OWNER: fakeOwnerHub(),
       RP_NAME: 'PendingBusiness',
       RP_ID: 'localhost',
       RP_ORIGIN: 'http://localhost:8787',
@@ -111,7 +113,7 @@ function fake(opts: { session?: boolean; deleteChanges?: number } = {}): Fake {
   };
 }
 
-const COOKIE = { Cookie: 'pb_auth=session-token' };
+const COOKIE = { Cookie: 'dl_owner_session=session-token' };
 const ctx = {} as ExecutionContext;
 
 function post(body: unknown): Request {

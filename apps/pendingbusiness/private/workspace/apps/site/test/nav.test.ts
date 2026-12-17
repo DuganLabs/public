@@ -30,7 +30,6 @@ const ROUTES: Readonly<Record<string, string>> = {
   'account.html': '/account',
   'settings.html': '/settings',
   'welcome.html': '/welcome',
-  'login.html': '/login',
 };
 
 describe('aria-current="page" on dashboard nav', () => {
@@ -109,7 +108,8 @@ describe('internal links use the clean route, never the .html asset', () => {
   });
 
   it('every internal href points at a route the site actually serves', async () => {
-    const known = new Set(Object.values(ROUTES));
+    // Plus the shared owner sign-in pages, served next to the app on the same host (brief F5).
+    const known = new Set([...Object.values(ROUTES), '/owner/login', '/owner/owner-setup']);
     for (const file of PAGE_FILES) {
       const doc = await load(file);
       for (const a of doc.querySelectorAll('a[href^="/"]')) {
@@ -124,12 +124,7 @@ describe('internal links use the clean route, never the .html asset', () => {
       const doc = await load(file);
       const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute('href');
       const ogUrl = doc.querySelector('meta[property="og:url"]')?.getAttribute('content');
-      // The login page is served on the private host (CDO QA qa-131, pendingbusiness T6).
-      const origin =
-        file === 'login.html'
-          ? 'https://private.pendingbusiness.com'
-          : 'https://pendingbusiness.com';
-      const expected = `${origin}${route}`;
+      const expected = `https://pendingbusiness.com${route}`;
       expect(canonical, `${file} canonical`).toBe(expected);
       expect(ogUrl, `${file} og:url`).toBe(expected);
     }
@@ -150,14 +145,7 @@ describe('dashboard header', () => {
 
 describe('static HTML accessibility contracts', () => {
   it('every page has a <main> and a single <h1>', async () => {
-    const files = [
-      'index.html',
-      'app.html',
-      'account.html',
-      'login.html',
-      'welcome.html',
-      'settings.html',
-    ];
+    const files = ['index.html', 'app.html', 'account.html', 'welcome.html', 'settings.html'];
     for (const file of files) {
       const doc = await load(file);
       expect(doc.querySelector('main'), `${file} has <main>`).toBeTruthy();
@@ -166,7 +154,7 @@ describe('static HTML accessibility contracts', () => {
   });
 
   it('all status outputs are aria-live="polite"', async () => {
-    const files = ['app.html', 'account.html', 'login.html', 'welcome.html', 'settings.html'];
+    const files = ['app.html', 'account.html', 'welcome.html', 'settings.html'];
     for (const file of files) {
       const doc = await load(file);
       const outputs = [...doc.querySelectorAll('output[id$="-status"]')];
@@ -178,14 +166,7 @@ describe('static HTML accessibility contracts', () => {
   });
 
   it('every <section> has aria-labelledby pointing at a real heading id', async () => {
-    const files = [
-      'index.html',
-      'app.html',
-      'account.html',
-      'login.html',
-      'welcome.html',
-      'settings.html',
-    ];
+    const files = ['index.html', 'app.html', 'account.html', 'welcome.html', 'settings.html'];
     for (const file of files) {
       const doc = await load(file);
       const sections = [...doc.querySelectorAll('section')];
@@ -247,9 +228,9 @@ describe('/account renders its anonymous state from /api/auth/me', () => {
     expect(hidden('link-login')).toBe(false);
   });
 
-  it('keeps the enrolment section open while the users table is empty (first-deploy bootstrap)', async () => {
+  it('never shows "Add a passkey" to a stranger, even on an empty users table (enrolment is /owner/owner-setup)', async () => {
     await boot({ user: null, profile: null, enrolmentOpen: true }, 'Not signed in.');
-    expect(hidden('enroll-section')).toBe(false);
+    expect(hidden('enroll-section')).toBe(true);
     // Still nobody's dashboard: the nav stays trimmed until there is a session.
     expect(hidden('nav-app')).toBe(true);
     expect(hidden('nav-settings')).toBe(true);

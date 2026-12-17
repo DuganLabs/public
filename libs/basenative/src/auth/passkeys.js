@@ -91,6 +91,7 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
           public_key_spki,
           alg: p.alg ?? -7,
           counter: Number(p.counter ?? 0),
+          rp_id: String(p.rp_id ?? '').trim().toLowerCase(),
           source: 'app',
         }];
       });
@@ -132,8 +133,8 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
     if (col) return col;
     return /@([a-z0-9.-]+)$/i.exec(String(p.label ?? ''))?.[1]?.toLowerCase() ?? null;
   };
+  // APP-store keys (an app's own credentials table, e.g. PendingBusiness migration 0007) follow the same rule.
   const passkeyFitsRp = (p, rpId) => {
-    if (p.source === 'app') return true;
     const rp = passkeyRp(p);
     return rp === null || rp === rpId;
   };

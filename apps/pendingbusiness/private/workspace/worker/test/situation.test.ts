@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { fakeOwnerHub } from './helpers/owner-hub.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -67,7 +68,7 @@ function fakeDB(tables: {
       return stmt;
     },
     first: async () => {
-      if (nextSql.includes('FROM user_sessions')) {
+      if (nextSql.includes('COLLATE NOCASE')) {
         return { id: 1, handle: 'warren', role: 'admin', expiresAt: 9999999999 };
       }
       if (nextSql.includes('FROM users')) return tables.user ?? null;
@@ -94,6 +95,7 @@ function fakeEnv(db: D1Database): Env {
     DB: db,
     ASSETS: {} as Fetcher,
     OWNER_EMAIL: 'owner@example.com',
+    OWNER: fakeOwnerHub(),
     RP_NAME: 'PendingBusiness',
     RP_ID: 'localhost',
     RP_ORIGIN: 'http://localhost:8787',
@@ -101,7 +103,7 @@ function fakeEnv(db: D1Database): Env {
 }
 
 const req = new Request('https://pendingbusiness.com/api/situation', {
-  headers: { Cookie: 'pb_auth=session-token' },
+  headers: { Cookie: 'dl_owner_session=session-token' },
 });
 
 describe('GET /api/situation', () => {
