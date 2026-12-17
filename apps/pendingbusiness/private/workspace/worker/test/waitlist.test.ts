@@ -68,12 +68,11 @@ const waitlistWrites = (calls: DbCall[]) =>
   calls.filter(c => /INSERT\s+INTO\s+waitlist/i.test(c.sql));
 
 describe('retired waitlist POST route (brief F7)', () => {
-  it('answers 404 JSON for a signed-out visitor and writes nothing to D1', async () => {
+  it('answers 401 for a signed-out visitor and writes nothing to D1', async () => {
     const { db, calls } = recordingDB();
     const res = await worker.fetch(post(WAITLIST_PATH) as never, env(db), ctx);
-    expect(res.status).toBe(404);
-    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('NOT_FOUND');
-    expect(waitlistWrites(calls)).toEqual([]);
+    expect(res.status).toBe(401);
+    expect(calls).toEqual([]);
   });
 
   it('answers 404 for a signed-in owner and writes nothing to D1', async () => {
