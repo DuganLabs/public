@@ -184,6 +184,9 @@ main{flex:1 0 auto}
 @keyframes spin{to{transform:rotate(360deg)}}
 .btn.ok{background:var(--color-success-strong);border-color:transparent;color:#fff}
 .btn[aria-busy=true]{cursor:progress}
+/* greenput/T38: the signup button reserves the width of its longest label (idle, Verifying… or Requesting…) on submit, so label changes do not shift the layout.
+   Its disabled state keeps full opacity so the label and the fill or ring stay at least 3:1 against the page on every site. */
+.signup .btn[disabled]{opacity:1}
 .webauthn-fill{position:absolute;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;overflow:hidden}
 .card.auth .status{min-height:1.375rem;margin:.25rem 0 0;text-align:center}
 .quiet{display:inline-flex;align-items:center;justify-content:center;min-height:var(--size-target-min);margin-top:.25rem;padding:0 var(--spacing-2);font-size:.875rem;color:var(--color-text-label-2);text-decoration:none;border-radius:8px}

@@ -4559,6 +4559,7 @@ CounterComponent	class	apps/basenative-framework/workspace/examples/express/site
 countsAsLead	function	libs/greenput/src/doi.js	21
 countsAsLead	export	libs/greenput/src/index.js	5
 countSmsFallbackSends	function	apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts	77
+coverageLine	export	tools/synthetic/signup-check.mjs	112
 create	function	apps/basenative-framework/workspace/packages/components/src/accordion/index.js	18
 create	function	apps/basenative-framework/workspace/packages/components/src/alert/index.js	20
 create	function	apps/basenative-framework/workspace/packages/components/src/app-bar/index.js	37
