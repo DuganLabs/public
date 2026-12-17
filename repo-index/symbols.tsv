@@ -9661,7 +9661,7 @@ ROUTE_ONLY_JOB_STATUSES	export	apps/greenput-platform/workspace/libs/shared/mode
 ROUTE_TABLE	export	apps/greenput-platform/workspace/apps/platform/src/routes/table.ts	51
 routeCash	function	apps/pendingbusiness/private/workspace/packages/core/src/routing/waterfall.ts	7
 RouteDefinition	export	apps/basenative-framework/workspace/packages/router/types/index.d.ts	3
-routeLead	function	services/leads/src/routing.js	68
+routeLead	function	services/leads/src/routing.js	101
 RouteMeta	export	apps/greenput-platform/workspace/apps/platform/src/routes/table.ts	39
 RouteName	export	apps/greenput-platform/workspace/apps/platform/src/routes/table.ts	6
 router	export	apps/basenative-framework/workspace/packages/router/src/index.js	1
@@ -10178,6 +10178,7 @@ smokeSource	function	apps/basenative-framework/workspace/scripts/npm-smoke.mjs	1
 sms	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	22
 sms	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	23
 SMS_FALLBACK_DAILY_CAP	export	apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts	30
+SMS_NOTIFY_ENABLED	export	services/leads/src/routing.js	63
 SmsBillingHook	export	apps/greenput-platform/workspace/libs/shared/notifications/src/dispatcher.ts	62
 SmsBillingHook	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	11
 SmsDelivery	export	apps/greenput-platform/workspace/apps/platform/src/api/recovery.ts	52
@@ -10185,7 +10186,7 @@ smsEstimateMicroUsd	function	apps/greenput-platform/workspace/apps/api/src/lib/u
 SmsFallbackFailure	export	apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts	32
 SmsFallbackParams	export	apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts	45
 SmsFallbackResult	export	apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts	41
-smsHook	function	services/leads/src/routing.js	62
+smsHook	function	services/leads/src/routing.js	66
 SmsPayload	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	23
 SmsPayload	export	apps/greenput-platform/workspace/libs/shared/notifications/src/sms.ts	19
 SmsResult	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	23
