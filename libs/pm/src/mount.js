@@ -46,7 +46,7 @@ function ownerGate(request, env) {
 }
 
 function isBoardPath(path, base) {
-  return path === base || path === `${base}.json` || path.startsWith(`${base}/briefs/`);
+  return path === base || path === `${base}.json` || path === `${base}/actions` || path.startsWith(`${base}/briefs/`);
 }
 
 function onPrivateHost(hostname, domain, env) {
@@ -72,7 +72,7 @@ async function boardResponse(board, request, env, who) {
  * createSite: the site factory (default: the GreenPut tenant, createTenant). A GreenPut tenant
  * passes createTenant from @duganlabs/greenput (hipowerinc, ADR 0008 P4).
  */
-export function mountPmBoard({ content, brandAssets, pm, links = [], next, siteOptions = {}, createSite: makeSite = createSite }) {
+export function mountPmBoard({ content, brandAssets, pm, links = [], next, siteOptions = {}, createSite: makeSite = createSite, openPr = null }) {
   if (!content?.domain || !pm) throw new Error('mountPmBoard needs { content, pm }');
   const mount = typeof siteOptions.ownerMount === 'string' ? siteOptions.ownerMount.replace(/\/+$/, '') : '';
   const base = mount ? `${mount}/pm` : '/pm';
@@ -87,6 +87,7 @@ export function mountPmBoard({ content, brandAssets, pm, links = [], next, siteO
     content,
     pm,
     ...(typeof next === 'function' ? { next } : {}),
+    ...(typeof openPr === 'function' ? { openPr } : {}),
     base,
     home,
     logout,

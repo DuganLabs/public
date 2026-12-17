@@ -168,8 +168,17 @@ export function serializeCard(c) {
   return [`# ${c.id} — ${c.title}`, '', `- status: ${c.status}`, ...Object.entries(c.props).map(([k, v]) => `- ${k}: ${v}`), ''].join('\n');
 }
 
-/** Card order inside a column: priority (P0 first, none last), then created (date), then numeric id. Stable and file-independent. */
+/** Card order inside a column: explicit rank (lower first, unset last), then priority (P0 first, none last), then created (date), then numeric id. Stable and file-independent. */
 export function cardOrder(a, b) {
+  const rk = (c) => {
+    const v = c.props.rank;
+    if (v === undefined || v === '') return Infinity;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : Infinity;
+  };
+  const ra = rk(a);
+  const rb = rk(b);
+  if (ra !== rb) return ra - rb;
   const pr = (c) => { const m = /^P(\d)/.exec(c.props.priority ?? ''); return m ? Number(m[1]) : 9; };
   return pr(a) - pr(b)
     || String(a.props.created ?? '').localeCompare(String(b.props.created ?? ''))
@@ -240,7 +249,7 @@ export function lint({ product, board, briefs = [], epics = null }) {
     if (epics && it.props.epic && !epics.some((e) => e.id === it.props.epic)) errors.push(`${it.id}: epic ${it.props.epic} is not in pm/EPICS.md`);
   }
   for (const c of board.cards) {
-    if (c.status === 'done' && !c.props.pr) errors.push(`${c.id}: a card in Done needs pr: <merged PR url> (nothing is done on a promise)`);
+    if (c.status === 'done' && !c.props.pr && c.props.closed_by !== 'owner') errors.push(`${c.id}: a card in Done needs pr: <merged PR url> (nothing is done on a promise)`);
   }
   const cardById = new Map(board.cards.map((c) => [c.id, c]));
   // A brief's cards are the cards that name it with brief: (derived), plus any it still lists in cards: (older briefs). Adding a

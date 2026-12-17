@@ -331,6 +331,7 @@ jobs:
           MAIL_POSTAL_ADDRESS: ${{ secrets.MAIL_POSTAL_ADDRESS }}
           MAIL_TEST_TOKEN: ${{ secrets.MAIL_TEST_TOKEN }}
           MAIL_TEST_ALLOW: ${{ secrets.MAIL_TEST_ALLOW }}
+          PM_GITHUB_TOKEN: ${{ secrets.PM_GITHUB_TOKEN }}
       - name: Record deployed fingerprint
         if: success() && (fromJSON(needs.verify.outputs.deploy_keys || '{}').production[matrix.app] || '') != ''
         run: mkdir -p .deploy-marker && printf '{"app":"%s","stage":"production","sha":"%s"}\n' "$APP" "$GITHUB_SHA" > .deploy-marker/marker.json

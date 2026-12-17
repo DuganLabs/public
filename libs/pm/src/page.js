@@ -5,7 +5,8 @@
 import { layout, monogram } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
-import { COLUMNS, summary, acProgress, briefCardIds } from './model.js';
+import { COLUMNS, summary, acProgress, briefCardIds, columnOf } from './model.js';
+import { refusal } from './fsm.js';
 
 const LABEL = { idea: 'Idea', proposed: 'Proposed', accepted: 'Accepted', in_progress: 'In progress', blocked: 'Blocked', review: 'In review', done: 'Done', dropped: 'Dropped' };
 
@@ -53,6 +54,27 @@ export const PM_CSS = String.raw`
 .pm .metav{font-size:.9375rem;font-weight:500;overflow-wrap:anywhere}
 .pm .back{display:inline-flex;align-items:center;min-height:44px}
 @media (forced-colors:active){.pm pm-filter button[aria-pressed="true"]{outline:2px solid CanvasText}}
+.pm .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-inline-size:0}
+.pm .act{font:inherit;font-size:.8125rem;font-weight:600;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--bn-border,var(--control-border));background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));cursor:pointer}
+.pm .act:hover:not(:disabled){border-color:var(--bn-accent,var(--accent))}
+.pm .act:focus-visible{outline:2px solid var(--bn-accent,var(--accent));outline-offset:2px}
+.pm .act:disabled{opacity:.6;cursor:not-allowed}
+.pm .act-danger{color:var(--err);border-color:var(--err)}
+.pm .act-danger:hover:not(:disabled){border-color:var(--err)}
+.pm .act-status{grid-column:1/-1;margin:6px 0 0;font-size:.8125rem;overflow-wrap:anywhere}
+.pm .act-status[hidden]{display:none}
+.pm .act-pending{color:var(--ok);font-weight:600}
+.pm .act-err{color:var(--err);font-weight:600}
+.pm .item[data-pending="true"]{border-style:dashed}
+.pm .brief-actions{margin:16px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bn-surface,var(--surface))}
+.pm .brief-actions .actions{margin-top:0}
+dialog.pm-dialog{max-width:min(440px,calc(100vw - 32px));width:100%;padding:20px;border-radius:var(--radius);border:1px solid var(--line-strong);background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));box-shadow:var(--shadow)}
+dialog.pm-dialog::backdrop{background:rgba(12,14,18,.55)}
+dialog.pm-dialog h2{margin:0 0 8px;font-size:1.0625rem}
+dialog.pm-dialog p{margin:0 0 16px;color:var(--muted);font-size:.9375rem;overflow-wrap:anywhere}
+dialog.pm-dialog .dlg-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+dialog.pm-dialog .act-confirm{border-width:2px;font-weight:700}
+@media (forced-colors:active){.pm .act:focus-visible{outline:2px solid Highlight}}
 `;
 
 // <pm-filter for="board">: "Open work" hides done/dropped cards; "Everything" shows all.
@@ -77,6 +99,155 @@ customElements.define('pm-filter', class extends HTMLElement {
 });
 `;
 
+
+export const PM_ACTIONS_JS = String.raw`
+(() => {
+  const main = document.querySelector('main.pm[data-actions-url]');
+  if (!main) return;
+  const endpoint = main.dataset.actionsUrl;
+  const dialog = document.getElementById('pm-drop-dialog');
+  const dlgDesc = document.getElementById('pm-drop-desc');
+  const dlgCancel = dialog ? dialog.querySelector('[data-dlg-cancel]') : null;
+  const dlgConfirm = dialog ? dialog.querySelector('[data-dlg-confirm]') : null;
+  let pendingDrop = null;
+
+  function setStatus(box, text, cls, link) {
+    const el = box.querySelector('.act-status');
+    if (!el) return;
+    el.hidden = false;
+    el.className = 'act-status ' + cls;
+    el.setAttribute('role', cls === 'act-err' ? 'alert' : 'status');
+    el.setAttribute('aria-live', cls === 'act-err' ? 'assertive' : 'polite');
+    el.textContent = '';
+    el.appendChild(document.createTextNode(text));
+    if (link && typeof link.url === 'string' && /^https:\/\/github\.com\//.test(link.url)) {
+      el.appendChild(document.createTextNode(' '));
+      const a = document.createElement('a');
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = link.label;
+      el.appendChild(a);
+    }
+  }
+
+  function setDisabled(box, disabled) {
+    for (const b of box.querySelectorAll('button.act')) b.disabled = disabled;
+  }
+
+  async function runAction(box, action) {
+    if (box.dataset.pending === 'true') return;
+    const id = box.dataset.id;
+    if (!id) return;
+    box.dataset.pending = 'true';
+    setDisabled(box, true);
+    setStatus(box, 'Opening pull request\u2026', 'act-pending');
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ id, action }),
+      });
+      let data = null;
+      try { data = await res.json(); } catch { data = null; }
+      if (!res.ok || !data || !data.ok) {
+        delete box.dataset.pending;
+        setDisabled(box, false);
+        const msg = (data && data.error) ? String(data.error) : ('Action failed (HTTP ' + res.status + ')');
+        setStatus(box, msg, 'act-err');
+        return;
+      }
+      const pr = data.pr || {};
+      const label = pr.number ? ('PR #' + pr.number) : 'View pull request';
+      setStatus(box, 'PR pending \u00b7', 'act-pending', pr.url ? { url: pr.url, label } : null);
+    } catch {
+      delete box.dataset.pending;
+      setDisabled(box, false);
+      setStatus(box, 'Network error while opening pull request.', 'act-err');
+    }
+  }
+
+  function closeDialog(restoreFocus) {
+    const trigger = pendingDrop ? pendingDrop.trigger : null;
+    pendingDrop = null;
+    if (dialog && dialog.open) dialog.close();
+    if (restoreFocus && trigger && typeof trigger.focus === 'function') trigger.focus();
+  }
+
+  if (dialog) {
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeDialog(true);
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || !dialog.open) return;
+      const focusable = [...dialog.querySelectorAll('button:not([disabled])')];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+    if (dlgCancel) dlgCancel.addEventListener('click', () => closeDialog(true));
+    if (dlgConfirm) dlgConfirm.addEventListener('click', () => {
+      const target = pendingDrop;
+      closeDialog(true);
+      if (target) runAction(target.box, 'drop');
+    });
+  }
+
+  main.addEventListener('click', (e) => {
+    const btn = e.target.closest('button.act[data-action]');
+    if (!btn || btn.disabled) return;
+    const box = btn.closest('[data-id]');
+    if (!box || box.dataset.pending === 'true') return;
+    const action = btn.dataset.action;
+    if (action === 'drop' && dialog && typeof dialog.showModal === 'function') {
+      pendingDrop = { box, trigger: btn };
+      if (dlgDesc) dlgDesc.textContent = 'Open a pull request to drop ' + box.dataset.id + ' (' + (box.dataset.title || '') + ')? It stays in history as dropped.';
+      dialog.showModal();
+      if (dlgCancel) dlgCancel.focus();
+      return;
+    }
+    runAction(box, action);
+  });
+})();
+`;
+
+
+function ownerActionsHtml(it, { isCard = true } = {}) {
+  const btns = [];
+  if (it.status !== 'accepted' && refusal(it, 'accepted', { role: 'owner' }) === null) {
+    btns.push(html`<button type="button" class="act" data-action="accept" aria-label="Accept ${it.id}: ${it.title}">Accept</button>`);
+  }
+  if (isCard && (columnOf(it.status) === 'Backlog' || columnOf(it.status) === 'Ready')) {
+    btns.push(html`<button type="button" class="act" data-action="prioritize" aria-label="Set priority for ${it.id}: ${it.title}">Set priority</button>`);
+  }
+  if (isCard && it.status !== 'done' && refusal(it, 'done', { role: 'owner' }) === null) {
+    btns.push(html`<button type="button" class="act" data-action="done" aria-label="Mark done ${it.id}: ${it.title}">Mark done</button>`);
+  }
+  if (it.status !== 'dropped' && refusal(it, 'dropped', { role: 'owner' }) === null) {
+    btns.push(html`<button type="button" class="act act-danger" data-action="drop" aria-label="Drop ${it.id}: ${it.title}">Drop</button>`);
+  }
+  if (!btns.length) return '';
+  return html`<div class="actions" role="group" aria-label="Actions for ${it.id}: ${it.title}">${btns}</div><p class="act-status" role="status" aria-live="polite" hidden></p>`;
+}
+
+const dropDialog = () => html`<dialog id="pm-drop-dialog" class="pm-dialog" aria-labelledby="pm-drop-title" aria-describedby="pm-drop-desc">
+  <h2 id="pm-drop-title">Drop item?</h2>
+  <p id="pm-drop-desc">Open a pull request to drop this item?</p>
+  <div class="dlg-actions">
+    <button type="button" class="act" data-dlg-cancel>Cancel</button>
+    <button type="button" class="act act-danger act-confirm" data-dlg-confirm>Drop</button>
+  </div>
+</dialog>`;
+
 const status = (s) => html`<span class="st st-${s}">${LABEL[s] ?? s}</span>`;
 const META_KEYS = ['brief', 'horizon', 'milestone', 'roadmap', 'lane', 'size', 'source', 'target', 'pr', 'prs', 'meshq', 'why'];
 const PORTFOLIO = 'https://private.duganlabs.com/pm';
@@ -93,7 +264,7 @@ function priChip(priority) {
   return html`<span class="pri pri-${slug}">${label}</span>`;
 }
 
-function itemLi(it, base, { showStatus = true, owner = '', priority = '', anatomy = false } = {}) {
+function itemLi(it, base, { showStatus = true, owner = '', priority = '', anatomy = false, canWrite = false } = {}) {
   const metaKeys = anatomy ? META_KEYS : ['brief', 'epic', 'horizon', 'milestone', 'roadmap', 'owner', 'lane', 'size', 'source', 'target', 'pr', 'prs', 'meshq', 'why'];
   const meta = metaKeys.filter((k) => it.props[k]).map((k) => (k === 'brief'
     ? html`<span>brief: <a href="${base}/briefs/${it.props.brief}">${it.props.brief}</a></span>`
@@ -103,9 +274,10 @@ function itemLi(it, base, { showStatus = true, owner = '', priority = '', anatom
   const anatomyMeta = anatomy
     ? html`<span class="epic">Epic ${it.props.epic || 'none'}</span>${priChip(priority)}<span class="owner">Owner ${who || 'none'}</span>`
     : '';
-  return html`<li class="item" data-status="${it.status}" data-open="${String(open)}">
+  const actions = canWrite && anatomy ? ownerActionsHtml(it, { isCard: true }) : '';
+  return html`<li class="item" data-id="${it.id}" data-title="${it.title}" data-status="${it.status}" data-open="${String(open)}">
   <span class="id">${it.id}</span><span><span class="t">${it.title}</span>${showStatus ? html` ${status(it.status)}` : ''}</span>
-  ${anatomy || meta.length ? html`<span class="meta">${anatomyMeta}${meta}</span>` : ''}
+  ${anatomy || meta.length ? html`<span class="meta">${anatomyMeta}${meta}</span>` : ''}${actions}
 </li>`;
 }
 
@@ -122,7 +294,7 @@ const bar = (c, email, { home = '/', logout = '/logout' } = {}) => html`<header 
   <div class="who">${email ? html`<span>${email}</span>` : ''}<a href="${home}">Hub</a><a href="${logout}">Sign out</a></div>
 </div></header>`;
 
-function board(pm, base) {
+function board(pm, base, { canWrite = false } = {}) {
   if (!pm.project.backlog.length) {
     return html`<p class="empty">This app has no cards yet. <a href="${PORTFOLIO}">Open the portfolio</a>.</p>`;
   }
@@ -131,18 +303,18 @@ function board(pm, base) {
     const key = col.replace(/\s/g, '');
     const cards = pm.project.backlog.filter((x) => states.includes(x.status));
     return html`<section class="col" aria-labelledby="col-${key}"><h3 id="col-${key}"><span>${col}</span><span>${cards.length}</span></h3><p class="lane">${COLUMN_OWNER[col]}</p>
-    ${cards.length ? html`<ul class="items">${cards.map((it) => itemLi(it, base, { showStatus: true, owner: COLUMN_OWNER[col], priority: priorityOf(it, pm), anatomy: true }))}</ul>` : html`<p class="empty">Empty</p>`}</section>`;
+    ${cards.length ? html`<ul class="items">${cards.map((it) => itemLi(it, base, { showStatus: true, owner: COLUMN_OWNER[col], priority: priorityOf(it, pm), anatomy: true, canWrite }))}</ul>` : html`<p class="empty">Empty</p>`}</section>`;
   })}</div>`;
 }
 
 /** Full HTML for /pm. `c` is the site's content (withBrand applied). */
-export function pmPage(c, pm, { nonce, email = '', base = '/pm', home = '/', logout = '/logout' }) {
+export function pmPage(c, pm, { nonce, email = '', base = '/pm', home = '/', logout = '/logout', canWrite = false }) {
   const sum = summary(pm);
   const openBriefs = (pm.briefs ?? []).filter((b) => !['done', 'dropped'].includes(b.status)).length;
   const body = html`<div class="app">
 ${bar(c, email, { home, logout })}
 <style nonce="${nonce}">${raw(PM_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page pm">
+<main id="main" tabindex="-1" class="wrap page pm"${canWrite ? html` data-actions-url="${base}/actions"` : ''}>
   <h1>Product board</h1>
   <p class="sub">${pm.product.name}: what we're building, for whom, and what's next. The TPM plans Backlog and Ready, the SEM runs In Progress to Done; both propose through PRs, you decide.</p>
   <p class="vision">${pm.product.vision}</p>
@@ -157,11 +329,12 @@ ${bar(c, email, { home, logout })}
     <button type="button" data-show="all" aria-pressed="true">Everything</button>
     <button type="button" data-show="open" aria-pressed="false">Open work</button>
   </pm-filter><p id="board-live" class="sr-only" role="status" aria-live="polite"></p>` : ''}
-  ${board(pm, base)}
+  ${board(pm, base, { canWrite })}
   <h2>Feature briefs</h2>
   ${(pm.briefs ?? []).length ? html`<ul class="items">${pm.briefs.map((b) => {
     const p = acProgress(b);
-    return html`<li class="item"><span class="id">${b.id}</span><span><a class="t" href="${base}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${p.done}/${p.total}</span>${briefCardIds(b).length ? html`<span>cards: ${briefCardIds(b).join(', ')}</span>` : ''}${b.props.epic ? html`<span>epic: ${b.props.epic}</span>` : ''}</span></li>`;
+    const acts = canWrite ? ownerActionsHtml(b, { isCard: false }) : '';
+    return html`<li class="item" data-id="${b.id}" data-title="${b.title}" data-status="${b.status}"><span class="id">${b.id}</span><span><a class="t" href="${base}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${p.done}/${p.total}</span>${briefCardIds(b).length ? html`<span>cards: ${briefCardIds(b).join(', ')}</span>` : ''}${b.props.epic ? html`<span>epic: ${b.props.epic}</span>` : ''}</span>${acts}</li>`;
   })}</ul>` : html`<p class="empty">No briefs yet. The TPM agent writes them from the template.</p>`}
   ${pm.project.milestones.length ? html`<h2>Milestones</h2>${list(pm.project.milestones, '', base)}` : ''}
   <h2>Roadmap</h2>
@@ -171,8 +344,11 @@ ${bar(c, email, { home, logout })}
   <h2>Metrics</h2>
   ${list(pm.product.metrics, 'No metrics yet.', base)}
   <p class="src">Source of truth: <code>apps/${pm.app}/pm/cards/</code>, <code>apps/${pm.app}/pm/briefs/</code> and <code>apps/${pm.app}/pm/product.md</code> in DuganLabs/public, rolled up in the generated root <code>BOARD.md</code>. JSON: <a href="${base}.json">${base}.json</a>.</p>
-</main></div>`;
-  return layout(c, { title: `Board · ${c.name}`, description: 'Private product board.', nonce, body, path: base, noindex: true, scripts: `<script nonce="${nonce}">${PM_FILTER_JS}</script>` });
+${canWrite ? dropDialog() : ''}</main></div>`;
+  const scripts = canWrite
+    ? `<script nonce="${nonce}">${PM_FILTER_JS}${PM_ACTIONS_JS}</script>`
+    : `<script nonce="${nonce}">${PM_FILTER_JS}</script>`;
+  return layout(c, { title: `Board · ${c.name}`, description: 'Private product board.', nonce, body, path: base, noindex: true, scripts });
 }
 
 // Minimal, escape-everything markdown for brief bodies: paragraphs, "- " lists,
@@ -215,23 +391,33 @@ export function mdBlock(text) {
   return raw(out.map(String).join('\n'));
 }
 
-export function briefPage(c, pm, brief, { nonce, email = '', base = '/pm', home = '/', logout = '/logout' }) {
+export function briefPage(c, pm, brief, { nonce, email = '', base = '/pm', home = '/', logout = '/logout', canWrite = false }) {
   const p = acProgress(brief);
   const meta = Object.entries(brief.props).filter(([, v]) => v);
+  const briefActs = canWrite ? ownerActionsHtml(brief, { isCard: false }) : '';
   const body = html`<div class="app">
 ${bar(c, email, { home, logout })}
 <style nonce="${nonce}">${raw(PM_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page pm">
+<main id="main" tabindex="-1" class="wrap page pm"${canWrite ? html` data-actions-url="${base}/actions"` : ''}>
   <a class="back" href="${base}">← Product board</a>
   <article class="brief">
   <h1>${brief.id} · ${brief.title}</h1>
   <p class="sub">${status(brief.status)} · acceptance ${p.done}/${p.total}</p>
+  ${briefActs ? html`<div class="brief-actions" data-id="${brief.id}" data-title="${brief.title}" data-status="${brief.status}">${briefActs}</div>` : ''}
   ${meta.length ? html`<dl class="stats">${meta.map(([k, v]) => html`<div class="stat"><dt>${k}</dt><dd class="metav">${inline(v)}</dd></div>`)}</dl>` : ''}
   ${brief.sections.map((s) => html`<h2>${s.name}</h2>${s.text ? mdBlock(s.text) : html`<p class="empty">None.</p>`}`)}
   </article>
   <p class="src">Source: <code>apps/${pm.app}/pm/briefs/${brief.file}</code></p>
-</main></div>`;
-  return layout(c, { title: `${brief.id} · ${c.name}`, description: 'Private feature brief.', nonce, body, path: `${base}/briefs/${brief.id}`, noindex: true });
+${canWrite ? dropDialog() : ''}</main></div>`;
+  return layout(c, {
+    title: `${brief.id} · ${c.name}`,
+    description: 'Private feature brief.',
+    nonce,
+    body,
+    path: `${base}/briefs/${brief.id}`,
+    noindex: true,
+    ...(canWrite ? { scripts: `<script nonce="${nonce}">${PM_ACTIONS_JS}</script>` } : {}),
+  });
 }
 
 // ---- Portfolio (F5, duganlabs T7): private.duganlabs.com/pm, every app on one page. Server-rendered, no script. ----

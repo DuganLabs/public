@@ -4,3 +4,4 @@ export { pmPage, briefPage, portfolioPage, mdBlock, PM_CSS, PORTFOLIO_CSS, PM_FI
 export { buildPortfolio, portfolioUpstream, boardHref, priorityRank, PORTFOLIO_LINK, PORTFOLIO_PATH } from './portfolio.js';
 export { pmUpstream } from './handler.js';
 export { mountPmBoard, PM_LINK, pmLoginLocation } from './mount.js';
+export { OWNER_ACTIONS, PRIORITIZE_COLUMNS, DEFAULT_REPO, DEFAULT_BASE_BRANCH, planOwnerAction, openActionPullRequest } from './actions.js';

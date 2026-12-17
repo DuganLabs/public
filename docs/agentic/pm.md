@@ -209,8 +209,7 @@ The linter (`lint()` in `model.js`) adds cross-file rules:
 **Page rules.** It is server-rendered with the shared BaseNative `layout` and tokens. It uses a
 nonce CSP, no inline style attributes, `private, no-store` and `noindex`.
 
-**Writing.** In phase 1 the page is read-only. Owner actions come in phase 2 and will open a PR, so
-the repo stays the truth. Agents write through the runner.
+**Writing (duganlabs T9, brief F7).** A signed-in owner (role `owner`) sees Accept, Set priority, Mark done and Drop on each card, and Accept and Drop on briefs. Each button POSTs JSON to `<board>/actions` (`/pm/actions`, `/owner/pm/actions`, or `/pm/duganlabs/actions` on the portfolio host). `libs/pm/src/actions.js` checks the move with `refusal()` and `transition()` as `owner`, then opens one pull request that edits only that card or brief file; nothing changes until it merges, and CI stays the merge gate. Prioritize sets `rank:` so the card sorts first in Backlog or Ready (`cardOrder` reads rank before priority). An owner-closed done card gets `closed_by: owner` instead of `pr:`. Readers (svc-test-owner), unknown roles and signed-out requests get 403 or the login redirect and never reach GitHub. Cross-origin and non-JSON posts are refused. The PR is opened with `PM_GITHUB_TOKEN` (Doppler `duganlabs`, fine-grained PAT with Contents and Pull requests write on DuganLabs/public); without it the action answers 503 and opens nothing. `PM_ACTIONS_DRY_RUN=1` records the PR without calling GitHub. Agents still write through the runner.
 
 **Rollout.** `mountPmBoard` in `libs/pm/src/mount.js` is the one wiring. It is used by basenative and by boxsized, greenput, hipowerinc, pendingbusiness (`/owner/pm`), t4bs (`/owner/pm`), theduganhouse, visitnorthwood, warrendugan and warrenmd. duganlabs does not mount a second board: `private.duganlabs.com/pm` is the portfolio.
 

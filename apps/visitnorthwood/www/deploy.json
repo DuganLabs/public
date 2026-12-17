@@ -3,7 +3,15 @@
   "kind": "worker",
   "config": "apps/visitnorthwood/www/wrangler.toml",
   "artifact": "dist/apps/visitnorthwood/index.js",
-  "secrets": ["OWNER_EMAILS", "OWNER_AUTH_SECRET", "OWNER_SETUP_TOKEN", "TEST_OWNER_EMAILS", "EMAIL_FROM", "MAIL_SENDING"],
+  "secrets": [
+    "OWNER_EMAILS",
+    "OWNER_AUTH_SECRET",
+    "OWNER_SETUP_TOKEN",
+    "TEST_OWNER_EMAILS",
+    "EMAIL_FROM",
+    "MAIL_SENDING",
+    "PM_GITHUB_TOKEN"
+  ],
   "stages": {
     "staging": {
       "env": "staging",
