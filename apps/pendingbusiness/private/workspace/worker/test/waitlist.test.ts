@@ -20,7 +20,13 @@ interface DbCall {
 }
 
 /** Records every statement prepared against D1. */
-function recordingDB(ownerRow?: { id: number; handle: string; role: string }) {
+function recordingDB(ownerRow?: {
+  id: number;
+  handle: string;
+  role: string;
+  email: string;
+  display_name: string;
+}) {
   const calls: DbCall[] = [];
   function prepare(sql: string) {
     calls.push({ sql });
@@ -76,7 +82,13 @@ describe('retired waitlist POST route (brief F7)', () => {
   });
 
   it('answers 404 for a signed-in owner and writes nothing to D1', async () => {
-    const { db, calls } = recordingDB({ id: 1, handle: 'wmd', role: 'admin' });
+    const { db, calls } = recordingDB({
+      id: 1,
+      handle: 'wmd',
+      role: 'admin',
+      email: PRIMARY_OWNER,
+      display_name: 'Owner',
+    });
     const res = await worker.fetch(
       post(WAITLIST_PATH, ownerCookie(PRIMARY_OWNER)) as never,
       env(db),
