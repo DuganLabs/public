@@ -49,6 +49,15 @@ export function validateSignup(t, { widgets = TURNSTILE_WIDGETS } = {}) {
   if (t.form === false) errors.push('form: false turns the apex signup off; remove it (the pilot form belongs in privateForm)');
   if (typeof s.turnstileSitekey !== 'string' || !SITEKEY.test(s.turnstileSitekey)) errors.push('signup.turnstileSitekey: the public Turnstile sitekey (0x...) the apex form uses');
   else if (typeof t.domain === 'string' && !sitekeyAllows(s.turnstileSitekey, t.domain, widgets)) errors.push(`signup.turnstileSitekey: widget ${s.turnstileSitekey} does not allow ${t.domain} (add the hostname to the widget, then to TURNSTILE_WIDGETS)`);
+  if (s.cta !== undefined && !(typeof s.cta === 'string' && s.cta.trim().length > 0 && s.cta.length <= 28)) errors.push('signup.cta: non-empty string <= 28 chars (the apex signup button label)');
+  if (s.signin !== undefined) {
+    const si = s.signin;
+    if (!si || typeof si !== 'object' || Array.isArray(si)) errors.push('signup.signin: { label, href }');
+    else {
+      if (typeof si.label !== 'string' || !si.label.trim() || si.label.length > 28) errors.push('signup.signin.label: non-empty string <= 28 chars');
+      if (typeof si.href !== 'string' || !/^https:\/\/[^\s]+$/.test(si.href)) errors.push('signup.signin.href: https URL');
+    }
+  }
   errors.push(...validateDoubleOptIn(s));
   return errors;
 }
