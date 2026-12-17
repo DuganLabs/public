@@ -60,7 +60,7 @@ HERO COPY DECISION. The signup is the primary action and the sign-in link is sec
 - [ ] Errors show inline under the field and use aria-describedby and aria-live. The field keeps its value after an error.
 - [ ] The bot check is invisible (Turnstile managed, or a honeypot as fallback), with no challenge UI.
 - [ ] With no JS, the form POSTs to /api/lead and gets a 303 to /?joined=1 or /?error=…#lead, showing the same messages as the JS version.
-- [ ] The consent checkbox is unchecked by default and its label reads "Email me about T4BS. No spam; unsubscribe anytime.", with the privacy link next to it.
+- [ ] The consent checkbox is unchecked by default and its label is the current GreenPut v2 consent statement, unchanged (`CONSENT_VERSION` 'v2', rendered by `consentStatement` in `libs/greenput/src/consent.js`), with the privacy link next to it. No per-site rewording; Warren's Dec 14 v2 wording stays on all 11 sites (Chief, 2026-12-16). This replaces the CDO's proposed "Email me about T4BS. No spam; unsubscribe anytime."
 - [ ] The "Check your inbox" copy shows only when signup.doubleOptIn is on, which waits on T31. Until then the success state reads "You're on the list".
 - [ ] Tab order is: skip link, brand, email, button, consent, privacy, Sign in and play, footer. Every :focus-visible ring is at least 3:1, and Enter submits.
 - [ ] The email field has a programmatic label, type=email and autocomplete=email. The field and button are at least 44px tall.
