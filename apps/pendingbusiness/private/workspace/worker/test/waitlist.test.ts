@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import worker from '../src/index.js';
-import { fakeOwnerHub } from './helpers/owner-hub.js';
+import { fakeOwnerHub, ownerCookie, PRIMARY_OWNER } from './helpers/owner-hub.js';
 import type { Env } from '../src/env.js';
 
 /**
@@ -20,13 +20,13 @@ interface DbCall {
 }
 
 /** Records every statement prepared against D1. */
-function recordingDB() {
+function recordingDB(ownerRow?: { id: string; email: string; role: string }) {
   const calls: DbCall[] = [];
   function prepare(sql: string) {
     calls.push({ sql });
     const stmt = {
       bind: () => stmt,
-      first: async () => null,
+      first: async () => (ownerRow && /FROM\s+users/i.test(sql) ? ownerRow : null),
       all: async () => ({ results: [] }),
       run: async () => ({ success: true, meta: { changes: 1 } }),
     };
@@ -76,13 +76,14 @@ describe('retired waitlist POST route (brief F7)', () => {
   });
 
   it('answers 404 for a signed-in owner and writes nothing to D1', async () => {
-    const { db, calls } = recordingDB();
+    const { db, calls } = recordingDB({ id: 'u1', email: PRIMARY_OWNER, role: 'owner' });
     const res = await worker.fetch(
-      post(WAITLIST_PATH, 'dl_owner_session=valid') as never,
+      post(WAITLIST_PATH, ownerCookie(PRIMARY_OWNER)) as never,
       env(db),
       ctx,
     );
     expect(res.status).toBe(404);
+    expect(calls.filter(c => /^\s*(INSERT|UPDATE|DELETE)\b/i.test(c.sql))).toEqual([]);
     expect(waitlistWrites(calls)).toEqual([]);
   });
 });

@@ -9415,7 +9415,7 @@ requireAuth	function	apps/basenative-framework/workspace/packages/auth/src/middl
 requireAuth	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	93
 requireAuth	export	apps/basenative-framework/workspace/packages/auth/types/middleware.d.ts	1
 requireAuth	function	apps/greenput-platform/workspace/apps/api/src/middleware/auth.ts	18
-requireAuth	function	apps/pendingbusiness/private/workspace/worker/src/middleware/auth.ts	21
+requireAuth	function	apps/pendingbusiness/private/workspace/worker/src/middleware/auth.ts	18
 requireBillingActive	function	apps/greenput-platform/workspace/apps/api/src/middleware/billing-gate.ts	39
 required	export	apps/basenative-framework/workspace/packages/forms/src/index.js	4
 required	function	apps/basenative-framework/workspace/packages/forms/src/validators.js	6
