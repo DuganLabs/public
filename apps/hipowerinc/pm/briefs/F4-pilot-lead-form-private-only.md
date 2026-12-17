@@ -30,7 +30,7 @@ Out: Turnstile widget changes (the widget already covers private.hipowerinc.com)
 - [ ] hipowerinc.com/ serves the standard email signup: form#lead with an email input and Turnstile, and no pilot fields (name, phone, service, ZIP, SMS opt-in) and no pilot badge. `libs/greenput/test/apex-signup.test.mjs` and the Signup synthetic cover it.
 - [ ] ~~POST hipowerinc.com/api/lead answers 404~~ Superseded 2026-12-14.
 - [ ] POST hipowerinc.com/api/lead takes an email-only signup (a no-JS POST 303s to /?joined=1), and an apex signup is never routed to a contractor.
-- [ ] private.hipowerinc.com/lead-form redirects to /login when signed out and shows the form when signed in
+- [ ] private.hipowerinc.com/lead-form redirects to /login when signed out and shows the form when signed in Verified signed in with the svc-test-owner test account (#283), never Warren (Chief, 2026-12-16).
 - [ ] A submission from the private form reaches dl-leads with source hipowerinc
 
 ## Metrics
