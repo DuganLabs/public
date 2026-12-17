@@ -5,7 +5,7 @@ import { sites, closedSites, blockedSites, syntheticPayload, sitekeyAllows, widg
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
 
@@ -114,4 +114,67 @@ test('T59: no site on main is blocked today, and the workflow builds its matrix 
   assert.deepEqual(blockedSites(), []);
   const wf = readFileSync(join(REPO, '.github', 'workflows', 'signup-synthetic.yml'), 'utf8');
   assert.match(wf, /signup-check\.mjs --list/);
+});
+
+// greenput/T828534 (F33): each --site run reports whether that apex's signup was exercised or
+// Cloudflare challenged the runner. Runs the real CLI against a stubbed global fetch (no network).
+const STUB = `
+const scenario = '__SCENARIO__';
+const res = (status, body, headers = {}) => new Response(body, { status, headers });
+const page = '<form id="lead" method="post" action="/api/lead" data-sitekey="' + '__SITEKEY__' + '"><input type="email" name="email"></form>';
+globalThis.fetch = async (url, init = {}) => {
+  const u = new URL(String(url));
+  const method = (init.method ?? 'GET').toUpperCase();
+  const accept = new Headers(init.headers ?? {}).get('accept') ?? '';
+  if (scenario === 'challenged-get') return res(403, '<html><title>Just a moment...</title></html>', { 'cf-mitigated': 'challenge' });
+  if (method === 'GET' && u.pathname === '/lead-form') return res(302, '', { location: '/login' });
+  if (method === 'GET') return res(200, page, { 'content-security-policy': 'script-src https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com' });
+  if (u.hostname.startsWith('private.')) return res(401, '{}');
+  if (scenario === 'challenged-post' && accept.includes('application/json')) return res(403, '<html>cf-chl- widget</html>');
+  if (scenario === 'broken-post') return res(500, '{"error":"server"}');
+  if (accept.includes('application/json')) return res(400, '{"error":"verify"}');
+  return res(303, '', { location: 'https://' + u.hostname + '/?error=verify#lead' });
+};
+`;
+
+function runSite(domain, scenario) {
+  const dir = mkdtempSync(join(tmpdir(), 't828534-'));
+  try {
+    const stub = join(dir, 'stub.mjs');
+    const summary = join(dir, 'summary.md');
+    const sitekey = sites().find((s) => s.domain === domain)?.sitekey ?? '';
+    writeFileSync(stub, STUB.replace('__SCENARIO__', scenario).replace('__SITEKEY__', sitekey));
+    const r = spawnSync(process.execPath, ['--import', pathToFileURL(stub).href, SCRIPT, '--site', domain], {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
+    });
+    const summaryText = (() => { try { return readFileSync(summary, 'utf8'); } catch { return ''; } })();
+    return { status: r.status, out: r.stdout + r.stderr, summary: summaryText };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+for (const domain of ['greenput.com', 'hipowerinc.com']) {
+  test(`T828534: ${domain} reports "exercised" when the form, CSP and intake checks ran`, () => {
+    const r = runSite(domain, 'exercised');
+    assert.equal(r.status, 0, r.out);
+    assert.ok(r.out.includes(`SIGNUP-COVERAGE ${domain}: exercised`), r.out);
+    assert.ok(!r.out.includes('challenged (not exercised)'), r.out);
+    assert.ok(r.summary.includes(`- SIGNUP-COVERAGE ${domain}: exercised`), 'the job summary gets the same row');
+  });
+}
+
+for (const scenario of ['challenged-get', 'challenged-post']) {
+  test(`T828534: a Cloudflare challenge (${scenario}) reports "challenged (not exercised)", stays a warning, and exits 0`, () => {
+    const r = runSite('greenput.com', scenario);
+    assert.equal(r.status, 0, r.out);
+    assert.ok(r.out.includes('SIGNUP-COVERAGE greenput.com: challenged (not exercised)'), r.out);
+    assert.ok(!r.out.includes('SIGNUP-COVERAGE greenput.com: exercised'), 'a challenged apex is never reported as exercised');
+    assert.ok(r.summary.includes('- SIGNUP-COVERAGE greenput.com: challenged (not exercised)'));
+  });
+}
+
+test('T828534: a broken intake still exits 1 and prints no coverage line', () => {
+  const r = runSite('greenput.com', 'broken-post');
+  assert.equal(r.status, 1, r.out);
+  assert.ok(!r.out.includes('SIGNUP-COVERAGE'), r.out);
 });

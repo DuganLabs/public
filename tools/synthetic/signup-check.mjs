@@ -25,7 +25,7 @@
 // must hold a secret for every live sitekey that siteverify accepts as a real secret
 // (a dummy token gets invalid-input-response, not invalid-input-secret). Values are
 // never printed. Exit code 1 on any failure.
-import { readFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, realpathSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { CONSENT_VERSION } from '../../libs/greenput/src/consent.js';
@@ -104,6 +104,22 @@ export function syntheticPayload(s, lf = s.leadForm) {
   return fd;
 }
 
+// greenput/T828534 (F33): every --site run ends with one coverage line per apex, so a green job
+// says whether that apex's signup was actually exercised or Cloudflare challenged the runner.
+// A challenged apex is never reported as exercised. Coverage never changes the exit code:
+// a failure still exits 1, and a challenge stays a warning.
+let challenged = false;
+export const coverageLine = (domain, exercised) => `SIGNUP-COVERAGE ${domain}: ${exercised ? 'exercised' : 'challenged (not exercised)'}`;
+function reportCoverage(domain) {
+  // A failed apex gets no coverage line: the job is red and its errors say why.
+  if (failures.length) return;
+  const line = coverageLine(domain, !challenged);
+  console.log(line);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`); } catch { /* the summary is best effort */ }
+  }
+}
+
 const isEdgeChallenge = (r, body) => r.headers.get('cf-mitigated') === 'challenge' || /<title>Just a moment|cf-chl-|Attention Required! \| Cloudflare/i.test(body);
 
 async function checkClosedSite(s) {
@@ -115,7 +131,7 @@ async function checkClosedSite(s) {
   try { r = await get(`https://${domain}/`); } catch (e) { fail(`${domain}: GET / failed (${e.message})`); return; }
   const html = await r.text();
   if (r.status !== 200) {
-    if (isEdgeChallenge(r, html)) { console.log(`::warning::${domain}: Cloudflare challenged this runner (HTTP ${r.status}); closed-apex checks skipped`); return; }
+    if (isEdgeChallenge(r, html)) { challenged = true; console.log(`::warning::${domain}: Cloudflare challenged this runner (HTTP ${r.status}); closed-apex checks skipped`); return; }
     fail(`${domain}: GET / returned ${r.status}`); return;
   }
   if (/<form[^>]*\bid="lead"/.test(html) || /data-sitekey/.test(html)) fail(`${domain}: the apex still serves a lead form (form#lead / Turnstile sitekey); it must live only on ${priv}/lead-form`);
@@ -125,7 +141,7 @@ async function checkClosedSite(s) {
   let p;
   try { p = await fetch(`https://${domain}/api/lead`, { method: 'POST', body: syntheticPayload(s), headers: { accept: 'application/json', 'user-agent': ua } }); } catch (e) { fail(`${domain}: POST /api/lead failed (${e.message})`); return; }
   const pText = await p.text();
-  if (p.status === 403 && isEdgeChallenge(p, pText)) console.log(`::warning::${domain}: Cloudflare challenged the POST from this runner; apex intake not exercised`);
+  if (p.status === 403 && isEdgeChallenge(p, pText)) { challenged = true; console.log(`::warning::${domain}: Cloudflare challenged the POST from this runner; apex intake not exercised`); }
   else if (p.status === 404 || p.status === 410) ok(`${domain}: POST /api/lead -> ${p.status} (no public intake)`);
   else fail(`${domain}: POST /api/lead on the apex returned ${p.status}; expected 404 or 410 (the public intake must be closed)`);
   await checkPrivateForm(s);
@@ -141,12 +157,12 @@ async function checkPrivateForm(s) {
   let g;
   try { g = await get(`https://${priv}/lead-form`); } catch (e) { fail(`${priv}: GET /lead-form failed (${e.message})`); return; }
   const gText = await g.text();
-  if (isEdgeChallenge(g, gText)) console.log(`::warning::${priv}: Cloudflare challenged this runner; private form gate not exercised`);
+  if (isEdgeChallenge(g, gText)) { challenged = true; console.log(`::warning::${priv}: Cloudflare challenged this runner; private form gate not exercised`); }
   else if (g.status === 302 && g.headers.get('location') === '/login') ok(`${priv}: /lead-form signed out -> 302 /login`);
   else fail(`${priv}: /lead-form signed out returned ${g.status} ${g.headers.get('location') ?? ''}; expected 302 /login`);
   try { p = await fetch(`https://${priv}/api/lead`, { method: 'POST', body: syntheticPayload(s, lf), headers: { accept: 'application/json', 'user-agent': ua } }); } catch (e) { fail(`${priv}: POST /api/lead failed (${e.message})`); return; }
   const qText = await p.text();
-  if (p.status === 403 && isEdgeChallenge(p, qText)) console.log(`::warning::${priv}: Cloudflare challenged the POST from this runner`);
+  if (p.status === 403 && isEdgeChallenge(p, qText)) { challenged = true; console.log(`::warning::${priv}: Cloudflare challenged the POST from this runner`); }
   else if (p.status === 401 || p.status === 403) ok(`${priv}: POST /api/lead signed out -> ${p.status}`);
   else fail(`${priv}: POST /api/lead signed out returned ${p.status}; expected 401 or 403 (private intake must need the owner session)`);
 }
@@ -165,7 +181,7 @@ async function checkSite(domain) {
     // Cloudflare answers GitHub's datacenter IPs with a managed challenge on some zones
     // (security level Medium). That says nothing about the site, so say so loudly (warning
     // annotation) instead of a false red. Any other non-200 is a real failure.
-    if (isEdgeChallenge(r, html)) { console.log(`::warning::${domain}: Cloudflare challenged this runner (HTTP ${r.status}, cf-mitigated=${r.headers.get('cf-mitigated')}); form checks skipped. Real-browser coverage: see docs/org/SIGNUP-MONITORING.md`); return; }
+    if (isEdgeChallenge(r, html)) { challenged = true; console.log(`::warning::${domain}: Cloudflare challenged this runner (HTTP ${r.status}, cf-mitigated=${r.headers.get('cf-mitigated')}); form checks skipped. Real-browser coverage: see docs/org/SIGNUP-MONITORING.md`); return; }
     fail(`${domain}: GET / returned ${r.status} (server=${r.headers.get('server')}, cf-ray=${r.headers.get('cf-ray')}, cf-mitigated=${r.headers.get('cf-mitigated')}, body=${html.slice(0, 120).replace(/\s+/g, ' ')})`); return;
   }
   const form = html.match(/<form[^>]*\bid="lead"[^>]*>/)?.[0];
@@ -195,7 +211,7 @@ async function checkSite(domain) {
   let p;
   try { p = await fetch(`https://${domain}/api/lead`, { method: 'POST', body: fd, headers: { accept: 'application/json', 'user-agent': ua } }); } catch (e) { fail(`${domain}: POST /api/lead failed (${e.message})`); return; }
   const pText = await p.text();
-  if (p.status === 403 && isEdgeChallenge(p, pText)) { console.log(`::warning::${domain}: Cloudflare challenged the POST from this runner; Worker path not exercised`); return; }
+  if (p.status === 403 && isEdgeChallenge(p, pText)) { challenged = true; console.log(`::warning::${domain}: Cloudflare challenged the POST from this runner; Worker path not exercised`); return; }
   const body = (() => { try { return JSON.parse(pText); } catch { return null; } })();
   if (p.status === 400 && body?.error === 'verify') ok(`${domain}: POST /api/lead -> 400 verify (Worker, LEADS binding, dl-leads and siteverify all answered)`);
   else fail(`${domain}: POST /api/lead with a dummy token returned ${p.status} ${JSON.stringify(body)?.slice(0, 200)}; expected 400 {"error":"verify"}`);
@@ -204,7 +220,7 @@ async function checkSite(domain) {
   try { h = await fetch(`https://${domain}/api/lead`, { method: 'POST', body: syntheticPayload(s), redirect: 'manual', headers: { accept: 'text/html', 'user-agent': ua } }); } catch (e) { fail(`${domain}: no-JS POST /api/lead failed (${e.message})`); return; }
   const hText = await h.text();
   const loc = h.headers.get('location') ?? '';
-  if (h.status === 403 && isEdgeChallenge(h, hText)) console.log(`::warning::${domain}: Cloudflare challenged the no-JS POST from this runner`);
+  if (h.status === 403 && isEdgeChallenge(h, hText)) { challenged = true; console.log(`::warning::${domain}: Cloudflare challenged the no-JS POST from this runner`); }
   else if (h.status === 303 && /[?&]error=verify#lead$/.test(loc)) ok(`${domain}: no-JS POST /api/lead -> 303 ${loc}`);
   else fail(`${domain}: no-JS POST /api/lead returned ${h.status} ${loc}; expected 303 to ?error=verify#lead`);
   if (s.privateForm) await checkPrivateForm(s);
@@ -276,7 +292,7 @@ if (process.argv[1] && realOr(fileURLToPath(import.meta.url)) === realOr(process
     for (const b of blockedSites()) console.error(`skip ${b.domain}: apps/${b.app}/deploy.json stages.production.blocked (${b.reason}); not live yet`);
     console.log(JSON.stringify(domains));
   }
-  else if (mode === '--site' && arg) await checkSite(arg);
+  else if (mode === '--site' && arg) { await checkSite(arg); reportCoverage(arg); }
   else if (mode === '--config') await checkConfig();
   else { console.error('usage: signup-check.mjs --list | --site <domain> | --config'); process.exit(2); }
   if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }

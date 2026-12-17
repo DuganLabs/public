@@ -1,5 +1,5 @@
 // greenput/T21 (CDO QA): while the signup form is submitting, the submit button
-// reads "Subscribing…" and is disabled, and the status text matches. On error the
+// reads "Requesting…" (greenput/T38: was "Subscribing…") and is disabled, and the status text matches. On error the
 // original label comes back and the button is re-enabled.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,15 +69,15 @@ function harness(respond) {
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
 
-test('T21: submitting shows "Subscribing…" on the disabled button and in the status', async () => {
+test('T21: submitting shows "Requesting…" on the disabled button and in the status', async () => {
   const h = harness(() => json(200, { ok: true }));
   const pending = h.submit();
   await tick();
   assert.equal(h.calls.length, 1, 'the signup request is in flight');
-  assert.equal(h.button.textContent, 'Subscribing…');
+  assert.equal(h.button.textContent, 'Requesting…');
   assert.equal(h.button.disabled, true);
   assert.equal(h.button.getAttribute('aria-busy'), 'true');
-  assert.equal(h.status.textContent, 'Subscribing…');
+  assert.equal(h.status.textContent, 'Requesting…');
   assert.equal(h.status.getAttribute('role'), 'status');
   h.release();
   await pending;
@@ -87,11 +87,11 @@ test('T21: a server error restores the original button label and re-enables it',
   const h = harness(() => json(500, { ok: false, message: 'Something went wrong.' }));
   const pending = h.submit();
   await tick();
-  assert.equal(h.button.textContent, 'Subscribing…');
+  assert.equal(h.button.textContent, 'Requesting…');
   assert.equal(h.button.disabled, true);
   h.release();
   await pending;
-  assert.notEqual(h.label, 'Subscribing…');
+  assert.notEqual(h.label, 'Requesting…');
   assert.equal(h.button.textContent, h.label);
   assert.equal(h.button.disabled, false);
   assert.equal(h.button.getAttribute('aria-busy'), 'false');
@@ -103,7 +103,7 @@ test('T21: a network failure restores the original button label and re-enables i
   const h = harness(() => { throw new Error('offline'); });
   const pending = h.submit();
   await tick();
-  assert.equal(h.button.textContent, 'Subscribing…');
+  assert.equal(h.button.textContent, 'Requesting…');
   h.release();
   await pending;
   assert.equal(h.button.textContent, h.label);
@@ -112,10 +112,10 @@ test('T21: a network failure restores the original button label and re-enables i
 });
 
 // Production bug (greenput.com, Dec 14 2026): when Cloudflare Turnstile shows its interactive
-// "Verify you are human" check, the form stayed on "Subscribing…" with no prompt, and a
+// "Verify you are human" check, the form stayed on "Requesting…" with no prompt, and a
 // Turnstile expiry or timeout left the button disabled. These tests run the real inline
 // client script against a mocked window.turnstile.
-const PROMPT = 'Tick “Verify you are human” below to finish.';
+const PROMPT = 'Complete the check above to continue.';
 
 function tsHarness() {
   const { src, label } = clientScript();
@@ -169,7 +169,7 @@ test('Turnstile: an interactive check that appears before submit keeps its promp
   await sleep(30);
   assert.equal(h.calls.length, 0, 'nothing is sent before the check is solved');
   assert.equal(h.status.textContent, PROMPT, 'the status asks the user to complete the check');
-  assert.equal(h.button.textContent, 'Subscribing…');
+  assert.equal(h.button.textContent, 'Verifying…', 'T38: the button shows it is waiting on the check');
   assert.equal(h.button.disabled, true);
   h.mock.response = 'tok-interactive';
   await sleep(250);
@@ -215,8 +215,39 @@ for (const name of ['error-callback', 'expired-callback', 'timeout-callback']) {
     assert.equal(h.button.disabled, false, 'the button is re-enabled');
     assert.equal(h.button.getAttribute('aria-busy'), 'false', 'aria-busy is cleared');
     assert.equal(h.status.getAttribute('role'), 'alert', 'an error is shown');
-    assert.notEqual(h.status.textContent, 'Subscribing…');
+    assert.notEqual(h.status.textContent, 'Requesting…');
     assert.equal(h.calls.length, 0, 'nothing is sent without a token');
     await pending;
   });
 }
+
+// greenput/T38 (F31): while an interactive Turnstile challenge is pending after submit, the disabled
+// button reads "Verifying…"; when the token arrives it moves to "Requesting…" without a second click.
+test('T38: a pending interactive challenge shows "Verifying…" on the disabled button, then "Requesting…" once solved', async () => {
+  const h = tsHarness();
+  await h.focus();
+  await sleep(20);
+  h.cb('before-interactive-callback');
+  const pending = h.submit();
+  await sleep(30);
+  assert.equal(h.button.textContent, 'Verifying…', 'the button says it is waiting on the check');
+  assert.equal(h.button.disabled, true);
+  assert.equal(h.button.getAttribute('aria-busy'), 'true');
+  assert.equal(h.status.textContent, PROMPT);
+  assert.equal(h.status.getAttribute('role'), 'status', 'the helper text is polite');
+  assert.equal(h.calls.length, 0, 'nothing is sent while the check is unsolved');
+  h.cb('after-interactive-callback');
+  h.mock.response = 'tok-solved';
+  await sleep(250);
+  await pending;
+  assert.equal(h.calls.length, 1, 'submission continues automatically once the token arrives');
+  assert.equal(h.status.textContent, 'Requesting…', 'the polite status moved from the helper text to Requesting… once the token arrived');
+  assert.equal(h.button.textContent, h.label, 'the idle label comes back after success replaces the form');
+});
+
+test('T38: the idle signup button keeps its plain label markup, and no Subscribing label remains', () => {
+  const { src, label } = clientScript();
+  assert.ok(!label.includes('<'), 'the idle label is plain text');
+  assert.ok(!src.includes('Subscribing'), 'no Subscribing label remains in the client script');
+  assert.ok(src.includes("'Verifying…'") && src.includes("'Requesting…'"), 'the client script has the Verifying… and Requesting… states');
+});
