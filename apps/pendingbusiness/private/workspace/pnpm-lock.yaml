@@ -13,7 +13,7 @@ importers:
         version: 22.19.17
       nx:
         specifier: ^20.3.2
-        version: 20.8.4
+        version: 20.8.4(debug@4.4.3(supports-color@10.2.2))
       prettier:
         specifier: ^3.4.1
         version: 3.8.3
@@ -22,25 +22,25 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^2.1.8
-        version: 2.1.9(@types/node@22.19.17)(jsdom@25.0.1)
+        version: 2.1.9(@types/node@22.19.17)(jsdom@25.0.1(supports-color@10.2.2))(supports-color@10.2.2)
 
   apps/site:
     dependencies:
       '@basenative/auth-webauthn':
-        specifier: ^1.1.2
-        version: 1.1.2(@simplewebauthn/server@11.0.0)
+        specifier: ^3.3.0
+        version: 3.3.0(@simplewebauthn/server@11.0.0)
       '@basenative/components':
-        specifier: ^0.11.1
-        version: 0.11.1
+        specifier: ^3.3.0
+        version: 3.3.0
       '@basenative/favicon':
-        specifier: ^1.0.4
-        version: 1.0.4
+        specifier: ^3.3.0
+        version: 3.3.0
       '@basenative/router':
-        specifier: ^0.5.2
-        version: 0.5.2
+        specifier: ^3.3.0
+        version: 3.3.0
       '@basenative/runtime':
-        specifier: ^0.6.4
-        version: 0.6.4
+        specifier: ^3.3.0
+        version: 3.3.0
       '@pendingbusiness/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -53,21 +53,21 @@ importers:
         version: 0.25.12
       jsdom:
         specifier: ^25.0.0
-        version: 25.0.1
+        version: 25.0.1(supports-color@10.2.2)
 
   packages/core: {}
 
   worker:
     dependencies:
       '@basenative/auth-webauthn':
-        specifier: ^1.1.2
-        version: 1.1.2(@simplewebauthn/server@11.0.0)
+        specifier: ^3.3.0
+        version: 3.3.0(@simplewebauthn/server@11.0.0)
       '@basenative/middleware':
-        specifier: ^0.4.1
-        version: 0.4.1
+        specifier: ^3.3.0
+        version: 3.3.0
       '@basenative/router':
-        specifier: ^0.5.2
-        version: 0.5.2
+        specifier: ^3.3.0
+        version: 3.3.0
       '@pendingbusiness/core':
         specifier: workspace:*
         version: link:../packages/core
@@ -87,29 +87,29 @@ packages:
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
 
-  '@basenative/auth-webauthn@1.1.2':
-    resolution: {integrity: sha512-rFtZSXBNBdH9JZKPj6oAEkxQL2mT6DLWOtkyBt3JGR7lfuG34je8HKoCNCG86W7ebeGH5AGaHuWvbywE61fKkw==}
+  '@basenative/auth-webauthn@3.3.0':
+    resolution: {integrity: sha512-/mM0jvX0YYcAnZyHR+P8l8WXBwmxKfDePJx4oIFS70PlXNYtu2jRA16qerPQMg72I51++bbA5/k33mFoB09cGQ==}
     peerDependencies:
       '@simplewebauthn/server': ^11.0.0 || ^12.0.0 || ^13.0.0 || ^14.0.0
 
-  '@basenative/components@0.11.1':
-    resolution: {integrity: sha512-rdY7oIUmtLTa68/hG7aog4kav0f6DV/ps1hlYfOAw9FEFLT4asGOGTGA5nILA04y9EaRKQ9rA1bVBIgFVQ2zkw==}
+  '@basenative/components@3.3.0':
+    resolution: {integrity: sha512-wTkbD426i9hAOYhOn81ntS6hDOtwyQKab3MYLOQyYyeC9Hi7kHFhw7JyxNvapze8Bnrx7ixgbfMMDxZF7wWVOA==}
 
-  '@basenative/favicon@1.0.4':
-    resolution: {integrity: sha512-bokyiFqnWg0Id/RHRfqoUIyXPbAfUruzLCufU75EOlBU6HLHxGWfhVKKQxAGyybhzkI7Mdlznry1jpABjErraQ==}
+  '@basenative/favicon@3.3.0':
+    resolution: {integrity: sha512-9KWetuh2uYMJRExVwrJYypQC7u1ATBZYZlA8nkumZaN4kNJWbrk+qQKSJveOdUPJVx7FPu7c9w0yaqpMDDnkFw==}
     hasBin: true
 
-  '@basenative/forms@1.0.5':
-    resolution: {integrity: sha512-CmsQM8NV4P+w+gjuczhQKWx2h7bqnjpquS8Do/UIdHH+OTPFCYn+N447zqJ488lTVPH4yILxoig0d10LQCIAKA==}
+  '@basenative/forms@3.3.0':
+    resolution: {integrity: sha512-0gcwjnUxA91emmIt6X1bJX+jwEpnOU0nTndGoDiUknKlFiol9hhU9Pui+g3FsDOQQYKSInzhp/fdp3jiUvsZKw==}
 
-  '@basenative/middleware@0.4.1':
-    resolution: {integrity: sha512-N2HfeKMyomWEKf4KemW+QWSzLeF+crv/HuYZkD5hhmZhsMVG+G4YMS1Ik2oBEWVbMNMQHIg/j4rowVEwDQrFtA==}
+  '@basenative/middleware@3.3.0':
+    resolution: {integrity: sha512-k+JCAwKCg4yZA1b7vsJO+wU5lssvrdnxUNHUZMHhj88h/yMrGiaW1HYb37qKsyqIu6jv9olxRwFJdbxpkU4hOA==}
 
-  '@basenative/router@0.5.2':
-    resolution: {integrity: sha512-DZFh/EQlu4Mx8IwfmNsqvTXUQ9gczn6+gogkUhsCjj37VDQWfg7vowUaOcHJSFjL3yurNHZaw+vcz49W9xEUVQ==}
+  '@basenative/router@3.3.0':
+    resolution: {integrity: sha512-vscFe8BqkHkj1xRkGQUDS0IRhgeAT1hNkPxDhuBJaNVTsak8/LlLZvUmVT5KJGVBa3XD2O0cvmRy3ZUSk5XV7A==}
 
-  '@basenative/runtime@0.6.4':
-    resolution: {integrity: sha512-Kv0Lh4sz3T8NqozXIRA4I9JinSaC5PnejtoRc5rDhNeKoAMyyhd5Bkc52D8amPM/FOHDlEQCreUc12G09CrE1w==}
+  '@basenative/runtime@3.3.0':
+    resolution: {integrity: sha512-md+r7G9oLGf1chnNINB6qUSIfWH7jMC6Tn2az9DUGVZrzMcFomV+2PQO/n3zZB2Z27UzP1E2U91A86VaU1Ok7w==}
 
   '@cloudflare/kv-asset-handler@0.4.2':
     resolution: {integrity: sha512-SIOD2DxrRRwQ+jgzlXCqoEFiKOFqaPjhnNTGKXSRLvp1HiOvapLaFG2kEr9dYQTYe8rKrd9uvDUzmAITeNyaHQ==}
@@ -1965,32 +1965,32 @@ snapshots:
       '@csstools/css-tokenizer': 3.0.4
       lru-cache: 10.4.3
 
-  '@basenative/auth-webauthn@1.1.2(@simplewebauthn/server@11.0.0)':
+  '@basenative/auth-webauthn@3.3.0(@simplewebauthn/server@11.0.0)':
     dependencies:
       '@simplewebauthn/server': 11.0.0
     optionalDependencies:
       '@simplewebauthn/browser': 14.0.0
 
-  '@basenative/components@0.11.1':
+  '@basenative/components@3.3.0':
     dependencies:
-      '@basenative/forms': 1.0.5
-      '@basenative/runtime': 0.6.4
+      '@basenative/forms': 3.3.0
+      '@basenative/runtime': 3.3.0
 
-  '@basenative/favicon@1.0.4':
+  '@basenative/favicon@3.3.0':
     optionalDependencies:
       '@resvg/resvg-wasm': 2.6.2
 
-  '@basenative/forms@1.0.5':
+  '@basenative/forms@3.3.0':
     dependencies:
-      '@basenative/runtime': 0.6.4
+      '@basenative/runtime': 3.3.0
 
-  '@basenative/middleware@0.4.1': {}
+  '@basenative/middleware@3.3.0': {}
 
-  '@basenative/router@0.5.2':
+  '@basenative/router@3.3.0':
     dependencies:
-      '@basenative/runtime': 0.6.4
+      '@basenative/runtime': 3.3.0
 
-  '@basenative/runtime@0.6.4': {}
+  '@basenative/runtime@3.3.0': {}
 
   '@cloudflare/kv-asset-handler@0.4.2': {}
 
@@ -2669,9 +2669,9 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios@1.15.2:
+  axios@1.15.2(debug@4.4.3(supports-color@10.2.2)):
     dependencies:
-      follow-redirects: 1.16.0
+      follow-redirects: 1.16.0(debug@4.4.3(supports-color@10.2.2))
       form-data: 4.0.5
       proxy-from-env: 2.1.0
     transitivePeerDependencies:
@@ -2762,9 +2762,11 @@ snapshots:
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
 
-  debug@4.4.3:
+  debug@4.4.3(supports-color@10.2.2):
     dependencies:
       ms: 2.1.3
+    optionalDependencies:
+      supports-color: 10.2.2
 
   decimal.js@10.6.0: {}
 
@@ -2927,7 +2929,9 @@ snapshots:
 
   flat@5.0.2: {}
 
-  follow-redirects@1.16.0: {}
+  follow-redirects@1.16.0(debug@4.4.3(supports-color@10.2.2)):
+    optionalDependencies:
+      debug: 4.4.3(supports-color@10.2.2)
 
   form-data@4.0.5:
     dependencies:
@@ -2986,17 +2990,17 @@ snapshots:
     dependencies:
       whatwg-encoding: 3.1.1
 
-  http-proxy-agent@7.0.2:
+  http-proxy-agent@7.0.2(supports-color@10.2.2):
     dependencies:
       agent-base: 7.1.4
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
-  https-proxy-agent@7.0.6:
+  https-proxy-agent@7.0.6(supports-color@10.2.2):
     dependencies:
       agent-base: 7.1.4
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -3038,15 +3042,15 @@ snapshots:
       argparse: 1.0.10
       esprima: 4.0.1
 
-  jsdom@25.0.1:
+  jsdom@25.0.1(supports-color@10.2.2):
     dependencies:
       cssstyle: 4.6.0
       data-urls: 5.0.0
       decimal.js: 10.6.0
       form-data: 4.0.5
       html-encoding-sniffer: 4.0.0
-      http-proxy-agent: 7.0.2
-      https-proxy-agent: 7.0.6
+      http-proxy-agent: 7.0.2(supports-color@10.2.2)
+      https-proxy-agent: 7.0.6(supports-color@10.2.2)
       is-potential-custom-element-name: 1.0.1
       nwsapi: 2.2.23
       parse5: 7.3.0
@@ -3131,13 +3135,13 @@ snapshots:
 
   nwsapi@2.2.23: {}
 
-  nx@20.8.4:
+  nx@20.8.4(debug@4.4.3(supports-color@10.2.2)):
     dependencies:
       '@napi-rs/wasm-runtime': 0.2.4
       '@yarnpkg/lockfile': 1.1.0
       '@yarnpkg/parsers': 3.0.2
       '@zkochan/js-yaml': 0.0.7
-      axios: 1.15.2
+      axios: 1.15.2(debug@4.4.3(supports-color@10.2.2))
       chalk: 4.1.2
       cli-cursor: 3.1.0
       cli-spinners: 2.6.1
@@ -3431,10 +3435,10 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  vite-node@2.1.9(@types/node@22.19.17):
+  vite-node@2.1.9(@types/node@22.19.17)(supports-color@10.2.2):
     dependencies:
       cac: 6.7.14
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@10.2.2)
       es-module-lexer: 1.7.0
       pathe: 1.1.2
       vite: 5.4.21(@types/node@22.19.17)
@@ -3458,7 +3462,7 @@ snapshots:
       '@types/node': 22.19.17
       fsevents: 2.3.3
 
-  vitest@2.1.9(@types/node@22.19.17)(jsdom@25.0.1):
+  vitest@2.1.9(@types/node@22.19.17)(jsdom@25.0.1(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:
       '@vitest/expect': 2.1.9
       '@vitest/mocker': 2.1.9(vite@5.4.21(@types/node@22.19.17))
@@ -3468,7 +3472,7 @@ snapshots:
       '@vitest/spy': 2.1.9
       '@vitest/utils': 2.1.9
       chai: 5.3.3
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@10.2.2)
       expect-type: 1.3.0
       magic-string: 0.30.21
       pathe: 1.1.2
@@ -3478,11 +3482,11 @@ snapshots:
       tinypool: 1.1.1
       tinyrainbow: 1.2.0
       vite: 5.4.21(@types/node@22.19.17)
-      vite-node: 2.1.9(@types/node@22.19.17)
+      vite-node: 2.1.9(@types/node@22.19.17)(supports-color@10.2.2)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.19.17
-      jsdom: 25.0.1
+      jsdom: 25.0.1(supports-color@10.2.2)
     transitivePeerDependencies:
       - less
       - lightningcss
