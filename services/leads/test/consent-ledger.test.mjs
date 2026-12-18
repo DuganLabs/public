@@ -137,5 +137,5 @@ test('migration 0008 rebuilds consent_events without losing a row', () => {
   assert.equal(db.prepare("SELECT id FROM consent_events WHERE event = 'submit'").get().id, 4, 'AUTOINCREMENT continues after the copied ids');
   assert.throws(() => db.exec("INSERT INTO consent_events (lead_id, event, nonce, source, created_at) VALUES (1, 'request', 'n1', 'demo', 'x')"), /UNIQUE/);
   const triggers = db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").all().map((r) => r.name);
-  assert.deepEqual(triggers, ['consent_disclosures_no_delete', 'consent_disclosures_no_update', 'consent_events_no_delete', 'consent_events_no_update', 'consent_ledger_no_delete', 'consent_ledger_no_update', 'consent_texts_no_delete', 'consent_texts_no_update']);
+  assert.deepEqual(triggers, ['consent_disclosures_no_delete', 'consent_disclosures_no_update', 'consent_events_no_delete', 'consent_events_no_update', 'consent_ledger_no_delete', 'consent_ledger_no_update', 'consent_texts_no_delete', 'consent_texts_no_update', 'precontact_decisions_no_delete', 'precontact_decisions_no_update']); // + T12 (F10) decision log
 });
