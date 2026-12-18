@@ -41,7 +41,7 @@ test('recipient must be on the allowlist, template known, body valid', async () 
   assert.equal(m.sent.length, 0);
 });
 
-test('sends exactly one transactional message with both parts, logs one masked line, no secrets', async () => {
+test('sends exactly one transactional message with both parts, logs one PII-free line, no secrets or recipient', async () => {
   const m = memory(); const lines = [];
   const r = await mailTestRoute(req({ ...good, to: 'TEST+synthetic@example.com' }), ENV, { mailer: m, log: (l) => lines.push(l), now: () => Date.UTC(2026, 11, 15) });
   assert.equal(r.status, 200);
@@ -54,7 +54,8 @@ test('sends exactly one transactional message with both parts, logs one masked l
   assert.ok(s.subject && s.text && s.html);
   assert.equal(lines.length, 1);
   const line = lines[0];
-  assert.deepEqual(JSON.parse(line), { event: 'mail-test', at: '2026-12-15T00:00:00.000Z', template: 'selftest', ok: true, recipient: 't***@example.com' });
+  assert.deepEqual(JSON.parse(line), { event: 'mail-test', status: 'sent', count: 1, template: 'selftest' });
+  assert.ok(!line.includes('example.com'), 'no recipient domain in the log');
   for (const secret of [TOKEN, 'test+synthetic', s.subject, s.text]) assert.ok(!line.includes(secret));
 });
 
@@ -82,7 +83,8 @@ test('a failing mailer is a 502 with a short error and still no secrets in the l
   const j = await r.json();
   assert.equal(j.ok, false);
   assert.ok(j.error.length <= 80);
-  assert.equal(JSON.parse(lines[0]).ok, false);
+  assert.equal(JSON.parse(lines[0]).status, 'failed');
+  assert.ok(!lines[0].includes('example.com'));
 });
 
 test('a commercial template is refused by the production mailer while the postal address is empty', async () => {

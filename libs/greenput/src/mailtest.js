@@ -5,6 +5,8 @@
 // exact addresses). Set them only for the test and remove them afterwards. Nothing here reads or logs a token, a full address,
 // a subject or a body. The rate limit lives in the isolate (1 per minute, 5 per hour); the token's lifetime is the durable limit.
 
+import { logMailEvent } from './mail-log.js';
+
 const PATH = '/_mail/test';
 const MIN_TOKEN = 32;
 const MAX_BODY = 2000;
@@ -32,7 +34,6 @@ export function _resetMailTestLimits() { sent.length = 0; }
 const respond = (body, status, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...extra } });
 const notFound = () => new Response('not found', { status: 404, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
 const parseAllow = (v) => (typeof v === 'string' ? v.split(',').map((x) => x.trim().toLowerCase()).filter((x) => ADDR.test(x)) : []);
-const mask = (a) => a.slice(0, 1) + '***@' + a.slice(a.indexOf('@') + 1);
 
 async function tokenMatches(given, want) {
   const enc = new TextEncoder();
@@ -78,6 +79,6 @@ export async function mailTestRoute(request, env, { mailer, now = Date.now, temp
   let r;
   try { r = await mailer.send({ to, ...tpl.render({ siteName, domain }), kind: tpl.kind }); } catch { r = { success: false, error: 'send failed' }; }
   const ok = r?.success === true;
-  log(JSON.stringify({ event: 'mail-test', at: new Date(t).toISOString(), template: body.template, ok, recipient: mask(to) }));
+  logMailEvent({ event: 'mail-test', status: ok ? 'sent' : 'failed', count: ok ? 1 : 0, template: Object.hasOwn(templates, body.template) ? body.template : undefined, ...(ok ? {} : { code: r?.error }) }, log);
   return ok ? respond({ ok: true, messageId: r.messageId ?? null }, 200) : respond({ ok: false, error: String(r?.error ?? 'send failed').slice(0, 80) }, 502);
 }
