@@ -43,3 +43,19 @@ none
 - `tools/brand/lib.mjs`
 - `libs/coming-soon/src/site.js`
 - https://github.com/DuganLabs/public/pull/98
+
+## Verification (T12, 2026-12-17, Mac mini)
+
+Which file each browser picks, from window captures of the real tab strip. A local probe page used the production icon link tags with color-coded files (favicon.svg blue in light and cyan in dark, favicon-light.png green, favicon-dark.png magenta, favicon.ico red), and live https://duganlabs.com was captured in Chrome. The Mac mini screen was locked and Safari remote automation is off, so Safari itself could not be driven. Playwright WebKit 27.2 stood in for the WebKit engine, and its window draws Playwright's own icon, not the page favicon.
+
+| Engine | Light | Dark |
+|---|---|---|
+| Chrome 159 | /favicon.ico (red probe icon) | /favicon.ico (red probe icon; live duganlabs.com tab showed the black flask on the dark tab strip) |
+| Firefox (Playwright Nightly 159) | /favicon.svg, drawn in its light color (blue) | /favicon.svg, drawn in its light color (blue) although the page reported dark |
+| WebKit 27.2 (Playwright; Safari not drivable) | not observable | not observable |
+
+Chrome requests /favicon.ico, the matching media PNG and /favicon.svg, and shows the ICO. Firefox requests /favicon.svg and /apple-touch-icon.png, never the ICO.
+
+Change: tools/brand/lib.mjs now draws favicon.ico in the neutral gray #7e7e7e (R = G = B, no branded color). WCAG contrast is 4.06:1 on #ffffff and 4.06:1 on #1f1f1f. All 11 apps/*/brand/favicon.ico and assets.generated.js were regenerated with pnpm brand:build; two runs gave identical SHA-256 hashes. The icon link tags are unchanged. The SVG and PNG favicons stay black in light and white in dark.
+
+Open: in dark mode Firefox draws /favicon.svg in its light (black) color. On a dark Firefox tab strip that mark would be hard to see, and changing the ICO does not affect it. Safari tab rendering is still unchecked.
