@@ -3,6 +3,7 @@ import { createTenant } from '@duganlabs/greenput';
 import { ADMIN_LINK, adminRoute } from '@duganlabs/greenput/admin';
 import { consentLedgerRoute } from '@duganlabs/greenput/consent-ledger';
 import { auditLogRoute } from '@duganlabs/greenput/audit-log';
+import { dsarRoute } from '@duganlabs/greenput/dsar';
 import { envMailer } from '@duganlabs/greenput/mailer';
 import { mailTestRoute } from '@duganlabs/greenput/mailtest';
 import { mountPmBoard } from '@duganlabs/pm';
@@ -36,6 +37,8 @@ export default {
     if (consent) return consent;
     const audit = await auditLogRoute(request, env, { content });
     if (audit) return audit;
+    const dsar = await dsarRoute(request, env, { content });
+    if (dsar) return dsar;
     const admin = await adminRoute(request, env, { content });
     return admin ?? site.fetch(request, env, ctx);
   },

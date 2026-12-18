@@ -103,6 +103,10 @@ export const RETENTION_SCHEDULE = Object.freeze({
 
     // ---- backups (out of scope for jobs: CTO documents the lifecycle) ----
     cat({ id: 'backups', table: 'd1_backups', label: 'Database backups and exports (lifecycle owned by CTO; documented only)', retentionDays: 30, trigger: 'backup_lifecycle', action: 'documented_external', legalBasis: 'GDPR Art. 5(1)(e); CCPA 1798.100(a)(3)' }),
+    // ---- DSAR engine records (greenput T17 / F15, CCPA 11 CCR 7101 >= 24 months) ----
+    cat({ id: 'dsar_requests', table: 'dsar_requests', label: 'Data subject request records (pseudonymous; sealed contact cleared on erasure)', retentionMonths: 24, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'CCPA 11 CCR 7101 (24-month DSAR record keeping); GDPR Art. 5(2)' }),
+    cat({ id: 'dsar_export_tokens', table: 'dsar_export_tokens', label: 'Signed DSAR export download token hashes and audit metadata', retentionMonths: 24, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'CCPA 11 CCR 7101; GDPR Art. 5(1)(e)' }),
+    cat({ id: 'dsar_contractor_notices', table: 'dsar_contractor_notices', label: 'Contractor DSAR deletion notices and acknowledgement logs', retentionMonths: 24, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'CCPA 11 CCR 7101; GDPR Art. 19 (recipient notification proof)' }),
   ]),
 });
 
