@@ -274,3 +274,70 @@ test('/scorecard is not served on the public apex, and /pm still works behind th
   const legacy = await w.fetch(new Request('https://private.duganlabs.com/site', { headers: { cookie } }), env);
   assert.equal(await legacy.text(), 'LEGACY');
 });
+
+// greenput T418923: the duganlabs T27 gate reads firstSendAt / unsubscribeFailures from dl-leads rows and the flow-wide
+// Sev-1 and unsubscribe failure totals from the dl-leads /scorecard response headers.
+import { fetchLeadsScorecard } from '../src/scorecard.js';
+
+const NEW_ROWS = ['a.com', 'b.com', 'c.com'].map((d) => ({ ...row(d), firstSendAt: ago(31), unsubscribeFailures: 0 }));
+const bind = (body, headers = {}, status = 200) => ({ LEADS: { fetch: async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } }) } });
+const report = async (env, extra = {}) => {
+  const f = await fetchLeadsScorecard(env);
+  return buildDogfoodReport({ leadsRows: f.rows, leadsError: f.error, tenants: TENANTS, sev1Incidents: f.sev1Incidents ?? null, unsubscribeFailures: f.unsubscribeFailures ?? null, now: NOW, ...extra });
+};
+
+test('T418923: fetchLeadsScorecard reads the flow-wide headers; absent or malformed headers mean not recorded', async () => {
+  const f = await fetchLeadsScorecard(bind(NEW_ROWS, { 'x-dl-sev1-incidents': '2', 'x-dl-unsubscribe-failures': '0' }));
+  assert.equal(f.sev1Incidents, 2);
+  assert.equal(f.unsubscribeFailures, 0);
+  const old = await fetchLeadsScorecard(bind(NEW_ROWS));
+  assert.equal(old.sev1Incidents, null);
+  assert.equal(old.unsubscribeFailures, null);
+  const bad = await fetchLeadsScorecard(bind(NEW_ROWS, { 'x-dl-sev1-incidents': 'lots', 'x-dl-unsubscribe-failures': '-1' }));
+  assert.equal(bad.sev1Incidents, null);
+  assert.equal(bad.unsubscribeFailures, null);
+});
+
+test('T418923: new dl-leads output lets all three previously unknown gate checks pass', async () => {
+  const m = await report(bind(NEW_ROWS, { 'x-dl-sev1-incidents': '0', 'x-dl-unsubscribe-failures': '0' }));
+  assert.equal(m.error, null);
+  for (const id of ['days', 'unsubscribe', 'sev1']) assert.equal(crit(m.gates[0], id).status, 'pass', id);
+  assert.equal(m.gates[0].pass, true);
+  assert.equal(m.totals.unsubscribeFailures, 0);
+  assert.equal(m.domains.find((d) => d.domain === 'a.com').firstSendAt, ago(31));
+});
+
+test('T418923: recorded failures and Sev-1 incidents fail their checks', async () => {
+  const rows = NEW_ROWS.map((r, i) => (i === 0 ? { ...r, unsubscribeFailures: 2 } : r));
+  const m = await report(bind(rows, { 'x-dl-sev1-incidents': '1', 'x-dl-unsubscribe-failures': '2' }));
+  assert.equal(crit(m.gates[0], 'unsubscribe').status, 'fail');
+  assert.equal(crit(m.gates[0], 'sev1').status, 'fail');
+  assert.equal(m.gates[0].pass, false);
+  const young = await report(bind(NEW_ROWS.map((r) => ({ ...r, firstSendAt: ago(5) })), { 'x-dl-sev1-incidents': '0', 'x-dl-unsubscribe-failures': '0' }));
+  assert.equal(crit(young.gates[0], 'days').status, 'fail');
+});
+
+test('T418923: an unattributed unsubscribe failure (only in the flow-wide total) still fails the gate', async () => {
+  const m = await report(bind(NEW_ROWS, { 'x-dl-sev1-incidents': '0', 'x-dl-unsubscribe-failures': '1' }));
+  assert.equal(crit(m.gates[0], 'unsubscribe').status, 'fail');
+});
+
+test('T418923: with no dl-leads rows at all, recorded zero totals still evaluate unsubscribe and Sev-1', async () => {
+  const m = await report(bind([], { 'x-dl-sev1-incidents': '0', 'x-dl-unsubscribe-failures': '0' }));
+  assert.equal(crit(m.gates[0], 'unsubscribe').status, 'pass');
+  assert.equal(crit(m.gates[0], 'sev1').status, 'pass');
+  assert.equal(crit(m.gates[0], 'days').status, 'unknown');
+});
+
+test('T418923: older dl-leads (no new fields, no headers) keeps the three checks "Not enough data"', async () => {
+  const m = await report(bind(['a.com', 'b.com', 'c.com'].map((d) => row(d))));
+  for (const id of ['days', 'unsubscribe', 'sev1']) assert.equal(crit(m.gates[0], id).status, 'unknown', id);
+  assert.equal(m.totals.unsubscribeFailures, null);
+});
+
+test('T418923: rows carrying firstSendAt and unsubscribeFailures still build (no unexpected-field error)', () => {
+  const m = buildDogfoodReport({ leadsRows: NEW_ROWS, tenants: TENANTS, now: NOW });
+  assert.equal(m.error, null);
+  assert.equal(m.domains.find((d) => d.domain === 'a.com').sent, 1000);
+  assert.equal(crit(m.gates[0], 'unsubscribe').status, 'pass'); // per-domain counts, no header needed
+});

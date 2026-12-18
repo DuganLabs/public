@@ -146,7 +146,7 @@ test('the real /scorecard output goes through buildScorecard unchanged; rates ar
   assert.equal(zero.p95UnsubscribeMs, null);
   const text = JSON.stringify(rows);
   assert.doesNotMatch(text, /@|example|hash|[0-9a-f]{64}/);
-  for (const r of rows) assert.deepEqual(Object.keys(r).sort(), ['complaints', 'confirmed', 'domain', 'flowErrors', 'hardBounces', 'intakeMs', 'pending', 'sent', 'softBounces', 'suppressed', 'unsubscribeMs', 'unsubscribed']);
+  for (const r of rows) assert.deepEqual(Object.keys(r).sort(), ['complaints', 'confirmed', 'domain', 'firstSendAt', 'flowErrors', 'hardBounces', 'intakeMs', 'pending', 'sent', 'softBounces', 'suppressed', 'unsubscribeFailures', 'unsubscribeMs', 'unsubscribed']);
 });
 
 test('a request not made through the LEADS binding gets no scorecard data, and /scorecard never writes', async () => {

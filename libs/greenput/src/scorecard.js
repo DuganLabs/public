@@ -1,6 +1,6 @@
 // Dogfooding scorecard maths (duganlabs T27, brief F25). Pure and PII-free: rows carry counters and latencies only.
 // Rates are null (shown as "no data") until there is something to divide by, never 0 by default.
-const ALLOWED = new Set(['domain', 'sent', 'pending', 'confirmed', 'unsubscribed', 'suppressed', 'hardBounces', 'softBounces', 'complaints', 'flowErrors', 'intakeMs', 'unsubscribeMs', 'migrated']);
+const ALLOWED = new Set(['domain', 'sent', 'pending', 'confirmed', 'unsubscribed', 'suppressed', 'hardBounces', 'softBounces', 'complaints', 'flowErrors', 'intakeMs', 'unsubscribeMs', 'migrated', 'firstSendAt', 'unsubscribeFailures']);
 
 export function percentile(values, p) {
   if (!Array.isArray(values) || values.some((v) => !Number.isFinite(v) || v < 0)) throw new TypeError('percentile: numbers >= 0 only');

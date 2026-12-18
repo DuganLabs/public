@@ -3,6 +3,7 @@
 // libs/greenput/src/scorecard.js buildScorecard accepts unchanged: no address, name, hash or free text.
 // Every counter write is best effort: a counter failure is logged and never changes the flow's own answer.
 import { iso, json } from './ledger.js';
+import { verifyUnsub } from './links.js';
 
 const KINDS = ['sent', 'flow_error', 'hard_bounce', 'soft_bounce', 'complaint', 'intake', 'unsubscribe'];
 const SOURCE = /^[a-z0-9][a-z0-9-]{1,40}$/;
@@ -65,6 +66,44 @@ export async function mailSent(env, b, now = Date.now()) {
 const STATUS = { pending: 'pending', confirmed: 'confirmed', unsubscribed: 'unsubscribed', suppressed: 'suppressed' };
 const FIELD = { sent: 'sent', flow_error: 'flowErrors', hard_bounce: 'hardBounces', soft_bounce: 'softBounces', complaint: 'complaints' };
 
+// T418923: response headers that carry the flow-wide gate inputs next to the row array (the array shape stays, so older
+// consumers keep working). Present only when migration 0013 (dogfood_events) is applied.
+export const SEV1_HEADER = 'x-dl-sev1-incidents';
+export const UNSUB_FAILURES_HEADER = 'x-dl-unsubscribe-failures';
+
+/** Run a query that needs a newer table; null when the table is missing (unmigrated DB) instead of failing the route. */
+async function optional(fn) {
+  try { return await fn(); } catch (e) { if (/no such table/i.test(String(e?.message))) return null; throw e; }
+}
+
+/**
+ * Record one failed unsubscribe (POST /unsubscribe threw, so the caller got HTTP 500) for the lead's domain.
+ * Best effort: never throws, never stores the token, address or error text.
+ */
+export const recordUnsubscribeFailure = (env, b, now = Date.now()) => quietly('unsubscribe_failure', async () => {
+  let domain = '';
+  try {
+    const v = await verifyUnsub(env, b?.token, now);
+    const row = v ? await env.DB.prepare('SELECT source, host FROM leads WHERE id = ?').bind(v.leadId).first() : null;
+    domain = row ? domainOf(row) : '';
+  } catch { domain = ''; }
+  await env.DB.prepare("INSERT INTO dogfood_events (domain, kind, created_at) VALUES (?, 'unsubscribe_failure', ?)").bind(domain, iso(now)).run();
+});
+
+/**
+ * POST /sev1 { domain? }: record one Sev-1 incident (runbook: mail sent to suppressed or unsubscribed addresses, sending
+ * that cannot be stopped, consent not honored, or personal data exposed). Service binding only; stores no free text.
+ */
+export async function recordSev1(request, env, url, now = Date.now()) {
+  if (url.hostname !== 'leads.internal') return json({ error: 'not-found' }, 404);
+  const b = await request.json().catch(() => ({}));
+  if (b === null || typeof b !== 'object' || Array.isArray(b)) return json({ error: 'invalid' }, 400);
+  const domain = b.domain === undefined || b.domain === null ? '' : reportedDomain(b);
+  if (b.domain !== undefined && b.domain !== null && !domain) return json({ error: 'invalid' }, 400);
+  await env.DB.prepare("INSERT INTO dogfood_events (domain, kind, created_at) VALUES (?, 'sev1', ?)").bind(domain, iso(now)).run();
+  return json({ ok: true });
+}
+
 /**
  * GET /scorecard: one row per domain, sorted by domain. Only through the LEADS service binding: every site Worker calls
  * dl-leads as https://leads.internal/..., and dl-leads has no public route. Any other host gets 404 and no data.
@@ -83,12 +122,34 @@ export async function scorecard(request, env, url) {
     const d = domainOf(l);
     if (d && STATUS[l.status]) row(d)[STATUS[l.status]] += l.n;
   }
-  const events = await env.DB.prepare("SELECT domain, kind, COUNT(*) AS n FROM mail_counters WHERE kind NOT IN ('intake', 'unsubscribe') GROUP BY domain, kind").all();
-  for (const e of events.results ?? []) if (FIELD[e.kind]) row(e.domain)[FIELD[e.kind]] += e.n;
-  const lat = await env.DB.prepare(
+  const events = await optional(() => env.DB.prepare("SELECT domain, kind, COUNT(*) AS n FROM mail_counters WHERE kind NOT IN ('intake', 'unsubscribe') GROUP BY domain, kind").all());
+  for (const e of events?.results ?? []) if (FIELD[e.kind]) row(e.domain)[FIELD[e.kind]] += e.n;
+  const lat = await optional(() => env.DB.prepare(
     "SELECT domain, kind, ms FROM (SELECT id, domain, kind, ms, ROW_NUMBER() OVER (PARTITION BY domain, kind ORDER BY id DESC) AS rn FROM mail_counters WHERE kind IN ('intake', 'unsubscribe')) WHERE rn <= ? ORDER BY id",
-  ).bind(LATENCY_KEEP).all();
-  for (const l of lat.results ?? []) if (Number.isInteger(l.ms) && l.ms >= 0) row(l.domain)[l.kind === 'intake' ? 'intakeMs' : 'unsubscribeMs'].push(l.ms);
+  ).bind(LATENCY_KEEP).all());
+  for (const l of lat?.results ?? []) if (Number.isInteger(l.ms) && l.ms >= 0) row(l.domain)[l.kind === 'intake' ? 'intakeMs' : 'unsubscribeMs'].push(l.ms);
+  // T418923: first send date per domain, from the earliest 'sent' counter row.
+  const first = await optional(() => env.DB.prepare("SELECT domain, MIN(created_at) AS at FROM mail_counters WHERE kind = 'sent' GROUP BY domain").all());
+  if (first) {
+    for (const f of first.results ?? []) if (typeof f.at === 'string' && !Number.isNaN(Date.parse(f.at))) row(f.domain).firstSendAt = f.at;
+  }
+  // T418923: unsubscribe failures per domain and Sev-1 incidents (flow-wide), from dogfood_events (0013).
+  const headers = { 'content-type': 'application/json', 'cache-control': 'private, no-store' };
+  const ev = await optional(() => env.DB.prepare('SELECT domain, kind, COUNT(*) AS n FROM dogfood_events GROUP BY domain, kind').all());
+  if (ev) {
+    let failures = 0, sev1 = 0;
+    for (const e of ev.results ?? []) {
+      if (e.kind === 'sev1') { sev1 += e.n; continue; }
+      if (e.kind !== 'unsubscribe_failure') continue;
+      failures += e.n;
+      // Attributed failures also show on their domain's row; unattributed ones are only in the header total.
+      if (typeof e.domain === 'string' && (DOMAIN.test(e.domain) || SOURCE.test(e.domain))) row(e.domain).unsubscribeFailures = (row(e.domain).unsubscribeFailures ?? 0) + e.n;
+    }
+    headers[SEV1_HEADER] = String(sev1);
+    headers[UNSUB_FAILURES_HEADER] = String(failures);
+  }
+  if (ev) for (const r of rows.values()) r.unsubscribeFailures ??= 0;
+  if (first) for (const r of rows.values()) if (r.firstSendAt === undefined) r.firstSendAt = null;
   const body = [...rows.values()].sort((a, b) => (a.domain < b.domain ? -1 : a.domain > b.domain ? 1 : 0));
-  return new Response(request.method === 'HEAD' ? null : JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } });
+  return new Response(request.method === 'HEAD' ? null : JSON.stringify(body), { status: 200, headers });
 }

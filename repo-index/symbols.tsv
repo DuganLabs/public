@@ -3693,7 +3693,7 @@ announce	function	apps/basenative-framework/workspace/packages/combobox/types/in
 Answers	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	26
 AnswerSpec	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	127
 AnswerValue	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	23
-apexOf	function	services/leads/src/counters.js	13
+apexOf	function	services/leads/src/counters.js	14
 api	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	165
 api	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	22
 api	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	46
@@ -4172,7 +4172,7 @@ buildComponentIndex	function	apps/basenative-framework/workspace/scripts/compone
 buildContractJsonSchemas	function	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	305
 buildDeclarativePushPayload	function	apps/greenput-platform/workspace/apps/api/src/lib/web-push.ts	64
 BuildDepsOptions	export	apps/greenput-platform/workspace/apps/platform/src/test/helpers.ts	116
-buildDogfoodReport	function	libs/pm/src/scorecard.js	133
+buildDogfoodReport	function	libs/pm/src/scorecard.js	135
 builder	export	apps/basenative-framework/workspace/packages/builder/src/index.js	9
 BuilderEvent	export	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	136
 BuilderNode	export	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	16
@@ -4767,8 +4767,8 @@ CostingTotals	export	apps/greenput-platform/workspace/apps/platform/src/routes/e
 Counter	function	apps/basenative-framework/workspace/examples/express/site-data.js	408
 Counter	function	apps/basenative-framework/workspace/packages/cli/src/lib/from-jsx.test.js	8
 CounterComponent	class	apps/basenative-framework/workspace/examples/express/site-data.js	436
-countFor	export	services/leads/src/counters.js	39
-countMailEvent	export	services/leads/src/counters.js	49
+countFor	export	services/leads/src/counters.js	40
+countMailEvent	export	services/leads/src/counters.js	50
 countsAsLead	function	libs/greenput/src/doi.js	21
 countsAsLead	export	libs/greenput/src/index.js	5
 countSmsFallbackSends	function	apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts	77
@@ -5699,7 +5699,7 @@ doiConfig	function	services/leads/src/doi.js	18
 dom	export	apps/basenative-framework/workspace/benchmarks/llm/react/build.mjs	22
 dom	export	apps/basenative-framework/workspace/packages/builder/src/index.js	8
 domain	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	100
-domainOf	export	services/leads/src/counters.js	20
+domainOf	export	services/leads/src/counters.js	21
 dopplerRun	function	apps/basenative-framework/workspace/packages/doppler/src/index.js	26
 dopplerRun	function	apps/basenative-framework/workspace/packages/doppler/types/index.d.ts	12
 DopplerRunOptions	export	apps/basenative-framework/workspace/packages/doppler/types/index.d.ts	3
@@ -6032,7 +6032,7 @@ FetchImpl	export	apps/basenative-framework/workspace/packages/fetch/types/index.
 FetchImpl	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	31
 fetchJson	function	apps/basenative-framework/workspace/packages/fetch/src/index.js	148
 fetchJson	function	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	44
-fetchLeadsScorecard	function	libs/pm/src/scorecard.js	176
+fetchLeadsScorecard	function	libs/pm/src/scorecard.js	180
 FicaBreakdown	export	apps/pendingbusiness/private/workspace/packages/core/src/tax/fica.ts	8
 ficaSE	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/fica.ts	29
 ficaW2	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/fica.ts	15
@@ -7687,7 +7687,7 @@ landingPath	export	libs/basenative/src/auth/passkeys.js	22
 landingPath	export	libs/basenative/src/index.js	7
 landingPath	export	libs/basenative/src/site.js	17
 lastSubmitId	function	services/leads/src/ledger.js	67
-latencyFor	export	services/leads/src/counters.js	42
+latencyFor	export	services/leads/src/counters.js	43
 latestApprovalLabelEvent	function	tools/ci/protected-paths.mjs	25
 layout	export	apps/basenative-framework/workspace/packages/components/src/index.js	84
 layout	export	libs/basenative/src/index.js	6
@@ -8002,7 +8002,7 @@ mailErrorCode	function	libs/greenput/src/mail-log.js	13
 mailEvent	function	services/leads/src/suppression.js	42
 mailLogRecord	export	libs/greenput/src/index.js	14
 mailLogRecord	function	libs/greenput/src/mail-log.js	21
-mailSent	function	services/leads/src/counters.js	58
+mailSent	function	services/leads/src/counters.js	59
 mailTestRoute	function	libs/greenput/src/mailtest.js	48
 main	function	apps/basenative-framework/workspace/packages/station/src/cli.js	41
 main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	657
@@ -9301,6 +9301,8 @@ recordReview	export	apps/greenput-platform/workspace/libs/shared/pricing/src/ind
 recordReview	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	497
 recordScreen	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	65
 recordScreen	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	374
+recordSev1	function	services/leads/src/counters.js	97
+recordUnsubscribeFailure	export	services/leads/src/counters.js	83
 RECOVER_MESSAGES	export	apps/greenput-platform/workspace/apps/platform/src/routes/recover/recover.ts	74
 RecoverFailure	export	apps/greenput-platform/workspace/apps/platform/src/routes/recover/recover.ts	29
 RecoveryApi	export	apps/greenput-platform/workspace/apps/platform/src/api/recovery.ts	14
@@ -10088,10 +10090,10 @@ SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/src/share
 SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	22
 ScopedAdapter	export	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	74
 scorecard	export	libs/greenput/src/index.js	11
-scorecard	function	services/leads/src/counters.js	73
+scorecard	function	services/leads/src/counters.js	112
 SCORECARD_LINK	export	libs/pm/src/scorecard.js	22
 SCORECARD_PATH	export	libs/pm/src/scorecard.js	21
-scorecardPage	function	libs/pm/src/scorecard.js	207
+scorecardPage	function	libs/pm/src/scorecard.js	213
 scoreCardPreset	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	72
 scoreCardPreset	function	apps/basenative-framework/workspace/packages/og-image/src/presets.js	193
 scoreCardPreset	export	apps/basenative-framework/workspace/packages/og-image/src/satori.js	51
@@ -10277,6 +10279,7 @@ settle	function	apps/basenative-framework/workspace/tests/e2e/settle.js	6
 SettleOutcome	export	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	516
 settleRelease	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	220
 setWebAuthnAvailable	function	apps/greenput-platform/workspace/apps/platform/src/test/helpers.ts	212
+SEV1_HEADER	export	services/leads/src/counters.js	71
 Severity	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	5
 sha	export	tools/brand/lib.mjs	24
 sha256	export	services/leads/src/ledger.js	10
@@ -11306,6 +11309,7 @@ UNREVIEWED	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index
 UNREVIEWED	export	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	131
 unseal	function	services/leads/src/ledger.js	50
 UNSUB_ACTION	export	services/leads/src/links.js	60
+UNSUB_FAILURES_HEADER	export	services/leads/src/counters.js	72
 UNSUB_TTL_DAYS_DEFAULT	export	libs/greenput/src/unsubscribe.js	1
 unsubscribeAction	function	services/leads/src/suppression.js	67
 unwrap	function	apps/basenative-framework/workspace/packages/fetch/src/envelope.js	47
@@ -11614,7 +11618,7 @@ WeekdayHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/avail
 WeekdayHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	68
 weekdayOf	function	apps/greenput-platform/workspace/libs/shared/utils/src/availability.ts	40
 weekdayOf	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	61
-weeklyMarkdown	function	libs/pm/src/scorecard.js	262
+weeklyMarkdown	function	libs/pm/src/scorecard.js	268
 WidenRule	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	232
 widgets	export	tools/synthetic/signup-check.mjs	83
 WIDTHS	export	apps/basenative-framework/workspace/tests/e2e/audit-routes.js	29
@@ -11694,7 +11698,7 @@ withOwnerSessionProbe	function	libs/basenative/src/auth/session-probe.js	36
 withOwnerSessionProbe	export	libs/basenative/src/index.js	15
 withPhotoReadings	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	122
 withPhotoReadings	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	378
-withScorecard	function	libs/pm/src/scorecard.js	299
+withScorecard	function	libs/pm/src/scorecard.js	305
 withSlug	function	apps/greenput-platform/workspace/apps/tenant-site/src/preview-slug.ts	20
 withSubmitting	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/forms.ts	24
 withTimeout	export	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	3096
