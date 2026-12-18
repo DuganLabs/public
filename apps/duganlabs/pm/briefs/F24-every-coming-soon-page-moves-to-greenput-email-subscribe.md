@@ -1,6 +1,6 @@
 # F24 — Every coming-soon page moves to the GreenPut email-subscribe flow
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
