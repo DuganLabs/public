@@ -23,7 +23,8 @@
     "./scorecard": "./src/scorecard.js",
     "./admin": "./src/admin.js",
     "./consent-ledger": "./src/consent-ledger.js",
-    "./audit-log": "./src/audit-log.js"
+    "./audit-log": "./src/audit-log.js",
+    "./dsar": "./src/dsar.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

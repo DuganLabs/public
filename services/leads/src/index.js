@@ -26,6 +26,7 @@ import { ledger, recordConsentText } from './ledger.js';
 import { handleConsentRoute } from './consent-ledger.js';
 import { handleOptOutRoute } from './opt-out.js';
 import { handleAuditRoute } from './audit-log.js';
+import { handleDsarRoute } from './dsar.js';
 import { capturePewc, handlePewcRoute } from './pewc.js';
 import { handlePrecontactRoute } from './precontact.js';
 import { handleRetentionRoute } from './retention.js';
@@ -356,6 +357,7 @@ export default {
       if (url.pathname.startsWith('/consent/')) { const rt = await handleRetentionRoute(request, env, url); if (rt) return rt; const pc = await handlePrecontactRoute(request, env, url); if (pc) return pc; const p = await handlePewcRoute(request, env, url); if (p) return p; const r = await handleConsentRoute(request, env, url); if (r) return r; }
       if (url.pathname.startsWith('/opt-out/')) { const r = await handleOptOutRoute(request, env, url); if (r) return r; }
       if (url.pathname.startsWith('/audit/')) { const r = await handleAuditRoute(request, env, url); if (r) return r; }
+      const dsar = await handleDsarRoute(request, env, url); if (dsar) return dsar;
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
       return json({ error: 'not-found' }, 404);
     } catch (e) {
