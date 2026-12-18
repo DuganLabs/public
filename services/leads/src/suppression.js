@@ -9,6 +9,7 @@ import { verifyUnsub } from './links.js';
 import { doiConfig, ipLimited, restart } from './doi.js';
 import { hashEmail, isSuppressed, iso, json, lastSubmitId, ledger, sha256 } from './ledger.js';
 import { countMailEvent, latencyFor } from './counters.js';
+import { recordF21Event } from './consent-ledger.js';
 export { hashEmail, isSuppressed };
 
 export const SOFT_BOUNCE_LIMIT = 3;
@@ -24,6 +25,7 @@ export async function suppress(env, email, reason, source, now = Date.now()) {
     await env.DB.prepare("UPDATE leads SET status = 'suppressed', doi_nonce = NULL WHERE id = ?").bind(row.id).run();
     await ledger(env, row, 'suppress', null, { refEventId: await lastSubmitId(env, row.id) }, now);
   }
+  await recordF21Event(env, { email, eventType: 'suppression', sellerId: '', reason, source: source ?? null }, now);
   return (results ?? []).length;
 }
 
@@ -45,7 +47,11 @@ export async function mailEvent(env, request, now = Date.now()) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b.email !== 'string' || !['hard_bounce', 'soft_bounce', 'complaint'].includes(b.type)) return json({ error: 'invalid-event' }, 400);
   await countMailEvent(env, b.email, b.type, now); // T32: per-domain bounce / complaint counters
-  if (b.type !== 'soft_bounce') return json({ ok: true, suppressed: true, changed: await suppress(env, b.email, b.type, b.source, now) });
+  if (b.type !== 'soft_bounce') {
+    await recordF21Event(env, { email: b.email, eventType: b.type === 'complaint' ? 'complaint' : 'bounce', sellerId: '', reason: b.type, source: b.source ?? null }, now);
+    return json({ ok: true, suppressed: true, changed: await suppress(env, b.email, b.type, b.source, now) });
+  }
+  await recordF21Event(env, { email: b.email, eventType: 'bounce', sellerId: '', reason: 'soft_bounce', source: b.source ?? null }, now);
   const h = await hashEmail(env, b.email);
   // One statement increments and returns the count, so two concurrent bounces cannot both read a stale value.
   const { n } = await env.DB.prepare('INSERT INTO soft_bounces (email_hash, n, last_at) VALUES (?, 1, ?) ON CONFLICT (email_hash) DO UPDATE SET n = n + 1, last_at = excluded.last_at RETURNING n').bind(h, iso(now)).first();
@@ -75,6 +81,7 @@ export async function unsubscribeAction(env, b, ipHash, now = Date.now()) {
   if (live) {
     await env.DB.prepare("UPDATE leads SET status = 'unsubscribed', doi_nonce = NULL WHERE id = ? AND status IN ('confirmed', 'pending')").bind(row.id).run();
     await ledger(env, row, 'unsubscribe', null, { ...ctx, refEventId: await lastSubmitId(env, row.id) }, now);
+    await recordF21Event(env, { email: row.email, eventType: 'unsubscribe', sellerId: row.source ?? '', reason: 'one_click_unsubscribe', ipHash, ip: ctx.ip, ua: ctx.ua, pageUrl: ctx.page, source: row.source ?? null }, now);
     await latencyFor(env, row, 'unsubscribe', Date.now() - t0, now);
   }
   return json({ ok: true, state: 'unsubscribed', site: row.source });

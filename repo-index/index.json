@@ -2842,6 +2842,7 @@
       "CLOUDFLARE_ACCOUNT_ID",
       "CLOUDFLARE_API_TOKEN",
       "CLOUDFLARE_API_TOKEN_READONLY",
+      "CONSENT_SUBJECT_SALT",
       "DL_LEADS_BOOKING_LINK_SECRET",
       "DL_LEADS_BOOKING_LINK_SECRET_STAGING",
       "DL_LEADS_IP_SALT",
@@ -3246,6 +3247,7 @@
       "leads": {
         "secrets": [
           "BOOKING_LINK_SECRET",
+          "CONSENT_SUBJECT_SALT",
           "IP_SALT",
           "LEAD_WEBHOOK_SECRET",
           "MAIL_EVENTS_SECRET",
