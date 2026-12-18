@@ -9,3 +9,4 @@ export { leadRoutes, ownerRoutes, hubStats, submitLead } from './site.js';
 export { mailerReady, bindingMailer, envMailer } from './mailer.js';
 export { GATE, evaluateGate } from './gate.js';
 export { buildScorecard, percentile } from './scorecard.js';
+export { CONSENT_CHANNELS, CONSENT_EVENT_TYPES, sha256Hex, disclosureVersionId, deriveConsentState, consentLedgerClient } from './consent-ledger.js';

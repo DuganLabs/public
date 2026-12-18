@@ -26,6 +26,7 @@ import { ledger, recordConsentText } from './ledger.js';
 import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
 import { fromProviderMailEvent, reportMailEvent } from '../../../libs/greenput/src/unsubscribe.js';
 import { scorecard, mailSent, latencyFor } from './counters.js';
+import { handleRegisterDisclosure, handleGetDisclosure, handleRecordConsent, handleCheckConsent, handleGetSubjectHistory, handleEraseSubject } from './consent-ledger.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -318,6 +319,12 @@ export default {
       if (request.method === 'POST' && url.pathname === '/auth/passkeys/counter') return await updatePasskeyCounter(request, env);
       if (url.pathname === '/scorecard' && (request.method === 'GET' || request.method === 'HEAD')) return await scorecard(request, env, url);
       if (request.method === 'POST' && url.pathname === '/mail-sent') return await mailSent(env, await request.json().catch(() => null));
+      if (request.method === 'POST' && url.pathname === '/consent/disclosures') return await handleRegisterDisclosure(env, request);
+      if (request.method === 'GET' && url.pathname.startsWith('/consent/disclosures/')) return await handleGetDisclosure(env, url.pathname.slice('/consent/disclosures/'.length));
+      if (request.method === 'POST' && url.pathname === '/consent/record') return await handleRecordConsent(env, request);
+      if (request.method === 'POST' && url.pathname === '/consent/check') return await handleCheckConsent(env, request);
+      if (request.method === 'GET' && url.pathname.startsWith('/consent/subject/')) return await handleGetSubjectHistory(env, url.pathname.slice('/consent/subject/'.length));
+      if (request.method === 'POST' && url.pathname === '/consent/erase') return await handleEraseSubject(env, request);
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
       return json({ error: 'not-found' }, 404);
     } catch (e) {

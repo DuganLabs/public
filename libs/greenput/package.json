@@ -19,7 +19,8 @@
     "./mailtest": "./src/mailtest.js",
     "./gate": "./src/gate.js",
     "./scorecard": "./src/scorecard.js",
-    "./admin": "./src/admin.js"
+    "./admin": "./src/admin.js",
+    "./consent-ledger": "./src/consent-ledger.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

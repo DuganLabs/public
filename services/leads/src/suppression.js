@@ -9,6 +9,7 @@ import { verifyUnsub } from './links.js';
 import { doiConfig, ipLimited, restart } from './doi.js';
 import { hashEmail, isSuppressed, iso, json, lastSubmitId, ledger, sha256 } from './ledger.js';
 import { countMailEvent, latencyFor } from './counters.js';
+import { recordLedgerEventSafe, subjectIdForEmail } from './consent-ledger.js';
 export { hashEmail, isSuppressed };
 
 export const SOFT_BOUNCE_LIMIT = 3;
@@ -24,6 +25,15 @@ export async function suppress(env, email, reason, source, now = Date.now()) {
     await env.DB.prepare("UPDATE leads SET status = 'suppressed', doi_nonce = NULL WHERE id = ?").bind(row.id).run();
     await ledger(env, row, 'suppress', null, { refEventId: await lastSubmitId(env, row.id) }, now);
   }
+  await recordLedgerEventSafe(env, {
+    subjectId: await subjectIdForEmail(env, email),
+    channel: 'email',
+    purpose: '*',
+    sellerId: '*',
+    eventType: 'suppression',
+    captureMethod: 'mail_event',
+    metadata: { reason, source: source ?? null },
+  }, now);
   return (results ?? []).length;
 }
 
@@ -45,6 +55,15 @@ export async function mailEvent(env, request, now = Date.now()) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b.email !== 'string' || !['hard_bounce', 'soft_bounce', 'complaint'].includes(b.type)) return json({ error: 'invalid-event' }, 400);
   await countMailEvent(env, b.email, b.type, now); // T32: per-domain bounce / complaint counters
+  await recordLedgerEventSafe(env, {
+    subjectId: await subjectIdForEmail(env, b.email),
+    channel: 'email',
+    purpose: '*',
+    sellerId: '*',
+    eventType: b.type === 'complaint' ? 'complaint' : 'bounce',
+    captureMethod: 'mail_event',
+    metadata: { type: b.type, source: b.source ?? null },
+  }, now);
   if (b.type !== 'soft_bounce') return json({ ok: true, suppressed: true, changed: await suppress(env, b.email, b.type, b.source, now) });
   const h = await hashEmail(env, b.email);
   // One statement increments and returns the count, so two concurrent bounces cannot both read a stale value.
@@ -75,6 +94,18 @@ export async function unsubscribeAction(env, b, ipHash, now = Date.now()) {
   if (live) {
     await env.DB.prepare("UPDATE leads SET status = 'unsubscribed', doi_nonce = NULL WHERE id = ? AND status IN ('confirmed', 'pending')").bind(row.id).run();
     await ledger(env, row, 'unsubscribe', null, { ...ctx, refEventId: await lastSubmitId(env, row.id) }, now);
+    await recordLedgerEventSafe(env, {
+      subjectId: await subjectIdForEmail(env, row.email),
+      channel: 'email',
+      purpose: '*',
+      sellerId: row.source,
+      eventType: 'unsubscribe',
+      captureMethod: 'one_click_unsubscribe',
+      pageUrl: ctx.page,
+      ip: ctx.ip,
+      ipHash: ctx.ipHash,
+      userAgent: ctx.ua,
+    }, now);
     await latencyFor(env, row, 'unsubscribe', Date.now() - t0, now);
   }
   return json({ ok: true, state: 'unsubscribed', site: row.source });

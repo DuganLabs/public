@@ -136,6 +136,6 @@ test('migration 0008 rebuilds consent_events without losing a row', () => {
   db.exec("INSERT INTO consent_events (event, source, created_at) VALUES ('submit', 'demo', '2026-12-14T00:03:00.000Z')");
   assert.equal(db.prepare("SELECT id FROM consent_events WHERE event = 'submit'").get().id, 4, 'AUTOINCREMENT continues after the copied ids');
   assert.throws(() => db.exec("INSERT INTO consent_events (lead_id, event, nonce, source, created_at) VALUES (1, 'request', 'n1', 'demo', 'x')"), /UNIQUE/);
-  const triggers = db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").all().map((r) => r.name);
+  const triggers = db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN ('consent_events', 'consent_texts') ORDER BY name").all().map((r) => r.name);
   assert.deepEqual(triggers, ['consent_events_no_delete', 'consent_events_no_update', 'consent_texts_no_delete', 'consent_texts_no_update']);
 });

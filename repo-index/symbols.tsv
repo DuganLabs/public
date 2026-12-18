@@ -4381,6 +4381,7 @@ checkbox	export	apps/basenative-framework/workspace/packages/components/src/chec
 checkbox	export	apps/basenative-framework/workspace/packages/components/src/index.js	30
 checkbox	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	80
 checkComparePage	function	apps/basenative-framework/workspace/scripts/check-compare-page.js	77
+checkConsent	function	services/leads/src/consent-ledger.js	178
 checkCoverage	function	tools/deploy/layout-check.mjs	142
 Checked	export	apps/pendingbusiness/private/workspace/worker/src/routes/fields.ts	12
 checkLimit	function	apps/greenput-platform/workspace/apps/api/src/middleware/plan-limits.ts	113
@@ -4655,6 +4656,11 @@ ConnectStatus	export	apps/greenput-platform/workspace/apps/platform/src/api/bill
 consent	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	14
 consent	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	21
 consent	export	libs/greenput/src/index.js	3
+consent	export	libs/greenput/src/index.js	12
+CONSENT_CHANNELS	export	libs/greenput/src/consent-ledger.js	10
+CONSENT_CHANNELS	export	libs/greenput/src/index.js	12
+CONSENT_EVENT_TYPES	export	libs/greenput/src/consent-ledger.js	12
+CONSENT_EVENT_TYPES	export	libs/greenput/src/index.js	12
 CONSENT_FIELDS	export	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	31
 CONSENT_FIELDS	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	6
 CONSENT_METHODS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	65
@@ -4669,6 +4675,8 @@ CONSENT_VERSION	export	libs/greenput/src/content.js	9
 CONSENT_VERSION	export	libs/greenput/src/index.js	3
 ConsentField	export	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	39
 ConsentField	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	16
+consentLedgerClient	function	libs/greenput/src/consent-ledger.js	154
+consentLedgerClient	export	libs/greenput/src/index.js	12
 ConsentMethod	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	66
 ConsentRecord	export	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	65
 ConsentRecord	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	17
@@ -5587,6 +5595,8 @@ DEPOSIT_PATH	export	apps/greenput-platform/workspace/libs/shared/utils/src/share
 DepositRow	export	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	109
 DepositSettleReason	export	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	100
 DepositStatus	export	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	97
+deriveConsentState	function	libs/greenput/src/consent-ledger.js	52
+deriveConsentState	export	libs/greenput/src/index.js	12
 DeriveRule	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	159
 deriveTheme	function	libs/basenative/src/brand.js	200
 deriveTheme	export	libs/basenative/src/index.js	10
@@ -5646,6 +5656,8 @@ disableDebug	export	apps/basenative-framework/workspace/packages/runtime/src/ind
 disableDebug	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	291
 disableDevtools	function	apps/basenative-framework/workspace/packages/runtime/src/devtools.js	122
 disableDevtools	function	apps/basenative-framework/workspace/packages/runtime/types/devtools.d.ts	12
+disclosureVersionId	export	libs/greenput/src/consent-ledger.js	38
+disclosureVersionId	export	libs/greenput/src/index.js	12
 DiscoveryProvider	export	apps/greenput-platform/workspace/apps/mcp/src/provider.ts	44
 dispatcher	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	3
 dispatcher	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	13
@@ -5821,6 +5833,7 @@ envMailer	export	libs/greenput/src/index.js	9
 envMailer	function	libs/greenput/src/mailer.js	64
 EPICS_FILE	export	tools/pm/lib.mjs	7
 EPICS_GENERATED	export	tools/pm/lib.mjs	25
+eraseSubject	function	services/leads/src/consent-ledger.js	238
 err	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	60
 error	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	165
 error	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	5
@@ -6310,6 +6323,7 @@ getDirective	export	apps/basenative-framework/workspace/packages/runtime/src/ind
 getDirective	function	apps/basenative-framework/workspace/packages/runtime/src/shared/directives.js	70
 getDirective	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	159
 getDirective	function	apps/basenative-framework/workspace/packages/runtime/types/shared/directives.d.ts	30
+getDisclosureVersion	function	services/leads/src/consent-ledger.js	74
 getDocsPageContext	function	apps/basenative-framework/workspace/examples/express/site-data.js	116
 getEstimatesEmpty	export	apps/greenput-platform/workspace/mocks/handlers/estimate.handlers.ts	38
 getEstimatesError500	export	apps/greenput-platform/workspace/mocks/handlers/estimate.handlers.ts	44
@@ -6367,6 +6381,7 @@ getReviewsSuccess	export	apps/greenput-platform/workspace/mocks/handlers/review.
 getReviewStatsSuccess	export	apps/greenput-platform/workspace/mocks/handlers/review.handlers.ts	25
 getRole	function	apps/t4bs/private/functions/_shared/util.js	36
 getSituation	function	apps/pendingbusiness/private/workspace/worker/src/routes/situation.ts	17
+getSubjectHistory	function	services/leads/src/consent-ledger.js	195
 getTasksPageContext	function	apps/basenative-framework/workspace/examples/express/site-data.js	335
 getTechnicianReportSuccess	export	apps/greenput-platform/workspace/mocks/handlers/reports.handlers.ts	160
 getTransferStatus	function	apps/basenative-framework/workspace/packages/integrations/src/plaid.js	392
@@ -6550,8 +6565,12 @@ GuideService	export	apps/greenput-platform/workspace/apps/marketing/src/worker/g
 guideServiceLd	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/schema.ts	106
 h	function	apps/t4bs/private/src/lib/dom.js	18
 handleBrandAsset	function	apps/greenput-platform/workspace/apps/brand-assets/src/routes/brand.ts	267
+handleCheckConsent	function	services/leads/src/consent-ledger.js	280
 handleContactForm	function	apps/greenput-platform/workspace/apps/marketing/src/worker/contact.ts	273
 handleDepositWebhookEvent	function	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	784
+handleEraseSubject	function	services/leads/src/consent-ledger.js	291
+handleGetDisclosure	function	services/leads/src/consent-ledger.js	269
+handleGetSubjectHistory	function	services/leads/src/consent-ledger.js	286
 handleInternal	function	apps/pendingbusiness/private/workspace/worker/src/routes/internal-passkeys.ts	13
 handleMessage	export	apps/basenative-framework/workspace/packages/mcp/src/index.js	2
 handleMessage	function	apps/basenative-framework/workspace/packages/mcp/src/server.js	18
@@ -6561,6 +6580,8 @@ handler	function	apps/basenative-framework/workspace/packages/cli/src/commands/g
 handler	export	apps/basenative-framework/workspace/packages/upload/src/index.js	1
 handler	export	libs/pm/src/index.js	5
 Handler	export	apps/pendingbusiness/private/workspace/worker/src/router.ts	24
+handleRecordConsent	function	services/leads/src/consent-ledger.js	274
+handleRegisterDisclosure	function	services/leads/src/consent-ledger.js	263
 handleRequest	function	apps/greenput-platform/workspace/apps/brand-assets/src/index.ts	65
 HandlerHooks	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/handlers.d.ts	9
 handlers	export	apps/basenative-framework/workspace/packages/admin/src/index.js	15
@@ -6578,7 +6599,7 @@ hasFilesystem	function	apps/basenative-framework/workspace/packages/og-image/src
 hasFilesystem	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	11
 hashApiKey	function	apps/greenput-platform/workspace/apps/api/src/middleware/api-key-auth.ts	26
 hashEmail	export	services/leads/src/ledger.js	13
-hashEmail	export	services/leads/src/suppression.js	12
+hashEmail	export	services/leads/src/suppression.js	13
 hashPassword	export	apps/basenative-framework/workspace/packages/auth/src/index.js	2
 hashPassword	function	apps/basenative-framework/workspace/packages/auth/src/password.js	7
 hashPassword	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	66
@@ -7137,7 +7158,7 @@ issueBookingInvoice	function	services/leads/src/billing.js	118
 IssuedInvitation	export	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	31
 issueInvitation	function	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	43
 isSuppressed	function	services/leads/src/ledger.js	15
-isSuppressed	export	services/leads/src/suppression.js	12
+isSuppressed	export	services/leads/src/suppression.js	13
 isSyntheticEmail	export	services/leads/src/synthetic.js	5
 isTest	export	tools/ci/rebase-guard.mjs	24
 isUrlAttribute	function	apps/basenative-framework/workspace/packages/runtime/src/shared/escape.js	73
@@ -7586,6 +7607,7 @@ js	export	libs/greenput/src/index.js	8
 js	export	libs/greenput/src/index.js	9
 js	export	libs/greenput/src/index.js	10
 js	export	libs/greenput/src/index.js	11
+js	export	libs/greenput/src/index.js	12
 js	export	libs/pm/src/index.js	1
 js	export	libs/pm/src/index.js	2
 js	export	libs/pm/src/index.js	3
@@ -7731,6 +7753,7 @@ leadsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/leads.ts
 LeadStatus	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	33
 leadsView	function	libs/basenative/src/render.js	561
 LeadWithdrawnReason	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	49
+ledger	export	libs/greenput/src/index.js	12
 ledger	function	services/leads/src/ledger.js	78
 LEGACY_CRITICAL_STYLE_HASH	export	apps/t4bs/private/functions/_shared/security.js	104
 LEGACY_PATHS	export	libs/basenative/src/render.js	494
@@ -7950,7 +7973,7 @@ MAIL_EVENT_TYPES	export	libs/greenput/src/unsubscribe.js	42
 mailer	export	libs/greenput/src/index.js	9
 mailerReady	export	libs/greenput/src/index.js	9
 mailerReady	function	libs/greenput/src/mailer.js	20
-mailEvent	function	services/leads/src/suppression.js	40
+mailEvent	function	services/leads/src/suppression.js	50
 mailSent	function	services/leads/src/counters.js	58
 mailTestRoute	function	libs/greenput/src/mailtest.js	47
 main	function	apps/basenative-framework/workspace/packages/station/src/cli.js	41
@@ -8331,7 +8354,7 @@ NotificationPreferenceFixture	export	apps/greenput-platform/workspace/mocks/data
 notificationPreferencesRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/notification-preferences.ts	9
 NotificationPreferenceUpdate	export	apps/greenput-platform/workspace/apps/platform/src/api/notifications.ts	8
 NotificationsApi	export	apps/greenput-platform/workspace/apps/platform/src/api/notifications.ts	14
-notifyNewLead	function	services/leads/src/index.js	70
+notifyNewLead	function	services/leads/src/index.js	71
 NPM_APPROVAL_USER	export	apps/basenative-framework/workspace/scripts/publish-release.mjs	73
 NPM_CHILD_STDIO	export	apps/basenative-framework/workspace/scripts/publish-release.mjs	81
 NPM_COMMAND_TIMEOUT_MS	export	apps/basenative-framework/workspace/scripts/publish-release.mjs	82
@@ -9230,6 +9253,7 @@ reconcileSmsPrice	function	apps/greenput-platform/workspace/apps/api/src/lib/usa
 reconcileUsageTopUp	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	282
 recordConsent	function	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	109
 recordConsent	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	12
+recordConsent	function	services/leads/src/consent-ledger.js	89
 RecordConsentInput	export	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	83
 RecordConsentInput	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	20
 recordConsentText	function	services/leads/src/ledger.js	59
@@ -9240,6 +9264,7 @@ recordHydration	function	apps/basenative-framework/workspace/packages/runtime/ty
 recordIntakeConsent	function	apps/greenput-platform/workspace/apps/api/src/routes/intake.ts	51
 recordLeadMeter	function	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	150
 RecordLeadMeterParams	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	51
+recordLedgerEventSafe	function	services/leads/src/consent-ledger.js	253
 recordReversal	function	services/leads/src/billing.js	48
 recordReview	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	118
 recordReview	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	497
@@ -9280,6 +9305,7 @@ registerDirective	export	apps/basenative-framework/workspace/packages/runtime/sr
 registerDirective	function	apps/basenative-framework/workspace/packages/runtime/src/shared/directives.js	39
 registerDirective	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	154
 registerDirective	function	apps/basenative-framework/workspace/packages/runtime/types/shared/directives.d.ts	21
+registerDisclosureVersion	function	services/leads/src/consent-ledger.js	44
 RegisterInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/auth.ts	77
 RegisterInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	73
 registerOptionsHandler	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/handlers.js	52
@@ -10056,7 +10082,7 @@ searchField	export	apps/basenative-framework/workspace/packages/components/src/s
 searchField	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	107
 SearchOptions	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	43
 SearchResult	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	18
-secretFor	function	services/leads/src/index.js	44
+secretFor	function	services/leads/src/index.js	45
 security	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	13
 security	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	94
 security	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	103
@@ -10217,6 +10243,8 @@ setWebAuthnAvailable	function	apps/greenput-platform/workspace/apps/platform/src
 Severity	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	5
 sha	export	tools/brand/lib.mjs	24
 sha256	export	services/leads/src/ledger.js	10
+sha256Hex	function	libs/greenput/src/consent-ledger.js	32
+sha256Hex	export	libs/greenput/src/index.js	12
 shape	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	37
 shape	function	apps/basenative-framework/workspace/packages/favicon/src/render.js	44
 shape	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	10
@@ -10436,7 +10464,7 @@ smsSegmentCount	function	apps/greenput-platform/workspace/apps/api/src/lib/usage
 smtp	export	apps/basenative-framework/workspace/packages/notify/src/index.js	3
 SmtpConfig	export	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	33
 snapshotAll	function	libs/greenput/test/parity.test.mjs	45
-SOFT_BOUNCE_LIMIT	export	services/leads/src/suppression.js	14
+SOFT_BOUNCE_LIMIT	export	services/leads/src/suppression.js	15
 SPACING_ROLES	export	libs/basenative/src/token-map.js	230
 Span	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	3
 Span	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	2
@@ -10707,6 +10735,7 @@ stylesheetVersion	function	apps/greenput-platform/workspace/libs/shared/design/s
 stylesheetVersion	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	77
 SubdomainResolverOptions	export	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	31
 subjectHref	function	apps/greenput-platform/workspace/apps/platform/src/routes/chat/chat.ts	87
+subjectIdForEmail	function	services/leads/src/consent-ledger.js	18
 subjectLabel	function	apps/greenput-platform/workspace/apps/platform/src/routes/chat/chat-list.ts	55
 submitLead	export	libs/greenput/src/index.js	8
 submitLead	function	libs/greenput/src/site.js	223
@@ -10737,9 +10766,9 @@ supportsFeature	export	apps/basenative-framework/workspace/examples/express/publ
 supportsFeature	function	apps/basenative-framework/workspace/packages/runtime/src/features.js	21
 supportsFeature	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	3
 supportsFeature	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	48
-suppress	function	services/leads/src/suppression.js	18
-suppressionCheck	export	services/leads/src/suppression.js	30
-suppressionCounts	function	services/leads/src/suppression.js	33
+suppress	function	services/leads/src/suppression.js	19
+suppressionCheck	export	services/leads/src/suppression.js	40
+suppressionCounts	function	services/leads/src/suppression.js	43
 surface	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	107
 SURFACE	export	tools/brand/color-metrics.mjs	3
 SURFACE_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	99
@@ -11242,7 +11271,7 @@ UNREVIEWED	export	apps/greenput-platform/workspace/libs/shared/pricing/src/photo
 unseal	function	services/leads/src/ledger.js	50
 UNSUB_ACTION	export	services/leads/src/links.js	60
 UNSUB_TTL_DAYS_DEFAULT	export	libs/greenput/src/unsubscribe.js	1
-unsubscribeAction	function	services/leads/src/suppression.js	61
+unsubscribeAction	function	services/leads/src/suppression.js	80
 unwrap	function	apps/basenative-framework/workspace/packages/fetch/src/envelope.js	47
 unwrap	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	166
 unwrap	function	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	91
@@ -11470,7 +11499,7 @@ verifyPassword	function	apps/basenative-framework/workspace/packages/auth/src/pa
 verifyPassword	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	67
 verifyPassword	function	apps/greenput-platform/workspace/apps/api/src/lib/password.ts	35
 VerifyStartResult	export	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	13
-verifyTurnstile	function	services/leads/src/index.js	54
+verifyTurnstile	function	services/leads/src/index.js	55
 verifyTwilioSignature	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	418
 verifyUnsub	function	services/leads/src/links.js	70
 verifyWebAuthnAssertion	function	libs/basenative/src/auth/webauthn.js	190
