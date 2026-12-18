@@ -3570,7 +3570,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --weight-strong	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	287
 --words	css-var	apps/basenative-framework/workspace/packages/theme/src/audit.test.js	21
 --words	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	108
---write	css-var	apps/duganlabs/pm/pm.generated.js	2959
+--write	css-var	apps/duganlabs/pm/pm.generated.js	2963
 --yellow	css-var	apps/t4bs/private/src/styles.css	550
 --yellow	css-var	apps/t4bs/private/src/styles.css	561
 --z-base	css-var	apps/duganlabs/private/pages/css/tokens.css	115
@@ -4210,7 +4210,7 @@ buildSecurityHeaders	export	apps/basenative-framework/workspace/packages/middlew
 buildSeedSql	function	apps/greenput-platform/workspace/scripts/seed/pricing-fsms.mjs	238
 buildSessionCookie	function	apps/greenput-platform/workspace/apps/api/src/lib/response.ts	33
 buildSite	function	apps/basenative-framework/workspace/packages/cli/src/lib/site-build.js	24
-buildSite	function	tools/brand/lib.mjs	125
+buildSite	function	tools/brand/lib.mjs	131
 buildTestDeps	function	apps/greenput-platform/workspace/apps/platform/src/test/helpers.ts	130
 buildTokensCss	function	apps/basenative-framework/workspace/packages/components/scripts/build-tokens.mjs	93
 buildTrinityCss	function	apps/basenative-framework/workspace/packages/components/scripts/build-trinity-css.mjs	96
@@ -6006,6 +6006,7 @@ fastify	export	apps/basenative-framework/workspace/packages/middleware/src/index
 favicon	export	libs/basenative/src/index.js	7
 favicon	function	libs/basenative/src/site.js	24
 FAVICON_DARK	export	libs/basenative/src/logo.js	43
+FAVICON_ICO_NEUTRAL	export	tools/brand/lib.mjs	103
 FAVICON_LIGHT	export	libs/basenative/src/logo.js	42
 FaviconBundle	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	42
 faviconColors	function	libs/basenative/src/brand.js	222
@@ -6259,7 +6260,7 @@ generatedIdentityFor	function	apps/greenput-platform/workspace/libs/shared/desig
 generatedIdentityFor	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	31
 generatedMarkSvg	function	apps/greenput-platform/workspace/libs/shared/design/src/brand-identity.ts	327
 generatedMarkSvg	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	32
-generatedModule	export	tools/brand/lib.mjs	150
+generatedModule	export	tools/brand/lib.mjs	156
 generatedPm	export	tools/pm/lib.mjs	22
 generateInvoiceHtml	export	apps/greenput-platform/workspace/libs/shared/documents/src/index.ts	11
 generateInvoiceHtml	function	apps/greenput-platform/workspace/libs/shared/documents/src/invoice.ts	129
@@ -8654,7 +8655,7 @@ pageCount	function	apps/greenput-platform/workspace/apps/platform/src/routes/sha
 pageNavItems	function	apps/basenative-framework/workspace/examples/express/page.js	591
 pages	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	66
 PAGES	export	apps/pendingbusiness/private/workspace/worker/src/index.ts	165
-pagesFor	function	tools/brand/lib.mjs	117
+pagesFor	function	tools/brand/lib.mjs	123
 pageShell	export	libs/basenative/src/index.js	3
 pageShell	function	libs/basenative/src/shell.js	31
 paginate	function	apps/greenput-platform/workspace/apps/api/src/lib/response.ts	56

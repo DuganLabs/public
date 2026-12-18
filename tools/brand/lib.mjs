@@ -96,6 +96,12 @@ export function lockupSvg(c, mode) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="72" viewBox="0 0 ${w} 72" role="img" aria-label="${esc(c.name)} logo (draft)">${bg}<g transform="translate(4 4)">${mark}</g><path d="${word.d}" fill="${ink}"/></svg>`;
 }
 
+// F10 / duganlabs T12: /favicon.ico is the fallback for browsers that pick the ICO (Chrome does,
+// light and dark) or ignore media on rel=icon. A black mark is invisible on a dark tab strip, so the
+// ICO uses a mid-contrast neutral gray: #7e7e7e is the gray whose WCAG contrast is equal on the
+// light tab strip #ffffff (4.06:1) and the dark tab strip #1f1f1f (4.06:1). Neutral only: R = G = B.
+export const FAVICON_ICO_NEUTRAL = '#7e7e7e';
+
 const png = (svg, width) => new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } }).render().asPng();
 
 /** ICO container holding PNG entries (32 and 48 px). */
@@ -139,7 +145,7 @@ export function buildSite(raw) {
     'favicon-light.png': png(svg['favicon-light'], 32),
     'favicon-dark.png': png(svg['favicon-dark'], 32),
     // ICO: 32 and 48 px; marks with a small glyph add a 16 px entry (pixel-snapped) for 16 px tabs.
-    'favicon.ico': ico((hasSmallMark(c) ? [16, 32, 48] : [32, 48]).map((size) => ({ size, data: png(glyphSvg(c, { color: '#000000', size, small: true }), size) }))),
+    'favicon.ico': ico((hasSmallMark(c) ? [16, 32, 48] : [32, 48]).map((size) => ({ size, data: png(glyphSvg(c, { color: FAVICON_ICO_NEUTRAL, size, small: true }), size) }))),
     'logo-light.svg': svg['logo-light'],
     'logo-dark.svg': svg['logo-dark'],
     'favicon.svg': svg.favicon,
