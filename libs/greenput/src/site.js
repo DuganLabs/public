@@ -104,6 +104,16 @@ async function suppressedAtLeads(env, email) {
 }
 
 /**
+ * T32 (greenput F29): tell dl-leads the outcome of a real confirmation email attempt, for the per-domain send and flow
+ * error counters. Only the domain and the result are sent, never the address. Best effort: never throws or delays the flow.
+ */
+async function reportSend(c, env, result) {
+  try {
+    await env.LEADS?.fetch('https://leads.internal/mail-sent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ result, domain: c.domain, source: c.source }) });
+  } catch { /* counters are best effort */ }
+}
+
+/**
  * Mail the verification code (and fallback link) dl-leads minted, with the one-click List-Unsubscribe headers. Every send goes through
  * the suppression guard. Returns 'sent', 'suppressed' (nothing sent, the visitor sees the same answer) or 'failed'.
  */
@@ -115,8 +125,14 @@ async function mailDoi({ c, request, env, doi, mailer, d }) {
     const r = await guardMailer(mailer, (to) => suppressedAtLeads(env, to)).send({ to: d.doi.email, ...msg });
     if (r?.error === 'suppressed') return 'suppressed';
     if (!r?.success) console.error('confirmation email not sent', r?.error);
-    return r?.success === true ? 'sent' : 'failed';
-  } catch (e) { console.error('confirmation email failed', e?.message); return 'failed'; }
+    const result = r?.success === true ? 'sent' : 'failed';
+    if (r?.error !== 'no-sender-configured') await reportSend(c, env, result); // an inert mailer attempted no send
+    return result;
+  } catch (e) {
+    console.error('confirmation email failed', e?.message);
+    await reportSend(c, env, 'failed');
+    return 'failed';
+  }
 }
 
 const CODE_ERRORS = {

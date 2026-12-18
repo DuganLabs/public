@@ -25,6 +25,7 @@ import { requestDoi, doiAction, confirmCode } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
 import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
 import { fromProviderMailEvent, reportMailEvent } from '../../../libs/greenput/src/unsubscribe.js';
+import { scorecard, mailSent, latencyFor } from './counters.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -262,7 +263,17 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
-      if (request.method === 'POST' && url.pathname === '/lead') return await addLead(request, env, ctx);
+      if (request.method === 'POST' && url.pathname === '/lead') {
+        // T32: intake latency per accepted submit (a stored or duplicate signup), attributed to the site's domain.
+        const t0 = Date.now();
+        const copy = request.clone();
+        const res = await addLead(request, env, ctx);
+        if (res.ok) {
+          const b = await copy.json().catch(() => null);
+          if (b) await latencyFor(env, b, 'intake', Date.now() - t0);
+        }
+        return res;
+      }
       if (request.method === 'POST' && url.pathname === '/booking') {
         // { token, act } from the site Worker's /b/<token> page: act=false only describes, act=true performs.
         const b = await request.json().catch(() => null);
@@ -305,6 +316,8 @@ export default {
       if (request.method === 'GET' && url.pathname === '/auth/passkeys') return await listPasskeys(env);
       if (request.method === 'POST' && url.pathname === '/auth/passkeys') return await addPasskey(request, env);
       if (request.method === 'POST' && url.pathname === '/auth/passkeys/counter') return await updatePasskeyCounter(request, env);
+      if (url.pathname === '/scorecard' && (request.method === 'GET' || request.method === 'HEAD')) return await scorecard(request, env, url);
+      if (request.method === 'POST' && url.pathname === '/mail-sent') return await mailSent(env, await request.json().catch(() => null));
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
       return json({ error: 'not-found' }, 404);
     } catch (e) {
