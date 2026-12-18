@@ -24,6 +24,7 @@ import { handleStripeWebhook } from './billing.js';
 import { requestDoi, doiAction, confirmCode } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
 import { handleConsentRoute } from './consent-ledger.js';
+import { capturePewc, handlePewcRoute } from './pewc.js';
 import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
 import { fromProviderMailEvent, reportMailEvent } from '../../../libs/greenput/src/unsubscribe.js';
 import { scorecard, mailSent, latencyFor, recordUnsubscribeFailure, recordSev1 } from './counters.js';
@@ -136,6 +137,24 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
      ON CONFLICT (email, source) DO NOTHING`,
   ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null,
     b.phone ?? null, service, b.zip ?? null, smsConsent ? 1 : 0, smsConsent ? b.smsConsentVersion.slice(0, 20) : null, smsConsent ? 1 : 0, textHash, plainEmail ? 'pending' : 'confirmed').run();
+  // T10 (greenput F8): optional server-side PEWC payload (never sent by today's public v2 forms). Without it the new
+  // lead keeps the migration 0015 default marketing_outbound = 'blocked' ("no marketing calls/texts"). A PEWC write
+  // failure never fails the submit: the lead simply stays blocked (fail closed).
+  if (res?.meta?.changes > 0 && b.pewc && typeof b.pewc === 'object') {
+    try {
+      await capturePewc(env, {
+        ...b.pewc,
+        leadId: res.meta.last_row_id,
+        ip: typeof b.ip === 'string' ? b.ip : undefined,
+        userAgent: typeof b.ua === 'string' ? b.ua : undefined,
+        pageUrl: b.pewc.pageUrl ?? (typeof b.page === 'string' ? b.page : undefined),
+        turnstile: 'pass', // addLead returns 400 before this point unless server-side siteverify succeeded
+        source: b.source,
+      }, now);
+    } catch (e) {
+      console.error('pewc capture failed', e?.message);
+    }
+  }
   // Ping and route only for a genuinely new row (a duplicate changes 0 rows).
   if (res?.meta?.changes > 0) {
     const ping = notifyNewLead(env, {
@@ -330,7 +349,7 @@ export default {
       if (url.pathname === '/scorecard' && (request.method === 'GET' || request.method === 'HEAD')) return await scorecard(request, env, url);
       if (request.method === 'POST' && url.pathname === '/sev1') return await recordSev1(request, env, url);
       if (request.method === 'POST' && url.pathname === '/mail-sent') return await mailSent(env, await request.json().catch(() => null));
-      if (url.pathname.startsWith('/consent/')) { const r = await handleConsentRoute(request, env, url); if (r) return r; }
+      if (url.pathname.startsWith('/consent/')) { const p = await handlePewcRoute(request, env, url); if (p) return p; const r = await handleConsentRoute(request, env, url); if (r) return r; }
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
       return json({ error: 'not-found' }, 404);
     } catch (e) {
