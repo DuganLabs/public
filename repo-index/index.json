@@ -2948,6 +2948,7 @@
       "PM_ACTIONS_DRY_RUN",
       "PM_GITHUB_BASE_BRANCH",
       "PM_GITHUB_REPO",
+      "PM_LOOP_MODEL",
       "PR_NUMBER",
       "PRIVATE_HOST",
       "PUBLIC_ORIGIN",
@@ -3009,6 +3010,7 @@
           "MAIL_SENDING",
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
+          "PM_LOOP_MODEL",
           "VERIFY_D1_ID"
         ]
       },

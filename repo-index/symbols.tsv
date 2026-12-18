@@ -4217,6 +4217,7 @@ classifyBatch	function	apps/basenative-framework/workspace/packages/hmr/types/pr
 classifyChange	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	23
 classifyChange	function	apps/basenative-framework/workspace/packages/hmr/src/protocol.js	72
 classifyChange	function	apps/basenative-framework/workspace/packages/hmr/types/protocol.d.ts	26
+classifyChangedFiles	function	tools/pm/loop.mjs	54
 classifyError	function	apps/greenput-platform/workspace/apps/api/src/lib/error-tracker.ts	43
 classifyInviteError	function	apps/greenput-platform/workspace/apps/platform/src/routes/accept-invite/accept-invite.ts	30
 classifyRecoverError	function	apps/greenput-platform/workspace/apps/platform/src/routes/recover/recover.ts	44
@@ -5270,6 +5271,8 @@ DEFAULT_IGNORED_DIRS	export	apps/basenative-framework/workspace/packages/hmr/src
 DEFAULT_IGNORED_DIRS	export	apps/basenative-framework/workspace/packages/hmr/src/watcher.js	17
 DEFAULT_IGNORED_DIRS	export	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	13
 DEFAULT_JOB_DURATION_MS	export	apps/greenput-platform/workspace/apps/platform/src/routes/opportunities/convert.ts	33
+DEFAULT_MODEL	export	tools/pm/loop.mjs	24
+DEFAULT_OLLAMA_HOST	export	tools/pm/loop.mjs	25
 DEFAULT_PER_PAGE	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	37
 DEFAULT_PERMISSIONS	export	apps/basenative-framework/workspace/packages/middleware/src/builtins/security-headers.js	51
 DEFAULT_PERMISSIONS	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	12
@@ -5726,6 +5729,7 @@ evalQty	function	apps/greenput-platform/workspace/libs/shared/pricing/src/pricin
 evaluate	function	apps/basenative-framework/workspace/packages/runtime/src/evaluate.js	4
 evaluate	function	apps/greenput-platform/workspace/libs/shared/pricing/src/evaluate.ts	98
 evaluate	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	28
+evaluateCheckRuns	function	tools/pm/loop.mjs	84
 EvaluatedAddon	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	410
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/src/shared/expression.js	684
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	43
@@ -8446,6 +8450,7 @@ parse	function	apps/basenative-framework/workspace/packages/markdown/src/index.j
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/markdown.js	133
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/parser.js	19
 parse	function	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	140
+parseArgs	function	tools/pm/loop.mjs	375
 parseAST	export	apps/basenative-framework/workspace/packages/markdown/src/index.js	15
 parseAST	function	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	143
 parseBlogFrontmatter	function	apps/duganlabs/private/worker/blog-content.js	16
@@ -9744,9 +9749,11 @@ run	function	apps/basenative-framework/workspace/packages/station/src/runner.js	
 run	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	8
 run	function	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	47
 run	function	tools/pm/on-merge.mjs	42
+runAppPass	function	tools/pm/loop.mjs	152
 RunCounters	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	25
 RunCounters	export	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	29
 runGit	export	apps/basenative-framework/workspace/packages/cli/src/lib/git.js	69
+runLoop	function	tools/pm/loop.mjs	347
 runModel	export	apps/basenative-framework/workspace/packages/evals/src/index.js	4
 runModel	function	apps/basenative-framework/workspace/packages/evals/src/run.js	38
 runModel	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	217
@@ -9782,6 +9789,7 @@ safeNext	function	apps/t4bs/private/functions/_shared/owner-session.js	103
 safeNext	function	apps/t4bs/private/src/lib/owner-login.js	9
 safeWriteAll	function	tools/pm/safe-write.mjs	60
 saltAfterPhaseout	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/thresholds.ts	26
+sanitizeAgentEnv	function	tools/pm/loop.mjs	39
 sanitizeClientName	function	apps/greenput-platform/workspace/apps/mcp/src/server.ts	78
 sanitizeFilename	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	119
 sanitizeFilename	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	184
@@ -11198,6 +11206,7 @@ validateIconSet	function	apps/basenative-framework/workspace/packages/theme/src/
 validateLayout	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	16
 validateLayout	function	apps/basenative-framework/workspace/packages/keyboard/src/layouts.js	110
 validateLayout	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	61
+validateLocalModel	function	tools/pm/loop.mjs	31
 validateMap	function	tools/deploy/layout-check.mjs	72
 ValidateOptions	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	55
 validateRequired	function	apps/basenative-framework/workspace/packages/doppler/src/required.js	51

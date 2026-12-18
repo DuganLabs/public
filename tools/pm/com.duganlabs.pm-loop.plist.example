@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.duganlabs.pm-loop</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/dugan/Developer/local/pm-loop/tools/pm/run-loop.sh</string>
+    <string>--merge</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>OLLAMA_HOST</key>
+    <string>http://127.0.0.1:11434</string>
+    <key>PM_LOOP_MODEL</key>
+    <string>ollama:qwen3:14b</string>
+    <key>PM_LOOP_REPO</key>
+    <string>/Users/dugan/Developer/local/pm-loop</string>
+  </dict>
+  <!-- Every 6 hours (21600 seconds) -->
+  <key>StartInterval</key>
+  <integer>21600</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/dugan/Library/Logs/duganlabs-pm-loop.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/dugan/Library/Logs/duganlabs-pm-loop.err.log</string>
+</dict>
+</plist>
