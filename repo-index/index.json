@@ -2981,6 +2981,7 @@
       "PRECONTACT_AUDIT_SINK",
       "PRIVATE_HOST",
       "PUBLIC_ORIGIN",
+      "RETENTION_AUDIT_SINK",
       "RP_ID",
       "RP_NAME",
       "RP_ORIGIN",
@@ -3303,6 +3304,7 @@
           "LEAD_WEBHOOK_URL",
           "NATIONAL_DNC_PROVIDER",
           "PRECONTACT_AUDIT_SINK",
+          "RETENTION_AUDIT_SINK",
           "TWILIO_ACCOUNT_SID",
           "TWILIO_FROM_NUMBER",
           "TWILIO_WEBHOOK_URL"
