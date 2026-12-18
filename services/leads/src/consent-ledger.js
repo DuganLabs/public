@@ -6,6 +6,7 @@
 //   (F15) can irreversibly purge contact fields while retaining the append-only proof-of-consent stub.
 // - No raw PII is ever logged or returned by read endpoints.
 import { iso, seal, sha256 } from './ledger.js';
+import { recordConsentAudit, recordDsarStepAudit } from './audit-log.js';
 
 export const CONSENT_CHANNELS = Object.freeze(['call', 'sms', 'email']);
 export const CONSENT_EVENT_TYPES = Object.freeze([
@@ -285,6 +286,19 @@ export async function appendConsentRecord(env, body, now = Date.now()) {
         'INSERT INTO consent_ledger_contacts (ledger_id, subject_id, contact_enc, ip_enc, created_at) VALUES (?, ?, ?, ?, ?)',
       ).bind(id, subjectId, contactEnc, ipEnc, recordedAt).run();
     }
+    await recordConsentAudit(env, {
+      subjectId,
+      channel,
+      purpose,
+      sellerId,
+      eventType,
+      consentRecordId: id,
+      disclosureVersionId,
+      captureMethod,
+      source,
+      reason,
+      retentionUntil,
+    }, now);
   }
 
   return {
@@ -539,6 +553,14 @@ export async function eraseConsentSubject(env, body, now = Date.now()) {
     ).bind(subjectId, ch, recordedAt, retentionUntil, reason).run();
     if (ins?.meta?.last_row_id) erasureEventIds.push(ins.meta.last_row_id);
   }
+
+  await recordDsarStepAudit(env, {
+    step: 'erasure_completed',
+    subjectId,
+    actorType: 'system',
+    retentionUntil,
+    details: { purgedContacts, retainedStubCount: retainedStubIds.length, erasureEventCount: erasureEventIds.length, reason },
+  }, now);
 
   return {
     status: 200,

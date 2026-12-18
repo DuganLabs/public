@@ -6,6 +6,8 @@ import { sendSms } from '../../../apps/greenput-platform/workspace/libs/shared/n
 
 import { createBooking, bookingLink } from './booking.js';
 import { isSyntheticEmail } from './synthetic.js';
+import { subjectIdFor } from './consent-ledger.js';
+import { recordLeadSharedAudit } from './audit-log.js';
 
 const stripHost = (h) => String(h ?? '').toLowerCase().replace(/^(www|private)\./, '');
 
@@ -126,6 +128,8 @@ export async function routeLead(env, lead, deps = {}) {
     const rule = await matchRule(env, tenant.id, lead);
     if (!rule) { await recordEvent(env, lead.id, tenant.id, 'unrouted'); return { routed: false, reason: 'no-rule', tenantId: tenant.id }; }
     await recordEvent(env, lead.id, tenant.id, 'routed', { contractorId: rule.contractor_id, ruleId: rule.rule_id });
+    const leadSubjectId = lead.email ? await subjectIdFor(env, lead.email) : (lead.phone ? await subjectIdFor(env, lead.phone) : 'sub_lead_' + lead.id);
+    await recordLeadSharedAudit(env, { subjectId: leadSubjectId, leadId: lead.id, contractorId: rule.contractor_id, tenantId: tenant.id, ruleId: rule.rule_id, consentRecordId: lead.consent_record_id ?? null, source: lead.source ?? tenant.slug ?? null, channel: 'email', deliveryStatus: 'routed' });
     if (!rule.notify_email) { await recordEvent(env, lead.id, tenant.id, 'notify_failed', { channel: 'email', error: 'no notify_email' }); return { routed: true, notified: false, tenantId: tenant.id, contractorId: rule.contractor_id }; }
     await createBooking(env, { leadId: lead.id, tenantId: tenant.id, contractorId: rule.contractor_id });
     const links = { confirm: await bookingLink(env, tenant, lead.id, 'confirm_contractor'), spam: await bookingLink(env, tenant, lead.id, 'spam') };

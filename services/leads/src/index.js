@@ -25,6 +25,7 @@ import { requestDoi, doiAction, confirmCode } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
 import { handleConsentRoute } from './consent-ledger.js';
 import { handleOptOutRoute } from './opt-out.js';
+import { handleAuditRoute } from './audit-log.js';
 import { capturePewc, handlePewcRoute } from './pewc.js';
 import { handlePrecontactRoute } from './precontact.js';
 import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
@@ -353,6 +354,7 @@ export default {
       if (request.method === 'POST' && url.pathname === '/mail-sent') return await mailSent(env, await request.json().catch(() => null));
       if (url.pathname.startsWith('/consent/')) { const pc = await handlePrecontactRoute(request, env, url); if (pc) return pc; const p = await handlePewcRoute(request, env, url); if (p) return p; const r = await handleConsentRoute(request, env, url); if (r) return r; }
       if (url.pathname.startsWith('/opt-out/')) { const r = await handleOptOutRoute(request, env, url); if (r) return r; }
+      if (url.pathname.startsWith('/audit/')) { const r = await handleAuditRoute(request, env, url); if (r) return r; }
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
       return json({ error: 'not-found' }, 404);
     } catch (e) {

@@ -8,6 +8,7 @@
 // - Authenticated manual/API revoke endpoint; svc-test-owner and reader/member roles remain strictly read-only.
 import { isSuppressed, iso, seal, sha256 } from './ledger.js';
 import { CONSENT_CHANNELS, appendConsentRecord, subjectIdFor } from './consent-ledger.js';
+import { recordAdminActionAudit } from './audit-log.js';
 
 export const STOP_KEYWORDS = Object.freeze([
   'STOP',
@@ -865,6 +866,15 @@ export async function resolveReviewQueueItem(env, id, body, actor = 'owner-api',
   await env.DB.prepare(
     'UPDATE opt_out_review_queue SET status = ?, reviewed_at = ?, reviewed_by = ?, review_note = ? WHERE id = ?',
   ).bind(decision, reviewedAt, String(actor).slice(0, 128), note, itemId).run();
+  await recordAdminActionAudit(env, {
+    eventAction: 'review_queue_resolved',
+    subjectId: existing.subject_id,
+    actorType: 'admin',
+    actorId: String(actor).slice(0, 128),
+    channel: 'sms',
+    consentRecordId: existing.ledger_event_id ?? null,
+    details: { reviewQueueId: itemId, decision },
+  }, now);
 
   return {
     status: 200,
