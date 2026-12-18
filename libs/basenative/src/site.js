@@ -90,6 +90,7 @@ function decodeAssets(assets) {
   return {
     'og.png': bytes(assets.og.home),
     'og/privacy.png': bytes(assets.og.privacy),
+    ...(assets.og.terms ? { 'og/terms.png': bytes(assets.og.terms) } : {}),
     'apple-touch-icon.png': bytes(assets.appleTouchIcon),
     'favicon.ico': bytes(assets.faviconIco),
     'favicon-light.png': bytes(assets.faviconLight),
@@ -210,6 +211,7 @@ async function handleRequest(c, request, env, assets, options, auth) {
     '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
     '/og.png': ['og.png', 'image/png'],
     '/og/privacy.png': ['og/privacy.png', 'image/png'],
+    '/og/terms.png': ['og/terms.png', 'image/png'],
   }[path];
   if (isRead && asset) {
     const [key, type] = asset;

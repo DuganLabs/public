@@ -28,8 +28,11 @@ const markEl = (c) => (hasMark(c)
   ? raw(`<span class="mark mark-svg" aria-hidden="true">${inlineMark(c)}</span>`)
   : html`<span class="mark" aria-hidden="true">${monogram(c)}</span>`);
 
-/** og:image path per page: the home card, a privacy card, and the home card for everything else. */
-export const ogPath = (path) => (path === '/privacy' ? '/og/privacy.png' : '/og.png');
+/**
+ * og:image path per page (duganlabs/T13, F11): the home card, a privacy card, a terms card, and the
+ * home card for everything else (login, owner and error pages, which stay noindex).
+ */
+export const ogPath = (path) => (path === '/privacy' ? '/og/privacy.png' : path === '/terms' ? '/og/terms.png' : '/og.png');
 
 /** Public operator byline, used in the footer. Empty when the site has no legalName. */
 export function operatorByline(c) {
