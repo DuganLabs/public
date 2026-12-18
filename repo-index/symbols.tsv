@@ -4237,6 +4237,7 @@ BuilderEvent	export	apps/basenative-framework/workspace/packages/builder/types/i
 BuilderNode	export	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	16
 BuilderState	export	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	105
 BuilderStateOptions	export	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	99
+buildInventoryDocument	function	services/leads/src/privacy-inventory.js	348
 buildLandingHtml	function	apps/basenative-framework/workspace/packages/share/src/og-redirect.js	50
 buildLandingHtml	function	apps/basenative-framework/workspace/packages/share/types/og-redirect.d.ts	17
 buildLeadPayload	function	apps/greenput-platform/workspace/apps/mcp/src/server.ts	129
@@ -4246,14 +4247,17 @@ buildManifest	export	apps/basenative-framework/workspace/packages/favicon/types/
 buildManifest	function	apps/basenative-framework/workspace/packages/favicon/types/manifest.d.ts	16
 buildMeta	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	27
 buildMeta	function	apps/greenput-platform/workspace/libs/shared/utils/src/pagination.ts	29
+buildNoticeDraft	function	services/leads/src/privacy-inventory.js	383
 buildOwnerSessionCookie	function	libs/basenative/src/auth/webauthn.js	98
 buildOwnerSessionCookie	export	libs/basenative/src/index.js	17
 buildPanel	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/panel.ts	118
 BuildPanelArgs	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/panel.ts	30
 buildPanelForm	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/panel.ts	39
 BuildPanelFormArgs	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/panel.ts	17
+buildPolicyDraft	function	services/leads/src/privacy-inventory.js	407
 buildPortfolio	export	libs/pm/src/index.js	4
 buildPortfolio	function	libs/pm/src/portfolio.js	77
+buildPrivacyArtifacts	function	services/leads/src/privacy-inventory.js	487
 buildPrivacyPolicyRetentionFeed	function	services/leads/src/retention.js	189
 buildPrompt	export	apps/basenative-framework/workspace/packages/evals/src/index.js	4
 buildPrompt	function	apps/basenative-framework/workspace/packages/evals/src/run.js	15
@@ -4468,6 +4472,7 @@ checkContractorTermsGate	function	services/leads/src/compliance-terms.js	39
 checkCoverage	function	tools/deploy/layout-check.mjs	142
 Checked	export	apps/pendingbusiness/private/workspace/worker/src/routes/fields.ts	12
 checkInternalDnc	function	services/leads/src/opt-out.js	287
+checkInventoryDrift	function	services/leads/src/privacy-inventory.js	291
 checkLimit	function	apps/greenput-platform/workspace/apps/api/src/middleware/plan-limits.ts	113
 checkNames	function	tools/deploy/layout-check.mjs	130
 checkOnboarding	function	apps/pendingbusiness/private/workspace/worker/src/routes/onboarding.ts	192
@@ -4760,6 +4765,7 @@ CONSENT_FIELDS	export	apps/greenput-platform/workspace/libs/shared/consent/src/i
 CONSENT_METHODS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	65
 CONSENT_MIN_RETENTION_DAYS	export	services/leads/src/retention.js	20
 CONSENT_MODE_SIGNALS	export	libs/greenput/src/consent-mode.js	17
+CONSENT_POLICY_VERSION_MAP	export	services/leads/src/privacy-inventory.js	252
 CONSENT_PURPOSE	export	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	42
 CONSENT_PURPOSE	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	7
 CONSENT_TEXT_FORM_V1	export	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	49
@@ -4783,6 +4789,7 @@ consoleTransport	function	apps/basenative-framework/workspace/packages/logger/sr
 consoleTransport	function	apps/basenative-framework/workspace/packages/logger/types/index.d.ts	34
 consumeInvitation	function	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	123
 Consumer	export	apps/greenput-platform/workspace/apps/api/src/lib/pool.ts	41
+CONSUMER_RIGHTS	export	services/leads/src/privacy-inventory.js	194
 CONTACT_SAVE_FAILED_MESSAGE	export	apps/greenput-platform/workspace/apps/marketing/src/worker/contact.ts	263
 ContactChannel	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	505
 contactContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	548
@@ -6112,6 +6119,7 @@ exists	export	tools/pm/verify-lib.mjs	12
 expandCompound	function	apps/basenative-framework/workspace/scripts/lib/css-model.js	247
 expect	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	150
 EXPECTED_APPS	export	tools/pm/verify-t7-portfolio.mjs	21
+EXPECTED_SITE_COUNT	export	services/leads/src/privacy-inventory.js	15
 expectedName	function	tools/deploy/layout-check.mjs	47
 explain	function	apps/greenput-platform/workspace/e2e/responsive/measure.ts	298
 exportAuditLog	function	libs/greenput/src/audit-log.js	62
@@ -6188,6 +6196,7 @@ field	export	apps/basenative-framework/workspace/packages/components/types/index
 field	export	apps/basenative-framework/workspace/packages/forms/src/index.js	1
 field	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/field.ts	13
 Field	export	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	11
+FIELD_CATALOG	export	services/leads/src/privacy-inventory.js	23
 FieldError	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	54
 FieldError	export	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	82
 figure	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	80
@@ -6324,6 +6333,7 @@ form	export	apps/basenative-framework/workspace/packages/components/src/index.js
 form	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	96
 form	export	apps/basenative-framework/workspace/packages/forms/src/index.js	2
 Form	export	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	25
+FORM_CATALOG	export	services/leads/src/privacy-inventory.js	55
 format	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts	34
 format	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts	35
 formatCountdown	function	apps/t4bs/private/src/views/home.js	21
@@ -6344,6 +6354,7 @@ formatRelativeTime	function	apps/greenput-platform/workspace/apps/platform/src/l
 formatReleaseSummary	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	227
 formatTimestamp	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/dates.ts	45
 FormRead	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	26
+formsForSite	function	services/leads/src/privacy-inventory.js	113
 FP_VERSION	export	tools/deploy/fingerprint.mjs	20
 fpFromKey	function	tools/deploy/plan.mjs	33
 fraction	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/format.ts	121
@@ -8055,6 +8066,7 @@ listReviewQueue	function	services/leads/src/opt-out.js	814
 listScenarios	function	apps/pendingbusiness/private/workspace/worker/src/routes/scenario.ts	9
 listSessionEvents	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	68
 listSessionEvents	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	489
+listSites	function	tools/compliance/generate-privacy-inventory.mjs	29
 listSubprocessorNotices	function	services/leads/src/compliance-terms.js	304
 listUnsubscribeHeaders	function	libs/greenput/src/unsubscribe.js	3
 liveSpecimenScripts	function	apps/basenative-framework/workspace/examples/express/page.js	643
@@ -8533,6 +8545,7 @@ nextId	function	apps/basenative-framework/workspace/packages/components/types/in
 nextId	export	libs/pm/src/index.js	2
 nextId	export	libs/pm/src/model.js	382
 nextTaxThreshold	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/thresholds.ts	9
+nextVersionHistory	function	services/leads/src/privacy-inventory.js	502
 nextWholeHour	function	apps/greenput-platform/workspace/apps/platform/src/lib/datetime.ts	20
 NO_DNC_PROVIDER	export	services/leads/src/precontact.js	243
 NO_EXPIRY	export	apps/basenative-framework/workspace/packages/persist/src/ttl.js	12
@@ -9168,6 +9181,7 @@ pngHeaders	export	apps/basenative-framework/workspace/packages/og-image/src/sato
 pngHeaders	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	219
 pngHeaders	export	apps/basenative-framework/workspace/packages/og-image/types/satori.d.ts	17
 pngHeaders	function	apps/t4bs/private/functions/_shared/og.js	110
+policyVersionForConsent	function	services/leads/src/privacy-inventory.js	257
 poolRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/pool.ts	10
 popover	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	45
 popover	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5532
@@ -9278,7 +9292,12 @@ PRIORITIZE_COLUMNS	export	libs/pm/src/index.js	7
 priorityRank	export	libs/pm/src/index.js	4
 priorityRank	export	libs/pm/src/portfolio.js	33
 privacy	function	libs/basenative/src/render.js	426
+PRIVACY_INVENTORY	export	services/leads/src/privacy-inventory.js	243
+PRIVACY_INVENTORY_VERSION	export	services/leads/src/privacy-inventory.js	12
+PRIVACY_POLICY_EFFECTIVE_DATE	export	services/leads/src/privacy-inventory.js	14
+PRIVACY_POLICY_VERSION	export	services/leads/src/privacy-inventory.js	13
 PRIVACY_SENTENCE	export	libs/greenput/src/consent.js	25
+PrivacyInventoryError	class	services/leads/src/privacy-inventory.js	262
 privacyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	134
 privacyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	70
 PRIVATE_FORM_PATH	export	libs/basenative/src/auth/gate.js	14
@@ -9820,6 +9839,7 @@ renderNodeToElement	export	apps/basenative-framework/workspace/packages/builder/
 renderNodeToElement	function	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	172
 renderNotFoundPage	function	apps/basenative-framework/workspace/examples/express/page.js	782
 renderNotFoundRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/not-found/not-found.ts	33
+renderNoticeMarkdown	function	services/leads/src/privacy-inventory.js	437
 renderOnboardingRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/onboarding/onboarding.ts	459
 renderOpportunitiesRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/opportunities/opportunities.ts	121
 renderOpportunityDetailRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/opportunities/opportunity-detail.ts	50
@@ -9845,6 +9865,7 @@ renderPluginsRoute	function	apps/greenput-platform/workspace/apps/platform/src/r
 renderPng	function	apps/basenative-framework/workspace/packages/og-image/src/satori.js	78
 renderPng	function	apps/basenative-framework/workspace/packages/og-image/types/satori.d.ts	24
 renderPng	function	apps/t4bs/private/functions/_shared/og.js	101
+renderPolicyMarkdown	function	services/leads/src/privacy-inventory.js	454
 renderPortalHomeRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts	287
 renderPortalLoginRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-login.ts	100
 renderPostCard	function	apps/duganlabs/private/pages/js/post-view.js	90
@@ -10281,6 +10302,7 @@ run	export	apps/basenative-framework/workspace/packages/station/src/index.js	22
 run	function	apps/basenative-framework/workspace/packages/station/src/runner.js	187
 run	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	8
 run	function	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	47
+run	function	tools/compliance/generate-privacy-inventory.mjs	45
 run	function	tools/pm/on-merge.mjs	42
 runAppPass	function	tools/pm/loop.mjs	152
 RunCounters	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	25
@@ -10338,12 +10360,14 @@ savedAt	function	apps/basenative-framework/workspace/packages/persist/types/ttl.
 savePersisted	function	apps/basenative-framework/workspace/packages/persist/src/index.js	78
 savePersisted	function	apps/basenative-framework/workspace/packages/persist/types/index.d.ts	20
 scan	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	3
+scanCatalogForm	function	services/leads/src/privacy-inventory.js	87
 scanInterpolations	function	apps/basenative-framework/workspace/packages/validate/src/scan.js	176
 scanInterpolations	function	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	42
 ScannedAttribute	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	7
 ScannedInterpolation	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	28
 ScannedTag	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	16
 scanRepo	function	apps/basenative-framework/workspace/scripts/axiom-check.js	221
+scanSites	function	services/leads/src/privacy-inventory.js	133
 scanTags	function	apps/basenative-framework/workspace/packages/validate/src/scan.js	129
 scanTags	function	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	39
 scanText	function	apps/basenative-framework/workspace/scripts/axiom-check.js	155
@@ -10487,6 +10511,7 @@ serializeQuery	function	apps/basenative-framework/workspace/packages/fetch/src/q
 serializeQuery	function	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	98
 serializeQuery	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	23
 serializer	export	apps/basenative-framework/workspace/packages/visual-builder/src/index.js	3
+serializeVersionHistory	function	services/leads/src/privacy-inventory.js	525
 serve	export	apps/basenative-framework/workspace/packages/mcp/src/index.js	2
 serve	function	apps/basenative-framework/workspace/packages/mcp/src/server.js	88
 serve	function	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	65
@@ -11779,6 +11804,7 @@ validateLayout	function	apps/basenative-framework/workspace/packages/keyboard/ty
 validateLocalModel	function	tools/pm/loop.mjs	31
 validateMap	function	tools/deploy/layout-check.mjs	72
 ValidateOptions	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	55
+validatePrivacyInventory	function	services/leads/src/privacy-inventory.js	264
 validateRequired	function	apps/basenative-framework/workspace/packages/doppler/src/required.js	51
 validateRequired	function	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	15
 validateRetentionSchedule	function	services/leads/src/retention.js	124
