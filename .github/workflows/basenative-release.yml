@@ -76,7 +76,45 @@ jobs:
       - name: Publish gate
         run: node scripts/publish-check.mjs
 
-      - name: Create Release Pull Request or Publish
+      - name: Check pending changesets
+        id: pending
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=()
+          for f in .changeset/*.md; do
+            [[ "$(basename "$f")" == "README.md" ]] && continue
+            files+=("$f")
+          done
+          if (( ${#files[@]} > 0 )); then
+            echo "has_changesets=true" >> "$GITHUB_OUTPUT"
+            echo "Found ${#files[@]} pending changeset(s): ${files[*]}"
+          else
+            echo "has_changesets=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update changeset-release/main branch (no PR API call)
+        if: steps.pending.outputs.has_changesets == 'true'
+        shell: bash
+        run: |
+          # Repo policy keeps can_approve_pull_request_reviews=false, so GitHub Actions
+          # cannot call POST /pulls. Push the versioned branch cleanly and let SEM/owner
+          # open the PR with gh instead of failing the workflow on main.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B changeset-release/main
+          pnpm run version
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No version changes produced."
+          else
+            git commit -m "Version Packages"
+            git push --force origin changeset-release/main
+            echo "Pushed changeset-release/main. Open PR with: gh pr create --head changeset-release/main --base main --title 'chore(basenative): Version Packages'" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publish via Changesets (when no pending changesets remain)
+        if: steps.pending.outputs.has_changesets == 'false'
         id: changesets
         uses: changesets/action@v2
         with:
