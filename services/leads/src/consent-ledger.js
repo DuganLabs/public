@@ -28,6 +28,8 @@ export const CAPTURE_METHODS = Object.freeze([
   'api',
   'admin',
   'dsar_erasure',
+  'sms_inbound',
+  'voice_manual',
 ]);
 export const DEFAULT_RETENTION_DAYS = 1461; // 4 years (TCPA 28 U.S.C. 1658 / F16)
 

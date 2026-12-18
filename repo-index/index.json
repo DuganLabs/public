@@ -2871,6 +2871,7 @@
       "DL_LEADS_MAIL_EVENTS_SECRET",
       "DL_LEADS_TURNSTILE_SECRETS",
       "DL_LEADS_TURNSTILE_SECRETS_STAGING",
+      "DNC_SALT",
       "DOPPLER_TOKEN",
       "DOPPLER_TOKEN_PRD_LEADS",
       "DOPPLER_TOKEN_STG_LEADS",
@@ -2891,6 +2892,7 @@
       "NPM_TOKEN",
       "NX_CLOUD_ACCESS_TOKEN",
       "OPENROUTER_API_KEY",
+      "OPT_OUT_API_SECRET",
       "OWNER_AUTH_SECRET",
       "OWNER_EMAILS",
       "OWNER_SETUP_TOKEN",
@@ -2993,6 +2995,7 @@
       "TWILIO_ACCOUNT_SID",
       "TWILIO_FROM_NUMBER",
       "TWILIO_VERIFY_SERVICE_SID",
+      "TWILIO_WEBHOOK_URL",
       "VAPID_PUBLIC_KEY",
       "VAPID_SUBJECT",
       "VERIFY_D1_ID",
@@ -3276,9 +3279,11 @@
         "secrets": [
           "BOOKING_LINK_SECRET",
           "CONSENT_SUBJECT_SALT",
+          "DNC_SALT",
           "IP_SALT",
           "LEAD_WEBHOOK_SECRET",
           "MAIL_EVENTS_SECRET",
+          "OPT_OUT_API_SECRET",
           "STRIPE_SECRET_KEY",
           "STRIPE_WEBHOOK_SECRET",
           "SUPPRESSION_SALT",
@@ -3291,7 +3296,8 @@
           "EMAIL_FROM",
           "LEAD_WEBHOOK_URL",
           "TWILIO_ACCOUNT_SID",
-          "TWILIO_FROM_NUMBER"
+          "TWILIO_FROM_NUMBER",
+          "TWILIO_WEBHOOK_URL"
         ]
       },
       "pendingbusiness": {
