@@ -25,7 +25,8 @@
     "./consent-ledger": "./src/consent-ledger.js",
     "./audit-log": "./src/audit-log.js",
     "./dsar": "./src/dsar.js",
-    "./compliance": "./src/compliance.js"
+    "./compliance": "./src/compliance.js",
+    "./consent-mode": "./src/consent-mode.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"
