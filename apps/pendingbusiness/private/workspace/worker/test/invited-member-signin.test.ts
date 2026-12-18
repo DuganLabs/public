@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { createSqliteD1, type SqliteD1 } from './helpers/sqlite-d1.js';
 import { sessionUser } from '../src/auth/session.js';
 import type { Env } from '../src/env.js';
@@ -11,7 +12,7 @@ import worker from '../src/index.js';
  * /owner/login. Owner-free: generated P-256 keys, example.com addresses and a
  * test-only OWNER_AUTH_SECRET. Each case runs the real shared login
  * (libs/basenative createPasskeyAuth behind the real dl-pendingbusiness entry,
- * apps/pendingbusiness/www/src/index.js), the real hub probe, the real APP
+ * wired as apps/pendingbusiness/www/src/index.js wires it), the real hub probe, the real APP
  * binding to this worker's /internal routes, the real migrations, and the app's
  * own session mapping and page gate.
  */
@@ -133,14 +134,32 @@ describe('T659804: invited members sign in to PendingBusiness on the shared /own
     d1 = createSqliteD1();
     const { memoryPasskeyStore } = await lib('libs/basenative/src/auth-store.js');
     const store = memoryPasskeyStore();
-    const site = (await lib('apps/pendingbusiness/www/src/index.js')).default as Handler;
+    // The hub exactly as apps/pendingbusiness/www/src/index.js wires it (same
+    // ownerMount, same env.invitedMember injection, same probe option), built from
+    // the plain-JS shared libraries by path: the nested workspace cannot resolve
+    // the site entry's @duganlabs/greenput and @duganlabs/pm imports in CI.
+    const { invitedMember } = await lib('apps/pendingbusiness/www/src/invited-members.js');
+    const { createSite } = await lib('libs/basenative/src/site.js');
+    const { withOwnerSessionProbe } = await lib('libs/basenative/src/auth/session-probe.js');
+    const content = JSON.parse(
+      readFileSync(path.join(ROOT, 'apps/pendingbusiness/www/content.json'), 'utf8'),
+    );
+    const brandAssets = await import(
+      /* @vite-ignore */ pathToFileURL(
+        path.join(ROOT, 'apps/pendingbusiness/www/brand/assets.generated.js'),
+      ).href
+    );
+    const site = createSite(content, brandAssets.default, {
+      ownerMount: '/owner',
+      passkeyStore: () => store,
+      passkeyStoreLabel: 'test store',
+    }) as Handler;
+    const withMembers: Handler = {
+      fetch: (r, env, c) => site.fetch(r, { ...(env as object), invitedMember }, c),
+    };
+    const probed = withOwnerSessionProbe(withMembers, { domain: APEX, invitedMember }) as Handler;
     hub = {
-      fetch: (r, env) =>
-        site.fetch(
-          r,
-          { ...(env as object), passkeyStore: undefined, LEADS: leadsBinding(store) },
-          ctx,
-        ),
+      fetch: (r, env) => probed.fetch(r, env, ctx),
     };
 
     keys = {
@@ -419,6 +438,15 @@ describe('T659804: invited members sign in to PendingBusiness on the shared /own
     expect(p.status).toBe(401);
   });
 
+  it('the dl-pendingbusiness entry opts in: it injects invitedMember on env and on the probe', () => {
+    const entry = readFileSync(path.join(ROOT, 'apps/pendingbusiness/www/src/index.js'), 'utf8');
+    expect(entry).toContain('site.fetch(request, { ...env, invitedMember }, ctx)');
+    expect(entry).toContain(
+      'withOwnerSessionProbe(withMembers(hub), { domain: content.domain, invitedMember })',
+    );
+    expect(entry).toContain("siteOptions: { ownerMount: '/owner' }");
+  });
+
   describe('svc-test-owner (#283) is unchanged', () => {
     it('the read-only test owner signs in, resolves as reader on GET, and is refused on writes', async () => {
       const s = await signIn(keys.reader);
@@ -444,33 +472,3 @@ describe('T659804: invited members sign in to PendingBusiness on the shared /own
     });
   });
 });
-
-/** LEADS binding backed by a memory passkey store (the hub's owner_passkeys over /auth/*). */
-function leadsBinding(store: {
-  listPasskeys: () => Promise<unknown[]>;
-  savePasskey: (p: unknown) => Promise<boolean>;
-  updateCounter: (u: unknown) => Promise<void>;
-  createChallenge: (c: unknown) => Promise<boolean>;
-  consumeChallenge: (c: unknown) => Promise<boolean>;
-}) {
-  return {
-    fetch: async (input: string | Request, init?: RequestInit) => {
-      const req = new Request(input, init);
-      const p = new URL(req.url).pathname;
-      if (req.method === 'GET' && p === '/auth/passkeys') {
-        return Response.json({ passkeys: await store.listPasskeys() });
-      }
-      const body = await req.json().catch(() => ({}));
-      if (p === '/auth/passkeys') return Response.json({ ok: await store.savePasskey(body) });
-      if (p === '/auth/passkeys/counter') {
-        await store.updateCounter(body);
-        return Response.json({ ok: true });
-      }
-      if (p === '/auth/challenge') return Response.json({ ok: await store.createChallenge(body) });
-      if (p === '/auth/challenge/consume') {
-        return Response.json({ ok: await store.consumeChallenge(body) });
-      }
-      return Response.json({ ok: false }, { status: 404 });
-    },
-  };
-}
