@@ -18,6 +18,7 @@
 //   POST /stripe/webhook          invoice.paid | voided | payment_failed -> invoices (src/billing.js)
 //   GET  /leads?source=&q=&format=json|csv
 import { routeLead } from './routing.js';
+import { detectSpamSignals, flagSpamLead, reclaimSpamRow } from './spam.js';
 import { isSyntheticEmail } from './synthetic.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
@@ -109,7 +110,14 @@ async function addLead(request, env, ctx) {
     page: typeof b.page === 'string' ? b.page.slice(0, 300) : null, consentVersion: b.consentVersion || 'unknown', textHash,
     checkbox: b.consentChecked !== false, turnstile: human ? 'pass' : 'fail',
   }, now);
-  if (!human) { await submit(null); return json({ error: 'verify' }, 400); }
+  if (!human) {
+    // T29 (F27): a failed Turnstile is an automated spam flag. Same 400 { error: 'verify' } and still no lead row;
+    // the consent 'submit' row below records it with turnstile = 'fail'. Never stored as a lead, routed or billed.
+    const spam = detectSpamSignals(b, { turnstile: 'fail' });
+    await flagSpamLead(env, b, { turnstileFailed: true, reasons: spam.reasons });
+    await submit(null);
+    return json({ error: 'verify' }, 400);
+  }
   // The submit row comes first in a lead's history: the double opt-in path writes it as soon as the row exists, before
   // its 'request' row; every other outcome (plain signup, duplicate, suppressed, rate limited) writes it here.
   let logged = false;
@@ -128,13 +136,27 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
   }
   // A double opt-in tenant's plain email signup is stored pending and confirmed by link (src/doi.js). Pilot requests
   // (phone, service or ZIP) never take this path, so pilot routing is untouched.
-  if (b.doi && typeof b.doi === 'object' && b.phone == null && b.zip == null && b.service == null) return requestDoi(env, b, ipHash, textHash, now, onRow);
+  // T29 (F27): automated spam signals on a submit that passed Turnstile (filled honeypot, disposable-mail address,
+  // link spam). Stored as leads.status = 'spam', answered { ok: true }, and never pinged, routed, booked or billed.
+  const spam = detectSpamSignals(b, { turnstile: 'pass' });
+  if (spam.spam) {
+    await onRow?.(null);
+    await flagSpamLead(env, b, { ipHash, textHash, reasons: spam.reasons });
+    return json({ ok: true });
+  }
+  const isDoi = !!(b.doi && typeof b.doi === 'object' && b.phone == null && b.zip == null && b.service == null);
+  // A genuine submit is never lost behind an earlier automated spam flag for the same (email, source).
+  if (isDoi) {
+    // The DOI flow treats an earlier spam flag like an unsubscribed address: the opt-in starts again (src/doi.js).
+    return requestDoi(env, b, ipHash, textHash, now, onRow);
+  }
   // Duplicate (same email, same site) is a silent success: no enumeration.
   const service = typeof b.service === 'string' ? b.service.slice(0, 60) : null;
   // T26 (F24): a plain email signup that arrives without double opt-in is stored 'pending' (unconfirmed), never
   // 'confirmed'. Only the emailed code or link confirms it, if the address signs up again on a double opt-in site.
   // A pilot request (phone, service or ZIP) keeps its own flow and stays 'confirmed'.
   const plainEmail = b.phone == null && b.zip == null && service == null;
+  const reclaimedId = await reclaimSpamRow(env, b, { ipHash, textHash, status: plainEmail ? 'pending' : 'confirmed' }).catch(() => null);
   const smsConsent = b.smsConsent === true && !!b.phone && typeof b.smsConsentVersion === 'string' && b.smsConsentVersion.length > 0;
   const res = await env.DB.prepare(
     `INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, phone, service, zip, consent_at, sms_consent, sms_consent_version, sms_consent_at, consent_text_hash, turnstile, turnstile_verified_at, status)
@@ -160,8 +182,10 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
       console.error('pewc capture failed', e?.message);
     }
   }
-  // Ping and route only for a genuinely new row (a duplicate changes 0 rows).
-  if (res?.meta?.changes > 0) {
+  // Ping and route only for a genuinely new row (a duplicate changes 0 rows), or a row reclaimed from a spam flag.
+  const isNew = reclaimedId != null || res?.meta?.changes > 0;
+  const newId = reclaimedId ?? res?.meta?.last_row_id;
+  if (isNew) {
     const ping = notifyNewLead(env, {
       source: b.source,
       host: b.host ?? null,
@@ -175,7 +199,7 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
     // email signup is stored but never becomes a contractor lead, booking or fee. A synthetic+ address is never routed.
     const pilot = (b.phone != null || service != null || b.zip != null) && !isSyntheticEmail(b.email);
     const routed = pilot ? routeLead(env, {
-      id: res.meta.last_row_id, source: b.source, host: b.host ?? null, email: b.email, name: b.name ?? null,
+      id: newId, source: b.source, host: b.host ?? null, email: b.email, name: b.name ?? null,
       phone: b.phone ?? null, service, zip: b.zip ?? null, smsConsent,
     }) : null;
     if (ctx?.waitUntil) { ctx.waitUntil(ping); if (routed) ctx.waitUntil(routed); }

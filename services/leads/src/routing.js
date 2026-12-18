@@ -54,7 +54,7 @@ export async function findDuplicate(env, tenant, lead) {
   const days = Number.isInteger(tenant.dedup_days) && tenant.dedup_days > 0 ? tenant.dedup_days : 30;
   const row = await env.DB.prepare(
     `SELECT id FROM leads WHERE tenant_id = ? AND id < ? AND duplicate_of IS NULL
-       AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?) AND ((phone IS NOT NULL AND phone = ?) OR email = ?)
+       AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?) AND status <> 'spam' AND ((phone IS NOT NULL AND phone = ?) OR email = ?)
      ORDER BY id LIMIT 1`,
   ).bind(tenant.id, lead.id, `-${days} days`, lead.phone ?? null, lead.email).first();
   return row?.id ?? null;
@@ -103,6 +103,13 @@ async function retryFailedEmail(env, tenant, lead, prior, email) {
 export async function routeLead(env, lead, deps = {}) {
   const { email = sendEmail, sms = smsHook } = deps;
   if (isSyntheticEmail(lead?.email)) return { routed: false, reason: 'synthetic' }; // never tagged, booked, notified or billed
+  // T29 (F27): a lead flagged spam at intake (status = 'spam') is never routed, notified, booked or billed.
+  if (lead?.id != null && env?.DB) {
+    try {
+      const st = await env.DB.prepare('SELECT status FROM leads WHERE id = ?').bind(lead.id).first();
+      if (st?.status === 'spam') return { routed: false, reason: 'spam' };
+    } catch { return { routed: false, reason: 'spam-check-failed' }; } // fail closed
+  }
   try {
     const tenant = await resolveTenant(env, lead);
     if (!tenant) return { routed: false, reason: 'no-tenant' };

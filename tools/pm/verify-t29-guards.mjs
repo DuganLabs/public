@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // PM: verify greenput T29 (brief F27): protected paths, gemma4 default, usage ledger, dedup and spam flags. Fail closed.
-import { createReport, pass, fail, skip, read, exists, runTests } from './verify-lib.mjs';
-import { readFileSync, existsSync } from 'node:fs';
+import { createReport, pass, fail, read, exists, runTests, ROOT } from './verify-lib.mjs';
+import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -27,10 +28,26 @@ await rep.check('AC2b machine-local Hermes default model (when present)', async 
   return /default:\s*gemma4/.test(readFileSync(p, 'utf8')) ? pass('Hermes default is gemma4') : fail('Hermes default is not gemma4');
 });
 
-await rep.check('AC3 a usage ledger records model and usage per run for this epic', async () => {
-  const candidates = ['tools/usage-ledger', 'docs/org/usage-ledger.md', 'tools/pm/usage-ledger.mjs'];
-  const found = candidates.find((c) => exists(c));
-  return found ? pass(found) : fail('no model-usage ledger in the repo (services/leads usage_ledger is the billing fee ledger, not model usage)');
+await rep.check('AC3 a usage ledger records model and usage per run for this epic, with no secrets or PII', async () => {
+  if (!exists('tools/pm/usage-ledger.mjs')) return fail('tools/pm/usage-ledger.mjs missing');
+  const led = await import(pathToFileURL(path.join(ROOT, 'tools/pm/usage-ledger.mjs')).href);
+  if (typeof led.recordUsage !== 'function' || typeof led.summarizeUsageLedger !== 'function') return fail('usage ledger does not export recordUsage/summarizeUsageLedger');
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-t29-'));
+  const file = path.join(dir, 'ledger.jsonl');
+  try {
+    const rec = led.recordUsage({ epic: 'E13', card: 'T29', agent: 'sem', runId: 'verify-1', inputTokens: 1, outputTokens: 1 }, { file });
+    if (rec.model !== 'gemma4') return fail('ledger does not default the model to gemma4');
+    for (const bad of [{ email: 'a@example.com' }, { agent: 'a@example.com' }, { runId: '+12025550143' }, { agent: 'gh' + 'p_abcdefghijklmnop' }, { prompt: 'x' }]) {
+      let threw = false;
+      try { led.recordUsage({ epic: 'E13', card: 'T29', agent: 'sem', runId: 'verify-bad', ...bad }, { file }); } catch { threw = true; }
+      if (!threw) return fail('ledger accepted a PII/secret/free-text entry: ' + Object.keys(bad).join(','));
+    }
+    const rows = led.readUsageLedger(file);
+    if (rows.length !== 1) return fail('ledger wrote ' + rows.length + ' rows, expected 1 (rejected entries must write nothing)');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  if (!exists('tools/pm/usage-ledger.test.mjs')) return fail('tools/pm/usage-ledger.test.mjs missing');
+  const t = runTests(['tools/pm/usage-ledger.test.mjs']);
+  return t.status === 'PASS' ? pass('tools/pm/usage-ledger.mjs records PII/secret-free entries, gemma4 default; ' + t.detail) : t;
 });
 
 await rep.check('AC4a duplicate leads are flagged and not routed twice', async () => {
@@ -41,17 +58,34 @@ await rep.check('AC4a duplicate leads are flagged and not routed twice', async (
 });
 
 await rep.check('AC4b spam (failed Turnstile or other spam signals) is flagged and never routed or billed', async () => {
+  if (!exists('services/leads/src/spam.js')) return fail('services/leads/src/spam.js missing');
   const idx = read('services/leads/src/index.js');
-  const flagged = /spam/i.test(idx.replace(/^\s*\/\/.*$/gm, ''));
-  const bk = read('services/leads/src/booking.js');
-  if (!flagged) return fail('a failed Turnstile is rejected but not flagged as spam; spam is only an operator link action' + (/status = 'spam'/.test(bk) ? ' (booking.js)' : ''));
-  return pass('spam flagged at intake');
+  if (!/detectSpamSignals/.test(idx) || !/flagSpamLead/.test(idx)) return fail('intake does not run automated spam detection/flagging');
+  if (!/status = 'spam'|status, |'spam'/.test(read('services/leads/src/spam.js'))) return fail('spam flag not persisted');
+  if (!/reason: 'spam'/.test(read('services/leads/src/routing.js'))) return fail('routeLead does not refuse spam-flagged leads');
+  if (!exists('services/leads/test/spam-dedup-t29.test.mjs')) return fail('services/leads/test/spam-dedup-t29.test.mjs missing');
+  const t = runTests(['services/leads/test/spam-dedup-t29.test.mjs']);
+  return t.status === 'PASS' ? pass('failed Turnstile and spam signals flagged spam, never routed or billed; ' + t.detail) : t;
 });
 
+const GUARD_SUITES = [
+  'tools/ci/protected-paths.test.mjs',
+  'tools/pm/usage-ledger.test.mjs',
+  'tools/pm/gemma4-default.test.mjs',
+  'services/leads/test/booking.test.mjs',
+  'services/leads/test/spam-dedup-t29.test.mjs',
+];
+
 await rep.check('AC5 tests cover each guard', async () => {
-  const r = runTests(['tools/ci/protected-paths.test.mjs', 'services/leads/test/booking.test.mjs'], { skipPattern: 'invoice preview' });
-  if (r.status !== 'PASS') return r;
-  return fail(r.detail + ', but no tests exist for the model-usage ledger or the gemma4 default');
+  const missing = GUARD_SUITES.filter((f) => !exists(f));
+  if (missing.length) return fail('missing guard test suite: ' + missing.join(', '));
+  const parts = [];
+  for (const f of GUARD_SUITES) {
+    const r = runTests([f]); // no skip pattern: every test in every guard suite must run and pass
+    if (r.status !== 'PASS') return fail(f + ': ' + r.detail);
+    parts.push(f + ' ' + r.detail.replace(' tests passed', ''));
+  }
+  return pass(GUARD_SUITES.length + ' guard suites passed: ' + parts.join('; '));
 });
 
 process.exit(rep.finish());

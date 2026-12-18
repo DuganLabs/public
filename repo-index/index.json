@@ -3001,6 +3001,7 @@
       "TWILIO_FROM_NUMBER",
       "TWILIO_VERIFY_SERVICE_SID",
       "TWILIO_WEBHOOK_URL",
+      "USAGE_LEDGER_FILE",
       "VAPID_PUBLIC_KEY",
       "VAPID_SUBJECT",
       "VERIFY_D1_ID",
@@ -3043,6 +3044,7 @@
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
           "PM_LOOP_MODEL",
+          "USAGE_LEDGER_FILE",
           "VERIFY_D1_ID"
         ]
       },

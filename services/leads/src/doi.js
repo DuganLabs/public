@@ -88,6 +88,8 @@ export async function requestDoi(env, b, ipHash, textHash = null, now = Date.now
   // Existing address. Confirmed and suppressed get nothing (suppression is never bypassed); an unsubscribed address
   // starts the opt-in again; a pending one gets a fresh link only inside the resend limits.
   if (row.status === 'unsubscribed') return json(await restart(env, row, cfg, ctx, now));
+  // T29 (F27): an earlier automated spam flag never blocks a genuine double opt-in signup: the opt-in starts again.
+  if (row.status === 'spam') return json(await restart(env, row, cfg, ctx, now));
   if (row.status === 'pending' && mayResend(row, cfg, now)) return json(await issue(env, row, cfg, 'resend', ctx, now));
   return json({ ok: true });
 }
