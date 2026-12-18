@@ -26,7 +26,7 @@ const HAS_SESSION = new RegExp('(?:^|;\\s*)' + OWNER_SESSION_COOKIE + '=');
 
 export interface OwnerIdentity {
   email: string;
-  role: 'owner' | 'reader';
+  role: 'owner' | 'reader' | 'member';
   /** True for the first OWNER_EMAILS entry: the owner the seeded admin row belongs to. */
   primary: boolean;
 }
@@ -42,7 +42,10 @@ export async function ownerIdentity(request: Request, env: Env): Promise<OwnerId
     if (!res.ok) return null;
     const body = (await res.json()) as Partial<OwnerIdentity>;
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-    if (!email || (body.role !== 'owner' && body.role !== 'reader')) return null;
+    // 'member': an active invited member (T659804); the hub only answers that on this app's probe.
+    if (!email || (body.role !== 'owner' && body.role !== 'reader' && body.role !== 'member')) {
+      return null;
+    }
     return { email, role: body.role, primary: body.primary === true };
   } catch {
     return null;
