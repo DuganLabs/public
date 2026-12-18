@@ -28,6 +28,7 @@ import { handleConsentRoute } from './consent-ledger.js';
 import { handleOptOutRoute } from './opt-out.js';
 import { handleAuditRoute } from './audit-log.js';
 import { handleDsarRoute } from './dsar.js';
+import { handlePreferencesRoute } from './preferences.js';
 import { handleComplianceRoute } from './compliance-terms.js';
 import { capturePewc, handlePewcRoute } from './pewc.js';
 import { handlePrecontactRoute } from './precontact.js';
@@ -384,6 +385,7 @@ export default {
       if (url.pathname.startsWith('/audit/')) { const r = await handleAuditRoute(request, env, url); if (r) return r; }
       if (url.pathname.startsWith('/compliance/')) { const cm = await handleComplianceRoute(request, env, url); if (cm) return cm; }
       const dsar = await handleDsarRoute(request, env, url); if (dsar) return dsar;
+      const pref = await handlePreferencesRoute(request, env, url); if (pref) return pref;
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
       return json({ error: 'not-found' }, 404);
     } catch (e) {

@@ -174,7 +174,9 @@
         "consent_disclosures",
         "consent_events",
         "consent_texts",
-        "consent_ledger_contacts"
+        "consent_ledger_contacts",
+        "consumer_preferences",
+        "preferences_link_requests"
       ],
       "retention": [
         {
@@ -220,6 +222,24 @@
           "trigger": "last_use",
           "action": "purge",
           "legalBasis": "GDPR Art. 5(1)(e) and Art. 17; TCPA 28 U.S.C. 1658",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consumer_preferences",
+          "table": "consumer_preferences",
+          "retentionDays": 1461,
+          "trigger": "last_use",
+          "action": "retain_proof_stub",
+          "legalBasis": "CCPA 1798.120 & 1798.121; GDPR Art. 7(3); TCPA 28 U.S.C. 1658",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "preferences_link_requests",
+          "table": "preferences_link_requests",
+          "retentionDays": 30,
+          "trigger": "event_recorded",
+          "action": "purge",
+          "legalBasis": "GDPR Art. 5(1)(e) storage limitation; CCPA 1798.100(a)(3)",
           "lawyer_review_pending": true
         }
       ],
