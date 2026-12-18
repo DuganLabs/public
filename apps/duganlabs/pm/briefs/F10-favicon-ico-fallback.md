@@ -1,6 +1,6 @@
 # F10 — Favicon ICO fallback per color scheme
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CDO +1

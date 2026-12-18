@@ -1,6 +1,6 @@
 # F7 — Visual QA gate in CI
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CDO +1
