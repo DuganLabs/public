@@ -1,6 +1,6 @@
 # F11 — Per-page branded OG cards
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CDO +1
