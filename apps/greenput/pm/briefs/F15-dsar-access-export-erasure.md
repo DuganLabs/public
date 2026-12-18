@@ -1,6 +1,6 @@
 # F15 — Data subject requests: access, export, correction and erasure with verification and deadline clock
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
