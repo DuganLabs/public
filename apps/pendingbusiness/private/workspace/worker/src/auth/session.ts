@@ -21,6 +21,7 @@
  */
 import type { Env } from '../env.js';
 import { ownerIdentity, type OwnerIdentity } from './owner-session.js';
+import { isActiveMember } from './members.js';
 
 export interface SessionUser {
   id: number;
@@ -71,6 +72,16 @@ export async function appUserFor(who: OwnerIdentity, env: Env): Promise<SessionU
   )
     .bind(who.email)
     .first<UserRow>();
+
+  // An invited member (T659804) signs in only as the users row carrying their own
+  // email, never the seeded admin row and never a new row, and only while their
+  // members row is still 'active' (re-checked here, so a revoke ends access even
+  // if the hub answer were stale). A member is always the plain 'user' role.
+  if (who.role === 'member') {
+    if (!byEmail || !(await isActiveMember(env, who.email))) return null;
+    return toSessionUser(byEmail, who);
+  }
+
   if (byEmail) return toSessionUser(byEmail, who);
 
   if (who.primary && who.role === 'owner') {
@@ -111,7 +122,7 @@ function toSessionUser(row: UserRow, who: OwnerIdentity): SessionUser | null {
   const id = Number(row.id);
   if (!Number.isInteger(id) || id <= 0) return null;
   const role =
-    who.role === 'reader'
+    who.role === 'reader' || who.role === 'member'
       ? 'user'
       : row.role === 'admin' || row.role === 'moderator'
         ? row.role

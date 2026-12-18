@@ -64,6 +64,23 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
     return '';
   }
 
+  // Invited members (pendingbusiness/T659804): a site may opt in with
+  // options.invitedMember(env, email) -> truthy when that email is an active invited
+  // member. Only a passkey that carries its own email qualifies; the OWNER_HANDLES
+  // fallback above is owner-only, so a member key can never sign in as the owner.
+  // Without the option nothing changes. Any lookup error fails closed.
+  async function invitedMemberEmail(match, env, options) {
+    const lookup = options?.invitedMember ?? env?.invitedMember;
+    if (typeof lookup !== 'function') return '';
+    const email = String(match?.email ?? '').trim().toLowerCase();
+    if (!email) return '';
+    try {
+      return (await lookup(env, email)) ? email : '';
+    } catch {
+      return '';
+    }
+  }
+
   function spkiOf(passkey) {
     const raw = passkey.public_key_spki || passkey.public_key;
     if (!raw) return '';
@@ -206,7 +223,12 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
 
     const passkeys = await listOwnerPasskeys(env);
     const match = passkeys.find((p) => p.credential_id === body.credentialId);
-    const email = sessionEmailFor(match, env);
+    let email = sessionEmailFor(match, env);
+    let member = false;
+    if (match && !email) {
+      email = await invitedMemberEmail(match, env, options);
+      member = Boolean(email);
+    }
     if (!match || !email) {
       return json({ ok: false, message: "That passkey isn't registered for this site." }, 401);
     }
@@ -226,7 +248,10 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
     await bumpPasskeyCounter(env, match, verified.counter, rpId);
 
     const token = await signOwnerSession(email, env.OWNER_AUTH_SECRET);
-    const res = json({ ok: true, email, redirect: landingPath(url, env, options) });
+    // A member has no hub access (requireOwner refuses the session there), so without a
+    // ?next= return path they land on the app root instead of the owner hub.
+    const redirect = member && options.ownerMount ? '/' : landingPath(url, env, options);
+    const res = json({ ok: true, email, redirect });
     const headers = new Headers(res.headers);
     headers.append('set-cookie', buildOwnerSessionCookie(token, { secure: url.protocol === 'https:' }));
     return new Response(res.body, { status: 200, headers });

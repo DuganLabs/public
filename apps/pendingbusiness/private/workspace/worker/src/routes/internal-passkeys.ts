@@ -5,6 +5,7 @@
  * public router, so private.pendingbusiness.com/internal/* stays 404.
  */
 import type { Env } from '../env.js';
+import { invitedMemberStatus } from '../auth/members.js';
 
 function isInternal(url: URL): boolean {
   return url.hostname.endsWith('.internal');
@@ -14,6 +15,11 @@ export async function handleInternal(request: Request, env: Env): Promise<Respon
   const url = new URL(request.url);
   if (!isInternal(url)) {
     return Response.json({ error: 'not-found' }, { status: 404 });
+  }
+
+  // Invited-member check for the hub's shared login and session probe (T659804).
+  if (request.method === 'POST' && url.pathname === '/internal/invited-member') {
+    return invitedMemberStatus(request, env);
   }
 
   if (request.method === 'GET' && url.pathname === '/internal/owner-passkeys') {
