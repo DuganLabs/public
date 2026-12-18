@@ -4,7 +4,7 @@
 // Usage:
 //   node tools/compliance/generate-privacy-inventory.mjs          # write docs/compliance/privacy/**
 //   node tools/compliance/generate-privacy-inventory.mjs --check  # exit 1 on drift (artifacts, history, or undeclared form field)
-import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -88,4 +88,9 @@ export function run() {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(run());
+// realpath both sides: on macOS the temp dir (/var -> /private/var) is a symlink, so plain paths differ.
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+})();
+if (isMain) process.exit(run());
