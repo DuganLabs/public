@@ -10,6 +10,8 @@ import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
 import { resolveDoubleOptIn, verificationCodeEmail, noopMailer } from './doi.js';
 import { CONSENT_VERSION, renderedConsent } from './consent.js';
 import { guardMailer, isOneClickBody } from './unsubscribe.js';
+import { verificationEmail } from './email-template.js';
+import { logMailEvent, mailErrorCode } from './mail-log.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
@@ -121,15 +123,19 @@ async function mailDoi({ c, request, env, doi, mailer, d }) {
   try {
     if (!d.doi.unsub) return 'failed'; // never mail without the unsubscribe link
     const origin = new URL(request.url).origin;
-    const msg = verificationCodeEmail({ siteName: c.name, domain: c.domain, code: d.doi.code, ttlMinutes: d.doi.codeTtlMinutes, link: origin + '/confirm/' + d.doi.token, unsubscribeUrl: origin + '/unsubscribe/' + d.doi.unsub });
+    const fields = { siteName: c.name, domain: c.domain, code: d.doi.code, ttlMinutes: d.doi.codeTtlMinutes, link: origin + '/confirm/' + d.doi.token, unsubscribeUrl: origin + '/unsubscribe/' + d.doi.unsub };
+    // T22: the branded template with the CAN-SPAM footer when MAIL_POSTAL_ADDRESS is usable; otherwise the plain code email.
+    const branded = verificationEmail({ content: c, ...fields, postalAddress: env?.MAIL_POSTAL_ADDRESS });
+    const { branded: _b, fromName: _f, ...msg } = branded.branded ? branded : verificationCodeEmail(fields);
     const r = await guardMailer(mailer, (to) => suppressedAtLeads(env, to)).send({ to: d.doi.email, ...msg });
-    if (r?.error === 'suppressed') return 'suppressed';
-    if (!r?.success) console.error('confirmation email not sent', r?.error);
+    if (r?.error === 'suppressed') { logMailEvent({ event: 'mail-send', status: 'suppressed', count: 0 }); return 'suppressed'; }
+    if (!r?.success) logMailEvent({ event: 'mail-send', status: 'failed', code: r?.error === 'no-sender-configured' ? 'no-sender-configured' : mailErrorCode(r?.error), count: 0 });
     const result = r?.success === true ? 'sent' : 'failed';
+    if (result === 'sent') logMailEvent({ event: 'mail-send', status: 'sent', count: 1 });
     if (r?.error !== 'no-sender-configured') await reportSend(c, env, result); // an inert mailer attempted no send
     return result;
   } catch (e) {
-    console.error('confirmation email failed', e?.message);
+    logMailEvent({ event: 'mail-send', status: 'failed', code: 'send-failed', count: 0 });
     await reportSend(c, env, 'failed');
     return 'failed';
   }

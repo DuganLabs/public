@@ -1,7 +1,7 @@
 name	kind	file	line
 _resetAssetsCache	function	apps/t4bs/private/src/bn/server/manifest.js	86
 _resetFontsForTest	function	apps/basenative-framework/workspace/packages/og-image/src/fonts.js	264
-_resetMailTestLimits	function	libs/greenput/src/mailtest.js	30
+_resetMailTestLimits	function	libs/greenput/src/mailtest.js	32
 _resetWasmForTest	function	apps/basenative-framework/workspace/packages/favicon/src/wasm-node.js	83
 _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image/src/wasm.js	135
 --a	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	84
@@ -4122,6 +4122,8 @@ brandCard	function	apps/basenative-framework/workspace/packages/og-image/src/car
 brandCard	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	46
 brandCard	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	197
 BrandCardOptions	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	184
+brandedVerificationEmail	function	libs/greenput/src/email-template.js	146
+brandedVerificationEmail	export	libs/greenput/src/index.js	13
 branding	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	95
 Branding	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	361
 BrandingApi	export	apps/greenput-platform/workspace/apps/platform/src/api/branding.ts	4
@@ -4163,6 +4165,8 @@ browserFeatures	export	apps/basenative-framework/workspace/packages/runtime/src/
 browserFeatures	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	43
 BrowserFeatures	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	103
 buildAuthCard	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/auth-card.ts	183
+buildBrandedEmail	function	libs/greenput/src/email-template.js	91
+buildBrandedEmail	export	libs/greenput/src/index.js	13
 buildCatalog	function	apps/basenative-framework/workspace/packages/components/scripts/build-catalog.mjs	69
 buildComponentIndex	function	apps/basenative-framework/workspace/scripts/component-index.js	469
 buildContractJsonSchemas	function	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	305
@@ -5393,6 +5397,7 @@ d1WebAuthnStores	export	apps/basenative-framework/workspace/packages/auth-webaut
 d1WebAuthnStores	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/d1-stores.d.ts	15
 d1WebAuthnStores	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	3
 dailyStatus	function	apps/t4bs/private/functions/_shared/game.js	76
+DARK	export	libs/greenput/src/email-template.js	14
 darkBlock	function	apps/basenative-framework/workspace/packages/theme/src/test-fixtures.js	99
 darkOnlyTheme	function	apps/basenative-framework/workspace/packages/theme/src/test-fixtures.js	139
 DASH	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/format.ts	29
@@ -5764,6 +5769,10 @@ email	function	apps/basenative-framework/workspace/packages/forms/types/index.d.
 email	export	apps/basenative-framework/workspace/packages/notify/src/index.js	1
 email	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	14
 email	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	15
+email	export	libs/greenput/src/index.js	13
+EMAIL_MAX_WIDTH	export	libs/greenput/src/email-template.js	12
+emailBrand	function	libs/greenput/src/email-template.js	32
+emailBrand	export	libs/greenput/src/index.js	13
 EmailOptions	export	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	13
 EmailPayload	export	apps/greenput-platform/workspace/libs/shared/notifications/src/email.ts	3
 EmailPayload	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	15
@@ -5831,7 +5840,7 @@ Env	export	apps/pendingbusiness/private/workspace/worker/src/env.ts	1
 envelope	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	166
 EnvFacts	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	29
 envMailer	export	libs/greenput/src/index.js	9
-envMailer	function	libs/greenput/src/mailer.js	64
+envMailer	function	libs/greenput/src/mailer.js	66
 EPICS_FILE	export	tools/pm/lib.mjs	7
 EPICS_GENERATED	export	tools/pm/lib.mjs	25
 eraseConsentContacts	function	libs/greenput/src/consent-ledger.js	84
@@ -6196,6 +6205,8 @@ fpFromKey	function	tools/deploy/plan.mjs	33
 fraction	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/format.ts	121
 fractionToPercent	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	125
 Fragment	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	342
+fromDisplayName	function	libs/greenput/src/email-template.js	49
+fromDisplayName	export	libs/greenput/src/index.js	13
 fromHtml	function	apps/greenput-platform/workspace/apps/platform/src/lib/html.ts	23
 fromHtml	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/markup.ts	15
 fromHTML	function	apps/t4bs/private/src/lib/dom.js	112
@@ -6709,7 +6720,7 @@ htmlTags	function	apps/basenative-framework/workspace/packages/favicon/src/index
 htmlTags	function	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	40
 hub	function	libs/basenative/src/render.js	503
 hubStats	export	libs/greenput/src/index.js	8
-hubStats	function	libs/greenput/src/site.js	192
+hubStats	function	libs/greenput/src/site.js	198
 hueDelta	function	tools/brand/color-metrics.mjs	22
 hydrate	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5514
 hydrate	function	apps/basenative-framework/workspace/packages/runtime/src/hydrate.js	452
@@ -7612,6 +7623,8 @@ js	export	libs/greenput/src/index.js	9
 js	export	libs/greenput/src/index.js	10
 js	export	libs/greenput/src/index.js	11
 js	export	libs/greenput/src/index.js	12
+js	export	libs/greenput/src/index.js	13
+js	export	libs/greenput/src/index.js	14
 js	export	libs/pm/src/index.js	1
 js	export	libs/pm/src/index.js	2
 js	export	libs/pm/src/index.js	3
@@ -7744,7 +7757,7 @@ LeadRate	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-rat
 leadReceiveReadiness	function	apps/greenput-platform/workspace/apps/api/src/lib/lead-billing-gate.ts	89
 LeadReceiveReadiness	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-billing-gate.ts	57
 leadRoutes	export	libs/greenput/src/index.js	8
-leadRoutes	function	libs/greenput/src/site.js	17
+leadRoutes	function	libs/greenput/src/site.js	19
 leadRow	function	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	71
 leads	export	libs/greenput/src/index.js	7
 LeadsApi	export	apps/greenput-platform/workspace/apps/platform/src/api/leads.ts	95
@@ -7778,6 +7791,7 @@ LifecycleAction	export	apps/greenput-platform/workspace/apps/platform/src/routes
 LifecycleActionName	export	apps/greenput-platform/workspace/apps/platform/src/routes/leads/lifecycle.ts	34
 lifecycleStage	function	apps/greenput-platform/workspace/apps/platform/src/routes/leads/lifecycle.ts	43
 LifecycleStage	export	apps/greenput-platform/workspace/apps/platform/src/routes/leads/lifecycle.ts	32
+LIGHT	export	libs/greenput/src/email-template.js	13
 LighthouseScores	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	655
 limit	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	3
 line	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	64
@@ -7926,6 +7940,7 @@ localTimeLabel	export	apps/greenput-platform/workspace/libs/shared/scheduling/sr
 LocalTimeSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	12
 LocalTimeSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	57
 lockupSvg	function	tools/brand/lib.mjs	87
+log	export	libs/greenput/src/index.js	14
 LogEntry	export	apps/basenative-framework/workspace/packages/logger/types/index.d.ts	1
 logger	function	apps/basenative-framework/workspace/packages/middleware/src/builtins/logger.js	9
 logger	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	5
@@ -7954,6 +7969,8 @@ loginUnauthorized	export	apps/greenput-platform/workspace/mocks/handlers/auth.ha
 loginVerifyHandler	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/handlers.js	89
 loginVerifyHandler	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/handlers.d.ts	21
 LogLevel	export	apps/greenput-platform/workspace/apps/api/src/lib/logger.ts	5
+logMailEvent	export	libs/greenput/src/index.js	14
+logMailEvent	function	libs/greenput/src/mail-log.js	30
 logo	export	libs/basenative/src/index.js	12
 logout	function	apps/basenative-framework/workspace/packages/auth-webauthn/src/client.js	93
 logout	function	apps/basenative-framework/workspace/packages/auth-webauthn/types/client.d.ts	20
@@ -7974,13 +7991,18 @@ luminance	export	apps/basenative-framework/workspace/packages/favicon/types/inde
 luminance	function	apps/basenative-framework/workspace/packages/favicon/types/palette.d.ts	14
 Machine	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	327
 MachineMeta	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	318
+mail	export	libs/greenput/src/index.js	14
 MAIL_EVENT_TYPES	export	libs/greenput/src/unsubscribe.js	42
 mailer	export	libs/greenput/src/index.js	9
 mailerReady	export	libs/greenput/src/index.js	9
 mailerReady	function	libs/greenput/src/mailer.js	20
+mailErrorCode	export	libs/greenput/src/index.js	14
+mailErrorCode	function	libs/greenput/src/mail-log.js	13
 mailEvent	function	services/leads/src/suppression.js	42
+mailLogRecord	export	libs/greenput/src/index.js	14
+mailLogRecord	function	libs/greenput/src/mail-log.js	21
 mailSent	function	services/leads/src/counters.js	58
-mailTestRoute	function	libs/greenput/src/mailtest.js	47
+mailTestRoute	function	libs/greenput/src/mailtest.js	48
 main	function	apps/basenative-framework/workspace/packages/station/src/cli.js	41
 main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	657
 main	function	tools/pm/verify-ci.mjs	45
@@ -8559,7 +8581,7 @@ ownerLoginHref	function	apps/t4bs/private/src/lib/owner-login.js	17
 ownerLoginUrl	function	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	61
 ownerLoginUrl	function	apps/t4bs/private/functions/_shared/owner-session.js	111
 ownerRoutes	export	libs/greenput/src/index.js	8
-ownerRoutes	function	libs/greenput/src/site.js	198
+ownerRoutes	function	libs/greenput/src/site.js	204
 ownerSessionProbe	function	libs/basenative/src/auth/session-probe.js	22
 ownerSessionProbe	export	libs/basenative/src/index.js	15
 ownerSetup	function	libs/basenative/src/render.js	387
@@ -8935,6 +8957,8 @@ portfolioPage	function	libs/pm/src/page.js	468
 portfolioUpstream	export	libs/pm/src/index.js	4
 portfolioUpstream	function	libs/pm/src/portfolio.js	109
 Position	export	apps/basenative-framework/workspace/packages/visual-builder/types/index.d.ts	1
+POSTAL_ADDRESS_VAR	export	libs/greenput/src/email-template.js	11
+POSTAL_ADDRESS_VAR	export	libs/greenput/src/index.js	13
 postExchange	function	apps/pendingbusiness/private/workspace/worker/src/routes/plaid.ts	113
 postgres	export	apps/basenative-framework/workspace/packages/db/src/index.js	5
 postIncomeSource	function	apps/pendingbusiness/private/workspace/worker/src/routes/income.ts	134
@@ -10748,7 +10772,7 @@ subjectHref	function	apps/greenput-platform/workspace/apps/platform/src/routes/c
 subjectIdFor	function	services/leads/src/consent-ledger.js	71
 subjectLabel	function	apps/greenput-platform/workspace/apps/platform/src/routes/chat/chat-list.ts	55
 submitLead	export	libs/greenput/src/index.js	8
-submitLead	function	libs/greenput/src/site.js	223
+submitLead	function	libs/greenput/src/site.js	229
 SubscribeBillingInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/billing.ts	26
 SubscribeBillingInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	165
 SubscribeBillingSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/billing.ts	3
@@ -10918,6 +10942,7 @@ template	export	apps/basenative-framework/workspace/packages/components/src/tool
 template	export	apps/basenative-framework/workspace/packages/components/src/tooltip/index.js	73
 template	export	apps/basenative-framework/workspace/packages/components/src/tree/index.js	332
 template	export	apps/basenative-framework/workspace/packages/components/src/virtualizer/index.js	115
+template	export	libs/greenput/src/index.js	13
 TEMPLATE_KINDS	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	5
 TEMPLATE_KINDS	export	apps/basenative-framework/workspace/packages/claude-config/src/paths.js	13
 templates	export	apps/basenative-framework/workspace/packages/station/src/index.js	30
@@ -10970,7 +10995,7 @@ termsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/
 TESLA_DISCLAIMER	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	83
 test	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	70
 test	export	apps/greenput-platform/workspace/e2e/fixtures/test-fixtures.ts	150
-TEST_TEMPLATES	export	libs/greenput/src/mailtest.js	17
+TEST_TEMPLATES	export	libs/greenput/src/mailtest.js	19
 TestCase	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	27
 testsFromTodos	export	apps/basenative-framework/workspace/packages/station/src/templates/index.js	42
 testsFromTodos	export	apps/basenative-framework/workspace/packages/station/src/templates/tests-from-todos.js	17
@@ -11392,6 +11417,8 @@ UploadedFile	export	apps/basenative-framework/workspace/packages/upload/types/in
 upstream	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	37
 UPSTREAM_OWNED	export	apps/basenative-framework/workspace/packages/theme/src/bridge.js	153
 UPSTREAM_OWNED	export	apps/basenative-framework/workspace/packages/theme/src/index.js	41
+usablePostalAddress	function	libs/greenput/src/email-template.js	24
+usablePostalAddress	export	libs/greenput/src/index.js	13
 UsageBalance	export	apps/greenput-platform/workspace/apps/platform/src/api/billing.ts	95
 UsageBalanceView	export	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	347
 UsageLedgerEntry	export	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	335
@@ -11492,6 +11519,8 @@ vendor	export	apps/warrendugan/private/pages/js/signals.js	1
 VerbOptions	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	150
 verificationCodeEmail	function	libs/greenput/src/doi.js	75
 verificationCodeEmail	export	libs/greenput/src/index.js	5
+verificationEmail	function	libs/greenput/src/email-template.js	170
+verificationEmail	export	libs/greenput/src/index.js	13
 verify	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	6
 verify	function	apps/basenative-framework/workspace/packages/claude-config/src/install.js	172
 verify	function	tools/pm/verify-t7-portfolio.mjs	51
