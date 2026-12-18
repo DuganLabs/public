@@ -281,6 +281,28 @@
       "parent": null
     },
     {
+      "name": "brand-tools",
+      "type": "app",
+      "path": "tools/brand",
+      "purpose": "Brand marks, favicons, OG template and fill/hue contrast reports (tools/brand), with their tests.",
+      "domain": null,
+      "tags": [
+        "scope:tools",
+        "type:brand"
+      ],
+      "entry": [],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "tools/brand/project.json"
+      ],
+      "test": "node --test 'tools/brand/fill-report.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "ci-tools",
       "type": "app",
       "path": "tools/ci",
@@ -3115,6 +3137,10 @@
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
+      },
+      "brand-tools": {
+        "secrets": [],
+        "vars": []
       },
       "ci-tools": {
         "secrets": [],
