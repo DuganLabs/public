@@ -37,6 +37,25 @@ export const PREFERENCES_RESUBSCRIBE_TTL_MS = 24 * 60 * 60 * 1000;
 export const PREFERENCES_DISCLOSURE_VERSION = 'f14-preferences-v1';
 export const PREFERENCES_DISCLOSURE_TEXT =
   'Preferences updated in the GreenPut Privacy and Communication Preferences Center.';
+// greenput T20 (brief F18): backend "Limit the Use of My Sensitive Personal Information" flag. Persisted in the
+// existing consumer_preferences.limit_sensitive_data column (migration 0021), so no new migration is needed.
+export const LIMIT_SENSITIVE_PI_KIND = 'limit_sensitive_pi';
+export const LIMIT_SENSITIVE_PI_COLUMN = 'limit_sensitive_data';
+
+/** Resolve the requested limit flag: `limit`, or the F18 aliases `limit_sensitive_pi` / `limitSensitivePi`. */
+export function readLimitFlag(body) {
+  if (!body || typeof body !== 'object') return false;
+  // Same coercion as the original F14 `Boolean(body.limit)` when `limit` is present.
+  if (body.limit !== undefined && body.limit !== null) return Boolean(body.limit);
+  for (const k of ['limit_sensitive_pi', 'limitSensitivePi']) {
+    const v = body[k];
+    if (v === undefined || v === null) continue;
+    if (v === 'false' || v === '0' || v === 0 || v === 'off' || v === '') return false;
+    return Boolean(v);
+  }
+  return false;
+}
+
 export const PREFERENCES_CHANNELS = Object.freeze([...CONSENT_CHANNELS]);
 
 const CHANNEL_SET = new Set(PREFERENCES_CHANNELS);
@@ -611,6 +630,8 @@ export async function getPreferencesState(
       privacy: {
         saleShareOptOut: Boolean(prefs.sale_share_opt_out),
         limitSensitiveData: Boolean(prefs.limit_sensitive_data),
+        // greenput T20 (F18): canonical SPI flag name; mirrors limitSensitiveData (column limit_sensitive_data, 0021).
+        limitSensitivePi: Boolean(prefs.limit_sensitive_data),
       },
       cookies: {
         categories: effCategories,
@@ -653,7 +674,9 @@ export async function updatePreference(env, body, now = Date.now()) {
     return { status: 401, body: { ok: false, error: 'invalid-token' } };
   }
 
-  const kind = typeof body.kind === 'string' ? body.kind.trim().toLowerCase() : '';
+  const requestedKind = typeof body.kind === 'string' ? body.kind.trim().toLowerCase() : '';
+  // greenput T20 (F18): 'limit_sensitive_pi' is an accepted alias of the F14 'limit_sensitive_data' toggle.
+  const kind = requestedKind === LIMIT_SENSITIVE_PI_KIND ? 'limit_sensitive_data' : requestedKind;
   const gpc = Boolean(body.gpc);
   const region = typeof body.region === 'string' && body.region.trim() ? body.region.trim() : 'US';
   const pageUrl = typeof body.pageUrl === 'string' && body.pageUrl.trim() ? body.pageUrl.trim() : '/preferences';
@@ -936,7 +959,7 @@ export async function updatePreference(env, body, now = Date.now()) {
       confirmation = 'Saved: updated sale and sharing preference';
     }
   } else if (kind === 'limit_sensitive_data') {
-    const limit = Boolean(body.limit);
+    const limit = readLimitFlag(body);
     prefs.limit_sensitive_data = limit ? 1 : 0;
     await savePrefsRow(env, prefs, now);
 
@@ -1093,10 +1116,11 @@ export async function updatePreference(env, body, now = Date.now()) {
     env,
     {
       eventCategory:
-        kind === 'unsubscribe_all' || body.granted === false || body.optOut === true || body.limit === true
+        kind === 'unsubscribe_all' || body.granted === false || body.optOut === true ||
+          (kind === 'limit_sensitive_data' ? readLimitFlag(body) : body.limit === true)
           ? 'consent_revoke'
           : 'consent_grant',
-      eventAction: 'preferences_' + kind,
+      eventAction: 'preferences_' + (requestedKind === LIMIT_SENSITIVE_PI_KIND ? LIMIT_SENSITIVE_PI_KIND : kind),
       subjectId,
       actorType,
       actorId,
@@ -1107,6 +1131,7 @@ export async function updatePreference(env, body, now = Date.now()) {
         kind,
         ledgerEventCount: ledgerEventIds.length,
         propagationCount: propagations.length,
+        ...(kind === 'limit_sensitive_data' ? { limitSensitivePiCount: prefs.limit_sensitive_data ? 1 : 0 } : {}),
       },
     },
     now,
@@ -1117,7 +1142,7 @@ export async function updatePreference(env, body, now = Date.now()) {
     status: 200,
     body: {
       ok: true,
-      kind,
+      kind: requestedKind === LIMIT_SENSITIVE_PI_KIND ? LIMIT_SENSITIVE_PI_KIND : kind,
       message: confirmation,
       ledgerEventIds,
       propagations,

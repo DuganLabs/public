@@ -4,7 +4,9 @@
 // Usage:
 //   node tools/compliance/generate-privacy-inventory.mjs          # write docs/compliance/privacy/**
 //   node tools/compliance/generate-privacy-inventory.mjs --check  # exit 1 on drift (artifacts, history, or undeclared form field)
-import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
+// greenput T20 (brief F18): also runs the SPI guard: fails on a sensitive field declared or collected without an
+// approved review entry, and on precise geolocation (field or browser geolocation API) where ZIP/region suffices.
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -14,6 +16,7 @@ import {
   scanSites,
   serializeVersionHistory,
   validatePrivacyInventory,
+  checkSensitiveDataGuard,
 } from '../../services/leads/src/privacy-inventory.js';
 
 const argRoot = process.argv.find((a) => a.startsWith('--root='));
@@ -42,12 +45,39 @@ export function listSites() {
   return out;
 }
 
+const SOURCE_EXT = /\.(m?js|cjs|ts|html|astro|svelte|jsx|tsx)$/;
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'test', 'tests', '__tests__', 'e2e', '.git']);
+
+function siteOf(rel) {
+  const m = /^apps\/([^/]+)\//.exec(rel);
+  return m ? m[1] : 'shared';
+}
+
+/** Repo sources scanned for browser geolocation API use: apps/**, libs/**, services/** (excluding tests and builds). */
+export function listSources() {
+  const out = [];
+  const walk = (rel) => {
+    const abs = resolve(ROOT, rel);
+    if (!existsSync(abs)) return;
+    for (const e of readdirSync(abs, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const child = rel + '/' + e.name;
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(child); }
+      else if (e.isFile() && SOURCE_EXT.test(e.name) && !/\.test\./.test(e.name) && statSync(resolve(ROOT, child)).size < 4_000_000) {
+        out.push({ site: siteOf(child), path: child, text: readFileSync(resolve(ROOT, child), 'utf8') });
+      }
+    }
+  };
+  for (const d of ['apps', 'libs', 'services']) walk(d);
+  return out;
+}
+
 export function run() {
   const problems = [];
   const v = validatePrivacyInventory();
   if (!v.ok) problems.push(...v.errors.map((e) => 'inventory invalid: ' + e));
   const scanned = scanSites({ readFile, listSites });
   problems.push(...checkInventoryDrift(scanned));
+  problems.push(...checkSensitiveDataGuard({ scanned, sources: listSources() }).map((e) => 'sensitive-data guard: ' + e));
 
   const artifacts = buildPrivacyArtifacts();
   let previous = null;

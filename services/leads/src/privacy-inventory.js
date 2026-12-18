@@ -17,8 +17,21 @@ export const EXPECTED_SITE_COUNT = 11;
 // ---------------------------------------------------------------- field catalog
 // Every field a DuganLabs form can collect, with its CCPA category (1798.140(v)), the F17 purpose it serves,
 // and the F16 retention categories that hold it. retention: [] means the value is checked and not stored.
-const F = (category, ccpaCategory, purposes, retention, label, stored = true) =>
-  Object.freeze({ category, ccpaCategory, purposes: Object.freeze(purposes), retention: Object.freeze(retention), label, stored });
+// greenput T20 (brief F18): every catalog field also carries SPI classification metadata:
+//   sensitive (yes/no), sensitive_category (CCPA 1798.140(ae) / GDPR Art. 9 category or null), permitted_purpose,
+//   and review_status (lawyer_review_pending until the lawyer reviews whether the field is sensitive).
+const F = (category, ccpaCategory, purposes, retention, label, stored = true, spi = {}) =>
+  Object.freeze({
+    category, ccpaCategory, purposes: Object.freeze(purposes), retention: Object.freeze(retention), label, stored,
+    sensitive: spi.sensitive === true,
+    sensitive_category: spi.sensitive === true ? (spi.sensitive_category ?? 'unspecified') : null,
+    permitted_purpose: spi.permitted_purpose ?? (purposes.length ? purposes[0] : null),
+    review_status: spi.review_status ?? SPI_REVIEW_PENDING,
+  });
+
+export const SPI_REVIEW_PENDING = 'lawyer_review_pending';
+export const SPI_REVIEW_APPROVED = 'approved';
+export const SPI_REVIEW_STATUSES = Object.freeze([SPI_REVIEW_PENDING, SPI_REVIEW_APPROVED, 'rejected']);
 
 export const FIELD_CATALOG = Object.freeze({
   email: F('identifiers', 'Identifiers (email address)', ['marketing_email_and_doi', 'lead_intake_and_routing'], ['leads_pii'], 'Email address'),
@@ -245,6 +258,110 @@ export const PRIVACY_INVENTORY = Object.freeze({
   sites: Object.freeze(Object.keys(SITE_FORMS).sort().map(buildSite)),
 });
 
+// ---------------------------------------------------------------- SPI classification & minimization (greenput T20, F18)
+// Backend slice only: no new public UI control, no live /privacy or v2 consent copy change.
+// Explicit approved review entries for sensitive fields. Empty today: no form collects a sensitive field, and every
+// sensitive tag is still lawyer_review_pending. An entry approves one field (optionally for one site) and, for precise
+// geolocation, must state preciseGeolocationRequired: true (needed to deliver the requested service).
+export const SENSITIVE_REVIEW_REGISTER = Object.freeze([]);
+
+// Field names that indicate precise geolocation (CCPA "precise geolocation"); ZIP/postal/region are coarse and allowed.
+const COARSE_LOCATION_FIELDS = new Set(['zip', 'zipcode', 'zip_code', 'postal', 'postal_code', 'postalcode', 'region', 'state', 'city', 'country']);
+const PRECISE_GEO_TOKENS = new Set(['latitude', 'longitude', 'lat', 'lng', 'lon', 'geo', 'geolocation', 'geoloc', 'gps', 'coords', 'coordinates', 'latlng']);
+const PRECISE_GEO_SOURCE_RE = /navigator\s*\.\s*geolocation|\bgetCurrentPosition\s*\(|\bwatchPosition\s*\(/;
+// Names that indicate a sensitive category even when the field is not yet in the catalog (undeclared form field).
+const SENSITIVE_NAME_RE = /(^|_)(ssn|social_security|passport|driver_?s?_?licen[cs]e|drivers_license|license_number|bank|bank_account|account_number|routing_number|iban|credit_card|card_number|debit_card|cvv|cvc|password|passcode|pin|login|biometric|fingerprint|faceprint|health|medical|diagnosis|genetic|race|racial|ethnicity|ethnic|religion|religious|union|sexual_orientation|sex_life|dob|date_of_birth|birth_date|birthdate|income|salary|credit_score)(_|$)/;
+
+const nameTokens = (name) => String(name ?? '').trim()
+  .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+  .toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/** True for a field name that denotes precise geolocation (not ZIP/region). */
+export function isPreciseGeolocationField(name) {
+  const tokens = nameTokens(name);
+  if (!tokens.length) return false;
+  const joined = tokens.join('_');
+  if (COARSE_LOCATION_FIELDS.has(joined)) return false;
+  return tokens.some((t) => PRECISE_GEO_TOKENS.has(t));
+}
+
+function looksSensitiveName(name) {
+  return SENSITIVE_NAME_RE.test(nameTokens(name).join('_'));
+}
+
+export function isSensitiveField(name, catalog = FIELD_CATALOG) {
+  const meta = catalog[name];
+  if (meta && meta.sensitive === true) return true;
+  return isPreciseGeolocationField(name) || looksSensitiveName(name);
+}
+
+function approvedReview(field, site, reviews) {
+  return reviews.find((r) => r && r.field === field && r.status === SPI_REVIEW_APPROVED && (!r.site || r.site === '*' || r.site === site)) ?? null;
+}
+
+/**
+ * CI guard (F18): fails when
+ *  - any catalog field lacks SPI metadata or a valid review_status;
+ *  - any site declares or collects a sensitive field without an approved review entry in the review register;
+ *  - any site declares or collects precise geolocation, or its sources call the browser geolocation API, unless an
+ *    approved review entry says precise geolocation is required (otherwise ZIP/region suffices).
+ * scanned: output of scanSites (collected fields). sources: [{ site, path, text }] repo sources to scan for geolocation APIs.
+ * Returns a list of errors (empty = ok). Errors name sites, forms and field names only: zero PII.
+ */
+export function checkSensitiveDataGuard({
+  inv = PRIVACY_INVENTORY, scanned = [], sources = [], catalog = FIELD_CATALOG, reviews = SENSITIVE_REVIEW_REGISTER,
+} = {}) {
+  const errors = [];
+  for (const [name, f] of Object.entries(catalog)) {
+    if (typeof f.sensitive !== 'boolean') errors.push('catalog field ' + name + ': missing sensitive yes/no tag');
+    if (f.sensitive === true && !f.sensitive_category) errors.push('catalog field ' + name + ': sensitive field has no sensitive_category');
+    if (f.sensitive === false && f.sensitive_category != null) errors.push('catalog field ' + name + ': non-sensitive field has a sensitive_category');
+    if (!('permitted_purpose' in f)) errors.push('catalog field ' + name + ': missing permitted_purpose');
+    if (!SPI_REVIEW_STATUSES.includes(f.review_status)) errors.push('catalog field ' + name + ': missing or invalid review_status');
+  }
+  for (const r of reviews) {
+    if (!r || typeof r.field !== 'string' || !r.field) errors.push('review register: entry without a field');
+    else if (!SPI_REVIEW_STATUSES.includes(r.status)) errors.push('review register: ' + r.field + ' has invalid status');
+  }
+  const scannedBySite = new Map(scanned.map((s) => [s.site, s]));
+  for (const s of inv.sites) {
+    const uses = new Map(); // field -> where
+    for (const form of s.forms) for (const f of form.fields) if (!uses.has(f)) uses.set(f, 'declares');
+    const sc = scannedBySite.get(s.site);
+    if (sc) for (const form of sc.forms) for (const f of form.fields) uses.set(f, uses.has(f) ? 'declares and collects' : 'collects');
+    for (const [field, where] of [...uses.entries()].sort()) {
+      const precise = isPreciseGeolocationField(field);
+      const sensitive = isSensitiveField(field, catalog);
+      if (!sensitive) continue;
+      const review = approvedReview(field, s.site, reviews);
+      if (!review) {
+        errors.push(s.site + ': ' + where + ' sensitive field "' + field + '" without an approved review entry');
+      }
+      if (precise && !(review && review.preciseGeolocationRequired === true)) {
+        errors.push(s.site + ': ' + where + ' precise geolocation field "' + field + '" where ZIP/region suffices');
+      }
+    }
+  }
+  for (const src of sources) {
+    if (src && typeof src.text === 'string' && PRECISE_GEO_SOURCE_RE.test(src.text)) {
+      const site = src.site ?? 'shared';
+      errors.push(site + ': ' + src.path + ' uses the browser geolocation API (precise geolocation) where ZIP/region suffices');
+    }
+  }
+  return errors;
+}
+
+/** Per-site SPI summary for the inventory document (field names only). */
+export function siteSensitiveSummary(site, catalog = FIELD_CATALOG) {
+  const sensitiveFields = sorted(site.fields.filter((f) => isSensitiveField(f, catalog)));
+  return {
+    collected: sensitiveFields.length > 0,
+    sensitiveFields,
+    review_status: SPI_REVIEW_PENDING,
+    lawyer_review_pending: true,
+  };
+}
+
 // ---------------------------------------------------------------- consent -> policy version link
 // Each consent record stores the consent wording version it saw (consent_version, e.g. v2). This table maps every
 // consent wording version to the privacy-policy version in force, so a consent record resolves to its policy
@@ -336,6 +453,10 @@ function fieldDetail(name) {
     stored: f.stored,
     purposeIds: [...f.purposes],
     retention: retentionFor(f.retention),
+    sensitive: f.sensitive === true,
+    sensitive_category: f.sensitive_category ?? null,
+    permitted_purpose: f.permitted_purpose ?? null,
+    review_status: f.review_status ?? SPI_REVIEW_PENDING,
   };
 }
 
@@ -363,7 +484,24 @@ export function buildInventoryDocument(inv = PRIVACY_INVENTORY) {
       categories: sorted(s.fields.map((f) => FIELD_CATALOG[f].category)),
       purposes: purposesFor(s.purposeIds),
       retention: retentionFor(sorted(s.fields.flatMap((f) => FIELD_CATALOG[f].retention))),
+      sensitiveClassification: {
+        ...siteSensitiveSummary(s),
+        fields: s.fields.map((f) => ({
+          field: f,
+          sensitive: FIELD_CATALOG[f].sensitive === true,
+          sensitive_category: FIELD_CATALOG[f].sensitive_category ?? null,
+          permitted_purpose: FIELD_CATALOG[f].permitted_purpose ?? null,
+          review_status: FIELD_CATALOG[f].review_status ?? SPI_REVIEW_PENDING,
+        })),
+      },
     })),
+    spiClassification: {
+      regulation: 'CCPA 1798.121, 11 CCR 7027; GDPR Art. 9',
+      review_status: SPI_REVIEW_PENDING,
+      lawyer_review_pending: true,
+      approvedReviewEntries: SENSITIVE_REVIEW_REGISTER.filter((r) => r.status === SPI_REVIEW_APPROVED).length,
+      sensitiveFieldCount: Object.values(FIELD_CATALOG).filter((f) => f.sensitive === true).length,
+    },
     rights: CONSUMER_RIGHTS,
   };
 }
