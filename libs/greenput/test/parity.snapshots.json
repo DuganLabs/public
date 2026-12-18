@@ -1,7 +1,7 @@
 {
   "basenative": {
     "https://basenative.com/": "1baf31567eedcae1dc2fe80610ccbdc5d866fad0cf57bbb6c31ae6d5c8914ce1",
-    "https://basenative.com/privacy": "f16059ea17038134d452b94741e6d38c230c1857310cd95c9a14e76188d541cd",
+    "https://basenative.com/privacy": "0f28eab05a917ec9cb8bde3951865e1a03fee26c83326a02deccd97a2a7f7286",
     "https://basenative.com/terms": "bc12b87012e0818f15e8c733f9bbd3906a635982665489650d7895c303c9ca4e",
     "https://basenative.com/login": "cc991416b4b3aefb54eb798588f4d29e58d18f78e93834354164ced07d94bf17",
     "https://basenative.com/app": "ae2beb4db8eb53b02d0cb19e51c32926ffd2fa9e8a10692b576286979fffc14c",
@@ -31,7 +31,7 @@
   },
   "duganlabs": {
     "https://duganlabs.com/": "6d529dad75e275a80c942f2652a4a0aadbcd10de7bb77441781d2d227c980580",
-    "https://duganlabs.com/privacy": "59aa8f814c6b0e4663760c6d73b8da4de5dbc29af5980ae9ebb2c9cbb8806fc8",
+    "https://duganlabs.com/privacy": "1f0d5c6630077709021eb756f6e7bddd271a93b5fb903af193b16a509ac25843",
     "https://duganlabs.com/terms": "2dabd968fbacfe55af9cbaf2d48566521cbd47925671b73efb26e8b14ec3fda5",
     "https://duganlabs.com/login": "f3ad1e2909aa2849e6034e085169ac724bb4f9fc7cca2e3cfb16aa5136d8a4f1",
     "https://duganlabs.com/app": "212950bb1db0d4b0443914f2e453bad3a5f00b8e2937c3dfa18262d254906d0f",
@@ -61,7 +61,7 @@
   },
   "hipowerinc": {
     "https://hipowerinc.com/": "3f71ec3f51391088f731e9858b2c988f9d52f3c465f68c6f59d2063261ccdc8c",
-    "https://hipowerinc.com/privacy": "a3300449c2fda5e83df47e0dd8935191f5982d64771d3a42254ec1f531575d87",
+    "https://hipowerinc.com/privacy": "aa32d3b3bee9438e2f8ff0fdbc035e9b500ad1fbee383ba79e415ad5b45d2ebd",
     "https://hipowerinc.com/terms": "690bd92b59c8f373fd07ff0e580b71cdd7a9cc36086b84171e30506548cab42b",
     "https://hipowerinc.com/login": "d7c23244ee3940b07cd3a54c4823b176ab32acdece5e520aa02a70488cb2fdde",
     "https://hipowerinc.com/app": "4dae015d6efdd03c11e9220df52a4df71474f0ce7414289394feef55508a5b86",
@@ -76,7 +76,7 @@
   },
   "pendingbusiness": {
     "https://pendingbusiness.com/": "a078b35a6b31f1662884436beea3ad8c54f428058f693c0667f9970f39dafe65",
-    "https://pendingbusiness.com/privacy": "935d150d0915d5dc7f0a5bd8c878d77ced0687725bf8571b6b931936c9815ee4",
+    "https://pendingbusiness.com/privacy": "8ee79406680824c55d4fc52a06fe6331e21717bf7339212bb668cf784588e102",
     "https://pendingbusiness.com/terms": "58dbe3e34573f5c8cfd9813df1567f43f2e0701173c4ceae522cd5717ce68769",
     "https://pendingbusiness.com/login": "4a81e9c1a7745fb768a4e0e49e37145307bf768217dd78cd807a914de50d146b",
     "https://pendingbusiness.com/app": "000312d4d04bae49fcfda57a6929f63ddf363e90c69ffb2329c55b62eca7c9aa",
@@ -91,7 +91,7 @@
   },
   "t4bs": {
     "https://t4bs.com/": "b9db368b09d68826b5603d817a76eab2482356c5c3a57e7767849af59caf7e4d",
-    "https://t4bs.com/privacy": "e204d7e8bef55c9d311658211f986fab9942245398bb03219bcb78397c47830c",
+    "https://t4bs.com/privacy": "e82cb3639eb3c86a7081a431cd0564d170ce8b0ba8c7c54748724642fab1e638",
     "https://t4bs.com/terms": "8c247c1e6d62dd73dad48743cbe510e0d0fc9c63e5626a30f4d1346da592ff2d",
     "https://t4bs.com/login": "90fa7d74ffd0831272e18fea3f90c473480c57b863bc23d9da9ca3cadfd89f98",
     "https://t4bs.com/app": "daf7eb8d5c517de17fe22c67e1d5dbb066fe7871069ed91e139223b88169f9eb",
@@ -121,7 +121,7 @@
   },
   "visitnorthwood": {
     "https://visitnorthwood.com/": "53f8337dc376cf33a073205714dbca837112c4a76a0d6c1658bddd7d58df37a2",
-    "https://visitnorthwood.com/privacy": "05d5ec989aee087e2931bb055ede271ad6cd6073e03c7c412d32b4d1e4490dfc",
+    "https://visitnorthwood.com/privacy": "cf93dabe3c165bf10b97080652eda6c5bbf5cfaeac464195d9d02137a6a22368",
     "https://visitnorthwood.com/terms": "9c836d56dcc91e499063d1fb1391221bbfd1a8261103e51e6950a30b4aeee42e",
     "https://visitnorthwood.com/login": "d8ba3319c1365f7fd7a643d21e4f8f0525708ad2a951177d2b80f2dab3a4817b",
     "https://visitnorthwood.com/app": "6026d92a8c4ef46e28ffc80a9e48f794523c1f39199a506b83c93475e3bd8249",
@@ -136,7 +136,7 @@
   },
   "warrendugan": {
     "https://warrendugan.com/": "e12745a83c87abe4c2240cd4dbef5fd1f39be23c91eebeec96296504c404076c",
-    "https://warrendugan.com/privacy": "9c08ab80d5cae8f1354b2356f49f500a0dc7fab3b2a389d44007c4bcc50e219d",
+    "https://warrendugan.com/privacy": "237ec4f4d422a4bea6308cf7e3283502f2c5d8cbaecdbb895f411d8a2dcd472e",
     "https://warrendugan.com/terms": "3c810ec7faa4d0a85fdd9b0bcfe4c7a7ec38a1c78e80ba62f35483176037457c",
     "https://warrendugan.com/login": "6c54502c34aae8da08b5d4325798150a9854e1ba6e41884e291395eacb34fa2b",
     "https://warrendugan.com/app": "1d2e5bd29a41efff39a61e01c5aaca6c0fc2e6fcc16b72233fcec90d855fd5c8",
@@ -151,7 +151,7 @@
   },
   "warrenmd": {
     "https://warrenmd.com/": "a70182814109ef8ff0be4e33fc0625ec3975263aa1fed2b367eee72b9c16d639",
-    "https://warrenmd.com/privacy": "1b48fe3aa6df5084c58dd682cd1da578c315399c34673162a4f6c058f0484c57",
+    "https://warrenmd.com/privacy": "48ee28ee7d6ce9d76ede76075070ceb11c51f4b4462311434fb6dc775d0e3054",
     "https://warrenmd.com/terms": "9ea1667e5b7cfed2e06ad797a32e1ac0d2c9c741ea4c4a65f425d5dede2e3f81",
     "https://warrenmd.com/login": "5b35ad3df81046254099b7f0c721ad96a3f7d602549f55fb1c3db7f1fda05c93",
     "https://warrenmd.com/app": "37cd0c6581f5aafa0e8f67270584815da33a3e046672fcee099146b635d357e7",
