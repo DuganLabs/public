@@ -56,7 +56,7 @@ export function sanitizeRows(input, migrated = new Set()) {
     for (const k of COUNTS) row[k] = r[k] ?? 0;
     row.intakeMs = samples(r.intakeMs);
     row.unsubscribeMs = samples(r.unsubscribeMs);
-    // Optional gate inputs: kept only when dl-leads records them (it does not today).
+    // Optional gate inputs (greenput T418923): kept only when dl-leads records them.
     if (typeof r.firstSendAt === 'string' && !Number.isNaN(Date.parse(r.firstSendAt))) row.firstSendAt = r.firstSendAt;
     if (isCount(r.unsubscribeFailures)) row.unsubscribeFailures = r.unsubscribeFailures;
     rows.push(row);
@@ -93,7 +93,7 @@ export function dogfoodIssues(boards = []) {
  * supplied by operations). Anything not recorded is "unknown" and can never pass: the gate fails closed.
  * Rates are measured over all sends of the migrated DuganLabs domains.
  */
-export function flowGate({ rows, migratedDomains, sev1Incidents = null, now = Date.now(), gate = GATE }) {
+export function flowGate({ rows, migratedDomains, sev1Incidents = null, unsubscribeFailures = null, now = Date.now(), gate = GATE }) {
   const onFlow = rows.filter((r) => migratedDomains.has(r.domain));
   const sent = onFlow.reduce((a, r) => a + r.sent, 0);
   const hard = onFlow.reduce((a, r) => a + r.hardBounces, 0);
@@ -115,8 +115,10 @@ export function flowGate({ rows, migratedDomains, sev1Incidents = null, now = Da
   const complaint = sent > 0 ? complaints / sent : null;
   crit.push({ id: 'complaint', label: 'complaint rate below ' + gate.maxComplaintRate * 100 + '%', status: complaint === null ? 'unknown' : complaint < gate.maxComplaintRate ? 'pass' : 'fail', detail: complaint === null ? 'no sends recorded yet' : pct(complaint) + ' (' + complaints + ' complaints / ' + sent + ' sends)' });
 
+  // The flow-wide total from dl-leads (header x-dl-unsubscribe-failures) wins: it includes failures that could not be
+  // attributed to a domain and is known even when no domain has a row yet. Otherwise sum the per-domain counts.
   const ufKnown = onFlow.length > 0 && onFlow.every((r) => isCount(r.unsubscribeFailures));
-  const uf = ufKnown ? onFlow.reduce((a, r) => a + r.unsubscribeFailures, 0) : null;
+  const uf = isCount(unsubscribeFailures) ? unsubscribeFailures : ufKnown ? onFlow.reduce((a, r) => a + r.unsubscribeFailures, 0) : null;
   crit.push({ id: 'unsubscribe', label: '0 unsubscribe failures', status: uf === null ? 'unknown' : uf === 0 ? 'pass' : 'fail', detail: uf === null ? 'unsubscribe failures are not recorded by dl-leads yet' : uf + ' recorded' });
 
   const s1 = isCount(sev1Incidents) ? sev1Incidents : null;
@@ -130,14 +132,16 @@ export function flowGate({ rows, migratedDomains, sev1Incidents = null, now = Da
  * signup with double opt-in (the GreenPut email-subscribe flow, brief F24).
  * boards: [{ app, pm }] scanned for "source: dogfood" cards.
  */
-export function buildDogfoodReport({ leadsRows, leadsError = null, tenants = [], boards = [], sev1Incidents = null, now = new Date() }) {
+export function buildDogfoodReport({ leadsRows, leadsError = null, tenants = [], boards = [], sev1Incidents = null, unsubscribeFailures = null, now = new Date() }) {
   const migrated = new Set(tenants.filter((t) => t?.content?.signup?.enabled === true && t?.content?.signup?.doubleOptIn?.enabled === true && typeof t.content.domain === 'string').map((t) => t.content.domain));
   const clean = leadsRows === null || leadsRows === undefined ? null : sanitizeRows(leadsRows, migrated);
   const error = leadsError ?? (leadsRows !== null && leadsRows !== undefined && clean === null ? 'dl-leads /scorecard did not return a list' : null);
   const rows = clean?.rows ?? [];
   // Every migrated domain is listed, even with no events yet, so an empty domain reads as "no data", not as missing.
   const seen = new Set(rows.map((r) => r.domain));
-  const all = [...rows, ...[...migrated].filter((d) => !seen.has(d)).map((d) => ({ domain: d, migrated: true, sent: 0, pending: 0, confirmed: 0, unsubscribed: 0, suppressed: 0, hardBounces: 0, softBounces: 0, complaints: 0, flowErrors: 0, intakeMs: [], unsubscribeMs: [] }))].sort((a, b) => a.domain.localeCompare(b.domain));
+  // T418923: when dl-leads records unsubscribe failures (flow-wide total present), a migrated domain with no row has 0.
+  const recorded = isCount(unsubscribeFailures) || rows.some((r) => isCount(r.unsubscribeFailures)) ? { unsubscribeFailures: 0 } : {};
+  const all = [...rows, ...[...migrated].filter((d) => !seen.has(d)).map((d) => ({ domain: d, migrated: true, sent: 0, pending: 0, confirmed: 0, unsubscribed: 0, suppressed: 0, hardBounces: 0, softBounces: 0, complaints: 0, flowErrors: 0, intakeMs: [], unsubscribeMs: [], ...recorded }))].sort((a, b) => a.domain.localeCompare(b.domain));
   const card = buildScorecard(all);
   const domains = card.domains.map((d, i) => ({
     ...d,
@@ -149,7 +153,7 @@ export function buildDogfoodReport({ leadsRows, leadsError = null, tenants = [],
   const intake = all.flatMap((r) => r.intakeMs ?? []);
   const unsub = all.flatMap((r) => r.unsubscribeMs ?? []);
   const t = card.totals;
-  const gates = FLOW_TYPES.map((flow) => ({ flow, ...flowGate({ rows: all, migratedDomains: migrated, sev1Incidents, now: now.getTime() }) }));
+  const gates = FLOW_TYPES.map((flow) => ({ flow, ...flowGate({ rows: all, migratedDomains: migrated, sev1Incidents, unsubscribeFailures, now: now.getTime() }) }));
   return {
     generatedAt: now.toISOString(),
     windowStart: new Date(now.getTime() - WEEK).toISOString(),
@@ -164,7 +168,7 @@ export function buildDogfoodReport({ leadsRows, leadsError = null, tenants = [],
       p95IntakeMs: percentile(intake, 95),
       p95UnsubscribeMs: percentile(unsub, 95),
       unsubscribeSamples: unsub.length,
-      unsubscribeFailures: null,
+      unsubscribeFailures: isCount(unsubscribeFailures) ? unsubscribeFailures : all.length && all.every((r) => isCount(r.unsubscribeFailures)) ? all.reduce((a, r) => a + r.unsubscribeFailures, 0) : null,
     },
     migrated: { count: migrated.size, domains: [...migrated].sort() },
     gates,
@@ -178,7 +182,9 @@ export async function fetchLeadsScorecard(env) {
   try {
     const r = await env.LEADS.fetch('https://leads.internal/scorecard', { method: 'GET' });
     if (!r.ok) return { rows: null, error: 'dl-leads /scorecard answered HTTP ' + r.status };
-    return { rows: await r.json(), error: null };
+    // T418923: flow-wide gate inputs travel as headers beside the row array. Absent (older dl-leads) means not recorded.
+    const hdr = (name) => { const v = r.headers.get(name); return v !== null && /^\d{1,9}$/.test(v.trim()) ? Number(v.trim()) : null; };
+    return { rows: await r.json(), error: null, sev1Incidents: hdr('x-dl-sev1-incidents'), unsubscribeFailures: hdr('x-dl-unsubscribe-failures') };
   } catch {
     return { rows: null, error: 'dl-leads /scorecard could not be reached' };
   }
@@ -273,7 +279,7 @@ export function weeklyMarkdown(m) {
     '- Delivery rate: ' + pct(t.deliveryRate),
     '- Bounce rate: ' + pct(t.bounceRate),
     '- Complaint rate: ' + pct(t.complaintRate),
-    '- Unsubscribe latency p95: ' + ms(t.p95UnsubscribeMs) + ' (' + t.unsubscribeSamples + ' samples); unsubscribe failures: not recorded',
+    '- Unsubscribe latency p95: ' + ms(t.p95UnsubscribeMs) + ' (' + t.unsubscribeSamples + ' samples); unsubscribe failures: ' + (isCount(t.unsubscribeFailures) ? t.unsubscribeFailures : 'not recorded'),
     '- Flow errors: ' + t.flowErrors,
     '- Intake latency p95: ' + ms(t.p95IntakeMs),
     '- Migrated domains: ' + m.migrated.count + ' (' + (m.migrated.domains.join(', ') || 'none') + ')',
@@ -303,8 +309,9 @@ export function withScorecard(next, { content, tenants = [], boards = [], sev1In
     const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
     if (path !== SCORECARD_PATH && path !== SCORECARD_PATH + '.json' && path !== SCORECARD_PATH + '.md') return next(request, env, who);
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD', ...SECURITY } });
-    const { rows, error } = await fetchLeadsScorecard(env);
-    const model = buildDogfoodReport({ leadsRows: rows, leadsError: error, tenants, boards, sev1Incidents, now: now() });
+    const { rows, error, sev1Incidents: recordedSev1, unsubscribeFailures } = await fetchLeadsScorecard(env);
+    // An explicit sev1Incidents option (operations) wins; otherwise the count dl-leads recorded.
+    const model = buildDogfoodReport({ leadsRows: rows, leadsError: error, tenants, boards, sev1Incidents: sev1Incidents ?? recordedSev1 ?? null, unsubscribeFailures: unsubscribeFailures ?? null, now: now() });
     const head = request.method === 'HEAD';
     if (path === SCORECARD_PATH + '.json') return new Response(head ? null : JSON.stringify(model), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     if (path === SCORECARD_PATH + '.md') return new Response(head ? null : weeklyMarkdown(model), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...SECURITY } });

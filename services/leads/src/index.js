@@ -26,7 +26,7 @@ import { ledger, recordConsentText } from './ledger.js';
 import { handleConsentRoute } from './consent-ledger.js';
 import { unsubscribeAction, suppressionCheck, suppressionCounts, mailEvent } from './suppression.js';
 import { fromProviderMailEvent, reportMailEvent } from '../../../libs/greenput/src/unsubscribe.js';
-import { scorecard, mailSent, latencyFor } from './counters.js';
+import { scorecard, mailSent, latencyFor, recordUnsubscribeFailure, recordSev1 } from './counters.js';
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -303,7 +303,13 @@ export default {
         const b = await request.json().catch(() => null);
         if (!b || typeof b.token !== 'string') return json({ ok: false, code: 'invalid' }, 400);
         const ipHash = typeof b.ip === 'string' && b.ip ? await sha256((env.IP_SALT ?? 'dl') + ':' + b.ip) : null;
-        return await unsubscribeAction(env, b, ipHash);
+        try {
+          return await unsubscribeAction(env, b, ipHash);
+        } catch (e) {
+          // T418923: an unsubscribe that failed (HTTP 500) is counted for the scorecard gate, then reported as before.
+          await recordUnsubscribeFailure(env, b);
+          throw e;
+        }
       }
       if (request.method === 'POST' && url.pathname === '/suppression/check') return await suppressionCheck(env, await request.json().catch(() => null));
       if (request.method === 'POST' && url.pathname === '/mail-event') return await mailEvent(env, request);
@@ -318,6 +324,7 @@ export default {
       if (request.method === 'POST' && url.pathname === '/auth/passkeys') return await addPasskey(request, env);
       if (request.method === 'POST' && url.pathname === '/auth/passkeys/counter') return await updatePasskeyCounter(request, env);
       if (url.pathname === '/scorecard' && (request.method === 'GET' || request.method === 'HEAD')) return await scorecard(request, env, url);
+      if (request.method === 'POST' && url.pathname === '/sev1') return await recordSev1(request, env, url);
       if (request.method === 'POST' && url.pathname === '/mail-sent') return await mailSent(env, await request.json().catch(() => null));
       if (url.pathname.startsWith('/consent/')) { const r = await handleConsentRoute(request, env, url); if (r) return r; }
       if (request.method === 'GET' && url.pathname === '/healthz') return json({ ok: true });
