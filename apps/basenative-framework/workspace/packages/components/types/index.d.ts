@@ -18,8 +18,8 @@ export interface ComponentDef {
   root: string;
   create: (props: never) => unknown;
   registerVariants: (registry: Registry) => void;
-  template: URL;
-  styles: URL;
+  template: URL | null;
+  styles: URL | null;
 }
 
 export interface Registry {

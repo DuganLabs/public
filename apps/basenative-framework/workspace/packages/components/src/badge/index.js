@@ -29,7 +29,7 @@ export function registerVariants(registry) {
   registry.registerVariant('badge', 'danger');
 }
 
-export const template = new URL('./index.html', import.meta.url);
-export const styles = new URL('./styles.css', import.meta.url);
+export const template = import.meta.url ? new URL('./index.html', import.meta.url) : null;
+export const styles = import.meta.url ? new URL('./styles.css', import.meta.url) : null;
 export const badge = { name, root, create, registerVariants, template, styles };
 export default badge;
