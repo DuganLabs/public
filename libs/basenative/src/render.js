@@ -32,7 +32,8 @@ const markEl = (c) => (hasMark(c)
  * og:image path per page (duganlabs/T13, F11): the home card, a privacy card, a terms card, and the
  * home card for everything else (login, owner and error pages, which stay noindex).
  */
-export const ogPath = (path) => (path === '/privacy' ? '/og/privacy.png' : path === '/terms' ? '/og/terms.png' : '/og.png');
+// /terms is served only on sites with a legalName; elsewhere /terms is a 404 error page and keeps the home card.
+export const ogPath = (path, c) => (path === '/privacy' ? '/og/privacy.png' : path === '/terms' && c?.legalName ? '/og/terms.png' : '/og.png');
 
 /** Public operator byline, used in the footer. Empty when the site has no legalName. */
 export function operatorByline(c) {
@@ -65,7 +66,7 @@ export function beaconTag(token, nonce) {
 export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
-  const ogUrl = `https://${c.domain}${ogPath(path)}`;
+  const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
   const tc = themeColors(c.theme);
   return '<!doctype html>' + html`<html lang="en">
 <head>

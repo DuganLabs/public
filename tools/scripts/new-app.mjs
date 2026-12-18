@@ -75,7 +75,7 @@ function printChecklist() {
 }
 
 /** Files tools/brand/build.mjs writes into apps/<name>/brand (a test keeps this list equal to a built site's). */
-const BRAND_FILES = ['assets.generated.js', 'apple-touch-icon.png', 'favicon-dark.png', 'favicon-light.png', 'favicon.ico', 'favicon.svg', 'logo-dark.svg', 'logo-light.svg', 'og-home.png', 'og-privacy.png'];
+const BRAND_FILES = ['assets.generated.js', 'apple-touch-icon.png', 'favicon-dark.png', 'favicon-light.png', 'favicon.ico', 'favicon.svg', 'logo-dark.svg', 'logo-light.svg', 'og-home.png', 'og-privacy.png', 'og-terms.png'];
 
 /**
  * --preflight: read-only go-live check of the repo-side onboarding steps (duganlabs T61, F34). It reads
