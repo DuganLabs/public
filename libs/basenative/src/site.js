@@ -16,6 +16,9 @@ import { createPasskeyAuth, landingPath, relyingPartyId, LOCAL_HOSTS } from './a
 
 export { withNoTransform, landingPath, relyingPartyId };
 
+// T63: any Cloudflare Web Analytics beacon <script> in a rendered page (see beaconTag in render.js).
+const BEACON_SCRIPT_RE = /<script\b[^>]*\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js"[^>]*><\/script>/g;
+
 const nonceOf = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 
 export function favicon(c) {
@@ -175,10 +178,15 @@ async function handleRequest(c, request, env, assets, options, auth) {
   }
   const nonce = nonceOf();
   const home = ownerHost ? `https://${c.domain}/` : '/';
+  // T63 (duganlabs F35): /confirm/<token> and /unsubscribe/<token> carry a signed email token in the path, so they
+  // never emit the Cloudflare Web Analytics beacon (the beacon reports the page URL) or allow it in the CSP, and they
+  // send Referrer-Policy: no-referrer so the token never travels in a Referer header. Every HTML answer goes through
+  // page(), including host routes (libs/greenput confirm/unsubscribe) and 404/405/502 answers on those paths.
+  const tokenPage = /^\/(confirm|unsubscribe)(\/|$)/.test(path);
   const page = (body, status = 200, { allowTurnstile = false, allowScript = false, analytics = false, cache = 'private, no-cache', extra = {} } = {}) =>
-    new Response(body, {
+    new Response(tokenPage ? body.replace(BEACON_SCRIPT_RE, '') : body, {
       status,
-      headers: htmlHeaders(nonce, { allowTurnstile, allowScript, analytics, extra: { 'cache-control': withNoTransform(cache), ...extra } }),
+      headers: htmlHeaders(nonce, { allowTurnstile, allowScript, analytics: analytics && !tokenPage, extra: { 'cache-control': withNoTransform(cache), ...extra, ...(tokenPage ? { 'referrer-policy': 'no-referrer' } : {}) } }),
     });
   // Cloudflare Web Analytics beacon: public apex pages only (never the owner area), and only
   // for sites that carry an analyticsToken in content.json.

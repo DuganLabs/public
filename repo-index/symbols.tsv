@@ -5211,7 +5211,7 @@ createSessionManager	function	apps/basenative-framework/workspace/packages/auth/
 createSessionManager	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	62
 createSessionState	function	apps/t4bs/private/src/lib/session-state.js	12
 createSite	export	libs/basenative/src/index.js	7
-createSite	function	libs/basenative/src/site.js	103
+createSite	function	libs/basenative/src/site.js	106
 createSmtpTransport	export	apps/basenative-framework/workspace/packages/notify/src/index.js	3
 createSmtpTransport	function	apps/basenative-framework/workspace/packages/notify/src/transports/smtp.js	10
 createSmtpTransport	function	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	43
@@ -6004,13 +6004,13 @@ FaqItem	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-d
 faqLd	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/schema.ts	78
 fastify	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	16
 favicon	export	libs/basenative/src/index.js	7
-favicon	function	libs/basenative/src/site.js	21
+favicon	function	libs/basenative/src/site.js	24
 FAVICON_DARK	export	libs/basenative/src/logo.js	43
 FAVICON_LIGHT	export	libs/basenative/src/logo.js	42
 FaviconBundle	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	42
 faviconColors	function	libs/basenative/src/brand.js	222
 faviconIco	export	libs/basenative/src/index.js	7
-faviconIco	function	libs/basenative/src/site.js	26
+faviconIco	function	libs/basenative/src/site.js	29
 FaviconSpec	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	25
 FaviconSpec	export	apps/basenative-framework/workspace/packages/favicon/types/render.d.ts	8
 faviconSvg	export	libs/basenative/src/index.js	12

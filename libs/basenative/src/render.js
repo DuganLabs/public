@@ -428,7 +428,7 @@ export function privacy(c, { nonce, analytics = '' }) {
   <p>To leave the list, use the unsubscribe link in any email we send, or reply to it and ask us to delete your details.</p>
   <p>Spam protection is provided by Cloudflare Turnstile.</p>`;
   const stats = analytics
-    ? html`<p>We use Cloudflare Web Analytics to count visits. It does not use cookies or track you across sites.</p>`
+    ? html`<p>We use Cloudflare Web Analytics to count visits. It does not use cookies or track you across sites. Cloudflare: “Cloudflare Web Analytics does not use any client-side state, such as cookies or localStorage, to collect usage metrics.” (<a href="https://www.cloudflare.com/web-analytics/">source</a>)</p>`
     : '';
   const body = html`${nav(c)}<main id="main" tabindex="-1" class="wrap prose">
   <h1>Privacy</h1>
