@@ -1,6 +1,6 @@
 # F21 — Shared loader package every app imports for the consent platform (GTM optional)
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
