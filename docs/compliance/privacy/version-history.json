@@ -1,0 +1,50 @@
+{
+  "schema": "greenput.privacy.version-history.v1",
+  "currentPolicyVersion": "f12-policy-v1",
+  "lawyer_review_pending": true,
+  "consentPolicyVersionMap": [
+    {
+      "consentVersion": "v1",
+      "policyVersion": "f12-policy-v1",
+      "note": "legacy consent wording"
+    },
+    {
+      "consentVersion": "v2",
+      "policyVersion": "f12-policy-v1",
+      "note": "current GreenPut consent wording"
+    }
+  ],
+  "versions": [
+    {
+      "policyVersion": "f12-policy-v1",
+      "effectiveDate": "2026-12-18",
+      "contentHash": "1726eae618959512741cdcbbc192ed748bce7fcdbbf7192b356a2b81d36fd68d",
+      "artifacts": {
+        "docs/compliance/privacy/inventory.json": "abe08e5b7d9a7aa6daae762f1637d42c271f06a527de5491df335dac23a4dea8",
+        "docs/compliance/privacy/notices/basenative.md": "70e212dd51c6d9054f68fddb7b487f17102872cd8ff459f9e97221a076bb899c",
+        "docs/compliance/privacy/notices/boxsized.md": "8f5d9e42ea41b9c1bf12de81a0d832ae0fbd494b3b8604b0ff23ec298ed398cb",
+        "docs/compliance/privacy/notices/duganlabs.md": "3e10c43211e44df9d6ad3a981b82491171b89731c343e43cf9145ee690052ba9",
+        "docs/compliance/privacy/notices/greenput.md": "d6a7e8f18aa12a0f724e88c264c68964a7eda9caa74e4699650371715d6253c9",
+        "docs/compliance/privacy/notices/hipowerinc.md": "3187ef578f83272774b33a2ff5c05bbbf8c819b3134424aa5df71aee2daba881",
+        "docs/compliance/privacy/notices/pendingbusiness.md": "9ab9de21ac0de79cb8182225ba5a7289af77cde576c5395ea66bdd44170a7712",
+        "docs/compliance/privacy/notices/t4bs.md": "26e4f2b2cc112a7f0266e6a7b8d8e6b2e2c9009d3b3672e5fe4274be7e21fb93",
+        "docs/compliance/privacy/notices/theduganhouse.md": "9c9b6e2f7d78c6bd0a2402748c07bb0fa67cd6f4209c30011f6860a3bf9647d9",
+        "docs/compliance/privacy/notices/visitnorthwood.md": "abc356b08f7ed62762d52f607979356e6befd80de6e877016e7208228110298b",
+        "docs/compliance/privacy/notices/warrendugan.md": "a669cb2bbcb1c486a9e5b6264c949d9dc8f119275afa72ad9c64d5ef60edc628",
+        "docs/compliance/privacy/notices/warrenmd.md": "eb0175a2b1f91877f90ef7c05200e37518132ea01197e422ce7031637d983594",
+        "docs/compliance/privacy/policies/basenative.md": "ed480203dc3c150bb27d4de8af5acb50d12450518dad14b70623e95207b57872",
+        "docs/compliance/privacy/policies/boxsized.md": "3a9e162a1f56662c89d6408df223f60eea64b2f96b0fbcba6431520be92491b6",
+        "docs/compliance/privacy/policies/duganlabs.md": "777d23b7a9d23a6fd334fb9da90020e9be9f8e7de84afc29eda65a0868424345",
+        "docs/compliance/privacy/policies/greenput.md": "0fd4161bb0d1f8047e0a1191eaf0fe73d972cf4dea69369d2662da676382de5d",
+        "docs/compliance/privacy/policies/hipowerinc.md": "57782a602df05d2b5a4285af96a5ea6f4d99b434081b6b4d412d8d8cb221a1d8",
+        "docs/compliance/privacy/policies/pendingbusiness.md": "c0885d4dd96164427890e47d413ce07d0ab7831a4a517243d44e635bfef1d475",
+        "docs/compliance/privacy/policies/t4bs.md": "795c196aeb6c903f711c0019ae14598af1208c9730408e165fb931b8532f1bb6",
+        "docs/compliance/privacy/policies/theduganhouse.md": "42edc55c3d1ed617383c0cd4ea32eafb3f6e9c797404ee4bd4908c5e21623e34",
+        "docs/compliance/privacy/policies/visitnorthwood.md": "e0e043149d5bbb9b799e3068eb6afe6c0262aa960fd06367ebfc9491b14fae94",
+        "docs/compliance/privacy/policies/warrendugan.md": "8bc94e16e0b81466ca3f79968acbea1d7ae321748deab70728eec9b68ae22842",
+        "docs/compliance/privacy/policies/warrenmd.md": "e01c687c889420e55cd7d1f9c433e04cebb7871703b557a73a41b4e0474bb731"
+      },
+      "lawyer_review_pending": true
+    }
+  ]
+}

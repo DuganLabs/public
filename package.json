@@ -17,6 +17,7 @@
     "pm": "node tools/pm/sync.mjs",
     "repo-index": "node tools/repo-index/build.mjs",
     "compliance:ropa": "node tools/compliance/generate-ropa.mjs",
+    "compliance:privacy": "node tools/compliance/generate-privacy-inventory.mjs",
     "secrets:drift": "node tools/secrets/drift.mjs",
     "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c services/leads/wrangler.toml --persist-to .wrangler/state",
     "brand:build": "node tools/brand/build.mjs",

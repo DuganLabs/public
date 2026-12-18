@@ -92,5 +92,12 @@ if ! out=$(node tools/compliance/generate-ropa.mjs --check 2>&1); then
 else
   echo "guard: $out"
 fi
+# 11. Privacy data inventory, policy/notice drafts and version history are fresh, and no form collects a field the
+#     inventory does not declare (greenput/T14, F12). Pure node.
+if ! out=$(node tools/compliance/generate-privacy-inventory.mjs --check 2>&1); then
+  err "privacy inventory/policy drafts drifted, or a form collects an undeclared field (run pnpm compliance:privacy and commit docs/compliance/privacy/):"; echo "$out" | head -8
+else
+  echo "guard: $out"
+fi
 [[ $fail -eq 0 ]] && echo "guard: ok"
 exit $fail

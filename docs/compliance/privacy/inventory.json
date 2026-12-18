@@ -1,0 +1,5272 @@
+{
+  "schema": "greenput.privacy.inventory.v1",
+  "inventoryVersion": "f12-inventory-v1",
+  "policyVersion": "f12-policy-v1",
+  "lawfulBasisRegisterVersion": "f17-register-v1",
+  "retentionScheduleVersion": "f16-retention-v1",
+  "lawyer_review_pending": true,
+  "livePrivacyCopyStatus": "unchanged_pending_cdo_and_lawyer_signoff",
+  "controller": {
+    "name": "DuganLabs (GreenPut)",
+    "role": "Controller / Business (CCPA)",
+    "jurisdictions": [
+      "US-CA (CCPA/CPRA)",
+      "US-Federal (TCPA/CAN-SPAM)",
+      "EU/UK (GDPR Art. 6, 28, 30)"
+    ]
+  },
+  "fieldCatalog": {
+    "category": {
+      "field": "category",
+      "label": "Game phrase category",
+      "category": "game_content",
+      "ccpaCategory": "User-submitted game content (category)",
+      "stored": false,
+      "purposeIds": [],
+      "retention": []
+    },
+    "cf-turnstile-response": {
+      "field": "cf-turnstile-response",
+      "label": "Turnstile bot-check token",
+      "category": "security_signals",
+      "ccpaCategory": "Internet activity (bot-check token)",
+      "stored": false,
+      "purposeIds": [
+        "lead_intake_and_routing"
+      ],
+      "retention": []
+    },
+    "channel": {
+      "field": "channel",
+      "label": "Contact channel",
+      "category": "preferences",
+      "ccpaCategory": "Privacy preference choice (contact channel)",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "code": {
+      "field": "code",
+      "label": "Emailed verification code",
+      "category": "verification",
+      "ccpaCategory": "Verification code (double opt-in)",
+      "stored": false,
+      "purposeIds": [
+        "marketing_email_and_doi"
+      ],
+      "retention": []
+    },
+    "consent": {
+      "field": "consent",
+      "label": "Consent checkbox choice",
+      "category": "consent_proof",
+      "ccpaCategory": "Consent choice and proof record",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "consent_version": {
+      "field": "consent_version",
+      "label": "Consent wording version shown",
+      "category": "consent_proof",
+      "ccpaCategory": "Consent disclosure version shown",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "contact": {
+      "field": "contact",
+      "label": "Email address or phone number",
+      "category": "identifiers",
+      "ccpaCategory": "Identifiers (email address or phone number)",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "preferences_link_requests",
+          "label": "Short-lived preferences center signed-link issuance records (hashed contact only)",
+          "period": "30 days",
+          "trigger": "after the event was recorded",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "cookieKey": {
+      "field": "cookieKey",
+      "label": "Cookie category",
+      "category": "preferences",
+      "ccpaCategory": "Cookie category choice",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "email": {
+      "field": "email",
+      "label": "Email address",
+      "category": "identifiers",
+      "ccpaCategory": "Identifiers (email address)",
+      "stored": true,
+      "purposeIds": [
+        "marketing_email_and_doi",
+        "lead_intake_and_routing"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "granted": {
+      "field": "granted",
+      "label": "Preference granted flag",
+      "category": "preferences",
+      "ccpaCategory": "Privacy preference choice (granted or withdrawn)",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "interest": {
+      "field": "interest",
+      "label": "Request details",
+      "category": "service_request",
+      "ccpaCategory": "Commercial information (free-text request details)",
+      "stored": true,
+      "purposeIds": [
+        "lead_intake_and_routing"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "kind": {
+      "field": "kind",
+      "label": "Preference type",
+      "category": "preferences",
+      "ccpaCategory": "Privacy preference choice",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "limit": {
+      "field": "limit",
+      "label": "Limit sensitive data",
+      "category": "preferences",
+      "ccpaCategory": "Limit use of sensitive personal information choice",
+      "stored": true,
+      "purposeIds": [
+        "opt_out_suppression_and_precontact_gate"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "listId": {
+      "field": "listId",
+      "label": "Email list",
+      "category": "preferences",
+      "ccpaCategory": "Privacy preference choice (email list)",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "name": {
+      "field": "name",
+      "label": "Name",
+      "category": "identifiers",
+      "ccpaCategory": "Identifiers (name)",
+      "stored": true,
+      "purposeIds": [
+        "lead_intake_and_routing"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "optOut": {
+      "field": "optOut",
+      "label": "Sale/share opt-out",
+      "category": "preferences",
+      "ccpaCategory": "Opt-out of sale/share choice",
+      "stored": true,
+      "purposeIds": [
+        "opt_out_suppression_and_precontact_gate"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "phone": {
+      "field": "phone",
+      "label": "Mobile phone number",
+      "category": "identifiers",
+      "ccpaCategory": "Identifiers (phone number)",
+      "stored": true,
+      "purposeIds": [
+        "lead_intake_and_routing"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "phrase": {
+      "field": "phrase",
+      "label": "Game phrase",
+      "category": "game_content",
+      "ccpaCategory": "User-submitted game content (phrase)",
+      "stored": false,
+      "purposeIds": [],
+      "retention": []
+    },
+    "q": {
+      "field": "q",
+      "label": "Owner leads search query",
+      "category": "owner_search",
+      "ccpaCategory": "Owner search query (lead email or name)",
+      "stored": false,
+      "purposeIds": [
+        "owner_authentication_and_security"
+      ],
+      "retention": []
+    },
+    "sellerId": {
+      "field": "sellerId",
+      "label": "Seller",
+      "category": "preferences",
+      "ccpaCategory": "Privacy preference choice (seller)",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "service": {
+      "field": "service",
+      "label": "Service requested",
+      "category": "service_request",
+      "ccpaCategory": "Commercial information (service requested)",
+      "stored": true,
+      "purposeIds": [
+        "lead_intake_and_routing"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "setupToken": {
+      "field": "setupToken",
+      "label": "Owner enrollment setup token",
+      "category": "owner_credentials",
+      "ccpaCategory": "Owner enrollment token",
+      "stored": false,
+      "purposeIds": [
+        "owner_authentication_and_security"
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "sms_consent": {
+      "field": "sms_consent",
+      "label": "SMS consent checkbox choice",
+      "category": "consent_proof",
+      "ccpaCategory": "SMS consent choice and proof record",
+      "stored": true,
+      "purposeIds": [
+        "tcpa_consent_proof_ledger"
+      ],
+      "retention": [
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "source": {
+      "field": "source",
+      "label": "Owner leads search source filter",
+      "category": "owner_search",
+      "ccpaCategory": "Owner search filter (lead source)",
+      "stored": false,
+      "purposeIds": [
+        "owner_authentication_and_security"
+      ],
+      "retention": []
+    },
+    "username": {
+      "field": "username",
+      "label": "Owner username (passkey autofill)",
+      "category": "owner_credentials",
+      "ccpaCategory": "Owner account identifier (passkey login)",
+      "stored": true,
+      "purposeIds": [
+        "owner_authentication_and_security"
+      ],
+      "retention": [
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    "zip": {
+      "field": "zip",
+      "label": "ZIP code",
+      "category": "identifiers",
+      "ccpaCategory": "Identifiers / geolocation (ZIP code)",
+      "stored": true,
+      "purposeIds": [
+        "lead_intake_and_routing"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        }
+      ]
+    }
+  },
+  "consentPolicyVersionMap": [
+    {
+      "consentVersion": "v1",
+      "policyVersion": "f12-policy-v1",
+      "note": "legacy consent wording"
+    },
+    {
+      "consentVersion": "v2",
+      "policyVersion": "f12-policy-v1",
+      "note": "current GreenPut consent wording"
+    }
+  ],
+  "sites": [
+    {
+      "site": "basenative",
+      "domain": "basenative.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "boxsized",
+      "domain": "boxsized.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "duganlabs",
+      "domain": "duganlabs.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "greenput",
+      "domain": "greenput.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "preferences_request_link",
+          "label": "Preferences link request",
+          "path": "/preferences",
+          "audience": "consumer",
+          "source": "libs/greenput/src/preferences.js",
+          "fields": [
+            {
+              "field": "contact",
+              "label": "Email address or phone number",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address or phone number)",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "preferences_link_requests",
+                  "label": "Short-lived preferences center signed-link issuance records (hashed contact only)",
+                  "period": "30 days",
+                  "trigger": "after the event was recorded",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "preferences_toggles",
+          "label": "Preferences toggles",
+          "path": "/preferences/:token",
+          "audience": "consumer",
+          "source": "libs/greenput/src/preferences.js",
+          "fields": [
+            {
+              "field": "channel",
+              "label": "Contact channel",
+              "category": "preferences",
+              "ccpaCategory": "Privacy preference choice (contact channel)",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "cookieKey",
+              "label": "Cookie category",
+              "category": "preferences",
+              "ccpaCategory": "Cookie category choice",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "granted",
+              "label": "Preference granted flag",
+              "category": "preferences",
+              "ccpaCategory": "Privacy preference choice (granted or withdrawn)",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "kind",
+              "label": "Preference type",
+              "category": "preferences",
+              "ccpaCategory": "Privacy preference choice",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "limit",
+              "label": "Limit sensitive data",
+              "category": "preferences",
+              "ccpaCategory": "Limit use of sensitive personal information choice",
+              "stored": true,
+              "purposeIds": [
+                "opt_out_suppression_and_precontact_gate"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "listId",
+              "label": "Email list",
+              "category": "preferences",
+              "ccpaCategory": "Privacy preference choice (email list)",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "optOut",
+              "label": "Sale/share opt-out",
+              "category": "preferences",
+              "ccpaCategory": "Opt-out of sale/share choice",
+              "stored": true,
+              "purposeIds": [
+                "opt_out_suppression_and_precontact_gate"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "sellerId",
+              "label": "Seller",
+              "category": "preferences",
+              "ccpaCategory": "Privacy preference choice (seller)",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "preferences_unsubscribe",
+          "label": "Unsubscribe from everything",
+          "path": "/preferences/:token",
+          "audience": "consumer",
+          "source": "libs/greenput/src/preferences.js",
+          "fields": [
+            {
+              "field": "kind",
+              "label": "Preference type",
+              "category": "preferences",
+              "ccpaCategory": "Privacy preference choice",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consumer_preferences",
+                  "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept as a record for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "channel",
+        "code",
+        "consent",
+        "consent_version",
+        "contact",
+        "cookieKey",
+        "email",
+        "granted",
+        "kind",
+        "limit",
+        "listId",
+        "optOut",
+        "q",
+        "sellerId",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "opt_out_suppression_and_precontact_gate",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "preferences",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "opt_out_suppression_and_precontact_gate",
+          "purpose": "Honoring STOP/unsubscribe revocations, internal DNC enforcement, bounce/complaint suppression, and quiet-hours pre-contact gating",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 21"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consumer_preferences",
+          "label": "Consumer privacy, sale/share, sensitive-data, and cookie preferences (pseudonymous)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept as a record for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "preferences_link_requests",
+          "label": "Short-lived preferences center signed-link issuance records (hashed contact only)",
+          "period": "30 days",
+          "trigger": "after the event was recorded",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "hipowerinc",
+      "domain": "hipowerinc.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "pilot_lead",
+          "label": "Pilot lead form",
+          "path": "/ (lead form) or private.<domain>/lead-form",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "name",
+              "label": "Name",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (name)",
+              "stored": true,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "phone",
+              "label": "Mobile phone number",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (phone number)",
+              "stored": true,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "service",
+              "label": "Service requested",
+              "category": "service_request",
+              "ccpaCategory": "Commercial information (service requested)",
+              "stored": true,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "sms_consent",
+              "label": "SMS consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "SMS consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "zip",
+              "label": "ZIP code",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers / geolocation (ZIP code)",
+              "stored": true,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "name",
+        "phone",
+        "q",
+        "service",
+        "setupToken",
+        "sms_consent",
+        "source",
+        "username",
+        "zip"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "service_request",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "pendingbusiness",
+      "domain": "pendingbusiness.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "t4bs",
+      "domain": "t4bs.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "t4bs_phrase_submit",
+          "label": "T4BS phrase submission",
+          "path": "private.t4bs.com submit",
+          "audience": "signed_in_player",
+          "source": "apps/t4bs/private/src/bn/views/submit.js",
+          "fields": [
+            {
+              "field": "category",
+              "label": "Game phrase category",
+              "category": "game_content",
+              "ccpaCategory": "User-submitted game content (category)",
+              "stored": false,
+              "purposeIds": [],
+              "retention": []
+            },
+            {
+              "field": "phrase",
+              "label": "Game phrase",
+              "category": "game_content",
+              "ccpaCategory": "User-submitted game content (phrase)",
+              "stored": false,
+              "purposeIds": [],
+              "retention": []
+            }
+          ],
+          "noticeRequired": true
+        }
+      ],
+      "fields": [
+        "category",
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "phrase",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "game_content",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "theduganhouse",
+      "domain": "theduganhouse.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "visitnorthwood",
+      "domain": "visitnorthwood.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "warrendugan",
+      "domain": "warrendugan.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    },
+    {
+      "site": "warrenmd",
+      "domain": "warrenmd.com",
+      "policyPath": "/privacy",
+      "forms": [
+        {
+          "id": "doi_verify",
+          "label": "Double opt-in verification form",
+          "path": "/verify",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "code",
+              "label": "Emailed verification code",
+              "category": "verification",
+              "ccpaCategory": "Verification code (double opt-in)",
+              "stored": false,
+              "purposeIds": [
+                "marketing_email_and_doi"
+              ],
+              "retention": []
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "email_signup",
+          "label": "Email signup form",
+          "path": "/ (public apex)",
+          "audience": "consumer",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "lead_intake_and_routing"
+              ],
+              "retention": []
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_records",
+                  "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_events",
+                  "label": "Signup and double opt-in consent events (append-only ledger)",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "tcpa_consent_proof_ledger"
+              ],
+              "retention": [
+                {
+                  "categoryId": "consent_texts",
+                  "label": "Exact consent wording versions shown on forms",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                },
+                {
+                  "categoryId": "consent_disclosures",
+                  "label": "Consent disclosure versions shown to consumers",
+                  "period": "4 years",
+                  "trigger": "after last use",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": true
+        },
+        {
+          "id": "owner_enroll",
+          "label": "Owner passkey enrollment",
+          "path": "private.<domain>/enroll",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "marketing_email_and_doi",
+                "lead_intake_and_routing"
+              ],
+              "retention": [
+                {
+                  "categoryId": "leads_pii",
+                  "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+                  "period": "4 years",
+                  "trigger": "after the lead is closed or the last contact, whichever is later",
+                  "action": "personal details removed; consent-proof stub kept",
+                  "lawyer_review_pending": true
+                }
+              ]
+            },
+            {
+              "field": "setupToken",
+              "label": "Owner enrollment setup token",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner enrollment token",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "auth_challenges",
+                  "label": "Short-lived login and registration challenges",
+                  "period": "1 day",
+                  "trigger": "after the challenge expired",
+                  "action": "deleted",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_leads_search",
+          "label": "Owner leads search",
+          "path": "private.<domain>/leads",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "q",
+              "label": "Owner leads search query",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search query (lead email or name)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            },
+            {
+              "field": "source",
+              "label": "Owner leads search source filter",
+              "category": "owner_search",
+              "ccpaCategory": "Owner search filter (lead source)",
+              "stored": false,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": []
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
+          "id": "owner_login",
+          "label": "Owner passkey login",
+          "path": "private.<domain>/login",
+          "audience": "owner",
+          "source": "libs/basenative/src/render.js",
+          "fields": [
+            {
+              "field": "username",
+              "label": "Owner username (passkey autofill)",
+              "category": "owner_credentials",
+              "ccpaCategory": "Owner account identifier (passkey login)",
+              "stored": true,
+              "purposeIds": [
+                "owner_authentication_and_security"
+              ],
+              "retention": [
+                {
+                  "categoryId": "owner_passkeys",
+                  "label": "Owner passkey credentials (owner email, public key)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ]
+            }
+          ],
+          "noticeRequired": false
+        }
+      ],
+      "fields": [
+        "cf-turnstile-response",
+        "code",
+        "consent",
+        "consent_version",
+        "email",
+        "q",
+        "setupToken",
+        "source",
+        "username"
+      ],
+      "purposeIds": [
+        "lead_intake_and_routing",
+        "marketing_email_and_doi",
+        "owner_authentication_and_security",
+        "tcpa_consent_proof_ledger"
+      ],
+      "saleOrShare": {
+        "sold": false,
+        "shared": false,
+        "note": "No sale or cross-context behavioral advertising is declared for this site; pending lawyer review."
+      },
+      "sensitivePersonalInformation": {
+        "collected": false,
+        "note": "No sensitive personal information category is collected by these forms; pending lawyer review."
+      },
+      "lawyer_review_pending": true,
+      "categories": [
+        "consent_proof",
+        "identifiers",
+        "owner_credentials",
+        "owner_search",
+        "security_signals",
+        "verification"
+      ],
+      "purposes": [
+        {
+          "id": "lead_intake_and_routing",
+          "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "marketing_email_and_doi",
+          "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+          "lawfulBasis": "consent",
+          "gdprArticle": "GDPR Art. 6(1)(a)"
+        },
+        {
+          "id": "owner_authentication_and_security",
+          "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "tcpa_consent_proof_ledger",
+          "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+          "lawfulBasis": "legal_obligation",
+          "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)"
+        }
+      ],
+      "retention": [
+        {
+          "categoryId": "auth_challenges",
+          "label": "Short-lived login and registration challenges",
+          "period": "1 day",
+          "trigger": "after the challenge expired",
+          "action": "deleted",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "label": "Consent disclosure versions shown to consumers",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "label": "Signup and double opt-in consent events (append-only ledger)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_records",
+          "label": "Consent ledger records (grants, revocations, proof-of-consent stubs)",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "label": "Exact consent wording versions shown on forms",
+          "period": "4 years",
+          "trigger": "after last use",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "leads_pii",
+          "label": "Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent)",
+          "period": "4 years",
+          "trigger": "after the lead is closed or the last contact, whichever is later",
+          "action": "personal details removed; consent-proof stub kept",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "owner_passkeys",
+          "label": "Owner passkey credentials (owner email, public key)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ]
+    }
+  ],
+  "rights": {
+    "ccpa": [
+      {
+        "id": "know",
+        "label": "Right to know / access the personal information collected, used, disclosed, sold or shared",
+        "citation": "CCPA 1798.100, 1798.110, 1798.115"
+      },
+      {
+        "id": "delete",
+        "label": "Right to delete personal information",
+        "citation": "CCPA 1798.105"
+      },
+      {
+        "id": "correct",
+        "label": "Right to correct inaccurate personal information",
+        "citation": "CCPA 1798.106"
+      },
+      {
+        "id": "opt_out_sale_share",
+        "label": "Right to opt out of the sale or sharing of personal information",
+        "citation": "CCPA 1798.120, 1798.135"
+      },
+      {
+        "id": "limit_sensitive",
+        "label": "Right to limit the use and disclosure of sensitive personal information",
+        "citation": "CCPA 1798.121"
+      },
+      {
+        "id": "non_discrimination",
+        "label": "Right to non-discrimination for exercising privacy rights",
+        "citation": "CCPA 1798.125"
+      }
+    ],
+    "gdpr": [
+      {
+        "id": "access",
+        "label": "Right of access",
+        "citation": "GDPR Art. 15"
+      },
+      {
+        "id": "rectification",
+        "label": "Right to rectification",
+        "citation": "GDPR Art. 16"
+      },
+      {
+        "id": "erasure",
+        "label": "Right to erasure",
+        "citation": "GDPR Art. 17"
+      },
+      {
+        "id": "restriction",
+        "label": "Right to restriction of processing",
+        "citation": "GDPR Art. 18"
+      },
+      {
+        "id": "portability",
+        "label": "Right to data portability",
+        "citation": "GDPR Art. 20"
+      },
+      {
+        "id": "object",
+        "label": "Right to object",
+        "citation": "GDPR Art. 21"
+      },
+      {
+        "id": "withdraw_consent",
+        "label": "Right to withdraw consent at any time",
+        "citation": "GDPR Art. 7(3)"
+      },
+      {
+        "id": "complaint",
+        "label": "Right to lodge a complaint with a supervisory authority",
+        "citation": "GDPR Art. 13(2)(d), Art. 77"
+      }
+    ]
+  }
+}
