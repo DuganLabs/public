@@ -1,6 +1,6 @@
 # F18 — Sensitive personal information limits
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
