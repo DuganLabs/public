@@ -204,7 +204,8 @@ test('GTM on: staging host loads the staging container with preview params; prod
 
 test('GTM on with CMP off: defaults still load in <head> before GTM', async () => {
   const raw = site('warrenmd/www');
-  const tenant = createTenant({ ...raw, loader: { gtm: GTM_ON } });
+  // greenput T15: the CMP is on by default in the tenant template, so "CMP off" is now an explicit opt-out.
+  const tenant = createTenant({ ...raw, cmp: false, loader: { gtm: GTM_ON } });
   const { html, csp } = await get(tenant, 'https://' + raw.domain + '/');
   const defaults = html.indexOf('gtag("consent","default"');
   const gtm = html.indexOf('data-dl-loader="gtm"');

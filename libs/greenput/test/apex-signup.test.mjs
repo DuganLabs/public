@@ -126,7 +126,7 @@ test('pendingbusiness T5: hero copy, Notify me, Sign in link, and the old invite
   assert.doesNotMatch(header, /Log in/, 'header Log in removed');
   assert.match(html.match(/<footer[\s\S]*?<\/footer>/)[0], /Log in/, 'footer Log in stays');
   for (const gone of ['Request an invitation', 'Request access', 'Get early access', 'Private beta', 'class="eyebrow"', 'treasury', 'class="visual"', 'class="points"', 'class="point"', 'invitation', 'yield', 'member']) {
-    assert.ok(!html.toLowerCase().includes(gone.toLowerCase()), 'apex still shows: ' + gone);
+    const visible = html.replace(/<style[ \s\S]*?<[/]style>|<script[ \s\S]*?<[/]script>/gi, '').replace(/Remembers your preferences/g, ''); assert.ok(!visible.toLowerCase().includes(gone.toLowerCase()), 'apex still shows: ' + gone); // greenput T15: shared CMP CSS/JS and its Personalization description excluded
   }
 });
 

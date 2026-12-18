@@ -52,12 +52,13 @@ export const CMP_COOKIE_NAME = 'dl_consent';
 export const CMP_BANNER_VERSION = 'cmp-v1';
 export const CMP_COPY_REVIEW = 'lawyer_review_pending';
 export const CMP_SETTINGS_PATH = '/cookie-settings';
+export const CMP_SALE_SHARE_ANCHOR = 'dl-cmp-sale-share';
 export const CMP_API_PATH = '/api/consent/preferences';
 export const CMP_COOKIE_MAX_AGE_SECONDS = 180 * 24 * 60 * 60; // 180 days
 
 const VERSION_RE = /^[A-Za-z0-9._:-]{1,64}$/;
 const COOKIE_NAME_RE = /^[A-Za-z0-9_-]{1,64}$/;
-const TOKEN_PAGE_RE = /^\/(confirm|unsubscribe)(\/|$)/;
+const TOKEN_PAGE_RE = /^\/(confirm|unsubscribe|b)(\/|$)/;
 const regionFromRequest = (req) => resolveRegion(req?.cf?.country ? req.cf : req?.headers?.get?.('cf-ipcountry'));
 
 /** Default category definitions (marked lawyer_review_pending). */
@@ -101,6 +102,7 @@ export const DEFAULT_CMP_COPY = Object.freeze({
   closeLabel: 'Close cookie preferences',
   dismissLabel: 'Close and reject optional cookies',
   footerLinkLabel: 'Cookie settings',
+  doNotSellLabel: 'Do Not Sell or Share My Personal Information',
   alwaysOnLabel: 'Always on',
   gpcOffLabel: 'Off (GPC)',
   savedAnnouncement: 'Cookie preferences saved',
@@ -465,6 +467,7 @@ export const CMP_CSS = [
   '.cmp-title{margin:0;font-size:1.0625rem;line-height:1.3;font-weight:700;letter-spacing:-.01em;color:var(--color-text-label)}',
   '.cmp-intro{margin:0 0 var(--spacing-3);font-size:.9375rem;line-height:1.5;color:var(--color-text-label-2)}',
   '.cmp-intro a{color:var(--color-tint-strong,var(--color-tint));text-underline-offset:3px;font-weight:500}',
+  '.cmp-gpc[hidden]{display:none !important}',
   '.cmp-gpc{display:flex;flex-direction:column;gap:2px;margin:0 0 var(--spacing-4);padding:var(--spacing-3) var(--spacing-4);border-radius:10px;background:var(--color-tint-fill);border:1.5px solid var(--color-tint-strong,var(--color-tint));color:var(--color-text-label);font-size:.875rem;line-height:1.45}',
   '.cmp-gpc strong{font-weight:700;color:var(--color-text-label)}',
   '.cmp-gpc span{color:var(--color-text-label-2)}',
@@ -503,11 +506,15 @@ export const CMP_CSS = [
   '.cmp-page{padding:var(--spacing-6) 0 var(--spacing-8)}',
   '.cmp-page .cmp-card{max-width:640px;margin:0 auto}',
   '.cmp-back{display:inline-flex;align-items:center;min-height:var(--size-target-min,2.75rem);margin-top:var(--spacing-4);color:var(--color-tint-strong,var(--color-tint));font-weight:600;text-underline-offset:3px}',
+  '/* greenput T15 / F13: footer Do Not Sell or Share link + GPC indicator near the footer links */',
+  '.cmp-footer-gpc{display:inline-flex;align-items:center;min-height:32px;font-size:.8125rem;font-weight:600;color:var(--color-text-label)}',
+  '.cmp-footer-gpc[hidden]{display:none !important}',
+  '.cmp-toggle-row:target{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}',
   '@media (prefers-reduced-motion:reduce){.cmp-banner,.cmp-modal,.cmp-dialog,.cmp-btn,.cmp-close{transition:none !important;animation:none !important}}',
 ].join('\n');
 
-function renderGpcNotice(copy) {
-  return html`<div class="cmp-gpc" role="status" data-cmp-gpc-notice>
+function renderGpcNotice(copy, active = true) {
+  return html`<div class="cmp-gpc" role="status" data-cmp-gpc-notice${active ? '' : raw(' hidden')}>
   <strong>${copy.gpcNotice}</strong>
   <span>${copy.gpcDetail}</span>
 </div>`;
@@ -524,7 +531,7 @@ function renderToggleRows(config, state, idPrefix) {
     const inputId = idPrefix + '-' + id;
     const descId = idPrefix + '-' + id + '-desc';
     const badgeText = isNecessary ? config.copy.alwaysOnLabel : gpcLocked ? config.copy.gpcOffLabel : '';
-    rows.push(html`<div class="cmp-toggle-row" data-cmp-cat="${id}">
+    rows.push(html`<div class="cmp-toggle-row" data-cmp-cat="${id}"${id === 'advertising' ? raw(' id="' + CMP_SALE_SHARE_ANCHOR + '"') : ''}>
   <div class="cmp-toggle-copy">
     <div class="cmp-toggle-head">
       <label class="cmp-toggle-label" for="${inputId}">${cat.label}</label>
@@ -559,7 +566,7 @@ export function renderCmpMarkup(configInput, state) {
       <button type="button" class="cmp-close" data-cmp-action="dismiss" aria-label="${copy.dismissLabel}">&times;</button>
     </div>
     <p class="cmp-intro">${copy.intro} <a href="${config.privacyPath}">${copy.privacyLinkLabel}</a>.</p>
-    ${state.gpc ? renderGpcNotice(copy) : ''}
+    ${renderGpcNotice(copy, state.gpc)}
     <ul class="cmp-cat-list">${catItems}</ul>
     <div class="cmp-actions">
       <div class="cmp-equal-pair">
@@ -577,7 +584,7 @@ export function renderCmpMarkup(configInput, state) {
       <button type="button" class="cmp-close" data-cmp-close aria-label="${copy.closeLabel}">&times;</button>
     </div>
     <p class="cmp-intro">${copy.intro} <a href="${config.privacyPath}">${copy.privacyLinkLabel}</a>.</p>
-    ${state.gpc ? renderGpcNotice(copy) : ''}
+    ${renderGpcNotice(copy, state.gpc)}
     <div class="cmp-toggle-list">${renderToggleRows(config, state, 'dl-cmp-pref')}</div>
     <div class="cmp-modal-actions">
       <div class="cmp-equal-pair">
@@ -619,7 +626,7 @@ export function renderCmpSettingsPage(c, configInput, state, { nonce = '', saved
     <h1 class="cmp-title">${copy.heading}</h1>
     <p class="cmp-intro">${copy.intro} <a href="${config.privacyPath}">${copy.privacyLinkLabel}</a>.</p>
     ${saved ? html`<p class="cmp-saved" role="status" aria-live="polite">${copy.savedAnnouncement}</p>` : ''}
-    ${state.gpc ? renderGpcNotice(copy) : ''}
+    ${renderGpcNotice(copy, state.gpc)}
     <form method="post" action="${config.settingsPath}">
       <input type="hidden" name="return_to" value="${safeReturn}">
       <div class="cmp-toggle-list">${renderToggleRows(config, state, 'dl-cmp-nojs')}</div>
@@ -636,7 +643,7 @@ export function renderCmpSettingsPage(c, configInput, state, { nonce = '', saved
 </main>
 <footer class="foot" data-bn="site-footer" data-variant="default"><div class="wrap">
   <span>© ${new Date().getUTCFullYear()} ${c.name}</span>
-  <nav aria-label="Footer"><a href="${config.privacyPath}">Privacy</a><a href="${config.settingsPath}" data-cmp-open>${copy.footerLinkLabel}</a><a href="/login">Log in</a></nav>
+  <nav aria-label="Footer"><a href="${config.privacyPath}">Privacy</a><a href="${config.settingsPath}#${CMP_SALE_SHARE_ANCHOR}">${copy.doNotSellLabel}</a><a href="${config.settingsPath}" data-cmp-open>${copy.footerLinkLabel}</a><a href="/login">Log in</a>${html`<span class="cmp-footer-gpc" data-cmp-footer-gpc${state.gpc ? '' : raw(' hidden')}>${copy.gpcNotice}</span>`}</nav>
 </div></footer>
 </body>
 </html>`.s;
@@ -678,10 +685,11 @@ export function renderCmpClientScript(configInput, state) {
     "function persist(next,src){state.decided=true;state.categories={necessary:true,analytics:Boolean(next.analytics),advertising:gpc?false:Boolean(next.advertising),personalization:gpc?false:Boolean(next.personalization)};var sig=toSignals(state.categories);emitGtagUpdate(sig);writeCookie(state.categories);syncCheckboxes();var b=document.getElementById('dl-cmp-banner');if(b)b.hidden=true;closeModal(false);announce(B.savedText);try{fetch(B.apiPath,{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({action:src,categories:state.categories,gpc:gpc})}).catch(function(){});}catch(_){}return notify(src);}",
     'var lastTrigger=null;',
     "function focusables(root){return Array.prototype.slice.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])')).filter(function(el){return !el.hidden&&el.offsetParent!==null;});}",
-    "function openModal(trigger){var m=document.getElementById('dl-cmp-modal');if(!m)return;lastTrigger=trigger||document.activeElement;syncCheckboxes();m.hidden=false;var dlg=m.querySelector('.cmp-dialog');var f=dlg?focusables(dlg):[];if(f.length)f[0].focus();else if(dlg)dlg.focus();}",
+    "function openModal(trigger){var m=document.getElementById('dl-cmp-modal');if(!m)return;lastTrigger=trigger||document.activeElement;syncCheckboxes();m.hidden=false;var dlg=m.querySelector('.cmp-dialog');var f=dlg?focusables(dlg):[];if(f.length)f[0].focus();else if(dlg)dlg.focus();if(trigger&&trigger.getAttribute&&trigger.getAttribute('data-cmp-focus')==='sale-share'){var row=dlg?dlg.querySelector('[data-cmp-cat=advertising]'):null;if(row){if(row.scrollIntoView)row.scrollIntoView({block:'nearest'});var cb=row.querySelector('[data-cmp-toggle]');if(cb)cb.focus({preventScroll:true});}}}",
     "function closeModal(restore){var m=document.getElementById('dl-cmp-modal');if(!m||m.hidden)return;m.hidden=true;if(restore&&lastTrigger&&typeof lastTrigger.focus==='function'){lastTrigger.focus();}lastTrigger=null;}",
     "document.addEventListener('keydown',function(e){var m=document.getElementById('dl-cmp-modal');if(!m||m.hidden)return;if(e.key==='Escape'){e.preventDefault();closeModal(true);return;}if(e.key==='Tab'){var dlg=m.querySelector('.cmp-dialog');if(!dlg)return;var f=focusables(dlg);if(!f.length){e.preventDefault();return;}var first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});",
     "document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('[data-cmp-action],[data-cmp-open],[data-cmp-close]'):null;if(t){if(t.hasAttribute('data-cmp-open')){e.preventDefault();openModal(t);return;}if(t.hasAttribute('data-cmp-close')){e.preventDefault();closeModal(true);return;}var act=t.getAttribute('data-cmp-action');if(act==='customize'){e.preventDefault();openModal(t);return;}if(act==='accept'){e.preventDefault();persist({analytics:true,advertising:true,personalization:true},'accept');return;}if(act==='reject'||act==='dismiss'){e.preventDefault();persist({analytics:false,advertising:false,personalization:false},act);return;}if(act==='save'){e.preventDefault();var a=document.querySelector('[data-cmp-toggle=\"analytics\"]');var ad=document.querySelector('[data-cmp-toggle=\"advertising\"]');var p=document.querySelector('[data-cmp-toggle=\"personalization\"]');persist({analytics:Boolean(a&&a.checked),advertising:Boolean(ad&&ad.checked),personalization:Boolean(p&&p.checked)},'save');return;}}var m=document.getElementById('dl-cmp-modal');if(m&&!m.hidden&&e.target===m){closeModal(true);}});",
+    "if(gpc){Array.prototype.forEach.call(document.querySelectorAll('[data-cmp-gpc-notice],[data-cmp-footer-gpc]'),function(el){el.hidden=false;});}",
     'if(state.decided){emitGtagUpdate(toSignals(state.categories));}',
     'window.__dlCmp={',
     '  getState:function(){return{version:state.version,region:state.region,gpc:gpc,decided:state.decided,categories:Object.assign({},state.categories),signals:toSignals(state.categories)};},',
@@ -848,9 +856,13 @@ export async function injectCmpIntoResponse(response, request, configInput = {})
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (TOKEN_PAGE_RE.test(path) || path === config.settingsPath) return response;
   if (url.hostname.startsWith('private.')) return response;
+  // greenput T15 / F13: owner pages served on a public host (the /owner mount on pendingbusiness and t4bs, and
+  // localhost dev, which BaseNative treats as the owner host) are never altered: they carry noindex and no site footer.
+  if (/^\/owner(\/|$)/.test(path)) return response;
 
   const htmlText = await response.text();
   const nonceMatch = htmlText.match(/<style nonce="([^"]+)">/);
+  if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && !htmlText.includes('<footer class="foot"')) return new Response(htmlText, { status: response.status, headers: response.headers });
   if (!nonceMatch) return new Response(htmlText, { status: response.status, headers: response.headers });
   const nonce = nonceMatch[1];
 
@@ -858,7 +870,15 @@ export async function injectCmpIntoResponse(response, request, configInput = {})
   const defaultsJs = defaultsScript({ region: state.region, gpc: state.gpc });
   const cmpMarkup = renderCmpMarkup(config, state);
   const clientJs = renderCmpClientScript(config, state);
-  const footerLink = '<a href="' + esc(config.settingsPath) + '" data-cmp-open>' + esc(config.copy.footerLinkLabel) + '</a>';
+  // greenput T15 / F13: footer "Do Not Sell or Share My Personal Information" next to the reopen-choices
+  // "Cookie settings" link (opens the CMP preferences modal; no-JS falls back to /cookie-settings), plus the
+  // GPC indicator text near the footer link. The DNS link opens preferences with advertising and
+  // personalization in view (CMP modal via JS; no-JS: /cookie-settings#dl-cmp-sale-share, the no-JS Advertising row).
+  const dnsNoJs = config.settingsPath + '#' + CMP_SALE_SHARE_ANCHOR;
+  const footerLink =
+    '<a href="' + esc(dnsNoJs) + '" data-cmp-dns data-cmp-open data-cmp-focus="sale-share">' + esc(config.copy.doNotSellLabel) + '</a>' +
+    '<a href="' + esc(config.settingsPath) + '" data-cmp-open>' + esc(config.copy.footerLinkLabel) + '</a>' +
+    '<span class="cmp-footer-gpc" data-cmp-footer-gpc' + (state.gpc ? '' : ' hidden') + '>' + esc(config.copy.gpcNotice) + '</span>';
 
   let out = htmlText;
   out = out.replace('</style>', CMP_CSS + '</style>');

@@ -9,6 +9,18 @@ import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
 import { resolveDoubleOptIn, verificationCodeEmail, noopMailer } from './doi.js';
 import { CONSENT_VERSION, renderedConsent } from './consent.js';
+import { CMP_COOKIE_NAME, CMP_BANNER_VERSION, parseConsentCookie } from './cmp.js';
+import { detectGpc } from './consent-mode.js';
+
+// greenput T15 / F13: sale/share opt-out facts for a lead submit, derived on the server from the request only:
+// the Sec-GPC: 1 header and the first-party state-only dl_consent cookie written by the shared CMP. The browser
+// cannot set these in the form body. dl-leads also checks the F14 sale/share preference for the address.
+function saleShareFacts(request) {
+  const gpc = detectGpc({ headers: request.headers });
+  const choice = parseConsentCookie(request.headers.get('cookie') ?? '', { cookieName: CMP_COOKIE_NAME, version: CMP_BANNER_VERSION, gpc });
+  const cookieOptOut = choice !== null && (choice.categories.advertising === false || choice.categories.personalization === false);
+  return { gpc: Boolean(gpc), cmpDecided: choice !== null, saleShareOptOut: Boolean(gpc || cookieOptOut) };
+}
 import { guardMailer, isOneClickBody } from './unsubscribe.js';
 import { verificationEmail } from './email-template.js';
 import { logMailEvent, mailErrorCode } from './mail-log.js';
@@ -282,6 +294,8 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
     ip: request.headers.get('cf-connecting-ip') ?? '',
     ua: (request.headers.get('user-agent') ?? '').slice(0, 300),
     ...(doi.enabled ? { doi: doiPayload(doi) } : {}),
+    // F13: GPC / CMP sale-share opt-out seen on this submit (server-derived).
+    privacy: saleShareFacts(request),
   };
   let r;
   try {
