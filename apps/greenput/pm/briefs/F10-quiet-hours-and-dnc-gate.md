@@ -1,6 +1,6 @@
 # F10 — Pre-contact compliance gate: quiet hours and Do Not Call scrubbing
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
