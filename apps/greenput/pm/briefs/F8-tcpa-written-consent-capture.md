@@ -1,6 +1,6 @@
 # F8 — TCPA prior express written consent capture with versioned disclosures
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
