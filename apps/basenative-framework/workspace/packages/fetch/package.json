@@ -1,6 +1,6 @@
 {
   "name": "@basenative/fetch",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Signal-based resource fetching with caching and SSR preload support",
   "type": "module",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "@basenative/realtime",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "SSE and WebSocket connections with signal-based reactive message streams",
   "type": "module",
   "exports": {

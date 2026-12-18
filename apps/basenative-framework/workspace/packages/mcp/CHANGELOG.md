@@ -1,5 +1,13 @@
 # @basenative/mcp
 
+## 3.3.1
+
+### Patch Changes
+
+- @basenative/runtime@3.3.1
+  - @basenative/server@3.3.1
+  - @basenative/validate@3.3.1
+
 ## 3.3.0
 
 ### Patch Changes

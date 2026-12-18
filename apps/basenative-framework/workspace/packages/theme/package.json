@@ -1,6 +1,6 @@
 {
   "name": "@basenative/theme",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "The theme layer behind @basenative/components — a four-tier token shape, a WCAG contrast harness that fails the build, a one-grid icon discipline and the CTI+ bridge",
   "type": "module",
   "exports": {

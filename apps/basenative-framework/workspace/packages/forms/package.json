@@ -1,6 +1,6 @@
 {
   "name": "@basenative/forms",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Signal-based form state with dirty/touched tracking and schema validation adapters",
   "type": "module",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "@basenative/db",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Query builder with SQLite, PostgreSQL, and Cloudflare D1 adapters",
   "type": "module",
   "exports": {

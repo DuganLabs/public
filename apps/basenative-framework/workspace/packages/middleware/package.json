@@ -1,6 +1,6 @@
 {
   "name": "@basenative/middleware",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Request pipeline middleware \u2014 security headers, CORS, rate limiting, CSRF, and adapters",
   "type": "module",
   "exports": {

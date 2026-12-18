@@ -1,6 +1,6 @@
 {
   "name": "@basenative/auth-webauthn",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "WebAuthn (passkey) adapter for @basenative/auth \u2014 server, client, and Cloudflare Workers/Pages handlers",
   "type": "module",
   "exports": {

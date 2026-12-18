@@ -1,6 +1,6 @@
 {
   "name": "@basenative/integrations",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Headless third-party integration wrappers for BaseNative apps",
   "type": "module",
   "exports": {

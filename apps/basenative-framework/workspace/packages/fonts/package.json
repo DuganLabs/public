@@ -1,6 +1,6 @@
 {
   "name": "@basenative/fonts",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Self-hosted web fonts for BaseNative — the BaseNative Sans, Serif and Mono families plus Inter, JetBrains Mono, Source Serif 4 and DM Serif Display as woff2, with a ready-made @font-face stylesheet",
   "type": "module",
   "exports": {

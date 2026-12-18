@@ -1,6 +1,6 @@
 {
   "name": "@basenative/i18n",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "ICU message formatting, locale detection, and @t template directive",
   "type": "module",
   "exports": {
@@ -11,7 +11,7 @@
   },
   "types": "./types/index.d.ts",
   "dependencies": {
-    "@basenative/runtime": "workspace:^3.3.0"
+    "@basenative/runtime": "workspace:^3.3.1"
   },
   "files": [
     "src",

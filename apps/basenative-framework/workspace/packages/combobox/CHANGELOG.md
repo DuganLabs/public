@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.3.1
+
+### Patch Changes
+
+- @basenative/runtime@3.3.1
+
 ## 3.3.0
 
 ### Patch Changes
