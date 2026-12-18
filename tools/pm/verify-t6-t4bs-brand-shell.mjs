@@ -63,7 +63,7 @@ check('canonical is built from the private origin', /canonicalUrl: `\${PRIVATE_O
 
 console.log('== AC5 /login, labels, contrast pairs ==');
 const mw = text(join(game, 'functions/_middleware.js'));
-check('/login redirects 302 to /owner/login', /"\/login"/.test(mw) && /status: 302/.test(mw) && /Location: "\/owner\/login"/.test(mw));
+check('/login redirects 301 to /owner/login keeping ?next=', /"\/login"/.test(mw) && /status: 301/.test(mw) && /Location: ownerLoginUrl\(url\.searchParams\.get\("next"\)\)/.test(mw));
 check('skip link first in <body>, targets #main', /<body :data-route="route">\s*<a class="skip" href="#main">/.test(layout));
 check('every SSR view has <main id="main">', ['admin', 'home', 'moderate', 'not_found', 'play', 'submit'].every(v => text(join(game, 'src/bn/views/' + v + '.js')).includes('<main id="main"')));
 check('every client main has id main', ['views/admin', 'views/home', 'views/moderate', 'views/play', 'views/submit', 'main', 'bn/client/hydrate'].every(f => /h\("main",\s*\{\s*id: "main"/.test(text(join(game, 'src/' + f + '.js')))));
@@ -82,8 +82,14 @@ else {
     const r = await get('/' + served); const b = Buffer.from(await r.arrayBuffer());
     check('GET /' + served + ' is 200 and the committed bytes', r.status === 200 && Buffer.compare(b, read(join(brand, source))) === 0, r.status + ' ' + (r.headers.get('content-type') || ''));
   }
+  // t4bs/T7 (#303): /login moves permanently to the shared /owner/login and keeps a same-origin ?next (default /).
   const l = await get('/login');
-  check('GET /login is 302 to /owner/login', l.status === 302 && l.headers.get('location') === '/owner/login', l.status + ' ' + l.headers.get('location'));
+  check('GET /login is 301 to /owner/login?next=%2F', l.status === 301 && l.headers.get('location') === '/owner/login?next=%2F', l.status + ' ' + l.headers.get('location'));
+  for (const [next, want] of [['/owner', '/owner'], ['/owner/x?y=1', '/owner/x?y=1'], ['https://evil.example', '/']]) {
+    const ln = await get('/login?next=' + encodeURIComponent(next));
+    const loc = ln.headers.get('location');
+    check('GET /login?next=' + next + ' is 301 to /owner/login?next=' + encodeURIComponent(want), ln.status === 301 && loc === '/owner/login?next=' + encodeURIComponent(want), ln.status + ' ' + loc);
+  }
   for (const p of ['/', '/submit', '/nope']) {
     const r = await get(p); const h = await r.text();
     const want = url + (p === '/nope' ? '/nope' : p);
