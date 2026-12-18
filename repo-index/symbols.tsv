@@ -4168,6 +4168,7 @@ buildComponentIndex	function	apps/basenative-framework/workspace/scripts/compone
 buildContractJsonSchemas	function	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	305
 buildDeclarativePushPayload	function	apps/greenput-platform/workspace/apps/api/src/lib/web-push.ts	64
 BuildDepsOptions	export	apps/greenput-platform/workspace/apps/platform/src/test/helpers.ts	116
+buildDogfoodReport	function	libs/pm/src/scorecard.js	133
 builder	export	apps/basenative-framework/workspace/packages/builder/src/index.js	9
 BuilderEvent	export	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	136
 BuilderNode	export	apps/basenative-framework/workspace/packages/builder/types/index.d.ts	16
@@ -5683,6 +5684,7 @@ docstringCoverage	export	apps/basenative-framework/workspace/packages/station/sr
 docstringCoverage	export	apps/basenative-framework/workspace/packages/station/types/templates.d.ts	20
 documentLocation	function	apps/greenput-platform/workspace/apps/marketing/src/worker/document-redirect.ts	91
 DoFragment	export	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	22
+dogfoodIssues	function	libs/pm/src/scorecard.js	74
 doi	export	libs/greenput/src/index.js	5
 DOI_ACTION	export	services/leads/src/links.js	35
 DOI_DEFAULTS	export	libs/greenput/src/doi.js	25
@@ -6020,6 +6022,7 @@ FetchImpl	export	apps/basenative-framework/workspace/packages/fetch/types/index.
 FetchImpl	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	31
 fetchJson	function	apps/basenative-framework/workspace/packages/fetch/src/index.js	148
 fetchJson	function	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	44
+fetchLeadsScorecard	function	libs/pm/src/scorecard.js	176
 FicaBreakdown	export	apps/pendingbusiness/private/workspace/packages/core/src/tax/fica.ts	8
 ficaSE	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/fica.ts	29
 ficaW2	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/fica.ts	15
@@ -6117,7 +6120,9 @@ flags	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	1
 flattenContactAndAddress	function	apps/greenput-platform/workspace/libs/shared/validators/src/contact-address.ts	70
 FloatAllocation	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	146
 FloatAllocation	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	4
+FLOW_TYPES	export	libs/pm/src/scorecard.js	23
 flowForService	function	apps/greenput-platform/workspace/apps/tenant-site/src/service-flow.ts	37
+flowGate	function	libs/pm/src/scorecard.js	96
 FlowKey	export	apps/greenput-platform/workspace/apps/tenant-site/src/service-flow.ts	14
 focusSkipTarget	function	apps/t4bs/private/src/lib/skip-link.js	16
 FocusSnapshot	export	apps/basenative-framework/workspace/packages/hmr/types/preserve.d.ts	7
@@ -10019,6 +10024,7 @@ sanitizeAgentEnv	function	tools/pm/loop.mjs	39
 sanitizeClientName	function	apps/greenput-platform/workspace/apps/mcp/src/server.ts	78
 sanitizeFilename	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	119
 sanitizeFilename	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	184
+sanitizeRows	function	libs/pm/src/scorecard.js	49
 sanitizeUrl	function	apps/basenative-framework/workspace/packages/runtime/src/shared/escape.js	85
 sanitizeUrl	function	apps/basenative-framework/workspace/packages/runtime/types/shared/escape.d.ts	42
 SatoriFont	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	46
@@ -10058,6 +10064,9 @@ SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/types/sha
 ScopedAdapter	export	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	74
 scorecard	export	libs/greenput/src/index.js	11
 scorecard	function	services/leads/src/counters.js	73
+SCORECARD_LINK	export	libs/pm/src/scorecard.js	22
+SCORECARD_PATH	export	libs/pm/src/scorecard.js	21
+scorecardPage	function	libs/pm/src/scorecard.js	207
 scoreCardPreset	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	72
 scoreCardPreset	function	apps/basenative-framework/workspace/packages/og-image/src/presets.js	193
 scoreCardPreset	export	apps/basenative-framework/workspace/packages/og-image/src/satori.js	51
@@ -11575,6 +11584,7 @@ WeekdayHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/avail
 WeekdayHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	68
 weekdayOf	function	apps/greenput-platform/workspace/libs/shared/utils/src/availability.ts	40
 weekdayOf	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	61
+weeklyMarkdown	function	libs/pm/src/scorecard.js	262
 WidenRule	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	232
 widgets	export	tools/synthetic/signup-check.mjs	83
 WIDTHS	export	apps/basenative-framework/workspace/tests/e2e/audit-routes.js	29
@@ -11654,6 +11664,7 @@ withOwnerSessionProbe	function	libs/basenative/src/auth/session-probe.js	36
 withOwnerSessionProbe	export	libs/basenative/src/index.js	15
 withPhotoReadings	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	122
 withPhotoReadings	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	378
+withScorecard	function	libs/pm/src/scorecard.js	299
 withSlug	function	apps/greenput-platform/workspace/apps/tenant-site/src/preview-slug.ts	20
 withSubmitting	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/forms.ts	24
 withTimeout	export	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	3096

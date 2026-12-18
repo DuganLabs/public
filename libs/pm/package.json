@@ -10,7 +10,8 @@
     "./model": "./src/model.js",
     "./portfolio": "./src/portfolio.js",
     "./fsm": "./src/fsm.js",
-    "./runner": "./src/runner.js"
+    "./runner": "./src/runner.js",
+    "./scorecard": "./src/scorecard.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*",
