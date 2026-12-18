@@ -191,7 +191,7 @@ async function unsubscribeRoute({ c, request, env, doi, token, resubscribe, act,
   }
   const v = UNSUB_PAGES[key] ?? UNSUB_PAGES.invalid;
   const action = key === 'ready' ? { href: '/unsubscribe/' + token, label: v.label } : key === 'unsubscribed' ? { href: '/unsubscribe/' + token + '/resubscribe', label: v.label } : null;
-  return page(actionPage(c, { nonce, title: v.title(c), text: v.text(c), path, home, action, links: [{ href: '/privacy', label: 'Privacy policy' }] }), v.status, { cache: 'no-store' });
+  return page(actionPage(c, { nonce, title: v.title(c), text: v.text(c), path, home, action, links: [{ href: '/preferences', label: 'Manage preferences' }, { href: '/privacy', label: 'Privacy policy' }] }), v.status, { cache: 'no-store' });
 }
 
 /** options.hubStats: lead counts for the owner hub. */
