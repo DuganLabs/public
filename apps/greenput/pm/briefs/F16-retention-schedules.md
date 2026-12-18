@@ -1,6 +1,6 @@
 # F16 — Retention schedules and TCPA record retention
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
