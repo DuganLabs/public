@@ -4306,6 +4306,7 @@ capture	function	apps/basenative-framework/workspace/packages/hmr/src/preserve.j
 capture	function	apps/basenative-framework/workspace/packages/hmr/types/preserve.d.ts	33
 CAPTURE_METHODS	export	services/leads/src/consent-ledger.js	22
 capturePaymentIntent	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	520
+capturePewc	function	services/leads/src/pewc.js	106
 card	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	21
 card	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5479
 card	export	apps/basenative-framework/workspace/packages/components/src/card/index.js	37
@@ -6075,6 +6076,7 @@ fillIncomeForm	function	apps/pendingbusiness/private/workspace/apps/site/src/lib
 fillLiabilityForm	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	230
 filter	export	apps/basenative-framework/workspace/packages/combobox/src/index.js	28
 FilterFn	export	apps/basenative-framework/workspace/packages/combobox/types/index.d.ts	12
+filterMarketingOutbound	function	services/leads/src/pewc.js	247
 finalizeStripeInvoice	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	815
 FinallyHook	export	apps/pendingbusiness/private/workspace/worker/src/router.ts	37
 findActiveConsent	function	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	236
@@ -6603,6 +6605,7 @@ handleInternal	function	apps/pendingbusiness/private/workspace/worker/src/routes
 handleMessage	export	apps/basenative-framework/workspace/packages/mcp/src/index.js	2
 handleMessage	function	apps/basenative-framework/workspace/packages/mcp/src/server.js	18
 handleMessage	function	apps/basenative-framework/workspace/packages/mcp/types/index.d.ts	44
+handlePewcRoute	function	services/leads/src/pewc.js	259
 handleQuoteRequest	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake-routes.ts	125
 handler	function	apps/basenative-framework/workspace/packages/cli/src/commands/generate.js	113
 handler	export	apps/basenative-framework/workspace/packages/upload/src/index.js	1
@@ -8049,6 +8052,9 @@ markAssetSvg	function	apps/greenput-platform/workspace/apps/brand-assets/src/lib
 markdown	function	tools/brand/fill-report.mjs	31
 markdown	function	tools/deploy/layout-check.mjs	187
 MARKDOWN_TOKEN_BUDGET	export	apps/basenative-framework/workspace/scripts/component-index.js	57
+MARKETING_ALLOWED	export	services/leads/src/pewc.js	17
+MARKETING_BLOCKED	export	services/leads/src/pewc.js	16
+marketingOutboundGate	function	services/leads/src/pewc.js	194
 markInvalid	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	138
 MarkOptions	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	23
 MarkOptions	export	apps/greenput-platform/workspace/libs/shared/design/src/mark.ts	10
@@ -8343,6 +8349,7 @@ nextTaxThreshold	function	apps/pendingbusiness/private/workspace/packages/core/s
 nextWholeHour	function	apps/greenput-platform/workspace/apps/platform/src/lib/datetime.ts	20
 NO_EXPIRY	export	apps/basenative-framework/workspace/packages/persist/src/ttl.js	12
 NO_EXPIRY	export	apps/basenative-framework/workspace/packages/persist/types/ttl.d.ts	6
+NO_MARKETING_FLAG	export	services/leads/src/pewc.js	15
 NO_PASSWORD	export	apps/greenput-platform/workspace/apps/api/src/lib/password.ts	28
 NO_VALUE	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/dates.ts	39
 NodeMiddleware	export	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	78
@@ -8405,7 +8412,7 @@ NotificationPreferenceFixture	export	apps/greenput-platform/workspace/mocks/data
 notificationPreferencesRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/notification-preferences.ts	9
 NotificationPreferenceUpdate	export	apps/greenput-platform/workspace/apps/platform/src/api/notifications.ts	8
 NotificationsApi	export	apps/greenput-platform/workspace/apps/platform/src/api/notifications.ts	14
-notifyNewLead	function	services/leads/src/index.js	71
+notifyNewLead	function	services/leads/src/index.js	72
 NPM_APPROVAL_USER	export	apps/basenative-framework/workspace/scripts/publish-release.mjs	73
 NPM_CHILD_STDIO	export	apps/basenative-framework/workspace/scripts/publish-release.mjs	81
 NPM_COMMAND_TIMEOUT_MS	export	apps/basenative-framework/workspace/scripts/publish-release.mjs	82
@@ -8851,6 +8858,8 @@ persisted	function	apps/basenative-framework/workspace/packages/persist/types/in
 PersistedContact	export	apps/greenput-platform/workspace/apps/marketing/src/worker/contact.ts	88
 persistedSavedAt	function	apps/basenative-framework/workspace/packages/persist/src/index.js	95
 persistedSavedAt	function	apps/basenative-framework/workspace/packages/persist/types/index.d.ts	22
+PEWC_CHANNELS	export	services/leads/src/pewc.js	14
+PEWC_PURPOSE	export	services/leads/src/pewc.js	13
 phone	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	11
 PhoneVerifiedDetail	export	apps/greenput-platform/workspace/apps/platform/src/components/gp-phone-verify.ts	94
 photo	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	123
@@ -10149,7 +10158,7 @@ searchField	export	apps/basenative-framework/workspace/packages/components/src/s
 searchField	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	107
 SearchOptions	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	43
 SearchResult	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	18
-secretFor	function	services/leads/src/index.js	45
+secretFor	function	services/leads/src/index.js	46
 security	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	13
 security	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	94
 security	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	103
@@ -11575,7 +11584,7 @@ verifyPassword	function	apps/basenative-framework/workspace/packages/auth/src/pa
 verifyPassword	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	67
 verifyPassword	function	apps/greenput-platform/workspace/apps/api/src/lib/password.ts	35
 VerifyStartResult	export	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	13
-verifyTurnstile	function	services/leads/src/index.js	55
+verifyTurnstile	function	services/leads/src/index.js	56
 verifyTwilioSignature	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	418
 verifyUnsub	function	services/leads/src/links.js	70
 verifyWebAuthnAssertion	function	libs/basenative/src/auth/webauthn.js	190
@@ -11584,6 +11593,7 @@ verifyWebAuthnRegistration	function	libs/basenative/src/auth/webauthn.js	154
 verifyWebAuthnRegistration	export	libs/basenative/src/index.js	17
 verifyWebhookSignature	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	855
 Version	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	12
+versionDisclosure	function	services/leads/src/pewc.js	46
 Vertical	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	21
 Vertical	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-rate-card.ts	24
 Vertical	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts	46
