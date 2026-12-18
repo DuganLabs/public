@@ -189,6 +189,11 @@ main{flex:1 0 auto}
 .signup .btn[disabled]{opacity:1}
 .webauthn-fill{position:absolute;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;overflow:hidden}
 .card.auth .status{min-height:1.375rem;margin:.25rem 0 0;text-align:center}
+/* basenative/T944953: the login status slot reserves 3 lines so no status message moves the card; the sign-in button shows its ring when focused on load; an unavailable button keeps a not-allowed cursor. */
+#passkey-login #auth-status{min-height:3lh}
+.card.auth #passkey-btn.is-load-focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
+.card.auth #passkey-btn[aria-disabled=true],.card.auth #passkey-btn[aria-disabled=true]:hover{cursor:not-allowed;filter:none}
+.card.auth .noscript-note{margin:var(--spacing-3) 0 0;font-size:.875rem;font-weight:500;text-align:center;color:var(--color-text-label)}
 .quiet{display:inline-flex;align-items:center;justify-content:center;min-height:var(--size-target-min);margin-top:.25rem;padding:0 var(--spacing-2);font-size:.875rem;color:var(--color-text-label-2);text-decoration:none;border-radius:8px}
 .quiet:hover{color:var(--color-text-label)}
 .control{display:grid;gap:6px}
@@ -200,7 +205,7 @@ main{flex:1 0 auto}
 .setup-form{display:grid;gap:var(--spacing-4);margin-top:1.75rem;text-align:start}
 .card.auth .meta{margin-top:var(--spacing-5);flex-wrap:wrap;justify-content:center;text-align:center}
 @media (prefers-reduced-motion:reduce){.btn .spin{animation:none}.card.auth .btn,body{transition:none!important}.btn:active:not([disabled]){transform:none}}
-@media (forced-colors:active){:focus-visible,.field:focus-within,.control input:focus{outline:2px solid Highlight;outline-offset:3px}.btn,.chip[aria-current=page]{border:1px solid ButtonText}.field,.search input,.navlink,.chip,.btn.ghost,.control input{border-color:CanvasText}}
+@media (forced-colors:active){:focus-visible,.card.auth #passkey-btn.is-load-focus,.field:focus-within,.control input:focus{outline:2px solid Highlight;outline-offset:3px}.btn,.chip[aria-current=page]{border:1px solid ButtonText}.field,.search input,.navlink,.chip,.btn.ghost,.control input{border-color:CanvasText}}
 /* brand logo tile (inline SVG from marks/) */
 .mark.mark-svg{background:none;color:inherit;display:block;border-radius:0;font-size:0}
 .mk{display:block;width:100%;height:100%}
