@@ -4,7 +4,7 @@
 import './_ts.mjs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { d1 } from './_d1.mjs';
+import { d1, acceptCurrentTerms } from './_d1.mjs';
 import worker from '../src/index.js';
 import {
   AUDIT_GENESIS_HASH,
@@ -205,7 +205,7 @@ test('all required event categories (consent, gate, lead_shared, DSAR, admin, F2
   // Insert a tenant, contractor, rule, and lead
   const tRes = db.prepare("INSERT INTO tenants (slug, name, domain) VALUES ('acme', 'Acme Roofing', 'acme.example')").run();
   const tenantId = Number(tRes.lastInsertRowid);
-  const cRes = db.prepare("INSERT INTO contractors (tenant_id, name, notify_email, active) VALUES (?, 'Bob Roofer', 'bob@contractor.example', 1)").run(tenantId);
+  const cRes = db.prepare("INSERT INTO contractors (tenant_id, name, notify_email, active) VALUES (?, 'Bob Roofer', 'bob@contractor.example', 1)").run(tenantId); acceptCurrentTerms(db, Number(cRes.lastInsertRowid), tenantId);
   const contractorId = Number(cRes.lastInsertRowid);
   db.prepare("INSERT INTO routing_rules (tenant_id, service, zip_pattern, priority, contractor_id) VALUES (?, 'roof', '9*', 1, ?)").run(tenantId, contractorId);
   const lRes = db.prepare("INSERT INTO leads (email, phone, name, service, zip, source, host, consent_version, status, marketing_outbound) VALUES (?, ?, 'Alice PII', 'roof', '90210', 'acme', 'acme.example', 'v2', 'confirmed', 'allowed')").run(rawEmail, rawPhone);

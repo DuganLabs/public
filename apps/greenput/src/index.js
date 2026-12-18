@@ -4,6 +4,7 @@ import { ADMIN_LINK, adminRoute } from '@duganlabs/greenput/admin';
 import { consentLedgerRoute } from '@duganlabs/greenput/consent-ledger';
 import { auditLogRoute } from '@duganlabs/greenput/audit-log';
 import { dsarRoute } from '@duganlabs/greenput/dsar';
+import { complianceRoute } from '@duganlabs/greenput/compliance';
 import { envMailer } from '@duganlabs/greenput/mailer';
 import { mailTestRoute } from '@duganlabs/greenput/mailtest';
 import { mountPmBoard } from '@duganlabs/pm';
@@ -39,6 +40,8 @@ export default {
     if (audit) return audit;
     const dsar = await dsarRoute(request, env, { content });
     if (dsar) return dsar;
+    const compliance = await complianceRoute(request, env, { content });
+    if (compliance) return compliance;
     const admin = await adminRoute(request, env, { content });
     return admin ?? site.fetch(request, env, ctx);
   },

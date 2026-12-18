@@ -12,3 +12,4 @@ export { buildScorecard, percentile } from './scorecard.js';
 export { registerDisclosure, getDisclosure, recordConsent, checkConsent, getConsentHistory, eraseConsentContacts, consentLedgerRoute } from './consent-ledger.js';
 export { buildBrandedEmail, brandedVerificationEmail, verificationEmail, emailBrand, fromDisplayName, usablePostalAddress, POSTAL_ADDRESS_VAR } from './email-template.js';
 export { logMailEvent, mailLogRecord, mailErrorCode } from './mail-log.js';
+export { getComplianceRegister, getComplianceRopa, getSubprocessors, getContractorTermsStatus, acceptContractorTermsViaBinding, complianceRoute } from './compliance.js';

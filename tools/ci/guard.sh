@@ -86,5 +86,11 @@ else
   echo "guard: $(echo "$out" | tail -1)"
 fi
 
+# 10. Compliance ROPA and subprocessor registry artifacts match the code register (greenput/T19, F17). Pure node.
+if ! out=$(node tools/compliance/generate-ropa.mjs --check 2>&1); then
+  err "compliance ROPA/subprocessor artifacts drifted (run pnpm compliance:ropa and commit docs/compliance/):"; echo "$out" | head -8
+else
+  echo "guard: $out"
+fi
 [[ $fail -eq 0 ]] && echo "guard: ok"
 exit $fail

@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { d1 } from './_d1.mjs';
+import { d1, acceptCurrentTerms } from './_d1.mjs';
 import { routeLead, matchRule, zipMatches, leadEmail, smsHook, SMS_NOTIFY_ENABLED } from '../src/routing.js';
 
 const seedLead = (db, extra = {}) => Number(db.prepare(`INSERT INTO leads (email, name, source, host, consent_version) VALUES ('a@x.io', 'Ann', 'hipowerinc', 'hipowerinc.com', 'v1')`).run().lastInsertRowid) + (extra.n ?? 0);
 const lead = (id, o = {}) => ({ id, source: 'hipowerinc', host: 'hipowerinc.com', email: 'a@x.io', name: 'Ann', phone: '+15551230000', service: 'Panel upgrade', zip: '92101', smsConsent: true, ...o });
-const activate = (db) => db.prepare(`UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1`).run();
+const activate = (db) => { db.prepare(`UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1`).run(); acceptCurrentTerms(db, 1, 1); };
 
 test('migration seeds the pilot tenant and an INACTIVE contractor with no contact details', () => {
   const { db } = d1();
@@ -69,7 +69,7 @@ test('email failure is recorded, never thrown; a throwing sender is contained', 
 test('rules: service match beats priority order only when it matches; lowest priority wins', async () => {
   const { db, DB } = d1();
   activate(db);
-  db.prepare(`INSERT INTO contractors (tenant_id, name, notify_email, active) VALUES (1, 'B', 'b@example.com', 1)`).run();
+  const bId = Number(db.prepare(`INSERT INTO contractors (tenant_id, name, notify_email, active) VALUES (1, 'B', 'b@example.com', 1)`).run().lastInsertRowid); acceptCurrentTerms(db, bId, 1);
   db.prepare(`INSERT INTO routing_rules (tenant_id, contractor_id, service, zip_pattern, priority) VALUES (1, 2, 'Lighting', '921*', 10)`).run();
   assert.equal((await matchRule({ DB }, 1, { service: 'Lighting', zip: '92101' })).contractor_id, 2);
   assert.equal((await matchRule({ DB }, 1, { service: 'Lighting', zip: '10001' })).contractor_id, 1);

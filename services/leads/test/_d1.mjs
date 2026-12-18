@@ -1,3 +1,4 @@
+import { CURRENT_TERMS_VERSION } from '../src/compliance-register.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -13,4 +14,10 @@ export function d1() {
     run: async () => { const r = db.prepare(sql).run(...args); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; },
   });
   return { db, DB: { prepare: (sql) => stmt(sql) } };
+}
+
+export function acceptCurrentTerms(db, contractorId = 1, tenantId = 1) {
+  db.prepare(
+    "INSERT INTO contractor_terms_acceptances (contractor_id, tenant_id, terms_version, accepted_by_actor, tcpa_gate_ack, revocation_ack) VALUES (?, ?, ?, ?, 1, 1)"
+  ).run(contractorId, tenantId, CURRENT_TERMS_VERSION, "test_contractor");
 }

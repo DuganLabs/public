@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './_ts.mjs';
-import { d1 } from './_d1.mjs';
+import { d1, acceptCurrentTerms } from './_d1.mjs';
 import { signLink, verifyLink } from '../src/links.js';
 import { routeLead } from '../src/routing.js';
 import { applyLink, viewLink } from '../src/booking.js';
@@ -11,7 +11,7 @@ import { previewLines, renderPreview } from '../src/preview.js';
 const SECRET = 'link-secret-for-tests';
 const setup = ({ customer = false, infra = null } = {}) => {
   const x = d1();
-  x.db.prepare(`UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1`).run();
+  x.db.prepare(`UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1`).run(); acceptCurrentTerms(x.db, 1, 1);
   if (customer) x.db.prepare(`UPDATE tenants SET stripe_customer_id = 'cus_TEST'`).run();
   if (infra) x.db.prepare(`UPDATE tenants SET infra_lines = ?`).run(JSON.stringify(infra));
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: SECRET };
