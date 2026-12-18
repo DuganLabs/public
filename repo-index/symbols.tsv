@@ -2131,7 +2131,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --ink-dim	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	338
 --ink-muted	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	190
 --ink-muted	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	337
---ink-muted	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	1527
+--ink-muted	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	1427
 --ink-soft	css-var	apps/warrendugan/private/pages/css/tokens.css	10
 --ink-soft	css-var	apps/warrendugan/private/pages/css/tokens.css	42
 --ink-whisper	css-var	apps/warrendugan/private/pages/css/tokens.css	11
@@ -3503,7 +3503,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --text-xs	css-var	apps/duganlabs/private/pages/css/tokens.css	74
 --tint	css-var	apps/basenative-framework/workspace/packages/theme/src/audit.test.js	20
 --touch-target	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	267
---touch-target	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	810
+--touch-target	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	710
 --touch-target	css-var	apps/pendingbusiness/private/workspace/apps/site/test/styles.test.ts	112
 --track	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	237
 --tracking-micro	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	285
@@ -3619,7 +3619,7 @@ AccountsResult	export	apps/basenative-framework/workspace/packages/integrations/
 acProgress	export	libs/pm/src/index.js	2
 acProgress	function	libs/pm/src/model.js	224
 actionButton	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	174
-actionPage	function	libs/basenative/src/render.js	461
+actionPage	function	libs/basenative/src/render.js	462
 actions	export	libs/pm/src/index.js	7
 ACTIONS	export	services/leads/src/links.js	4
 ActivityEntry	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	622
@@ -4080,7 +4080,7 @@ bookingGrantSchema	export	apps/greenput-platform/workspace/apps/mcp/src/contract
 BookingLeadPayload	export	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	253
 bookingLeadPayloadSchema	export	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	229
 bookingLink	export	services/leads/src/booking.js	10
-bookingPage	function	libs/basenative/src/render.js	473
+bookingPage	function	libs/basenative/src/render.js	474
 BookingPolicy	export	apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts	76
 BookingReceiptData	export	apps/greenput-platform/workspace/apps/mcp/src/provider.ts	33
 bookingWhen	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	1040
@@ -6682,7 +6682,7 @@ htmlHeaders	export	libs/basenative/src/index.js	5
 HtmlTagOpts	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	30
 htmlTags	function	apps/basenative-framework/workspace/packages/favicon/src/index.js	85
 htmlTags	function	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	40
-hub	function	libs/basenative/src/render.js	502
+hub	function	libs/basenative/src/render.js	503
 hubStats	export	libs/greenput/src/index.js	8
 hubStats	function	libs/greenput/src/site.js	192
 hueDelta	function	tools/brand/color-metrics.mjs	22
@@ -7701,7 +7701,7 @@ LeadFeeRefundResult	export	apps/greenput-platform/workspace/apps/api/src/lib/lea
 LeadFeeSummary	export	apps/greenput-platform/workspace/apps/platform/src/api/billing.ts	49
 LeadFormOutcome	export	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	339
 leadFormOutcomeFrom	function	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	347
-leadFormPage	function	libs/basenative/src/render.js	531
+leadFormPage	function	libs/basenative/src/render.js	532
 LeadFromQuote	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	90
 LeadFromQuote	export	apps/greenput-platform/workspace/libs/shared/pricing/src/lead.ts	45
 leadHandlers	export	apps/greenput-platform/workspace/mocks/handlers/lead.handlers.ts	113
@@ -7729,11 +7729,11 @@ leadsPasskeyStore	function	libs/greenput/src/leads-store.js	13
 leadsResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	267
 leadsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/leads.ts	34
 LeadStatus	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	33
-leadsView	function	libs/basenative/src/render.js	561
+leadsView	function	libs/basenative/src/render.js	562
 LeadWithdrawnReason	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	49
 ledger	function	services/leads/src/ledger.js	78
 LEGACY_CRITICAL_STYLE_HASH	export	apps/t4bs/private/functions/_shared/security.js	104
-LEGACY_PATHS	export	libs/basenative/src/render.js	494
+LEGACY_PATHS	export	libs/basenative/src/render.js	495
 legacyBoards	function	tools/pm/lib.mjs	122
 LEVEL_NAMES	export	apps/basenative-framework/workspace/packages/logger/src/index.js	123
 LEVEL_NAMES	export	apps/basenative-framework/workspace/packages/logger/types/index.d.ts	40
@@ -8056,7 +8056,7 @@ mergeClass	function	apps/basenative-framework/workspace/packages/runtime/src/sha
 mergeClass	function	apps/basenative-framework/workspace/packages/runtime/types/shared/escape.d.ts	62
 mergeWrangler	function	apps/basenative-framework/workspace/packages/wrangler-preset/src/index.js	87
 mergeWrangler	function	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	39
-message	function	libs/basenative/src/render.js	449
+message	function	libs/basenative/src/render.js	450
 messageAction	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/conversation.ts	53
 MessageAction	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/conversation.ts	47
 MessageActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/conversation.ts	39
@@ -8156,7 +8156,7 @@ MountDialogOptions	export	apps/greenput-platform/workspace/apps/platform/src/rou
 mountEntitySelect	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/entity-select.ts	84
 mountJobChangeOrders	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/job-change-orders.ts	72
 mountPagination	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	66
-mountPaths	export	libs/basenative/src/render.js	497
+mountPaths	export	libs/basenative/src/render.js	498
 mountPipeline	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	115
 MountPipelineOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pipeline.ts	75
 mountPmBoard	export	libs/pm/src/index.js	6
@@ -8515,7 +8515,7 @@ OWNER_COOKIE	export	apps/t4bs/private/functions/_shared/owner-session.js	24
 OWNER_LOGIN_PATH	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	18
 OWNER_LOGOUT	export	apps/t4bs/private/src/lib/owner-login.js	21
 OWNER_LOGOUT_PATH	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	19
-OWNER_PATHS	export	libs/basenative/src/render.js	493
+OWNER_PATHS	export	libs/basenative/src/render.js	494
 OWNER_PROBE_URL	export	apps/t4bs/private/functions/_shared/owner-session.js	25
 OWNER_SESSION_COOKIE	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	17
 OWNER_SESSION_COOKIE	export	libs/basenative/src/auth/webauthn.js	9
@@ -8534,7 +8534,7 @@ ownerRoutes	export	libs/greenput/src/index.js	8
 ownerRoutes	function	libs/greenput/src/site.js	198
 ownerSessionProbe	function	libs/basenative/src/auth/session-probe.js	22
 ownerSessionProbe	export	libs/basenative/src/index.js	15
-ownerSetup	function	libs/basenative/src/render.js	386
+ownerSetup	function	libs/basenative/src/render.js	387
 ownerUser	function	apps/t4bs/private/functions/_shared/owner-session.js	94
 Package	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	1
 PACKAGE_ROOT	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	5
@@ -8980,7 +8980,7 @@ PRIORITIZE_COLUMNS	export	libs/pm/src/actions.js	14
 PRIORITIZE_COLUMNS	export	libs/pm/src/index.js	7
 priorityRank	export	libs/pm/src/index.js	4
 priorityRank	export	libs/pm/src/portfolio.js	33
-privacy	function	libs/basenative/src/render.js	421
+privacy	function	libs/basenative/src/render.js	422
 PRIVACY_SENTENCE	export	libs/greenput/src/consent.js	25
 privacyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	134
 privacyTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	70
@@ -10925,7 +10925,7 @@ tenantStylesMin	export	apps/greenput-platform/workspace/apps/tenant-site/src/ren
 tenantTabsHtml	function	apps/greenput-platform/workspace/apps/tenant-site/src/surface-pages.ts	170
 Terminal	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	270
 TerminalNextStep	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	431
-terms	function	libs/basenative/src/render.js	439
+terms	function	libs/basenative/src/render.js	440
 termsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	178
 termsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	71
 TESLA_DISCLAIMER	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	83
