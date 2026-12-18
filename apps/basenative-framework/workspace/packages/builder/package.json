@@ -1,6 +1,6 @@
 {
   "name": "@basenative/builder",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Signal-based drag-and-drop component builder for BaseNative \u2014 composes layouts, generates clean BaseNative code",
   "type": "module",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "@basenative/config",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Type-safe environment configuration loading and validation",
   "type": "module",
   "exports": {

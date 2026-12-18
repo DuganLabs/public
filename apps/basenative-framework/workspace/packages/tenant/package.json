@@ -1,6 +1,6 @@
 {
   "name": "@basenative/tenant",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Multi-tenant middleware with subdomain/path resolution and row-level query scoping",
   "type": "module",
   "exports": {

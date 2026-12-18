@@ -1,6 +1,6 @@
 {
   "name": "@basenative/claude-config",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Bundled Claude Code subagents, skills, slash commands, hooks, and settings for DuganLabs / BaseNative projects. Drop in via `bn-claude install`.",
   "type": "module",
   "bin": {

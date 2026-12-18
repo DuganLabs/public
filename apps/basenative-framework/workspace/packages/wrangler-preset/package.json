@@ -1,6 +1,6 @@
 {
   "name": "@basenative/wrangler-preset",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Pinned Wrangler version + typed wrangler.toml fragment generator. Pin once, every project moves together.",
   "type": "module",
   "bin": {

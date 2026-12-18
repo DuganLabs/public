@@ -1,6 +1,6 @@
 {
   "name": "@basenative/doppler",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Thin developer-experience layer around Doppler \u2014 local-dev wrapper, CI helper, project bootstrap, environment validation. BaseNative ships plumbing, never values.",
   "type": "module",
   "bin": {

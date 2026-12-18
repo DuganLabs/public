@@ -1,6 +1,6 @@
 {
   "name": "@basenative/eslint-config",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Shared ESLint flat-config for DuganLabs projects \u2014 security, hygiene, zero-noise defaults",
   "type": "module",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "@basenative/validate",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Structured validation for BaseNative templates \u2014 machine-actionable errors a model can repair from the error object alone",
   "type": "module",
   "exports": {
@@ -40,7 +40,7 @@
     "generative-ui"
   ],
   "dependencies": {
-    "@basenative/runtime": "workspace:^3.3.0"
+    "@basenative/runtime": "workspace:^3.3.1"
   },
   "publishConfig": {
     "access": "public",

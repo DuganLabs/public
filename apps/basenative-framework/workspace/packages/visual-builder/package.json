@@ -1,6 +1,6 @@
 {
   "name": "@basenative/visual-builder",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "No-code template builder for BaseNative components",
   "type": "module",
   "main": "./src/index.js",

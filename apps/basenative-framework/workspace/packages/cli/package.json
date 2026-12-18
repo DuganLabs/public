@@ -1,6 +1,6 @@
 {
   "name": "@basenative/cli",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "bn CLI: create, deploy, doctor, and from-jsx (React drafts to BaseNative templates)",
   "type": "module",
   "bin": {
@@ -16,7 +16,7 @@
   },
   "types": "./types/index.d.ts",
   "dependencies": {
-    "@basenative/hmr": "workspace:^3.3.0"
+    "@basenative/hmr": "workspace:^3.3.1"
   },
   "files": [
     "src",

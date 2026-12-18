@@ -1,6 +1,6 @@
 {
   "name": "@basenative/server",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Server-side rendering with streaming support for BaseNative templates",
   "type": "module",
   "exports": {
@@ -15,12 +15,12 @@
   },
   "types": "./types/render.d.ts",
   "dependencies": {
-    "@basenative/runtime": "workspace:^3.3.0",
+    "@basenative/runtime": "workspace:^3.3.1",
     "node-html-parser": "^9.0.4"
   },
   "devDependencies": {
-    "@basenative/flags": "workspace:^3.3.0",
-    "@basenative/i18n": "workspace:^3.3.0"
+    "@basenative/flags": "workspace:^3.3.1",
+    "@basenative/i18n": "workspace:^3.3.1"
   },
   "files": [
     "src",

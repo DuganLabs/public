@@ -1,6 +1,6 @@
 {
   "name": "@basenative/share",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Native Web Share + clipboard fallback, share-card mint client+server, and OG-redirect landing page generator for BaseNative apps",
   "type": "module",
   "exports": {

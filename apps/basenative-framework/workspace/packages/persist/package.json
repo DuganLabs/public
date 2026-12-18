@@ -1,6 +1,6 @@
 {
   "name": "@basenative/persist",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Signal-driven local persistence with TTL, conflict resolution, and a server-rehydrate hook for BaseNative apps",
   "type": "module",
   "exports": {
