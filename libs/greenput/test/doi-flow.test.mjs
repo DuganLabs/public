@@ -15,6 +15,7 @@ const leads = (reply) => ({
   async fetch(url, init) {
     const body = JSON.parse(init.body);
     if (String(url).endsWith('/suppression/check')) { this.checks.push(body.email); return new Response(JSON.stringify({ suppressed: false })); }
+    if (String(url).endsWith('/mail-sent')) return new Response(JSON.stringify({ ok: true })); // T32 send report, not a flow call
     this.calls.push({ url: String(url), body });
     return new Response(JSON.stringify(typeof reply === 'function' ? reply(body) : reply));
   },
