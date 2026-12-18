@@ -9,6 +9,7 @@
 // Nothing here changes the public forms or the v2 consent wording (libs/greenput/src/consent.js).
 import { iso, sha256 } from './ledger.js';
 import { appendConsentRecord, checkConsentState, subjectIdFor } from './consent-ledger.js';
+import { recordGateDecisionAudit } from './audit-log.js';
 
 export const PEWC_PURPOSE = 'marketing';
 export const PEWC_CHANNELS = Object.freeze(['call', 'sms']);
@@ -220,9 +221,11 @@ export async function marketingOutboundGate(env, query, now = Date.now()) {
 
     const state = await checkConsentState(env, { subjectId: rec.subject_id, channel, purpose: PEWC_PURPOSE, sellerId }, now);
     if (state.status !== 200 || state.body.allowed !== true) {
-      return deny(state.body?.reason ?? 'no_consent', { leadId, consentRecordId: rec.id });
+      const res = deny(state.body?.reason ?? 'no_consent', { leadId, consentRecordId: rec.id });
+      await recordGateDecisionAudit(env, { ...res, gate: 'pewc_outbound', subjectId: rec.subject_id, channel, sellerId }, now);
+      return res;
     }
-    return {
+    const allowRes = {
       allowed: true,
       decision: 'allow',
       flag: null,
@@ -234,6 +237,8 @@ export async function marketingOutboundGate(env, query, now = Date.now()) {
       channel,
       disclosureVersionId: rec.disclosure_version_id,
     };
+    await recordGateDecisionAudit(env, { ...allowRes, gate: 'pewc_outbound', subjectId: rec.subject_id }, now);
+    return allowRes;
   } catch (e) {
     console.error('marketing outbound gate failed closed', e?.message);
     return deny('error');

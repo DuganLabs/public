@@ -2,6 +2,7 @@ import { serviceUpstream } from '@duganlabs/basenative';
 import { createTenant } from '@duganlabs/greenput';
 import { ADMIN_LINK, adminRoute } from '@duganlabs/greenput/admin';
 import { consentLedgerRoute } from '@duganlabs/greenput/consent-ledger';
+import { auditLogRoute } from '@duganlabs/greenput/audit-log';
 import { envMailer } from '@duganlabs/greenput/mailer';
 import { mailTestRoute } from '@duganlabs/greenput/mailtest';
 import { mountPmBoard } from '@duganlabs/pm';
@@ -33,6 +34,8 @@ export default {
     if (gated) return gated;
     const consent = await consentLedgerRoute(request, env, { content });
     if (consent) return consent;
+    const audit = await auditLogRoute(request, env, { content });
+    if (audit) return audit;
     const admin = await adminRoute(request, env, { content });
     return admin ?? site.fetch(request, env, ctx);
   },

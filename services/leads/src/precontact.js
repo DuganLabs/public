@@ -14,6 +14,7 @@ import { iso, sha256 } from './ledger.js';
 import { checkConsentState, subjectIdFor } from './consent-ledger.js';
 import { marketingOutboundGate, PEWC_CHANNELS } from './pewc.js';
 import { checkInternalDnc } from './opt-out.js';
+import { recordGateDecisionAudit } from './audit-log.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const DNC_MAX_AGE_MS = 31 * DAY_MS;
@@ -367,6 +368,25 @@ async function persistDecision(env, rec, options) {
       persisted = true;
     } catch (e) {
       console.error('precontact decision not persisted', e?.message);
+    }
+  }
+  if (options?.persist !== false && env?.DB && persisted) {
+    try {
+      const auditSub = rec.recipientHash ? 'sub_dnc_' + String(rec.recipientHash).slice(0, 48) : (rec.leadId ? 'sub_lead_' + rec.leadId : 'sub_unknown');
+      await recordGateDecisionAudit(env, {
+        allowed: rec.allowed,
+        decision: rec.decision,
+        gate: 'f10_precontact',
+        reason: rec.reasons?.[0] ?? (rec.allowed ? 'allowed' : 'denied'),
+        subjectId: auditSub,
+        channel: rec.channel ?? null,
+        sellerId: rec.sellerId ?? '',
+        consentRecordId: rec.decidingRecord?.type === 'pewc' && Number.isInteger(Number(rec.decidingRecord?.id)) ? Number(rec.decidingRecord.id) : null,
+        leadId: rec.leadId ?? null,
+      });
+    } catch (e) {
+      sinkOk = false;
+      console.error('precontact compliance audit write failed', e?.message);
     }
   }
   const sink = options?.auditSink ?? (typeof env?.PRECONTACT_AUDIT_SINK === 'function' ? env.PRECONTACT_AUDIT_SINK : null);

@@ -22,7 +22,8 @@
     "./gate": "./src/gate.js",
     "./scorecard": "./src/scorecard.js",
     "./admin": "./src/admin.js",
-    "./consent-ledger": "./src/consent-ledger.js"
+    "./consent-ledger": "./src/consent-ledger.js",
+    "./audit-log": "./src/audit-log.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"
