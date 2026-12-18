@@ -70,7 +70,7 @@ check('every client main has id main', ['views/admin', 'views/home', 'views/mode
 const pairs = [['primary button text', '#1A0A00', '#E8920A', 4.5], ['skip link text', '#1A0A00', '#E8920A', 4.5], ['input border on input fill', '#988570', '#0F0E0C', 3], ['header button border on header', '#7A7368', '#161412', 3], ['selected tab underline on card', '#E8920A', '#161412', 3]];
 for (const [n, fg, bg, min] of pairs) { const c = contrast(fg, bg); check('contrast ' + n + ' >= ' + min + ':1', c >= min, c.toFixed(2) + ':1 (' + fg + ' on ' + bg + ')'); }
 const css = text(join(game, 'src/styles.css'));
-check('primary button colour restated unlayered (beats button{color:inherit})', /\[data-bn="button"\]\[data-variant="primary"\] \{ color: var\(--bn-color-on-primary, #1A0A00\); \}/.test(css));
+check('primary button colour restated unlayered (beats button{color:inherit})', /\[data-bn="button"\]\[data-variant="primary"\] \{ color: var\(--bn-color-on-primary\); \}/.test(css));
 
 const url = opt('url');
 console.log('== AC6 deployed shell (GET only) ==');
