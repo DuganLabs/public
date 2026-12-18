@@ -1,6 +1,6 @@
 # F17 — Shared consent management platform package
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
