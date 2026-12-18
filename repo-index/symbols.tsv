@@ -7698,6 +7698,7 @@ landingPath	export	libs/basenative/src/site.js	17
 lastSubmitId	function	services/leads/src/ledger.js	67
 latencyFor	export	services/leads/src/counters.js	42
 latestApprovalLabelEvent	function	tools/ci/protected-paths.mjs	25
+launchBrowser	function	tools/audit/visual-qa.mjs	239
 layout	export	apps/basenative-framework/workspace/packages/components/src/index.js	84
 layout	export	libs/basenative/src/index.js	6
 layout	function	libs/basenative/src/render.js	62
@@ -8015,7 +8016,7 @@ mailSent	function	services/leads/src/counters.js	58
 mailTestRoute	function	libs/greenput/src/mailtest.js	48
 main	function	apps/basenative-framework/workspace/packages/station/src/cli.js	41
 main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	657
-main	function	tools/audit/visual-qa.mjs	326
+main	function	tools/audit/visual-qa.mjs	350
 main	function	tools/pm/verify-ci.mjs	45
 MAINTENANCE_TYPES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	283
 MaintenanceLog	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	756
@@ -10051,7 +10052,7 @@ runtime	export	apps/duganlabs/private/pages/js/signals.js	1
 runtime	export	apps/warrendugan/private/pages/js/signals.js	1
 RuntimeName	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	7
 RuntimeOptions	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	90
-runVisualQa	function	tools/audit/visual-qa.mjs	244
+runVisualQa	function	tools/audit/visual-qa.mjs	268
 s3	export	apps/basenative-framework/workspace/packages/upload/src/index.js	3
 safeLabel	export	tools/audit/visual-qa.mjs	88
 safeNext	function	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	53
@@ -10806,7 +10807,7 @@ Suite	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts
 summarise	export	apps/basenative-framework/workspace/packages/evals/src/index.js	4
 summarise	function	apps/basenative-framework/workspace/packages/evals/src/run.js	68
 summarise	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	194
-summarize	function	tools/audit/visual-qa.mjs	289
+summarize	function	tools/audit/visual-qa.mjs	313
 summarizeWorkspaceMeter	function	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	218
 summary	function	apps/basenative-framework/workspace/packages/station/src/ops.js	91
 summary	function	apps/basenative-framework/workspace/packages/station/types/ops.d.ts	21
@@ -11152,7 +11153,7 @@ tokensCss	function	libs/basenative/src/tokens.js	37
 toMarkdown	export	apps/basenative-framework/workspace/packages/evals/src/index.js	5
 toMarkdown	function	apps/basenative-framework/workspace/packages/evals/src/report.js	4
 toMarkdown	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	256
-toMarkdown	function	tools/audit/visual-qa.mjs	308
+toMarkdown	function	tools/audit/visual-qa.mjs	332
 Tone	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	72
 TONE_MARKERS	export	apps/basenative-framework/workspace/examples/express/compare-tables.js	27
 toneMarker	function	apps/basenative-framework/workspace/examples/express/compare-tables.js	33

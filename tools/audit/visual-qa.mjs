@@ -231,6 +231,30 @@ export function evaluateFacts(facts, { tolerance = OVERFLOW_TOLERANCE_PX } = {})
   return defects;
 }
 
+/**
+ * Launch Playwright's Chromium. PR jobs (verify) do not install the Playwright
+ * browser; they do have Google Chrome or Edge preinstalled on the runner, so
+ * fall back to those channels. Set VISUAL_QA_BROWSER_CHANNEL to force one.
+ */
+export async function launchBrowser(chromium) {
+  const forced = (process.env.VISUAL_QA_BROWSER_CHANNEL || '').trim();
+  if (forced) return chromium.launch({ headless: true, channel: forced });
+  try {
+    return await chromium.launch({ headless: true });
+  } catch (e) {
+    if (!/Executable doesn't exist|browserType\.launch/.test(String(e?.message || e))) throw e;
+    let last = e;
+    for (const channel of ['chrome', 'msedge', 'chromium']) {
+      try {
+        return await chromium.launch({ headless: true, channel });
+      } catch (err) {
+        last = err;
+      }
+    }
+    throw last;
+  }
+}
+
 async function fetchIcon(url) {
   try {
     const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20000) });
@@ -244,7 +268,7 @@ async function fetchIcon(url) {
 export async function runVisualQa({ targets, widths = WIDTHS, schemes = SCHEMES, out }) {
   const { chromium } = await import('playwright');
   mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser(chromium);
   const renders = [];
   try {
     for (const t of targets) {

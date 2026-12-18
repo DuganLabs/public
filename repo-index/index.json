@@ -2973,7 +2973,8 @@
       "TWILIO_VERIFY_SERVICE_SID",
       "VAPID_PUBLIC_KEY",
       "VAPID_SUBJECT",
-      "VERIFY_D1_ID"
+      "VERIFY_D1_ID",
+      "VISUAL_QA_BROWSER_CHANNEL"
     ],
     "byProject": {
       "_repo": {
@@ -3020,7 +3021,8 @@
         "vars": [
           "LIGHTHOUSE_CDP_PORT",
           "LIGHTHOUSE_PRESETS",
-          "LIGHTHOUSE_TARGETS"
+          "LIGHTHOUSE_TARGETS",
+          "VISUAL_QA_BROWSER_CHANNEL"
         ]
       },
       "auth-tools": {
