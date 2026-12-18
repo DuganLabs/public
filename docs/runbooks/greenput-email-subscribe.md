@@ -92,5 +92,17 @@ Chief and SEM pull the weekly roll-up from private.duganlabs.com/scorecard.md (M
 ## Gated one-off test send (admin only)
 * POST /_mail/test on greenput.com sends one templated message with Authorization: Bearer <token>. It answers 404 unless Doppler has MAIL_TEST_TOKEN (32+ characters) and MAIL_TEST_ALLOW, and the mailer is live. Set the two values for the test, deploy, send, then remove them and deploy again.
 
+## dl-leads role and migrated signups (duganlabs T26, F24)
+* dl-leads (services/leads, D1 dl-leads) is the only store for coming-soon email signups. It has no public route: sites reach it only through the LEADS service binding, and the site Worker sets the source tag and client IP server-side.
+* Intake is the shared GreenPut POST /api/lead on each tenant apex (createTenant in libs/greenput), which forwards to dl-leads POST /lead. The other dl-leads routes serve the same flow: POST /doi and /doi/code (confirm), POST /unsubscribe, POST /suppression/check, mail events, GET /leads (owner view, confirmed rows only) and GET /scorecard.
+* No ad-hoc per-site lead endpoint remains. Every public site entry uses createTenant, and no site writes leads or a waitlist table itself. services/leads/test/t26-legacy-pending.test.mjs checks both on every test run.
+* PendingBusiness waitlist: the private app's POST /api/waitlist was retired in #313 (pendingbusiness T9). The waitlist is the pendingbusiness.com apex signup, stored in dl-leads. The old rows in the app's own waitlist table are left untouched; exporting, migrating or deleting them is a separate decision for Chief.
+* Migrated signups: rows that were 'confirmed' only because migration 0006 defaulted pre-double-opt-in rows to 'confirmed' are moved to 'pending' by migration 0014_t26_legacy_pending.sql, applied by tools/deploy/deploy.sh with the other dl-leads migrations. A pending row is not a lead and gets no marketing until the address confirms.
+* 0014 leaves alone rows confirmed through double opt-in (confirmed_at set, or a 'confirm' row in the consent ledger), pilot requests (phone, service or ZIP), and unsubscribed or suppressed rows. It never sets a row to 'confirmed', sends nothing, and is idempotent.
+* Dry run before a deploy, counts only and read-only: node services/leads/scripts/t26-legacy-pending.mjs --db <sqlite export of dl-leads>. After the deploy, the same command should report wouldMoveToPending 0.
+* A migrated address has no live confirmation token. It confirms by signing up again on its site, which issues a fresh 6-digit code through double opt-in, or by using the code or link from that email.
+* The single re-permission email to migrated signups is not sent by this migration. It waits for counsel on the copy (F24 lawyer_review) and is then sent once, through F20, with one-click unsubscribe.
+* New plain email signups that reach dl-leads without double opt-in are stored 'pending' too (services/leads/src/index.js), so no unconfirmed address becomes a lead by default.
+
 ## SEM walk-through
 Done Dec 14, 2026 (SEM), read-only, against main 854e5804. Since then double opt-in was turned on for all 11 sites, the send_email binding was added to all 11 public site Workers (#305), and infra/cloudflare/notify_greenput_dns.tf was added; this runbook was rewritten for duganlabs T27 on Dec 17, 2026 to match.

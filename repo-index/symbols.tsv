@@ -5729,6 +5729,7 @@ dropdownMenu	export	apps/basenative-framework/workspace/examples/express/public/
 dropdownMenu	export	apps/basenative-framework/workspace/packages/components/src/dropdown-menu/index.js	116
 dropdownMenu	export	apps/basenative-framework/workspace/packages/components/src/index.js	39
 dropdownMenu	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	89
+dryRun	function	services/leads/scripts/t26-legacy-pending.mjs	20
 dualTheme	function	apps/basenative-framework/workspace/packages/theme/src/test-fixtures.js	134
 duganlabs	export	apps/basenative-framework/workspace/packages/favicon/src/presets/dl.js	48
 duganlabs	export	apps/basenative-framework/workspace/packages/favicon/types/presets.d.ts	14
@@ -7792,6 +7793,7 @@ ledger	function	services/leads/src/ledger.js	78
 LEGACY_CRITICAL_STYLE_HASH	export	apps/t4bs/private/functions/_shared/security.js	104
 LEGACY_PATHS	export	libs/basenative/src/render.js	499
 legacyBoards	function	tools/pm/lib.mjs	122
+legacyWhere	function	services/leads/scripts/t26-legacy-pending.mjs	13
 LEVEL_NAMES	export	apps/basenative-framework/workspace/packages/logger/src/index.js	123
 LEVEL_NAMES	export	apps/basenative-framework/workspace/packages/logger/types/index.d.ts	40
 LEVELS	export	apps/basenative-framework/workspace/packages/logger/src/index.js	123
@@ -8160,6 +8162,7 @@ MigrateResult	export	apps/basenative-framework/workspace/packages/db/types/index
 migrateState	function	apps/t4bs/private/shared/pure.js	169
 migration	export	apps/basenative-framework/workspace/packages/auth-webauthn/src/d1-stores.js	15
 migration	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/d1-stores.d.ts	12
+MIGRATION	export	services/leads/scripts/t26-legacy-pending.mjs	10
 min	export	apps/basenative-framework/workspace/packages/forms/src/index.js	4
 min	function	apps/basenative-framework/workspace/packages/forms/src/validators.js	47
 min	function	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	57

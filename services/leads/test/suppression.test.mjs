@@ -189,11 +189,11 @@ test('owner counts: states and the suppression list by reason', async () => {
   assert.equal(list.stats.total, 1);
 });
 
-test('the migration is additive and a plain legacy signup is unaffected by the suppression list', async () => {
+test('the migration is additive and a plain signup without doi is stored pending (T26), unaffected by the suppression list', async () => {
   const x = setup();
   const r = await x.signup({ doi: undefined, email: 'plain@example.com' });
   assert.deepEqual(await r.json(), { ok: true });
-  assert.equal(x.row('plain@example.com').status, 'confirmed');
+  assert.equal(x.row('plain@example.com').status, 'pending');
   const tables = x.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('suppressions', 'soft_bounces')").all().map((t) => t.name).sort();
   assert.deepEqual(tables, ['soft_bounces', 'suppressions']);
 });

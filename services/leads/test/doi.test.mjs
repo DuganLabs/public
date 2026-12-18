@@ -44,12 +44,12 @@ test('a double opt-in signup is stored pending, returns a token to the site Work
   assert.doesNotMatch(csv, /a@example.com/);
 });
 
-test('a plain signup without doi is stored confirmed and listed, exactly as before', async () => {
+test('a plain signup without doi is stored pending (unconfirmed, T26) and not listed as a lead', async () => {
   const x = setup();
   const r = await x.signup({ doi: undefined, email: 'plain@example.com' });
   assert.deepEqual(await r.json(), { ok: true });
-  assert.equal(x.row('plain@example.com').status, 'confirmed');
-  assert.equal((await x.list()).stats.total, 1);
+  assert.equal(x.row('plain@example.com').status, 'pending');
+  assert.equal((await x.list()).stats.total, 0);
 });
 
 test('a pilot-style request (phone, service, ZIP) never takes the double opt-in path', async () => {
