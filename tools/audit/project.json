@@ -11,6 +11,12 @@
       "options": {
         "command": "node tools/audit/lighthouse.mjs"
       }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["{projectRoot}/**/*", "{workspaceRoot}/tools/deploy/app-dir.mjs"],
+      "options": { "command": "node --test tools/audit/visual-qa.test.mjs" }
     }
   }
 }

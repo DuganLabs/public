@@ -2620,6 +2620,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --red	css-var	apps/duganlabs/private/pages/css/tokens.css	144
 --red-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	31
 --red-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	145
+--report-only	css-var	tools/audit/visual-qa.mjs	17
 --rg	css-var	apps/t4bs/private/src/styles.css	117
 --rg	css-var	apps/t4bs/private/src/styles.css	604
 --rg	css-var	apps/t4bs/private/src/styles.css	712
@@ -4397,6 +4398,7 @@ checkLimit	function	apps/greenput-platform/workspace/apps/api/src/middleware/pla
 checkNames	function	tools/deploy/layout-check.mjs	130
 checkOnboarding	function	apps/pendingbusiness/private/workspace/worker/src/routes/onboarding.ts	192
 checkPassiveHouseCertifiable	function	apps/basenative-framework/workspace/examples/configurator/passive-house-engine.js	131
+CHECKS	export	tools/audit/visual-qa.mjs	34
 checkTwilioVerification	function	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	102
 checkWire	function	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	1165
 checkWireList	function	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	1251
@@ -4495,6 +4497,7 @@ CoerceResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/ind
 CoerceResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	87
 coerceScreenAnswers	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	47
 coerceScreenAnswers	function	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	214
+collectPageFacts	function	tools/audit/visual-qa.mjs	91
 COLOR_ROLES	export	libs/basenative/src/token-map.js	20
 ColorValue	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	19
 Column	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	26
@@ -5483,6 +5486,7 @@ DEFAULT_IGNORED_DIRS	export	apps/basenative-framework/workspace/packages/hmr/typ
 DEFAULT_JOB_DURATION_MS	export	apps/greenput-platform/workspace/apps/platform/src/routes/opportunities/convert.ts	33
 DEFAULT_MODEL	export	tools/pm/loop.mjs	24
 DEFAULT_OLLAMA_HOST	export	tools/pm/loop.mjs	25
+DEFAULT_OUT	export	tools/audit/visual-qa.mjs	32
 DEFAULT_PER_PAGE	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	37
 DEFAULT_PERMISSIONS	export	apps/basenative-framework/workspace/packages/middleware/src/builtins/security-headers.js	51
 DEFAULT_PERMISSIONS	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	12
@@ -5522,6 +5526,7 @@ defaultPreset	export	apps/basenative-framework/workspace/packages/og-image/types
 defaultRender	function	apps/basenative-framework/workspace/packages/evals/src/run.js	33
 defaults	export	apps/basenative-framework/workspace/packages/wrangler-preset/src/index.js	12
 defaults	export	apps/basenative-framework/workspace/packages/wrangler-preset/types/index.d.ts	11
+defaultTargets	function	tools/audit/visual-qa.mjs	38
 defaultTheme	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	71
 defaultTheme	export	apps/basenative-framework/workspace/packages/og-image/src/satori.js	52
 defaultTheme	export	apps/basenative-framework/workspace/packages/og-image/src/scene.js	25
@@ -5953,6 +5958,7 @@ evaluateCheckRuns	function	tools/pm/loop.mjs	84
 EvaluatedAddon	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	410
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/src/shared/expression.js	684
 evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	43
+evaluateFacts	function	tools/audit/visual-qa.mjs	200
 evaluateGate	function	libs/greenput/src/gate.js	16
 evaluateGate	export	libs/greenput/src/index.js	10
 evaluateProtectedPaths	function	tools/ci/protected-paths.mjs	50
@@ -7114,6 +7120,7 @@ isGitRepo	function	apps/basenative-framework/workspace/packages/cli/src/lib/git.
 isHex	export	libs/basenative/src/brand.js	237
 isIanaTimeZone	function	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	45
 isIanaTimeZone	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	61
+isIcoIcon	function	tools/audit/visual-qa.mjs	180
 isIgnored	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	10
 isIgnored	function	apps/basenative-framework/workspace/packages/hmr/src/watcher.js	29
 isIgnored	function	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	14
@@ -7126,6 +7133,7 @@ isLegacyBoard	export	tools/pm/lib.mjs	16
 isLifecycleActionName	function	apps/greenput-platform/workspace/apps/platform/src/routes/leads/lifecycle.ts	71
 isModelled	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/filing-status.ts	93
 isModerator	function	apps/t4bs/private/functions/_shared/util.js	38
+isMonoFaviconSvg	function	tools/audit/visual-qa.mjs	185
 iso	export	services/leads/src/ledger.js	3
 isOnboarded	function	apps/pendingbusiness/private/workspace/worker/src/routes/onboarding.ts	84
 isOneClickBody	function	libs/greenput/src/unsubscribe.js	14
@@ -7175,6 +7183,7 @@ IssuedInvitation	export	apps/greenput-platform/workspace/apps/api/src/lib/invita
 issueInvitation	function	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	43
 isSuppressed	function	services/leads/src/ledger.js	15
 isSuppressed	export	services/leads/src/suppression.js	13
+isSvgIcon	function	tools/audit/visual-qa.mjs	177
 isSyntheticEmail	export	services/leads/src/synthetic.js	5
 isTest	export	tools/ci/rebase-guard.mjs	24
 isUrlAttribute	function	apps/basenative-framework/workspace/packages/runtime/src/shared/escape.js	73
@@ -8006,6 +8015,7 @@ mailSent	function	services/leads/src/counters.js	58
 mailTestRoute	function	libs/greenput/src/mailtest.js	48
 main	function	apps/basenative-framework/workspace/packages/station/src/cli.js	41
 main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	657
+main	function	tools/audit/visual-qa.mjs	326
 main	function	tools/pm/verify-ci.mjs	45
 MAINTENANCE_TYPES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	283
 MaintenanceLog	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	756
@@ -8559,6 +8569,7 @@ OtpVerifySchema	export	apps/greenput-platform/workspace/libs/shared/validators/s
 OutboxItem	export	apps/basenative-framework/workspace/packages/realtime/types/index.d.ts	86
 OutboxItem	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	20
 OUTSTANDING_LEAD_FEES_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	20
+OVERFLOW_TOLERANCE_PX	export	tools/audit/visual-qa.mjs	33
 OWNER	export	tools/ci/protected-paths.mjs	10
 OWNER_ACTIONS	export	libs/pm/src/actions.js	13
 OWNER_ACTIONS	export	libs/pm/src/index.js	7
@@ -8698,6 +8709,7 @@ parse	function	apps/basenative-framework/workspace/packages/markdown/src/index.j
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/markdown.js	133
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/parser.js	19
 parse	function	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	140
+parseArgs	function	tools/audit/visual-qa.mjs	46
 parseArgs	function	tools/pm/loop.mjs	375
 parseAST	export	apps/basenative-framework/workspace/packages/markdown/src/index.js	15
 parseAST	function	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	143
@@ -10039,7 +10051,9 @@ runtime	export	apps/duganlabs/private/pages/js/signals.js	1
 runtime	export	apps/warrendugan/private/pages/js/signals.js	1
 RuntimeName	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	7
 RuntimeOptions	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	90
+runVisualQa	function	tools/audit/visual-qa.mjs	244
 s3	export	apps/basenative-framework/workspace/packages/upload/src/index.js	3
+safeLabel	export	tools/audit/visual-qa.mjs	88
 safeNext	function	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	53
 safeNext	function	apps/t4bs/private/functions/_shared/owner-session.js	103
 safeNext	function	apps/t4bs/private/src/lib/owner-login.js	9
@@ -10084,6 +10098,7 @@ scheduling	export	apps/greenput-platform/workspace/apps/api/src/lib/job-slots.ts
 scheduling	export	apps/greenput-platform/workspace/apps/api/src/lib/job-slots.ts	26
 schema	export	apps/basenative-framework/workspace/packages/config/src/index.js	2
 SchemeBlock	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	55
+SCHEMES	export	tools/audit/visual-qa.mjs	31
 SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/src/shared/expression.js	1
 SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	22
 ScopedAdapter	export	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	74
@@ -10169,6 +10184,7 @@ select	function	apps/basenative-framework/workspace/packages/db/src/query.js	6
 select	function	apps/basenative-framework/workspace/packages/db/types/index.d.ts	54
 SelectBuilder	export	apps/basenative-framework/workspace/packages/db/types/index.d.ts	26
 SelectQuery	export	apps/basenative-framework/workspace/packages/db/types/index.d.ts	21
+selectTargets	function	tools/audit/visual-qa.mjs	69
 SendChatMessageInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/chat.ts	52
 SendChatMessageInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	192
 SendChatMessageSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/chat.ts	12
@@ -10790,6 +10806,7 @@ Suite	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts
 summarise	export	apps/basenative-framework/workspace/packages/evals/src/index.js	4
 summarise	function	apps/basenative-framework/workspace/packages/evals/src/run.js	68
 summarise	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	194
+summarize	function	tools/audit/visual-qa.mjs	289
 summarizeWorkspaceMeter	function	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	218
 summary	function	apps/basenative-framework/workspace/packages/station/src/ops.js	91
 summary	function	apps/basenative-framework/workspace/packages/station/types/ops.d.ts	21
@@ -11135,6 +11152,7 @@ tokensCss	function	libs/basenative/src/tokens.js	37
 toMarkdown	export	apps/basenative-framework/workspace/packages/evals/src/index.js	5
 toMarkdown	function	apps/basenative-framework/workspace/packages/evals/src/report.js	4
 toMarkdown	function	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	256
+toMarkdown	function	tools/audit/visual-qa.mjs	308
 Tone	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	72
 TONE_MARKERS	export	apps/basenative-framework/workspace/examples/express/compare-tables.js	27
 toneMarker	function	apps/basenative-framework/workspace/examples/express/compare-tables.js	33
@@ -11619,6 +11637,7 @@ WidenRule	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.
 widgets	export	tools/synthetic/signup-check.mjs	83
 WIDTHS	export	apps/basenative-framework/workspace/tests/e2e/audit-routes.js	29
 WIDTHS	export	apps/greenput-platform/workspace/e2e/responsive/measure.ts	13
+WIDTHS	export	tools/audit/visual-qa.mjs	30
 WIRE_API_KEY	export	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	702
 WIRE_API_KEY_CREATED	export	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	725
 WIRE_AVAILABILITY_DAY	export	apps/greenput-platform/workspace/libs/shared/models/src/wire.ts	844

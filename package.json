@@ -18,7 +18,8 @@
     "repo-index": "node tools/repo-index/build.mjs",
     "secrets:drift": "node tools/secrets/drift.mjs",
     "dev:leads:migrate": "wrangler d1 migrations apply dl-leads --local -c services/leads/wrangler.toml --persist-to .wrangler/state",
-    "brand:build": "node tools/brand/build.mjs"
+    "brand:build": "node tools/brand/build.mjs",
+    "qa:visual": "node tools/audit/visual-qa.mjs"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.0",

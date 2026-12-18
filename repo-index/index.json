@@ -20,7 +20,7 @@
         "tools/audit/package.json",
         "tools/audit/project.json"
       ],
-      "test": null,
+      "test": "node --test tools/audit/visual-qa.test.mjs",
       "dependsOn": [],
       "usedBy": [],
       "parent": null
