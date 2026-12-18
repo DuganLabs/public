@@ -23,6 +23,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | auth-tools | `tools/auth` | Read-only test owner (svc-test-owner) tools: sign-in check and enrollment with a CDP virtual passkey, orphan test-passkey removal, and the one-step revoke. | — | — |
 | basenative | `apps/basenative/www` | Coming-soon site for basenative.com (BaseNative marketing). | `dl-basenative` | basenative.com |
 | boxsized | `apps/boxsized/www` | Coming-soon site for boxsized.com (dev notes). | `dl-boxsized` | boxsized.com |
+| brand-tools | `tools/brand` | Brand marks, favicons, OG template and fill/hue contrast reports (tools/brand), with their tests. | — | — |
 | ci-tools | `tools/ci` | Repo CI guards: guard.sh, protected paths, and the rebase guard that stops a push whose rebase lost test edits. | — | — |
 | deploy-tools | `tools/deploy` | Deploy plan and fingerprint: CI skips a deploy when the built bundle is unchanged (tests for tools/deploy). | — | — |
 | duganlabs | `apps/duganlabs/www` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `dl-duganlabs` | duganlabs.com |

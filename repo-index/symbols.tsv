@@ -32,6 +32,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --accent-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	50
 --accent-fill	css-var	libs/basenative/src/render.js	20
 --accent-fill	css-var	libs/basenative/src/render.js	21
+--accent-fill	css-var	tools/brand/fill-report.mjs	5
 --accent-glow	css-var	apps/basenative-framework/workspace/examples/static/index.html	28
 --accent-glow-strong	css-var	apps/basenative-framework/workspace/examples/static/index.html	29
 --accent-hover	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	52
@@ -42,6 +43,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --accent-ink	css-var	libs/basenative/src/styles.js	13
 --accent-ring	css-var	libs/basenative/src/render.js	20
 --accent-ring	css-var	libs/basenative/src/render.js	21
+--accent-ring	css-var	tools/brand/fill-report.mjs	5
 --accent-soft	css-var	libs/basenative/src/brand.js	112
 --accent-soft	css-var	libs/basenative/src/render.js	20
 --accent-soft	css-var	libs/basenative/src/render.js	21
@@ -8038,6 +8040,7 @@ mark	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	24
 MARK_KEYS	export	libs/basenative/src/index.js	13
 MARK_KEYS	export	libs/basenative/src/marks/index.js	14
 markAssetSvg	function	apps/greenput-platform/workspace/apps/brand-assets/src/lib/brand-card.ts	320
+markdown	function	tools/brand/fill-report.mjs	31
 markdown	function	tools/deploy/layout-check.mjs	187
 MARKDOWN_TOKEN_BUDGET	export	apps/basenative-framework/workspace/scripts/component-index.js	57
 markInvalid	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	138
@@ -8362,6 +8365,7 @@ normHandle	function	apps/basenative-framework/workspace/packages/auth-webauthn/t
 NOT_CONFIRMED	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	30
 NOT_CONFIRMED	export	apps/greenput-platform/workspace/libs/shared/pricing/src/quote-stage.ts	32
 note	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	124
+note	function	tools/brand/fill-report.mjs	41
 notFound	function	apps/greenput-platform/workspace/apps/api/src/lib/response.ts	15
 notFound	function	apps/greenput-platform/workspace/apps/brand-assets/src/lib/response.ts	21
 notFoundPage	function	apps/greenput-platform/workspace/apps/tenant-site/src/surface-pages.ts	517
@@ -9982,7 +9986,7 @@ routeToView	function	apps/t4bs/private/src/bn/route-table.js	37
 RouteView	export	apps/greenput-platform/workspace/apps/platform/src/routes/types.ts	11
 rovingTabIndex	function	apps/basenative-framework/workspace/packages/components/src/internal/tree.js	91
 RowActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	165
-rows	function	tools/brand/fill-report.mjs	13
+rows	function	tools/brand/fill-report.mjs	17
 rows	function	tools/brand/hue-report.mjs	13
 rowsFromLineItems	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	111
 RpConfig	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	8
@@ -10340,6 +10344,7 @@ ShareLinkOptions	export	apps/greenput-platform/workspace/apps/platform/src/route
 ShareResult	export	apps/basenative-framework/workspace/packages/share/types/client.d.ts	3
 SharingReceipt	export	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	267
 sharingReceiptSchema	export	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	257
+sheetSvg	function	tools/brand/fill-report.mjs	50
 shell	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	15
 shell	export	apps/basenative-framework/workspace/packages/components/src/index.js	23
 shell	export	libs/basenative/src/index.js	3
