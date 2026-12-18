@@ -1,6 +1,6 @@
 # F18 — Google Consent Mode v2 signals and region-aware defaults
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
