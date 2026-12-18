@@ -284,7 +284,8 @@ export async function runVisualQa({ targets, widths = WIDTHS, schemes = SCHEMES,
           });
           const page = await context.newPage();
           try {
-            const resp = await page.goto(t.url, { waitUntil: 'networkidle', timeout: 45000 });
+            const resp = await page.goto(t.url, { waitUntil: 'load', timeout: 20000 });
+            await page.evaluate(() => document.fonts?.ready).catch(() => {});
             if (resp && resp.status() >= 400) rec.defects.push({ check: 'page-load', detail: 'HTTP ' + resp.status() });
             await page.screenshot({ path: join(out, file), fullPage: true });
             const facts = await page.evaluate(collectPageFacts);
