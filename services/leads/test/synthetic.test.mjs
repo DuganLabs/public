@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import './_ts.mjs';
-import { d1 } from './_d1.mjs';
+import { d1, acceptCurrentTerms } from './_d1.mjs';
 import { isSyntheticEmail } from '../src/synthetic.js';
 import { routeLead } from '../src/routing.js';
 import { recordFee } from '../src/billing.js';
@@ -12,7 +12,7 @@ import { applyLink } from '../src/booking.js';
 const SECRET = 'link-secret-for-tests';
 const setup = () => {
   const x = d1();
-  x.db.prepare("UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1").run();
+  x.db.prepare("UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1").run(); acceptCurrentTerms(x.db, 1, 1);
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: SECRET };
   x.mail = [];
   x.deps = { email: async (_e, m) => { x.mail.push(m); return { success: true }; } };

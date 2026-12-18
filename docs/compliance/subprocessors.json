@@ -1,0 +1,74 @@
+{
+  "schema": "greenput.compliance.subprocessors.v1",
+  "version": "f17-subprocessors-v1",
+  "effectiveDate": "2026-12-18",
+  "changeNoticeDays": 30,
+  "lawyer_review_pending": true,
+  "publicHtmlPageStatus": "deferred_pending_cdo_design_acs",
+  "subprocessors": [
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare, Inc.",
+      "services": [
+        "Workers",
+        "D1",
+        "Queues",
+        "Email Sending",
+        "Turnstile",
+        "Access"
+      ],
+      "purpose": "Edge hosting, serverless compute, SQLite database storage, transactional email delivery, bot protection, and private-area access control",
+      "dataCategories": [
+        "lead_contact_details",
+        "consent_proof_records",
+        "audit_logs",
+        "contractor_records",
+        "webauthn_public_keys"
+      ],
+      "region": "United States / Global Edge Network",
+      "dpaUrl": "https://www.cloudflare.com/cloudflare-customer-dpa/",
+      "dpaExecuted": false,
+      "active": true,
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe, Inc.",
+      "services": [
+        "Billing",
+        "Invoicing",
+        "Payments"
+      ],
+      "purpose": "Contractor/tenant lead-fee invoicing and payment processing",
+      "dataCategories": [
+        "business_billing_identifiers",
+        "invoice_line_items",
+        "payment_status"
+      ],
+      "region": "United States",
+      "dpaUrl": "https://stripe.com/legal/dpa",
+      "dpaExecuted": false,
+      "active": true,
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio Inc.",
+      "services": [
+        "Programmable SMS",
+        "Verify"
+      ],
+      "purpose": "SMS notifications and phone verification (currently disabled in code until A2P 10DLC approval)",
+      "dataCategories": [
+        "phone_number",
+        "sms_delivery_metadata",
+        "inbound_stop_events"
+      ],
+      "region": "United States",
+      "dpaUrl": "https://www.twilio.com/en-us/legal/data-protection-addendum",
+      "dpaExecuted": false,
+      "active": false,
+      "lawyer_review_pending": true
+    }
+  ]
+}

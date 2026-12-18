@@ -24,7 +24,8 @@
     "./admin": "./src/admin.js",
     "./consent-ledger": "./src/consent-ledger.js",
     "./audit-log": "./src/audit-log.js",
-    "./dsar": "./src/dsar.js"
+    "./dsar": "./src/dsar.js",
+    "./compliance": "./src/compliance.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

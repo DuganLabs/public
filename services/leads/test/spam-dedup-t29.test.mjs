@@ -3,7 +3,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import './_ts.mjs';
-import { d1 } from './_d1.mjs';
+import { d1, acceptCurrentTerms } from './_d1.mjs';
 import worker from '../src/index.js';
 import { routeLead } from '../src/routing.js';
 import { detectSpamSignals } from '../src/spam.js';
@@ -15,7 +15,7 @@ afterEach(() => { globalThis.fetch = realFetch; });
 
 function setup() {
   const x = d1();
-  x.db.prepare("UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1").run();
+  x.db.prepare("UPDATE contractors SET notify_email = 'c@example.com', notify_phone = '+15550001111', active = 1").run(); acceptCurrentTerms(x.db, 1, 1);
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: 'spam-dedup-secret-for-tests', TURNSTILE_SECRET_KEY: 's' };
   x.post = async (body) => {
     const pending = [];

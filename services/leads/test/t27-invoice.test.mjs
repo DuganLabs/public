@@ -4,7 +4,7 @@
 import './_ts.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { d1 } from './_d1.mjs';
+import { d1, acceptCurrentTerms } from './_d1.mjs';
 import { routeLead } from '../src/routing.js';
 import { applyLink } from '../src/booking.js';
 import { issueBookingInvoice, handleStripeWebhook, loadStripe } from '../src/billing.js';
@@ -12,7 +12,7 @@ import { issueBookingInvoice, handleStripeWebhook, loadStripe } from '../src/bil
 const SECRET = 'link-secret-for-tests';
 const setup = ({ customer = true } = {}) => {
   const x = d1();
-  x.db.prepare("UPDATE contractors SET notify_email = 'operator@example.com', notify_phone = '+15550001111', active = 1").run();
+  x.db.prepare("UPDATE contractors SET notify_email = 'operator@example.com', notify_phone = '+15550001111', active = 1").run(); acceptCurrentTerms(x.db, 1, 1);
   if (customer) x.db.prepare("UPDATE tenants SET stripe_customer_id = 'cus_TEST'").run();
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: SECRET };
   x.mail = [];

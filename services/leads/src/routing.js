@@ -7,7 +7,8 @@ import { sendSms } from '../../../apps/greenput-platform/workspace/libs/shared/n
 import { createBooking, bookingLink } from './booking.js';
 import { isSyntheticEmail } from './synthetic.js';
 import { subjectIdFor } from './consent-ledger.js';
-import { recordLeadSharedAudit } from './audit-log.js';
+import { recordLeadSharedAudit, recordGateDecisionAudit } from './audit-log.js';
+import { checkContractorTermsGate } from './compliance-terms.js';
 
 const stripHost = (h) => String(h ?? '').toLowerCase().replace(/^(www|private)\./, '');
 
@@ -92,6 +93,8 @@ async function retryFailedEmail(env, tenant, lead, prior, email) {
   if (prior.kind !== 'routed' || prior.emailOk) return { ...base, notified: prior.kind === 'routed' && prior.emailOk, reason: 'already-routed' };
   const c = prior.contractorId == null ? null : await env.DB.prepare('SELECT id, notify_email FROM contractors WHERE id = ? AND active = 1').bind(prior.contractorId).first();
   if (!c?.notify_email) return { ...base, notified: false, reason: 'already-routed' };
+  const retryTerms = await checkContractorTermsGate(env, c.id);
+  if (!retryTerms.allowed) return { ...base, notified: false, reason: retryTerms.reason, contractorId: c.id, requiredTermsVersion: retryTerms.requiredVersion };
   await createBooking(env, { leadId: lead.id, tenantId: tenant.id, contractorId: c.id });
   const links = { confirm: await bookingLink(env, tenant, lead.id, 'confirm_contractor'), spam: await bookingLink(env, tenant, lead.id, 'spam') };
   const r = await email(env, { to: c.notify_email, ...leadEmail(tenant, lead, links) });
@@ -125,7 +128,12 @@ export async function routeLead(env, lead, deps = {}) {
       await env.DB.prepare('UPDATE leads SET duplicate_of = ? WHERE id = ?').bind(dup, lead.id).run();
       await recordEvent(env, lead.id, tenant.id, 'duplicate', { of: dup });
       const d = await matchRule(env, tenant.id, lead);
-      if (d?.notify_email) {
+      const dupTerms = d ? await checkContractorTermsGate(env, d.contractor_id) : { allowed: false };
+      if (d && !dupTerms.allowed) {
+        const dupSub = lead.email ? await subjectIdFor(env, lead.email) : (lead.phone ? await subjectIdFor(env, lead.phone) : 'sub_lead_' + lead.id);
+        await recordGateDecisionAudit(env, { allowed: false, subjectId: dupSub, channel: 'email', reason: 'contractor_terms_not_accepted', leadId: lead.id, details: { contractorId: d.contractor_id, tenantId: tenant.id, requiredTermsVersion: dupTerms.requiredVersion, gateReason: dupTerms.reason, duplicateOf: dup } });
+      }
+      if (d?.notify_email && dupTerms.allowed) {
         const link = tenant.domain ? `https://private.${tenant.domain}/leads` : '';
         const r = await email(env, { to: d.notify_email, subject: `Repeat ${tenant.name} request (not billed again)`, text: `A customer who already contacted you in the last ${tenant.dedup_days} days sent another request (${lead.service || 'request'}, ${lead.zip || '-'}). It is linked to the original (lead #${dup}) and will not be billed again.${link ? `\nAll leads: ${link}` : ''}`, html: `<p>A customer who already contacted you in the last ${tenant.dedup_days} days sent another request. It is linked to the original (lead #${dup}) and will not be billed again.</p>${link ? `<p><a href="${esc(link)}">Open your leads</a></p>` : ''}` });
         await recordEvent(env, lead.id, tenant.id, r.success ? 'notified' : 'notify_failed', { channel: 'email', kind: 'duplicate' });
@@ -134,8 +142,15 @@ export async function routeLead(env, lead, deps = {}) {
     }
     const rule = await matchRule(env, tenant.id, lead);
     if (!rule) { await recordEvent(env, lead.id, tenant.id, 'unrouted'); return { routed: false, reason: 'no-rule', tenantId: tenant.id }; }
-    await recordEvent(env, lead.id, tenant.id, 'routed', { contractorId: rule.contractor_id, ruleId: rule.rule_id });
+    // T19 (F17): fail-closed contractor terms-version acceptance gate.
+    const termsGate = await checkContractorTermsGate(env, rule.contractor_id);
     const leadSubjectId = lead.email ? await subjectIdFor(env, lead.email) : (lead.phone ? await subjectIdFor(env, lead.phone) : 'sub_lead_' + lead.id);
+    if (!termsGate.allowed) {
+      await recordEvent(env, lead.id, tenant.id, 'unrouted', { reason: termsGate.reason, contractorId: rule.contractor_id, requiredTermsVersion: termsGate.requiredVersion });
+      await recordGateDecisionAudit(env, { allowed: false, subjectId: leadSubjectId, channel: 'email', reason: 'contractor_terms_not_accepted', leadId: lead.id, details: { contractorId: rule.contractor_id, tenantId: tenant.id, requiredTermsVersion: termsGate.requiredVersion, gateReason: termsGate.reason } });
+      return { routed: false, reason: termsGate.reason, contractorId: rule.contractor_id, requiredTermsVersion: termsGate.requiredVersion, tenantId: tenant.id };
+    }
+    await recordEvent(env, lead.id, tenant.id, 'routed', { contractorId: rule.contractor_id, ruleId: rule.rule_id });
     await recordLeadSharedAudit(env, { subjectId: leadSubjectId, leadId: lead.id, contractorId: rule.contractor_id, tenantId: tenant.id, ruleId: rule.rule_id, consentRecordId: lead.consent_record_id ?? null, source: lead.source ?? tenant.slug ?? null, channel: 'email', deliveryStatus: 'routed' });
     if (!rule.notify_email) { await recordEvent(env, lead.id, tenant.id, 'notify_failed', { channel: 'email', error: 'no notify_email' }); return { routed: true, notified: false, tenantId: tenant.id, contractorId: rule.contractor_id }; }
     await createBooking(env, { leadId: lead.id, tenantId: tenant.id, contractorId: rule.contractor_id });

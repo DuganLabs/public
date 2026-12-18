@@ -107,6 +107,8 @@ export const RETENTION_SCHEDULE = Object.freeze({
     cat({ id: 'dsar_requests', table: 'dsar_requests', label: 'Data subject request records (pseudonymous; sealed contact cleared on erasure)', retentionMonths: 24, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'CCPA 11 CCR 7101 (24-month DSAR record keeping); GDPR Art. 5(2)' }),
     cat({ id: 'dsar_export_tokens', table: 'dsar_export_tokens', label: 'Signed DSAR export download token hashes and audit metadata', retentionMonths: 24, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'CCPA 11 CCR 7101; GDPR Art. 5(1)(e)' }),
     cat({ id: 'dsar_contractor_notices', table: 'dsar_contractor_notices', label: 'Contractor DSAR deletion notices and acknowledgement logs', retentionMonths: 24, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'CCPA 11 CCR 7101; GDPR Art. 19 (recipient notification proof)' }),
+    cat({ id: 'contractor_terms_acceptances', table: 'contractor_terms_acceptances', label: 'Contractor terms-version, DPA, and TCPA obligation acceptance records (append-only, no PII)', retentionYears: 7, trigger: 'contract_end', action: 'append_only_retain', legalBasis: 'GDPR Art. 28; CCPA 1798.100(d) / 11 CCR 7051; TCPA proof of contractor obligations' }),
+    cat({ id: 'subprocessor_change_notices', table: 'subprocessor_change_notices', label: 'Subprocessor registry change notices sent to contractors (no PII)', retentionYears: 7, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'GDPR Art. 28(2) subprocessor change notice trail' }),
   ]),
 });
 

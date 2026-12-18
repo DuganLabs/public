@@ -1,0 +1,701 @@
+{
+  "schema": "greenput.compliance.ropa.v1",
+  "registerVersion": "f17-register-v1",
+  "retentionScheduleVersion": "f16-retention-v1",
+  "subprocessorRegistryVersion": "f17-subprocessors-v1",
+  "currentContractorTermsVersion": "f17-contractor-terms-v1",
+  "currentDpaVersion": "f17-dpa-v1",
+  "lawyer_review_pending": true,
+  "controller": {
+    "name": "DuganLabs (GreenPut)",
+    "role": "Controller / Business (CCPA)",
+    "jurisdictions": [
+      "US-CA (CCPA/CPRA)",
+      "US-Federal (TCPA/CAN-SPAM)",
+      "EU/UK (GDPR Art. 6, 28, 30)"
+    ]
+  },
+  "activities": [
+    {
+      "id": "lead_intake_and_routing",
+      "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
+      "lawfulBasis": "consent",
+      "gdprArticle": "GDPR Art. 6(1)(a)",
+      "ccpaCategory": "CCPA 1798.100(a) notice at collection; 1798.140(ag) service provider disclosure",
+      "consentLink": {
+        "f7Required": true,
+        "f7Channels": [
+          "email",
+          "call",
+          "sms"
+        ],
+        "f7Purpose": "lead_inquiry_and_contractor_contact",
+        "f7Module": "services/leads/src/consent-ledger.js"
+      },
+      "dataSubjects": [
+        "consumers"
+      ],
+      "dataCategories": [
+        "contact_identifiers",
+        "service_request_details",
+        "zip_code",
+        "ip_hash",
+        "user_agent",
+        "routing_events"
+      ],
+      "recipients": [
+        "matched_contractor_under_terms",
+        "cloudflare_infrastructure"
+      ],
+      "transfers": "US / Cloudflare global edge (vendor DPA link tracked; SCCs/DPF pending vendor DPA execution)",
+      "tables": [
+        "leads",
+        "lead_events"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "table": "leads",
+          "retentionDays": 1461,
+          "trigger": "lead_closed_or_last_contact",
+          "action": "pseudonymize",
+          "legalBasis": "GDPR Art. 5(1)(e); CCPA 1798.100(a)(3); TCPA 28 U.S.C. 1658 (consent-proof stub kept 4 years)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "lead_routing_events",
+          "table": "lead_events",
+          "retentionDays": 1461,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "TCPA 28 U.S.C. 1658 (evidence of lead handling)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "tls_in_transit",
+        "cloudflare_d1_encryption_at_rest",
+        "service_binding_only_no_public_route",
+        "turnstile_bot_check",
+        "contractor_terms_gate"
+      ],
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "marketing_email_and_doi",
+      "purpose": "Email subscription double opt-in verification and transactional/marketing email delivery",
+      "lawfulBasis": "consent",
+      "gdprArticle": "GDPR Art. 6(1)(a)",
+      "ccpaCategory": "CCPA 1798.100(a); CAN-SPAM 15 U.S.C. 7704",
+      "consentLink": {
+        "f7Required": true,
+        "f7Channels": [
+          "email"
+        ],
+        "f7Purpose": "email_subscribe_and_updates",
+        "f7Module": "services/leads/src/consent-ledger.js"
+      },
+      "dataSubjects": [
+        "consumers"
+      ],
+      "dataCategories": [
+        "email_address",
+        "doi_verification_state",
+        "mail_delivery_counters"
+      ],
+      "recipients": [
+        "cloudflare_email_sending"
+      ],
+      "transfers": "US / Cloudflare global edge",
+      "tables": [
+        "leads",
+        "mail_counters",
+        "dogfood_events"
+      ],
+      "retention": [
+        {
+          "categoryId": "leads_pii",
+          "table": "leads",
+          "retentionDays": 1461,
+          "trigger": "lead_closed_or_last_contact",
+          "action": "pseudonymize",
+          "legalBasis": "GDPR Art. 5(1)(e); CCPA 1798.100(a)(3); TCPA 28 U.S.C. 1658 (consent-proof stub kept 4 years)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "mail_counters",
+          "table": "mail_counters",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "purge",
+          "legalBasis": "GDPR Art. 5(1)(e)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "dogfood_events",
+          "table": "dogfood_events",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "purge",
+          "legalBasis": "GDPR Art. 5(1)(e)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "double_opt_in_code",
+        "one_click_unsubscribe",
+        "send_only_subdomain_dkim_spf_dmarc"
+      ],
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "tcpa_consent_proof_ledger",
+      "purpose": "Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations",
+      "lawfulBasis": "legal_obligation",
+      "gdprArticle": "GDPR Art. 6(1)(c) & Art. 7(1)",
+      "ccpaCategory": "TCPA 47 U.S.C. 227; 28 U.S.C. 1658 (4-year limitations proof)",
+      "consentLink": null,
+      "dataSubjects": [
+        "consumers"
+      ],
+      "dataCategories": [
+        "pseudonymous_subject_id",
+        "hashed_contact_proof",
+        "disclosure_text_versions",
+        "consent_timestamps"
+      ],
+      "recipients": [
+        "internal_compliance_only",
+        "regulators_on_lawful_request"
+      ],
+      "transfers": "US / Cloudflare D1",
+      "tables": [
+        "consent_ledger",
+        "consent_disclosures",
+        "consent_events",
+        "consent_texts",
+        "consent_ledger_contacts"
+      ],
+      "retention": [
+        {
+          "categoryId": "consent_records",
+          "table": "consent_ledger",
+          "retentionDays": 1461,
+          "trigger": "last_use",
+          "action": "append_only_retain",
+          "legalBasis": "TCPA 28 U.S.C. 1658 (4-year limitations period)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_disclosures",
+          "table": "consent_disclosures",
+          "retentionDays": 1461,
+          "trigger": "last_use",
+          "action": "append_only_retain",
+          "legalBasis": "TCPA 28 U.S.C. 1658 (4-year limitations period)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_events",
+          "table": "consent_events",
+          "retentionDays": 1461,
+          "trigger": "last_use",
+          "action": "append_only_retain",
+          "legalBasis": "TCPA 28 U.S.C. 1658 (4-year limitations period)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "table": "consent_texts",
+          "retentionDays": 1461,
+          "trigger": "last_use",
+          "action": "append_only_retain",
+          "legalBasis": "TCPA 28 U.S.C. 1658 (4-year limitations period)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_ledger_contacts",
+          "table": "consent_ledger_contacts",
+          "retentionDays": 1461,
+          "trigger": "last_use",
+          "action": "purge",
+          "legalBasis": "GDPR Art. 5(1)(e) and Art. 17; TCPA 28 U.S.C. 1658",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "append_only_tables",
+        "hmac_pseudonymous_subject_ids",
+        "retention_validator_4yr_floor"
+      ],
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "opt_out_suppression_and_precontact_gate",
+      "purpose": "Honoring STOP/unsubscribe revocations, internal DNC enforcement, bounce/complaint suppression, and quiet-hours pre-contact gating",
+      "lawfulBasis": "legal_obligation",
+      "gdprArticle": "GDPR Art. 6(1)(c) & Art. 21",
+      "ccpaCategory": "TCPA 47 C.F.R. 64.1200; CAN-SPAM; CCPA opt-out",
+      "consentLink": null,
+      "dataSubjects": [
+        "consumers"
+      ],
+      "dataCategories": [
+        "hashed_contact_identifiers",
+        "suppression_reasons",
+        "dnc_flags",
+        "precontact_gate_decisions",
+        "inbound_webhook_metadata"
+      ],
+      "recipients": [
+        "internal_compliance_only",
+        "matched_contractor_revocation_notice"
+      ],
+      "transfers": "US / Cloudflare D1",
+      "tables": [
+        "internal_dnc",
+        "opt_out_review_queue",
+        "revocation_propagations",
+        "twilio_inbound_events",
+        "suppressions",
+        "soft_bounces",
+        "precontact_decisions"
+      ],
+      "retention": [
+        {
+          "categoryId": "internal_dnc",
+          "table": "internal_dnc",
+          "retentionDays": 1826,
+          "trigger": "revocation_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "TCPA 47 CFR 64.1200(d) (internal DNC kept at least 5 years)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "opt_out_review_queue",
+          "table": "opt_out_review_queue",
+          "retentionDays": 1461,
+          "trigger": "revocation_recorded",
+          "action": "pseudonymize",
+          "legalBasis": "TCPA 47 CFR 64.1200(a)(10); GDPR Art. 5(1)(e)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "revocation_propagations",
+          "table": "revocation_propagations",
+          "retentionDays": 1461,
+          "trigger": "revocation_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "TCPA 47 CFR 64.1200(a)(10) (10-business-day propagation)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "twilio_inbound_events",
+          "table": "twilio_inbound_events",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "CCPA 1798.100(a)(3)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "suppressions",
+          "table": "suppressions",
+          "retentionDays": 1826,
+          "trigger": "revocation_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "CAN-SPAM 15 U.S.C. 7704(a)(4); GDPR Art. 17(3)(b)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "soft_bounces",
+          "table": "soft_bounces",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "purge",
+          "legalBasis": "GDPR Art. 5(1)(e)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "precontact_decisions",
+          "table": "precontact_decisions",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "append_only_retain",
+          "legalBasis": "CCPA 1798.100(a)(3); TCPA 47 CFR 64.1200",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "fail_closed_precontact_gate",
+        "append_only_decision_log",
+        "signed_webhook_verification"
+      ],
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "compliance_audit_and_dsar",
+      "purpose": "Tamper-evident compliance audit logging (F11) and consumer DSAR access, export, and erasure fulfillment (F15)",
+      "lawfulBasis": "legal_obligation",
+      "gdprArticle": "GDPR Art. 6(1)(c), Art. 15-17, Art. 30",
+      "ccpaCategory": "CCPA 1798.105, 1798.110, 11 CCR 7101 (24-month record keeping)",
+      "consentLink": null,
+      "dataSubjects": [
+        "consumers"
+      ],
+      "dataCategories": [
+        "pseudonymous_subject_id",
+        "hash_chained_audit_events",
+        "dsar_request_status",
+        "expiring_export_token_hashes",
+        "contractor_erasure_notices"
+      ],
+      "recipients": [
+        "internal_compliance_only",
+        "verified_data_subject",
+        "notified_contractors"
+      ],
+      "transfers": "US / Cloudflare D1",
+      "tables": [
+        "compliance_audit_log",
+        "dsar_requests",
+        "dsar_export_tokens",
+        "dsar_contractor_notices"
+      ],
+      "retention": [
+        {
+          "categoryId": "compliance_audit_log",
+          "table": "compliance_audit_log",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "append_only_retain",
+          "legalBasis": "CCPA 1798.100(a)(3); CCPA regulations record keeping",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "dsar_requests",
+          "table": "dsar_requests",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "CCPA 11 CCR 7101 (24-month DSAR record keeping); GDPR Art. 5(2)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "dsar_export_tokens",
+          "table": "dsar_export_tokens",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "CCPA 11 CCR 7101; GDPR Art. 5(1)(e)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "dsar_contractor_notices",
+          "table": "dsar_contractor_notices",
+          "retentionDays": 730,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "CCPA 11 CCR 7101; GDPR Art. 19 (recipient notification proof)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "sha256_hash_chain",
+        "zero_raw_pii_in_audit_log",
+        "owner_passkey_gate",
+        "expiring_signed_export_tokens"
+      ],
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "contractor_onboarding_terms_and_billing",
+      "purpose": "Tenant configuration, contractor routing rules, clickwrap terms/DPA acceptance, subprocessor change notices, bookings, and usage/invoice billing",
+      "lawfulBasis": "contract",
+      "gdprArticle": "GDPR Art. 6(1)(b) & Art. 28",
+      "ccpaCategory": "CCPA 1798.100(d) & 11 CCR 7051 service-provider contract administration",
+      "consentLink": null,
+      "dataSubjects": [
+        "contractors",
+        "tenant_operators"
+      ],
+      "dataCategories": [
+        "business_contact_details",
+        "tenant_routing_rules",
+        "terms_acceptance_versions",
+        "subprocessor_notice_log",
+        "booking_and_invoice_records"
+      ],
+      "recipients": [
+        "stripe_billing",
+        "cloudflare_infrastructure"
+      ],
+      "transfers": "US / Cloudflare D1 & Stripe",
+      "tables": [
+        "tenants",
+        "contractors",
+        "routing_rules",
+        "contractor_terms_acceptances",
+        "subprocessor_change_notices",
+        "bookings",
+        "usage_ledger",
+        "invoices"
+      ],
+      "retention": [
+        {
+          "categoryId": "tenants",
+          "table": "tenants",
+          "retentionDays": 2556,
+          "trigger": "contract_end",
+          "action": "documented_external",
+          "legalBasis": "Contract and tax record keeping",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "contractors",
+          "table": "contractors",
+          "retentionDays": 365,
+          "trigger": "contract_end",
+          "action": "documented_external",
+          "legalBasis": "Contract performance; CCPA 1798.100(a)(3)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "routing_rules",
+          "table": "routing_rules",
+          "retentionDays": 2556,
+          "trigger": "contract_end",
+          "action": "documented_external",
+          "legalBasis": "Contract performance",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "contractor_terms_acceptances",
+          "table": "contractor_terms_acceptances",
+          "retentionDays": 2556,
+          "trigger": "contract_end",
+          "action": "append_only_retain",
+          "legalBasis": "GDPR Art. 28; CCPA 1798.100(d) / 11 CCR 7051; TCPA proof of contractor obligations",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "subprocessor_change_notices",
+          "table": "subprocessor_change_notices",
+          "retentionDays": 2556,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "GDPR Art. 28(2) subprocessor change notice trail",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "bookings",
+          "table": "bookings",
+          "retentionDays": 2556,
+          "trigger": "lead_closed_or_last_contact",
+          "action": "retain_proof_stub",
+          "legalBasis": "Business and tax record keeping; CCPA 1798.100(a)(3)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "usage_ledger",
+          "table": "usage_ledger",
+          "retentionDays": 2556,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "Tax and accounting record keeping",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "invoices",
+          "table": "invoices",
+          "retentionDays": 2556,
+          "trigger": "event_recorded",
+          "action": "retain_proof_stub",
+          "legalBasis": "Tax and accounting record keeping",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "fail_closed_terms_gate_in_routeLead",
+        "append_only_terms_acceptance_log",
+        "f11_audit_trail",
+        "stripe_webhook_signature_check"
+      ],
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "owner_authentication_and_security",
+      "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
+      "lawfulBasis": "legitimate_interests",
+      "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32",
+      "ccpaCategory": "Security and integrity of private administrative endpoints",
+      "consentLink": null,
+      "dataSubjects": [
+        "owners"
+      ],
+      "dataCategories": [
+        "webauthn_public_keys",
+        "ephemeral_auth_challenges",
+        "encrypted_database_backups"
+      ],
+      "recipients": [
+        "cloudflare_infrastructure"
+      ],
+      "transfers": "US / Cloudflare D1 managed backups",
+      "tables": [
+        "owner_passkeys",
+        "auth_challenges",
+        "d1_backups"
+      ],
+      "retention": [
+        {
+          "categoryId": "owner_passkeys",
+          "table": "owner_passkeys",
+          "retentionDays": 365,
+          "trigger": "last_use",
+          "action": "documented_external",
+          "legalBasis": "GDPR Art. 5(1)(e); account security (removed when a passkey is revoked)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "auth_challenges",
+          "table": "auth_challenges",
+          "retentionDays": 1,
+          "trigger": "challenge_expired",
+          "action": "purge",
+          "legalBasis": "GDPR Art. 5(1)(e)",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "backups",
+          "table": "d1_backups",
+          "retentionDays": 30,
+          "trigger": "backup_lifecycle",
+          "action": "documented_external",
+          "legalBasis": "GDPR Art. 5(1)(e); CCPA 1798.100(a)(3)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "webauthn_passkeys",
+        "short_lived_challenges",
+        "private_host_only_gate",
+        "cloudflare_managed_backups"
+      ],
+      "lawyer_review_pending": true
+    }
+  ],
+  "subprocessors": [
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare, Inc.",
+      "services": [
+        "Workers",
+        "D1",
+        "Queues",
+        "Email Sending",
+        "Turnstile",
+        "Access"
+      ],
+      "purpose": "Edge hosting, serverless compute, SQLite database storage, transactional email delivery, bot protection, and private-area access control",
+      "dataCategories": [
+        "lead_contact_details",
+        "consent_proof_records",
+        "audit_logs",
+        "contractor_records",
+        "webauthn_public_keys"
+      ],
+      "region": "United States / Global Edge Network",
+      "dpaUrl": "https://www.cloudflare.com/cloudflare-customer-dpa/",
+      "dpaExecuted": false,
+      "active": true,
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe, Inc.",
+      "services": [
+        "Billing",
+        "Invoicing",
+        "Payments"
+      ],
+      "purpose": "Contractor/tenant lead-fee invoicing and payment processing",
+      "dataCategories": [
+        "business_billing_identifiers",
+        "invoice_line_items",
+        "payment_status"
+      ],
+      "region": "United States",
+      "dpaUrl": "https://stripe.com/legal/dpa",
+      "dpaExecuted": false,
+      "active": true,
+      "lawyer_review_pending": true
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio Inc.",
+      "services": [
+        "Programmable SMS",
+        "Verify"
+      ],
+      "purpose": "SMS notifications and phone verification (currently disabled in code until A2P 10DLC approval)",
+      "dataCategories": [
+        "phone_number",
+        "sms_delivery_metadata",
+        "inbound_stop_events"
+      ],
+      "region": "United States",
+      "dpaUrl": "https://www.twilio.com/en-us/legal/data-protection-addendum",
+      "dpaExecuted": false,
+      "active": false,
+      "lawyer_review_pending": true
+    }
+  ],
+  "contractTemplates": [
+    {
+      "id": "contractor_service_provider_terms",
+      "version": "f17-contractor-terms-v1",
+      "title": "GreenPut Contractor & CCPA Service-Provider Terms (Draft)",
+      "path": "docs/compliance/templates/contractor-service-provider-terms.md",
+      "status": "draft_pending_lawyer_review",
+      "lawyer_review_pending": true,
+      "regulations": [
+        "CCPA 1798.100(d)",
+        "CCPA 1798.140(ag)",
+        "11 CCR 7051",
+        "TCPA 47 U.S.C. 227"
+      ],
+      "mandatoryClauses": [
+        "ccpa_service_provider_no_sell_or_share",
+        "ccpa_purpose_limitation_and_combination_ban",
+        "tcpa_honor_revocations_and_dnc",
+        "tcpa_use_f10_precontact_gate",
+        "dsar_erasure_and_access_assistance",
+        "subprocessor_notice_acknowledgment"
+      ]
+    },
+    {
+      "id": "gdpr_dpa_template",
+      "version": "f17-dpa-v1",
+      "title": "GreenPut Data Processing Addendum (GDPR Art. 28 Draft)",
+      "path": "docs/compliance/templates/dpa-template.md",
+      "status": "draft_pending_lawyer_review",
+      "lawyer_review_pending": true,
+      "regulations": [
+        "GDPR Art. 28",
+        "GDPR Art. 32",
+        "GDPR Art. 33",
+        "GDPR Art. 44-49"
+      ],
+      "mandatoryClauses": [
+        "documented_instructions_only",
+        "confidentiality_and_security_art32",
+        "subprocessor_authorization_and_30d_notice",
+        "data_subject_rights_assistance",
+        "breach_notification_without_undue_delay",
+        "deletion_or_return_on_termination",
+        "audit_and_inspection_rights"
+      ]
+    }
+  ]
+}
