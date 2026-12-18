@@ -13,3 +13,4 @@ export { registerDisclosure, getDisclosure, recordConsent, checkConsent, getCons
 export { buildBrandedEmail, brandedVerificationEmail, verificationEmail, emailBrand, fromDisplayName, usablePostalAddress, POSTAL_ADDRESS_VAR } from './email-template.js';
 export { logMailEvent, mailLogRecord, mailErrorCode } from './mail-log.js';
 export { getComplianceRegister, getComplianceRopa, getSubprocessors, getContractorTermsStatus, acceptContractorTermsViaBinding, complianceRoute } from './compliance.js';
+export { CMP_COOKIE_NAME, CMP_BANNER_VERSION, CMP_COPY_REVIEW, CMP_SETTINGS_PATH, CMP_API_PATH, DEFAULT_CMP_CATEGORIES, DEFAULT_CMP_COPY, DEFAULT_CMP_CONFIG, validateCmpConfig, resolveCmpConfig, encodeConsentCookieValue, serializeConsentCookie, parseConsentCookie, resolveCmpRequestState, recordCmpDecision, createCmpController, CMP_CSS, renderCmpMarkup, renderCmpSettingsPage, renderCmpClientScript, cmpRoutes, injectCmpIntoResponse } from './cmp.js';

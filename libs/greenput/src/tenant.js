@@ -7,6 +7,7 @@ import { leadRoutes, ownerRoutes, hubStats } from './site.js';
 import { validateSignup, describeSignup } from './signup.js';
 import { resolveDoubleOptIn, assertMailer } from './doi.js';
 import { envMailer } from './mailer.js';
+import { resolveCmpConfig, cmpRoutes, injectCmpIntoResponse } from './cmp.js';
 
 // GreenPut tenant contract (ADR 0008). Validates the hosting keys of
 // apps/<domain>/content.json; page copy and brand stay validated by the kit.
@@ -98,18 +99,26 @@ export function createTenant(rawContent, brandAssets, options = {}) {
   // The signup vertical is on unless the tenant switches it off (which validateTenant rejects).
   const form = content.signup?.enabled === false ? false : content.form;
   // Double opt-in (off by default): the mailer is injected (tests) or comes from the env (T22 send_email binding, inert until configured).
-  const { mailer: injected, ...siteOptions } = options;
+  const { mailer: injected, cmp: cmpOption, ...siteOptions } = options;
+  const cmpConfig = resolveCmpConfig(cmpOption ?? content.cmp);
   // No injected mailer: each request gets envMailer(env), the send_email binding mailer when ready (T22), else the fail-closed noop.
   const mailer = injected ? assertMailer(injected) : null;
   const doi = resolveDoubleOptIn(content.signup).enabled;
   const badge = footerBadge(content.domain);
   const joinedNote = doi ? { title: 'Check your inbox.', text: 'We emailed you a 6-digit code. Enter it below to finish signing up.', code: true } : undefined;
-  return createSite({ ...content, form, ...(joinedNote ? { joinedNote } : {}), consentVersion: CONSENT_VERSION, consentText: consentTexts(content), credit: { text: CREDIT_TEXT, links: CREDIT_LINKS }, ...(badge ? { badge } : {}) }, brandAssets, {
+  const site = createSite({ ...content, form, ...(joinedNote ? { joinedNote } : {}), consentVersion: CONSENT_VERSION, consentText: consentTexts(content), credit: { text: CREDIT_TEXT, links: CREDIT_LINKS }, ...(badge ? { badge } : {}) }, brandAssets, {
     ...siteOptions,
-    routes: (ctx) => leadRoutes({ ...ctx, mailer: mailer ?? envMailer(ctx.env, content.name) }),
+    routes: async (ctx) => (cmpConfig.enabled ? await cmpRoutes(ctx, cmpConfig) : undefined) ?? leadRoutes({ ...ctx, mailer: mailer ?? envMailer(ctx.env, content.name) }),
     ownerRoutes,
     hubStats,
     passkeyStore,
     passkeyStoreLabel: 'LEADS (service binding)',
   });
+  if (!cmpConfig.enabled) return site;
+  return {
+    async fetch(request, env, execCtx) {
+      const res = await site.fetch(request, env, execCtx);
+      return request.method === 'HEAD' ? res : injectCmpIntoResponse(res, request, cmpConfig);
+    },
+  };
 }

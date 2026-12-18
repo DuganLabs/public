@@ -27,7 +27,8 @@
     "./dsar": "./src/dsar.js",
     "./compliance": "./src/compliance.js",
     "./consent-mode": "./src/consent-mode.js",
-    "./preferences": "./src/preferences.js"
+    "./preferences": "./src/preferences.js",
+    "./cmp": "./src/cmp.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"
