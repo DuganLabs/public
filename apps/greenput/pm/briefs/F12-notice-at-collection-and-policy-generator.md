@@ -1,6 +1,6 @@
 # F12 — Notice at collection and privacy policy generator
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
