@@ -13,7 +13,7 @@ export default [
   ...browser,
   {
     files: ["functions/**/*.{js,mjs}", "shared/**/*.{js,mjs}", "server/**/*.{js,mjs}"],
-    languageOptions: workerOverride.languageOptions,
+    languageOptions: { ...workerOverride.languageOptions, ecmaVersion: "latest" },
     rules: workerOverride.rules,
   },
   {

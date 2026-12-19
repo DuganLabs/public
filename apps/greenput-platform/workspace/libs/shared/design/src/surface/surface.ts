@@ -1,8 +1,8 @@
 /**
  * Shared surface GreenPut pages are composed from.
  *
- * Tokens and the button / tab-bar hosts come from the published
- * `@basenative/platform` sheet. What that package does not yet provide —
+ * Tokens and the button / tab-bar hosts come from the canonical BaseNative
+ * platform sheet in `platform-sheet.ts`. What that sheet does not provide —
  * a floating glass tab bar, metric tiles, inset cards, the page column,
  * large titles — is defined once here, translated from Puppertino 2.0
  * (MIT, Edgar Pérez; see NOTICE) into semantic `data-bn` markup.
@@ -10,7 +10,7 @@
  * Trinity: the renderers and `SURFACE_CSS` live in this file. Pages must
  * not add a stylesheet of their own.
  *
- * Upstream candidates (not in @basenative/platform 2.1): bn-metric,
+ * Upstream candidates: bn-metric,
  * bn-card-grid, bn-info-card, bn-icon-tile, bn-column, bn-split, bn-cta,
  * bn-large-title, bn-kicker, bn-lead, bn-note, bn-panel, bn-steps,
  * bn-definitions, bn-checks, bn-inset-list, bn-badge, bn-field,
@@ -23,12 +23,12 @@ const SYSTEM_STACK =
 export const SURFACE_CSS = `
 @layer tokens {
   :root {
-    --page-gutter: var(--bn-plat-margin);
+    --page-gutter: var(--spacing-margin);
     --gp-font-system: ${SYSTEM_STACK};
   }
 
   :root[data-bn-platform="ios"] {
-    --bn-plat-font-family: var(--gp-font-system);
+    --font-family: var(--gp-font-system);
   }
 }
 
@@ -71,7 +71,7 @@ export const SURFACE_CSS = `
     display: inline-flex;
     align-items: center;
     transform: translateY(-150%);
-    background: var(--bn-plat-color-bg);
+    background: var(--color-bg);
     border-radius: var(--gp-radius-full);
     box-shadow: var(--gp-shadow-md);
   }
@@ -567,7 +567,7 @@ export const SURFACE_CSS = `
     block-size: 2rem;
     overflow: hidden;
     border-radius: var(--gp-radius-sm);
-    background: color-mix(in srgb, var(--gp-primary) 22%, var(--bn-plat-color-bg));
+    background: color-mix(in srgb, var(--gp-primary) 22%, var(--color-bg));
     color: var(--gp-primary-text);
     box-shadow: var(--gp-shadow-highlight);
   }
@@ -602,7 +602,7 @@ export const SURFACE_CSS = `
     padding-block: var(--gp-space-3);
     padding-inline: var(--gp-space-2);
     border-radius: var(--gp-radius-md);
-    background: var(--bn-plat-color-fills-tertiary);
+    background: var(--color-fill-tertiary);
     box-shadow: var(--gp-shadow-highlight);
   }
 
@@ -709,7 +709,7 @@ export const SURFACE_CSS = `
     padding: 0;
     overflow: hidden;
     border-radius: var(--gp-radius-md);
-    background: color-mix(in srgb, var(--bn-plat-color-bg) 78%, transparent);
+    background: color-mix(in srgb, var(--color-bg) 78%, transparent);
     border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   }
 
@@ -757,7 +757,7 @@ export const SURFACE_CSS = `
     min-block-size: 1.5rem;
     padding-inline: 0.55rem;
     border-radius: var(--gp-radius-full);
-    background: var(--bn-plat-color-fills-tertiary);
+    background: var(--color-fill-tertiary);
     color: var(--gp-good-ink);
     font-size: 0.8125rem;
     font-weight: 700;
@@ -794,8 +794,8 @@ export const SURFACE_CSS = `
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     border-radius: var(--gp-radius-md);
-    border: 1px solid var(--bn-plat-color-separator-opaque);
-    background: color-mix(in srgb, var(--bn-plat-color-bg) 86%, transparent);
+    border: 1px solid var(--color-border-separator-opaque);
+    background: color-mix(in srgb, var(--color-bg) 86%, transparent);
     box-shadow: var(--gp-shadow-highlight);
   }
 
@@ -820,7 +820,7 @@ export const SURFACE_CSS = `
     text-align: start;
     padding-block: 0.5rem;
     padding-inline: 0.6rem;
-    border-block-end: 1px solid var(--bn-plat-color-separator);
+    border-block-end: 1px solid var(--color-border-separator);
     white-space: nowrap;
   }
 
@@ -840,7 +840,7 @@ export const SURFACE_CSS = `
 
   [data-bn="bn-site-footer"] {
     padding-block: var(--gp-stack-section);
-    background: color-mix(in srgb, var(--bn-plat-color-bg) 84%, transparent);
+    background: color-mix(in srgb, var(--color-bg) 84%, transparent);
     border-block-start: 1px solid var(--gp-glass-edge);
     box-shadow: var(--gp-shadow-highlight);
   }
@@ -984,7 +984,7 @@ export const SURFACE_CSS = `
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) [data-bn="bn-inset-list"] {
-      background: color-mix(in srgb, var(--bn-plat-color-bg) 55%, transparent);
+      background: color-mix(in srgb, var(--color-bg) 55%, transparent);
       border-color: var(--gp-glass-edge);
     }
 
@@ -994,7 +994,7 @@ export const SURFACE_CSS = `
     }
 
     :root:not([data-theme="light"]) [data-bn="bn-badge"] {
-      background: var(--bn-plat-color-fills-tertiary);
+      background: var(--color-fill-tertiary);
       color: var(--gp-primary-on-ink);
     }
   }

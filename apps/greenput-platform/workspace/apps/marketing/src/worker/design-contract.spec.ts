@@ -450,12 +450,9 @@ const emittedVariants = (): string[] => {
   return [...out].sort();
 };
 
-/** Variants `@basenative/platform` declares for `bn-button`. */
+/** Variants the canonical BaseNative platform sheet declares for `bn-button`. */
 const platformButtonVariants = (): string[] => {
-  const source = readFileSync(
-    require.resolve('@basenative/platform/components.css'),
-    'utf8',
-  );
+  const source = PLATFORM_COMPONENTS_CSS;
   const out = new Set<string>();
   const re = /\[data-bn=(['"])bn-button\1\]\[data-variant=\1([^'"]+)\1\]/g;
   let m: RegExpExecArray | null;
@@ -474,19 +471,19 @@ describe('button variant contract', () => {
     expect(templatesSource).not.toContain('data-bn="bn-button"');
   });
 
-  it('@basenative/platform declares a non-empty bn-button variant set', () => {
+  it('canonical platform sheet declares a non-empty bn-button variant set', () => {
     expect(upstream.length).toBeGreaterThan(0);
   });
 
   // A variant that matches no published rule renders as unstyled text.
   // The published sheet also declares variants these pages do not emit
-  // (glass, borderless); those stay in the package and are not dead
+  // (glass, borderless); those stay in the sheet and are not dead
   // weight for GreenPut to delete.
-  it('every emitted variant is a published bn-button variant', () => {
+  it('every emitted variant is a declared bn-button variant', () => {
     const undeclared = emitted.filter((v) => !upstream.includes(v));
     expect(
       undeclared,
-      `emitted but not in @basenative/platform (${upstream.join(' | ')}): ${undeclared.join(', ')}`,
+      `emitted but not in platform sheet (${upstream.join(' | ')}): ${undeclared.join(', ')}`,
     ).toEqual([]);
   });
 });
@@ -499,6 +496,7 @@ describe('button variant contract', () => {
 // that merely mimicked the DS. These tests close that hole: they read
 // the source files, so a page that regresses to hand-writing a block a
 // DS component owns fails here even if its output still looks right.
+import { PLATFORM_COMPONENTS_CSS } from '@greenput/shared/design';
 import { renderMarketingPage } from './index.js';
 
 const templatesFileSource = readFileSync(
@@ -531,7 +529,7 @@ describe('real design-system usage', () => {
   });
 
   it('chrome.ts composes the platform tab bar and buttons', () => {
-    expect(chromeFileSource).toContain("from '@basenative/platform'");
+    expect(chromeFileSource).toContain("from '@greenput/shared/design'");
     expect(chromeFileSource).toContain('renderFloatingTabs');
     expect(chromeFileSource).toContain('data-bn="bn-symbol"');
     expect(chromeFileSource).toContain('renderBnButton');

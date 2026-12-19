@@ -453,6 +453,8 @@
       "transfers": "US / Cloudflare D1 & Stripe",
       "tables": [
         "tenants",
+        "tenant_site_configs",
+        "tenant_hostnames",
         "contractors",
         "routing_rules",
         "contractor_terms_acceptances",
@@ -469,6 +471,24 @@
           "trigger": "contract_end",
           "action": "documented_external",
           "legalBasis": "Contract and tax record keeping",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "tenant_site_configs",
+          "table": "tenant_site_configs",
+          "retentionDays": 2556,
+          "trigger": "contract_end",
+          "action": "documented_external",
+          "legalBasis": "Contract performance and rollback audit trail",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "tenant_hostnames",
+          "table": "tenant_hostnames",
+          "retentionDays": 2556,
+          "trigger": "contract_end",
+          "action": "documented_external",
+          "legalBasis": "Contract performance",
           "lawyer_review_pending": true
         },
         {

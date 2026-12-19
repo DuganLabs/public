@@ -2,58 +2,39 @@
 
 @layer tokens {
   :root,
-  :root[data-theme="dark"] {
-    /* Surface palette */
-    --surface-0: #0C0B09;
-    --surface-1: #121110;
-    --surface-2: #1A1815;
-    --surface-3: #24211D;
-    --surface-4: #302C27;
+  :root[data-theme="dark"],
+  :root[data-theme="light"] {
+    /* Surface palette — derived from generated brand.duganlabs.css tokens */
+    --surface-0: var(--color-background);
+    --surface-1: var(--color-background-grouped-2);
+    --surface-2: color-mix(in srgb, var(--color-text-label) 4%, var(--color-background-grouped-2));
+    --surface-3: color-mix(in srgb, var(--color-text-label) 8%, var(--color-background-grouped-2));
+    --surface-4: color-mix(in srgb, var(--color-text-label) 12%, var(--color-background-grouped-2));
 
-    /* Text palette */
-    --text-primary: #F0EDE4;
-    --text-secondary: #A89F8F;
-    /* Raised from #7A7062, which measured 4.05:1 on --surface-0 and 3.30:1
-       on --surface-3 — under WCAG AA's 4.5:1 on every surface in this theme.
-       The light theme's --text-muted had already been raised for exactly
-       this; the dark one, which is the default, had not. It is the colour of
-       the site footer, the "Source: private" notes, every blog date and
-       reading time, and the package version lines. Now 4.59:1 at worst.
-       Checked by tests/tokens-contrast.test.mjs. */
-    --text-muted: #928878;
+    /* Text palette — canonical BaseNative tokens */
+    --text-primary: var(--color-text-label);
+    --text-secondary: var(--color-text-label-2);
+    --text-muted: var(--color-text-label-3);
 
-    /* Accent palette */
-    --green: #10b981;
-    --green-dim: #065f46;
-    --amber: #f59e0b;
-    --amber-dim: #78350f;
-    --red: #ef4444;
-    --red-dim: #7f1d1d;
-    --blue: #3b82f6;
-    --blue-dim: #1e3a5f;
-    --purple: #a855f7;
-    --purple-dim: #581c87;
-
-    /* Brand accent — DuganLabs preset (@basenative/favicon `duganlabs`) */
-    --brand: #E8920A;
-    --brand-dim: #4A2E05;
-
-    /* Foreground for anything painted ON --accent. The brand amber is a light
-       colour: white text on it measures 2.46:1, well under WCAG AA's 4.5:1, so
-       every control that uses --accent as a *background* has to pull its text
-       colour from here rather than hardcoding #fff. Near-black on #E8920A
-       measures 7.40:1. Checked by tests/tokens-contrast.test.js. */
-    --on-accent: #1A1508;
+    /* Semantic status palette — canonical BaseNative tokens */
+    --green: var(--color-success-strong);
+    --green-dim: color-mix(in srgb, var(--color-success-strong) 16%, transparent);
+    --amber: var(--color-warning-strong);
+    --amber-dim: color-mix(in srgb, var(--color-warning-strong) 16%, transparent);
+    --red: var(--color-danger-strong);
+    --red-dim: color-mix(in srgb, var(--color-danger-strong) 16%, transparent);
+    --blue: var(--color-info-strong);
+    --blue-dim: color-mix(in srgb, var(--color-info-strong) 16%, transparent);
+    --purple: var(--color-tint);
+    --purple-dim: var(--color-tint-fill);
 
     /* Semantic colors */
-    --accent: var(--brand);
-    --accent-dim: var(--brand-dim);
-    --warning: var(--amber);
-    --danger: var(--red);
-    --info: var(--blue);
-    --border: #26221E;
-    --border-subtle: #3A342D;
-    --border-focus: var(--accent);
+    --warning: var(--color-warning-strong);
+    --danger: var(--color-danger-strong);
+    --info: var(--color-info-strong);
+    --border: var(--color-border-separator);
+    --border-subtle: var(--color-border-separator-opaque);
+    --border-focus: var(--color-focus-ring);
 
     /* Spacing scale (4px base) */
     --space-1: 0.25rem;
@@ -96,9 +77,9 @@
     --radius-xl: 1rem;
 
     /* Shadows */
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-md: 0 4px 6px rgb(0 0 0 / 0.3);
-    --shadow-lg: 0 8px 24px rgb(0 0 0 / 0.4);
+    --shadow-sm: 0 1px 2px color-mix(in srgb, var(--color-text-label) 12%, transparent);
+    --shadow-md: 0 4px 6px color-mix(in srgb, var(--color-text-label) 14%, transparent);
+    --shadow-lg: 0 8px 24px color-mix(in srgb, var(--color-text-label) 18%, transparent);
 
     /* Transitions */
     --ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -106,7 +87,7 @@
     --duration-normal: 250ms;
 
     /* Focus */
-    --focus-ring: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--accent);
+    --focus-ring: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-focus-ring);
 
     /* States */
     --disabled-opacity: 0.5;
@@ -117,56 +98,5 @@
     --z-sticky: 20;
     --z-overlay: 30;
     --z-toast: 40;
-  }
-
-  :root[data-theme="light"] {
-    /* Surface palette — light */
-    --surface-0: #F7F4EC;
-    --surface-1: #FFFDF8;
-    --surface-2: #F0EDE4;
-    --surface-3: #E3DFD4;
-    --surface-4: #CFC9BB;
-
-    /* Text palette — light */
-    --text-primary: #0C0B09;
-    --text-secondary: #5C554B;
-    --text-muted: #655d4f; /* raised for WCAG AA 4.5:1+ against surface-0..3 */
-
-    /* Accent palette — same hues, darkened far enough to clear WCAG AA 4.5:1
-       as *text* on the light surfaces (--surface-0 #F7F4EC, --surface-2
-       #F0EDE4), which is how they are used. The previous #059669 / #d97706
-       measured 3.43:1 and 2.90:1 on paper — they read as colour, not as text.
-       Checked by tests/tokens-contrast.test.js. */
-    --green: #047857;
-    --green-dim: #d1fae5;
-    --amber: #9a5b00;
-    --amber-dim: #fef3c7;
-    --red: #dc2626;
-    --red-dim: #fee2e2;
-    --blue: #2563eb;
-    --blue-dim: #dbeafe;
-    --purple: #7c3aed;
-    --purple-dim: #ede9fe;
-
-    /* Brand accent — darkened for contrast on paper (WCAG AA 4.5:1+ against surface-0..2) */
-    --brand: #8a5200;
-    --brand-dim: #FBE9CF;
-
-    /* The light-theme brand is dark enough that the ON-accent foreground flips
-       to paper white: #FFFDF8 on #8a5200 measures 6.33:1. */
-    --on-accent: #FFFDF8;
-
-    /* Semantic colors — light */
-    --border: #E3DFD4;
-    --border-subtle: #CFC9BB;
-    --border-focus: var(--accent);
-
-    /* Shadows — lighter on white */
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
-    --shadow-md: 0 4px 6px rgb(0 0 0 / 0.08);
-    --shadow-lg: 0 8px 24px rgb(0 0 0 / 0.12);
-
-    /* Focus ring */
-    --focus-ring: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--accent);
   }
 }

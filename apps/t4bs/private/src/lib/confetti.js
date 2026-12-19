@@ -1,7 +1,20 @@
 /* Tiny dependency-free confetti burst. Spawns a fixed-position canvas, animates
    ~120 particles for ~1.6s, then removes itself. Respects prefers-reduced-motion. */
 
-const COLORS = ["#E8920A", "#FFD700", "#FF6EDF", "#4EAF7C", "#D4B445", "#F0EDE4"];
+const COLOR_VARS = [
+  "--color-tint",
+  "--color-warning-strong",
+  "--color-success-strong",
+  "--color-info-strong",
+  "--color-danger-strong",
+  "--color-text-label",
+];
+
+function getPalette() {
+  const styles = getComputedStyle(document.documentElement);
+  const colors = COLOR_VARS.map((v) => styles.getPropertyValue(v).trim()).filter(Boolean);
+  return colors.length ? colors : ["currentColor"];
+}
 
 export function confetti(opts = {}) {
   if (typeof window === "undefined") return;
@@ -24,6 +37,7 @@ export function confetti(opts = {}) {
   const ctx = canvas.getContext("2d");
   ctx.scale(devicePixelRatio, devicePixelRatio);
 
+  const colors = getPalette();
   const particles = Array.from({ length: N }, () => {
     const angle = (-Math.PI / 2) + (Math.random() - 0.5) * Math.PI * 0.9;
     const speed = 5 + Math.random() * 9;
@@ -36,7 +50,7 @@ export function confetti(opts = {}) {
       size: 4 + Math.random() * 5,
       rot: Math.random() * Math.PI * 2,
       vr: (Math.random() - 0.5) * 0.3,
-      color: COLORS[(Math.random() * COLORS.length) | 0],
+      color: colors[(Math.random() * colors.length) | 0],
       shape: Math.random() < 0.5 ? "rect" : "circle",
       alpha: 1,
     };

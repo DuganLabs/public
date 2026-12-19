@@ -22,7 +22,7 @@
  *  2. packageCardStyles() is not vendored. Its rules live in
  *     pages/css/components.css instead (transcribed verbatim, with two
  *     marked patches), so they are cached with the other stylesheets rather
- *     than injected into a <style> block on every page view.
+ *     than injected into an inline style element on every page view.
  */
 
 /**

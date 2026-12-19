@@ -1,0 +1,59 @@
+{
+  "domain": "warrendugan",
+  "brand": {
+    "primary": "#c8102e",
+    "secondary": null,
+    "ring": null,
+    "mark": "warrendugan"
+  },
+  "light": {
+    "tint": "#c8102e",
+    "tintRing": "transparent",
+    "textOnTint": "#ffffff",
+    "tintStrong": "#c8102e",
+    "tintFill": "rgba(200, 16, 46, 0.1)",
+    "focusRing": "#c8102e",
+    "background": "#fbfbfa",
+    "backgroundGrouped2": "#ffffff",
+    "textLabel": "#0b0c0e",
+    "textLabel2": "#565a63",
+    "textLabel3": "#656972",
+    "borderSeparator": "rgba(12, 14, 18, 0.1)",
+    "borderSeparatorOpaque": "#71757f",
+    "successStrong": "#11743f",
+    "warningStrong": "#9a5b00",
+    "dangerStrong": "#b4231b",
+    "infoStrong": "#1d4ed8",
+    "btnDisabledOpacity": "0.6",
+    "btnDisabledMute": "100%"
+  },
+  "dark": {
+    "tint": "#f84d55",
+    "tintRing": "transparent",
+    "textOnTint": "#0c0c0e",
+    "tintStrong": "#f84d55",
+    "tintFill": "rgba(248, 77, 85, 0.16)",
+    "focusRing": "#f84d55",
+    "background": "#0b0c0e",
+    "backgroundGrouped2": "#131418",
+    "textLabel": "#f3f4f6",
+    "textLabel2": "#a3a7b0",
+    "textLabel3": "#9499a3",
+    "borderSeparator": "rgba(255, 255, 255, 0.09)",
+    "borderSeparatorOpaque": "#8b909b",
+    "successStrong": "#5bd08f",
+    "warningStrong": "#f5b942",
+    "dangerStrong": "#ff8a80",
+    "infoStrong": "#60a5fa",
+    "btnDisabledOpacity": "0.6",
+    "btnDisabledMute": "100%"
+  },
+  "themeColors": {
+    "light": "#c8102e",
+    "dark": "#311619"
+  },
+  "faviconColors": {
+    "light": "#c8102e",
+    "dark": "#f84d55"
+  }
+}

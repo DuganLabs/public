@@ -38,15 +38,30 @@ export function declarationBlocks(css) {
   return out;
 }
 
-/** Resolve a token name through var() indirection within one theme. */
+/** Resolve a token name through var() and color-mix(in srgb, ...) within one theme. */
 export function resolveToken(tokens, name, seen = new Set()) {
   if (seen.has(name)) throw new Error('circular token: ' + name);
   seen.add(name);
   const raw = tokens.get(name);
   if (raw === undefined) return undefined;
-  const varRef = raw.match(/^var\(\s*(--[\w-]+)\s*\)$/);
-  if (varRef) return resolveToken(tokens, varRef[1], seen);
-  return raw;
+  return resolveExpr(tokens, raw, seen);
+}
+
+function resolveExpr(tokens, expr, seen) {
+  const trimmed = expr.trim();
+  const varRef = trimmed.match(/^var\(\s*(--[\w-]+)\s*\)$/);
+  if (varRef) return resolveToken(tokens, varRef[1], new Set(seen));
+  const mix = trimmed.match(/^color-mix\(\s*in srgb\s*,\s*(.+?)\s+(\d+(?:\.\d+)?)%\s*,\s*(.+?)\s*\)$/);
+  if (mix) {
+    const a = resolveExpr(tokens, mix[1], new Set(seen));
+    const b = resolveExpr(tokens, mix[3], new Set(seen));
+    const p = Number(mix[2]) / 100;
+    const rgbA = hexToRgb(a);
+    const rgbB = hexToRgb(b);
+    const blended = rgbA.map((v, i) => Math.round(v * p + rgbB[i] * (1 - p)));
+    return '#' + blended.map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+  return trimmed;
 }
 
 export function hexToRgb(hex) {
@@ -76,11 +91,21 @@ export function contrastRatio(hexA, hexB) {
   return Math.round(ratio * 100) / 100;
 }
 
-/** The two theme palettes as declared in pages/css/tokens.css. */
+/** The two theme palettes as declared in pages/brand/brand.duganlabs.css + pages/css/tokens.css. */
 export function themes() {
-  const css = read('pages/css/tokens.css');
-  const dark = customProperties(css, ':root[data-theme="dark"]');
-  const light = new Map(dark);
-  for (const [k, v] of customProperties(css, ':root[data-theme="light"]')) light.set(k, v);
+  const brandCss = read('pages/brand/brand.duganlabs.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const darkMediaMatch = brandCss.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{([\s\S]*)\}/);
+  const lightBrandPart = darkMediaMatch ? brandCss.slice(0, darkMediaMatch.index) : brandCss;
+  const darkBrandPart = darkMediaMatch ? darkMediaMatch[1] : '';
+
+  const tokensCss = read('pages/css/tokens.css');
+
+  const light = customProperties(lightBrandPart, ':root');
+  for (const [k, v] of customProperties(tokensCss, ':root[data-theme="light"]')) light.set(k, v);
+
+  const dark = new Map(light);
+  for (const [k, v] of customProperties(darkBrandPart, ':root')) dark.set(k, v);
+  for (const [k, v] of customProperties(tokensCss, ':root[data-theme="dark"]')) dark.set(k, v);
+
   return { dark, light };
 }

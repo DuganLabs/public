@@ -8,13 +8,13 @@
 // deliberately not imported: the platform ships its own reset (styles/tokens.ts)
 // and a single light palette — `theme.css` would flip the components to the
 // dark palette on OS dark mode while the rest of the app stayed light. The
-// `:root` bridge in styles/tokens.ts re-points every `--bn-*` token at the
+// `:root` bridge in styles/tokens.ts maps canonical unprefixed tokens to the
 // `--gp-*` palette (unlayered, so it wins over the package's `@layer tokens`).
 import '@basenative/components/layers.css';
 import '@basenative/components/tokens.css';
 import '@basenative/components/components.css';
 import '@basenative/components/states.css';
-import { initPlatform } from '@basenative/platform';
+import { initPlatform } from '@greenput/shared/design';
 import { adoptDesignTokens } from './styles/tokens.js';
 import { createDeps } from './deps.js';
 import { renderShell } from './shell/shell.js';

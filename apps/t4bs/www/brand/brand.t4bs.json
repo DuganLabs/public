@@ -1,0 +1,59 @@
+{
+  "domain": "t4bs",
+  "brand": {
+    "primary": "#c4168a",
+    "secondary": null,
+    "ring": null,
+    "mark": "t4bs"
+  },
+  "light": {
+    "tint": "#c4168a",
+    "tintRing": "transparent",
+    "textOnTint": "#ffffff",
+    "tintStrong": "#c4168a",
+    "tintFill": "rgba(196, 22, 138, 0.1)",
+    "focusRing": "#c4168a",
+    "background": "#fbfbfa",
+    "backgroundGrouped2": "#ffffff",
+    "textLabel": "#0b0c0e",
+    "textLabel2": "#565a63",
+    "textLabel3": "#656972",
+    "borderSeparator": "rgba(12, 14, 18, 0.1)",
+    "borderSeparatorOpaque": "#71757f",
+    "successStrong": "#11743f",
+    "warningStrong": "#9a5b00",
+    "dangerStrong": "#b4231b",
+    "infoStrong": "#1d4ed8",
+    "btnDisabledOpacity": "0.6",
+    "btnDisabledMute": "100%"
+  },
+  "dark": {
+    "tint": "#ed49ae",
+    "tintRing": "transparent",
+    "textOnTint": "#0c0c0e",
+    "tintStrong": "#ed49ae",
+    "tintFill": "rgba(237, 73, 174, 0.16)",
+    "focusRing": "#ed49ae",
+    "background": "#0b0c0e",
+    "backgroundGrouped2": "#131418",
+    "textLabel": "#f3f4f6",
+    "textLabel2": "#a3a7b0",
+    "textLabel3": "#9499a3",
+    "borderSeparator": "rgba(255, 255, 255, 0.09)",
+    "borderSeparatorOpaque": "#8b909b",
+    "successStrong": "#5bd08f",
+    "warningStrong": "#f5b942",
+    "dangerStrong": "#ff8a80",
+    "infoStrong": "#60a5fa",
+    "btnDisabledOpacity": "0.6",
+    "btnDisabledMute": "100%"
+  },
+  "themeColors": {
+    "light": "#c4168a",
+    "dark": "#2f1628"
+  },
+  "faviconColors": {
+    "light": "#c4168a",
+    "dark": "#ed49ae"
+  }
+}

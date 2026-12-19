@@ -13,7 +13,7 @@ export const PLAY_LAYOUT = "qwerty";
    one document. Disabled until hydration wires it. */
 /**
  * Normalize upstream @basenative/keyboard markup for strict CSP and WCAG 2.5.3:
- * - Strip inline style="flex:1.5;" (moved to .bn-kb-key--wide in styles.css).
+ * - Strip inline flex sizing attribute (moved to .bn-kb-key--wide in styles.css).
  *   3.3.1 emits data-span="1.5" instead, which the keyboard stylesheet sizes.
  * - Align visible text "ENT" -> "ENTER" with aria-label="ENTER key" so axe/Lighthouse
  *   label-content-name-mismatch passes.

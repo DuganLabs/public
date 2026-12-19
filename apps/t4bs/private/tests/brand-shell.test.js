@@ -104,9 +104,9 @@ describe("rendered shell on every route", () => {
     });
   }
   it("the skip link is hidden until focused, then fixed top-left", () => {
-    const html = render(ROUTES.home);
-    assert.match(html, /\.skip\{position:fixed;top:8px;left:8px;[^}]*transform:translateY\(-200%\)/);
-    assert.match(html, /\.skip:focus\{transform:none/);
+    const styles = readFileSync(join(game, "src/styles.css"), "utf8");
+    assert.match(styles, /a\.skip\s*\{[^}]*position:\s*fixed;[^}]*top:\s*8px;[^}]*left:\s*8px;[^}]*transform:\s*translateY\(-200%\)/);
+    assert.match(styles, /a\.skip:focus\s*\{[^}]*transform:\s*none/);
   });
 });
 
@@ -171,8 +171,7 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     assert.match(darkMatches[0], new RegExp('content="' + DERIVED_THEME_COLORS.dark + '"', "i"), label + ": dark theme-color matches derived " + DERIVED_THEME_COLORS.dark);
     assert.match(lightMatches[0], new RegExp('content="' + DERIVED_THEME_COLORS.light + '"', "i"), label + ": light theme-color matches derived " + DERIVED_THEME_COLORS.light);
     assert.ok(!/name="theme-color"[^>]*content="#(?:0C0B09|2f1629)"/i.test(html), label + ": no legacy #0C0B09 or stale #2f1629 theme-color");
-    assert.match(html, /<meta\s+name="color-scheme"\s+content="dark"\s*\/?>/i, label + ": color-scheme is dark");
-    assert.ok(!/<meta\s+name="color-scheme"\s+content="light dark"/i.test(html), label + ": color-scheme is not light dark");
+    assert.match(html, /<meta\s+name="color-scheme"\s+content="light dark"\s*\/?>/i, label + ": color-scheme is light dark");
   };
 
   it("derived themeColors for t4bs brand.primary equals #c4168a (light) / #2f1628 (dark)", () => {
@@ -181,16 +180,16 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
   });
 
   for (const [name, ctx] of Object.entries(ROUTES)) {
-    it("SSR route " + name + " serves derived theme-color pair and color-scheme: dark", () => {
+    it("SSR route " + name + " serves derived theme-color pair and color-scheme: light dark", () => {
       expectThemeAndScheme(render(ctx), "SSR " + name);
     });
   }
 
-  it("index.html (?legacy=1) serves derived theme-color pair and color-scheme: dark", () => {
+  it("index.html (?legacy=1) serves derived theme-color pair and color-scheme: light dark", () => {
     expectThemeAndScheme(readFileSync(join(game, "index.html"), "utf8"), "index.html");
   });
 
-  it("/s/:id found and not-found templates serve derived theme-color pair and color-scheme: dark", async () => {
+  it("/s/:id found and not-found templates serve derived theme-color pair and color-scheme: light dark", async () => {
     const fakeCard = { id: "abc123", category: "Test", score: 42, won: 1 };
     const foundRes = await shareOnRequestGet({
       request: new Request("https://private.t4bs.com/s/abc123"),
@@ -217,10 +216,10 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
   });
 
   it("every var(--*) in shell CSS and inline style blocks is defined", () => {
-    const theme = readFileSync(join(game, "src/theme.css"), "utf8");
+    const brandCss = readFileSync(join(brand, "brand.t4bs.css"), "utf8");
     const styles = readFileSync(join(game, "src/styles.css"), "utf8");
     const defs = new Set();
-    for (const m of (theme + "\n" + styles).matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defs.add(m[1]);
+    for (const m of (brandCss + "\n" + styles).matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defs.add(m[1]);
     // Upstream @basenative/components tokens referenced by styles.css (none should be undefined)
     for (const tok of ["--color-surface", "--color-surface-raised", "--color-border", "--color-text-on-primary"]) defs.add(tok);
     const missing = [];
@@ -228,6 +227,12 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
       if (!defs.has(m[1])) missing.push(m[1]);
     }
     assert.deepEqual(missing, [], "undefined var() references in src/styles.css");
+
+    // E16 contract: zero <style data-bn-critical> inline blocks in index.html or layout.js
+    const indexHtml = readFileSync(join(game, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    const layoutSrc = readFileSync(join(game, "src/bn/views/layout.js"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+    assert.doesNotMatch(indexHtml, /<style\b/i, "index.html must carry zero inline <style> blocks");
+    assert.doesNotMatch(layoutSrc, /<style\b/i, "layout.js must carry zero inline <style> blocks");
 
     const checkInline = (label, block) => {
       const iDefs = new Set();
@@ -238,20 +243,18 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
       }
       assert.deepEqual(iMissing, [], label + " has undefined var() references");
     };
-    checkInline("index.html", readFileSync(join(game, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "").match(/<style data-bn-critical>([\s\S]*?)<\/style>/)[1]);
-    checkInline("layout.js", readFileSync(join(game, "src/bn/views/layout.js"), "utf8").replace(/<!--[\s\S]*?-->/g, "").match(/<style data-bn-critical>([\s\S]*?)<\/style>/)[1]);
     checkInline("functions/s/[id].js", readFileSync(join(game, "functions/s/[id].js"), "utf8").match(/const PAGE_STYLE = `([\s\S]*?)`;/)[1]);
   });
 
-  it("defines a single :root[data-theme=\"light\"] hook, no prefers-color-scheme: light CSS rule, and dark CSS color-scheme", () => {
-    const theme = readFileSync(join(game, "src/theme.css"), "utf8");
+  it("defines BaseNative :root light defaults and @media (prefers-color-scheme: dark) in brand.t4bs.css", () => {
+    const brandCss = readFileSync(join(brand, "brand.t4bs.css"), "utf8");
     const styles = readFileSync(join(game, "src/styles.css"), "utf8");
-    assert.match(theme, /:root\s*\{[^}]*color-scheme:\s*dark;/);
-    assert.equal((theme.match(/:root\[data-theme="light"\]\s*\{/g) || []).length, 1);
-    assert.ok(!/prefers-color-scheme:\s*light/i.test(theme + styles));
+    assert.match(brandCss, /:root\s*\{/);
+    assert.equal((brandCss.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{/g) || []).length, 1);
+    assert.ok(!/:root\[data-theme=/i.test(brandCss + styles), "brand.t4bs.css and styles.css rely on system color-scheme, not data-theme hooks");
   });
 
-  it("dark default and provisional light token pairs clear WCAG 2.2 AA contrast", () => {
+  it("light and dark brand.t4bs.css token pairs clear WCAG 2.2 AA contrast", () => {
     const srgb = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const lum = (hex) => {
       const n = hex.replace("#", "");
@@ -259,29 +262,30 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     };
     const cr = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
     const parse = (block) => Object.fromEntries([...block.matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]));
-    const theme = readFileSync(join(game, "src/theme.css"), "utf8");
-    const dark = parse(theme.match(/:root\s*\{([\s\S]*?)\n\}/)[1]);
-    const light = { ...dark, ...parse(theme.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/)[1]) };
+    const brandCss = readFileSync(join(brand, "brand.t4bs.css"), "utf8");
+    const lightBlock = brandCss.match(/:root\s*\{([\s\S]*?)\n\}/)[1];
+    const darkBlock = brandCss.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n\s*\}\s*\n\}/)[1];
+    const light = parse(lightBlock);
+    const dark = { ...light, ...parse(darkBlock) };
     const pairs = [
-      ["text on surface", "--color-text", "--color-surface", 4.5],
-      ["text on card", "--color-text", "--t4bs-surface-card", 4.5],
-      ["muted on surface", "--color-text-muted", "--color-surface", 4.5],
-      ["muted on raised", "--color-text-muted", "--color-surface-raised", 4.5],
-      ["secondary on card", "--t4bs-text-secondary", "--t4bs-surface-card", 4.5],
-      ["accent on surface", "--palette-accent-500", "--color-surface", 4.5],
-      ["on-primary on primary", "--color-text-on-primary", "--palette-primary-500", 4.5],
-      ["on-error on error", "--color-text-on-error", "--palette-error-500", 4.5],
-      ["error-text on surface", "--color-text-error", "--color-surface", 4.5],
-      ["token-accent on surface", "--t4bs-token-accent", "--color-surface", 4.5],
-      ["token-on on token-accent", "--t4bs-token-on", "--t4bs-token-accent", 4.5],
-      ["border-control on input", "--color-border-control", "--t4bs-surface-input", 3.0],
-      ["border-header-btn on card", "--t4bs-border-header-btn", "--t4bs-surface-card", 3.0],
-      ["focus-outline on surface", "--t4bs-focus-outline", "--color-surface", 3.0],
-      ["focus-outline on card", "--t4bs-focus-outline", "--t4bs-surface-card", 3.0],
+      ["text on background", "--color-text-label", "--color-background", 4.5],
+      ["text on grouped-2 card", "--color-text-label", "--color-background-grouped-2", 4.5],
+      ["label-2 on background", "--color-text-label-2", "--color-background", 4.5],
+      ["label-2 on grouped-2 card", "--color-text-label-2", "--color-background-grouped-2", 4.5],
+      ["label-3 on background", "--color-text-label-3", "--color-background", 4.5],
+      ["tint on background", "--color-tint", "--color-background", 4.5],
+      ["on-tint on tint", "--color-text-on-tint", "--color-tint", 4.5],
+      ["danger-strong on background", "--color-danger-strong", "--color-background", 4.5],
+      ["danger-strong on grouped-2 card", "--color-danger-strong", "--color-background-grouped-2", 4.5],
+      ["success-strong on background", "--color-success-strong", "--color-background", 4.5],
+      ["warning-strong on background", "--color-warning-strong", "--color-background", 4.5],
+      ["border-separator-opaque on background", "--color-border-separator-opaque", "--color-background", 3.0],
+      ["focus-ring on background", "--color-focus-ring", "--color-background", 3.0],
+      ["focus-ring on grouped-2 card", "--color-focus-ring", "--color-background-grouped-2", 3.0],
     ];
     for (const [label, fg, bg, min] of pairs) {
-      assert.ok(cr(dark[fg], dark[bg]) >= min, "dark " + label + " below " + min);
-      assert.ok(cr(light[fg], light[bg]) >= min, "light " + label + " below " + min);
+      assert.ok(cr(light[fg], light[bg]) >= min, "light " + label + " (" + cr(light[fg], light[bg]).toFixed(2) + ") below " + min);
+      assert.ok(cr(dark[fg], dark[bg]) >= min, "dark " + label + " (" + cr(dark[fg], dark[bg]).toFixed(2) + ") below " + min);
     }
   });
 });

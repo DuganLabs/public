@@ -90,7 +90,7 @@ export const LIST_ROUTE_SHEET = defineSheet(`
   padding: var(--gp-space-2) var(--gp-space-3);
   border: 1px solid var(--gp-border-control);
   border-radius: var(--gp-radius-md);
-  background: var(--bn-plat-color-fills-tertiary);
+  background: var(--color-fill-tertiary);
   color: var(--gp-text);
   font: inherit;
   transition: border-color var(--gp-motion-1), box-shadow var(--gp-motion-1);
@@ -168,7 +168,7 @@ select[data-bn-input] { cursor: pointer; }
   background: var(--gp-primary-hover);
 }
 [data-bn-button][data-bn-variant='secondary'] {
-  background: var(--bn-plat-color-fills-tertiary);
+  background: var(--color-fill-tertiary);
   color: var(--gp-primary-text);
   border-color: transparent;
 }
@@ -237,7 +237,7 @@ select[data-bn-input] { cursor: pointer; }
   padding: 2px;
   border: 0;
   border-radius: var(--gp-radius-full);
-  background: var(--bn-plat-color-fills-tertiary);
+  background: var(--color-fill-tertiary);
   align-self: start;
 }
 [data-bn="tabs"][data-variant="pills"] [data-bn="tab"] {
@@ -254,8 +254,8 @@ select[data-bn-input] { cursor: pointer; }
   color: var(--gp-text-strong);
 }
 [data-bn="tabs"][data-variant="pills"] [data-bn="tab"][aria-selected="true"] {
-  background: var(--bn-plat-color-miscellaneous-segmented-control-selected-fill);
-  color: var(--bn-plat-color-labels-primary);
+  background: var(--color-segmented-control-selected-fill);
+  color: var(--color-label-primary);
   box-shadow: var(--gp-shadow-md);
 }
 /* A flex item's min-width is auto, so a five-column board inside a tab panel
@@ -533,7 +533,7 @@ select[data-bn-input] { cursor: pointer; }
   scrollbar-width: thin;
   border: 0;
   border-radius: var(--gp-radius-full);
-  background: var(--bn-plat-color-fills-tertiary);
+  background: var(--color-fill-tertiary);
   padding: 2px;
   gap: 0;
 }
@@ -547,8 +547,8 @@ select[data-bn-input] { cursor: pointer; }
 }
 [data-bn-segmented] [data-bn-button]:hover { background: transparent; }
 [data-bn-segmented] [data-bn-button][data-bn-active] {
-  background: var(--bn-plat-color-miscellaneous-segmented-control-selected-fill);
-  color: var(--bn-plat-color-labels-primary);
+  background: var(--color-segmented-control-selected-fill);
+  color: var(--color-label-primary);
   box-shadow: var(--gp-shadow-md);
 }
 

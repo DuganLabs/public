@@ -14,3 +14,5 @@ export { buildBrandedEmail, brandedVerificationEmail, verificationEmail, emailBr
 export { logMailEvent, mailLogRecord, mailErrorCode } from './mail-log.js';
 export { getComplianceRegister, getComplianceRopa, getSubprocessors, getContractorTermsStatus, acceptContractorTermsViaBinding, complianceRoute } from './compliance.js';
 export { CMP_COOKIE_NAME, CMP_BANNER_VERSION, CMP_COPY_REVIEW, CMP_SETTINGS_PATH, CMP_API_PATH, DEFAULT_CMP_CATEGORIES, DEFAULT_CMP_COPY, DEFAULT_CMP_CONFIG, validateCmpConfig, resolveCmpConfig, encodeConsentCookieValue, serializeConsentCookie, parseConsentCookie, resolveCmpRequestState, recordCmpDecision, createCmpController, CMP_CSS, renderCmpMarkup, renderCmpSettingsPage, renderCmpClientScript, cmpRoutes, injectCmpIntoResponse } from './cmp.js';
+export { HOSTNAME_ROLES, validateTenantSiteConfig, contentToSiteManifest, memoryTenantConfigStore, createMultiTenantRouter } from './tenant-config.js';
+export { provisionTenantBusiness, renderOnboardingAdminPage } from './onboarding.js';

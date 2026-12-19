@@ -69,7 +69,7 @@
     max-inline-size: 42ch;
     line-height: 1.45;
     padding-inline-start: 1.5rem;
-    border-inline-start: 2px solid var(--hue-earth);
+    border-inline-start: 2px solid var(--color-tint);
   }
 
   header[data-hero] > dl[data-bn-meta] {

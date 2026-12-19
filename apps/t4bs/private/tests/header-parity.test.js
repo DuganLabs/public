@@ -165,54 +165,28 @@ function isHeaderScoped(selector) {
   );
 }
 
-/** The <style data-bn-critical> block the SSR layout inlines into <head>. */
-function criticalCss() {
-  const m = LAYOUT_SRC.match(/<style data-bn-critical>([\s\S]*?)<\/style>/);
-  assert.ok(m, "layout.js must inline a <style data-bn-critical> block");
-  return m[1];
-}
+/* ── A. critical CSS lives in bundled stylesheets (zero inline block) ── */
 
-/* ── A. critical CSS is a complete copy of the header's box ─────────── */
-
-describe("critical inline CSS covers the whole header box", () => {
+describe("critical CSS moved from inline <style> to bundled BaseNative styles", () => {
   const sheet = readRules(STYLES);
-  const critical = readRules(criticalCss());
-
   const headerRules = [...sheet].filter(([key]) => isHeaderScoped(key.split("||")[1]));
 
-  it("finds header rules in styles.css to compare against", () => {
+  it("finds header rules in styles.css", () => {
     assert.ok(headerRules.length >= 10, `only found ${headerRules.length} header rules — the scope predicate has gone stale`);
   });
 
-  it("declares every box-affecting header rule the external sheet does", () => {
-    /** @type {string[]} */
-    const missing = [];
-    for (const [key, decls] of headerRules) {
-      for (const [prop, value] of decls) {
-        if (!BOX_PROPS.has(prop)) continue;
-        const inline = critical.get(key);
-        const [media, selector] = key.split("||");
-        const where = media ? `@media ${media} { ${selector} }` : selector;
-        if (!inline) { missing.push(`${where} — rule absent, needs ${prop}: ${value}`); continue; }
-        if (!inline.has(prop)) { missing.push(`${where} { ${prop}: ${value} } — property absent`); continue; }
-        if (inline.get(prop) !== value) {
-          missing.push(`${where} { ${prop} } — inline "${inline.get(prop)}" vs sheet "${value}"`);
-        }
-      }
-    }
-    assert.deepEqual(missing, [],
-      "the inlined critical CSS must reproduce every box-affecting header rule, or the header "
-      + "paints at one size before the stylesheet lands and another after — measured 68px vs 48px "
-      + "at 390x844 when this drifted:\n  " + missing.join("\n  "));
+  it("omits <style data-bn-critical> from layout.js so zero inline styles are shipped", () => {
+    assert.doesNotMatch(LAYOUT_SRC.replace(/<!--[\s\S]*?-->/g, ""), /<style\b/i,
+      "layout.js must not inline <style> blocks under E16 BaseNative bundling");
   });
 
-  it("carries the narrow-phone header overrides, not just the desktop ones", () => {
-    const mq = [...critical.keys()].filter(k => k.startsWith("(max-width:420px)||"));
+  it("keeps the narrow-phone header overrides in styles.css", () => {
+    const mq = [...sheet.keys()].filter(k => k.startsWith("(max-width:420px)||"));
     assert.ok(mq.length > 0,
-      "no (max-width:420px) block inline — every phone gets the desktop header metrics on first paint");
+      "no (max-width:420px) block in styles.css — every phone would get desktop header metrics");
     assert.ok(
       mq.some(k => k.endsWith("||header[data-bn-region=header] li") || k.includes("header[data-bn-region=header] button")),
-      "the phone override for the header's controls is missing from the inline block",
+      "the phone override for the header's controls is missing from styles.css",
     );
   });
 });
@@ -314,16 +288,15 @@ describe("no component renders with an undeclared variant", () => {
      gets a test rather than a code review. */
 
   const require_ = createRequire(import.meta.url);
-  // @basenative/components 3.3.1 no longer ships src/components.css; the
-  // [data-bn] component styles live in the app's compat copy (3.3.0 rules).
-  const PACKAGE_CSS = [
-    readFileSync(new URL("../src/bn-components-compat.css", import.meta.url), "utf8"),
-    readFileSync(join(dirname(require_.resolve("@basenative/components")), "../dist/trinity.css"), "utf8"),
-  ].join("\n");
+  // Read @basenative/components stylesheet directly (compat shim retired in E16).
+  const PACKAGE_CSS = readFileSync(
+    join(dirname(require_.resolve("@basenative/components")), "../dist/trinity.css"),
+    "utf8",
+  );
 
-  /** Variants the @basenative/components stylesheet declares, for any component. */
+  /** Variants declared by @basenative/components or the app's canonical BaseNative stylesheet. */
   const declaredPackage = new Set(
-    [...PACKAGE_CSS.matchAll(/\[data-variant=["']?([\w-]+)["']?\]/g)].map(m => m[1]),
+    [...(PACKAGE_CSS + "\n" + STYLES).matchAll(/\[data-variant=["']?([\w-]+)["']?\]/g)].map(m => m[1]),
   );
   /** T4BS's own data-bn-variant hooks. */
   const declaredLocal = new Set(

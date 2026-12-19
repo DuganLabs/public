@@ -4,9 +4,8 @@
    `@resvg/resvg-wasm`. Keeps t4bs's brand-specific pip layout (orange dots,
    not Wordle-style colored tiles) per ADR-style branding decision.
 
-   Card design tokens mirror the in-app palette:
-     bg     #0C0B09   fg #F0EDE4   accent #E8920A
-     muted  #988570   tile #FFF3E0 / #5C2A00
+   Card design tokens derive from apps/t4bs/www/brand/brand.t4bs.json
+   (single domain brand source of truth — ADR 0011).
 
    Why not `@basenative/og-image` (satori) — P0 fix, 2026-09:
    Every /og/* endpoint returned HTTP 500 "render-failed: Cannot read
@@ -38,16 +37,17 @@ import { Resvg } from "@resvg/resvg-wasm";
 // `og.test.js`). See this repo's CLAUDE.md "WASM gotcha" and the
 // `package.json` "imports" map.
 import { ensureResvg } from "#og-wasm-init";
+import brand from "../../../www/brand/brand.t4bs.json" with { type: "json" };
 
 const COLORS = {
-  bg:     "#0C0B09",
-  fg:     "#F0EDE4",
-  muted:  "#988570",
-  accent: "#E8920A",
-  tile:   "#FFF3E0",
-  letter: "#5C2A00",
-  green:  "#3F9D5B",
-  empty:  "#1A1714",
+  bg:     brand.dark.background,
+  fg:     brand.dark.textLabel,
+  muted:  brand.dark.textLabel2,
+  accent: brand.dark.tint,
+  green:  brand.dark.successStrong,
+  danger: brand.dark.dangerStrong,
+  empty:  brand.dark.backgroundGrouped2,
+  border: brand.dark.borderSeparatorOpaque,
 };
 
 // --- Fonts (Inter, KV-cached) ------------------------------------------
@@ -160,10 +160,10 @@ function pipSvg(state, cx, cy, size) {
     case "yellow":
       return `<circle cx="${cx}" cy="${cy}" r="${r - 1.5}" fill="none" stroke="${COLORS.accent}" stroke-width="3"/>`;
     case "absent":
-      return `<circle cx="${cx}" cy="${cy}" r="${Math.round(size * 0.18)}" fill="#3A332B"/>`;
+      return `<circle cx="${cx}" cy="${cy}" r="${Math.round(size * 0.18)}" fill="${COLORS.muted}"/>`;
     case "empty":
     default:
-      return `<circle cx="${cx}" cy="${cy}" r="${r - 1}" fill="none" stroke="#2A2521" stroke-width="2"/>`;
+      return `<circle cx="${cx}" cy="${cy}" r="${r - 1}" fill="none" stroke="${COLORS.border}" stroke-width="2"/>`;
   }
 }
 
@@ -196,7 +196,7 @@ function svgDoc(inner) {
 
 export function scoreCardScene({ category, score, won, grid }) {
   const rows = parseGrid(grid || "").slice(0, 6);
-  const verdictColor = won ? COLORS.green : "#E84444";
+  const verdictColor = won ? COLORS.green : COLORS.danger;
   const verdictLabel = won ? "SOLVED" : "BUSTED";
   const scoreStr = String(score ?? 0);
 

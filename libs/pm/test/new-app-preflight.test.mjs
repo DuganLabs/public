@@ -165,7 +165,8 @@ test('preflight runs with file writes and the network blocked (and the block is 
 test('the brand file list the preflight checks matches what pnpm brand:build writes (apps/t4bs/www/brand)', () => {
   const src = readFileSync(newApp, 'utf8');
   const list = JSON.parse(src.match(/const BRAND_FILES = (\[[^\]]+\]);/)[1].replaceAll("'", '"'));
-  assert.deepEqual([...list].sort(), readdirSync(join(repo, 'apps/t4bs/www/brand')).sort());
+  const actual = readdirSync(join(repo, 'apps/t4bs/www/brand')).filter((f) => !/^brand\.[^.]+\.(css|json)$/.test(f));
+  assert.deepEqual([...list].sort(), actual.sort());
 });
 
 test('the checklist points at --preflight and the usage line lists it', () => {

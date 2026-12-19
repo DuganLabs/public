@@ -77,6 +77,11 @@ export {
 export { minifyCss, stylesheetVersion } from './css.js';
 
 export {
+  PLATFORM_COMPONENTS_CSS,
+  PLATFORM_TOKENS_CSS,
+} from './platform-sheet.js';
+
+export {
   GP_PLATFORM_ACCENT_CSS,
   GP_PLATFORM_CSS,
   GP_PLATFORM_ROOT_ATTR,
@@ -85,6 +90,9 @@ export {
   GP_PLAT_TINT_CONTRAST,
   GP_PLAT_TINT_TEXT,
   GP_PLAT_TINT_TEXT_DARK,
+  initPlatform,
+  renderBnButton,
+  type BnButtonOptions,
 } from './platform.js';
 
 export {

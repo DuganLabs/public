@@ -11,7 +11,7 @@ function applyTheme(theme) {
   // new theme is what keeps UA-painted chrome (scrollbars, the <input
   // type="search"> clear affordance, native focus rings) in step with the
   // page. Setting it only on the way into light left color-scheme:light
-  // stuck on a #0C0B09 page for the rest of the session.
+  // stuck on a dark page for the rest of the session.
   document.documentElement.style.colorScheme = theme;
   localStorage.setItem('dl-theme', theme);
   const btn = $('#btn-theme-toggle');

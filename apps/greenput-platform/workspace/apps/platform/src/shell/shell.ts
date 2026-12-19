@@ -89,7 +89,7 @@ const SHEET = defineSheet(`
   background: var(--gp-surface);
   color: var(--gp-text);
   border-color: var(--gp-rule);
-  backdrop-filter: blur(var(--bn-plat-glass-frost-regular));
+  backdrop-filter: blur(var(--glass-frost-regular));
   -webkit-font-smoothing: antialiased;
 }
 

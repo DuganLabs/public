@@ -36,10 +36,10 @@
   }
 
   a {
-    color: var(--hue-earth);
+    color: var(--color-tint-strong);
     text-underline-offset: 2px;
 
-    &:hover { color: var(--hue-fire); }
+    &:hover { color: var(--color-tint); }
   }
 
   strong { font-weight: 600; color: var(--ink); }
@@ -48,8 +48,8 @@
   /* Print: ink-saving, link-disclosing, decoration-stripped. */
   @media print {
     body {
-      background: #fff;
-      color: #000;
+      background: white;
+      color: black;
       overflow: visible;
 
       &::before { display: none; }
@@ -58,7 +58,7 @@
     nav, [data-bn-rooms], [data-bn-back] { display: none; }
 
     a {
-      color: #000;
+      color: black;
       text-decoration: underline;
 
       /* Disclose external URLs after the link text. */

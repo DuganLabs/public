@@ -143,7 +143,7 @@ describe('surface', () => {
       /\[data-bn="bn-inset-row"\] > \[data-bn="bn-badge"\] \{[^}]*margin-inline-start:\s*auto/,
     );
     expect(SURFACE_CSS).toMatch(
-      /\[data-bn="bn-badge"\] \{[^}]*background:\s*var\(--bn-plat-color-fills-tertiary\)/,
+      /\[data-bn="bn-badge"\] \{[^}]*background:\s*var\(--color-fill-tertiary\)/,
     );
     expect(SURFACE_CSS).toMatch(
       /\[data-bn="bn-badge"\] \{[^}]*color:\s*var\(--gp-good-ink\)/,
