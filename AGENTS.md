@@ -51,14 +51,15 @@ All work lives in per-product PM boards committed as card-per-file Markdown plus
 - **Live `/pm` portals:** `https://private.<domain>/pm` (behind Cloudflare Access / owner passkey).
 - **PM tooling (`tools/pm/`):** `node tools/pm/sync.mjs` (generates uncommitted `BOARD.md` views and `pm.generated.js`), `node tools/pm/sync.mjs --check`, `node --test 'libs/pm/test/model.test.mjs'`, and `node tools/pm/verify-ci.mjs`.
 
-**Strategic Architecture Epics (persisted in `pm/EPICS.md` via PR `#460`):**
+**Strategic Architecture Epics (persisted in `pm/EPICS.md` via PRs `#460` & `groom-53`; ADRs `0011`–`0012` via PR `#462`):**
 - **Epic `E16` — 100% BaseNative design system across every domain & subdomain (zero UI code outside BaseNative):**
   - `basenative/T419204` (`F13`, `P1`, `M`, `cao`) — Single domain brand config driving `www` & all subdomains + `basenative.com` (`#f5c518` vs `#e8920a`) unification
   - `t4bs/T582913` (`F5`, `P1`, `L`, `cao`, depends on `basenative/T419204`) — Unify `t4bs.com` (`#c4168a`) & `private.t4bs.com` (`#0C0B09`/`#E8920A`) on 100% BaseNative + game UI composites
   - `duganlabs/T639147` (`F37`, `P1`, `M`, `sem`, depends on `basenative/T419204`) — Unify `duganlabs.com` (`#3730a3`) & `private.duganlabs.com/site` on 100% BaseNative
   - `warrendugan/T748302` (`F3`, `P1`, `M`, `sem`, depends on `basenative/T419204`) — Unify `warrendugan.com` (`#c8102e`) & `private.warrendugan.com/site` on 100% BaseNative
-  - `basenative/T815629` (`F14`, `P1`, `L`, `cao`, depends on `basenative/T419204`) — Audit remaining apps (`pendingbusiness`, `greenput`, all 11 domains) & extract missing BaseNative patterns
-  - `duganlabs/T904318` (`F38`, `P1`, `S`, `sem`, depends on all 5 above) — CI guard blocking custom non-BaseNative UI/CSS & subdomain theme drift
+  - `pendingbusiness/T726415` (`F9`, `P1`, `M`, `cao`, depends on `basenative/T419204`) — Unify `apps/pendingbusiness/private/` on 100% BaseNative (retire `bn-components-compat.css` & raw hexes, ADR `0011`)
+  - `basenative/T815629` (`F14`, `P1`, `L`, `cao`, depends on `basenative/T419204`) — Audit remaining apps (`greenput`, all 11 domains) & extract missing BaseNative patterns
+  - `duganlabs/T904318` (`F38`, `P1`, `S`, `sem`, depends on all 6 above) — CI guard blocking custom non-BaseNative UI/CSS & subdomain theme drift
 - **Epic `E17` — Zero new monorepo app directories to onboard GreenPut businesses (GreenPut + BaseNative builder, ADR 0008):**
   - `basenative/T318475` (`F15`, `P1`, `L`, `cao`, depends on `basenative/T419204`) — BaseNative declarative site/page builder (zero GreenPut imports)
   - `greenput/T462819` (`F34`, `P1`, `L`, `cao`, depends on `basenative/T318475`) — GreenPut tenant config schema & data-driven provisioning engine
