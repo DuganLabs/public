@@ -1,0 +1,10 @@
+{
+  "period": "2026-12",
+  "capturedAt": "2026-12-19T08:00:00Z",
+  "usageItems": [
+    { "product": "actions", "sku": "Actions Linux", "quantity": 120, "unitType": "Minutes" },
+    { "product": "actions", "sku": "Actions macOS", "quantity": 10.5, "unitType": "Minutes" },
+    { "product": "packages", "sku": "Packages data transfer", "quantity": 3, "unitType": "Gigabytes" }
+  ],
+  "byAgent": [ { "agent": "ci", "minutes": 130.5 } ]
+}

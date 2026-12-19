@@ -4510,6 +4510,8 @@ buildPrompt	function	libs/pm/src/runner.js	22
 buildQuery	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 buildQuery	function	apps/basenative-framework/workspace/packages/router/src/match.js	70
 buildQuery	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	45
+buildReport	function	libs/usage/src/collect.js	282
+buildReport	export	libs/usage/src/index.js	2
 buildRetentionAuditEvent	function	services/leads/src/retention.js	306
 buildRopaDocument	function	services/leads/src/compliance-register.js	450
 buildScorecard	export	libs/greenput/src/index.js	11
@@ -4843,7 +4845,10 @@ CoerceResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/ind
 CoerceResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	87
 coerceScreenAnswers	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	47
 coerceScreenAnswers	function	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	214
+collect	export	libs/usage/src/index.js	2
 collectPageFacts	function	tools/audit/visual-qa.mjs	91
+collectUsage	function	libs/usage/src/collect.js	227
+collectUsage	export	libs/usage/src/index.js	2
 COLOR_ROLES	export	libs/basenative/src/token-map.js	20
 ColorValue	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	19
 Column	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts	26
@@ -5678,6 +5683,8 @@ createWSHandler	function	apps/basenative-framework/workspace/packages/realtime/s
 createWSHandler	function	apps/basenative-framework/workspace/packages/realtime/types/index.d.ts	72
 CREDENTIAL_ENV	export	libs/gtm/src/index.js	16
 CREDENTIAL_ENV	export	libs/gtm/src/publish.js	14
+CREDENTIAL_ENV	export	libs/usage/src/collect.js	16
+CREDENTIAL_ENV	export	libs/usage/src/index.js	2
 CredentialConfigError	class	apps/pendingbusiness/private/workspace/worker/src/crypto/plaidCredentials.ts	77
 credentialCount	function	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	19
 CredentialDecryptionError	class	apps/pendingbusiness/private/workspace/worker/src/crypto/plaidCredentials.ts	84
@@ -5688,6 +5695,8 @@ credentialsProvider	function	apps/basenative-framework/workspace/packages/auth/s
 credentialsProvider	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	116
 CredentialsProvider	export	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	104
 CredentialsStore	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	42
+credentialState	function	libs/usage/src/collect.js	60
+credentialState	export	libs/usage/src/index.js	2
 CREDIT_LINKS	export	libs/greenput/src/footer.js	5
 CREDIT_LINKS	export	libs/greenput/src/index.js	1
 CREDIT_TEXT	export	libs/greenput/src/footer.js	4
@@ -7129,6 +7138,8 @@ hasRole	export	apps/basenative-framework/workspace/packages/admin/src/index.js	1
 hasRole	function	apps/basenative-framework/workspace/packages/admin/src/roles.js	70
 hasRole	export	apps/basenative-framework/workspace/packages/admin/types/index.d.ts	3
 hasRole	function	apps/basenative-framework/workspace/packages/admin/types/roles.d.ts	21
+hasSensitive	export	libs/usage/src/index.js	4
+hasSensitive	function	libs/usage/src/redact.js	35
 hasSmallMark	export	libs/basenative/src/logo.js	16
 hasSmsConsent	function	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	273
 hasSmsConsent	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	11
@@ -8160,6 +8171,9 @@ js	export	libs/pm/src/index.js	4
 js	export	libs/pm/src/index.js	5
 js	export	libs/pm/src/index.js	6
 js	export	libs/pm/src/index.js	7
+js	export	libs/usage/src/index.js	2
+js	export	libs/usage/src/index.js	3
+js	export	libs/usage/src/index.js	4
 json	function	apps/greenput-platform/workspace/apps/api/src/lib/response.ts	1
 json	function	apps/greenput-platform/workspace/apps/brand-assets/src/lib/response.ts	6
 json	export	apps/t4bs/private/functions/_shared/util.js	6
@@ -8677,6 +8691,8 @@ MessageActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/r
 meSuccess	export	apps/greenput-platform/workspace/mocks/handlers/auth.handlers.ts	24
 MeterEventAdjustment	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	81
 MeterEventAdjustment	export	apps/greenput-platform/workspace/libs/shared/pricing/src/lead-withdraw.ts	48
+METERS	export	libs/usage/src/collect.js	21
+METERS	export	libs/usage/src/index.js	2
 MeterSummary	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	207
 meUnauthorized	export	apps/greenput-platform/workspace/mocks/handlers/auth.handlers.ts	45
 MICRO_USD_PER_CENT	export	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	47
@@ -9287,6 +9303,7 @@ parse	function	apps/basenative-framework/workspace/packages/markdown/src/index.j
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/markdown.js	133
 parse	function	apps/basenative-framework/workspace/packages/markdown/src/parser.js	19
 parse	function	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	140
+parseArgs	function	libs/usage/src/cli.js	30
 parseArgs	function	tools/audit/visual-qa.mjs	46
 parseArgs	function	tools/pm/loop.mjs	375
 parseAST	export	apps/basenative-framework/workspace/packages/markdown/src/index.js	15
@@ -9906,6 +9923,8 @@ readUsageBalance	function	apps/greenput-platform/workspace/apps/api/src/lib/usag
 readUsageLedger	function	tools/pm/usage-ledger.mjs	136
 readVarOf	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	15
 readVarOf	function	apps/greenput-platform/workspace/libs/shared/pricing/src/predicates.ts	15
+REASONS	export	libs/usage/src/collect.js	29
+REASONS	export	libs/usage/src/index.js	2
 receiptUrlForPaymentIntent	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	597
 ReceiveBlock	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-billing-gate.ts	49
 ReceiveBlockCode	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-billing-gate.ts	47
@@ -9955,6 +9974,10 @@ rect	function	apps/basenative-framework/workspace/packages/og-image/src/svg.js	7
 rect	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	118
 redact	export	libs/gtm/src/index.js	16
 redact	function	libs/gtm/src/publish.js	101
+redact	export	libs/usage/src/index.js	4
+redact	function	libs/usage/src/redact.js	23
+redactDeep	export	libs/usage/src/index.js	4
+redactDeep	function	libs/usage/src/redact.js	41
 redirect	function	apps/basenative-framework/workspace/packages/router/src/guards.js	48
 redirect	export	apps/basenative-framework/workspace/packages/router/src/index.js	4
 redirect	function	apps/basenative-framework/workspace/packages/router/types/guards.d.ts	40
@@ -10205,6 +10228,8 @@ renderInventoryRoute	function	apps/greenput-platform/workspace/apps/platform/src
 renderInvoiceArticle	function	apps/greenput-platform/workspace/libs/shared/documents/src/invoice.ts	215
 renderJobDetailRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/job-detail.ts	84
 renderJobsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/jobs.ts	321
+renderJson	export	libs/usage/src/index.js	3
+renderJson	function	libs/usage/src/report.js	10
 renderKeyboard	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	15
 renderKeyboard	function	apps/basenative-framework/workspace/packages/keyboard/src/keyboard.js	86
 renderKeyboard	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	50
@@ -10215,6 +10240,8 @@ renderLeadDetailRoute	function	apps/greenput-platform/workspace/apps/platform/sr
 renderLeadsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/leads/leads.ts	136
 renderLoginRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/login/login.ts	58
 renderMarkdown	function	apps/basenative-framework/workspace/scripts/component-index.js	654
+renderMarkdown	export	libs/usage/src/index.js	3
+renderMarkdown	function	libs/usage/src/report.js	14
 renderMarketingPage	function	apps/greenput-platform/workspace/apps/marketing/src/worker/index.ts	229
 renderMaskableSvg	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	35
 renderMaskableSvg	function	apps/basenative-framework/workspace/packages/favicon/src/render.js	136
@@ -10330,6 +10357,7 @@ REPO_URL	export	apps/basenative-framework/workspace/examples/express/shell.js	25
 repoFile	export	apps/duganlabs/private/tests/helpers/css.mjs	7
 report	export	apps/basenative-framework/workspace/packages/evals/src/index.js	5
 report	function	libs/pm/src/runner.js	138
+report	export	libs/usage/src/index.js	3
 reportField	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	36
 reportField	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5540
 reportField	function	apps/basenative-framework/workspace/packages/components/src/field/index.js	252
@@ -10712,6 +10740,7 @@ run	function	apps/basenative-framework/workspace/packages/station/src/runner.js	
 run	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	8
 run	function	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	47
 run	function	libs/gtm/src/cli.js	65
+run	function	libs/usage/src/cli.js	52
 run	function	tools/compliance/generate-privacy-inventory.mjs	74
 run	function	tools/pm/on-merge.mjs	42
 runAppPass	function	tools/pm/loop.mjs	152
@@ -10802,6 +10831,8 @@ scheduleWindow	function	apps/t4bs/private/shared/admin-stats.js	45
 scheduling	export	apps/greenput-platform/workspace/apps/api/src/lib/job-slots.ts	25
 scheduling	export	apps/greenput-platform/workspace/apps/api/src/lib/job-slots.ts	26
 schema	export	apps/basenative-framework/workspace/packages/config/src/index.js	2
+SCHEMA	export	libs/usage/src/collect.js	12
+SCHEMA	export	libs/usage/src/index.js	2
 SchemeBlock	export	apps/basenative-framework/workspace/packages/theme/types/index.d.ts	55
 SCHEMES	export	tools/audit/visual-qa.mjs	31
 SCOPE_SLOT	export	apps/basenative-framework/workspace/packages/runtime/src/shared/expression.js	1
@@ -10839,6 +10870,7 @@ searchField	export	apps/basenative-framework/workspace/packages/components/src/s
 searchField	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	107
 SearchOptions	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	43
 SearchResult	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	18
+SECRET_ENV_RE	export	libs/usage/src/redact.js	20
 secretFor	function	services/leads/src/index.js	55
 security	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	13
 security	export	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	94
@@ -12033,6 +12065,8 @@ twilioSmsWebhookRouter	export	apps/greenput-platform/workspace/apps/api/src/rout
 twoLines	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	151
 types	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	37
 UK_REGIONS	export	libs/greenput/src/consent-mode.js	52
+UNATTRIBUTED	export	libs/usage/src/collect.js	13
+UNATTRIBUTED	export	libs/usage/src/index.js	2
 unauthorized	function	apps/greenput-platform/workspace/apps/api/src/lib/response.ts	19
 UNAVAILABLE_WORKSPACE_SLUGS	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	17
 UNAVAILABLE_WORKSPACE_SLUGS	export	apps/greenput-platform/workspace/libs/shared/utils/src/workspace-slug.ts	55
@@ -12174,6 +12208,7 @@ UPSTREAM_OWNED	export	apps/basenative-framework/workspace/packages/theme/src/bri
 UPSTREAM_OWNED	export	apps/basenative-framework/workspace/packages/theme/src/index.js	41
 usablePostalAddress	function	libs/greenput/src/email-template.js	24
 usablePostalAddress	export	libs/greenput/src/index.js	13
+USAGE	export	libs/usage/src/cli.js	23
 UsageBalance	export	apps/greenput-platform/workspace/apps/platform/src/api/billing.ts	95
 UsageBalanceView	export	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	347
 UsageLedgerEntry	export	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	335

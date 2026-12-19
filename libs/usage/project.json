@@ -1,0 +1,15 @@
+{
+  "name": "usage-kit",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/usage/src",
+  "tags": ["scope:shared", "type:kit"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["{projectRoot}/**/*"],
+      "options": { "command": "node --test 'libs/usage/test/*.test.mjs'" }
+    }
+  }
+}

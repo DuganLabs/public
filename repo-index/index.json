@@ -2386,6 +2386,34 @@
         "warrenmd"
       ],
       "parent": null
+    },
+    {
+      "name": "usage-kit",
+      "type": "lib",
+      "path": "libs/usage",
+      "purpose": "Read-only, zero-spend usage-meter collector (duganlabs T18, brief F16): GitHub Actions minutes, Nx Cloud credits, Grok Bot pool snapshots, local Ollama/Hermes usage and OpenRouter key usage/credits, normalized to JSON/Markdown with per-agent attribution; unconnected meters are status unknown.",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:shared",
+        "type:kit"
+      ],
+      "entry": [
+        "libs/usage/src/index.js"
+      ],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "libs/usage/src/index.js",
+        "libs/usage/package.json",
+        "libs/usage/project.json",
+        "libs/usage/README.md"
+      ],
+      "test": "node --test 'libs/usage/test/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
     }
   ],
   "hotspots": [
