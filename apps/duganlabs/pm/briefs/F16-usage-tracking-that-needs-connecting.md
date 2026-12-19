@@ -1,6 +1,6 @@
 # F16 — Usage tracking that needs connecting
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CIO +1
