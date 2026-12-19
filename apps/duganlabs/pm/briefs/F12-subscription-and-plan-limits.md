@@ -1,13 +1,13 @@
 # F12 — Subscription and plan limits
 
-- status: accepted
+- status: done
+- prs: https://github.com/DuganLabs/public/pull/458
 - owner: tpm
 - tier: 0
 - worker: CIO +1
 - roadmap: R4
 - epic: E7
 - cards: T14
-- prs: 
 - source: Owner request, 2026-12-05
 
 ## Problem
@@ -29,9 +29,9 @@ Out: OpenRouter model prices and monthly scenarios (F14, F15). Local model RAM a
 
 ## Acceptance criteria
 
-- [ ] The service table below is on this brief, with a source for every row and unknown used wherever a live figure was not verified.
-- [ ] The Grok Bot row includes both Dec 5 snapshots (42.9% at about 2:12 PM PT and 79.3% later the same day), the reset at 1:33 PM PT on Wed Dec 9, 2026, $0 extra credits, and the CIO weekly shares and stop rules.
-- [ ] A later update changes this brief through a PR; it does not invent replacement numbers.
+- [x] The service table below is on this brief, with a source for every row and unknown used wherever a live figure was not verified.
+- [x] The Grok Bot row includes both Dec 5 snapshots (42.9% at about 2:12 PM PT and 79.3% later the same day), the reset at 1:33 PM PT on Wed Dec 9, 2026, $0 extra credits, and the CIO weekly shares and stop rules.
+- [x] A later update changes this brief through a PR; it does not invent replacement numbers.
 
 ## Metrics
 
