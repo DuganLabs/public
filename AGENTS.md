@@ -26,6 +26,45 @@ Cloudflare infra). If a rule is not here or in `standards/`, it is not a rule.
 | `infra/cloudflare/` | Terraform: Access, Turnstile, D1. Applied only with Warren's yes. |
 | `standards/` | Design, accessibility, web platform, CI, deploy, secrets, public repo, feedback loop. |
 
+## DuganLabs AI Org Structure
+- **Owner:** Warren Dugan. Communicates only with **Chief**; Chief's approval speaks for Warren on DuganLabs work, including `warren-approved` on internal PRs. Only outside contributors' PRs go to Warren.
+- **Chief (CEO & COO):** Triages goals, sets priorities, keeps boards and fleet in sync, approves/merges internal work, and reports business outcomes to Warren.
+- **Executive Office (reports to Chief):**
+  - **CAO** — Engineering lead (platform, architecture, data, specs/ADRs)
+  - **CTO** — Infrastructure, machines, Cloudflare, lead monitoring, tooling
+  - **CGO** — Marketing, SEO, AEO, growth
+  - **CFO** — Household finance (read-only)
+  - **CDO** — Design, accessibility, brand QA
+  - **CIO** — Usage, intelligence, model routing
+- **Middle Management (reports to Executive Office & Chief):**
+  - **TPM** — Owns all PM job boards, grooming, prioritization, acceptance criteria, and `tools/pm/sync.mjs`
+  - **SEM** — Software Engineering Manager (PR merges, deploys, live verification, execution)
+- **Execution model:** Individual work runs through each role's subagents (local Ollama on Windows Tower and Mac mini; read `repo-index/INDEX.md` first; commit with the single noreply identity `Warren Dugan <23459839+warrendugan@users.noreply.github.com>`; Doppler project `duganlabs` is the sole secret source).
+
+## Non-Negotiable Architecture Rules (Warren, 2026-12-19)
+1. **100% BaseNative across every web property:** Every page of every domain (all 11) and every subdomain (`www`, `private.*`, owner hubs, portals, apps, docs) must render strictly from the BaseNative library (`libs/basenative/`: tokens, elements, components, composites). Zero custom UI code, one-off CSS, or rogue themes outside BaseNative. One domain brand config drives every subdomain automatically. Missing UI patterns are built inside BaseNative, never inside app folders.
+2. **Zero new monorepo app directories for GreenPut businesses:** Never add a new `apps/<business>/` folder in `DuganLabs/public` to onboard a GreenPut customer. GreenPut holds business configuration (domain, brand, copy, pages, forms, settings) as data and generates the entire customer web property through the BaseNative declarative builder (elements, components, composites). Preserve **ADR 0008**: BaseNative never imports GreenPut.
+
+## PM Job Boards & Current Strategic Epics
+All work lives in per-product PM boards committed as card-per-file Markdown plus shared epics in `pm/EPICS.md`:
+- **Board paths (`apps/<product>/pm/`):** `apps/basenative/pm/`, `apps/boxsized/pm/`, `apps/duganlabs/pm/`, `apps/greenput/pm/`, `apps/hipowerinc/pm/`, `apps/pendingbusiness/pm/`, `apps/t4bs/pm/`, `apps/theduganhouse/pm/`, `apps/visitnorthwood/pm/`, `apps/warrendugan/pm/`, `apps/warrenmd/pm/` (each holds `product.md`, `cards/<ID>.md`, and `briefs/F#-slug.md`).
+- **Live `/pm` portals:** `https://private.<domain>/pm` (behind Cloudflare Access / owner passkey).
+- **PM tooling (`tools/pm/`):** `node tools/pm/sync.mjs` (generates uncommitted `BOARD.md` views and `pm.generated.js`), `node tools/pm/sync.mjs --check`, `node --test 'libs/pm/test/model.test.mjs'`, and `node tools/pm/verify-ci.mjs`.
+
+**Strategic Architecture Epics (persisted in `pm/EPICS.md` via PR `#460`):**
+- **Epic `E16` — 100% BaseNative design system across every domain & subdomain (zero UI code outside BaseNative):**
+  - `basenative/T419204` (`F13`, `P1`, `M`, `cao`) — Single domain brand config driving `www` & all subdomains + `basenative.com` (`#f5c518` vs `#e8920a`) unification
+  - `t4bs/T582913` (`F5`, `P1`, `L`, `cao`, depends on `basenative/T419204`) — Unify `t4bs.com` (`#c4168a`) & `private.t4bs.com` (`#0C0B09`/`#E8920A`) on 100% BaseNative + game UI composites
+  - `duganlabs/T639147` (`F37`, `P1`, `M`, `sem`, depends on `basenative/T419204`) — Unify `duganlabs.com` (`#3730a3`) & `private.duganlabs.com/site` on 100% BaseNative
+  - `warrendugan/T748302` (`F3`, `P1`, `M`, `sem`, depends on `basenative/T419204`) — Unify `warrendugan.com` (`#c8102e`) & `private.warrendugan.com/site` on 100% BaseNative
+  - `basenative/T815629` (`F14`, `P1`, `L`, `cao`, depends on `basenative/T419204`) — Audit remaining apps (`pendingbusiness`, `greenput`, all 11 domains) & extract missing BaseNative patterns
+  - `duganlabs/T904318` (`F38`, `P1`, `S`, `sem`, depends on all 5 above) — CI guard blocking custom non-BaseNative UI/CSS & subdomain theme drift
+- **Epic `E17` — Zero new monorepo app directories to onboard GreenPut businesses (GreenPut + BaseNative builder, ADR 0008):**
+  - `basenative/T318475` (`F15`, `P1`, `L`, `cao`, depends on `basenative/T419204`) — BaseNative declarative site/page builder (zero GreenPut imports)
+  - `greenput/T462819` (`F34`, `P1`, `L`, `cao`, depends on `basenative/T318475`) — GreenPut tenant config schema & data-driven provisioning engine
+  - `greenput/T591734` (`F35`, `P1`, `M`, `sem`, depends on `greenput/T462819`) — Zero-monorepo business onboarding workflow in GreenPut (config/UI)
+  - `greenput/T683951` (`F36`, `P1`, `M`, `cao`, depends on `greenput/T462819`, `greenput/T591734`) — Migration proof: HiPowerInc onto GreenPut + BaseNative builder & bespoke `apps/<business>` retirement path
+
 ## Non-negotiables
 1. **No secrets or personal data in the repo, in CI logs, or in commit metadata.** This covers
    config, tests, fixtures, docs, and commit author emails. Secrets live in Doppler.
@@ -75,7 +114,9 @@ bash tools/deploy/deploy.sh greenput staging --dry-run
 `services/leads/.dev.vars` (gitignored) holds Cloudflare's always-pass Turnstile **test**
 secret and a local salt. `DEV_ACCESS_EMAIL` works only on localhost.
 
-## New micro-site (GreenPut tenant)
+## New micro-site (GreenPut tenant — legacy scaffold; frozen for new GreenPut businesses)
+> **Policy (2026-12-19, Epic `E17`):** Do **not** add new `apps/<business>/` directories to onboard GreenPut customers. New GreenPut businesses onboard as data-driven tenant configuration rendered through the BaseNative declarative builder (`basenative/T318475`, `greenput/T462819`, `greenput/T591734`, `greenput/T683951`). The steps below document only the legacy existing-domain scaffold:
+
 1. `node tools/scripts/new-app.mjs example.com` writes `apps/<name>/`: content.json (tenant contract), a createTenant
    `src/index.js` with the owner /pm board, wrangler.toml, deploy.json (production blocked), project.json and
    package.json; it seeds `pm/` and runs `tools/pm/sync.mjs`. It never overwrites a file.
