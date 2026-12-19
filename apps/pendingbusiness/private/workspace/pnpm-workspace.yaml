@@ -10,3 +10,6 @@ allowBuilds:
   sharp: true
   workerd: true
 autoInstallPeers: true
+
+minimumReleaseAgeExclude:
+  - "@basenative/*"
