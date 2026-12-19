@@ -9,7 +9,7 @@
 - lane: sem
 - tier: 3
 - worker: SEM +1
-- depends_on: basenative/T419204, t4bs/T582913, duganlabs/T639147, warrendugan/T748302, basenative/T815629
+- depends_on: basenative/T419204, t4bs/T582913, duganlabs/T639147, warrendugan/T748302, pendingbusiness/T726415, basenative/T815629
 - source: Warren architectural mandate, via Chief, 2026-12-19
 
 ## Problem
@@ -44,3 +44,6 @@ Out: Modifying app visual designs (already completed in prerequisite E16 cards).
 
 - ADR 0008 (BaseNative / GreenPut boundary): `docs/adr/0008-basenative-greenput-boundary.md`
 - Epics: `pm/EPICS.md`
+- ADR 0011: `docs/adr/0011-basenative-unification-zero-custom-ui.md`
+- Architecture spec: `docs/architecture/basenative-unification.md`
+- CDO brand-token spec: `/workspace/design-audit/basenative-unification-brand-token-spec.md`

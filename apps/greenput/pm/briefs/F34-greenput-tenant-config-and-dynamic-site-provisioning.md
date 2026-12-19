@@ -45,3 +45,5 @@ Out: Self-serve onboarding UI (greenput/F35) and live HiPowerInc cutover (greenp
 
 - ADR 0008 (BaseNative / GreenPut boundary): `docs/adr/0008-basenative-greenput-boundary.md`
 - Epics: `pm/EPICS.md`
+- ADR 0012: `docs/adr/0012-basenative-builder-greenput-multitenant.md`
+- Architecture spec: `docs/architecture/basenative-builder-greenput-generator.md`

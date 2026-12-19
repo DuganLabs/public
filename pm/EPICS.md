@@ -75,9 +75,13 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: all
   - why: Mandate from Warren (via Chief, 2026-12-19): every page of all 11 DuganLabs domains and every subdomain (www, private.*, owner hubs, portals, boards, apps, docs, legal/preferences) must render 100% from BaseNative (tokens, elements, components, composites) with zero custom UI code, one-off CSS, or rogue themes. One domain brand config drives www, private.*, and all subdomains automatically so drift is structurally impossible. Unifies the 4 known mismatches (t4bs, duganlabs, warrendugan, basenative), audits and migrates remaining apps (pendingbusiness, greenput, etc.), extracts missing patterns into BaseNative, and enforces with a CI guard. Slotted immediately behind in-flight duganlabs/T14-T15.
   - source: Warren, via Chief, 2026-12-19
+  - doc: docs/adr/0011-basenative-unification-zero-custom-ui.md, docs/architecture/basenative-unification.md
+  - design_spec: /workspace/design-audit/basenative-unification-brand-token-spec.md (CDO, 2026-12-19)
 
 - [accepted] E17 — Zero new monorepo app directories to onboard GreenPut businesses (GreenPut + BaseNative builder)
   - priority: P1
   - apps: basenative, greenput, hipowerinc
   - why: Mandate from Warren (via Chief, 2026-12-19): onboarding a new GreenPut customer must never require creating a new apps/<business> directory or bespoke deploy in DuganLabs/public. Respecting ADR 0008 (BaseNative never imports GreenPut), BaseNative provides a declarative schema-driven site/page builder composing purely from BaseNative tokens, elements, components, and composites; GreenPut owns tenant config as data (routing, brand, copy, pages, lead forms, compliance/consent, flags) and feeds it into the builder; proven end-to-end by migrating hipowerinc.com and documenting the retirement path for bespoke apps/<business> folders. Slotted immediately behind in-flight duganlabs/T14-T15.
   - source: Warren, via Chief, 2026-12-19
+  - doc: docs/adr/0012-basenative-builder-greenput-multitenant.md, docs/architecture/basenative-builder-greenput-generator.md
+  - design_spec: /workspace/design-audit/basenative-unification-brand-token-spec.md (CDO, 2026-12-19)

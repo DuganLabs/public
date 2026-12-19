@@ -44,3 +44,6 @@ Time to onboard a new GreenPut business reduced to config/UI submission; 0 monor
 
 - ADR 0008 (BaseNative / GreenPut boundary): `docs/adr/0008-basenative-greenput-boundary.md`
 - Epics: `pm/EPICS.md`
+- ADR 0012: `docs/adr/0012-basenative-builder-greenput-multitenant.md`
+- Architecture spec: `docs/architecture/basenative-builder-greenput-generator.md`
+- CDO brand-token spec: `/workspace/design-audit/basenative-unification-brand-token-spec.md`
