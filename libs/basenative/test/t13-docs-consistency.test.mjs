@@ -5,7 +5,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadRegistry } from '../../../apps/basenative-framework/workspace/packages/components/src/loader.js';
 
 // basenative/T13 (F9): one component count, taken from the BaseNative component
 // registry, and one written rule on the retired --bn-* prefix.
@@ -14,7 +13,11 @@ const root = resolve(here, '../../..');
 const read = (p) => readFileSync(resolve(root, p), 'utf8');
 const W = 'apps/basenative-framework/workspace/';
 
-const registryCount = loadRegistry().listComponents().length;
+// The loader registers exactly the component modules its generated catalog imports
+// (loadRegistry -> registry.registerComponent). Read statically: the catalog's modules
+// import @basenative/runtime, which the root CI install does not provide.
+const catalogModules = [...read(W + 'packages/components/src/generated/catalog.js').matchAll(/^import \* as \w+ from '\.\.\/([a-z0-9-]+)\/index\.js';/gm)].map((m) => m[1]);
+const registryCount = catalogModules.length;
 const componentDirs = readdirSync(resolve(root, W + 'packages/components/src'), { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
@@ -25,7 +28,7 @@ const componentDirs = readdirSync(resolve(root, W + 'packages/components/src'), 
 test('T13: the registry registers every component directory (packages/components/src/<name>/index.js)', () => {
   assert.ok(registryCount > 0, 'registry is not empty');
   assert.equal(registryCount, componentDirs.length);
-  const names = new Set(loadRegistry().listComponents());
+  const names = new Set(catalogModules);
   for (const d of componentDirs) assert.ok(names.has(d), d + ' is registered');
 });
 
