@@ -144,7 +144,7 @@ TASKS.md into the root board:
 - **Each layer has one job.** The boards are the **plan** (what and why, visible to the owner).
   meshq is **execution** (who is doing it right now).
   - `node tools/pm/agent.mjs <app> queue` prints JSON of `meshq.py add` argv for Ready cards (`accepted`, no `meshq` id), then exits. Each object is `{ id, argv }` and `argv` is `add --to <lane> --kind work --title <title> --body <body>`. Default lane is `openclaw@mini` (a card `lane:` prop or `--lane` overrides it).
-  - Enqueue by running that argv with `meshq.py` on the Mini (`/Users/dugan/ai-agent-home/mesh`, `MESHQ_ME` set; see `TASKS.md`):
+  - Enqueue by running that argv with `meshq.py` on the Mini (`MESHQ_DIR` on the Mac mini, `MESHQ_ME` set; see `TASKS.md`):
 
     ```bash
     meshq.py add --to <lane> --kind work --title "<title>" --body "<body>"

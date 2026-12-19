@@ -3,10 +3,12 @@
 # Fails on anything that must never be in this PUBLIC repo or its CI:
 #   1. Plaid credentials in CI/deploy paths. PLAID_* secrets reach the
 #      PendingBusiness Worker only as Cloudflare runtime secrets set outside CI
-#      (docs/PLAID-SECRETS.md). CI must never reference them.
+#      (standards/secrets-doppler.md). CI must never reference them.
 #   2. Tracked local secret files (.dev.vars, .env, keys, wrangler state).
 #   3. Real email addresses in app config (consent and Access use none; the
 #      owner email lives only in Cloudflare Access policy + Worker secrets).
+#   4. Personal mailbox addresses anywhere in tracked files.
+#  16. Local machine paths (developer home directories) in tracked files.
 set -euo pipefail
 fail=0
 err() { echo "::error::$*"; fail=1; }
@@ -16,7 +18,7 @@ err() { echo "::error::$*"; fail=1; }
 #    (an index into the runtime-only PLAID_CREDENTIALS_KEKS secret) in the app's wrangler.toml.
 if hits=$(git grep -nI -E 'PLAID_[A-Z_]+' -- .github tools/deploy tools/audit 'apps/*/deploy.json' 'services/*/deploy.json' 'apps/*/wrangler.toml' 'services/*/wrangler.toml' 2>/dev/null \
     | grep -v -E '^[^:]+:[0-9]+:[[:space:]]*#|^[^:]+wrangler\.toml:[0-9]+:PLAID_CREDENTIALS_KEK_CURRENT = "[0-9]+"$'); then
-  err "PLAID_* referenced in CI/deploy paths (must stay runtime-only, see docs/PLAID-SECRETS.md):"; echo "$hits"
+  err "PLAID_* referenced in CI/deploy paths (must stay runtime-only, see standards/secrets-doppler.md):"; echo "$hits"
 fi
 
 # 2. No tracked secret/state files.
@@ -123,5 +125,11 @@ if ! out=$(node tools/ci/no-new-business-apps.mjs 2>&1); then
 else
   echo "guard: $out"
 fi
+# 16. No local machine paths (developer home directories) in tracked files. Use repo-relative paths,
+#     a path derived from the script location, or an env var instead.
+if lp=$(git grep -nI -E '/Users/dugan|/home/dugan|[A-Za-z]:[\\/]+Users[\\/]+warre' -- . ':!pnpm-lock.yaml' ':!tools/ci/guard.sh'); then
+  err "local machine path in tracked files (use a repo-relative path or an env var):"; echo "$lp"
+fi
+
 [[ $fail -eq 0 ]] && echo "guard: ok"
 exit $fail

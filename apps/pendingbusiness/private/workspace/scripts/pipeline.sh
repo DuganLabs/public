@@ -9,7 +9,7 @@
 # same pipeline from the same Doppler config (doppler.yaml →
 # duganlabs/prd_pending_business). Plaid key material is NOT handled here: it is a
 # Worker runtime secret set by scripts/set-plaid-secret.sh from the unsynced
-# Worker secret and, when present, duganlabs/prd_pending_business (docs/PLAID-SECRETS.md).
+# Worker secret and, when present, duganlabs/prd_pending_business (standards/secrets-doppler.md).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

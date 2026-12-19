@@ -1,7 +1,7 @@
 # Pins `doppler run` to the unsynced PendingBusiness runtime config
 # (duganlabs/prd_pending_business). Plaid client names live here.
 # PLAID_CREDENTIALS_KEKS is still only on the pending-business Worker;
-# do not rotate it (docs/PLAID-SECRETS.md, docs/org/DOPPLER.md).
+# do not rotate it (standards/secrets-doppler.md, docs/org/DOPPLER.md).
 # CI and Cloudflare deploy credentials live in duganlabs/repository.
 setup:
   project: duganlabs

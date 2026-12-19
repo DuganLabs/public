@@ -27,7 +27,7 @@
  * Key configuration (Worker runtime secret, set outside CI by
  * scripts/set-plaid-secret.sh from the unsynced Doppler project
  * `duganlabs/prd_pending_business`; never in GitHub secrets, CI, or the repo.
- * See docs/PLAID-SECRETS.md):
+ * See standards/secrets-doppler.md):
  *   - PLAID_CREDENTIALS_KEKS         JSON object mapping key-version (string)
  *                                    -> base64-encoded 32-byte (256-bit) AES key.
  *                                    e.g. {"1": "<base64>"}

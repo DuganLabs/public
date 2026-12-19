@@ -2,7 +2,7 @@
   "metadata": {
     "scanDate": "2026-09-11T14:30:17.286Z",
     "repository": "BaseNative",
-    "basePath": "/home/dugan/Developer/github.com/DuganLabs/bn-dsscan",
+    "basePath": ".",
     "scope": [
       "packages/*/src/*.css",
       "packages/*/src/*.ts",

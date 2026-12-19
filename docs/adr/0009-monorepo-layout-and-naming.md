@@ -187,7 +187,7 @@ Generated from `docs/adr/0009-layout-map.json` by `node tools/deploy/layout-chec
 
 | Id | Item | Reason |
 |---|---|---|
-| E1 | Worker pending-business, Doppler config prd_pending_business | Plaid key material (PLAID_CREDENTIALS_KEKS) is set only on this Worker and lives in an unsynced Doppler config (ADR 0007, docs/PLAID-SECRETS.md, docs/org/DOPPLER.md). Chief's 2026-12-05 Plaid decision, recorded in brief F26. The directory and Nx project still follow the rule. |
+| E1 | Worker pending-business, Doppler config prd_pending_business | Plaid key material (PLAID_CREDENTIALS_KEKS) is set only on this Worker and lives in an unsynced Doppler config (ADR 0007, standards/secrets-doppler.md, docs/org/DOPPLER.md). Chief's 2026-12-05 Plaid decision, recorded in brief F26. The directory and Nx project still follow the rule. |
 | E2 | tools/* projects (audit, deploy-tools) | Internal tooling, not products; they have no domain stem. |
 | E3 | Worker basenative-worker (example config) | An example wrangler.toml shipped inside the BaseNative framework workspace; no workflow deploys it, so there is nothing live to rename. |
 | E4 | Nx projects basenative-kit and greenput-kit | The -kit suffix avoids a clash with the site projects basenative and greenput. Each library takes its directory name (basenative, greenput) when its site project is renamed to <stem>-www. |
