@@ -12,3 +12,5 @@ export {
   loadSources,
   validateContainerVersion,
 } from './generate.js';
+export { diffContainers, formatDiff } from './diff.js';
+export { CREDENTIAL_ENV, PROMOTION, executePlan, missingCredentials, planPublish, planRollback, redact, versionNotes } from './publish.js';

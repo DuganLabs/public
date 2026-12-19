@@ -28,7 +28,7 @@
         "{projectRoot}/**/*"
       ],
       "options": {
-        "command": "node libs/gtm/src/cli.js validate"
+        "commands": ["node libs/gtm/src/cli.js validate", "node libs/gtm/src/cli.js diff"], "parallel": false
       }
     }
   }

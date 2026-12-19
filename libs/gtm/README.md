@@ -88,3 +88,34 @@ Naming: every variable, trigger and tag name starts with `dl - `.
 3. Run `node libs/gtm/src/cli.js validate` and `pnpm exec nx test gtm-kit`.
 4. Optionally inspect the output: `node libs/gtm/src/cli.js generate --app <app> --env prd`.
 5. Open the PR with just those files. CI runs the generator checks; nothing is published from this PR.
+
+## CI, diff, publish and rollback (T22, brief F20)
+
+| Command | What it does |
+|---|---|
+| `node libs/gtm/src/cli.js diff [--app <app>] [--env <dev\|stg\|prd>] [--baseline <dir>]` | Validates, then prints a deterministic Markdown diff of tags, triggers, variables, consent settings and fingerprints for each opted-in app/environment against `<dir>/<app>.<env>.json` (a saved baseline, e.g. the last published version). With no baseline every entity shows as added. Clean no-op (exit 0) when no app is opted in. |
+| `node libs/gtm/src/cli.js publish --app <app> --env <e> --pr <n> [--commit <sha>] [--promoted-from <e>] [--dry-run]` | Re-runs full validation (schema, Consent Mode v2, secret/PII, opt-in), then prints the deterministic GTM API v2 call plan and version notes. Dry-run is the default. |
+| `node libs/gtm/src/cli.js rollback --app <app> --env <e> --to <versionId> --pr <n> --reason <text> [--commit <sha>]` | Prints the plan that republishes an earlier container version in one command, with PR and reason in the version notes. |
+
+**Environment gating.** `dev` is published on merge to main. `stg` is published only by promotion from `dev`
+(`--promoted-from dev`), and `prd` only by promotion from `stg` (`--promoted-from stg`). Each environment has its
+own container target, so environments stay isolated. Every published or rolled-back version notes the PR URL
+(`--pr`) and optionally the commit.
+
+**Credentials (names only).** A live run needs `GTM_SERVICE_ACCOUNT_JSON` plus, per app and environment,
+`GTM_ACCOUNT_ID_<APP>` and `GTM_CONTAINER_ID_<APP>_<ENV>` (for example `GTM_ACCOUNT_ID_EXAMPLE`,
+`GTM_CONTAINER_ID_EXAMPLE_PRD`). Values come only from Doppler project `duganlabs`. A live plan fails closed
+and lists the missing NAMES when any is unset; values are never printed, and errors are redacted.
+`src/publish.js` exposes `executePlan(plan, { transport, getAccessToken, envVars })`, an injected transport seam
+that the tests drive with mocks. The CLI wires no transport, so `--live` is refused and T22 makes zero live GTM
+API calls.
+
+**CI.** `.github/workflows/gtm.yml` runs `validate` and `diff` on pull requests that touch `libs/gtm`, and the
+dry-run `dev` publish plan on merge to main. Nx `gtm-kit` runs the same checks (`check` target) and the tests.
+
+### Rollback runbook
+
+1. Find the last good container version id in GTM (Versions) and the PR that caused the problem.
+2. Dry-run: `node libs/gtm/src/cli.js rollback --app <app> --env <e> --to <versionId> --pr <n> --reason "<why>"`.
+3. Review the plan and notes, then attach the plan to the incident PR.
+4. Live rollback stays disabled until the service account exists in Doppler and a transport is wired.
