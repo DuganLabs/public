@@ -84,7 +84,7 @@ Warren Dugan (Owner) -> Chief (CEO & COO) -> Executive Office
 7. **Don't invent facts.** Unknowns stay `status: todo`.
 
 ## Toolchain
-Node 26.14.0 (`.nvmrc`) and pnpm 12.26.0 (`packageManager`).
+Node 26.15.1 (`.nvmrc`) and pnpm 12.26.0 (`packageManager`).
 
 ```bash
 pnpm install                                  # also runs node tools/pm/sync.mjs

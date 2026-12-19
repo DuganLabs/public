@@ -5,7 +5,7 @@
   "private": true,
   "description": "DuganLabs monorepo: every domain as apps/<domain>, shared libs, standards, and the control plane.",
   "engines": {
-    "node": ">=26.14.0",
+    "node": ">=26.15.1",
     "pnpm": ">=12.26.0"
   },
   "scripts": {
