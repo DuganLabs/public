@@ -1,4 +1,4 @@
-/* Skip link focus (t4bs/T6, CDO QA of #235).
+/* Skip link focus (t4bs/T6, CDO QA of PR 235).
 
    <a class="skip" href="#main"> must move keyboard focus into
    <main id="main" tabindex="-1"> when it is activated, the way

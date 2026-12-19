@@ -6,8 +6,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="description" content="PendingBusiness — treasury OS dashboard." />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#475569" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1b1f25" media="(prefers-color-scheme: dark)" />
+    <!--brand:theme-color-->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PendingBusiness" />
     <meta property="og:title" content="Dashboard · PendingBusiness" />
@@ -41,13 +40,14 @@
     />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/favicon.svg" color="#0F0E0C" />
+    <!--brand:mask-icon-->
     <link rel="manifest" href="/manifest.json" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PendingBusiness" />
     <link rel="canonical" href="https://pendingbusiness.com/app" />
+    <link rel="stylesheet" href="/brand.pendingbusiness.css" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body data-bn-page="app">
@@ -98,7 +98,7 @@
             <dt>Projected MAGI</dt>
             <dd>
               <output id="stat-magi">&mdash;</output>
-              <small id="stat-magi-note">from W&#8209;2 + SE income</small>
+              <small id="stat-magi-note">from W‑2 + SE income</small>
             </dd>
           </div>
           <div data-bn="stat">
@@ -172,9 +172,7 @@
       </section>
 
       <section aria-labelledby="liabilities-heading" id="liabilities" data-span="full">
-        <h2 id="liabilities-heading">
-          Liabilities <small>APR&#8209;ordered &middot; avalanche</small>
-        </h2>
+        <h2 id="liabilities-heading">Liabilities <small>APR‑ordered &middot; avalanche</small></h2>
         <div id="liability-rows"></div>
       </section>
 
@@ -191,10 +189,10 @@
       </section>
 
       <section aria-labelledby="scorp-heading" id="scorp">
-        <h2 id="scorp-heading">S&#8209;Corp break&#8209;even</h2>
+        <h2 id="scorp-heading">S‑Corp break‑even</h2>
         <p>
-          FICA saved by splitting SE net 50/50 between W&#8209;2 wages and distribution, against
-          roughly $1,500/yr of payroll overhead.
+          FICA saved by splitting SE net 50/50 between W‑2 wages and distribution, against roughly
+          $1,500/yr of payroll overhead.
         </p>
         <div id="scorp-rows"></div>
       </section>

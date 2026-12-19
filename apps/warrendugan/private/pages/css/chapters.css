@@ -1,12 +1,7 @@
 @layer chapters {
-  /* Each chapter is a <section data-chapter="..."> — scope the chapter hue */
-  section[data-chapter="arrival"] { --chapter-hue: var(--hue-arrival); }
-  section[data-chapter="earth"]   { --chapter-hue: var(--hue-earth); }
-  section[data-chapter="fire"]    { --chapter-hue: var(--hue-fire); }
-  section[data-chapter="flow"]    { --chapter-hue: var(--hue-flow); }
-  section[data-chapter="still"]   { --chapter-hue: var(--hue-still); }
-
+  /* Each chapter is a <section data-chapter="..."> — unified crimson + neutrals */
   section[data-chapter] {
+    --chapter-hue: var(--color-tint-strong);
     padding-block: clamp(2.5rem, 6vw, 4.5rem);
     border-block-end: 1px solid var(--rule);
     position: relative;
@@ -99,7 +94,7 @@
   aside[data-bn-rule] {
     margin-block-start: 1.75rem;
     padding: 1.25rem 1.5rem;
-    background: color-mix(in oklab, var(--chapter-hue) 8%, transparent);
+    background: var(--color-tint-fill);
     border-inline-start: 3px solid var(--chapter-hue);
     font-size: 0.95em;
   }

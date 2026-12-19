@@ -19,7 +19,7 @@ import {
   formatPhone,
   type WeekdayHours,
 } from '@greenput/shared/utils';
-import { renderBnButton } from '@basenative/platform';
+import { renderBnButton } from '@greenput/shared/design';
 import { flowForService } from './service-flow';
 import { raw } from '@basenative/runtime';
 import { resolveRoute } from '@basenative/router';
@@ -372,11 +372,11 @@ export function renderTenantErrorPage(title: string, message: string): string {
   <meta name="robots" content="noindex, nofollow">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:${GP_FONT_STACK};min-height:100dvh;display:grid;place-items:center;padding:1.5rem;background:#0F0E0C;color:#FBF9F5;text-align:center;line-height:1.45}
-    main{max-width:30rem;border-top:3px solid #4EAF7C;padding-top:1.5rem}
+    body{font-family:${GP_FONT_STACK};min-height:100dvh;display:grid;place-items:center;padding:1.5rem;background:var(--color-text-label,black);color:var(--color-background,white);text-align:center;line-height:1.45}
+    main{max-width:30rem;border-top:3px solid var(--color-tint,var(--color-success-strong,green));padding-top:1.5rem}
     h1{font-size:1.75rem;font-weight:800;letter-spacing:-.022em;margin-block-end:.75rem}
-    p{color:#CFC7B9}
-    a{color:#78C79E}
+    p{color:var(--color-text-label-3,color-mix(in srgb,var(--color-background,white) 80%,var(--color-text-label,black)))}
+    a{color:var(--color-tint,color-mix(in srgb,var(--color-success-strong,green) 70%,white))}
   </style>
 </head>
 <body>
@@ -461,8 +461,6 @@ let layoutTemplate = `
   <template @if="noindex">
     <meta name="robots" content="noindex, nofollow">
   </template>
-  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-title" content="{{ workspaceName }}">
   <template @if="hasCanonical">
@@ -529,7 +527,7 @@ ${GP_BASE_CSS}
 }
 
 /* Intake styles still name this alias. The accent itself is --gp-primary. */
-:root { --brand-primary: var(--gp-primary); }
+html[data-bn-platform] { --brand-primary: var(--gp-primary); }
 
 ${SURFACE_CSS}
 

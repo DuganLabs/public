@@ -105,5 +105,23 @@ if ! out=$(node tools/ci/gtm-snippet-guard.mjs 2>&1); then
 else
   echo "guard: $out"
 fi
+# 13. Canonical generated brand CSS/JSON tokens match content.json (basenative/T419204, ADR 0011). Pure node.
+if ! out=$(node tools/brand/build.mjs --check 2>&1); then
+  err "brand tokens drifted (run pnpm brand:build and commit apps/*/brand/brand.*.css and .json):"; echo "$out" | head -12
+else
+  echo "guard: $out"
+fi
+# 14. Ratcheting zero-custom-UI / brand-compliance guard (duganlabs/T904318, ADR 0011). Pure node.
+if ! out=$(node tools/ci/brand-ui-guard.mjs 2>&1); then
+  err "brand-ui-guard failed (eliminate new raw colors, --bn-* tokens, inline styles, or :root brand overrides):"; echo "$out" | head -20
+else
+  echo "guard: $out"
+fi
+# 15. Block new apps/<business> directories (ADR 0012, E17). Pure node.
+if ! out=$(node tools/ci/no-new-business-apps.mjs 2>&1); then
+  err "no-new-business-apps failed (new business apps must use GreenPut tenant config + BaseNative Builder, ADR 0012):"; echo "$out" | head -12
+else
+  echo "guard: $out"
+fi
 [[ $fail -eq 0 ]] && echo "guard: ok"
 exit $fail

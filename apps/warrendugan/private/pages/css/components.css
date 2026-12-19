@@ -85,7 +85,7 @@
     grid-template-columns: auto 1fr;
     gap: 0.75rem 1rem;
     padding: 0.85rem 1rem;
-    background: color-mix(in oklab, var(--chapter-hue) 7%, transparent);
+    background: var(--color-tint-fill);
     border-inline-start: 2px solid var(--chapter-hue);
     border-radius: 2px;
     font-size: 0.9em;
@@ -332,7 +332,7 @@
     font-family: var(--display);
     font-style: italic;
     font-size: 1.75rem;
-    color: var(--hue-earth);
+    color: var(--color-tint-strong);
     margin-block-end: 1rem;
   }
 

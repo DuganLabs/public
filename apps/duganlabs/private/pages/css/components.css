@@ -15,8 +15,8 @@
     min-block-size: 44px;
     padding-inline: var(--space-4);
     border-radius: var(--radius-md);
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--color-tint);
+    color: var(--color-text-on-tint);
     font-weight: var(--weight-semibold);
     transition: inset-block-start var(--duration-fast) var(--ease);
   }
@@ -61,12 +61,12 @@
   }
 
   .project-card:hover {
-    border-color: var(--accent);
+    border-color: var(--color-tint);
     transform: translateY(-2px);
   }
 
   .project-card h3 {
-    color: var(--accent);
+    color: var(--color-tint);
     margin-block-end: var(--space-2);
   }
 
@@ -94,7 +94,7 @@
     min-block-size: 44px;
     padding-inline: var(--space-3);
     font-size: var(--text-sm);
-    color: var(--accent);
+    color: var(--color-tint);
     text-decoration: underline;
     text-underline-offset: 2px;
     border-radius: var(--radius-sm);
@@ -231,7 +231,7 @@
   }
 
   .prose a {
-    color: var(--accent);
+    color: var(--color-tint);
     text-decoration: underline;
     text-underline-offset: 2px;
     text-decoration-thickness: 1px;
@@ -265,7 +265,7 @@
 
   .prose blockquote {
     padding: var(--space-3) var(--space-4);
-    border-inline-start: 3px solid var(--accent);
+    border-inline-start: 3px solid var(--color-tint);
     border-start-end-radius: var(--radius-md);
     border-end-end-radius: var(--radius-md);
     background: var(--surface-1);
@@ -575,7 +575,7 @@
   }
 
   .post-card:hover {
-    border-color: var(--accent);
+    border-color: var(--color-tint);
     background: var(--surface-2);
     transform: translateY(-2px);
   }
@@ -601,7 +601,7 @@
   }
 
   .post-card:hover .post-card-link {
-    color: var(--accent);
+    color: var(--color-tint);
   }
 
   /* base.css puts the focus ring on the focused element itself; here the
@@ -654,7 +654,7 @@
   }
 
   .post-card:hover .post-card-cue {
-    color: var(--accent);
+    color: var(--color-tint);
   }
 
   .post-card-cue-arrow {
@@ -711,8 +711,8 @@
     padding-inline: var(--space-5);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--color-tint);
+    color: var(--color-text-on-tint);
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
     transition: opacity var(--duration-fast) var(--ease),
@@ -732,7 +732,7 @@
 
   .button-link[data-variant="quiet"]:hover {
     opacity: 1;
-    border-color: var(--accent);
+    border-color: var(--color-tint);
     background: var(--surface-2);
   }
 
@@ -770,7 +770,7 @@
   }
 
   .back-link:hover {
-    color: var(--accent);
+    color: var(--color-tint);
   }
 
   .back-link-arrow {
@@ -816,7 +816,7 @@
   }
 
   .post-nav-link:hover {
-    border-color: var(--accent);
+    border-color: var(--color-tint);
     background: var(--surface-2);
   }
 
@@ -858,7 +858,7 @@
   }
 
   .post-nav-link:hover .post-nav-title {
-    color: var(--accent);
+    color: var(--color-tint);
   }
 
   /* Holds the empty half of the grid when a post has only one neighbour, so
@@ -903,7 +903,7 @@
   }
 
   .section-lede a {
-    color: var(--accent);
+    color: var(--color-tint);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -937,21 +937,17 @@
   /* The foundation reads as the foundation: a solid accent edge along the
      bottom tier, fading upward through the stack.
 
-     One hue at three alphas rather than --accent / --accent-dim /
-     --border-subtle: those three are unrelated colours, and in the light
-     theme --accent-dim (#FBE9CF) is paler than --border-subtle (#CFC9BB),
-     which inverted the fade — the middle tier looked less emphasised than
-     the top one. */
+     One hue at three alphas rather than unrelated dim/border tokens. */
   .eco-tier[data-tier="platform"] {
-    border-inline-start: 3px solid var(--accent);
+    border-inline-start: 3px solid var(--color-tint);
   }
 
   .eco-tier[data-tier="packages"] {
-    border-inline-start: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-inline-start: 3px solid color-mix(in srgb, var(--color-tint) 45%, transparent);
   }
 
   .eco-tier[data-tier="products"] {
-    border-inline-start: 3px solid color-mix(in srgb, var(--accent) 18%, transparent);
+    border-inline-start: 3px solid color-mix(in srgb, var(--color-tint) 18%, transparent);
   }
 
   /* The layer number, ghosted. Decorative — aria-hidden in the markup —
@@ -1011,7 +1007,7 @@
     margin-inline-start: calc(-1 * var(--space-2));
     padding-inline: var(--space-2);
     border-radius: var(--radius-sm);
-    color: var(--accent);
+    color: var(--color-tint);
     font-weight: var(--weight-medium);
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -1051,11 +1047,11 @@
   /* BaseNative is not a peer of the other three on this page — it is the
      layer they stand on — so it is marked rather than listed identically. */
   .eco-product[data-role="foundation"] {
-    border-color: var(--accent);
+    border-color: var(--color-tint);
   }
 
   .eco-product h3 {
-    color: var(--accent);
+    color: var(--color-tint);
   }
 
   .eco-product-role {
@@ -1092,7 +1088,7 @@
     min-block-size: 44px;
     padding-inline: var(--space-3);
     border-radius: var(--radius-sm);
-    color: var(--accent);
+    color: var(--color-tint);
     font-size: var(--text-sm);
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -1184,8 +1180,8 @@
   }
 
   .eco-search:focus {
-    outline: 2px solid var(--accent);
-    border-color: var(--accent);
+    outline: 2px solid var(--color-tint);
+    border-color: var(--color-tint);
   }
 
   .eco-categories {
@@ -1211,16 +1207,15 @@
   }
 
   .eco-cat-btn:hover {
-    border-color: var(--accent);
+    border-color: var(--color-tint);
     color: var(--text-primary);
   }
 
-  /* --on-accent, not #fff: white on the dark theme's #E8920A measures
-     2.46:1. See tokens.css. */
+  /* --color-text-on-tint comes from the generated brand stylesheet. */
   .eco-cat-btn[aria-pressed="true"] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+    background: var(--color-tint);
+    border-color: var(--color-tint);
+    color: var(--color-text-on-tint);
   }
 
   /* 17.5rem, not 20rem: at the 960px content width 3 x 320 + 2 x 16 = 992px
@@ -1266,7 +1261,7 @@
   }
 
   [data-bn="pkg-card"]:hover {
-    border-color: var(--accent);
+    border-color: var(--color-tint);
     transform: translateY(-2px);
   }
 
@@ -1299,7 +1294,7 @@
   }
 
   [data-bn="pkg-name"] a {
-    color: var(--accent);
+    color: var(--color-tint);
     text-decoration: none;
   }
 

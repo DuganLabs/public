@@ -129,7 +129,7 @@ export function fromHTML(html) {
  * The label is escaped here rather than handed to renderButton's HTML
  * slot, so no caller can accidentally push a value into markup.
  * (components 0.8.0 adds a `text` option that does this in the package —
- * BaseNative#186, opened off the back of this work; this wrapper becomes
+ * BaseNative issue 186, opened off the back of this work; this wrapper becomes
  * a one-line pass-through then.)
  *
  * @param {string} label  Plain text, escaped before it reaches the slot

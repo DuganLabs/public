@@ -1,31 +1,26 @@
-import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GP_BRAND_LEAF } from './tokens.js';
-import { GP_PLATFORM_ACCENT_CSS } from './platform.js';
+import { GP_PLATFORM_ACCENT_CSS, renderBnButton } from './platform.js';
 import {
   PLATFORM_COMPONENTS_CSS,
   PLATFORM_TOKENS_CSS,
 } from './platform-sheet.js';
 
-const require = createRequire(import.meta.url);
-
 describe('embedded platform sheet', () => {
-  it('matches the installed @basenative/platform stylesheets', () => {
-    expect(PLATFORM_TOKENS_CSS).toBe(
-      readFileSync(require.resolve('@basenative/platform/tokens.css'), 'utf8'),
-    );
-    expect(PLATFORM_COMPONENTS_CSS).toBe(
-      readFileSync(
-        require.resolve('@basenative/platform/components.css'),
-        'utf8',
-      ),
-    );
+  it('declares canonical unprefixed tokens with zero --bn-* or raw hex literals', () => {
+    expect(PLATFORM_TOKENS_CSS).toContain('--color-background:');
+    expect(PLATFORM_TOKENS_CSS).toContain('--color-accent:');
+    expect(PLATFORM_TOKENS_CSS).toContain('--size-target-min:');
+    expect(PLATFORM_TOKENS_CSS).not.toMatch(/--bn-[a-z0-9-]+:/i);
+    expect(PLATFORM_TOKENS_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(PLATFORM_COMPONENTS_CSS).not.toMatch(/--bn-[a-z0-9-]+:/i);
+    expect(PLATFORM_COMPONENTS_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(PLATFORM_COMPONENTS_CSS).toContain('[data-bn="bn-button"]');
   });
 
-  it('writes the GreenPut leaf onto the accent token', () => {
+  it('writes the GreenPut leaf onto the canonical accent token', () => {
     expect(GP_PLATFORM_ACCENT_CSS).toContain(
-      `--bn-plat-color-accent: ${GP_BRAND_LEAF} !important;`,
+      `--color-accent: ${GP_BRAND_LEAF};`,
     );
     expect(GP_PLATFORM_ACCENT_CSS).toContain('prefers-color-scheme: dark');
     expect(GP_PLATFORM_ACCENT_CSS).toContain('prefers-contrast: more');
@@ -36,5 +31,24 @@ describe('embedded platform sheet', () => {
     expect(GP_PLATFORM_ACCENT_CSS).toContain(
       'background: var(--gp-button-fill-hover)',
     );
+  });
+
+  it('renders semantic button and link elements via in-repo renderBnButton', () => {
+    const link = renderBnButton('Sign In', {
+      href: 'https://app.greenput.com/login',
+      variant: 'bordered',
+      size: 'small',
+    });
+    expect(link).toContain('<a data-bn="bn-button"');
+    expect(link).toContain('data-variant="bordered"');
+    expect(link).toContain('href="https://app.greenput.com/login"');
+
+    const btn = renderBnButton('Price this now', {
+      type: 'submit',
+      variant: 'prominent',
+      size: 'large',
+    });
+    expect(btn).toContain('<button data-bn="bn-button"');
+    expect(btn).toContain('type="submit"');
   });
 });

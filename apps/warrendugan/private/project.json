@@ -25,7 +25,11 @@
         "{workspaceRoot}/dist/apps/warrendugan-private"
       ],
       "options": {
-        "command": "node tools/deploy/build-worker.mjs warrendugan-private"
+        "commands": [
+          "node -e \"const fs=require('node:fs'); fs.mkdirSync('apps/warrendugan/private/pages/brand',{recursive:true}); fs.copyFileSync('apps/warrendugan/www/brand/brand.warrendugan.css','apps/warrendugan/private/pages/brand/brand.warrendugan.css');\"",
+          "node tools/deploy/build-worker.mjs warrendugan-private"
+        ],
+        "parallel": false
       }
     },
     "serve": {

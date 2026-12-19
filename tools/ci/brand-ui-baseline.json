@@ -1,0 +1,206 @@
+{
+  "apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/api/src/routes/assets.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/api/src/routes/branding.ts": {
+    "hex": 4,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/api/src/routes/chat.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/brand-assets/src/lib/brand-card.ts": {
+    "hex": 4,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/marketing/assets/css/gp4.css": {
+    "hex": 19,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/marketing/scripts/generate-og-images.mjs": {
+    "hex": 9,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/marketing/src/worker/index.ts": {
+    "hex": 5,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts": {
+    "hex": 2,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/platform/src/routes/login/login.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts": {
+    "hex": 6,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/platform/src/routes/shared/conversation.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/tenant-site/src/index.ts": {
+    "hex": 12,
+    "bnPrefix": 0,
+    "inlineStyle": 1,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/tenant-site/src/render.ts": {
+    "hex": 0,
+    "bnPrefix": 0,
+    "inlineStyle": 1,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/apps/tenant-site/src/surface-pages.ts": {
+    "hex": 0,
+    "bnPrefix": 0,
+    "inlineStyle": 1,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/e2e/responsive/craft.ts": {
+    "hex": 2,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/design/src/brand-identity.ts": {
+    "hex": 16,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/design/src/contrast.ts": {
+    "hex": 2,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/design/src/platform.ts": {
+    "hex": 4,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts": {
+    "hex": 55,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/documents/src/invoice.ts": {
+    "hex": 0,
+    "bnPrefix": 0,
+    "inlineStyle": 1,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/models/src/index.ts": {
+    "hex": 3,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/notifications/src/templates.ts": {
+    "hex": 12,
+    "bnPrefix": 0,
+    "inlineStyle": 16,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/pricing/src/flags.ts": {
+    "hex": 2,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/libs/shared/utils/src/workspace-slug.ts": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/mocks/data/branding.fixtures.ts": {
+    "hex": 3,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/greenput-platform/workspace/scripts/db/check-migration-coverage.mjs": {
+    "hex": 1,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/t4bs/private/functions/s/[id].js": {
+    "hex": 0,
+    "bnPrefix": 0,
+    "inlineStyle": 2,
+    "rootBrandOverride": 0
+  },
+  "apps/t4bs/private/index.html": {
+    "hex": 3,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  },
+  "apps/t4bs/private/src/bn/views/layout.js": {
+    "hex": 3,
+    "bnPrefix": 0,
+    "inlineStyle": 0,
+    "rootBrandOverride": 0
+  }
+}

@@ -28,7 +28,7 @@ export function renderSkeleton(opts = {}) {
   const width = opts.width ?? "100%";
   const height = opts.height ?? (variant === "circle" ? width : "1rem");
   const count = Math.max(1, opts.count ?? opts.lines ?? 1);
-  const item = (w) => `<div data-bn="skeleton" data-variant="${escapeAttr(variant)}" style="width:${escapeAttr(w)};height:${escapeAttr(height)}" aria-hidden="true"${extra(opts.attrs)}></div>`;
+  const item = (w) => `<div data-bn="skeleton" data-variant="${escapeAttr(variant)}" data-width="${escapeAttr(w)}" data-height="${escapeAttr(height)}" aria-hidden="true"${extra(opts.attrs)}></div>`;
   if (count === 1) return item(width);
   return Array.from({ length: count }, () => item(width)).join("");
 }

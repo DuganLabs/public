@@ -9,28 +9,27 @@ import {
 } from './tokens.js';
 
 /**
- * Every `--bn-*` name @basenative/components 0.11 consumes that must resolve
- * to the Greenput palette.
+ * Every canonical unprefixed BaseNative token that must resolve to the Greenput palette.
  */
 const BRIDGED = [
-  '--bn-color-surface',
-  '--bn-color-text',
-  '--bn-color-border',
-  '--bn-color-border-control',
-  '--bn-color-error-fg',
-  '--bn-color-primary-600',
-  '--bn-color-success-badge-bg',
-  '--bn-font-family',
-  '--bn-radius-control',
-  '--bn-radius-container',
-  '--bn-radius-modal',
-  '--bn-shadow-modal',
-  '--bn-motion-fast',
-  '--bn-motion-base',
-  '--bn-motion-slow',
-  '--bn-control-height',
-  '--bn-scrim',
-  '--bn-z-modal',
+  '--color-surface',
+  '--color-text',
+  '--color-border',
+  '--color-border-control',
+  '--color-error-fg',
+  '--color-primary-600',
+  '--color-success-badge-bg',
+  '--font-family',
+  '--radius-control',
+  '--radius-container',
+  '--radius-modal',
+  '--shadow-modal',
+  '--motion-fast',
+  '--motion-base',
+  '--motion-slow',
+  '--size-control-height',
+  '--scrim',
+  '--z-modal',
 ];
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,18 +48,17 @@ describe('design tokens', () => {
     resetTokensForTesting();
   });
 
-  it('bridges every consumed --bn-* name onto a --gp-* token', () => {
-    const bridge = TOKEN_CSS.slice(TOKEN_CSS.indexOf('components bridge'));
+  it('bridges every canonical BaseNative token onto a --gp-* token', () => {
+    const bridge = TOKEN_CSS.slice(
+      TOKEN_CSS.indexOf('Canonical BaseNative token bridge'),
+    );
     for (const name of BRIDGED) {
       expect(bridge, name).toMatch(new RegExp(`${name}:[^;]*var\\(--gp-`));
     }
   });
 
-  it('declares no --bn-* component name outside the bridge block', () => {
-    const before = TOKEN_CSS.slice(0, TOKEN_CSS.indexOf('components bridge'));
-    // `--bn-plat-*` is the Apple 27 sheet, not a name this app invented.
-    const withoutKit = before.replace(/--bn-plat-[a-z0-9-]*/g, '');
-    expect(withoutKit).not.toMatch(/--bn-[a-z]/);
+  it('declares zero retired --bn-* tokens anywhere in TOKEN_CSS', () => {
+    expect(TOKEN_CSS).not.toMatch(/--bn-[a-z0-9-]+:/i);
   });
 
   it('sizes controls for a gloved thumb', () => {

@@ -34,7 +34,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 /**
- * Map GreenPut control hooks onto `@basenative/platform` names so the
+ * Map GreenPut control hooks onto canonical BaseNative platform names so the
  * Apple 27 sheet can paint them. An author-supplied `data-bn` wins.
  */
 function stampPlatformControl(node: HTMLElement): void {

@@ -8,7 +8,7 @@ import {
   renderRadioGroup,
   renderTable,
 } from '@basenative/components';
-import { renderBnButton } from '@basenative/platform';
+import { renderBnButton } from '@greenput/shared/design';
 import {
   escapeHtml,
   renderTenantShell,

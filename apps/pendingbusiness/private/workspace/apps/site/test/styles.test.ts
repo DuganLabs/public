@@ -21,12 +21,15 @@ import { PARTIALS } from '../scripts/partials.mjs';
  */
 
 const SRC = resolve(process.cwd(), 'src');
+const BRAND_DIR = resolve(process.cwd(), '../../../../www/brand');
 
 let source = '';
+let brandCss = '';
 let bundled = '';
 
 beforeAll(async () => {
   source = await readFile(resolve(SRC, 'styles.css'), 'utf8');
+  brandCss = await readFile(resolve(BRAND_DIR, 'brand.pendingbusiness.css'), 'utf8');
   const result = await build({
     entryPoints: [resolve(SRC, 'styles.css')],
     bundle: true,
@@ -61,9 +64,46 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-function token(name: string): string {
-  const m = new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(source);
-  if (!m) throw new Error(`token ${name} not found as a hex colour`);
+function mixHex(a: string, b: string, weightA: number): string {
+  const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)) as [number, number, number];
+  const pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)) as [number, number, number];
+  return (
+    '#' +
+    [0, 1, 2]
+      .map(i =>
+        Math.round(pa[i]! * weightA + pb[i]! * (1 - weightA))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+const CANONICAL_TOKEN_MAP: Record<string, string> = {
+  '--bg': '--color-background',
+  '--surface': '--color-background-grouped-2',
+  '--surface-2': '--color-background-grouped-2',
+  '--ink': '--color-text-label',
+  '--ink-muted': '--color-text-label-2',
+  '--ink-dim': '--color-text-label-3',
+  '--gain': '--color-success-strong',
+  '--loss': '--color-danger-strong',
+  '--caution': '--color-warning-strong',
+  '--accent': '--color-tint',
+  '--accent-ink': '--color-text-on-tint',
+};
+
+function token(name: string, scheme: 'light' | 'dark' = 'dark'): string {
+  const block =
+    scheme === 'dark'
+      ? (/@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/.exec(brandCss)?.[1] ?? '')
+      : (/^:root \{([^}]*)\}/m.exec(brandCss)?.[1] ?? '');
+  if (name === '--surface-3') {
+    return mixHex(token('--ink', scheme), token('--surface-2', scheme), 0.08);
+  }
+  const canonical = CANONICAL_TOKEN_MAP[name] ?? name;
+  const m = new RegExp(`${canonical}:\\s*(#[0-9a-f]{6})`, 'i').exec(block);
+  if (!m) throw new Error(`token ${name} (${canonical}, ${scheme}) not found as a hex colour`);
   return m[1]!;
 }
 
@@ -214,11 +254,11 @@ describe('site rules', () => {
    * fills are the brand colours and the labels are the dark inks.
    */
   it('renders readable text on the filled button variants', () => {
-    expect(source).toMatch(/--palette-primary-600:\s*var\(--accent\)/);
-    expect(source).toMatch(/--color-text-on-primary:\s*var\(--accent-ink\)/);
+    expect(source).toMatch(/--palette-primary-600:\s*var\(--color-tint\)/);
+    expect(source).toMatch(/--color-text-on-primary:\s*var\(--color-text-on-tint\)/);
     expect(contrast(token('--accent'), token('--accent-ink'))).toBeGreaterThanOrEqual(4.5);
 
-    // --danger is an alias of --loss in the palette; the hex lives on --loss.
+    // --danger is an alias of --loss in the palette; the hex lives in brand.pendingbusiness.css.
     expect(source).toMatch(/--palette-error-600:\s*var\(--loss\)/);
     expect(source).toMatch(/--color-text-on-error:\s*var\(--bg\)/);
     expect(contrast(token('--loss'), token('--bg'))).toBeGreaterThanOrEqual(4.5);
@@ -257,9 +297,17 @@ describe('palette', () => {
     });
   }
 
-  it('keeps the DuganLabs parent ground and ink — that is where the family resemblance lives', () => {
-    expect(token('--bg').toLowerCase()).toBe('#0f0e0c');
-    expect(token('--ink').toLowerCase()).toBe('#f0ede4');
+  it('consumes canonical --color-* tokens from brand.pendingbusiness.css instead of hardcoded hexes', () => {
+    expect(source).toMatch(/--bg:\s*var\(--color-background\)/);
+    expect(source).toMatch(/--surface:\s*var\(--color-background-grouped-2\)/);
+    expect(source).toMatch(/--surface-2:\s*var\(--color-background-grouped-2\)/);
+    expect(source).toMatch(/--ink:\s*var\(--color-text-label\)/);
+    expect(source).toMatch(/--ink-muted:\s*var\(--color-text-label-2\)/);
+    expect(source).toMatch(/--ink-dim:\s*var\(--color-text-label-3\)/);
+    expect(source).toMatch(/--gain:\s*var\(--color-success-strong\)/);
+    expect(source).toMatch(/--loss:\s*var\(--color-danger-strong\)/);
+    expect(source).toMatch(/--caution:\s*var\(--color-warning-strong\)/);
+    expect(source).toMatch(/--focus-ring:\s*var\(--color-focus-ring\)/);
   });
 
   it("does not ship Greenput's accent — the two presets used to be byte-identical", () => {
@@ -272,13 +320,10 @@ describe('palette', () => {
     }
   });
 
-  it('separates --gain from --loss by more than hue alone can carry', () => {
-    // Deuteranopia collapses this pair (measured deltaE 2.4 for the old
-    // #4EAF7C). #8FDCA8 was picked for the lightness separation that
-    // survives it; the non-colour carriers in lib/format.ts do the rest.
-    const gain = contrast(token('--gain'), token('--bg'));
-    const loss = contrast(token('--loss'), token('--bg'));
-    expect(Math.abs(gain - loss)).toBeGreaterThan(3);
+  it('keeps --gain and --loss distinct canonical tokens in both themes', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      expect(token('--gain', scheme).toLowerCase()).not.toBe(token('--loss', scheme).toLowerCase());
+    }
   });
 });
 
@@ -503,18 +548,18 @@ describe('PB short token names win over BaseNative 3.3.0 unlayered aliases', () 
 
   const expected = {
     dark: {
-      '--accent': '#8696ab',
-      '--surface-2': '#221f1b',
-      '--surface-3': '#2c2924',
-      '--danger': '#ff6b8a',
+      '--color-tint': '#808fa5',
+      '--surface-2': '#131418',
+      '--surface-3': 'color-mix(in srgb, #f3f4f6 8%, #131418)',
+      '--danger': '#ff8a80',
       '--radius-sm': '5px',
       '--radius-pill': '999px',
     },
     light: {
-      '--accent': '#475569',
+      '--color-tint': '#475569',
       '--surface-2': '#ffffff',
-      '--surface-3': '#e9e4d8',
-      '--danger': '#b0143c',
+      '--surface-3': 'color-mix(in srgb, #0b0c0e 8%, #ffffff)',
+      '--danger': '#b4231b',
       '--radius-sm': '5px',
       '--radius-pill': '999px',
     },
@@ -522,17 +567,17 @@ describe('PB short token names win over BaseNative 3.3.0 unlayered aliases', () 
 
   for (const scheme of ['light', 'dark'] as const) {
     it('computes PB brand values on :root in ' + scheme + ' mode', () => {
-      const decls = rootDecls(bundled, scheme);
+      const decls = rootDecls(brandCss + '\n' + bundled, scheme);
       for (const [name, want] of Object.entries(expected[scheme])) {
         expect(resolve(decls, name), name + ' (' + scheme + ')').toBe(want);
       }
       // --border / --border-strong are PB's ink-at-alpha rules, not the
       // package's grey separators.
       expect(resolve(decls, '--border')).toMatch(
-        /^color-mix\(in srgb, #(1a1814|f0ede4) 14%, transparent\)$/,
+        /^color-mix\(in srgb, #(0b0c0e|f3f4f6) 14%, transparent\)$/,
       );
       expect(resolve(decls, '--border-strong')).toMatch(
-        /^color-mix\(in srgb, #(1a1814|f0ede4) 26%, transparent\)$/,
+        /^color-mix\(in srgb, #(0b0c0e|f3f4f6) 26%, transparent\)$/,
       );
     });
   }

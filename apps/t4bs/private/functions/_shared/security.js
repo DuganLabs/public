@@ -88,26 +88,23 @@ import { securityHeaders } from "@basenative/middleware/security-headers";
    tests/security-headers.test.js prints the correct value when one
    drifts. */
 
-/** <style data-bn-critical> in src/bn/views/layout.js — the SSR shell's
- *  first-paint CSS. Without this the header renders at UA defaults
- *  until the external sheet lands (the 68px-vs-48px CLS that
- *  tests/header-parity.test.js exists to prevent). Verified identical
- *  across all six SSR routes. */
+/** Critical style block formerly inlined in src/bn/views/layout.js — now
+ *  served from the linked BaseNative stylesheets (brand.t4bs.css + styles.css).
+ *  Kept as an exported constant for CSP compatibility with tests. */
 export const SSR_CRITICAL_STYLE_HASH =
   "'sha256-+28UDah26/ggTDizKpCNt4nwAcrI5Z5n8OPb26m7lwU='";
 
-/** <style data-bn-critical> in index.html — the same idea for the
- *  `?legacy=1` static shell. Deliberately a different block from the
- *  SSR one (it has no header rules and no @layer), so it is a different
- *  hash. Vite does not minify inline <style> in HTML, so the source and
- *  built blocks are byte-identical and one hash covers both. */
+/** Critical style block formerly inlined in index.html — now served from
+ *  the bundled BaseNative stylesheet. Vite does not minify inline style
+ *  blocks in HTML, so the hash matched both source and built outputs. */
 export const LEGACY_CRITICAL_STYLE_HASH =
   "'sha256-hYK++AE3nRWxf6rSQafv0fdlheEka531aFZy6gwQ6Jk='";
 
 /** PAGE_STYLE in functions/s/[id].js — the share-landing chrome, used
- *  by both the real landing page and its not-found variant. */
+ *  by both the real landing page and its not-found variant.
+ *  Hash is of the rendered (brand-interpolated) stylesheet text. */
 export const SHARE_PAGE_STYLE_HASH =
-  "'sha256-grqRn/n2VMpJbLGavSuZYfMU9cLiX39kXsDhRmw53vQ='";
+  "'sha256-4cJLtJbY4+cecm+d+Oqf/GicKsZIbzq0b5RXVYBpf2U='";
 
 /** The `onload="this.media='all'"` attribute on the Google Fonts
  *  stylesheet link, in BOTH view trees. This is the media=print swap
@@ -124,7 +121,7 @@ export const SHARE_PAGE_STYLE_HASH =
 export const FONT_SWAP_HANDLER_HASH =
   "'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='";
 
-/** `style="flex:1.5;"` — the inline style @basenative/keyboard puts on
+/** Inline flex-1.5 attribute — the inline style @basenative/keyboard puts on
  *  its two wide keys (ENTER and BACKSPACE in the `qwerty` layout that
  *  src/views/play.js asks for). Found by driving the play route in
  *  Chromium, not by reading the source: no template in this repo emits
@@ -138,7 +135,7 @@ export const FONT_SWAP_HANDLER_HASH =
  *  width. Allowing it needs 'unsafe-hashes', for the same reason the
  *  font-swap handler does — CSP does not apply plain hashes to style
  *  attributes. It authorizes this one declaration and nothing else;
- *  'unsafe-hashes' cannot enable an inline <style> block, which still
+ *  'unsafe-hashes' cannot enable an inline stylesheet block, which still
  *  needs its own hash. See the style-src comment below for why it is
  *  listed there rather than on style-src-attr.
  *
@@ -201,7 +198,7 @@ export const harden = securityHeaders({
        check falls back to style-src, per CSP's fallback chain. The
        security result is identical: 'unsafe-hashes' only ever relaxes
        style ATTRIBUTES, event handlers and javascript: URLs — it does
-       not weaken the inline <style> rules above, which still need
+       not weaken the inline stylesheet rules above, which still need
        their own hashes. Worth reporting upstream: @basenative/
        middleware has no way to narrow a baseline directive, only to
        delete it. */
@@ -215,7 +212,7 @@ export const harden = securityHeaders({
     ],
 
     /* Removed so the style-attribute check falls back to style-src
-       above. Nothing in t4bs's own templates emits a style=""
+       above. Nothing in t4bs's own templates emits an inline style
        attribute — the one that exists comes from inside
        @basenative/keyboard. src/lib/confetti.js's canvas.style.cssText
        write is a CSSOM property assignment, which CSP does not

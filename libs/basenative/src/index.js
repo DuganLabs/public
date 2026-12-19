@@ -7,7 +7,7 @@ export { layout, monogram, ERRORS } from './render.js';
 export { createSite, favicon, faviconIco, landingPath, relyingPartyId } from './site.js';
 export { createPasskeyAuth } from './auth/passkeys.js';
 export { CSS } from './styles.js';
-export { withBrand, validateBrand, deriveTheme, themeColors } from './brand.js';
+export { withBrand, validateBrand, deriveTheme, themeColors, emitBrandCss, emitBrandTokens } from './brand.js';
 export { icon, icons } from './icons.js';
 export { hasMark, inlineMark, faviconSvg } from './logo.js';
 export { marks, MARK_KEYS } from './marks/index.js';
@@ -16,3 +16,4 @@ export { withOwnerSessionProbe, ownerSessionProbe, OWNER_SESSION_PROBE_PATH } fr
 export { createPrivateGate, isPrivateHost, originUpstream, serviceUpstream, PRIVATE_FORM_PATH, PRIVATE_FORM_SITE_PATHS } from './auth/gate.js';
 export { signOwnerSession, verifyOwnerSession, buildOwnerSessionCookie, randomChallenge, verifyWebAuthnRegistration, verifyWebAuthnAssertion, OWNER_SESSION_COOKIE } from './auth/webauthn.js';
 export { coseToSpki } from './auth/cose.js';
+export { PAGE_TEMPLATES, COMPOSITE_REGISTRY, validateSiteManifest, renderSitePage, compileSiteManifest } from './builder.js';

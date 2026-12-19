@@ -39,8 +39,6 @@
 @layer bn-trinity, tokens, reset, base, layout, components, states, state;
 
 @import '@basenative/components/css' layer(bn-trinity);
-/* [data-bn] component styles that 3.3.1 no longer ships (see the file header). */
-@import './bn-components-compat.css';
 
 /*
  * Token bridge: map PendingBusiness's own custom properties onto the
@@ -62,10 +60,10 @@
   --color-text: var(--ink);
   --color-text-muted: var(--ink-muted);
   --color-text-subtle: var(--ink-dim);
-  --color-text-inverse: var(--accent-ink);
+  --color-text-inverse: var(--color-text-on-tint);
   --color-border: var(--rule);
   --color-border-strong: var(--rule-strong);
-  --color-border-focus: var(--accent);
+  --color-border-focus: var(--color-tint);
   /*
    * --color-border-control is the sole boundary of an input, select,
    * checkbox or secondary button, so WCAG 1.4.11 wants 3:1 against the fill
@@ -93,11 +91,11 @@
    *   Confirm  #0f0e0c on #4eaf7c → 7.12:1  (hover #71bf96 → 8.82:1)
    *   Revoke   #0f0e0c on #ff6b8a → 7.09:1  (hover #ff89a1 → 8.59:1)
    */
-  --palette-primary-500: var(--accent);
-  --palette-primary-600: var(--accent);
-  --palette-primary-700: color-mix(in srgb, var(--accent) 80%, var(--lift));
-  --color-text-on-primary: var(--accent-ink);
-  --color-text-on-accent: var(--accent-ink);
+  --palette-primary-500: var(--color-tint);
+  --palette-primary-600: var(--color-tint);
+  --palette-primary-700: color-mix(in srgb, var(--color-tint) 80%, var(--lift));
+  --color-text-on-primary: var(--color-text-on-tint);
+  --color-text-on-accent: var(--color-text-on-tint);
   --palette-error-500: color-mix(in srgb, var(--loss) 80%, var(--lift));
   --palette-error-600: var(--loss);
   --color-text-on-error: var(--bg);
@@ -117,8 +115,8 @@
   --color-text-warning-badge: var(--caution);
   --color-bkg-error-badge: color-mix(in srgb, var(--loss) 18%, var(--surface-2));
   --color-text-error-badge: var(--loss);
-  --color-bkg-info: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
-  --color-text-info: var(--accent);
+  --color-bkg-info: color-mix(in srgb, var(--color-tint) 16%, var(--surface-2));
+  --color-text-info: var(--color-tint);
 
   /*
    * Alert tints, and the field-error ink. renderAlert reads the first three
@@ -140,7 +138,7 @@
   --color-bkg-warning: color-mix(in srgb, var(--caution) 12%, var(--surface-2));
   --color-border-warning: color-mix(in srgb, var(--caution) 40%, transparent);
   --color-text-warning: var(--caution);
-  --color-border-info: color-mix(in srgb, var(--accent) 40%, transparent);
+  --color-border-info: color-mix(in srgb, var(--color-tint) 40%, transparent);
 
   /*
    * --color-surface is both "the page" and "a filled control on the page" in
@@ -177,28 +175,15 @@
   --font-family-sans: var(--sans);
   --font-size-xs: var(--type-micro);
   --font-size-sm: var(--type-sm);
-  --shadow-focus: 0 0 0 1px var(--bg), 0 0 0 3px var(--accent);
-  --color-focus-ring: var(--accent);
+  --shadow-focus: 0 0 0 1px var(--bg), 0 0 0 3px var(--color-tint);
+  --color-focus-ring: var(--color-tint);
 
   /*
-   * PB's own short names, restated.
-   *
-   * BaseNative 3.3.0's generated tokens.css declares --accent, --surface-2,
-   * --surface-3, --border, --border-strong, --danger, --radius-sm and
-   * --radius-pill as unlayered :root aliases of its own palette (3.3.0 also
-   * moved its token sheet out of @layer tokens). PB declares the same names
-   * inside @layer tokens below, and an unlayered declaration beats a layered
-   * one, so without this block every PB page took BaseNative's amber accent,
-   * grey surfaces and 0.625rem radius-sm (light CTA label 2.46:1, focus ring
-   * 2.18:1). Restating PB's values here, unlayered and after the import,
-   * gives them back. Dark is the default, as in the layered block; the light
-   * overrides are in an unlayered media query after @layer tokens.
-   * Colours that derive from other PB tokens (--danger, --border,
-   * --border-strong) read those tokens, so they follow the theme.
+   * PB's own short names, aliased to canonical unprefixed BaseNative tokens
+   * from brand.pendingbusiness.css (ADR 0011, T726415).
    */
-  --surface-2: #221f1b;
-  --surface-3: #2c2924;
-  --accent: #8696ab;
+  --surface-2: var(--color-background-grouped-2);
+  --surface-3: color-mix(in srgb, var(--color-text-label) 8%, var(--color-background-grouped-2));
   --danger: var(--loss);
   --border: var(--rule);
   --border-strong: var(--rule-strong);
@@ -210,58 +195,26 @@
   :root {
     /*
      * ── ground & ink ──────────────────────────────────────────────
-     * `--bg` and `--ink` are the DuganLabs parent pair, untouched: that is
-     * where family resemblance lives. The surface ramp was re-hued from the
-     * old cool navy (#141821/#1c2230/#242b3c) — navy cards floating on a warm
-     * near-black page read as pasted-on chips. These hold the ground's warm
-     * hue and lift luminance only, so a card reads as paper on the desk.
+     * Canonical unprefixed tokens provided by brand.pendingbusiness.css
+     * (generated from apps/pendingbusiness/www/content.json).
      */
-    --bg: #0f0e0c;
-    --surface: #191714;
-    --surface-2: #221f1b;
-    --surface-3: #2c2924;
+    --bg: var(--color-background);
+    --surface: var(--color-background-grouped-2);
+    --surface-2: var(--color-background-grouped-2);
+    --surface-3: color-mix(in srgb, var(--color-text-label) 8%, var(--color-background-grouped-2));
 
-    /* 16.48:1 on --bg, 12.37:1 on --surface-3. */
-    --ink: #f0ede4;
-    /* 7.46 / 6.91 / 6.34 / 5.60:1 on bg / surface / surface-2 / surface-3. */
-    --ink-muted: #a8a093;
-    /* 6.02 / 5.58 / 5.12 / 4.52:1 — the floor of the system. */
-    --ink-dim: #968f82;
-
-    /*
-     * ── accent: interactive only ──────────────────────────────────
-     * Brand slate (T10): light is the brand primary; this dark step lifts it to 4.5:1+ on every
-     * surface (#8696ab 6.40 / 5.93 / 5.44 / 4.80:1); --accent-ink is 6.40:1 on the fill. docs/visual-language.md 3.2.
-     *
-     * It moved off #4EAF7C for two reasons. (1) That value was byte-identical
-     * to Greenput's preset, which is why the two products looked alike.
-     * (2) Green *means gain* in a money instrument; spending it on links,
-     * buttons, focus rings and every stat value burns the one hue that has to
-     * stay reserved — the old build's reductio was rendering
-     * "Total liabilities $747,490" in gain-green.
-     *
-     * Budget: focus ring, primary-button fill, active-nav underline, links.
-     * It never appears on a figure or a data mark — it would start reading
-     * as a value.
-     */
-    --accent: #8696ab;
-    --accent-ink: #0f0e0c;
+    --ink: var(--color-text-label);
+    --ink-muted: var(--color-text-label-2);
+    --ink-dim: var(--color-text-label-3);
 
     /*
      * ── financial semantics ───────────────────────────────────────
-     * Gain 11.05 / 10.13 / 8.95:1, loss 6.58 / 6.03 / 5.33:1,
-     * caution 11.75 / 10.78 / 9.52:1 on surface / surface-2 / surface-3.
-     *
-     * --gain is #8FDCA8 specifically: measured against --loss with the OKLab
-     * CVD model it is the step that clears deuteranopia ΔE ≥ 8 (10.2), where
-     * the old #4EAF7C scored 2.4 — indistinguishable. A pass is not a
-     * licence, so direction is *always* also carried by a rendered sign, a
-     * text badge, or a labelled column. Strip the colour and every figure
-     * still states its direction.
+     * Direction is *always* also carried by a rendered sign, a text badge,
+     * or a labelled column.
      */
-    --gain: #8fdca8;
-    --loss: #ff6b8a;
-    --caution: #ffc966;
+    --gain: var(--color-success-strong);
+    --loss: var(--color-danger-strong);
+    --caution: var(--color-warning-strong);
     /* Alias kept for the component bridge and legacy selectors. */
     --danger: var(--loss);
 
@@ -272,7 +225,7 @@
     --zebra: color-mix(in srgb, var(--ink) 2.5%, transparent);
     --bar: color-mix(in srgb, var(--ink) 38%, transparent);
     --track: color-mix(in srgb, var(--ink) 10%, transparent);
-    --focus-ring: var(--accent);
+    --focus-ring: var(--color-focus-ring);
     /* Kept for existing selectors that reference the old names. */
     --border: var(--rule);
     --border-strong: var(--rule-strong);
@@ -339,46 +292,20 @@
       Arial, sans-serif;
     --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', monospace;
 
-    /* Hover steps move toward this: white on the dark ground, black on the light one. */
-    --lift: white;
+    /* Hover steps move toward this: black on the light ground, white on the dark one. */
+    --lift: black;
 
     font: 400 var(--type-base) / var(--leading) var(--sans);
     color-scheme: light dark;
   }
 
   /*
-   * ── light theme (T6) ─────────────────────────────────────────
-   * The product follows prefers-color-scheme. Dark above is the default and
-   * the parent DuganLabs pair; this block re-points the same tokens for an OS
-   * set to light, so every rule below keeps reading var(--bg), var(--ink) and
-   * friends and nothing else changes. Warm paper ground, warm near-black ink:
-   * the same hue family as the dark ramp, mirrored. Measured with WCAG 2.x
-   * relative luminance (test/brand-shell.test.ts and
-   * tools/pm/verify-t6-pb-brand-shell.mjs recompute every pair from this
-   * file):
-   *   ink        15.71 / 16.85 / 17.73 / 13.97:1 on bg / surface / surface-2 / surface-3
-   *   ink-muted   7.53 /  8.08 /  8.50 /  6.70:1
-   *   ink-dim     6.23 /  6.68 /  7.03 /  5.54:1  (floor of the system)
-   *   accent      6.72 /  7.20 /  7.58 /  5.97:1 (#475569, the brand primary); --accent-ink white on accent 7.58:1
-   *   gain 5.94, loss 6.18, caution 6.05:1 on bg (all four surfaces >= 5.28:1)
-   * Direction still rides on a sign, a badge or a labelled column, never on
-   * hue alone.
+   * Dark-mode lift override to match brand.pendingbusiness.css
+   * (light is default, dark switches under prefers-color-scheme: dark).
    */
-  @media (prefers-color-scheme: light) {
+  @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #f4f1ea;
-      --surface: #fbf9f4;
-      --surface-2: #ffffff;
-      --surface-3: #e9e4d8;
-      --ink: #1a1814;
-      --ink-muted: #524c42;
-      --ink-dim: #5f584c;
-      --accent: #475569;
-      --accent-ink: #ffffff;
-      --gain: #0d6a37;
-      --loss: #b0143c;
-      --caution: #7d5200;
-      --lift: black;
+      --lift: white;
     }
   }
 
@@ -387,15 +314,6 @@
       --row-y: var(--space-3);
       --cell-x: var(--space-3);
     }
-  }
-}
-
-/* Light overrides for the restated short names above (unlayered, see there). */
-@media (prefers-color-scheme: light) {
-  :root {
-    --surface-2: #ffffff;
-    --surface-3: #e9e4d8;
-    --accent: #475569;
   }
 }
 
@@ -538,12 +456,12 @@
   }
 
   a {
-    color: var(--accent);
+    color: var(--color-tint);
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
 
     &:hover {
-      color: color-mix(in srgb, var(--accent) 78%, var(--lift));
+      color: color-mix(in srgb, var(--color-tint) 78%, var(--lift));
     }
   }
 
@@ -729,7 +647,7 @@
     & > svg {
       inline-size: 17px;
       block-size: 17px;
-      color: var(--accent);
+      color: var(--color-tint);
       flex: none;
     }
   }
@@ -794,7 +712,7 @@
     & a[aria-current='page'] {
       color: var(--ink);
       background: var(--surface-2);
-      box-shadow: inset 0 -2px 0 var(--accent);
+      box-shadow: inset 0 -2px 0 var(--color-tint);
       border-end-start-radius: 0;
       border-end-end-radius: 0;
     }
@@ -1904,8 +1822,8 @@
       inline-size: 14px;
       block-size: 14px;
       border-radius: 50%;
-      border: 2px solid color-mix(in srgb, var(--accent-ink) 35%, transparent);
-      border-block-start-color: var(--accent-ink);
+      border: 2px solid color-mix(in srgb, var(--color-text-on-tint) 35%, transparent);
+      border-block-start-color: var(--color-text-on-tint);
       animation: pb-spin 700ms linear infinite;
     }
   }
@@ -2022,4 +1940,58 @@
 }
 main:focus {
   outline: none;
+}
+
+@layer components {
+  [data-bn='dialog'] {
+    background: var(--color-background-grouped-2);
+    color: var(--color-text-label);
+    border: 1px solid var(--color-border-separator-opaque);
+  }
+  [data-bn='dialog-footer'] {
+    display: flex;
+    flex-direction: row;
+    gap: var(--spacing-3);
+    justify-content: flex-end;
+  }
+  [data-bn='button'][data-variant='primary'] {
+    background: var(--color-tint);
+    color: var(--color-text-on-tint);
+    border-color: transparent;
+  }
+  [data-bn='button'][data-variant='destructive'] {
+    background: var(--color-danger-strong);
+    color: var(--color-background-grouped-2);
+    border-color: transparent;
+  }
+  [data-bn='button'][data-variant='secondary'] {
+    background: transparent;
+    color: var(--color-text-label);
+    border: 1px solid var(--color-border-separator-opaque);
+  }
+  [data-bn='button'][data-variant='ghost'] {
+    background: transparent;
+    color: var(--color-text-label);
+    border-color: transparent;
+  }
+  [data-bn='badge'][data-variant='default'] {
+    background: var(--color-background);
+    color: var(--color-text-label-2);
+  }
+  [data-bn='badge'][data-variant='primary'] {
+    background: var(--color-tint-fill);
+    color: var(--color-tint-strong);
+  }
+  [data-bn='badge'][data-variant='success'] {
+    background: var(--color-bkg-success-badge);
+    color: var(--color-success-strong);
+  }
+  [data-bn='badge'][data-variant='warning'] {
+    background: var(--color-bkg-warning-badge);
+    color: var(--color-warning-strong);
+  }
+  [data-bn='badge'][data-variant='error'] {
+    background: var(--color-bkg-error-badge);
+    color: var(--color-danger-strong);
+  }
 }

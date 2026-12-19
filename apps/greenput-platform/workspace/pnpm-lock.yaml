@@ -20,9 +20,6 @@ importers:
       '@basenative/og-image':
         specifier: 2.3.2
         version: 2.3.2
-      '@basenative/platform':
-        specifier: ^2.1.0
-        version: 2.1.0
       '@basenative/router':
         specifier: 2.3.2
         version: 2.3.2
@@ -784,9 +781,6 @@ packages:
     peerDependenciesMeta:
       satori:
         optional: true
-
-  '@basenative/platform@2.1.0':
-    resolution: {integrity: sha512-B7BeiA5qbdiQwzCErhgPlXwGdEsoeIiQcY1Uorm4MDxe4GXScQX3kdh15T2L0yDbaeuJIma2RngSo34J+driug==}
 
   '@basenative/router@2.3.2':
     resolution: {integrity: sha512-8HZZ6CFF0w4cEdrRjKA9ft27gIL6oZmxwadyYsFUKFx5ScQnbPEynOH1SqnEvEVJpq+Nc1v2iKrmY9lGxpkuLQ==}
@@ -5862,8 +5856,6 @@ snapshots:
   '@basenative/og-image@2.3.2':
     dependencies:
       '@resvg/resvg-wasm': 2.6.2
-
-  '@basenative/platform@2.1.0': {}
 
   '@basenative/router@2.3.2':
     dependencies:

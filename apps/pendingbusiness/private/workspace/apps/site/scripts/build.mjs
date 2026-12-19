@@ -8,8 +8,13 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(here, '../../..');
 const srcDir = resolve(here, '../src');
 const outDir = resolve(root, 'dist/site');
+const brandDir = resolve(here, '../../../../../www/brand');
+const brandCssSrc = resolve(brandDir, 'brand.pendingbusiness.css');
+const brandJsonSrc = resolve(brandDir, 'brand.pendingbusiness.json');
+const brand = JSON.parse(await readFile(brandJsonSrc, 'utf8'));
 
 await mkdir(outDir, { recursive: true });
+await copyFile(brandCssSrc, resolve(outDir, 'brand.pendingbusiness.css'));
 
 await build({
   entryPoints: [
@@ -58,8 +63,16 @@ async function copyTree(from, to) {
 // @basenative/components' renderInput / renderSelect / renderButton. A page
 // with no marker comes through byte-identical, so this stays a substitution
 // step rather than a template engine.
+const themeColorMeta = [
+  `<meta name="theme-color" content="${brand.themeColors.light}" media="(prefers-color-scheme: light)" />`,
+  `    <meta name="theme-color" content="${brand.themeColors.dark}" media="(prefers-color-scheme: dark)" />`,
+].join('\n');
+const maskIconLink = `<link rel="mask-icon" href="/favicon.svg" color="${brand.light.textLabel}" />`;
+
 for (const page of ['index.html', 'app.html', 'settings.html', 'account.html', 'welcome.html']) {
-  const html = await readFile(resolve(srcDir, page), 'utf8');
+  const html = (await readFile(resolve(srcDir, page), 'utf8'))
+    .replace('<!--brand:theme-color-->', themeColorMeta)
+    .replace('<!--brand:mask-icon-->', maskIconLink);
   await writeFile(resolve(outDir, page), renderPartials(html, page), 'utf8');
 }
 // styles.css is emitted by the esbuild CSS build above, not copied — it now
@@ -73,8 +86,8 @@ for (const page of ['index.html', 'app.html', 'settings.html', 'account.html', '
 // if a copy drifts from the brand sheet, so there is one mark, not two.
 
 // Manifest. PNG/SVG icons that actually ship; a manifest cannot carry a
-// light/dark theme_color pair, so it keeps the dark member of the brand pair
-// (#1b1f25) and the dark ground splash (#0f0e0c). The pages carry the light/dark theme-color pair themselves.
+// light/dark theme_color pair, so it reads the dark member and ground splash
+// from apps/pendingbusiness/www/brand/brand.pendingbusiness.json.
 const manifest = {
   name: 'PendingBusiness',
   short_name: 'PendingBiz',
@@ -82,8 +95,8 @@ const manifest = {
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  theme_color: '#1b1f25',
-  background_color: '#0f0e0c',
+  theme_color: brand.themeColors.dark,
+  background_color: brand.dark.background,
   icons: [
     { src: '/favicon.svg', type: 'image/svg+xml', sizes: 'any', purpose: 'any' },
     { src: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180', purpose: 'any' },

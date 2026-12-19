@@ -4,5 +4,5 @@
 /.nx/cache
 /.nx/workspace-data
 .angular
-# Generated embedding of the installed @basenative/platform stylesheets.
+# Canonical embedded BaseNative platform stylesheet.
 libs/shared/design/src/platform-sheet.ts

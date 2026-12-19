@@ -39,6 +39,8 @@ import {
 } from "../functions/_shared/security.js";
 import { renderPage } from "../src/bn/server/render.js";
 
+import { onRequestGet as shareLanding } from "../functions/s/[id].js";
+
 const ROOT = process.cwd();
 
 const sha256 = (text) =>
@@ -221,14 +223,12 @@ describe("security headers", () => {
 });
 
 describe("inline-content hashes are current", () => {
-  it("covers the SSR critical-CSS block on every route", () => {
+  it("emits zero inline <style data-bn-critical> blocks on every SSR route", () => {
     for (const route of SSR_ROUTES) {
-      const html = renderPage({ ...SSR_CONTEXT, route }, SSR_ASSETS);
-      const actual = sha256(criticalStyle(html, `SSR route ${route}`));
-      assert.equal(
-        actual, SSR_CRITICAL_STYLE_HASH,
-        `SSR_CRITICAL_STYLE_HASH is stale for route "${route}".\n` +
-          `  src/bn/views/layout.js changed; set it to: ${actual}`,
+      const html = stripComments(renderPage({ ...SSR_CONTEXT, route }, SSR_ASSETS));
+      assert.doesNotMatch(
+        html, /<style\b/i,
+        `SSR route "${route}" must emit zero inline <style> blocks (styles live in brand.t4bs.css + styles.css)`,
       );
     }
   });
@@ -264,11 +264,19 @@ describe("inline-content hashes are current", () => {
     assert.equal(sha256("this.media='all'"), FONT_SWAP_HANDLER_HASH);
   });
 
-  it("covers the share landing's style block, and the landing carries no script", () => {
+  it("covers the share landing's rendered style block, and the landing carries no script", async () => {
     const src = readFileSync(join(ROOT, "functions/s/[id].js"), "utf8");
-
-    const style = src.match(/const PAGE_STYLE = `([\s\S]*?)`;/);
-    assert.ok(style, "PAGE_STYLE not found in functions/s/[id].js");
+    const res = await shareLanding({
+      request: new Request("https://private.t4bs.com/s/k5n4zwar"),
+      env: {
+        PUBLIC_ORIGIN: "https://private.t4bs.com",
+        DB: { prepare: () => ({ bind: () => ({ first: async () => ({ id: "k5n4zwar", category: "Test", score: 42, won: 1 }) }) }) },
+      },
+      params: { id: "k5n4zwar" },
+    });
+    const html = await res.text();
+    const style = html.match(/<style[^>]*>([\s\S]*?)<\/style[^>]*>/i);
+    assert.ok(style, "rendered <style> not found in /s/:id response");
     const styleHash = sha256(style[1]);
     assert.equal(styleHash, SHARE_PAGE_STYLE_HASH,
       `SHARE_PAGE_STYLE_HASH is stale; set it to: ${styleHash}`);
@@ -309,17 +317,9 @@ describe("inline-content hashes are current", () => {
     }
   });
 
-  it("covers the built legacy shell's critical-CSS block", () => {
-    // Built, not source: vite owns dist/index.html, and if it ever
-    // starts minifying inline <style> the hash must follow the output
-    // the browser actually sees.
-    execSync("npm run build --silent", { cwd: ROOT, stdio: "pipe" });
-    const dist = readFileSync(join(ROOT, "dist/index.html"), "utf8");
-    const actual = sha256(criticalStyle(dist, "dist/index.html"));
-    assert.equal(
-      actual, LEGACY_CRITICAL_STYLE_HASH,
-      `LEGACY_CRITICAL_STYLE_HASH is stale.\n  set it to: ${actual}`,
-    );
+  it("ships zero inline <style> blocks in the legacy shell (index.html)", () => {
+    const html = stripComments(readFileSync(join(ROOT, "index.html"), "utf8"));
+    assert.doesNotMatch(html, /<style\b/i, "index.html must carry zero inline <style> blocks");
   });
 });
 

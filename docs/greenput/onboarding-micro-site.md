@@ -103,3 +103,18 @@ Part of the same opt-in (`signup.doubleOptIn`; extra key `unsubscribeTtlDays`, 3
 - `MAIL_SENDING = "on"`.
 
 The binding is declared in apps/greenput/wrangler.toml (restricted to the notify.greenput.com sender, production only; staging has none and cannot send). EMAIL_FROM and MAIL_SENDING reach the Worker only from Doppler duganlabs/repository through the deploy (apps/greenput/deploy.json secrets), never from a [vars] block or the dashboard. Setting MAIL_SENDING to anything but on stops all sending. Double opt-in is still off on every tenant, so no signup sends mail yet, and confirmation mail carries no postal address until the F20 footer choice is made. No API key is used. Messages need a text and an html part; recipient, subject and headers are checked for control characters; errors carry only a code, never an address or body. Bounce and complaint events reach `reportMailEvent` once `MAIL_EVENTS_SECRET` is set on dl-leads (T23).
+
+## Zero-monorepo multi-tenant onboarding (Epic E17, ADR 0012)
+
+New GreenPut businesses are onboarded as **data** with zero git commits, zero monorepo PRs, and zero new `apps/<business>/` folders (the legacy `new-app.mjs` scaffold is frozen for new businesses):
+
+1. **Schema & Storage (`services/leads/migrations/0023_tenant_site_configs.sql`):**
+   - `tenant_site_configs` stores immutable, versioned `SiteManifest` JSON records (`status`: `draft` | `published` | `archived`) with a deterministic SHA-256 ETag for instant rollback.
+   - `tenant_hostnames` maps lowercased hostnames (`public_apex`, `public_www`, `private_owner`, `subdomain`) to `tenant_id` without modifying migrations `0001`–`0022`.
+2. **Provisioning (`libs/greenput/src/onboarding.js`):**
+   - `provisionTenantBusiness(store, input)` computes live BaseNative brand tokens (`emitBrandTokens`), converts content to a validated `schemaVersion: 1` `SiteManifest` (`contentToSiteManifest`), publishes v1 to the store, and registers `<slug>.greenput.com` plus optional apex/`www.`/`private.` hostnames.
+   - `renderOnboardingAdminPage(brand, previewTokens, state)` renders the BaseNative `AdminConsolePage` preview (auto-ring and WCAG 2.2 AA status, zero custom CSS, zero raw hexes, zero inline styles).
+3. **Multi-tenant Routing (`libs/greenput/src/tenant-config.js`):**
+   - `createMultiTenantRouter({ store, renderHooks })` resolves the request hostname, canonicalizes `<slug>.greenput.com` with `301` to the custom apex once `customDomainActive` is true, renders via BaseNative `renderSitePage()`, sets `x-greenput-tenant` and `etag`, and supports `If-None-Match` → `304`.
+4. **Retirement path for bespoke `apps/<business>` folders:**
+   - Migrate a pilot tenant (starting with `hipowerinc`) by converting its `content.json` into a `SiteManifest`, verifying visual/WCAG/brand parity and routing in staging, switching custom-domain routes atomically (keeping the legacy Worker warm for `< 2 min` rollback), running a **14-day soak** with green synthetic probes and zero regressions, then deleting the legacy Worker and `apps/<business>/www/`.

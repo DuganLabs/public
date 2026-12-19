@@ -3,12 +3,12 @@
  * elevation and motion shared by `apps/platform`, `apps/tenant-site` and
  * `apps/marketing`.
  *
- * Colour, type, spacing rhythm, radii and materials are the Apple 27 kit
- * in `@basenative/platform` (`--bn-plat-*`). GreenPut's leaf is written
- * onto `--bn-plat-color-accent` by `platform.ts`. The warm ink ramp and the
- * four job-status families stay, because the kit's translucent labels miss
- * the contrast this sheet already promises and the kits have no status
- * pairing that clears those badges.
+ * Colour, type, spacing rhythm, radii and materials use canonical unprefixed
+ * BaseNative tokens (`--color-*`, `--font-*`, `--weight-*`, `--spacing-*`).
+ * GreenPut's leaf is written onto `--color-accent` by `platform.ts`. The warm
+ * ink ramp and the four job-status families stay, because the translucent
+ * labels miss the contrast this sheet already promises and the base sheet has
+ * no status pairing that clears those badges.
  *
  * The longer rationale for the ink and the status families lives in
  * `duganlabs-survey/greenput-visual-language.md`.
@@ -49,7 +49,7 @@ export const GP_FONT_STACK =
  * was there, while `getComputedStyle` still reported "Archivo" because that is
  * only the declared stack.
  *
- * The UI no longer requests it. `@basenative/platform` names SF Pro and
+ * The UI no longer requests it. The BaseNative platform stack names SF Pro and
  * falls through to the system UI font, and a webfont on every page was the
  * one render-blocking request the marketing and tenant surfaces made.
  * `GP_FONT_HREF` and `GP_FONT_STACK` stay so the share-card rasterizer,
@@ -61,8 +61,7 @@ export const GP_FONT_HEAD_HTML = '';
 
 /**
  * The token layer. Emitted into `:root` unlayered so it also overrides
- * `@basenative/components`' own `@layer tokens` defaults where an app
- * bridges `--bn-*` onto these names.
+ * base `@layer tokens` defaults cleanly.
  */
 export const GP_TOKENS_CSS = `:root {
   color-scheme: light dark;
@@ -121,21 +120,21 @@ export const GP_TOKENS_CSS = `:root {
   --gp-slate-600: #395670;
   --gp-slate-700: #2B4256;
 
-  /* ── Semantic surfaces — Apple 27 grouped materials. */
-  --gp-bg: var(--bn-plat-color-backgrounds-grouped-primary);
-  --gp-surface: var(--bn-plat-color-backgrounds-primary);
-  --gp-surface-sunk: var(--bn-plat-color-backgrounds-secondary);
-  --gp-surface-muted: var(--bn-plat-color-fills-vibrant-tertiary);
+  /* ── Semantic surfaces — canonical BaseNative grouped materials. */
+  --gp-bg: var(--color-background-grouped-primary);
+  --gp-surface: var(--color-background-primary);
+  --gp-surface-sunk: var(--color-background-secondary);
+  --gp-surface-muted: var(--color-fill-vibrant-tertiary);
   --gp-surface-ink: var(--gp-ink-900);
   --gp-surface-ink-raised: var(--gp-ink-800);
 
-  /* ── Semantic ink. Primary labels follow the kit (black / white).
+  /* ── Semantic ink. Primary labels follow the canonical label token.
      Muted and subtle stay on the warm ramp; see platform.ts. */
-  --gp-text: var(--bn-plat-color-labels-primary);
-  --gp-text-strong: var(--bn-plat-color-labels-primary);
+  --gp-text: var(--color-label-primary);
+  --gp-text-strong: var(--color-label-primary);
   --gp-text-muted: var(--gp-ink-500);
   --gp-text-subtle: #6A645C;
-  --gp-text-on-ink: var(--bn-plat-color-grays-white);
+  --gp-text-on-ink: var(--color-gray-white);
   --gp-text-on-ink-muted: var(--gp-ink-200);
   /* The faintest ink-band text there is. --gp-ink-400 is only 4.07:1 on the
      band — fine as a border, not as 11px type — so anything that has to be
@@ -145,8 +144,8 @@ export const GP_TOKENS_CSS = `:root {
   /* ── Lines. Rules carry structure here; shadow is reserved for things that
      genuinely float. --gp-border-control is darker than the decorative rule
      because WCAG 1.4.11 wants 3:1 on the boundary of an input or a button. */
-  --gp-rule: var(--bn-plat-color-separators-opaque);
-  --gp-rule-strong: var(--bn-plat-color-grays-gray-3);
+  --gp-rule: var(--color-separator-opaque);
+  --gp-rule-strong: var(--color-gray-3);
   --gp-border-control: var(--gp-ink-400);
   --gp-rule-on-ink: #2A2620;
 
@@ -194,31 +193,31 @@ export const GP_TOKENS_CSS = `:root {
   --gp-info: var(--gp-slate-600);
 
   /* ── Type */
-  --gp-font-sans: var(--bn-plat-font-family);
+  --gp-font-sans: var(--font-family);
   /* Kept as an alias so any call site still asking for a "display" face gets
      the one family rather than a serif fallback. */
   --gp-font-display: var(--gp-font-sans);
   --gp-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
 
-  --gp-text-2xs: var(--bn-plat-font-caption-1-size);
-  --gp-text-xs: var(--bn-plat-font-footnote-size);
-  --gp-text-sm: var(--bn-plat-font-subheadline-size);
-  --gp-text-base: var(--bn-plat-font-body-size);
-  --gp-text-lg: var(--bn-plat-font-title-3-size);
-  --gp-text-xl: var(--bn-plat-font-title-2-size);
-  --gp-text-2xl: var(--bn-plat-font-title-1-size);
-  --gp-text-3xl: var(--bn-plat-font-large-title-size);
-  --gp-text-4xl: var(--bn-plat-font-large-title-size);
+  --gp-text-2xs: var(--font-caption-1-size);
+  --gp-text-xs: var(--font-footnote-size);
+  --gp-text-sm: var(--font-subheadline-size);
+  --gp-text-base: var(--font-body-size);
+  --gp-text-lg: var(--font-title-3-size);
+  --gp-text-xl: var(--font-title-2-size);
+  --gp-text-2xl: var(--font-title-1-size);
+  --gp-text-3xl: var(--font-large-title-size);
+  --gp-text-4xl: var(--font-large-title-size);
   /* Display step. 36px below the point where 4.4vw catches up, 56px once
      the viewport is wide. Large titles then cap that with the column so a
      narrow measure cannot wrap the hero onto a third line. */
   --gp-text-display: clamp(2.25rem, 4.4vw, 3.5rem);
 
-  --gp-weight-regular: var(--bn-plat-weight-regular);
-  --gp-weight-medium: var(--bn-plat-weight-medium);
-  --gp-weight-semibold: var(--bn-plat-weight-semibold);
-  --gp-weight-bold: var(--bn-plat-weight-bold);
-  --gp-weight-black: var(--bn-plat-weight-heavy);
+  --gp-weight-regular: var(--weight-regular);
+  --gp-weight-medium: var(--weight-medium);
+  --gp-weight-semibold: var(--weight-semibold);
+  --gp-weight-bold: var(--weight-bold);
+  --gp-weight-black: var(--weight-heavy);
 
   --gp-leading-tight: 1.1;
   --gp-leading-snug: 1.3;
@@ -286,14 +285,14 @@ export const GP_TOKENS_CSS = `:root {
   --gp-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.9);
   --gp-shadow-glass: var(--gp-shadow-highlight), var(--gp-shadow-md);
   --gp-shadow-ring: inset 0 0 0 1.5px var(--gp-primary);
-  --gp-scrim: var(--bn-plat-color-overlays-default);
+  --gp-scrim: var(--color-overlay-default);
 
   /* Neutral glass. The fill is not mixed with the leaf. */
-  --gp-glass-fill: color-mix(in srgb, var(--bn-plat-color-bg) 74%, transparent);
+  --gp-glass-fill: color-mix(in srgb, var(--color-bg) 74%, transparent);
   --gp-glass-edge: color-mix(in srgb, white 72%, transparent);
   /* The phone capsule is denser than a card. 74% (and 58% in the dark)
      left the page readable through the bar. */
-  --gp-capsule-fill: color-mix(in srgb, var(--bn-plat-color-bg) 92%, transparent);
+  --gp-capsule-fill: color-mix(in srgb, var(--color-bg) 92%, transparent);
   --gp-capsule-blur: 48px;
   /* The floating bar's own box, and how far it sits off the viewport edge.
      Content padding below the scrollport is this height plus the inset. */
@@ -344,11 +343,11 @@ export const GP_TOKENS_CSS = `:root {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    /* Grouped primary and primary are both pure black in the dark kit.
-       Secondary is the system background (28, 28, 30); tertiary is the
-       elevated surface one step above it. */
-    --gp-bg: var(--bn-plat-color-backgrounds-secondary);
-    --gp-surface: var(--bn-plat-color-backgrounds-tertiary);
+    /* Grouped primary and primary are both pure black in dark mode.
+       Secondary is the system background; tertiary is the elevated surface
+       one step above it. */
+    --gp-bg: var(--color-background-secondary);
+    --gp-surface: var(--color-background-tertiary);
     --gp-glass-fill: color-mix(in srgb, var(--gp-surface) 88%, transparent);
     --gp-glass-edge: color-mix(in srgb, white 18%, transparent);
     --gp-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);
@@ -357,8 +356,8 @@ export const GP_TOKENS_CSS = `:root {
 }
 
 :root[data-theme="dark"] {
-  --gp-bg: var(--bn-plat-color-backgrounds-secondary);
-  --gp-surface: var(--bn-plat-color-backgrounds-tertiary);
+  --gp-bg: var(--color-background-secondary);
+  --gp-surface: var(--color-background-tertiary);
   --gp-glass-fill: color-mix(in srgb, var(--gp-surface) 88%, transparent);
   --gp-glass-edge: color-mix(in srgb, white 18%, transparent);
   --gp-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);

@@ -418,8 +418,9 @@ describe("t4bs/T332320 share landing and legacy shell skip links", () => {
 
   it("/?legacy=1 shell opens with the skip link, first in <body>", () => {
     const html = readFileSync(join(here, "../index.html"), "utf8");
+    const styles = readFileSync(join(here, "../src/styles.css"), "utf8");
     assert.match(bodyOf(html), /^<a class="skip" href="#main">Skip to main content<\/a>/);
-    assert.match(html, /a\.skip\{position:fixed;top:8px;left:8px;[^}]*transform:translateY\(-200%\)/);
-    assert.match(html, /a\.skip:focus\{transform:none/);
+    assert.match(styles, /a\.skip\s*\{[^}]*position:\s*fixed;[^}]*top:\s*8px;[^}]*left:\s*8px;[^}]*transform:\s*translateY\(-200%\)/);
+    assert.match(styles, /a\.skip:focus\s*\{[^}]*transform:\s*none/);
   });
 });

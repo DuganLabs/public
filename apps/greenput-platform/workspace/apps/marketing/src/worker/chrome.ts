@@ -1,5 +1,8 @@
-import { renderBnButton } from '@basenative/platform';
-import { greenputMark, renderFloatingTabs } from '@greenput/shared/design';
+import {
+  greenputMark,
+  renderBnButton,
+  renderFloatingTabs,
+} from '@greenput/shared/design';
 import { operatorByline } from './geo/entity.js';
 
 /**

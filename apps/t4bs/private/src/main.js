@@ -21,10 +21,8 @@ import "@basenative/combobox/css";
    mounts now render [data-bn="dialog"]/[data-bn="tabs"] markup that
    needs this CSS. */
 import "@basenative/components/tokens.css";
-import "./bn-trinity.css";
-import "./bn-components-compat.css";
+import "../../www/brand/brand.t4bs.css";
 import "@basenative/components/states.css";
-import "./theme.css";
 
 import { signal, effect } from "@basenative/runtime";
 import { createRouter, interceptLinks } from "@basenative/router";

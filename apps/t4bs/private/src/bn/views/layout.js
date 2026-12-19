@@ -10,7 +10,7 @@ export default `<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#2f1628" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#c4168a" media="(prefers-color-scheme: light)" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="generator" content="BaseNative — basenative.dev" />
 
     <title>{{ title }}</title>
@@ -65,51 +65,9 @@ export default `<!DOCTYPE html>
          connections this inline block exists to protect. Every rule
          below is a verbatim copy of its counterpart in styles.css —
          tests/header-parity.test.js fails if the two drift. -->
-    <style data-bn-critical>
-      @layer reset, app, keyboard;
-      @layer reset {
-        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-        ul,ol,menu{list-style:none}
-      }
-      :root{color-scheme:dark;--color-surface:#0C0B09;--color-text:#F0EDE4;--color-border:#2C2926;--palette-accent-500:#E8920A;--color-text-on-primary:#1A0A00;--color-border-info:rgb(232 146 10 / 0.4);--t4bs-bg-glow:#1C1810;--t4bs-header-bg:rgba(22,20,18,.92);--t4bs-token-accent:#4EAF7C;--t4bs-border-header-btn:#7A7368;--t4bs-text-secondary:#9A9590}
-      html,body{background:var(--color-surface);color:var(--color-text);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-      html,body,#app{min-height:100dvh}
-      body{font-family:'DM Sans',system-ui,sans-serif;background:radial-gradient(ellipse 110% 55% at 50% 0%,var(--t4bs-bg-glow) 0%,var(--color-surface) 60%)}
-      #app{display:flex;flex-direction:column;align-items:center;padding:max(env(safe-area-inset-top,0px),16px) 14px calc(40px + env(safe-area-inset-bottom,0px))}
-      a{color:inherit;text-decoration:none}
-      button{font:inherit;color:inherit}
-      :where(svg):not([width]):not([height]){width:1em;height:1em}
-      svg{display:block}
-      .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-      header[data-bn-region=header]{position:sticky;top:0;z-index:30;width:100%;max-width:540px;margin-top:4px;margin-bottom:14px;padding:8px 14px;background:var(--t4bs-header-bg);backdrop-filter:blur(8px);border:1px solid var(--color-border);border-radius:12px}
-      header[data-bn-region=header]>nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
-      [data-bn-action=logo]{font-family:'Bebas Neue',sans-serif;font-size:23px;letter-spacing:4px;color:var(--color-text);display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:transparent;border:none;padding:0}
-      [data-bn-action=logo] em{font-style:normal;color:var(--palette-accent-500)}
-      header[data-bn-region=header] output{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:1px;padding:3px 8px;border-radius:4px;color:var(--color-text);display:inline-flex;align-items:center;gap:4px}
-      header[data-bn-region=header] output[data-bn-role=score]{font-size:19px;min-width:60px;text-align:right;padding:0}
-      header[data-bn-region=header] output[data-bn-role=lives]{border:1.5px solid var(--palette-accent-500);color:var(--palette-accent-500)}
-      header[data-bn-region=header] output[data-bn-role=tokens]{border:1.5px solid var(--t4bs-token-accent);color:var(--t4bs-token-accent)}
-      header[data-bn-region=header] ul{display:flex;align-items:center;gap:6px;list-style:none;padding:0;margin:0}
-      header[data-bn-region=header] li{display:inline-flex}
-      header[data-bn-region=header] button,header[data-bn-region=header] a[href="/moderate"],header[data-bn-region=header] a[href="/admin"]{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--t4bs-border-header-btn);color:var(--t4bs-text-secondary);font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:1.5px;padding:0 11px;border-radius:6px;height:34px;min-width:42px;text-decoration:none;cursor:pointer}
-      header[data-bn-region=header] [data-bn-action=auth]{background:var(--palette-accent-500);color:var(--color-text-on-primary);border-color:var(--palette-accent-500)}
-      header[data-bn-region=header] [data-bn-action=account]{color:var(--palette-accent-500);border-color:var(--color-border-info);cursor:default}
-      .is-hidden{display:none!important}
-      .skip{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-200%);padding:10px 14px;background:var(--palette-accent-500);color:var(--color-text-on-primary);font:600 14px 'DM Sans',system-ui,sans-serif;border-radius:6px;text-decoration:none}
-      .skip:focus{transform:none;outline:2px solid var(--color-text);outline-offset:2px}
-      @media (max-width:420px){
-        header[data-bn-region=header]{padding:8px 10px}
-        header[data-bn-region=header]>nav{gap:5px;min-width:0;flex-wrap:wrap;row-gap:4px}
-        header[data-bn-region=header] ul{gap:4px;min-width:0;flex-wrap:wrap;justify-content:flex-end;row-gap:4px}
-        [data-bn-action=logo]{font-size:19px;letter-spacing:2px;gap:4px;flex-shrink:0}
-        header[data-bn-region=header] output{font-size:12px;padding:2px 6px;gap:2px}
-        header[data-bn-region=header] output[data-bn-role=score]{font-size:16px;min-width:0}
-        header[data-bn-region=header] button,header[data-bn-region=header] a[href="/moderate"],header[data-bn-region=header] a[href="/admin"]{font-size:10.5px;letter-spacing:1px;padding:0 7px;height:30px;min-width:32px}
-        header[data-bn-region=header] [data-bn-action=account]{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
-      }
-      [data-bn-region=shell]{width:100%;display:flex;flex-direction:column;align-items:center}
-      main{width:100%;max-width:540px;display:flex;flex-direction:column;align-items:center;gap:14px}
-    </style>
+    <!-- Critical layout rules live in the linked BaseNative stylesheets
+         (brand.t4bs.css + styles.css) to avoid inline styles and keep
+         one canonical domain theme (ADR 0011). -->
 
     <link rel="canonical" :href="canonicalUrl" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -117,7 +75,7 @@ export default `<!DOCTYPE html>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/favicon.svg" color="#0C0B09" />
+    <link rel="mask-icon" href="/favicon.svg" color="#c4168a" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

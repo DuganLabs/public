@@ -297,7 +297,7 @@
       "keyFiles": [
         "tools/brand/project.json"
       ],
-      "test": "node --test 'tools/brand/fill-report.test.mjs'",
+      "test": "node --test tools/brand/fill-report.test.mjs",
       "dependsOn": [],
       "usedBy": [],
       "parent": null
@@ -3079,6 +3079,7 @@
       "STRIPE_PUBLISHABLE_KEY",
       "TEST_OWNER_KEY_OUT",
       "TURNSTILE_SITE_KEY",
+      "TURNSTILE_SITEKEY",
       "TWILIO_ACCOUNT_SID",
       "TWILIO_FROM_NUMBER",
       "TWILIO_VERIFY_SERVICE_SID",
@@ -3292,7 +3293,8 @@
           "EMAIL_FROM",
           "GREENPUT_API_URL",
           "MAIL_POSTAL_ADDRESS",
-          "TURNSTILE_SITE_KEY"
+          "TURNSTILE_SITE_KEY",
+          "TURNSTILE_SITEKEY"
         ]
       },
       "greenput-platform": {

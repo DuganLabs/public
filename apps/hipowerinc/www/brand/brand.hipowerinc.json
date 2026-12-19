@@ -1,0 +1,59 @@
+{
+  "domain": "hipowerinc",
+  "brand": {
+    "primary": "#ffe600",
+    "secondary": null,
+    "ring": null,
+    "mark": "hipowerinc"
+  },
+  "light": {
+    "tint": "#ffe600",
+    "tintRing": "#a39300",
+    "textOnTint": "#0c0c0e",
+    "tintStrong": "#796c00",
+    "tintFill": "rgba(121, 108, 0, 0.1)",
+    "focusRing": "#796c00",
+    "background": "#fbfbfa",
+    "backgroundGrouped2": "#ffffff",
+    "textLabel": "#0b0c0e",
+    "textLabel2": "#565a63",
+    "textLabel3": "#656972",
+    "borderSeparator": "rgba(12, 14, 18, 0.1)",
+    "borderSeparatorOpaque": "#71757f",
+    "successStrong": "#11743f",
+    "warningStrong": "#9a5b00",
+    "dangerStrong": "#b4231b",
+    "infoStrong": "#1d4ed8",
+    "btnDisabledOpacity": "1",
+    "btnDisabledMute": "60%"
+  },
+  "dark": {
+    "tint": "#ffe600",
+    "tintRing": "transparent",
+    "textOnTint": "#0c0c0e",
+    "tintStrong": "#ffe600",
+    "tintFill": "rgba(255, 230, 0, 0.16)",
+    "focusRing": "#ffe600",
+    "background": "#0b0c0e",
+    "backgroundGrouped2": "#131418",
+    "textLabel": "#f3f4f6",
+    "textLabel2": "#a3a7b0",
+    "textLabel3": "#9499a3",
+    "borderSeparator": "rgba(255, 255, 255, 0.09)",
+    "borderSeparatorOpaque": "#8b909b",
+    "successStrong": "#5bd08f",
+    "warningStrong": "#f5b942",
+    "dangerStrong": "#ff8a80",
+    "infoStrong": "#60a5fa",
+    "btnDisabledOpacity": "0.6",
+    "btnDisabledMute": "100%"
+  },
+  "themeColors": {
+    "light": "#ffe600",
+    "dark": "#322f0c"
+  },
+  "faviconColors": {
+    "light": "#a39300",
+    "dark": "#ffe600"
+  }
+}

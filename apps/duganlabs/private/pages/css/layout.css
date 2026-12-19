@@ -25,7 +25,7 @@
     font-size: var(--text-xl);
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
-    color: var(--accent);
+    color: var(--color-tint);
   }
 
   /* Desktop nav. Without this the four links were separated only by the
@@ -78,7 +78,7 @@
     inset-block-end: 9px;
     block-size: 2px;
     border-radius: 1px;
-    background: var(--accent);
+    background: var(--color-tint);
   }
 
   main {
@@ -113,7 +113,7 @@
   /* The hero paragraph is --text-secondary, so a link inside it would be the
      same colour as the sentence around it and read as plain text. */
   .hero p a {
-    color: var(--accent);
+    color: var(--color-tint);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -145,7 +145,7 @@
   }
 
   footer a {
-    color: var(--accent);
+    color: var(--color-tint);
     text-decoration: underline;
   }
 

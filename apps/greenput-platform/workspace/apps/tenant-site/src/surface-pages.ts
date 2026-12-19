@@ -4,9 +4,9 @@
  * workspace row backs. The chrome is the same organisms as greenput.com:
  * a rail, a floating tab bar, and a column footer.
  */
-import { renderBnButton } from '@basenative/platform';
 import {
   HOUSE_LINE_SVG,
+  renderBnButton,
   renderFaqList,
   renderFloatingTabs,
   renderPageHero,

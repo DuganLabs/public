@@ -155,9 +155,7 @@ describe('Greenput token layer', () => {
     expect(GP_FONT_HREF.match(/family=/g)).toHaveLength(1);
     expect(GP_FONT_HREF).toContain('display=swap');
     expect(GP_FONT_STACK).toContain('Archivo');
-    expect(GP_TOKENS_CSS).toContain(
-      '--gp-font-sans: var(--bn-plat-font-family);',
-    );
+    expect(GP_TOKENS_CSS).toContain('--gp-font-sans: var(--font-family);');
     expect(c('--gp-mark')).toBe(GP_PLAT_TINT.toUpperCase());
   });
 
@@ -195,10 +193,10 @@ describe('Greenput token layer', () => {
     );
     expect(props.get('--gp-card-inset')).toBe('var(--gp-space-6)');
     expect(GP_TOKENS_CSS).toContain(
-      '--gp-bg: var(--bn-plat-color-backgrounds-secondary);',
+      '--gp-bg: var(--color-background-secondary);',
     );
     expect(GP_TOKENS_CSS).toContain(
-      '--gp-surface: var(--bn-plat-color-backgrounds-tertiary);',
+      '--gp-surface: var(--color-background-tertiary);',
     );
     expect(props.get('--gp-glass-fill')).not.toContain('--gp-primary');
     expect(props.get('--gp-shadow-glass')).toBe(

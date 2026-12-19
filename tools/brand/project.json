@@ -9,7 +9,7 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": ["{projectRoot}/**/*", "{workspaceRoot}/tools/deploy/app-dir.mjs", "{workspaceRoot}/libs/basenative/src/brand.js", "{workspaceRoot}/apps/*/content.json", "{workspaceRoot}/apps/*/www/content.json"],
-      "options": { "command": "node --test 'tools/brand/fill-report.test.mjs'" }
+      "options": { "command": "node --test tools/brand/fill-report.test.mjs" }
     }
   }
 }
