@@ -1,0 +1,8 @@
+{
+  "period": "2026-12-W2",
+  "entries": [
+    { "agent": "hermes-mini", "promptTokens": 1000, "completionTokens": 250 },
+    { "agent": "hermes-mini", "prompt_eval_count": 400, "eval_count": 100 },
+    { "agent": "ollama-tower", "promptTokens": 300, "completionTokens": 50, "requests": 2 }
+  ]
+}

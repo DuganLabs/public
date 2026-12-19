@@ -1,0 +1,8 @@
+{
+  "snapshots": [
+    { "capturedAt": "2026-12-05T14:12:00-08:00", "poolPercent": 42.9, "unattributedPercent": 17,
+      "bots": [ { "bot": "Chief", "sharePercent": 40 }, { "bot": "SEM", "sharePercent": 25 } ] },
+    { "capturedAt": "2026-12-05T17:30:00-08:00", "poolPercent": 79.3, "unattributedPercent": 17,
+      "bots": [ { "bot": "Chief", "sharePercent": 38 }, { "bot": "SEM", "sharePercent": 27 }, { "bot": "group chats", "sharePercent": 17 } ] }
+  ]
+}

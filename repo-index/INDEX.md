@@ -51,6 +51,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | greenput-kit | `libs/greenput` | GreenPut tenant hosting for every DuganLabs site: tenant contract and validator, footer credit, and the home of lead flows, consent, email subscribe and billing. Builds on @duganlabs/basenative only (ADR 0008). | — | — |
 | gtm-kit | `libs/gtm` | GTM container as code (duganlabs T21, brief F19): shared base, per-app overrides for opted-in apps only, and a deterministic generator of GTM API v2 container versions with mandatory Consent Mode v2 checks. GTM stays off on every live site. | — | — |
 | pm | `libs/pm` | BaseNative TPM + SEM kit: PM model (repo markdown is the source of truth), item lifecycle FSM, owner-only /pm page, and agent role packs. | — | — |
+| usage-kit | `libs/usage` | Read-only, zero-spend usage-meter collector (duganlabs T18, brief F16): GitHub Actions minutes, Nx Cloud credits, Grok Bot pool snapshots, local Ollama/Hermes usage and OpenRouter key usage/credits, normalized to JSON/Markdown with per-agent attribution; unconnected meters are status unknown. | — | — |
 
 ## Shared-code hotspots
 
