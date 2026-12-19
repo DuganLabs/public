@@ -14,3 +14,18 @@ export {
 } from './generate.js';
 export { diffContainers, formatDiff } from './diff.js';
 export { CREDENTIAL_ENV, PROMOTION, executePlan, missingCredentials, planPublish, planRollback, redact, versionNotes } from './publish.js';
+export {
+  BUILTIN_TRIGGERS,
+  DRIFT_EXIT,
+  READONLY_CREDENTIAL_ENV,
+  VOLATILE_KEYS,
+  compareContainer,
+  detectDrift,
+  executeAutoRevert,
+  formatDriftReport,
+  missingReadCredentials,
+  normalizeContainer,
+  renderDriftJson,
+  sanitizeReport,
+  snapshotEntries,
+} from './drift.js';
