@@ -12,7 +12,7 @@ const agents = readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
 
 test('AGENTS.md declares gemma4 as the default model', () => {
   assert.match(agents, /Default to `gemma4/);
-  assert.match(agents, /default: gemma4:12b/);
+  assert.doesNotMatch(agents, /Antigravity|OpenRouter Tier|gemma4:12b/i);
   assert.equal(DEFAULT_MODEL, 'gemma4');
 });
 
