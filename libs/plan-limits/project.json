@@ -1,0 +1,34 @@
+{
+  "name": "plan-limits",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/plan-limits/src",
+  "tags": [
+    "scope:shared",
+    "type:kit"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/apps/duganlabs/pm/usage/plan-limits.md"
+      ],
+      "options": {
+        "command": "node --test 'libs/plan-limits/test/*.test.mjs'"
+      }
+    },
+    "check": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/apps/duganlabs/pm/usage/plan-limits.md"
+      ],
+      "options": {
+        "command": "node libs/plan-limits/src/cli.js check"
+      }
+    }
+  }
+}

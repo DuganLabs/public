@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "description": "Dated subscription and plan-limits registry (duganlabs/T14, brief F12). Values come only from the cited source; anything not verified is \"unknown\".",
+  "entries": [
+    {
+      "id": "grok-bot-weekly-pool",
+      "service": "Grok Bot (shared weekly pool)",
+      "plan": "Super",
+      "limit": "Weekly usage pool; the report gives percent used, not the pool's absolute token or dollar size. Shared with the other apps on the plan. Org ceiling 70%, last 30% reserve for the owner and emergencies.",
+      "current_usage": "42.9% at about 2:12 PM PT on Dec 5, 2026; 79.3% later the same day, when the org was frozen. Extra credits $0. On-demand share under 1%. Reset Wed Dec 9, 2026 at 1:33 PM PT.",
+      "source": "apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md (CIO Grok Bot usage report Dec 5; Chief freeze report Dec 5; CIO weekly pool series)",
+      "verified_date": "2026-12-05",
+      "stop_rule": "Weekly shares: Chief 25, CAO 10, CTO 8, SEM 6, CIO 4, TPM 4, CDO 4, CGO 3, CFO 2, group chats/unattributed 4, org ceiling 70. At 80% of its share an agent warns Chief and starts nothing new; at 100% it stops new work. Org at 50% before Saturday of the reset week: pacing alarm. Org at 70%: whole org freezes until reset. Daily pace cap 15% without Chief's approval.",
+      "notes": "Pool passed 70% in 4 of the 6 weeks before Dec 5, 2026."
+    },
+    {
+      "id": "cursor-grok-build",
+      "service": "Cursor / Grok Build",
+      "plan": "Shares the Super weekly pool with Grok Bot",
+      "limit": "Same shared weekly pool as the Grok Bot row. Cursor-only usage is not split out by that report.",
+      "current_usage": "unknown",
+      "source": "apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md (CIO usage snapshot caveats and baseline, Dec 5, 2026)",
+      "verified_date": "2026-12-05"
+    },
+    {
+      "id": "claude-code",
+      "service": "Claude Code",
+      "plan": "unknown",
+      "limit": "unknown",
+      "current_usage": "unknown",
+      "source": "apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md (present on the Mini; plan, limits and usage not measured)",
+      "verified_date": "2026-12-05"
+    },
+    {
+      "id": "nx-cloud",
+      "service": "Nx Cloud",
+      "plan": "Team: $29/month with a $29 usage credit; $19 per extra contributor (a contributor is any commit author of a CI pipeline execution, bots included)",
+      "limit": "Stay on the included Team base; do not tip into overages.",
+      "current_usage": "0 Nx Cloud credits from public monorepo CI (NX_NO_CLOUD=true on those workflows). Current month credits or dollars on the Team plan: unknown.",
+      "source": "standards/ci.md; apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md (Chief log Nov 26, 2026; CIO baseline Dec 5, 2026)",
+      "verified_date": "2026-12-05",
+      "notes": "Only the owner's own commits use Nx Cloud; agents and bots run Nx locally."
+    },
+    {
+      "id": "github-actions",
+      "service": "GitHub Actions",
+      "plan": "Plan SKU unconfirmed. Public repo DuganLabs/public uses standard runners at $0.",
+      "limit": "Private-repo Actions minutes count toward a 3,000-minute cap. Public-repo minutes do not.",
+      "current_usage": "Public monorepo: $0 (free minutes). Private repos: Oct 2026, 2,485 minutes on GreenPut (83% of the 3,000 cap) plus about 25 minutes elsewhere; Nov 2026 through about the 26th, about 738 minutes. Post-Nov 26 private minutes: unknown.",
+      "source": "standards/ci.md; apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md (CIO baseline Dec 5, 2026)",
+      "verified_date": "2026-12-05"
+    },
+    {
+      "id": "cloudflare-workers",
+      "service": "Cloudflare Workers",
+      "plan": "unknown",
+      "limit": "unknown",
+      "current_usage": "unknown",
+      "source": "apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md (Chief log Nov 26, 2026: Workers / account plan unknown)",
+      "verified_date": "2026-12-05"
+    },
+    {
+      "id": "cloudflare-email-sending",
+      "service": "Cloudflare Email Sending",
+      "plan": "unknown",
+      "limit": "unknown",
+      "current_usage": "unknown",
+      "source": "docs/org/DOPPLER.md; standards/secrets-doppler.md; apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md",
+      "verified_date": "2026-12-05",
+      "notes": "In use for GreenPut marketing lead alerts (send_email binding, no API key). Numeric sending limits and volume were not measured."
+    },
+    {
+      "id": "cloudflare-turnstile",
+      "service": "Cloudflare Turnstile",
+      "plan": "Free plan",
+      "limit": "10 hostnames per widget",
+      "current_usage": "11 sites use 2 widgets",
+      "source": "apps/duganlabs/pm/briefs/F12-subscription-and-plan-limits.md (Chief log, Turnstile free plan)",
+      "verified_date": "2026-12-05"
+    }
+  ]
+}
