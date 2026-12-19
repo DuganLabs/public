@@ -5146,6 +5146,7 @@ Counter	function	apps/basenative-framework/workspace/packages/cli/src/lib/from-j
 CounterComponent	class	apps/basenative-framework/workspace/examples/express/site-data.js	436
 countFor	export	services/leads/src/counters.js	40
 countMailEvent	export	services/leads/src/counters.js	50
+counts	function	libs/plan-limits/src/render.js	22
 countsAsLead	function	libs/greenput/src/doi.js	21
 countsAsLead	export	libs/greenput/src/index.js	5
 countSmsFallbackSends	function	apps/greenput-platform/workspace/apps/api/src/lib/sms-fallback.ts	77
@@ -5901,6 +5902,7 @@ DEFAULT_REPO	export	libs/pm/src/index.js	7
 DEFAULT_RETENTION_DAYS	export	services/leads/src/consent-ledger.js	35
 DEFAULT_ROOT	export	libs/basenative/scripts/check-boundaries.mjs	16
 DEFAULT_SIGNED_IN_PATH	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/auth-fetch.ts	153
+DEFAULT_STALE_AFTER_DAYS	export	libs/plan-limits/src/validate.js	18
 DEFAULT_USAGE_THRESHOLD_CENTS	export	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	45
 DEFAULT_USAGE_THRESHOLD_CENTS	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	21
 DEFAULT_USAGE_THRESHOLD_CENTS	export	apps/greenput-platform/workspace/libs/shared/notifications/src/sms.ts	17
@@ -7646,6 +7648,7 @@ isIgnored	function	apps/basenative-framework/workspace/packages/hmr/src/watcher.
 isIgnored	function	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	14
 isInRanges	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	268
 isInsideCancelWindow	function	apps/greenput-platform/workspace/apps/api/src/lib/deposits.ts	192
+isIsoDate	function	libs/plan-limits/src/validate.js	37
 isKeyBlocked	function	apps/t4bs/private/src/lib/game.js	84
 isKnownTenantPath	function	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	268
 isLeadFormErrorKey	function	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	335
@@ -8474,6 +8477,7 @@ loadPm	function	libs/pm/src/model.js	279
 loadRegistry	export	apps/basenative-framework/workspace/packages/components/src/index.js	16
 loadRegistry	function	apps/basenative-framework/workspace/packages/components/src/loader.js	27
 loadRegistry	function	apps/basenative-framework/workspace/packages/components/types/index.d.ts	58
+loadRegistry	function	libs/plan-limits/src/validate.js	53
 loadRequired	function	apps/basenative-framework/workspace/packages/doppler/src/required.js	30
 loadRequired	function	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	14
 loadResvgWasmSource	function	apps/basenative-framework/workspace/packages/og-image/src/wasm.node.js	39
@@ -9142,6 +9146,7 @@ optional	export	apps/basenative-framework/workspace/packages/config/src/index.js
 optional	function	apps/basenative-framework/workspace/packages/config/src/schema.js	50
 optional	function	apps/basenative-framework/workspace/packages/config/types/index.d.ts	32
 OPTIONAL_CATEGORIES	export	libs/greenput/src/consent-mode.js	26
+OPTIONAL_FIELDS	export	libs/plan-limits/src/validate.js	6
 order	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	37
 order	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	42
 order	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	139
@@ -9162,6 +9167,7 @@ OtpVerifySchema	export	apps/greenput-platform/workspace/libs/shared/validators/s
 OtpVerifySchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	70
 OutboxItem	export	apps/basenative-framework/workspace/packages/realtime/types/index.d.ts	86
 OutboxItem	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.ts	20
+OUTPUT_PATH	export	libs/plan-limits/src/render.js	2
 OUTSTANDING_LEAD_FEES_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	20
 OVERFLOW_TOLERANCE_PX	export	tools/audit/visual-qa.mjs	33
 OWNER	export	tools/ci/protected-paths.mjs	10
@@ -10240,6 +10246,7 @@ renderLeadDetailRoute	function	apps/greenput-platform/workspace/apps/platform/sr
 renderLeadsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/leads/leads.ts	136
 renderLoginRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/login/login.ts	58
 renderMarkdown	function	apps/basenative-framework/workspace/scripts/component-index.js	654
+renderMarkdown	function	libs/plan-limits/src/render.js	29
 renderMarkdown	export	libs/usage/src/index.js	3
 renderMarkdown	function	libs/usage/src/report.js	14
 renderMarketingPage	function	apps/greenput-platform/workspace/apps/marketing/src/worker/index.ts	229
@@ -10401,7 +10408,9 @@ requireBillingActive	function	apps/greenput-platform/workspace/apps/api/src/midd
 required	export	apps/basenative-framework/workspace/packages/forms/src/index.js	4
 required	function	apps/basenative-framework/workspace/packages/forms/src/validators.js	6
 required	function	apps/basenative-framework/workspace/packages/forms/types/index.d.ts	52
+REQUIRED_FIELDS	export	libs/plan-limits/src/validate.js	5
 REQUIRED_FIELDS	export	tools/pm/usage-ledger.mjs	22
+REQUIRED_SERVICES	export	libs/plan-limits/src/validate.js	8
 RequiredSchema	export	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	9
 RequiredSecret	export	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	3
 requireFeature	function	apps/greenput-platform/workspace/apps/api/src/middleware/plan-limits.ts	160
@@ -10810,6 +10819,7 @@ ScannedAttribute	export	apps/basenative-framework/workspace/packages/validate/ty
 ScannedInterpolation	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	28
 ScannedTag	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	16
 scanRepo	function	apps/basenative-framework/workspace/scripts/axiom-check.js	221
+scanSensitive	function	libs/plan-limits/src/validate.js	47
 scanSites	function	services/leads/src/privacy-inventory.js	146
 scanTags	function	apps/basenative-framework/workspace/packages/validate/src/scan.js	129
 scanTags	function	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	39
@@ -11265,6 +11275,8 @@ snapshotAll	function	libs/greenput/test/parity.test.mjs	45
 snapshotEntries	function	libs/gtm/src/drift.js	183
 snapshotEntries	export	libs/gtm/src/index.js	30
 SOFT_BOUNCE_LIMIT	export	services/leads/src/suppression.js	15
+sortedEntries	function	libs/plan-limits/src/render.js	18
+SOURCE_PATH	export	libs/plan-limits/src/render.js	3
 SPACING_ROLES	export	libs/basenative/src/token-map.js	230
 SPAM_STATUS	export	services/leads/src/spam.js	8
 Span	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	3
@@ -12075,6 +12087,7 @@ undoDelivery	function	apps/greenput-platform/workspace/apps/api/src/lib/schedule
 undoneInputFor	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	72
 undoneInputFor	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	596
 uninstallPluginSuccess	export	apps/greenput-platform/workspace/mocks/handlers/plugins.handlers.ts	41
+UNKNOWN	export	libs/plan-limits/src/validate.js	4
 UnmappedLeadServiceError	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	20
 UnmappedLeadServiceError	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-rate-card.ts	14
 UnmappedLeadServiceError	class	apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts	301
@@ -12272,6 +12285,7 @@ validateLocalModel	function	tools/pm/loop.mjs	31
 validateMap	function	tools/deploy/layout-check.mjs	72
 ValidateOptions	export	apps/basenative-framework/workspace/packages/validate/types/index.d.ts	55
 validatePrivacyInventory	function	services/leads/src/privacy-inventory.js	381
+validateRegistry	function	libs/plan-limits/src/validate.js	63
 validateRequired	function	apps/basenative-framework/workspace/packages/doppler/src/required.js	51
 validateRequired	function	apps/basenative-framework/workspace/packages/doppler/types/required.d.ts	15
 validateRetentionSchedule	function	services/leads/src/retention.js	124

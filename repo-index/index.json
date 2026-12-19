@@ -2346,6 +2346,31 @@
       "parent": null
     },
     {
+      "name": "plan-limits",
+      "type": "lib",
+      "path": "libs/plan-limits",
+      "purpose": "Schema-validated, dated subscription and plan-limits registry with a deterministic Markdown table renderer (duganlabs T14, brief F12).",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:shared",
+        "type:kit"
+      ],
+      "entry": [],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "libs/plan-limits/package.json",
+        "libs/plan-limits/project.json",
+        "libs/plan-limits/README.md"
+      ],
+      "test": "node --test 'libs/plan-limits/test/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "pm",
       "type": "lib",
       "path": "libs/pm",

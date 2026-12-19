@@ -1,0 +1,14 @@
+{
+  "name": "@duganlabs/plan-limits",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "Schema-validated, dated subscription and plan-limits registry with a deterministic Markdown table renderer (duganlabs T14, brief F12).",
+  "scripts": {
+    "validate": "node src/cli.js validate",
+    "check": "node src/cli.js check",
+    "render": "node src/cli.js render --write",
+    "test": "node --test 'test/*.test.mjs'"
+  }
+}
