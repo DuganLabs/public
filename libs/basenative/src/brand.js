@@ -197,9 +197,11 @@ export function ensureFill(hex, surfaces, direction) {
  * accent). Light: accent fills buttons and tiles with accentInk on top; accentStrong
  * is the text/focus/outline color on light surfaces. Dark: the same three roles.
  */
-export function deriveTheme(primary, secondary) {
+export function deriveTheme(primary, secondary, ring) {
   const accent = primary.toLowerCase();
   const light = ensureFill(accent, [SURFACE_LIGHT, CARD_LIGHT], 'darken');
+  // T278216: a valid brand.ring override replaces the computed ring; omitted, the output is unchanged.
+  const override = ringOverride(ring);
   // Ink must read on the fill and on the mark tile (--accent, the sheet colour); they differ only when the fill moved.
   const accentInk = [inkFor(accent), inkFor(light.fill)].find((k) => contrast(k, accent) >= 4.5 && contrast(k, light.fill) >= 4.5) ?? inkFor(light.fill);
   const accentStrong = ensureOnTint(accent, [SURFACE_LIGHT, CARD_LIGHT], 0.1, 'darken');
@@ -209,7 +211,7 @@ export function deriveTheme(primary, secondary) {
   return {
     accent,
     accentFill: light.fill,
-    ...(light.ring ? { accentRing: light.ring } : {}),
+    ...(override ?? light.ring ? { accentRing: override ?? light.ring } : {}),
     accentInk,
     accentStrong,
     accentDark,
@@ -236,10 +238,25 @@ export function themeColors(theme) {
 
 export const isHex = (v) => typeof v === 'string' && HEX.test(v);
 
+/** basenative F6/F11/F12 hue gate: the largest OKLCH hue drift (degrees) a derived or override colour may sit from the brand primary. */
+export const HUE_GATE = 5;
+
+/** Smallest OKLCH hue angle between two #rrggbb colours, in degrees (0..180). */
+export function hueDelta(a, b) {
+  const d = Math.abs(hexToOklch(a)[2] - hexToOklch(b)[2]) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+/**
+ * basenative T278216: optional per-brand brand.ring (#rrggbb) replaces the computed light-mode ring.
+ * Returns the lowercase override, or undefined when omitted or not #rrggbb (validateBrand rejects those).
+ */
+export const ringOverride = (ring) => (isHex(ring) ? ring.toLowerCase() : undefined);
+
 /** content with `theme` resolved from `brand.primary` (explicit `theme` keys still win). */
 export function withBrand(c) {
   if (!c.brand?.primary) return c;
-  return { ...c, theme: { ...deriveTheme(c.brand.primary, c.brand.secondary), ...(c.theme ?? {}) } };
+  return { ...c, theme: { ...deriveTheme(c.brand.primary, c.brand.secondary, c.brand.ring), ...(c.theme ?? {}) } };
 }
 
 export function validateBrand(brand, name = 'brand') {
@@ -249,6 +266,22 @@ export function validateBrand(brand, name = 'brand') {
   if (errors.length) return errors;
   need(isHex(brand.primary), `${name}.primary: #rrggbb`);
   need(brand.secondary === undefined || isHex(brand.secondary), `${name}.secondary: #rrggbb`);
+  if (brand.ring !== undefined) {
+    // T278216: optional light-mode ring override. Hard errors so no invalid or unused ring ships.
+    need(isHex(brand.ring), `${name}.ring: #rrggbb (6 hex digits with a leading #)`);
+    if (isHex(brand.ring)) {
+      const ring = brand.ring.toLowerCase();
+      const onSurface = contrast(ring, SURFACE_LIGHT);
+      const onCard = contrast(ring, CARD_LIGHT);
+      need(onSurface >= FILL_MIN && onCard >= FILL_MIN, `${name}.ring (${ring}): ${onSurface.toFixed(2)}:1 on ${SURFACE_LIGHT}, ${onCard.toFixed(2)}:1 on ${CARD_LIGHT}; must be >= ${FILL_MIN}:1 on both`);
+      if (isHex(brand.primary)) {
+        const hue = hueDelta(brand.primary, ring);
+        need(hue <= HUE_GATE, `${name}.ring (${ring}): OKLCH hue differs from ${name}.primary (${brand.primary}) by ${hue.toFixed(2)} deg; max +-${HUE_GATE} deg`);
+        const fill = ensureFill(brand.primary.toLowerCase(), [SURFACE_LIGHT, CARD_LIGHT], 'darken');
+        need(fill.ring !== null, `${name}.ring: redundant override; the ${name}.primary fill already passes ${FILL_MIN}:1 on the light page, so no ring is drawn`);
+      }
+    }
+  }
   need(typeof brand.mark === 'string' && /^[a-z0-9-]{2,24}$/.test(brand.mark), `${name}.mark: logo mark key`);
   need(typeof brand.description === 'string' && brand.description.length >= 20 && brand.description.length <= 160, `${name}.description: 20-160 chars`);
   need(brand.og === undefined || (brand.og && typeof brand.og === 'object' && (brand.og.title === undefined || (typeof brand.og.title === 'string' && brand.og.title.length <= 80))), `${name}.og.title: <= 80 chars`);

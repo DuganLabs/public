@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { appDir, siteNames } from '../deploy/app-dir.mjs';
-import { deriveTheme } from '../../libs/basenative/src/brand.js';
+import { deriveTheme, ringOverride } from '../../libs/basenative/src/brand.js';
 import { SURFACE, wcag, deltaE2000, hueDelta } from './color-metrics.mjs';
 
 const min = (hex, scheme) => Math.min(...SURFACE[scheme].map((bg) => wcag(hex, bg)));
@@ -18,11 +18,13 @@ export function rows() {
   const out = [];
   for (const app of siteNames()) {
     const { brand } = JSON.parse(readFileSync(appDir(app) + '/content.json', 'utf8'));
-    const t = deriveTheme(brand.primary, brand.secondary);
+    const t = deriveTheme(brand.primary, brand.secondary, brand.ring);
+    // T278216: a valid brand.ring replaces the computed light ring and is flagged as an override in every output.
+    const override = ringOverride(brand.ring);
     const sheet = brand.primary.toLowerCase();
     for (const [scheme, fill, ring, ink] of [['light', t.accentFill, t.accentRing ?? null, t.accentInk], ['dark', t.accentDark, null, t.accentInkDark]]) {
       const base = scheme === 'light' ? sheet : t.accentDark;
-      out.push({ app, scheme, sheet: base, sheetMin: min(base, scheme), fill, ring, fillMin: min(fill, scheme), ringMin: ring ? min(ring, scheme) : null, ink, inkOnFill: wcag(ink, fill), dE: deltaE2000(base, fill), hue: hueDelta(base, fill), ringDE: ring ? deltaE2000(base, ring) : null, ringHue: ring ? hueDelta(base, ring) : null });
+      out.push({ app, scheme, sheet: base, sheetMin: min(base, scheme), fill, ring, fillMin: min(fill, scheme), ringMin: ring ? min(ring, scheme) : null, ink, inkOnFill: wcag(ink, fill), dE: deltaE2000(base, fill), hue: hueDelta(base, fill), ringDE: ring ? deltaE2000(base, ring) : null, ringHue: ring ? hueDelta(base, ring) : null, ...(override && scheme === 'light' ? { ringOverride: true } : {}) });
     }
   }
   return out;
@@ -33,14 +35,14 @@ export function markdown(r) {
     '| brand | scheme | sheet fill | sheet on page | fill | fill on page | ring | ring on page | ink on fill | fill dE2000 | fill hue | ring dE2000 |',
     '|---|---|---|---|---|---|---|---|---|---|---|---|',
   ];
-  for (const x of r) lines.push('| ' + [x.app, x.scheme, x.sheet, x.sheetMin.toFixed(2), x.fill, x.fillMin.toFixed(2), x.ring ?? 'none', x.ringMin ? x.ringMin.toFixed(2) : '-', x.inkOnFill.toFixed(2), x.dE.toFixed(1), x.hue.toFixed(2), x.ringDE ? x.ringDE.toFixed(1) : '-'].join(' | ') + ' |');
+  for (const x of r) lines.push('| ' + [x.app, x.scheme, x.sheet, x.sheetMin.toFixed(2), x.fill, x.fillMin.toFixed(2), x.ring ? x.ring + (x.ringOverride ? ' (override)' : '') : 'none', x.ringMin ? x.ringMin.toFixed(2) : '-', x.inkOnFill.toFixed(2), x.dE.toFixed(1), x.hue.toFixed(2), x.ringDE ? x.ringDE.toFixed(1) : '-'].join(' | ') + ' |');
   return lines.join('\n');
 }
 
 // The right-hand note on each swatch row.
 export function note(x) {
   const ringDE = x.ringDE != null ? ', ring dE2000 ' + x.ringDE.toFixed(1) : '';
-  if (x.ring) return 'ring ' + x.ring + ' ' + x.ringMin.toFixed(2) + ':1' + ringDE;
+  if (x.ring) return 'ring ' + x.ring + (x.ringOverride ? ' (override)' : '') + ' ' + x.ringMin.toFixed(2) + ':1' + ringDE;
   const same = x.fill === x.sheet;
   if (x.scheme === 'dark') return same ? 'dark unchanged' : 'dE2000 ' + x.dE.toFixed(1) + ', hue ' + x.hue.toFixed(1);
   return same ? 'unchanged' : 'dE2000 ' + x.dE.toFixed(1) + ', hue ' + x.hue.toFixed(1);
