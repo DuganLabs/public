@@ -1,0 +1,20 @@
+{
+  "name": "@duganlabs/gtm",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "GTM container as code (duganlabs T21, brief F19): shared base, per-app overrides for opted-in apps only, and a deterministic generator of GTM API v2 container versions with mandatory Consent Mode v2 checks. GTM stays off on every live site.",
+  "exports": {
+    ".": "./src/index.js",
+    "./generate": "./src/generate.js"
+  },
+  "bin": {
+    "duganlabs-gtm": "./src/cli.js"
+  },
+  "scripts": {
+    "generate": "node src/cli.js generate",
+    "validate": "node src/cli.js validate",
+    "test": "node --test 'test/*.test.mjs'"
+  }
+}

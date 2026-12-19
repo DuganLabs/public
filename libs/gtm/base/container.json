@@ -1,0 +1,11 @@
+{
+  "variables": [
+    { "name": "dl - app", "type": "c", "value": "{{app}}" },
+    { "name": "dl - environment", "type": "c", "value": "{{environment}}" }
+  ],
+  "triggers": [
+    { "name": "dl - consent initialized", "type": "consentInit" },
+    { "name": "dl - consent update", "type": "customEvent", "event": "consent_update" }
+  ],
+  "tags": []
+}

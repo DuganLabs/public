@@ -1,0 +1,35 @@
+{
+  "name": "gtm-kit",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/gtm/src",
+  "tags": [
+    "scope:shared",
+    "type:kit"
+  ],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/libs/greenput/src/consent-mode.js",
+        "{workspaceRoot}/libs/greenput/src/loader.js",
+        "{workspaceRoot}/tools/ci/gtm-snippet-guard.mjs"
+      ],
+      "options": {
+        "command": "node --test 'libs/gtm/test/*.test.mjs'"
+      }
+    },
+    "check": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/**/*"
+      ],
+      "options": {
+        "command": "node libs/gtm/src/cli.js validate"
+      }
+    }
+  }
+}
