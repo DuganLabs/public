@@ -4527,6 +4527,8 @@ buildTestDeps	function	apps/greenput-platform/workspace/apps/platform/src/test/h
 buildTokensCss	function	apps/basenative-framework/workspace/packages/components/scripts/build-tokens.mjs	93
 buildTrinityCss	function	apps/basenative-framework/workspace/packages/components/scripts/build-trinity-css.mjs	96
 buildVapidAuthorizationHeader	function	apps/greenput-platform/workspace/apps/api/src/lib/web-push.ts	96
+BUILTIN_TRIGGERS	export	libs/gtm/src/drift.js	31
+BUILTIN_TRIGGERS	export	libs/gtm/src/index.js	18
 builtins	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	2
 builtins	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	3
 builtins	export	apps/basenative-framework/workspace/packages/middleware/src/index.js	4
@@ -4884,6 +4886,8 @@ CommsSyncEngine	class	apps/greenput-platform/workspace/libs/shared/comms/src/syn
 CommsSyncEngineOptions	export	apps/greenput-platform/workspace/libs/shared/comms/src/sync-engine.ts	36
 COMPARE_TABLES	export	apps/basenative-framework/workspace/scripts/compare-stats.js	468
 COMPARE_VIEW	export	apps/basenative-framework/workspace/scripts/compare-stats.js	465
+compareContainer	function	libs/gtm/src/drift.js	132
+compareContainer	export	libs/gtm/src/index.js	22
 compareSoleVsScorp	function	apps/pendingbusiness/private/workspace/packages/core/src/scorp/compare.ts	9
 COMPETITORS	export	apps/basenative-framework/workspace/scripts/compare-stats.js	63
 CompiledExpression	export	apps/basenative-framework/workspace/packages/runtime/types/shared/expression.d.ts	10
@@ -6027,6 +6031,8 @@ detectBrowserFeatures	function	apps/basenative-framework/workspace/packages/runt
 detectBrowserFeatures	export	apps/basenative-framework/workspace/packages/runtime/src/index.js	3
 detectBrowserFeatures	function	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	38
 detectCrossVentilation	function	apps/basenative-framework/workspace/examples/configurator/passive-house-engine.js	93
+detectDrift	function	libs/gtm/src/drift.js	207
+detectDrift	export	libs/gtm/src/index.js	23
 detectGpc	function	libs/greenput/src/consent-mode.js	120
 detectPackageManager	function	apps/basenative-framework/workspace/packages/cli/src/lib/pkg-manager.js	23
 detectRuntime	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	43
@@ -6119,7 +6125,10 @@ drawer	export	apps/basenative-framework/workspace/examples/express/public/basena
 drawer	export	apps/basenative-framework/workspace/packages/components/src/drawer/index.js	59
 drawer	export	apps/basenative-framework/workspace/packages/components/src/index.js	38
 drawer	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	88
+drift	export	libs/gtm/src/index.js	31
 DRIFT	export	libs/basenative/src/token-map.js	271
+DRIFT_EXIT	export	libs/gtm/src/drift.js	14
+DRIFT_EXIT	export	libs/gtm/src/index.js	19
 dropdown	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	31
 dropdown	export	apps/basenative-framework/workspace/packages/components/src/index.js	39
 dropdownMenu	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	31
@@ -6401,6 +6410,8 @@ exchangePublicToken	function	apps/basenative-framework/workspace/packages/integr
 exchangePublicToken	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	27
 ExchangeResult	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	23
 ExchangeResult	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	5
+executeAutoRevert	function	libs/gtm/src/drift.js	264
+executeAutoRevert	export	libs/gtm/src/index.js	24
 executeDsarErasure	function	services/leads/src/dsar.js	1049
 executePlan	export	libs/gtm/src/index.js	16
 executePlan	function	libs/gtm/src/publish.js	115
@@ -6640,6 +6651,8 @@ formatDateTime	function	apps/greenput-platform/workspace/libs/shared/utils/src/d
 formatDateTime	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	4
 formatDiff	function	libs/gtm/src/diff.js	95
 formatDiff	export	libs/gtm/src/index.js	15
+formatDriftReport	function	libs/gtm/src/drift.js	297
+formatDriftReport	export	libs/gtm/src/index.js	25
 formatLocalTime	function	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	135
 formatPhone	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	11
 formatPhone	function	apps/greenput-platform/workspace/libs/shared/utils/src/phone.ts	177
@@ -8139,6 +8152,7 @@ js	export	libs/greenput/src/index.js	16
 js	export	libs/gtm/src/index.js	14
 js	export	libs/gtm/src/index.js	15
 js	export	libs/gtm/src/index.js	16
+js	export	libs/gtm/src/index.js	31
 js	export	libs/pm/src/index.js	1
 js	export	libs/pm/src/index.js	2
 js	export	libs/pm/src/index.js	3
@@ -8718,6 +8732,8 @@ minutesOfDay	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/
 minutesOfDay	function	apps/greenput-platform/workspace/libs/shared/scheduling/src/timezone.ts	164
 missingCredentials	export	libs/gtm/src/index.js	16
 missingCredentials	function	libs/gtm/src/publish.js	23
+missingReadCredentials	function	libs/gtm/src/drift.js	41
+missingReadCredentials	export	libs/gtm/src/index.js	26
 MissingSecretsError	class	apps/basenative-framework/workspace/packages/doppler/src/index.js	84
 MissingSecretsError	class	apps/basenative-framework/workspace/packages/doppler/types/index.d.ts	28
 mix	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	53
@@ -8891,6 +8907,8 @@ normalise	function	tools/pm/verify-lib.mjs	22
 normaliseBrandOrigin	function	apps/greenput-platform/workspace/libs/shared/design/src/brand-assets.ts	203
 normaliseBrandOrigin	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	51
 normalizeCategories	function	libs/greenput/src/consent-mode.js	131
+normalizeContainer	function	libs/gtm/src/drift.js	62
+normalizeContainer	export	libs/gtm/src/index.js	27
 normalizeEmail	function	apps/pendingbusiness/private/workspace/worker/src/auth/members.ts	15
 normalizeEmail	function	services/leads/src/opt-out.js	108
 normalizeGtmEnv	function	libs/greenput/src/loader.js	53
@@ -9872,6 +9890,8 @@ readLabels	function	apps/greenput-platform/workspace/e2e/responsive/craft.ts	765
 readLeadFeeOverrideUsd	function	apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts	130
 readLiabilityForm	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	242
 readLimitFlag	function	services/leads/src/preferences.js	46
+READONLY_CREDENTIAL_ENV	export	libs/gtm/src/drift.js	17
+READONLY_CREDENTIAL_ENV	export	libs/gtm/src/index.js	20
 readPackedManifest	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	258
 readPhoto	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	117
 readPhoto	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	535
@@ -9880,6 +9900,7 @@ readReleaseState	function	apps/basenative-framework/workspace/scripts/publish-re
 readRepo	function	tools/deploy/layout-check.mjs	158
 readRepoFile	export	apps/basenative-framework/workspace/scripts/compare-stats.js	471
 readSettingsTab	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	97
+readTargetEnvNames	export	libs/gtm/src/drift.js	18
 readTemplateLiteral	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	130
 readUsageBalance	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	355
 readUsageLedger	function	tools/pm/usage-ledger.mjs	136
@@ -10137,6 +10158,8 @@ RenderDiagnostic	export	apps/basenative-framework/workspace/packages/server/type
 renderDialog	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/bn-components.ts	113
 renderDialog	function	apps/t4bs/private/src/lib/bn-components.js	99
 RenderDialogOptions	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/bn-components.ts	100
+renderDriftJson	export	libs/gtm/src/drift.js	294
+renderDriftJson	export	libs/gtm/src/index.js	28
 RENDERED_CLAIMS	export	apps/basenative-framework/workspace/scripts/compare-stats.js	422
 renderedConsent	export	libs/greenput/src/consent.js	28
 renderEmail	function	apps/basenative-framework/workspace/packages/notify/src/email.js	152
@@ -10688,12 +10711,13 @@ run	export	apps/basenative-framework/workspace/packages/station/src/index.js	22
 run	function	apps/basenative-framework/workspace/packages/station/src/runner.js	187
 run	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	8
 run	function	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	47
-run	function	libs/gtm/src/cli.js	36
+run	function	libs/gtm/src/cli.js	65
 run	function	tools/compliance/generate-privacy-inventory.mjs	74
 run	function	tools/pm/on-merge.mjs	42
 runAppPass	function	tools/pm/loop.mjs	152
 RunCounters	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	25
 RunCounters	export	apps/basenative-framework/workspace/packages/station/types/runner.d.ts	29
+runDrift	function	libs/gtm/src/cli.js	40
 runGit	export	apps/basenative-framework/workspace/packages/cli/src/lib/git.js	69
 runLoop	function	tools/pm/loop.mjs	347
 runModel	export	apps/basenative-framework/workspace/packages/evals/src/index.js	4
@@ -10739,6 +10763,8 @@ sanitizeAgentEnv	function	tools/pm/loop.mjs	39
 sanitizeClientName	function	apps/greenput-platform/workspace/apps/mcp/src/server.ts	78
 sanitizeFilename	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	119
 sanitizeFilename	function	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	184
+sanitizeReport	function	libs/gtm/src/drift.js	276
+sanitizeReport	export	libs/gtm/src/index.js	29
 sanitizeRows	function	libs/pm/src/scorecard.js	49
 sanitizeUrl	function	apps/basenative-framework/workspace/packages/runtime/src/shared/escape.js	85
 sanitizeUrl	function	apps/basenative-framework/workspace/packages/runtime/types/shared/escape.d.ts	42
@@ -11204,6 +11230,8 @@ smsSegmentCount	function	apps/greenput-platform/workspace/apps/api/src/lib/usage
 smtp	export	apps/basenative-framework/workspace/packages/notify/src/index.js	3
 SmtpConfig	export	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	33
 snapshotAll	function	libs/greenput/test/parity.test.mjs	45
+snapshotEntries	function	libs/gtm/src/drift.js	183
+snapshotEntries	export	libs/gtm/src/index.js	30
 SOFT_BOUNCE_LIMIT	export	services/leads/src/suppression.js	15
 SPACING_ROLES	export	libs/basenative/src/token-map.js	230
 SPAM_STATUS	export	services/leads/src/spam.js	8
@@ -12314,6 +12342,8 @@ VitalsMetrics	export	apps/basenative-framework/workspace/packages/runtime/types/
 VitalsReporter	export	apps/basenative-framework/workspace/packages/runtime/types/index.d.ts	188
 VNode	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	235
 VNode	export	apps/basenative-framework/workspace/packages/og-image/types/scene.d.ts	22
+VOLATILE_KEYS	export	libs/gtm/src/drift.js	24
+VOLATILE_KEYS	export	libs/gtm/src/index.js	21
 waitForUpstream	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	13
 waitForUpstream	function	apps/basenative-framework/workspace/packages/hmr/src/proxy.js	56
 waitForUpstream	function	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	116

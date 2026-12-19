@@ -1,0 +1,31 @@
+# duganlabs T24 / brief F22: scheduled (daily) + manual GTM drift check. Compares each opted-in
+# app's container with the repo for dev, stg and prd. With no opted-in app (today: all 11 live sites)
+# the check is a clean no-op that reads no credentials. No GTM credential is passed here and no GTM
+# API call is made; live reads stay off until read-only credentials exist in Doppler duganlabs and a
+# read-only fetcher is wired. Exit codes: 0 clean, 2 drift, 3 consent downgrade (job fails = alert).
+name: GTM drift
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gtm-drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    name: gtm-drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: drift check (clean no-op when no apps opted in)
+        run: node libs/gtm/src/cli.js drift | tee -a "$GITHUB_STEP_SUMMARY"

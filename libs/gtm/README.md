@@ -119,3 +119,49 @@ dry-run `dev` publish plan on merge to main. Nx `gtm-kit` runs the same checks (
 2. Dry-run: `node libs/gtm/src/cli.js rollback --app <app> --env <e> --to <versionId> --pr <n> --reason "<why>"`.
 3. Review the plan and notes, then attach the plan to the incident PR.
 4. Live rollback stays disabled until the service account exists in Doppler and a transport is wired.
+
+
+## Drift detection (T24, brief F22)
+
+`node libs/gtm/src/cli.js drift [--app <app>] [--env <dev|stg|prd>] [--snapshot <file|dir>] [--live] [--auto-revert] [--format markdown|json|both]`
+
+Compares each opted-in app's generated repo container with a live or snapshot container (published
+version and/or workspace) for dev, stg and prd. Apps that have not opted in are skipped. With no
+opted-in app (today: all 11 live sites) it is a clean no-op (exit 0) and reads no credentials.
+
+**Normalized diff.** Volatile live-only metadata (`fingerprint`, `path`, `accountId`, `containerId`,
+`containerVersionId`, `workspaceId`, `tagId`, `triggerId`, `variableId`, ...) is stripped and trigger id
+references are resolved to trigger names, so tags, triggers and variables are compared by name and
+semantic definition. Added, removed and modified entities are reported with the changed field names.
+
+**Consent downgrades (critical).** A live/snapshot tag is flagged when it weakens or removes the
+repo's Consent Mode v2 settings (`consentStatus` not `needed`, consent settings removed, or a
+required consent type missing), when an unrecognized (rogue) non-essential tag has no valid consent
+settings, or when a non-essential tag fires on a pre-consent trigger (pageview / All Pages,
+initialization, `gtm.js`, or any trigger that is not consent initialization or `consent_update`).
+
+**Exit codes.** `0` clean (a clean run is recorded in the output, so silence means checked),
+`1` error (bad input, missing snapshot, missing read-only credentials: fail closed),
+`2` drift, `3` consent downgrade.
+
+**Reports.** Markdown summary by default, JSON with `--format json`, both with `--format both`.
+Reports list names, kinds, field names and consent summaries only, and are scanned and redacted so no
+secret or personal data is printed.
+
+**Snapshots.** `--snapshot <file>` takes one payload (with `--app` and `--env`), a
+`{ "app.env": payload }` map, an array or `{ "snapshots": [...] }`, or `{ live, workspace }`.
+`--snapshot <dir>` reads `<app>.<env>.json` files.
+
+**Live reads (fail closed).** `--live` needs the read-only names `GTM_READONLY_SERVICE_ACCOUNT_JSON`,
+`GTM_ACCOUNT_ID_<APP>` and `GTM_CONTAINER_ID_<APP>_<ENV>` (Doppler duganlabs); missing names are
+listed, values are never printed, and `.dev.vars` is never read. No read-only fetcher is wired in
+T24, so `--live` is refused and no live GTM API call is made. Tests drive the injected fetcher.
+
+**Auto-revert (off by default).** `--auto-revert` adds a deterministic dry-run revert plan per
+drifted container that re-publishes the repo container (the `publish` command). It never runs from
+the CLI; `executeAutoRevert` only acts through an injected transport in tests. Fixing drift without
+review stays off.
+
+**Scheduled check.** `.github/workflows/gtm-drift.yml` runs daily (`cron`) and on
+`workflow_dispatch`, writes the report to the job summary, and fails on drift so the failure is the
+alert to the owner and CTO.
