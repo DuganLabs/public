@@ -1,0 +1,16 @@
+{
+  "app": "sample-b",
+  "optIn": true,
+  "environments": ["prd"],
+  "tags": [
+    {
+      "name": "dl - ads conversion",
+      "type": "gaawe",
+      "consent": ["ad_storage", "ad_user_data"],
+      "triggers": ["dl - consent update"],
+      "parameters": {
+        "eventName": "conversion"
+      }
+    }
+  ]
+}

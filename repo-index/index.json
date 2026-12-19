@@ -2318,6 +2318,34 @@
       "parent": null
     },
     {
+      "name": "gtm-kit",
+      "type": "lib",
+      "path": "libs/gtm",
+      "purpose": "GTM container as code (duganlabs T21, brief F19): shared base, per-app overrides for opted-in apps only, and a deterministic generator of GTM API v2 container versions with mandatory Consent Mode v2 checks. GTM stays off on every live site.",
+      "domain": null,
+      "tags": [
+        "npm:private",
+        "scope:shared",
+        "type:kit"
+      ],
+      "entry": [
+        "libs/gtm/src/index.js"
+      ],
+      "deploy": null,
+      "wrangler": null,
+      "deployLabel": "",
+      "keyFiles": [
+        "libs/gtm/src/index.js",
+        "libs/gtm/package.json",
+        "libs/gtm/project.json",
+        "libs/gtm/README.md"
+      ],
+      "test": "node --test 'libs/gtm/test/*.test.mjs'",
+      "dependsOn": [],
+      "usedBy": [],
+      "parent": null
+    },
+    {
       "name": "pm",
       "type": "lib",
       "path": "libs/pm",

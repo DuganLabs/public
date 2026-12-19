@@ -158,6 +158,8 @@ importers:
         specifier: workspace:*
         version: link:../basenative
 
+  libs/gtm: {}
+
   libs/pm:
     dependencies:
       '@duganlabs/basenative':

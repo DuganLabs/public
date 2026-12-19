@@ -1,0 +1,41 @@
+{
+  "app": "example",
+  "optIn": true,
+  "environments": ["dev", "stg", "prd"],
+  "config": {
+    "measurement_id": {
+      "dev": "G-EXAMPLEDEV",
+      "stg": "G-EXAMPLESTG",
+      "prd": "G-EXAMPLEPRD"
+    }
+  },
+  "variables": [
+    {
+      "name": "dl - measurement id",
+      "type": "c",
+      "value": "{{measurement_id}}"
+    }
+  ],
+  "tags": [
+    {
+      "name": "dl - google tag",
+      "type": "googtag",
+      "consent": ["analytics_storage"],
+      "triggers": ["dl - consent initialized", "dl - consent update"],
+      "parameters": {
+        "tagId": "{{measurement_id}}"
+      }
+    },
+    {
+      "name": "dl - staging debug event",
+      "type": "gaawe",
+      "consent": ["analytics_storage"],
+      "triggers": ["dl - consent update"],
+      "environments": ["dev", "stg"],
+      "parameters": {
+        "measurementIdOverride": "{{dl - measurement id}}",
+        "eventName": "debug_ready"
+      }
+    }
+  ]
+}
