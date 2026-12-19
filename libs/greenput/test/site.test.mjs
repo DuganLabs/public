@@ -101,7 +101,7 @@ test('SSR error state sets role="alert", aria-live="assertive", and aria-invalid
 });
 
 test('privacy page has noindex, omits canonical, sets explicit og:url, and includes skip link', async () => {
-  const site = createSite(base);
+  const site = createSite({ ...base, cmp: { enabled: false } }); // greenput T15: CMP opted out; the CMP default is covered in greenput-t15 test
   const r = await site.fetch(new Request('https://demo.com/privacy'), {});
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('cache-control'), 'private, no-cache, no-transform');
@@ -750,7 +750,7 @@ test('no analyticsToken, or an owner host, means no beacon and an unchanged CSP'
 });
 
 test('a form:false site with no analyticsToken keeps script-src none and no-transform', async () => {
-  const r = await createSite({ ...base, form: false }).fetch(new Request('https://demo.com/'), {});
+  const r = await createSite({ ...base, form: false, cmp: { enabled: false } }).fetch(new Request('https://demo.com/'), {}); // greenput T15: CMP opted out
   assert.match(r.headers.get('content-security-policy'), /script-src 'none'/);
   assert.match(r.headers.get('cache-control'), /no-transform/);
   assert.doesNotMatch(await r.text(), /cloudflareinsights/);

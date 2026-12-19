@@ -35,7 +35,12 @@ export default {
   async fetch(request, env, ctx) {
     const gated = await mailTestRoute(request, env, { mailer: envMailer(env, content.name), siteName: content.name, domain: content.domain });
     if (gated) return gated;
-    const consent = await consentLedgerRoute(request, env, { content });
+    // greenput T15 / F13: the shared CMP public endpoint POST /api/consent/preferences lives under
+    // /api/consent/*, which the owner consent-ledger route answers 404 on the public apex. Let exactly this
+    // CMP path reach the tenant (createTenant -> cmpRoutes) on public hosts; the owner ledger API is unchanged.
+    const cmpUrl = new URL(request.url);
+    const cmpPublic = cmpUrl.pathname === '/api/consent/preferences' && !cmpUrl.hostname.startsWith('private.');
+    const consent = cmpPublic ? null : await consentLedgerRoute(request, env, { content });
     if (consent) return consent;
     const audit = await auditLogRoute(request, env, { content });
     if (audit) return audit;

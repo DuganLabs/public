@@ -9,6 +9,7 @@ import { resolveDoubleOptIn, assertMailer } from './doi.js';
 import { envMailer } from './mailer.js';
 import { resolveCmpConfig, cmpRoutes } from './cmp.js';
 import { injectLoaderIntoResponse, resolveLoaderConfig } from './loader.js';
+import { preferencesRoute } from './preferences.js';
 
 // GreenPut tenant contract (ADR 0008). Validates the hosting keys of
 // apps/<domain>/content.json; page copy and brand stay validated by the kit.
@@ -101,7 +102,12 @@ export function createTenant(rawContent, brandAssets, options = {}) {
   const form = content.signup?.enabled === false ? false : content.form;
   // Double opt-in (off by default): the mailer is injected (tests) or comes from the env (T22 send_email binding, inert until configured).
   const { mailer: injected, cmp: cmpOption, ...siteOptions } = options;
-  const cmpConfig = resolveCmpConfig(cmpOption ?? content.cmp);
+  // greenput T15 / F13: the GreenPut tenant-site template adopts the shared CMP (duganlabs T19 / F17) and
+  // Consent Mode v2 (duganlabs T20 / F18) by default, so greenput.com and every tenant site render it with no
+  // per-site banner code. A site opts out with content.cmp = false or { enabled: false }; copy and categories
+  // stay config-swappable (default copy is marked lawyer_review_pending). GTM stays off unless cmp.gtm.enabled.
+  const cmpInput = cmpOption ?? content.cmp;
+  const cmpConfig = resolveCmpConfig(cmpInput === undefined || cmpInput === null ? { enabled: true } : cmpInput);
   // No injected mailer: each request gets envMailer(env), the send_email binding mailer when ready (T22), else the fail-closed noop.
   const mailer = injected ? assertMailer(injected) : null;
   const doi = resolveDoubleOptIn(content.signup).enabled;
@@ -122,6 +128,14 @@ export function createTenant(rawContent, brandAssets, options = {}) {
   if (!cmpConfig.enabled && !gtmOptIn) return site;
   return {
     async fetch(request, env, execCtx) {
+      // F14 preferences center (verified channel preferences) on the public tenant host. The footer's no-JS
+      // "Do Not Sell or Share My Personal Information" link goes to /cookie-settings#dl-cmp-sale-share.
+      // Owner APIs inside preferencesRoute stay private-host only.
+      const u = new URL(request.url);
+      if (!u.hostname.startsWith('private.') && (u.pathname === '/preferences' || u.pathname.startsWith('/preferences/') || (u.pathname.startsWith('/api/preferences/') && !u.pathname.startsWith('/api/preferences/owner/')))) {
+        const pref = await preferencesRoute(request, env, { content });
+        if (pref) return pref;
+      }
       const res = await site.fetch(request, env, execCtx);
       return request.method === 'HEAD' ? res : injectLoaderIntoResponse(res, request, { cmp: cmpConfig, content: loaderContent, env });
     },

@@ -54,7 +54,8 @@ test('signup.enabled:false switches the vertical off at runtime (validateTenant 
 });
 
 test('form:false hides lead form, omits client script and Turnstile CSP, and rejects POST /api/lead', async () => {
-  const site = createSite({ ...base, form: false });
+  // greenput T15: the tenant template adopts the CMP by default; this checks the form:false contract with the CMP opted out.
+  const site = createSite({ ...base, form: false, cmp: { enabled: false } });
   const r = await site.fetch(new Request('https://demo.com/'), {});
   const body = await r.text();
   assert.doesNotMatch(body, /id="lead"/);
@@ -169,7 +170,7 @@ test('privateForm validation: needs a leadForm; works with a public apex or form
 
 test('privateForm apex: plain coming-soon page, no form, no Turnstile, POST /api/lead is 404 and never reaches LEADS', async () => {
   const calls = [];
-  const site = createSite(pilot);
+  const site = createSite({ ...pilot, cmp: { enabled: false } }); // greenput T15: CMP opted out to check the plain privateForm apex contract
   const r = await site.fetch(new Request('https://demo.com/'), ownerEnv(calls));
   assert.equal(r.status, 200);
   const body = await r.text();

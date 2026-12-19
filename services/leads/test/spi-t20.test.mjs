@@ -216,7 +216,8 @@ test('guard.sh runs the privacy check; SPI slice leaves live copy, v2 consent wo
   assert.match(read('tools/ci/guard.sh'), /node tools\/compliance\/generate-privacy-inventory\.mjs --check/);
   assert.match(read('tools/ci/guard.sh'), /node tools\/compliance\/generate-ropa\.mjs --check/);
   const migs = readdirSync(resolve(ROOT, 'services/leads/migrations'));
-  assert.ok(!migs.some((m) => /^0022_/.test(m)), 'no 0022 migration needed');
+  // greenput T15 (F13) adds 0022_lead_sale_share_opt_out.sql; the SPI slice (T20) itself adds no migration.
+  assert.ok(!migs.some((m) => /^0022_/.test(m) && m !== '0022_lead_sale_share_opt_out.sql'), 'SPI slice adds no migration');
   assert.match(read('services/leads/migrations/0021_preferences_center.sql'), /limit_sensitive_data INTEGER/);
   const inv = read('docs/compliance/privacy/inventory.json');
   assert.doesNotMatch(inv, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/);

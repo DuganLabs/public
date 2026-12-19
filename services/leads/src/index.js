@@ -19,6 +19,7 @@
 //   GET  /leads?source=&q=&format=json|csv
 import { routeLead } from './routing.js';
 import { detectSpamSignals, flagSpamLead, reclaimSpamRow } from './spam.js';
+import { recordLeadSaleShareFlag } from './sale-share.js';
 import { isSyntheticEmail } from './synthetic.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
@@ -126,6 +127,8 @@ async function addLead(request, env, ctx) {
   const once = async (row) => { if (!logged) { logged = true; await submit(row); } };
   const res = await storeLead(b, env, ctx, ipHash, textHash, now, once);
   if (!logged) await once(await env.DB.prepare('SELECT * FROM leads WHERE email = ? AND source = ?').bind(b.email, b.source).first());
+  // greenput T15 (F13): persist the no-sale/share flag on the stored lead (never fails the submit).
+  await recordLeadSaleShareFlag(env, b);
   return res;
 }
 
