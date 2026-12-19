@@ -34,9 +34,10 @@ test('BaseNative and GreenPut each hand out one implementation across index and 
 });
 
 // Tracked files that may still name the retired kit: protected paths (comment-only, label-gated),
-// history (ADR, product.md, boards and briefs), the archived platform workspace, and this guard's own siblings.
+// history (ADR, product.md, boards and briefs), and this guard's own siblings.
+// greenput/T698931 (F32): the archived platform workspace is no longer exempt; its dead
+// verification scripts that read libs/coming-soon were retired.
 const ALLOWED = [
-  /^apps\/greenput-platform\/workspace\//,
   /(^|\/)wrangler\.[^/]+$/,
   /(^|\/)deploy\.json$/,
   /^libs\/basenative\/src\/auth\//,
