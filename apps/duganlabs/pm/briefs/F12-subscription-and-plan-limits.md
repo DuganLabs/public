@@ -1,6 +1,6 @@
 # F12 — Subscription and plan limits
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CIO +1
