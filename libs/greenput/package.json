@@ -28,7 +28,8 @@
     "./compliance": "./src/compliance.js",
     "./consent-mode": "./src/consent-mode.js",
     "./preferences": "./src/preferences.js",
-    "./cmp": "./src/cmp.js"
+    "./cmp": "./src/cmp.js",
+    "./loader": "./src/loader.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

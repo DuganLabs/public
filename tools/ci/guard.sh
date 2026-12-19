@@ -99,5 +99,11 @@ if ! out=$(node tools/compliance/generate-privacy-inventory.mjs --check 2>&1); t
 else
   echo "guard: $out"
 fi
+# 12. No raw Google Tag Manager snippet outside the single shared loader and its tests (duganlabs T23, F21). Pure node.
+if ! out=$(node tools/ci/gtm-snippet-guard.mjs 2>&1); then
+  err "raw GTM snippet outside libs/greenput/src/loader.js (load GTM only through the shared loader):"; echo "$out" | head -12
+else
+  echo "guard: $out"
+fi
 [[ $fail -eq 0 ]] && echo "guard: ok"
 exit $fail

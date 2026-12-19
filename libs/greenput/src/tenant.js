@@ -7,7 +7,8 @@ import { leadRoutes, ownerRoutes, hubStats } from './site.js';
 import { validateSignup, describeSignup } from './signup.js';
 import { resolveDoubleOptIn, assertMailer } from './doi.js';
 import { envMailer } from './mailer.js';
-import { resolveCmpConfig, cmpRoutes, injectCmpIntoResponse } from './cmp.js';
+import { resolveCmpConfig, cmpRoutes } from './cmp.js';
+import { injectLoaderIntoResponse, resolveLoaderConfig } from './loader.js';
 
 // GreenPut tenant contract (ADR 0008). Validates the hosting keys of
 // apps/<domain>/content.json; page copy and brand stay validated by the kit.
@@ -114,11 +115,15 @@ export function createTenant(rawContent, brandAssets, options = {}) {
     passkeyStore,
     passkeyStoreLabel: 'LEADS (service binding)',
   });
-  if (!cmpConfig.enabled) return site;
+  // duganlabs T23 / F21: every tenant renders consent defaults, the CMP and (only when opted in) GTM
+  // through the shared loader. With GTM off the loader returns exactly the CMP injection output.
+  const loaderContent = { loader: cmpOption?.loader ?? content.loader };
+  const gtmOptIn = resolveLoaderConfig(loaderContent, cmpOption ?? content.cmp).gtm.enabled;
+  if (!cmpConfig.enabled && !gtmOptIn) return site;
   return {
     async fetch(request, env, execCtx) {
       const res = await site.fetch(request, env, execCtx);
-      return request.method === 'HEAD' ? res : injectCmpIntoResponse(res, request, cmpConfig);
+      return request.method === 'HEAD' ? res : injectLoaderIntoResponse(res, request, { cmp: cmpConfig, content: loaderContent, env });
     },
   };
 }

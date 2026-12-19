@@ -6,6 +6,7 @@ import { validateBrand, contrast } from '@duganlabs/basenative/brand';
 import { MARK_KEYS } from '@duganlabs/basenative/marks/index';
 import { CONSENT_VERSION } from './consent.js';
 import { validateCmpConfig } from './cmp.js';
+import { validateLoaderConfig } from './loader.js';
 
 export { CONSENT_VERSION };
 
@@ -96,6 +97,7 @@ export function validateContent(c) {
   }
   need(!c.leadsScope || ['self', 'all'].includes(c.leadsScope), 'leadsScope: self | all');
   if (c.cmp !== undefined) errors.push(...validateCmpConfig(c.cmp));
+  if (c.loader !== undefined) errors.push(...validateLoaderConfig(c.loader));
   return errors;
 }
 
