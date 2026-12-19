@@ -1,6 +1,7 @@
-# F5 — Dogfood BaseNative on the DuganLabs sites
+# F5 — Initial BaseNative token and component adoption (completed; full 11-domain unification in E16)
 
-- status: accepted
+- status: done
+- prs: https://github.com/DuganLabs/public/pull/276, https://github.com/DuganLabs/public/pull/293, https://github.com/DuganLabs/public/pull/437
 - owner: tpm
 - tier: 3
 - worker: CDO +1
@@ -13,7 +14,7 @@
 
 ## Problem
 
-The Dec 5 audit found the shared landing, login, and owner pages render from `libs/coming-soon/src/styles.js` with their own token names, no `data-bn` markup, and `--bn-*` aliases. `apps/basenative-framework/workspace/DESIGN.md` says `--bn-*` is retired. basenative.com itself does not use BaseNative components. The two real consumers are behind the 3.3.0 workspace: `apps/t4bs-game` depends on `@basenative/components` ^2.3.0, and `apps/pendingbusiness-app/workspace/apps/site` on ^0.11.1. The audit also recorded three dark surfaces in use (`#0b0c0e`, `#0F0E0C`, `#0C0B09`). The sites say "Built on BaseNative".
+The Dec 5 audit found the shared landing, login, and owner pages rendered with ad-hoc token names and `--bn-*` aliases, while `apps/t4bs/private` and `apps/pendingbusiness/private` lagged behind the BaseNative 3.x line.
 
 ## Users
 
@@ -21,29 +22,27 @@ Developer. Visitor. Owner.
 
 ## Outcome
 
-The shared chrome uses BaseNative tokens and components, the token names agree with one written rule, and the two app consumers are on the 3.x line.
+Initial shared-UI token mapping (`T7`, `#276`), shared-UI BaseNative adoption (`T8`, `#293`), and 3.x dependency upgrades for `t4bs` and `pendingbusiness` (`T9`, `#437`) shipped. All remaining work to enforce **100% BaseNative across every live page and subdomain of all 11 DuganLabs domains** (zero custom UI/CSS, single domain brand config, CI guard) is tracked under **Epic `E16` (`docs/adr/0011-basenative-unification-zero-custom-ui.md`)** — there is no "coming-soon sites only" scope.
 
 ## Scope
 
-In: three cards. T7 maps tokens and resolves the `--bn-*` rule. T8 switches coming-soon onto BaseNative tokens and a first set of components. T9 upgrades t4bs-game and pendingbusiness-app.
-Out: a new visual language. Landing screenshots stay within an agreed tolerance of the brand sheet.
+In: Completed initial three cards (`T7`, `T8`, `T9`).
+Out: Ongoing 100% BaseNative unification across every page and subdomain of all 11 domains (folded into `E16`: `basenative/T419204`, `t4bs/T582913`, `pendingbusiness/T726415`, `duganlabs/T639147`, `warrendugan/T748302`, `basenative/T815629`, `duganlabs/T904318`).
 
 ## Acceptance criteria
 
-- [ ] T7 (S): a token map and a test. Coming-soon tokens map 1:1 onto BaseNative `--color-*` and `--spacing-*` roles, drift is listed, and `--bn-*` aliases are removed or the DESIGN.md / theme README contradiction is one written rule.
-- [ ] T8 (M): coming-soon consumes `@basenative/components/tokens.css` and at least button, field, checkbox, card, and site-footer from BaseNative (fix the component in BaseNative, not the page). Landing screenshots are pixel-compared to the brand sheet with agreed tolerances. Page weight stays one inlined or cached request, at most the current weight plus 10 KB.
-- [ ] T9 (S): t4bs-game and pendingbusiness-app are on the 3.x line, ds-lint DS009 and DS010 are clean for touched files, and a visual diff is attached.
-- [ ] Brand contrast tests in `brand.test.mjs` still pass. No React or JSX. The baseline ds-lint count does not grow.
+- [x] T7 (S): shared token map and test landed (`#276`).
+- [x] T8 (M): shared landing consumes BaseNative tokens and components (`#293`).
+- [x] T9 (S): `t4bs` and `pendingbusiness` upgraded to BaseNative 3.x (`#437`).
+- [x] Brand contrast tests pass with no React/JSX and non-growing ds-lint baseline.
 
 ## Metrics
 
-`libs/coming-soon/test/brand.test.mjs` and the ds-lint baseline (`apps/basenative-framework/workspace/design-system.baseline.json`).
+`libs/basenative` brand contrast tests and `apps/basenative-framework/workspace/design-system.baseline.json` (ongoing zero-raw-hex enforcement tracked in `E16` / `duganlabs/T904318`).
 
 ## Links
 
-- `libs/coming-soon/src/styles.js`
-- `libs/coming-soon/src/render.js`
-- `apps/basenative-framework/workspace/DESIGN.md`
-- `apps/basenative-framework/workspace/packages/theme/README.md`
-- `apps/t4bs-game/package.json`
-- `apps/pendingbusiness-app/workspace/apps/site/package.json`
+- ADR 0011 (100% BaseNative unification across all 11 domains & subdomains): `docs/adr/0011-basenative-unification-zero-custom-ui.md`
+- Architecture spec: `docs/architecture/basenative-unification.md`
+- Design-system baseline: `docs/design-system/`
+- Epics: `pm/EPICS.md`

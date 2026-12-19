@@ -28,9 +28,10 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: all
   - why: Serve /pm on every domain app that does not have it, roll every board up at private.duganlabs.com/pm, run the TPM and SEM on local Ollama, let the owner write through pull requests, stamp pr: on merge, and seed PM files from new-app.
   - doc: docs/agentic/pm.md
-- [proposed] E6 — Design baseline
+- [proposed] E6 — Design baseline (initial audit completed; ongoing unification folded into E16)
   - apps: all
-  - why: Dec 5 CDO design audit. Standard design acceptance criteria, the brand shell on the separate PendingBusiness and T4BS owner apps, BaseNative dogfood, light-mode fill contrast, favicon ICO fallback, a visual QA gate, the hidden WebAuthn name, docs and component-count drift, and per-page OG cards (also epic E4). Logo marks are warrenmd/F3 on epic E2 (PR #113): Chief decided small-size glyphs, so this epic does not refile that work as blocked.
+  - why: Dec 5 CDO design audit baseline (standard design ACs, initial brand shells, initial shared-UI BaseNative adoption #276/#293/#437, light-mode fill contrast, favicon ICO fallback, visual QA gate, hidden WebAuthn name, docs and component-count drift, and per-page OG cards). Superseded for all ongoing UI work by E16 (ADR 0011): BaseNative unification applies to 100% of every live page and subdomain across all 11 DuganLabs domains with zero custom UI/CSS (no coming-soon-only scope).
+  - superseded_by: E16 (for all ongoing 100% BaseNative unification across all 11 domains and subdomains)
   - source: CDO design audit, 2026-12-05
 
 - [proposed] E7 — Org usage, local models, and cost plan
@@ -77,6 +78,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - source: Warren, via Chief, 2026-12-19
   - doc: docs/adr/0011-basenative-unification-zero-custom-ui.md, docs/architecture/basenative-unification.md
   - design_spec: /workspace/design-audit/basenative-unification-brand-token-spec.md (CDO, 2026-12-19)
+  - design_system: docs/design-system/ (reusable iOS-foundation design-system knowledge base distilled from @basenative/platform & @basenative/ios + modern web guidance — visual/token baseline for all BaseNative work)
 
 - [accepted] E17 — Zero new monorepo app directories to onboard GreenPut businesses (GreenPut + BaseNative builder)
   - priority: P1
@@ -85,3 +87,4 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - source: Warren, via Chief, 2026-12-19
   - doc: docs/adr/0012-basenative-builder-greenput-multitenant.md, docs/architecture/basenative-builder-greenput-generator.md
   - design_spec: /workspace/design-audit/basenative-unification-brand-token-spec.md (CDO, 2026-12-19)
+  - design_system: docs/design-system/ (reusable iOS-foundation design-system knowledge base distilled from @basenative/platform & @basenative/ios + modern web guidance — visual/token baseline for all BaseNative work)
