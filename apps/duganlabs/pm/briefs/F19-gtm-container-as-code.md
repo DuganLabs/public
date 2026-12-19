@@ -1,6 +1,6 @@
 # F19 — Google Tag Manager container as code: shared base, per-app overrides, consent-gated tags
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
