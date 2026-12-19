@@ -29,8 +29,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --accent	css-var	libs/basenative/src/styles.js	13
 --accent	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	84
 --accent	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	85
+--accent	css-var	libs/basenative/test/t278216-brand-ring.test.mjs	21
 --accent	css-var	libs/basenative/test/t278216-brand-ring.test.mjs	22
---accent	css-var	libs/basenative/test/t278216-brand-ring.test.mjs	23
 --accent	css-var	libs/greenput/src/cmp.js	33
 --accent	css-var	libs/greenput/src/preferences.js	111
 --accent	css-var	libs/greenput/src/preferences.js	112
