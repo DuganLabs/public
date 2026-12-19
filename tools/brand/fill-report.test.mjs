@@ -85,3 +85,54 @@ test('CLI: prints the table, writes the light+dark PNG sheet, and importing the 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// basenative T278216: a brand.ring override is shown (ring, ring-on-page, ring dE2000) and flagged "(override)" in the table,
+// JSON and sheet. With no override, rows carry no ringOverride key, so the report output is unchanged.
+test('T278216 override: table, JSON and sheet show the override ring with its contrast and dE2000 and flag it; omitted output has no flag', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { pathToFileURL } = await import('node:url');
+  assert.ok(r.every((x) => !('ringOverride' in x)), 'no existing brand sets brand.ring');
+  assert.doesNotMatch(markdown(r), /override/);
+  assert.doesNotMatch(sheetSvg(r), /override/);
+  assert.doesNotMatch(JSON.stringify(r), /ringOverride/);
+
+  const dir = mkdtempSync(join(tmpdir(), 'fill-report-ring-'));
+  const { realpathSync } = await import('node:fs');
+  const real = realpathSync(dir); // macOS tmpdir is a symlink; the CLI main check compares real paths
+  try {
+    mkdirSync(join(dir, 'tools/brand'), { recursive: true });
+    mkdirSync(join(dir, 'tools/deploy'), { recursive: true });
+    mkdirSync(join(dir, 'libs/basenative/src'), { recursive: true });
+    mkdirSync(join(dir, 'apps/basenative/www'), { recursive: true });
+    for (const f of ['tools/brand/fill-report.mjs', 'tools/brand/color-metrics.mjs', 'tools/deploy/app-dir.mjs', 'libs/basenative/src/brand.js']) {
+      writeFileSync(join(dir, f), readFileSync(join(root, f)));
+    }
+    const content = JSON.parse(readFileSync(join(root, 'apps/basenative/www/content.json'), 'utf8'));
+    content.brand.ring = '#AD8900';
+    writeFileSync(join(dir, 'apps/basenative/www/content.json'), JSON.stringify(content, null, 2));
+    const url = pathToFileURL(join(dir, 'tools/brand/fill-report.mjs')).href;
+    const mod = await import(url);
+    // rows() resolves apps from the cwd, so evaluate it inside the fixture copy.
+    const o = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', 'const m = await import(' + JSON.stringify(url) + '); console.log(JSON.stringify(m.rows()))'], { cwd: real, encoding: 'utf8' }));
+    const light = o.find((x) => x.scheme === 'light');
+    const dark = o.find((x) => x.scheme === 'dark');
+    assert.equal(light.ring, '#ad8900');
+    assert.equal(light.ringOverride, true);
+    assert.ok(light.ringMin >= 3);
+    assert.ok(light.ringDE > 0);
+    assert.equal(dark.ring, null);
+    assert.equal('ringOverride' in dark, false);
+    const md = mod.markdown(o);
+    assert.match(md, /\| basenative \| light \|.*\| #ad8900 \(override\) \| 3\.\d\d \|/);
+    assert.match(md, new RegExp('\\| ' + light.ringDE.toFixed(1) + ' \\|$', 'm'));
+    const json = JSON.parse(execFileSync(process.execPath, [join(real, 'tools/brand/fill-report.mjs'), '--json'], { cwd: real, encoding: 'utf8' }));
+    assert.equal(json.find((x) => x.scheme === 'light').ringOverride, true);
+    assert.equal(json.find((x) => x.scheme === 'light').ring, '#ad8900');
+    const svg = mod.sheetSvg(o);
+    assert.ok(svg.includes('stroke="#ad8900"'));
+    assert.ok(svg.includes('>ring #ad8900 (override) ' + light.ringMin.toFixed(2) + ':1, ring dE2000 ' + light.ringDE.toFixed(1) + '</text>'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
