@@ -9,8 +9,13 @@
    its own layer where it can be beaten by anything in `app` or
    `keyboard`. Without this, `* { margin: 0 }` was killing the
    `margin: 0 auto` on `[data-bn="kb-rows"]` and the on-screen keyboard
-   was not centering on wide viewports. */
-@layer reset, app, keyboard;
+   was not centering on wide viewports.
+   bn-trinity comes first: @basenative/components 3.3.1 trinity.css (imported
+   with via bn-trinity.css) styles tag[data-variant]
+   markup, and T4BS renders [data-bn] markup styled by the compat copy of the
+   3.3.0 component rules. Keeping trinity in the lowest layer lets those
+   rules and the app styles win, so nothing T4BS renders changes. */
+@layer bn-trinity, reset, app, keyboard;
 
 /* Fallback font stacks with swap display for FOUT resilience */
 @font-face {
@@ -52,9 +57,9 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   ul, ol, menu { list-style: none; }
 }
-html, body { background: var(--bn-color-surface); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--color-surface); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 html, body, #app { min-height: 100dvh; }
-body { font-family: 'DM Sans', sans-serif; color: var(--bn-color-text); }
+body { font-family: 'DM Sans', sans-serif; color: var(--color-text); }
 
 .sr-only {
   position: absolute !important;
@@ -88,7 +93,7 @@ body { font-family: 'DM Sans', sans-serif; color: var(--bn-color-text); }
 }
 [data-bn-region="gate"] [data-bn-action="gate-lobby"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2px;
-  color: var(--bn-color-accent-500); border-bottom: 1px solid var(--bn-color-info-border); padding-bottom: 2px;
+  color: var(--palette-accent-500); border-bottom: 1px solid var(--color-border-info); padding-bottom: 2px;
 }
 
 /* SHELL — top-level wrapper added imperatively by main.js / hydrate.js
@@ -113,7 +118,7 @@ body { font-family: 'DM Sans', sans-serif; color: var(--bn-color-text); }
    keyboard sits in flow under the board, sticky to the bottom edge (see
    the KEYBOARD rule), so nothing has to be kept numerically in step. */
 [data-bn-region="shell"] {
-  --rc: var(--bn-color-accent-500);
+  --rc: var(--palette-accent-500);
   --rg: 232,146,10;
   width: 100%;
   display: flex; flex-direction: column; align-items: center;
@@ -176,8 +181,8 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2px;
   z-index: 90; white-space: nowrap; pointer-events: none;
 }
-[data-bn-region="toast"][data-tone="good"]    { background: var(--t4bs-toast-good-bg); color: var(--bn-color-accent-500); border: 1px solid var(--bn-color-info-border); }
-[data-bn-region="toast"][data-tone="bad"]     { background: var(--t4bs-toast-bad-bg); color: var(--bn-color-error-500); border: 1px solid var(--t4bs-toast-bad-border); }
+[data-bn-region="toast"][data-tone="good"]    { background: var(--t4bs-toast-good-bg); color: var(--palette-accent-500); border: 1px solid var(--color-border-info); }
+[data-bn-region="toast"][data-tone="bad"]     { background: var(--t4bs-toast-bad-bg); color: var(--palette-error-500); border: 1px solid var(--t4bs-toast-bad-border); }
 [data-bn-region="toast"][data-tone="great"]   { background: var(--t4bs-toast-great-bg); color: var(--t4bs-gold); border: 1px solid var(--t4bs-gold-border); box-shadow: 0 0 28px var(--t4bs-gold-glow); }
 [data-bn-region="toast"][data-tone="cascade"] { background: var(--t4bs-toast-cascade-bg); color: var(--t4bs-token-accent); border: 1px solid var(--t4bs-token-border-strong); }
 
@@ -191,16 +196,16 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
    [data-bn="card"] / [data-bn="dialog"] rules reading theme.css's
    --bn-* mapping. What's left here is the two things those tokens
    can't carry — T4BS's modal width and its centred text — plus one
-   correction: [data-bn="card"] paints itself var(--bn-color-surface),
+   correction: [data-bn="card"] paints itself var(--color-surface),
    which in T4BS IS the page background (#0C0B09), so a card would
    dissolve into the page. Point it at the raised surface, the same
    #1C1916 T4BS's modal cards have always used. */
 [data-bn="card"] {
-  background: var(--bn-color-surface-raised);
+  background: var(--color-surface-raised);
   /* Every card in T4BS is a modal card, so it takes the modal step of
      the radius ladder (14px) rather than the container step (12px) the
      package defaults a card to. */
-  border-radius: var(--bn-radius-modal);
+  border-radius: var(--size-radius-legacy-modal);
   width: min(420px, 96vw); text-align: center;
   max-height: 92vh; overflow: auto;
 }
@@ -210,12 +215,12 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
    accent color. */
 [data-bn-region="title"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 38px; letter-spacing: 4px;
-  line-height: 1; margin-bottom: 2px; color: var(--bn-color-text); font-weight: 400;
+  line-height: 1; margin-bottom: 2px; color: var(--color-text); font-weight: 400;
 }
-[data-bn-region="title"][data-tone="win"]  { color: var(--bn-color-accent-500); }
-[data-bn-region="title"][data-tone="lose"] { color: var(--bn-color-error-500); }
-[data-bn-region="title"][data-tone="help"] { color: var(--bn-color-accent-500); font-size: 32px; }
-[data-bn-region="title"][data-tone="auth"] { color: var(--bn-color-accent-500); }
+[data-bn-region="title"][data-tone="win"]  { color: var(--palette-accent-500); }
+[data-bn-region="title"][data-tone="lose"] { color: var(--palette-error-500); }
+[data-bn-region="title"][data-tone="help"] { color: var(--palette-accent-500); font-size: 32px; }
+[data-bn-region="title"][data-tone="auth"] { color: var(--palette-accent-500); }
 
 /* Card subtitle — small muted line under the title. */
 [data-bn-region="subtitle"] { font-size: 13px; color: var(--t4bs-text-secondary); margin-bottom: 18px; }
@@ -223,7 +228,7 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
 /* End-of-round score readout — large display number + small "points" label. */
 [data-bn-region="end-score"] {
   display: block;
-  font-family: 'Bebas Neue', sans-serif; font-size: 64px; color: var(--bn-color-text);
+  font-family: 'Bebas Neue', sans-serif; font-size: 64px; color: var(--color-text);
   line-height: 1; margin-bottom: 2px;
 }
 [data-bn-region="score-label"] {
@@ -234,7 +239,7 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
 /* Reveal — the answer phrase shown in the end-of-round card. */
 [data-bn-region="reveal"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 3px;
-  color: var(--bn-color-accent-500); margin-bottom: 6px; line-height: 1.2;
+  color: var(--palette-accent-500); margin-bottom: 6px; line-height: 1.2;
 }
 
 /* Credit / status — small uppercase muted line. Used for "submitted by"
@@ -252,7 +257,7 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
 [data-bn-region="help-body"] { text-align: left; font-size: 13px; line-height: 1.5; color: var(--t4bs-text-body); margin: 8px 0 18px; }
 [data-bn-region="help-body"] p { margin-bottom: 10px; }
 [data-bn-region="help-body"] p:last-child { margin-bottom: 0; }
-[data-bn-region="help-body"] b { color: var(--bn-color-text); }
+[data-bn-region="help-body"] b { color: var(--color-text); }
 [data-bn-region="help-body"] b[data-tone="green"]  { color: var(--t4bs-token-accent); }
 [data-bn-region="help-body"] b[data-tone="yellow"] { color: var(--t4bs-gold); }
 [data-bn-region="help-body"] b[data-tone="red"]    { color: var(--t4bs-danger-bright); }
@@ -301,19 +306,19 @@ a[data-bn-variant="leave"] {
 a[data-bn-variant="leave"] {
   display: flex; align-items: center; justify-content: center;
   inline-size: 100%; min-block-size: 44px; padding: 0 16px;
-  border: 1px solid var(--bn-color-border); border-radius: 8px;
-  color: var(--bn-color-text); text-decoration: none;
+  border: 1px solid var(--color-border); border-radius: 8px;
+  color: var(--color-text); text-decoration: none;
   font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px;
 }
-a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); color: var(--bn-color-accent-500); }
+a[data-bn-variant="leave"]:hover { border-color: var(--palette-accent-500); color: var(--palette-accent-500); }
 
 /* One standing correction, because upstream's default assumes a light
-   theme: the secondary variant paints itself var(--bn-color-surface),
+   theme: the secondary variant paints itself var(--color-surface),
    which in T4BS IS the page background (#0C0B09), so the button would
    dissolve into the page and leave only its border. Point it at the
    raised surface — the same #1C1916 T4BS's secondary buttons have
    always used. */
-[data-bn="button"][data-variant="secondary"] { background: var(--bn-color-surface-raised); }
+[data-bn="button"][data-variant="secondary"] { background: var(--color-surface-raised); }
 
 /* Disabled buttons, T4BS's reading of "unavailable". The package already
    dims to opacity .5, sets cursor: not-allowed and suppresses the hover
@@ -337,26 +342,26 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
   font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--t4bs-text-secondary);
 }
 [data-bn-region="input"] {
-  background: var(--t4bs-surface-input); border: 1.5px solid var(--bn-color-border-control); border-radius: 6px;
-  color: var(--bn-color-text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+  background: var(--t4bs-surface-input); border: 1.5px solid var(--color-border-control); border-radius: 6px;
+  color: var(--color-text); font-family: 'DM Sans', sans-serif; font-size: 15px;
   padding: 11px 12px; outline: none; min-height: 44px; width: 100%;
   transition: border-color .15s;
 }
-[data-bn-region="input"]:focus { border-color: var(--bn-color-accent-500); }
+[data-bn-region="input"]:focus { border-color: var(--palette-accent-500); }
 /* t4bs/T6 (pendingbusiness/F4 contrast AC). The critical inline reset sets
    button{color:inherit} outside any @layer, which beats the components
    layer's own primary-button colour: "SIGN IN WITH PASSKEY" measured
    #F0EDE4 on #E8920A = 2.1:1. Restate the on-primary pairing (#1A0A00,
    7.86:1) here, unlayered, so it wins; and give the secondary button the
    3:1 UI boundary the inputs now carry. */
-[data-bn="button"][data-variant="primary"] { color: var(--bn-color-on-primary); }
+[data-bn="button"][data-variant="primary"] { color: var(--color-text-on-primary); }
 [data-bn="button"][data-variant="secondary"] { border-color: var(--t4bs-border-header-btn); }
 [data-bn-region="hint"] { font-size: 10px; color: var(--t4bs-text-hint); letter-spacing: .5px; }
 
 /* Error output — used standalone (lobby) and inside forms (submit/auth).
    The box itself is @basenative/components' [data-bn="alert"]
    [data-variant="error"], whose background / border / text colour all
-   resolve through the --bn-color-error-bg | -border | -text tokens
+   resolve through the --color-bkg-error | -border | -text tokens
    theme.css points at T4BS's own error red — so the eight declarations
    that used to restate that here are gone. What is left is the brand
    typography those tokens can't carry. The lobby variant under
@@ -380,9 +385,9 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
   overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
 
-.bn-admin-empty { color: var(--bn-color-text-muted); font-size: 13px; padding: 8px 0; }
+.bn-admin-empty { color: var(--color-text-muted); font-size: 13px; padding: 8px 0; }
 .bn-admin-section {
-  font-size: 11px; letter-spacing: 1.5px; color: var(--bn-color-text-muted);
+  font-size: 11px; letter-spacing: 1.5px; color: var(--color-text-muted);
   text-transform: uppercase; margin-top: 10px; margin-bottom: 6px;
 }
 
@@ -423,11 +428,11 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
   padding: 18px; display: flex; flex-direction: column; gap: 12px;
 }
 .bn-admin-queue__meta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.bn-admin-queue__cat  { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; color: var(--bn-color-text); }
+.bn-admin-queue__cat  { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; color: var(--color-text); }
 .bn-admin-queue__by   { font-size: 12px; letter-spacing: 1.2px; color: var(--t4bs-text-secondary); text-transform: uppercase; white-space: nowrap; }
 .bn-admin-queue__phrase {
   font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 2px;
-  color: var(--bn-color-accent-500); line-height: 1.15; word-break: break-word;
+  color: var(--palette-accent-500); line-height: 1.15; word-break: break-word;
 }
 .bn-admin-queue__actions { display: flex; gap: 10px; }
 .bn-admin-queue__actions .bn-admin-btn { min-height: 48px; font-size: 15px; }
@@ -436,44 +441,44 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
 .bn-admin-search-wrap { display: block; }
 .bn-admin-search {
   width: 100%; padding: 12px 14px; border-radius: 8px;
-  background: var(--t4bs-surface-stat); color: var(--bn-color-text); border: 1.5px solid var(--t4bs-border-muted);
+  background: var(--t4bs-surface-stat); color: var(--color-text); border: 1.5px solid var(--t4bs-border-muted);
   font-size: 15px; letter-spacing: .5px; outline: none; min-height: 44px;
 }
-.bn-admin-search:focus { border-color: var(--bn-color-accent-500); box-shadow: 0 0 0 3px var(--t4bs-accent-ring); }
+.bn-admin-search:focus { border-color: var(--palette-accent-500); box-shadow: 0 0 0 3px var(--t4bs-accent-ring); }
 
 .bn-admin-row {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px;
   background: var(--t4bs-surface-card); border: 1.5px solid var(--t4bs-border-card); border-radius: 8px;
   min-height: 52px; margin-bottom: 8px;
 }
-.bn-admin-row__handle { flex: 1; font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 1.5px; color: var(--bn-color-text); }
-.bn-admin-row__handle small { font-family: inherit; font-size: 10px; letter-spacing: 1px; color: var(--bn-color-text-muted); margin-left: 6px; }
+.bn-admin-row__handle { flex: 1; font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 1.5px; color: var(--color-text); }
+.bn-admin-row__handle small { font-family: inherit; font-size: 10px; letter-spacing: 1px; color: var(--color-text-muted); margin-left: 6px; }
 .bn-admin-row__actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .bn-admin-role {
   font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
   padding: 3px 8px; border-radius: 999px;
-  background: var(--t4bs-surface-control); color: var(--bn-color-text-muted); border: 1px solid var(--t4bs-border-muted);
+  background: var(--t4bs-surface-control); color: var(--color-text-muted); border: 1px solid var(--t4bs-border-muted);
 }
-.bn-admin-role--admin     { background: var(--bn-color-info-bg); color: var(--bn-color-accent-500); border-color: var(--bn-color-info-border); }
+.bn-admin-role--admin     { background: var(--color-bkg-info); color: var(--palette-accent-500); border-color: var(--color-border-info); }
 .bn-admin-role--moderator { background: var(--t4bs-token-bg-subtle); color: var(--t4bs-token-accent); border-color: var(--t4bs-token-border); }
 
 .bn-admin-btn {
   border-radius: 6px; cursor: pointer;
   font-family: 'Bebas Neue', sans-serif; letter-spacing: 1.2px;
-  background: var(--t4bs-surface-control); color: var(--bn-color-text-muted); border: 1px solid var(--t4bs-border-muted);
+  background: var(--t4bs-surface-control); color: var(--color-text-muted); border: 1px solid var(--t4bs-border-muted);
   padding: 7px 10px; font-size: 11px; min-height: 32px;
 }
-.bn-admin-btn:hover { color: var(--bn-color-text); border-color: var(--bn-color-accent-500); }
+.bn-admin-btn:hover { color: var(--color-text); border-color: var(--palette-accent-500); }
 .bn-admin-btn:disabled { opacity: .45; cursor: default; }
-.bn-admin-btn--danger:hover { color: var(--bn-color-error-text); border-color: var(--bn-color-error-text); }
+.bn-admin-btn--danger:hover { color: var(--color-text-error); border-color: var(--color-text-error); }
 .bn-admin-btn--ok {
   flex: 1; min-height: 42px; padding: 10px; font-size: 13px; letter-spacing: 1.5px;
   background: var(--t4bs-token-accent); color: var(--t4bs-token-on); border: none;
 }
 .bn-admin-btn--no {
   flex: 1; min-height: 42px; padding: 10px; font-size: 13px; letter-spacing: 1.5px;
-  background: var(--t4bs-surface-busted); color: var(--bn-color-error-text); border: 1px solid var(--bn-color-error-border);
+  background: var(--t4bs-surface-busted); color: var(--color-text-error); border: 1px solid var(--color-border-error);
 }
 
 /* @basenative/keyboard theming.
@@ -496,9 +501,9 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
    eyeballed — see the getKeyStateColors() test in game.test.js for a
    plain-JS re-implementation that keeps these numbers honest. */
 .bn-kb {
-  --kb-bg: var(--bn-color-surface);
+  --kb-bg: var(--color-surface);
   --kb-key-bg: var(--t4bs-kb-key-bg);
-  --kb-key-fg: var(--bn-color-text);
+  --kb-key-fg: var(--color-text);
   --kb-key-active: var(--t4bs-kb-key-active);
 
   /* Every one of these three labels is scoped to the ACTIVE word — the
@@ -520,9 +525,9 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
 
   /* absent ("not in this word", and the key is disabled) — #988570 on
      #1E1C18 = 4.80:1. Reuses
-     --bn-color-text-muted's value (theme.css) instead of a one-off. */
+     --color-text-muted's value (theme.css) instead of a one-off. */
   --kb-key-absent: var(--t4bs-surface-control);
-  --kb-key-absent-fg: var(--bn-color-text-muted);
+  --kb-key-absent-fg: var(--color-text-muted);
 
   --kb-key-radius: 5px;
   --kb-min-tap: 44px;
@@ -531,8 +536,8 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
    fails AA) despite @basenative/keyboard's own --kb-key-primary-fg
    token existing for exactly this. Belt-and-suspenders: set the color
    directly on the class (theme.css sets the token too), same
-   #1A0A00/7.86:1 pairing --bn-color-on-primary carries. */
-.bn-kb-key--enter { color: var(--bn-color-on-primary); }
+   #1A0A00/7.86:1 pairing --color-text-on-primary carries. */
+.bn-kb-key--enter { color: var(--color-text-on-primary); }
 .bn-kb-key--wide { flex: 1.5; }
 .bn-confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
 
@@ -584,7 +589,7 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
 .noscript-msg {
   padding: 24px; text-align: center;
   font-family: system-ui, sans-serif;
-  color: var(--bn-color-text); background: var(--bn-color-surface);
+  color: var(--color-text); background: var(--color-surface);
 }
 
 /* ──────────────────────────────────────────────────────────────────
@@ -600,12 +605,12 @@ a[data-bn-variant="leave"]:hover { border-color: var(--bn-color-accent-500); col
    ────────────────────────────────────────────────────────────────── */
 
 #app {
-  --rc: var(--bn-color-accent-500);
+  --rc: var(--palette-accent-500);
   --rg: 232,146,10;
   display: flex; flex-direction: column; align-items: center;
   padding: max(env(safe-area-inset-top, 0px), 16px) 14px calc(40px + env(safe-area-inset-bottom, 0px));
 }
-body { background: radial-gradient(ellipse 110% 55% at 50% 0%, var(--t4bs-bg-glow) 0%, var(--bn-color-surface) 60%); }
+body { background: radial-gradient(ellipse 110% 55% at 50% 0%, var(--t4bs-bg-glow) 0%, var(--color-surface) 60%); }
 
 /* HEADER — semantic shell. Drives both SSR first paint and the
    post-hydration SPA tree (createHeader emits the same shape).
@@ -617,7 +622,7 @@ header[data-bn-region="header"] {
   margin-top: 4px; margin-bottom: 14px;
   padding: 8px 14px;
   background: var(--t4bs-header-bg); backdrop-filter: blur(8px);
-  border: 1px solid var(--bn-color-border);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
 }
 header[data-bn-region="header"] > nav {
@@ -625,20 +630,20 @@ header[data-bn-region="header"] > nav {
 }
 [data-bn-action="logo"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 23px; letter-spacing: 4px;
-  color: var(--bn-color-text); display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  color: var(--color-text); display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
   background: transparent; border: none; padding: 0;
 }
-[data-bn-action="logo"] em { font-style: normal; color: var(--bn-color-accent-500); }
+[data-bn-action="logo"] em { font-style: normal; color: var(--palette-accent-500); }
 
 header[data-bn-region="header"] output {
   font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 1px;
-  padding: 3px 8px; border-radius: 4px; color: var(--bn-color-text);
+  padding: 3px 8px; border-radius: 4px; color: var(--color-text);
   display: inline-flex; align-items: center; gap: 4px;
 }
 header[data-bn-region="header"] output[data-bn-role="score"] {
   font-size: 19px; min-width: 60px; text-align: right; padding: 0;
 }
-header[data-bn-region="header"] output[data-bn-role="lives"] { border: 1.5px solid var(--bn-color-accent-500); color: var(--bn-color-accent-500); }
+header[data-bn-region="header"] output[data-bn-role="lives"] { border: 1.5px solid var(--palette-accent-500); color: var(--palette-accent-500); }
 header[data-bn-region="header"] output[data-bn-role="tokens"] {
   border: 1.5px solid var(--t4bs-token-accent); color: var(--t4bs-token-accent); box-shadow: 0 0 10px var(--t4bs-token-glow);
 }
@@ -657,13 +662,13 @@ header[data-bn-region="header"] a[href="/admin"] {
 }
 header[data-bn-region="header"] button:hover,
 header[data-bn-region="header"] a[href="/moderate"]:hover,
-header[data-bn-region="header"] a[href="/admin"]:hover { border-color: var(--bn-color-accent-500); color: var(--bn-color-accent-500); }
-header[data-bn-region="header"] [data-bn-action="auth"] { background: var(--bn-color-accent-500); color: var(--bn-color-on-primary); border-color: var(--bn-color-accent-500); }
-header[data-bn-region="header"] [data-bn-action="auth"]:hover { background: var(--bn-color-primary-700); }
+header[data-bn-region="header"] a[href="/admin"]:hover { border-color: var(--palette-accent-500); color: var(--palette-accent-500); }
+header[data-bn-region="header"] [data-bn-action="auth"] { background: var(--palette-accent-500); color: var(--color-text-on-primary); border-color: var(--palette-accent-500); }
+header[data-bn-region="header"] [data-bn-action="auth"]:hover { background: var(--palette-primary-700); }
 header[data-bn-region="header"] [data-bn-action="account"] {
-  color: var(--bn-color-accent-500); border-color: var(--bn-color-info-border); cursor: default;
+  color: var(--palette-accent-500); border-color: var(--color-border-info); cursor: default;
 }
-header[data-bn-region="header"] [aria-current="page"] { color: var(--bn-color-accent-500); border-color: var(--bn-color-info-border); }
+header[data-bn-region="header"] [aria-current="page"] { color: var(--palette-accent-500); border-color: var(--color-border-info); }
 
 /* Narrow phones (390px and down) signed in as moderator/admin while
    playing: logo + score/lives/tokens + ? + MOD + ADM + handle button
@@ -708,7 +713,7 @@ header[data-bn-region="header"] [aria-current="page"] { color: var(--bn-color-ac
 main[data-bn-view="home"] {
   width: 100%; max-width: 540px;
   display: flex; flex-direction: column; align-items: center; gap: 12px;
-  --rc: var(--bn-color-accent-500);
+  --rc: var(--palette-accent-500);
   --rg: 232,146,10;
 }
 main[data-bn-view="home"] [data-bn="alert"] {
@@ -728,7 +733,7 @@ main[data-bn-view="home"] [data-bn-region="stat"] {
 }
 main[data-bn-view="home"] [data-bn-region="stat"] > strong {
   font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1.5px;
-  color: var(--bn-color-text); font-weight: 400;
+  color: var(--color-text); font-weight: 400;
 }
 main[data-bn-view="home"] [data-bn-region="stat"] > small {
   font-size: 9px; letter-spacing: 1.2px; color: var(--t4bs-text-secondary); text-transform: uppercase;
@@ -738,9 +743,9 @@ main[data-bn-view="home"] [data-bn-region="stat"] > small {
 [data-bn-region="day-label"],
 [data-bn-region="preview-note"] {
   font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
-  color: var(--bn-color-accent-500); font-weight: 700; text-align: center;
+  color: var(--palette-accent-500); font-weight: 700; text-align: center;
 }
-[data-bn-region="preview-note"] { color: var(--bn-color-text-muted); }
+[data-bn-region="preview-note"] { color: var(--color-text-muted); }
 
 /* Setting up today's round — a skeleton where the board is about to be. */
 main[data-bn-view="home"] [data-bn-region="daily-loading"] {
@@ -751,25 +756,25 @@ main[data-bn-view="home"] [data-bn-region="daily-loading"] {
 main[data-bn-view="home"] [data-bn-region="daily-done"],
 main[data-bn-view="home"] [data-bn-region="daily-none"] {
   width: 100%; max-width: 480px;
-  background: var(--t4bs-surface-card); border: 1.5px solid var(--bn-color-accent-500); border-radius: 12px;
+  background: var(--t4bs-surface-card); border: 1.5px solid var(--palette-accent-500); border-radius: 12px;
   padding: 28px 18px; text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-main[data-bn-view="home"] [data-bn-region="daily-none"] { border-color: var(--bn-color-border); }
+main[data-bn-view="home"] [data-bn-region="daily-none"] { border-color: var(--color-border); }
 main[data-bn-view="home"] [data-bn-region="daily-none"] > h2 {
-  font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 3px; color: var(--bn-color-text); font-weight: 400;
+  font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 3px; color: var(--color-text); font-weight: 400;
 }
 main[data-bn-view="home"] [data-bn-region="daily-none"] > p { font-size: 13px; color: var(--t4bs-text-secondary); }
 main[data-bn-view="home"] [data-bn-region="daily-result"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 34px; letter-spacing: 4px;
-  color: var(--bn-color-accent-500); font-weight: 400;
+  color: var(--palette-accent-500); font-weight: 400;
 }
 main[data-bn-view="home"] [data-bn-region="daily-score"] {
   font-size: 14px; color: var(--t4bs-text-body); letter-spacing: 1px; text-transform: uppercase;
 }
 main[data-bn-view="home"] [data-bn-region="daily-score"] > strong {
   font-family: 'Bebas Neue', sans-serif; font-size: 40px; letter-spacing: 2px;
-  color: var(--bn-color-text); font-weight: 400; margin-right: 6px; font-variant-numeric: tabular-nums;
+  color: var(--color-text); font-weight: 400; margin-right: 6px; font-variant-numeric: tabular-nums;
 }
 main[data-bn-view="home"] [data-bn-region="daily-cat"] {
   font-size: 11px; color: var(--t4bs-text-secondary); letter-spacing: 1.2px; text-transform: uppercase;
@@ -785,8 +790,8 @@ main[data-bn-view="home"] [data-bn-region="daily-done"] [data-bn="button"] { mar
 [data-bn-region="home-foot"] {
   margin-top: 18px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
 }
-[data-bn-region="home-foot"] a { color: var(--bn-color-text-muted); text-decoration: none; border-bottom: 1px solid var(--bn-color-border-strong); }
-[data-bn-region="home-foot"] a:hover { color: var(--bn-color-accent-500); border-color: var(--bn-color-accent-500); }
+[data-bn-region="home-foot"] a { color: var(--color-text-muted); text-decoration: none; border-bottom: 1px solid var(--color-border-strong); }
+[data-bn-region="home-foot"] a:hover { color: var(--palette-accent-500); border-color: var(--palette-accent-500); }
 
 /* PLAY view — semantic, attribute-driven. Same rules cover the SSR-rendered
    skeleton (which uses [role="group"] words + [role="img"] tiles + the
@@ -797,7 +802,7 @@ main[data-bn-view="home"] [data-bn-region="daily-done"] [data-bn="button"] { mar
 main[data-bn-view="play"] {
   width: 100%; max-width: 540px;
   display: flex; flex-direction: column; align-items: center; gap: 12px;
-  --rc: var(--bn-color-accent-500);
+  --rc: var(--palette-accent-500);
   --rg: 232,146,10;
 }
 /* The daily round is mounted under data-bn-view="home", so every play
@@ -824,9 +829,9 @@ main[data-bn-view] > header[data-bn-region="play-summary"] > h1 {
 
 /* "#42 · capital cities" — #7A7570 measured 4.31:1 at 12px (fails AA's
    4.5:1 for normal-size text). #988570 is the same brand muted token
-   already used elsewhere (theme.css --bn-color-text-muted) at 5.55:1. */
+   already used elsewhere (theme.css --color-text-muted) at 5.55:1. */
 main[data-bn-view] [data-bn-bind="num"] {
-  font-size: 12px; text-transform: uppercase; letter-spacing: 2.5px; color: var(--bn-color-text-muted);
+  font-size: 12px; text-transform: uppercase; letter-spacing: 2.5px; color: var(--color-text-muted);
   margin-bottom: 10px; width: 100%; max-width: 540px; text-align: center;
 }
 
@@ -835,7 +840,7 @@ main[data-bn-view] [data-bn-bind="sub"] {
   font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--t4bs-text-secondary);
   margin-bottom: 18px; text-align: center;
 }
-main[data-bn-view] [data-bn-bind="sub"] strong { color: var(--bn-color-accent-500); font-weight: 600; }
+main[data-bn-view] [data-bn-bind="sub"] strong { color: var(--palette-accent-500); font-weight: 600; }
 
 /* SSR fallback: when no JS has hydrated yet, the summary's plain <p> contains
    inline <small> chunks. Style them as a single uppercase muted line. */
@@ -854,7 +859,7 @@ main[data-bn-view] > header[data-bn-region="play-summary"] > p:not([data-bn-bind
 main[data-bn-view] [data-bn-region="play-hint"] {
   width: 100%; max-width: 540px; text-align: center;
   font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px;
-  color: var(--bn-color-text-muted); margin-bottom: 12px; min-height: 14px; transition: color .4s;
+  color: var(--color-text-muted); margin-bottom: 12px; min-height: 14px; transition: color .4s;
 }
 main[data-bn-view] [data-bn-region="play-hint"][data-active] { color: var(--t4bs-text-warm); }
 
@@ -867,7 +872,7 @@ main[data-bn-view] [data-bn-region="play-cbar"] {
   color: var(--t4bs-token-accent); font-weight: 600;
 }
 main[data-bn-view] [data-bn-region="play-cbar"][data-allin] {
-  background: var(--bn-color-error-bg); border-color: var(--t4bs-danger-border-strong); color: var(--bn-color-error-text);
+  background: var(--color-bkg-error); border-color: var(--t4bs-danger-border-strong); color: var(--color-text-error);
 }
 
 /* THE BOARD — one row of tiles per word. States are boolean attributes on
@@ -913,7 +918,7 @@ main[data-bn-view] [data-bn-region="tile"] {
   border-radius: 5px; display: flex; align-items: center; justify-content: center;
   font-family: 'Bebas Neue', sans-serif; font-size: clamp(21px, 5.2vw, 27px);
   user-select: none; flex-shrink: 0; position: relative;
-  background: var(--t4bs-surface-tile); border: 1.5px solid var(--t4bs-border-muted); color: var(--bn-color-text);
+  background: var(--t4bs-surface-tile); border: 1.5px solid var(--t4bs-border-muted); color: var(--color-text);
   transition: background .2s, color .2s, border-color .2s, transform .2s;
 }
 main[data-bn-view] [data-bn-region="tile"][data-locked],
@@ -921,32 +926,32 @@ main[data-bn-view] [data-bn-region="tile"][data-solved] {
   background: var(--t4bs-tile-anchor-bg); color: var(--t4bs-tile-anchor-fg); border-color: var(--t4bs-tile-anchor-bg);
   box-shadow: var(--t4bs-shadow-tile-anchor);
 }
-main[data-bn-view] [data-bn-region="tile"][data-solved] { background: var(--bn-color-success-500); color: var(--t4bs-tile-green-on); border-color: var(--bn-color-success-500); }
-main[data-bn-view] [data-bn-region="tile"][data-busted] { background: var(--t4bs-surface-busted); color: var(--bn-color-text-muted); border-color: var(--t4bs-surface-busted); }
-main[data-bn-view] [data-bn-region="tile"][data-typed] { border-color: var(--bn-color-accent-500); color: var(--bn-color-text); background: var(--t4bs-surface-tile-typed); }
-main[data-bn-view] [data-bn-region="tile"][data-allin-typed] { border-color: var(--bn-color-error-text); }
-main[data-bn-view] [data-bn-region="tile"][data-cursor] { border-color: var(--bn-color-accent-500); border-style: dashed; }
-main[data-bn-view] [data-bn-region="tile"][data-wagered] { box-shadow: inset 0 -3px 0 var(--bn-color-accent-500); }
+main[data-bn-view] [data-bn-region="tile"][data-solved] { background: var(--palette-success-500); color: var(--t4bs-tile-green-on); border-color: var(--palette-success-500); }
+main[data-bn-view] [data-bn-region="tile"][data-busted] { background: var(--t4bs-surface-busted); color: var(--color-text-muted); border-color: var(--t4bs-surface-busted); }
+main[data-bn-view] [data-bn-region="tile"][data-typed] { border-color: var(--palette-accent-500); color: var(--color-text); background: var(--t4bs-surface-tile-typed); }
+main[data-bn-view] [data-bn-region="tile"][data-allin-typed] { border-color: var(--color-text-error); }
+main[data-bn-view] [data-bn-region="tile"][data-cursor] { border-color: var(--palette-accent-500); border-style: dashed; }
+main[data-bn-view] [data-bn-region="tile"][data-wagered] { box-shadow: inset 0 -3px 0 var(--palette-accent-500); }
 main[data-bn-view] [data-bn-region="tile"][data-wagered]::before {
   content: "2×"; position: absolute; top: -7px; right: -5px;
   font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 700;
-  color: var(--bn-color-on-primary); background: var(--bn-color-accent-500); border-radius: 6px; padding: 0 4px; line-height: 12px;
+  color: var(--color-text-on-primary); background: var(--palette-accent-500); border-radius: 6px; padding: 0 4px; line-height: 12px;
 }
 main[data-bn-view] [data-bn-region="tile"][data-casc-pick] { border-color: var(--t4bs-token-accent); border-style: dashed; cursor: pointer; }
 main[data-bn-view] [data-bn-region="tile"][data-casc-drop] { transform: translateY(-4px); }
 /* Frozen feedback on a past row. */
-main[data-bn-view] [data-bn-region="tile"][data-feedback="green"]  { background: var(--bn-color-success-500); color: var(--t4bs-tile-green-on); border-color: var(--bn-color-success-500); }
-main[data-bn-view] [data-bn-region="tile"][data-feedback="yellow"] { background: var(--bn-color-warning-500); color: var(--t4bs-tile-yellow-on); border-color: var(--bn-color-warning-500); }
-main[data-bn-view] [data-bn-region="tile"][data-feedback="absent"] { background: var(--bn-color-border-strong); color: var(--t4bs-text-secondary); border-color: var(--bn-color-border-strong); }
+main[data-bn-view] [data-bn-region="tile"][data-feedback="green"]  { background: var(--palette-success-500); color: var(--t4bs-tile-green-on); border-color: var(--palette-success-500); }
+main[data-bn-view] [data-bn-region="tile"][data-feedback="yellow"] { background: var(--palette-warning-500); color: var(--t4bs-tile-yellow-on); border-color: var(--palette-warning-500); }
+main[data-bn-view] [data-bn-region="tile"][data-feedback="absent"] { background: var(--color-border-strong); color: var(--t4bs-text-secondary); border-color: var(--color-border-strong); }
 main[data-bn-view] [data-bn-region="past"] [data-bn-region="tile"][data-staked]::before {
   content: "2×"; position: absolute; top: -7px; right: -5px;
   font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 700;
-  color: var(--bn-color-on-primary); background: var(--bn-color-accent-500); border-radius: 6px; padding: 0 4px; line-height: 12px;
+  color: var(--color-text-on-primary); background: var(--palette-accent-500); border-radius: 6px; padding: 0 4px; line-height: 12px;
 }
 main[data-bn-view] [data-bn-region="past"][data-fb-flip] [data-bn-region="tile"] { animation: t4-flip .6s; }
 @keyframes t4-flip { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
 main[data-bn-view] [data-bn-region="attempts"] {
-  font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--bn-color-text-muted);
+  font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--color-text-muted);
 }
 main[data-bn-view] [data-bn-region="attempts"][data-tone="bust"] { color: var(--t4bs-text-warm); }
 @media (prefers-reduced-motion: reduce) {
@@ -958,12 +963,12 @@ main[data-bn-view] [data-bn-region="attempts"][data-tone="bust"] { color: var(--
 /* HINT — the one line under the category that says what to do next. */
 main[data-bn-view] [data-bn-region="play-hint"] {
   width: 100%; max-width: 480px; text-align: center;
-  font-size: 12px; line-height: 1.45; color: var(--bn-color-text-muted); min-height: 1.4em; transition: color .3s;
+  font-size: 12px; line-height: 1.45; color: var(--color-text-muted); min-height: 1.4em; transition: color .3s;
 }
 main[data-bn-view] [data-bn-region="play-hint"][data-active] { color: var(--t4bs-text-warm); }
-main[data-bn-view] [data-bn-region="play-hint"][data-allin] { color: var(--bn-color-error-text); }
+main[data-bn-view] [data-bn-region="play-hint"][data-allin] { color: var(--color-text-error); }
 main[data-bn-view] [data-bn-region="play-meta"] {
-  font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--bn-color-text-muted);
+  font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--color-text-muted);
   margin-bottom: 4px; text-align: center;
 }
 
@@ -980,12 +985,12 @@ main[data-bn-view] [data-bn-region="know-stat"] {
   padding: 6px 4px; background: var(--t4bs-surface-stat); border: 1px solid var(--t4bs-border-subtle); border-radius: 8px;
 }
 main[data-bn-view] [data-bn-region="know-stat"] > strong {
-  font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 1.5px; color: var(--bn-color-text); font-weight: 400;
+  font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 1.5px; color: var(--color-text); font-weight: 400;
 }
 main[data-bn-view] [data-bn-region="know-stat"] > small {
   font-size: 8px; letter-spacing: 1.1px; color: var(--t4bs-text-secondary); text-transform: uppercase; text-align: center;
 }
-main[data-bn-view] [data-bn-region="know-stat"][data-tone="attempts"] > strong { color: var(--bn-color-accent-500); }
+main[data-bn-view] [data-bn-region="know-stat"][data-tone="attempts"] > strong { color: var(--palette-accent-500); }
 main[data-bn-view] [data-bn-region="know-hint"] { font-size: 11px; color: var(--t4bs-text-secondary); text-align: center; line-height: 1.4; }
 
 /* LETTER BANK — what is known to be in the phrase / not in this word. */
@@ -995,14 +1000,14 @@ main[data-bn-view] section[data-bn-region="bank"] {
 main[data-bn-view] [data-bn-region="bank-present"],
 main[data-bn-view] [data-bn-region="bank-absent"] { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 main[data-bn-view] section[data-bn-region="bank"] [data-bn-role="label"] {
-  font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--bn-color-text-muted); margin-right: 2px;
+  font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--color-text-muted); margin-right: 2px;
 }
 main[data-bn-view] section[data-bn-region="bank"] [data-bn-chip] {
   font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 1px;
   padding: 1px 6px; border-radius: 4px;
 }
-main[data-bn-view] section[data-bn-region="bank"] [data-bn-chip="yellow"] { background: var(--bn-color-warning-500); color: var(--t4bs-tile-yellow-on); }
-main[data-bn-view] section[data-bn-region="bank"] [data-bn-chip="absent"] { background: var(--bn-color-border-strong); color: var(--t4bs-text-secondary); }
+main[data-bn-view] section[data-bn-region="bank"] [data-bn-chip="yellow"] { background: var(--palette-warning-500); color: var(--t4bs-tile-yellow-on); }
+main[data-bn-view] section[data-bn-region="bank"] [data-bn-chip="absent"] { background: var(--color-border-strong); color: var(--t4bs-text-secondary); }
 
 /* KEYBOARD ACTIONS — ALL IN and the stake read-out, on the keyboard card. */
 main[data-bn-view] [data-bn-region="kb-actions"] {
@@ -1010,14 +1015,14 @@ main[data-bn-view] [data-bn-region="kb-actions"] {
 }
 main[data-bn-view] button[data-bn-action="all-in"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 2px;
-  color: var(--bn-color-error-text); background: transparent; border: 1.5px solid var(--t4bs-danger-border-strong); border-radius: 100px;
+  color: var(--color-text-error); background: transparent; border: 1.5px solid var(--t4bs-danger-border-strong); border-radius: 100px;
   padding: 6px 14px; min-height: 34px; cursor: pointer; transition: background .15s, transform .1s;
 }
 main[data-bn-view] button[data-bn-action="all-in"]:hover { background: var(--t4bs-danger-bg-hover); }
 main[data-bn-view] button[data-bn-action="all-in"][data-on] { background: var(--t4bs-danger-bright); color: var(--t4bs-danger-on); border-color: var(--t4bs-danger-bright); }
 main[data-bn-view] button[data-bn-action="all-in"]:disabled { opacity: .4; cursor: default; }
 main[data-bn-view] [data-bn-region="stake-label"] {
-  font-family: 'Bebas Neue', sans-serif; font-size: 12px; letter-spacing: 1.5px; color: var(--bn-color-accent-500);
+  font-family: 'Bebas Neue', sans-serif; font-size: 12px; letter-spacing: 1.5px; color: var(--palette-accent-500);
 }
 main[data-bn-view] section[data-bn-region="keyboard"][data-allin] { border-color: var(--t4bs-danger-border-strong); }
 
@@ -1026,8 +1031,8 @@ main[data-bn-view] section[data-bn-region="keyboard"][data-allin] { border-color
    see is what you send. */
 [data-bn-region="end-card-image"] {
   display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630;
-  border-radius: 10px; border: 1px solid var(--bn-color-border); margin: 10px 0 12px;
-  background: var(--bn-color-surface);
+  border-radius: 10px; border: 1px solid var(--color-border); margin: 10px 0 12px;
+  background: var(--color-surface);
 }
 /* END CARD — the "how" line under the verdict. */
 [data-bn-region="how"] { font-size: 13px; color: var(--t4bs-text-soft); margin: 4px 0 8px; }
@@ -1036,7 +1041,7 @@ main[data-bn-view] section[data-bn-region="keyboard"][data-allin] { border-color
    "Free play · streak untouched". */
 [data-bn-region="end-mode"] {
   font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
-  color: var(--bn-color-accent-500); margin-bottom: 10px;
+  color: var(--palette-accent-500); margin-bottom: 10px;
 }
 
 /* KEYBOARD — in flow, directly under the bank, and sticky to the bottom
@@ -1049,7 +1054,7 @@ main[data-bn-view] section[data-bn-region="keyboard"] {
   position: sticky; bottom: 0; z-index: 30;
   width: 100%; max-width: 568px;
   background: var(--t4bs-surface-card);
-  border: 1px solid var(--bn-color-border);
+  border: 1px solid var(--color-border);
   border-radius: 16px 16px 0 0;
   box-shadow: var(--t4bs-shadow-tray);
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom,0px));
@@ -1062,7 +1067,7 @@ main[data-bn-view] .bn-kb-key:disabled { cursor: default; }
    section per category; inside, one row per phrase with a Preview link. */
 main[data-bn-view="moderate"] [data-bn-region="catalogue-section"] > h2 {
   font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2.5px;
-  font-weight: 400; color: var(--bn-color-text-muted); text-transform: uppercase; margin-bottom: 2px;
+  font-weight: 400; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 2px;
 }
 main[data-bn-view="moderate"] [data-bn-region="catalogue-note"] {
   font-size: 11px; line-height: 1.45; color: var(--t4bs-text-secondary); margin-bottom: 10px;
@@ -1082,9 +1087,9 @@ main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-h
   display: flex; align-items: center; gap: 10px;
   min-height: 48px; padding: 12px 16px; cursor: pointer;
   font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2.5px;
-  color: var(--bn-color-text); background: transparent; border: none;
+  color: var(--color-text); background: transparent; border: none;
 }
-main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-header"]:hover { color: var(--bn-color-accent-500); }
+main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-header"]:hover { color: var(--palette-accent-500); }
 main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-content"] { padding: 0 12px 12px; }
 main[data-bn-view="moderate"] [data-bn-region="phrases"] {
   display: flex; flex-direction: column; gap: 6px; list-style: none; padding: 0; margin: 0;
@@ -1095,16 +1100,16 @@ main[data-bn-view="moderate"] [data-bn-region="phrase-row"] {
   padding: 10px 14px; background: var(--t4bs-surface-stat); border: 1px solid var(--t4bs-border-subtle); border-radius: 8px;
 }
 main[data-bn-view="moderate"] [data-bn-region="phrase-row"] [data-bn-cell="phrase"] {
-  grid-area: phrase; font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; color: var(--bn-color-text);
+  grid-area: phrase; font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; color: var(--color-text);
 }
 main[data-bn-view="moderate"] [data-bn-region="phrase-row"] small {
   grid-area: meta; font-size: 10px; letter-spacing: 1.2px; color: var(--t4bs-text-secondary); text-transform: uppercase;
 }
 main[data-bn-view="moderate"] [data-bn-region="phrase-row"] a[data-bn-action="preview"] {
   grid-area: preview; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
-  color: var(--bn-color-accent-500); text-decoration: none; padding: 8px 10px; border: 1px solid var(--bn-color-border-strong); border-radius: 6px;
+  color: var(--palette-accent-500); text-decoration: none; padding: 8px 10px; border: 1px solid var(--color-border-strong); border-radius: 6px;
 }
-main[data-bn-view="moderate"] [data-bn-region="phrase-row"] a[data-bn-action="preview"]:hover { border-color: var(--bn-color-accent-500); }
+main[data-bn-view="moderate"] [data-bn-region="phrase-row"] a[data-bn-action="preview"]:hover { border-color: var(--palette-accent-500); }
 
 /* SUBMIT / MODERATE / ADMIN — minimum SSR styling so the static shell
    for these admin-only routes isn't unstyled while JS loads. */
@@ -1144,7 +1149,7 @@ main[data-bn-view="submit"] [data-bn-region="preview"] {
   min-height: 74px;
 }
 main[data-bn-view="submit"] [data-bn-region="preview"] > p {
-  color: var(--bn-color-text-muted); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--color-text-muted); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
 }
 main[data-bn-view="submit"] [data-bn-region="preview"] > [role="group"] {
   display: flex; gap: 3px;
@@ -1156,11 +1161,11 @@ main[data-bn-view="submit"] [data-bn-region="preview"] [data-bn-region="preview-
   width: 30px; height: 34px; border-radius: 4px; padding: 0; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   font-family: 'Bebas Neue', sans-serif; font-size: 18px;
-  background: var(--t4bs-surface-control); border: 1px solid var(--t4bs-border-muted); color: var(--bn-color-text);
+  background: var(--t4bs-surface-control); border: 1px solid var(--t4bs-border-muted); color: var(--color-text);
   transition: background .15s, border-color .15s;
 }
 main[data-bn-view="submit"] [data-bn-region="preview"] [data-bn-region="preview-tile"]:hover {
-  border-color: var(--bn-color-accent-500);
+  border-color: var(--palette-accent-500);
 }
 main[data-bn-view="submit"] [data-bn-region="preview"] [data-bn-region="preview-tile"][data-anchor] {
   background: var(--t4bs-token-accent); border-color: var(--t4bs-token-accent); color: var(--t4bs-token-on);
@@ -1183,15 +1188,15 @@ main[data-bn-view="submit"] [data-bn-region="preview"] [data-bn-region="preview-
    flex child the centring expects. */
 dialog[open] {
   position: fixed; inset: 0; width: 100%; height: 100%;
-  background: var(--bn-scrim); backdrop-filter: blur(6px);
+  background: var(--color-bkg-scrim); backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center;
   padding: 16px; border: none; z-index: 100;
-  color: var(--bn-color-text); max-width: none; max-height: none;
+  color: var(--color-text); max-width: none; max-height: none;
   overflow: auto;
 }
 dialog[data-bn="dialog"] > [data-bn="dialog-header"]:not(:has(*)) { display: none; }
 dialog[data-bn="dialog"] > [data-bn="dialog-body"] { display: contents; }
-dialog::backdrop { background: var(--bn-scrim); }
+dialog::backdrop { background: var(--color-bkg-scrim); }
 
 /* NOT-FOUND */
 main[data-bn-view="not-found"] {
@@ -1201,7 +1206,7 @@ main[data-bn-view="not-found"] {
 }
 main[data-bn-view="not-found"] > h1 {
   font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 4px;
-  color: var(--bn-color-accent-500);
+  color: var(--palette-accent-500);
 }
 
 /* ────────────────────────────────────────────────────────────────── */
@@ -1227,7 +1232,7 @@ main[data-bn-view="admin"] [data-bn-region="scroll"] { overflow-x: auto; width: 
 main[data-bn-view="admin"] table { font-size: 13px; white-space: nowrap; }
 main[data-bn-view="admin"] table td[data-bn-cell="phrase"] { white-space: normal; min-width: 14rem; }
 main[data-bn-view="admin"] tr[data-suspicious] td:first-child::before {
-  content: '⚠ '; color: var(--bn-color-accent-500);
+  content: '⚠ '; color: var(--palette-accent-500);
 }
 main[data-bn-view="admin"] tr[data-status="retired"] { opacity: .5; }
 main[data-bn-view="admin"] [data-bn-region="numbers"] {
@@ -1237,17 +1242,17 @@ main[data-bn-view="admin"] [data-bn-region="number"] {
   background: var(--t4bs-surface-card); border: 1px solid var(--t4bs-border-muted); border-radius: 8px; padding: 10px 12px;
 }
 main[data-bn-view="admin"] [data-bn-region="number"] > strong {
-  display: block; font-family: 'Bebas Neue', sans-serif; font-size: 28px; line-height: 1; color: var(--bn-color-text);
+  display: block; font-family: 'Bebas Neue', sans-serif; font-size: 28px; line-height: 1; color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 main[data-bn-view="admin"] [data-bn-region="number"] > small {
-  display: block; margin-top: 4px; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--bn-color-text-muted);
+  display: block; margin-top: 4px; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--color-text-muted);
 }
-main[data-bn-view="admin"] [data-bn-region="day-row"][data-today] { outline: 1.5px solid var(--bn-color-accent-500); outline-offset: -1px; }
-main[data-bn-view="admin"] [data-bn-region="pin"] { font: inherit; background: var(--bn-color-surface); color: var(--bn-color-text); border: 1px solid var(--bn-color-border-strong); border-radius: 4px; padding: 4px 6px; max-width: 16rem; }
+main[data-bn-view="admin"] [data-bn-region="day-row"][data-today] { outline: 1.5px solid var(--palette-accent-500); outline-offset: -1px; }
+main[data-bn-view="admin"] [data-bn-region="pin"] { font: inherit; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border-strong); border-radius: 4px; padding: 4px 6px; max-width: 16rem; }
 main[data-bn-view="admin"] [data-bn-region="edit-form"] { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; align-items: end; margin: 12px 0; padding: 12px; background: var(--t4bs-surface-card); border: 1px solid var(--t4bs-border-muted); border-radius: 8px; }
-main[data-bn-view="admin"] [data-bn-region="edit-form"] label { display: grid; gap: 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--bn-color-text-muted); }
-main[data-bn-view="admin"] [data-bn-region="edit-form"] input { font: inherit; background: var(--bn-color-surface); color: var(--bn-color-text); border: 1px solid var(--bn-color-border-strong); border-radius: 4px; padding: 6px 8px; min-height: 36px; }
+main[data-bn-view="admin"] [data-bn-region="edit-form"] label { display: grid; gap: 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-muted); }
+main[data-bn-view="admin"] [data-bn-region="edit-form"] input { font: inherit; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border-strong); border-radius: 4px; padding: 6px 8px; min-height: 36px; }
 main[data-bn-view="admin"] [data-bn-region="edit-form"] [data-bn-span="2"] { grid-column: 1 / -1; }
 main[data-bn-view="admin"] [data-bn-region="decided"] li { padding: 8px 0; border-bottom: 1px solid var(--t4bs-border-muted); font-size: 13px; }
-main[data-bn-view="admin"] [data-bn-region="decided"] li small { color: var(--bn-color-text-muted); }
+main[data-bn-view="admin"] [data-bn-region="decided"] li small { color: var(--color-text-muted); }

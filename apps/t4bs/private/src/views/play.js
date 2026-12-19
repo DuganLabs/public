@@ -20,7 +20,7 @@
 
 import { signal, computed, effect } from "@basenative/runtime";
 import { Keyboard } from "@basenative/keyboard";
-import { renderCard, renderDialog } from "@basenative/components";
+import { renderCard, renderDialog } from "../lib/bn-components.js";
 import { bnButton, fromHTML, h } from "../lib/dom.js";
 import { bindAttr, bindHidden, bindText } from "../lib/bind.js";
 import { api } from "../lib/api.js";
@@ -119,7 +119,17 @@ export function createPlay({
     const a = active();
     if (a === null || done(a)) {
       const next = wordSolved().findIndex((solved, i) => !solved && !busted()[i]);
-      if (next !== -1) active.set(next);
+      if (next !== -1) {
+        // @basenative/runtime 3.x throws BN_EFFECT_LOOP when an effect writes a
+        // signal it reads. Defer the write; re-check because the player may
+        // have picked another word before it runs.
+        const from = a;
+        queueMicrotask(() => {
+          const cur = active.peek();
+          if (cur !== from) return;
+          if (cur === null || done(cur)) active.set(next);
+        });
+      }
     }
   });
 

@@ -314,10 +314,12 @@ describe("no component renders with an undeclared variant", () => {
      gets a test rather than a code review. */
 
   const require_ = createRequire(import.meta.url);
-  const PACKAGE_CSS = readFileSync(
-    join(dirname(require_.resolve("@basenative/components")), "components.css"),
-    "utf8",
-  );
+  // @basenative/components 3.3.1 no longer ships src/components.css; the
+  // [data-bn] component styles live in the app's compat copy (3.3.0 rules).
+  const PACKAGE_CSS = [
+    readFileSync(new URL("../src/bn-components-compat.css", import.meta.url), "utf8"),
+    readFileSync(join(dirname(require_.resolve("@basenative/components")), "../dist/trinity.css"), "utf8"),
+  ].join("\n");
 
   /** Variants the @basenative/components stylesheet declares, for any component. */
   const declaredPackage = new Set(

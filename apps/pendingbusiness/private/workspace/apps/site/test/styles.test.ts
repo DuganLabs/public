@@ -70,7 +70,7 @@ function token(name: string): string {
 describe('cascade layer order', () => {
   it('declares the site order before importing the component CSS', () => {
     const layerAt = source.search(
-      /^@layer tokens, reset, base, layout, components, states, state;/m,
+      /^@layer bn-trinity, tokens, reset, base, layout, components, states, state;/m,
     );
     const importAt = source.indexOf("@import '@basenative/components/css'");
     expect(layerAt).toBeGreaterThanOrEqual(0);
@@ -79,7 +79,8 @@ describe('cascade layer order', () => {
 
   it('the first @layer statement in the bundle puts base below components and state above', () => {
     const [first] = layerStatements(bundled);
-    expect(first).toBe('tokens,reset,base,layout,components,states,state');
+    // bn-trinity (lowest) holds the 3.3.1 trinity.css so it cannot restyle PB's [data-bn] markup.
+    expect(first).toBe('bn-trinity,tokens,reset,base,layout,components,states,state');
     const order = first!.split(',');
     expect(order.indexOf('base')).toBeLessThan(order.indexOf('components'));
     expect(order.indexOf('components')).toBeLessThan(order.indexOf('state'));
@@ -113,7 +114,7 @@ describe('site rules', () => {
     // Every button on the site is renderButton output now, so the 48px
     // target reaches it through the package's shared control rule rather
     // than a site rule of our own.
-    expect(source).toMatch(/--bn-control-height:\s*var\(--touch-target\)/);
+    expect(source).toMatch(/--size-control-height:\s*var\(--touch-target\)/);
     expect(source).toMatch(/\[data-bn='btn-primary'\]\s*\{/);
     expect(source).not.toMatch(/button:not\(\[data-bn='button'\]\)/);
   });
@@ -148,7 +149,7 @@ describe('site rules', () => {
   });
 
   /*
-   * Every button resolves to a 48px target through --bn-control-height; the
+   * Every button resolves to a 48px target through --size-control-height; the
    * header nav was the one control that never did — 16px tall, no padding,
    * on all four signed-in pages.
    */
@@ -208,23 +209,23 @@ describe('site rules', () => {
   /*
    * The confirm dialog shipped a Confirm button at 3.66:1 and a Revoke at
    * 3.68:1 (2.72:1 hovered) because @basenative/components 0.7.0 hardcoded
-   * white on whatever --bn-color-primary-600 / --bn-color-error-600 resolved
+   * white on whatever --palette-primary-600 / --palette-error-600 resolved
    * to, and there was no token for the foreground. These pin the fix: the
    * fills are the brand colours and the labels are the dark inks.
    */
   it('renders readable text on the filled button variants', () => {
-    expect(source).toMatch(/--bn-color-primary-600:\s*var\(--accent\)/);
-    expect(source).toMatch(/--bn-color-on-primary:\s*var\(--accent-ink\)/);
+    expect(source).toMatch(/--palette-primary-600:\s*var\(--accent\)/);
+    expect(source).toMatch(/--color-text-on-primary:\s*var\(--accent-ink\)/);
     expect(contrast(token('--accent'), token('--accent-ink'))).toBeGreaterThanOrEqual(4.5);
 
     // --danger is an alias of --loss in the palette; the hex lives on --loss.
-    expect(source).toMatch(/--bn-color-error-600:\s*var\(--loss\)/);
-    expect(source).toMatch(/--bn-color-on-error:\s*var\(--bg\)/);
+    expect(source).toMatch(/--palette-error-600:\s*var\(--loss\)/);
+    expect(source).toMatch(/--color-text-on-error:\s*var\(--bg\)/);
     expect(contrast(token('--loss'), token('--bg'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("points the component control surface at the site's own input fill", () => {
-    expect(source).toMatch(/--bn-color-surface-control:\s*var\(--surface-2\)/);
+    expect(source).toMatch(/--color-surface-control:\s*var\(--surface-2\)/);
     expect(contrast(token('--ink'), token('--surface-2'))).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -371,17 +372,17 @@ describe('rendered markup and the stylesheet agree', () => {
      * unlayered or a light-mode OS gets a #fef2f2 alert on a near-black card.
      */
     for (const name of [
-      '--bn-color-success-badge-bg',
-      '--bn-color-warning-badge-bg',
-      '--bn-color-error-badge-bg',
-      '--bn-color-info-bg',
-      '--bn-color-error-bg',
-      '--bn-color-error-border',
-      '--bn-color-error-text',
-      '--bn-color-error-fg',
-      '--bn-color-success-bg',
-      '--bn-color-warning-bg',
-      '--bn-color-info-border',
+      '--color-bkg-success-badge',
+      '--color-bkg-warning-badge',
+      '--color-bkg-error-badge',
+      '--color-bkg-info',
+      '--color-bkg-error',
+      '--color-border-error',
+      '--color-text-error',
+      '--color-text-error-fg',
+      '--color-bkg-success',
+      '--color-bkg-warning',
+      '--color-border-info',
     ]) {
       const at = source.indexOf(`${name}:`);
       expect(at, `${name} is not bridged`).toBeGreaterThan(-1);
@@ -405,4 +406,134 @@ describe('rendered markup and the stylesheet agree', () => {
     expect(numeric?.[1]).not.toMatch(/font-family/);
     expect(source).not.toMatch(/\[data-bn='input'\]\[type='number'\][^{]*\{[^}]*var\(--mono\)/);
   });
+});
+
+describe('PB short token names win over BaseNative 3.3.0 unlayered aliases', () => {
+  /*
+   * BaseNative 3.3.0 ships --accent, --surface-2, --surface-3, --border,
+   * --border-strong, --danger, --radius-sm and --radius-pill as unlayered
+   * :root aliases. PB declares the same names in @layer tokens, and unlayered
+   * beats layered, so the effective value is decided by the cascade, not by
+   * what PB's block says. This resolves the cascade over the bundled
+   * stylesheet the way a browser does for :root (importance, then unlayered
+   * over layered, then source order; every selector involved is :root or a
+   * :root[...] form of equal or lower specificity that matches a root with no
+   * data-theme), then substitutes var() references.
+   */
+  type Decl = { value: string; layered: boolean; important: boolean; order: number };
+
+  function rootDecls(css: string, scheme: 'light' | 'dark'): Map<string, Decl> {
+    const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const winners = new Map<string, Decl>();
+    let order = 0;
+    const beats = (a: Decl, b: Decl | undefined): boolean => {
+      if (!b) return true;
+      if (a.important !== b.important) return a.important;
+      const aLayered = a.important ? !a.layered : a.layered;
+      const bLayered = b.important ? !b.layered : b.layered;
+      if (aLayered !== bLayered) return !aLayered;
+      return a.order > b.order;
+    };
+    const mediaApplies = (q: string): boolean => {
+      const m = /prefers-color-scheme:\s*(light|dark)/.exec(q);
+      return m ? m[1] === scheme : false;
+    };
+    const selectorMatchesRoot = (sel: string): boolean =>
+      sel.split(',').some(s => {
+        s = s.trim();
+        if (s === ':root' || s === 'html') return true;
+        if (s === ':root:not([data-theme="light"])' || s === ":root:not([data-theme='light'])")
+          return true;
+        return false;
+      });
+    const record = (body: string, layered: boolean) => {
+      for (const d of body.split(';')) {
+        const i = d.indexOf(':');
+        if (i < 0) continue;
+        const name = d.slice(0, i).trim();
+        if (!name.startsWith('--')) continue;
+        let value = d.slice(i + 1).trim();
+        const important = /!important$/.test(value);
+        value = value.replace(/\s*!important$/, '');
+        const cand = { value, layered, important, order: order++ };
+        if (beats(cand, winners.get(name))) winners.set(name, cand);
+      }
+    };
+    const walk = (chunk: string, layered: boolean, active: boolean) => {
+      let i = 0;
+      while (i < chunk.length) {
+        const open = chunk.indexOf('{', i);
+        if (open < 0) break;
+        const prelude = chunk.slice(i, open).trim().replace(/^;+/, '').trim();
+        let depth = 1;
+        let j = open + 1;
+        while (j < chunk.length && depth > 0) {
+          if (chunk[j] === '{') depth++;
+          else if (chunk[j] === '}') depth--;
+          j++;
+        }
+        const body = chunk.slice(open + 1, j - 1);
+        if (prelude.startsWith('@media')) {
+          walk(body, layered, active && mediaApplies(prelude));
+        } else if (prelude.startsWith('@layer')) {
+          if (body.trim()) walk(body, true, active);
+        } else if (prelude.startsWith('@')) {
+          // @supports, @keyframes, @font-face: not token sources here.
+        } else if (active && selectorMatchesRoot(prelude)) {
+          record(body, layered);
+        }
+        i = j;
+      }
+    };
+    walk(text, false, true);
+    return winners;
+  }
+
+  function resolve(decls: Map<string, Decl>, name: string, depth = 0): string {
+    const d = decls.get(name);
+    if (!d || depth > 20) return '';
+    return d.value
+      .replace(/var\((--[a-z0-9-]+)(?:,\s*([^)]*))?\)/g, (_, ref: string, fallback?: string) => {
+        const v = resolve(decls, ref, depth + 1);
+        return v || (fallback ?? '');
+      })
+      .trim()
+      .toLowerCase();
+  }
+
+  const expected = {
+    dark: {
+      '--accent': '#8696ab',
+      '--surface-2': '#221f1b',
+      '--surface-3': '#2c2924',
+      '--danger': '#ff6b8a',
+      '--radius-sm': '5px',
+      '--radius-pill': '999px',
+    },
+    light: {
+      '--accent': '#475569',
+      '--surface-2': '#ffffff',
+      '--surface-3': '#e9e4d8',
+      '--danger': '#b0143c',
+      '--radius-sm': '5px',
+      '--radius-pill': '999px',
+    },
+  } as const;
+
+  for (const scheme of ['light', 'dark'] as const) {
+    it('computes PB brand values on :root in ' + scheme + ' mode', () => {
+      const decls = rootDecls(bundled, scheme);
+      for (const [name, want] of Object.entries(expected[scheme])) {
+        expect(resolve(decls, name), name + ' (' + scheme + ')').toBe(want);
+      }
+      // --border / --border-strong are PB's ink-at-alpha rules, not the
+      // package's grey separators.
+      expect(resolve(decls, '--border')).toMatch(
+        /^color-mix\(in srgb, #(1a1814|f0ede4) 14%, transparent\)$/,
+      );
+      expect(resolve(decls, '--border-strong')).toMatch(
+        /^color-mix\(in srgb, #(1a1814|f0ede4) 26%, transparent\)$/,
+      );
+    });
+  }
 });

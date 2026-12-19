@@ -2,7 +2,7 @@
    Engine logic stays in shared/engine.js (server-side).
    These functions are presentation-only — they shape session state for the UI. */
 
-import { renderAccordion } from "@basenative/components";
+import { renderAccordion } from "./bn-components.js";
 import { escapeAttr, escapeText } from "@basenative/runtime/shared/escape";
 
 /* ── THE WORD-GUESSING BOARD — client helpers ──────────────────────────

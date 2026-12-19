@@ -1,0 +1,7 @@
+/* @basenative/components 3.3.1 trinity.css, loaded into the lowest cascade
+   layer (bn-trinity, declared first in styles.css). trinity.css styles
+   tag[data-variant] markup and also matches some [data-bn] elements that carry
+   data-variant (cards, buttons) plus shared landmarks. T4BS renders [data-bn]
+   markup styled by bn-components-compat.css (the 3.3.0 component rules), so
+   keeping trinity below every other layer leaves the rendered look unchanged. */
+@import "@basenative/components/trinity.css" layer(bn-trinity);

@@ -21,18 +21,18 @@ const esc = (s) => String(s)
 /* Shared "wrap" chrome for both the real share landing page below and
    the not-found page — same brand shell so a mangled or typo'd link
    doesn't dead-end on a bare plain-text response with no way back. */
-const PAGE_STYLE = `:root{color-scheme:dark;--bn-color-surface:#0C0B09;--bn-color-text:#F0EDE4;--bn-color-text-muted:#988570;--bn-color-border:#2C2926;--bn-color-accent-500:#E8920A;--bn-color-on-primary:#1A0A00;--t4bs-focus-outline:#FFD700}
-    :root[data-theme="light"]{--bn-color-surface:#FBF8F3;--bn-color-text:#1B1814;--bn-color-text-muted:#5C5043;--bn-color-border:#D6CEC2;--bn-color-accent-500:#A65D00;--bn-color-on-primary:#FFFFFF;--t4bs-focus-outline:#8A4B00}
-    html,body{margin:0;min-height:100%;background:var(--bn-color-surface);color:var(--bn-color-text);font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;}
+const PAGE_STYLE = `:root{color-scheme:dark;--color-surface:#0C0B09;--color-text:#F0EDE4;--color-text-muted:#988570;--color-border:#2C2926;--palette-accent-500:#E8920A;--color-text-on-primary:#1A0A00;--t4bs-focus-outline:#FFD700}
+    :root[data-theme="light"]{--color-surface:#FBF8F3;--color-text:#1B1814;--color-text-muted:#5C5043;--color-border:#D6CEC2;--palette-accent-500:#A65D00;--color-text-on-primary:#FFFFFF;--t4bs-focus-outline:#8A4B00}
+    html,body{margin:0;min-height:100%;background:var(--color-surface);color:var(--color-text);font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;}
     :focus-visible{outline:2px solid var(--t4bs-focus-outline);outline-offset:2px;border-radius:4px;}
     .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:18px;padding:24px;text-align:center;box-sizing:border-box;}
-    h1{margin:0;font-size:clamp(40px,9vw,96px);letter-spacing:-2px;color:var(--bn-color-accent-500);font-weight:800;}
-    p{margin:0;font-size:18px;color:var(--bn-color-text-muted);}
-    img{display:block;width:min(100%,640px);height:auto;aspect-ratio:1200/630;border-radius:14px;border:1px solid var(--bn-color-border);}
-    a{color:var(--bn-color-accent-500);text-decoration:none;font-weight:700;}
-    a.play{display:inline-block;background:var(--bn-color-accent-500);color:var(--bn-color-on-primary);border-radius:100px;padding:14px 28px;font-size:16px;letter-spacing:.5px;}
-    a.skip{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-200%);padding:10px 14px;background:var(--bn-color-accent-500);color:var(--bn-color-on-primary);font:600 14px 'DM Sans',system-ui,sans-serif;border-radius:6px;text-decoration:none}
-    a.skip:focus{transform:none;outline:2px solid var(--bn-color-text);outline-offset:2px}
+    h1{margin:0;font-size:clamp(40px,9vw,96px);letter-spacing:-2px;color:var(--palette-accent-500);font-weight:800;}
+    p{margin:0;font-size:18px;color:var(--color-text-muted);}
+    img{display:block;width:min(100%,640px);height:auto;aspect-ratio:1200/630;border-radius:14px;border:1px solid var(--color-border);}
+    a{color:var(--palette-accent-500);text-decoration:none;font-weight:700;}
+    a.play{display:inline-block;background:var(--palette-accent-500);color:var(--color-text-on-primary);border-radius:100px;padding:14px 28px;font-size:16px;letter-spacing:.5px;}
+    a.skip{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-200%);padding:10px 14px;background:var(--palette-accent-500);color:var(--color-text-on-primary);font:600 14px 'DM Sans',system-ui,sans-serif;border-radius:6px;text-decoration:none}
+    a.skip:focus{transform:none;outline:2px solid var(--color-text);outline-offset:2px}
 `;
 
 /* No redirect. This page IS the share: the card image, the category, and

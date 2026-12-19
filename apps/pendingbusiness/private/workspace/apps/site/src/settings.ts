@@ -12,7 +12,7 @@
  * integration package.
  */
 import { signal, effect } from '@basenative/runtime';
-import { renderButton } from '@basenative/components';
+import { renderButton } from './lib/bn-components.js';
 import { escapeAttr } from '@basenative/runtime/shared/escape';
 import type { HouseholdProfile, IncomeSource, Liability } from '@pendingbusiness/core';
 import { INCOME_TYPE_LABELS, LIABILITY_TYPE_LABELS } from '@pendingbusiness/core';
