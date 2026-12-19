@@ -1016,6 +1016,7 @@ function renderIndex(data) {
   w('- Routes and Worker/Pages names: `repo-index/routes.md`, or each app\u2019s `wrangler.toml`.');
   w('- Secret *names* only (never values): `repo-index/secrets.md`. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).');
   w('- BaseNative packages: `repo-index/basenative.md`; source in `apps/basenative-framework/workspace/packages/`.');
+  w('- Design system (iOS-derived BaseNative styles, tokens, components, iOS posture, modern web guidance): `docs/design-system/README.md`.');
   w('- Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.');
   w('- What to work on next: run `node tools/pm/sync.mjs` (`pnpm install` does it), then read the generated, uncommitted rollup `BOARD.md` and each app\u2019s `apps/<app>/pm/BOARD.md`. Sources: one file per card (`apps/<app>/pm/cards/<ID>.md`) and per brief (`pm/briefs/`). New items get collision-free ids (`T483920`); old T-numbers stay.');
   w('');
