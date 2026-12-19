@@ -133,6 +133,8 @@
   --t4bs-danger-on: #1A0000;
   --t4bs-danger-bg-hover: rgba(255, 77, 77, 0.1);
   --t4bs-danger-border-strong: rgba(255, 77, 77, 0.5);
+  /* ALL IN button border only (t4bs/T331442): >=3:1 on the keyboard card. */
+  --t4bs-allin-border: rgba(255, 77, 77, 0.75);
   --t4bs-danger-glow: rgba(255, 77, 77, 0.55);
 
   --t4bs-sticky-bg: #F5E06A;
@@ -263,6 +265,7 @@
   --t4bs-danger-on: #FFFFFF;
   --t4bs-danger-bg-hover: rgba(184, 29, 29, 0.1);
   --t4bs-danger-border-strong: rgba(184, 29, 29, 0.55);
+  --t4bs-allin-border: rgba(184, 29, 29, 0.7);
   --t4bs-danger-glow: rgba(184, 29, 29, 0.45);
 
   --t4bs-sticky-bg: #F5E06A;

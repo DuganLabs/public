@@ -1014,9 +1014,9 @@ main[data-bn-view] [data-bn-region="kb-actions"] {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;
 }
 main[data-bn-view] button[data-bn-action="all-in"] {
-  font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 2px;
-  color: var(--color-text-error); background: transparent; border: 1.5px solid var(--t4bs-danger-border-strong); border-radius: 100px;
-  padding: 6px 14px; min-height: 34px; cursor: pointer; transition: background .15s, transform .1s;
+  font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 2px;
+  color: var(--color-text-error); background: transparent; border: 1.5px solid var(--t4bs-allin-border); border-radius: 100px;
+  padding: 6px 14px; min-height: 44px; cursor: pointer; transition: background .15s, transform .1s;
 }
 main[data-bn-view] button[data-bn-action="all-in"]:hover { background: var(--t4bs-danger-bg-hover); }
 main[data-bn-view] button[data-bn-action="all-in"][data-on] { background: var(--t4bs-danger-bright); color: var(--t4bs-danger-on); border-color: var(--t4bs-danger-bright); }
