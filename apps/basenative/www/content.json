@@ -11,7 +11,7 @@
     "description": "BaseNative builds on the web platform, not around it: semantic HTML, native APIs, no lock-in."
   },
   "headline": "Apple-grade design, all in code",
-  "idea": "An open-source design system kit: 47 accessible components on native HTML elements, in light and dark.",
+  "idea": "An open-source design system kit: 52 accessible components on native HTML elements, in light and dark.",
   "points": [
     {
       "icon": "layers",

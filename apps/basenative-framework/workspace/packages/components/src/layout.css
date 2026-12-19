@@ -3,7 +3,7 @@
   [data-bn="page"] {
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: 100dvh; /* bn-allow: DS009 — viewport unit; no token expresses the dynamic viewport height */
   }
 
   /* Top Bar */
