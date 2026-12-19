@@ -151,9 +151,10 @@ const put = (f, s) => {
 const NEUTRAL = { accent: '#1d1d1f', accentInk: '#ffffff', accentDark: '#f5f5f7', accentInkDark: '#111113', accentStrongDark: '#f5f5f7' };
 const hosting = billing ? { billing } : {};
 const signup = { enabled: true, turnstileSitekey: sitekey }; // onboarding vertical #1 (libs/greenput/src/signup.js)
+const loader = { gtm: { enabled: false } }; // duganlabs T23 / F21: shared consent loader; GTM off until the app opts in via content.json loader.gtm
 put('content.json', JSON.stringify(todo
-  ? { name: domain, domain, source: name, status: 'coming-soon', todo: true, ...hosting, signup, theme: NEUTRAL }
-  : { name, domain, source: name, status: 'coming-soon', ...hosting, signup, headline: name + ' is coming soon', idea: domain + ' is currently in development.', theme: NEUTRAL }, null, 2) + '\n');
+  ? { name: domain, domain, source: name, status: 'coming-soon', todo: true, ...hosting, signup, loader, theme: NEUTRAL }
+  : { name, domain, source: name, status: 'coming-soon', ...hosting, signup, loader, headline: name + ' is coming soon', idea: domain + ' is currently in development.', theme: NEUTRAL }, null, 2) + '\n');
 
 put('src/index.js', '// ' + domain + ': GreenPut tenant (ADR 0008), scaffolded by tools/scripts/new-app.mjs.\n'
   + '// createTenant is BaseNative createSite plus GreenPut (footer credit, lead and signup flow);\n'

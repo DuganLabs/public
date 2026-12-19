@@ -2939,6 +2939,7 @@
       "CONTACT_WORKSPACE_SLUG",
       "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
       "DEFAULT_LOCALE",
+      "DEPLOY_ENV",
       "DEV_ACCESS_EMAIL",
       "EMAIL",
       "EMAIL_FROM",
@@ -3205,6 +3206,7 @@
           "MAIL_EVENTS_SECRET"
         ],
         "vars": [
+          "DEPLOY_ENV",
           "EMAIL",
           "EMAIL_FROM",
           "GREENPUT_API_URL",
