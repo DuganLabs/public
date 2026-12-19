@@ -12,3 +12,4 @@ this wrapper `project.json`.
   `BASENATIVE_RELEASE_ENABLED`, which stays off until npm trusted publishing names this repo.
 - Secrets: Doppler `duganlabs/repository` only (`workspace/doppler.yaml`).
 - Package list: `packages.txt` (45 published `@basenative/*` packages).
+- Token names: `--bn-*` is retired. The one token sheet uses category-first names (`--color-*`, `--spacing-*`, `--size-*`, `--font-*`, `--shadow-*`, `--layer-*`, `--motion-*`, `--material-*`, `--palette-*`, `--number-*`); see the Tokens section of [`workspace/DESIGN.md`](workspace/DESIGN.md).

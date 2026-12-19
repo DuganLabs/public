@@ -1,17 +1,17 @@
 @layer reset {
   *, *::before, *::after { box-sizing: border-box; margin: 0; }
   html { hanging-punctuation: first last; -webkit-text-size-adjust: 100%; }
-  body { min-height: 100dvh; line-height: var(--font-leading-normal); font-family: var(--font-family-sans); color: var(--color-text); background: var(--color-surface); -webkit-font-smoothing: antialiased; }
+  body { min-height: 100dvh; /* bn-allow: DS009 — viewport unit; no token expresses the dynamic viewport height */ line-height: var(--font-leading-normal); font-family: var(--font-family-sans); color: var(--color-text); background: var(--color-surface); -webkit-font-smoothing: antialiased; }
   img, picture, video, canvas, svg { display: block; max-width: 100%; }
   input, button, textarea, select { font: inherit; }
   p, h1, h2, h3, h4, h5, h6 { overflow-wrap: break-word; }
 
   .visually-hidden {
     position: absolute;
-    width: 1px;
-    height: 1px;
+    width: var(--size-1px, 1px);
+    height: var(--size-1px, 1px);
     padding: 0;
-    margin: -1px;
+    margin: calc(-1 * var(--size-1px, 1px));
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;

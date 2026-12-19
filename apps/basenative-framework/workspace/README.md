@@ -3,7 +3,7 @@
 **An Apple-grade design system in plain HTML & CSS.**
 
 BaseNative is an open-source design system kit that ships as code, not as a
-drawing file: 47 accessible components on real HTML elements, in light and dark,
+drawing file: 52 accessible components on real HTML elements, in light and dark,
 from a 320px phone to a desktop, on a signal runtime under 10 KB gzip with zero
 dependencies in core.
 
@@ -149,7 +149,7 @@ Read [docs/llm/START.md](docs/llm/START.md) first (deployed as `/llms-start.txt`
 | [`@basenative/server`](packages/server)                   | SSR — render(), streaming, hydration markers                                                                                          |
 | [`@basenative/router`](packages/router)                   | SSR-aware routing with params, wildcards, query helpers                                                                               |
 | [`@basenative/forms`](packages/forms)                     | Signal-based field state, validators, Zod adapter                                                                                     |
-| [`@basenative/components`](packages/components)           | 47 accessible semantic UI components with design token theming                                                                        |
+| [`@basenative/components`](packages/components)           | 52 accessible semantic UI components with design token theming                                                                        |
 | [`@basenative/auth`](packages/auth)                       | Session management, RBAC, password hashing, OAuth providers                                                                           |
 | [`@basenative/db`](packages/db)                           | Query builder + SQLite/PostgreSQL/D1 adapters                                                                                         |
 | [`@basenative/hmr`](packages/hmr)                         | Dev-only hot module replacement — patches the DOM, keeps focus and caret                                                              |

@@ -3,7 +3,7 @@
 `@duganlabs/basenative` (Nx project `basenative-kit`, tag `scope:basenative`): the BaseNative UI and runtime that every DuganLabs site builds on (ADR 0008).
 
 - `src/escape.js`: `esc`, `raw`, `html` (every interpolation is escaped unless wrapped in `raw()`).
-- `src/tokens.js`: semantic `--bn-*` tokens (light and dark) with WCAG-checked accent overrides.
+- `src/tokens.js`: the leftover `--bn-*` tier (light and dark) with WCAG-checked accent overrides. `--bn-*` is retired (rule: `apps/basenative-framework/workspace/DESIGN.md`, Tokens section; map in `TOKEN-MAP.md`): nothing renders this tier, and it is renamed or dropped by T8.
 - `src/shell.js`: `pageShell()` document with skip link, main and footer slot; `creditLine()`.
 - `src/render.js`, `src/styles.js`: the shared page layouts and stylesheet (landing, login, owner hub, legal pages).
 - `src/brand.js`, `src/logo.js`, `src/marks/*`, `src/icons.js`: brand validation and themes, logo marks, icons.
