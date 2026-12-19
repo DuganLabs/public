@@ -9,6 +9,7 @@ the shared libraries, the standards, and the control plane.
   Detail: `repo-index/index.json`, `repo-index/symbols.tsv`, sub-indexes.
   Regenerate with `pnpm repo-index` (run `node tools/pm/sync.mjs` first);
   CI fails if it is stale (`pnpm repo-index --check`).
+- **Design system knowledge base:** `docs/design-system/README.md` (iOS-foundation BaseNative tokens, posture, components, and modern web guidance).
 - `CLAUDE.md` points here; this file is the single source of agent rules.
 
 ## Repo map
