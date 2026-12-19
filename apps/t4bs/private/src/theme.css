@@ -12,77 +12,78 @@
 
   /* ── BaseNative shared shell tokens (--bn-*) ──────────────────────── */
   /* Surfaces */
-  --bn-color-surface: #0C0B09;
-  --bn-color-surface-subtle: #15130F;
-  --bn-color-surface-muted: #242018;
-  --bn-color-surface-raised: #1C1916;
-  --bn-color-surface-inset: #0C0B09;
-  --bn-color-surface-inverse: #F0EDE4;
+  --color-surface: #0C0B09;
+  --color-surface-subtle: #15130F;
+  --color-surface-muted: #242018;
+  --color-surface-raised: #1C1916;
+  --color-surface-inset: #0C0B09;
+  --color-surface-inverse: #F0EDE4;
 
   /* Text */
-  --bn-color-text: #F0EDE4;
-  --bn-color-text-muted: #988570;
+  --color-text: #F0EDE4;
+  --color-text-muted: #988570;
   /* Subtle (3.16:1 on surface): never used for normal text (AC 17). */
-  --bn-color-text-subtle: #6B5F4F;
-  --bn-color-text-inverse: #0C0B09;
-  --bn-color-text-link: #E8920A;
+  --color-text-subtle: #6B5F4F;
+  --color-text-inverse: #0C0B09;
+  --color-text-link: #E8920A;
 
   /* Borders & focus */
-  --bn-color-border: #2C2926;
-  --bn-color-border-strong: #3A332B;
-  --bn-color-border-focus: #E8920A;
-  --bn-focus-ring: 0 0 0 2px var(--bn-color-surface), 0 0 0 4px var(--bn-color-border-focus);
+  --color-border: #2C2926;
+  --color-border-strong: #3A332B;
+  --color-border-focus: #E8920A;
+  --shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-border-focus);
+  --color-focus-ring: var(--color-border-focus);
   /* Control boundary (WCAG 1.4.11 >= 3:1 against every control surface). */
-  --bn-color-border-control: #988570;
+  --color-border-control: #988570;
 
   /* Accent & Primary */
-  --bn-color-accent-500: #E8920A;
-  --bn-color-accent-600: #E8920A;
-  --bn-color-primary-500: #E8920A;
-  --bn-color-primary-600: #E8920A;
-  --bn-color-primary-700: #FFA830;
+  --palette-accent-500: #E8920A;
+  --palette-accent-600: #E8920A;
+  --palette-primary-500: #E8920A;
+  --palette-primary-600: #E8920A;
+  --palette-primary-700: #FFA830;
 
   /* Foreground on filled brand / error boxes */
-  --bn-color-on-primary: #1A0A00;
-  --bn-color-on-accent: #1A0A00;
-  --bn-color-on-error: #1A0A00;
+  --color-text-on-primary: #1A0A00;
+  --color-text-on-accent: #1A0A00;
+  --color-text-on-error: #1A0A00;
 
   /* Control height — T4BS 44px minimum tap target (WCAG 2.5.5) */
-  --bn-control-height: 44px;
+  --size-control-height: 44px;
 
   /* Status */
-  --bn-color-success-500: #3F9D5B;
-  --bn-color-success-600: #3F9D5B;
-  --bn-color-success-bg: rgb(63 157 91 / 0.12);
-  --bn-color-success-border: rgb(63 157 91 / 0.4);
-  --bn-color-success-text: #3F9D5B;
+  --palette-success-500: #3F9D5B;
+  --palette-success-600: #3F9D5B;
+  --color-bkg-success: rgb(63 157 91 / 0.12);
+  --color-border-success: rgb(63 157 91 / 0.4);
+  --color-text-success: #3F9D5B;
 
-  --bn-color-warning-500: #E8B73B;
-  --bn-color-warning-600: #E8B73B;
-  --bn-color-warning-bg: rgb(232 183 59 / 0.12);
-  --bn-color-warning-border: rgb(232 183 59 / 0.4);
-  --bn-color-warning-text: #E8B73B;
+  --palette-warning-500: #E8B73B;
+  --palette-warning-600: #E8B73B;
+  --color-bkg-warning: rgb(232 183 59 / 0.12);
+  --color-border-warning: rgb(232 183 59 / 0.4);
+  --color-text-warning: #E8B73B;
 
-  --bn-color-error-500: #E84444;
-  --bn-color-error-600: #E84444;
-  --bn-color-error-bg: rgb(255 77 77 / 0.08);
-  --bn-color-error-border: rgb(255 77 77 / 0.3);
-  --bn-color-error-text: #FF6E6E;
-  --bn-color-error-fg: var(--bn-color-error-600);
+  --palette-error-500: #E84444;
+  --palette-error-600: #E84444;
+  --color-bkg-error: rgb(255 77 77 / 0.08);
+  --color-border-error: rgb(255 77 77 / 0.3);
+  --color-text-error: #FF6E6E;
+  --color-text-error-fg: var(--palette-error-600);
 
-  --bn-color-info-500: #E8920A;
-  --bn-color-info-600: #E8920A;
-  --bn-color-info-bg: rgb(232 146 10 / 0.12);
-  --bn-color-info-border: rgb(232 146 10 / 0.4);
-  --bn-color-info-text: #E8920A;
+  --palette-info-500: #E8920A;
+  --palette-info-600: #E8920A;
+  --color-bkg-info: rgb(232 146 10 / 0.12);
+  --color-border-info: rgb(232 146 10 / 0.4);
+  --color-text-info: #E8920A;
 
   /* Type, radii, elevation, scrim */
-  --bn-font-family: 'DM Sans', system-ui, sans-serif;
-  --bn-radius-control: 8px;
-  --bn-radius-container: 12px;
-  --bn-radius-modal: 14px;
-  --bn-shadow-modal: 0 28px 72px rgb(0 0 0 / 0.7);
-  --bn-scrim: rgb(10 9 7 / 0.92);
+  --font-family-sans: 'DM Sans', system-ui, sans-serif;
+  --size-radius-legacy-control: 8px;
+  --size-radius-legacy-container: 12px;
+  --size-radius-legacy-modal: 14px;
+  --shadow-modal: 0 28px 72px rgb(0 0 0 / 0.7);
+  --color-bkg-scrim: rgb(10 9 7 / 0.92);
 
   /* ── T4BS shell & game-specific tokens (--t4bs-*) ─────────────────── */
   /* Background glow & chrome */
@@ -164,60 +165,60 @@
    normal text, >= 3:1 UI boundaries & focus rings) so a future CDO-approved
    light chrome can switch the whole shell from one selector. */
 :root[data-theme="light"] {
-  --bn-color-surface: #FBF8F3;
-  --bn-color-surface-subtle: #F3EDE3;
-  --bn-color-surface-muted: #E8DFD1;
-  --bn-color-surface-raised: #FFFFFF;
-  --bn-color-surface-inset: #FFFFFF;
-  --bn-color-surface-inverse: #1B1814;
+  --color-surface: #FBF8F3;
+  --color-surface-subtle: #F3EDE3;
+  --color-surface-muted: #E8DFD1;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-inset: #FFFFFF;
+  --color-surface-inverse: #1B1814;
 
-  --bn-color-text: #1B1814;
-  --bn-color-text-muted: #5C5043;
-  --bn-color-text-subtle: #6E6254;
-  --bn-color-text-inverse: #FBF8F3;
-  --bn-color-text-link: #A65D00;
+  --color-text: #1B1814;
+  --color-text-muted: #5C5043;
+  --color-text-subtle: #6E6254;
+  --color-text-inverse: #FBF8F3;
+  --color-text-link: #A65D00;
 
-  --bn-color-border: #D6CEC2;
-  --bn-color-border-strong: #B8AEA0;
-  --bn-color-border-focus: #8A4B00;
-  --bn-color-border-control: #6E6254;
+  --color-border: #D6CEC2;
+  --color-border-strong: #B8AEA0;
+  --color-border-focus: #8A4B00;
+  --color-border-control: #6E6254;
 
-  --bn-color-accent-500: #A65D00;
-  --bn-color-accent-600: #A65D00;
-  --bn-color-primary-500: #A65D00;
-  --bn-color-primary-600: #A65D00;
-  --bn-color-primary-700: #874B00;
+  --palette-accent-500: #A65D00;
+  --palette-accent-600: #A65D00;
+  --palette-primary-500: #A65D00;
+  --palette-primary-600: #A65D00;
+  --palette-primary-700: #874B00;
 
-  --bn-color-on-primary: #FFFFFF;
-  --bn-color-on-accent: #FFFFFF;
-  --bn-color-on-error: #FFFFFF;
+  --color-text-on-primary: #FFFFFF;
+  --color-text-on-accent: #FFFFFF;
+  --color-text-on-error: #FFFFFF;
 
-  --bn-color-success-500: #1F7A3E;
-  --bn-color-success-600: #1F7A3E;
-  --bn-color-success-bg: rgb(31 122 62 / 0.1);
-  --bn-color-success-border: rgb(31 122 62 / 0.4);
-  --bn-color-success-text: #1B6B36;
+  --palette-success-500: #1F7A3E;
+  --palette-success-600: #1F7A3E;
+  --color-bkg-success: rgb(31 122 62 / 0.1);
+  --color-border-success: rgb(31 122 62 / 0.4);
+  --color-text-success: #1B6B36;
 
-  --bn-color-warning-500: #8A6200;
-  --bn-color-warning-600: #8A6200;
-  --bn-color-warning-bg: rgb(138 98 0 / 0.1);
-  --bn-color-warning-border: rgb(138 98 0 / 0.4);
-  --bn-color-warning-text: #7A5600;
+  --palette-warning-500: #8A6200;
+  --palette-warning-600: #8A6200;
+  --color-bkg-warning: rgb(138 98 0 / 0.1);
+  --color-border-warning: rgb(138 98 0 / 0.4);
+  --color-text-warning: #7A5600;
 
-  --bn-color-error-500: #B81D1D;
-  --bn-color-error-600: #B81D1D;
-  --bn-color-error-bg: rgb(184 29 29 / 0.08);
-  --bn-color-error-border: rgb(184 29 29 / 0.35);
-  --bn-color-error-text: #A81A1A;
+  --palette-error-500: #B81D1D;
+  --palette-error-600: #B81D1D;
+  --color-bkg-error: rgb(184 29 29 / 0.08);
+  --color-border-error: rgb(184 29 29 / 0.35);
+  --color-text-error: #A81A1A;
 
-  --bn-color-info-500: #A65D00;
-  --bn-color-info-600: #A65D00;
-  --bn-color-info-bg: rgb(166 93 0 / 0.1);
-  --bn-color-info-border: rgb(166 93 0 / 0.4);
-  --bn-color-info-text: #A65D00;
+  --palette-info-500: #A65D00;
+  --palette-info-600: #A65D00;
+  --color-bkg-info: rgb(166 93 0 / 0.1);
+  --color-border-info: rgb(166 93 0 / 0.4);
+  --color-text-info: #A65D00;
 
-  --bn-shadow-modal: 0 24px 60px rgb(27 24 20 / 0.18);
-  --bn-scrim: rgb(27 24 20 / 0.55);
+  --shadow-modal: 0 24px 60px rgb(27 24 20 / 0.18);
+  --color-bkg-scrim: rgb(27 24 20 / 0.55);
 
   --t4bs-bg-glow: #F2E8D8;
   --t4bs-header-bg: rgba(255, 253, 249, 0.94);
@@ -292,18 +293,18 @@
    :root[data-theme="light"] re-themes the combobox automatically. */
 [data-bn="combobox"] {
   --cb-bg: var(--t4bs-surface-input);
-  --cb-fg: var(--bn-color-text);
-  --cb-muted-fg: var(--bn-color-text-muted);
-  --cb-border: var(--bn-color-border-control);
-  --cb-border-focus: var(--bn-color-border-focus);
+  --cb-fg: var(--color-text);
+  --cb-muted-fg: var(--color-text-muted);
+  --cb-border: var(--color-border-control);
+  --cb-border-focus: var(--color-border-focus);
 
   --cb-listbox-bg: var(--t4bs-surface-input);
-  --cb-listbox-border: var(--bn-color-border);
+  --cb-listbox-border: var(--color-border);
 
-  --cb-option-bg-hover: var(--bn-color-surface-muted);
+  --cb-option-bg-hover: var(--color-surface-muted);
   --cb-option-bg-active: var(--t4bs-cb-option-active);
-  --cb-option-fg: var(--bn-color-text);
-  --cb-option-hint-fg: var(--bn-color-text-muted);
+  --cb-option-fg: var(--color-text);
+  --cb-option-hint-fg: var(--color-text-muted);
 
   --cb-create-fg: var(--t4bs-token-accent);
   --cb-create-bg: var(--t4bs-token-bg-subtle);
@@ -312,19 +313,19 @@
 @layer keyboard {
   /* @basenative/keyboard — aliased onto :root tokens. */
   [data-bn="keyboard"] {
-    --kb-bg: var(--bn-color-surface);
+    --kb-bg: var(--color-surface);
     --kb-key-bg: var(--t4bs-kb-key-bg);
-    --kb-key-fg: var(--bn-color-text);
+    --kb-key-fg: var(--color-text);
     --kb-key-active: var(--t4bs-kb-key-active);
     --kb-key-green: var(--t4bs-token-accent);
     --kb-key-green-fg: var(--t4bs-token-on);
     --kb-key-yellow: var(--t4bs-kb-yellow);
     --kb-key-yellow-fg: var(--t4bs-kb-yellow-fg);
     --kb-key-absent: var(--t4bs-surface-control);
-    --kb-key-absent-fg: var(--bn-color-text-muted);
+    --kb-key-absent-fg: var(--color-text-muted);
     --kb-key-staked: var(--t4bs-gold);
     --kb-key-radius: 5px;
     --kb-min-tap: 44px;
-    --kb-key-primary-fg: var(--bn-color-on-primary);
+    --kb-key-primary-fg: var(--color-text-on-primary);
   }
 }

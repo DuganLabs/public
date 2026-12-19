@@ -209,11 +209,11 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     expectThemeAndScheme(await notFoundRes.text(), "/s/:id not-found");
   });
 
-  it("src/styles.css has zero raw colour literals outside comments and never uses --bn-color-text-subtle", () => {
+  it("src/styles.css has zero raw colour literals outside comments and never uses --color-text-subtle", () => {
     const css = readFileSync(join(game, "src/styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const raw = css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g) || [];
     assert.deepEqual(raw, [], "raw colour literals remain in src/styles.css");
-    assert.ok(!/--bn-color-text-subtle\b/.test(css), "--bn-color-text-subtle must not be used for normal text");
+    assert.ok(!/--color-text-subtle\b/.test(css), "--color-text-subtle must not be used for normal text");
   });
 
   it("every var(--*) in shell CSS and inline style blocks is defined", () => {
@@ -222,7 +222,7 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     const defs = new Set();
     for (const m of (theme + "\n" + styles).matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defs.add(m[1]);
     // Upstream @basenative/components tokens referenced by styles.css (none should be undefined)
-    for (const tok of ["--bn-color-surface", "--bn-color-surface-raised", "--bn-color-border", "--bn-color-on-primary"]) defs.add(tok);
+    for (const tok of ["--color-surface", "--color-surface-raised", "--color-border", "--color-text-on-primary"]) defs.add(tok);
     const missing = [];
     for (const m of styles.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
       if (!defs.has(m[1])) missing.push(m[1]);
@@ -263,20 +263,20 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     const dark = parse(theme.match(/:root\s*\{([\s\S]*?)\n\}/)[1]);
     const light = { ...dark, ...parse(theme.match(/:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/)[1]) };
     const pairs = [
-      ["text on surface", "--bn-color-text", "--bn-color-surface", 4.5],
-      ["text on card", "--bn-color-text", "--t4bs-surface-card", 4.5],
-      ["muted on surface", "--bn-color-text-muted", "--bn-color-surface", 4.5],
-      ["muted on raised", "--bn-color-text-muted", "--bn-color-surface-raised", 4.5],
+      ["text on surface", "--color-text", "--color-surface", 4.5],
+      ["text on card", "--color-text", "--t4bs-surface-card", 4.5],
+      ["muted on surface", "--color-text-muted", "--color-surface", 4.5],
+      ["muted on raised", "--color-text-muted", "--color-surface-raised", 4.5],
       ["secondary on card", "--t4bs-text-secondary", "--t4bs-surface-card", 4.5],
-      ["accent on surface", "--bn-color-accent-500", "--bn-color-surface", 4.5],
-      ["on-primary on primary", "--bn-color-on-primary", "--bn-color-primary-500", 4.5],
-      ["on-error on error", "--bn-color-on-error", "--bn-color-error-500", 4.5],
-      ["error-text on surface", "--bn-color-error-text", "--bn-color-surface", 4.5],
-      ["token-accent on surface", "--t4bs-token-accent", "--bn-color-surface", 4.5],
+      ["accent on surface", "--palette-accent-500", "--color-surface", 4.5],
+      ["on-primary on primary", "--color-text-on-primary", "--palette-primary-500", 4.5],
+      ["on-error on error", "--color-text-on-error", "--palette-error-500", 4.5],
+      ["error-text on surface", "--color-text-error", "--color-surface", 4.5],
+      ["token-accent on surface", "--t4bs-token-accent", "--color-surface", 4.5],
       ["token-on on token-accent", "--t4bs-token-on", "--t4bs-token-accent", 4.5],
-      ["border-control on input", "--bn-color-border-control", "--t4bs-surface-input", 3.0],
+      ["border-control on input", "--color-border-control", "--t4bs-surface-input", 3.0],
       ["border-header-btn on card", "--t4bs-border-header-btn", "--t4bs-surface-card", 3.0],
-      ["focus-outline on surface", "--t4bs-focus-outline", "--bn-color-surface", 3.0],
+      ["focus-outline on surface", "--t4bs-focus-outline", "--color-surface", 3.0],
       ["focus-outline on card", "--t4bs-focus-outline", "--t4bs-surface-card", 3.0],
     ];
     for (const [label, fg, bg, min] of pairs) {

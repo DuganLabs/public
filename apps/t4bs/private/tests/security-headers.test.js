@@ -291,7 +291,14 @@ describe("inline-content hashes are current", () => {
     const html = renderKeyboard({ layout: "qwerty", primary: "ENTER" });
     const emitted = new Set([...html.matchAll(/\sstyle="([^"]*)"/gi)].map((m) => m[1]));
 
-    assert.ok(emitted.size > 0, "keyboard emitted no style attribute — has the package changed shape?");
+    // @basenative/keyboard 3.3.1 no longer emits inline styles: wide keys carry
+    // data-span="1.5" and its stylesheet sizes them. With no style attribute the
+    // strict CSP has nothing to hash; require the data-span hook instead so a
+    // package change still fails here rather than collapsing ENTER / BACKSPACE.
+    if (emitted.size === 0) {
+      assert.match(html, /data-kb-key="ENTER"[^>]*data-span="1\.5"/, "keyboard emits neither inline styles nor data-span on wide keys — has the package changed shape?");
+      return;
+    }
     for (const value of emitted) {
       const h = sha256(value);
       assert.equal(

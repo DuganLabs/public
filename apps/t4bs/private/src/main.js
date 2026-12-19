@@ -21,7 +21,8 @@ import "@basenative/combobox/css";
    mounts now render [data-bn="dialog"]/[data-bn="tabs"] markup that
    needs this CSS. */
 import "@basenative/components/tokens.css";
-import "@basenative/components/components.css";
+import "./bn-trinity.css";
+import "./bn-components-compat.css";
 import "@basenative/components/states.css";
 import "./theme.css";
 
