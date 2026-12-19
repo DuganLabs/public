@@ -1,6 +1,6 @@
 # F22 — Drift detection between the live GTM container and the repo
 
-- status: proposed
+- status: accepted
 - owner: tpm
 - tier: 0
 - worker: CAO +1
