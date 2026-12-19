@@ -51,6 +51,12 @@ h1{margin:0;font-size:clamp(2.25rem,1.4rem + 4vw,4.25rem);line-height:1.05;lette
 .btn:hover:not([disabled]){filter:brightness(.92)}
 .btn:active:not([disabled]){transform:translateY(1px)}
 .btn[disabled]{opacity:.6;cursor:progress}
+/* basenative/T157755: on the ringed brands (basenative, hipowerinc) a disabled primary .btn keeps its 1px --accent-ring at full
+   opacity, so the ring stays >= 3:1 on the light page and card; only the fill and the label are muted to 60% (the old whole-button
+   opacity:.6). --btn-disabled-opacity / --btn-disabled-mute are set per brand in the theme variables and fall back to the old look
+   (opacity .6, no muting) on the other brands and in dark mode, where --accent-ring is transparent. :where() keeps this below
+   .signup .btn[disabled], .btn.ghost, .btn.ok and the admin rules, so those are unchanged. */
+.btn[disabled]:where(:not(.ghost,.ok)){opacity:var(--btn-disabled-opacity,.6);background:color-mix(in srgb,var(--accent-fill,var(--accent)) var(--btn-disabled-mute,100%),transparent);color:color-mix(in srgb,var(--color-text-on-tint) var(--btn-disabled-mute,100%),transparent)}
 .btn.ghost{background:transparent;color:var(--color-text-label);border-color:var(--color-border-separator-opaque)}
 .btn.ghost:hover:not([disabled]){filter:none;border-color:var(--color-text-label)}
 .consent{display:flex;gap:10px;align-items:flex-start;margin:14px 2px 0;font-size:.875rem;line-height:1.45;color:var(--color-text-label-2)}
@@ -187,6 +193,7 @@ main{flex:1 0 auto}
 /* greenput/T38: the signup button reserves the width of its longest label (idle, Verifying… or Requesting…) on submit, so label changes do not shift the layout.
    Its disabled state keeps full opacity so the label and the fill or ring stay at least 3:1 against the page on every site. */
 .signup .btn[disabled]{opacity:1}
+.signup .btn[disabled]{background:var(--accent-fill,var(--accent));color:var(--color-text-on-tint)}
 .webauthn-fill{position:absolute;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;overflow:hidden}
 .card.auth .status{min-height:1.375rem;margin:.25rem 0 0;text-align:center}
 /* basenative/T944953: the login status slot reserves 3 lines so no status message moves the card; the sign-in button shows its ring when focused on load; an unavailable button keeps a not-allowed cursor. */
