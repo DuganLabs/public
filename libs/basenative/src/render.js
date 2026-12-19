@@ -17,8 +17,8 @@ function themeVars(t) {
   const inkDark = t.accentInkDark ?? ink;
   const strong = t.accentStrong ?? t.accent;
   const strongDark = t.accentStrongDark ?? dark;
-  return `:root{--accent:${t.accent};--accent-fill:${t.accentFill ?? t.accent};--accent-ring:${t.accentRing ?? 'transparent'};--accent-ink:${ink};--accent-strong:${strong};--accent-soft:${rgba(strong, 0.1)};--glow-a:${rgba(t.accent, 0.13)};--glow-b:${rgba(t.accent, 0.07)}}
-@media (prefers-color-scheme:dark){:root{--accent:${dark};--accent-fill:${dark};--accent-ring:transparent;--accent-ink:${inkDark};--accent-strong:${strongDark};--accent-soft:${rgba(strongDark, 0.16)};--glow-a:${rgba(dark, 0.18)};--glow-b:${rgba(dark, 0.08)}}}`;
+  return `:root{--accent:${t.accent};--accent-fill:${t.accentFill ?? t.accent};--accent-ring:${t.accentRing ?? 'transparent'};--accent-ink:${ink};--accent-strong:${strong};--accent-soft:${rgba(strong, 0.1)};--glow-a:${rgba(t.accent, 0.13)};--glow-b:${rgba(t.accent, 0.07)}${t.accentRing ? ';--btn-disabled-opacity:1;--btn-disabled-mute:60%' : ''}}
+@media (prefers-color-scheme:dark){:root{--accent:${dark};--accent-fill:${dark};--accent-ring:transparent;--accent-ink:${inkDark};--accent-strong:${strongDark};--accent-soft:${rgba(strongDark, 0.16)};--glow-a:${rgba(dark, 0.18)};--glow-b:${rgba(dark, 0.08)}${t.accentRing ? ';--btn-disabled-opacity:.6;--btn-disabled-mute:100%' : ''}}}`;
 }
 
 export const monogram = (c) => (c.monogram ?? c.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 1)).toUpperCase();

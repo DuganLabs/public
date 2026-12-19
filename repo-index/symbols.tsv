@@ -25,6 +25,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --accent	css-var	libs/basenative/src/render.js	20
 --accent	css-var	libs/basenative/src/render.js	21
 --accent	css-var	libs/basenative/src/styles.js	13
+--accent	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	84
+--accent	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	85
 --accent	css-var	libs/greenput/src/cmp.js	33
 --accent	css-var	libs/greenput/src/preferences.js	111
 --accent	css-var	libs/greenput/src/preferences.js	112
@@ -50,6 +52,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --accent-ink	css-var	libs/greenput/src/preferences.js	112
 --accent-ring	css-var	libs/basenative/src/render.js	20
 --accent-ring	css-var	libs/basenative/src/render.js	21
+--accent-ring	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	88
 --accent-ring	css-var	libs/greenput/src/cmp.js	33
 --accent-ring	css-var	tools/brand/fill-report.mjs	5
 --accent-soft	css-var	libs/basenative/src/brand.js	112
@@ -850,6 +853,16 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --brand-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	39
 --brand-dim	css-var	apps/duganlabs/private/pages/css/tokens.css	153
 --brand-primary	css-var	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	532
+--btn-disabled-mute	css-var	libs/basenative/src/render.js	20
+--btn-disabled-mute	css-var	libs/basenative/src/render.js	21
+--btn-disabled-mute	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	87
+--btn-disabled-mute	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	88
+--btn-disabled-mute	css-var	libs/greenput/src/cmp.js	33
+--btn-disabled-opacity	css-var	libs/basenative/src/render.js	20
+--btn-disabled-opacity	css-var	libs/basenative/src/render.js	21
+--btn-disabled-opacity	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	87
+--btn-disabled-opacity	css-var	libs/basenative/test/t157755-disabled-ring.test.mjs	88
+--btn-disabled-opacity	css-var	libs/greenput/src/cmp.js	33
 --card	css-var	libs/greenput/src/preferences.js	111
 --card	css-var	libs/greenput/src/preferences.js	112
 --caution	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	227
