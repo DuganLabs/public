@@ -160,6 +160,8 @@ importers:
 
   libs/gtm: {}
 
+  libs/plan-limits: {}
+
   libs/pm:
     dependencies:
       '@duganlabs/basenative':
