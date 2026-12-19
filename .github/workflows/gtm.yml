@@ -1,0 +1,34 @@
+# duganlabs T22 / brief F20: GTM CI validate + deterministic structural diff on PRs that touch
+# libs/gtm, and a dry-run publish plan on merge to main. Only opted-in apps are considered; with no
+# opted-in app (today: all 11 live sites) every step is a clean no-op. No GTM API call is made and no
+# GTM credential is read here: live publishing stays disabled until the Google service account is set
+# up in Doppler duganlabs (owner step, escalated to Chief).
+name: GTM
+
+on:
+  pull_request:
+    paths: ['libs/gtm/**', '.github/workflows/gtm.yml']
+  push:
+    branches: [main]
+    paths: ['libs/gtm/**', '.github/workflows/gtm.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-diff:
+    name: gtm-validate-diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node libs/gtm/src/cli.js validate
+      - name: structural diff
+        run: node libs/gtm/src/cli.js diff | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: dry-run dev publish plan (merge to main)
+        if: github.event_name == 'push'
+        run: node libs/gtm/src/cli.js publish --env dev --dry-run
