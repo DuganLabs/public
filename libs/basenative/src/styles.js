@@ -171,7 +171,7 @@ main{flex:1 0 auto}
 .hubcard b{display:block;font-weight:600;letter-spacing:-.01em}
 .hubcard span span{display:block;font-size:.875rem;color:var(--color-text-label-2)}
 .hubcard .go{margin-inline-start:auto;color:var(--color-text-label-3)}
-.prose{max-width:680px;padding:var(--spacing-6) 0 72px}.prose h1{font-size:2rem;margin-bottom:var(--spacing-4)}.prose p,.prose li{color:var(--color-text-label-2)}
+.prose{max-width:680px;padding-block:var(--spacing-6) 72px}.prose h1{font-size:2rem;margin-bottom:var(--spacing-4)}.prose p,.prose li{color:var(--color-text-label-2)}
 .muted{color:var(--color-text-label-2)}
 .todo{display:inline-block;margin-top:28px;font-size:.75rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--color-text-label-3);border:1px dashed var(--color-border-separator-opaque);border-radius:8px;padding:6px 10px}
 @media (pointer:coarse){.foot a{min-height:var(--size-target-min)}.consent input{width:28px;height:28px;min-width:28px;min-height:28px}}
