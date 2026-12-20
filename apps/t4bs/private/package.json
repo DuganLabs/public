@@ -51,7 +51,7 @@
     "@basenative/eslint-config": "^3.3.1",
     "@basenative/tsconfig": "^3.3.1",
     "@cloudflare/workers-types": "^5.20260911.1",
-    "eslint": "^10.10.0",
+    "eslint": "^10.17.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
     "wrangler": "^4.131.0"
