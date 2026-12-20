@@ -264,7 +264,7 @@ describe("inline-content hashes are current", () => {
     assert.equal(sha256("this.media='all'"), FONT_SWAP_HANDLER_HASH);
   });
 
-  it("covers the share landing's rendered style block, and the landing carries no script", async () => {
+  it("links external BaseNative styles on the share landing, with zero inline style or script", async () => {
     const src = readFileSync(join(ROOT, "functions/s/[id].js"), "utf8");
     const res = await shareLanding({
       request: new Request("https://private.t4bs.com/s/k5n4zwar"),
@@ -275,11 +275,9 @@ describe("inline-content hashes are current", () => {
       params: { id: "k5n4zwar" },
     });
     const html = await res.text();
-    const style = html.match(/<style[^>]*>([\s\S]*?)<\/style[^>]*>/i);
-    assert.ok(style, "rendered <style> not found in /s/:id response");
-    const styleHash = sha256(style[1]);
-    assert.equal(styleHash, SHARE_PAGE_STYLE_HASH,
-      `SHARE_PAGE_STYLE_HASH is stale; set it to: ${styleHash}`);
+    assert.doesNotMatch(html, /<style\b/i, "/s/:id must emit zero inline <style> blocks");
+    assert.match(html, /<link rel="stylesheet" href="\/brand\/brand\.t4bs\.css"/);
+    assert.match(html, /<link rel="stylesheet" href="\/share\.css"/);
 
     /* The landing used to redirect humans with an inline script; that script
        also ran inside iOS's link-metadata fetcher, so shares captured the

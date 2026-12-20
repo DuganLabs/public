@@ -50,6 +50,7 @@ export function routeToView(ssrRoute) {
 export const STATIC_FILES = new Set([
   "/favicon.svg", "/favicon.ico", "/favicon-light.png", "/favicon-dark.png",
   "/apple-touch-icon.png", "/og-default.png", "/robots.txt", "/sitemap.xml",
+  "/share.css", "/brand/brand.t4bs.css",
 ]);
 
 /* Asset / API / OG / share paths fall through to their own handlers

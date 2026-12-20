@@ -20,21 +20,8 @@ const esc = (s) => String(s)
   .replace(/'/g, "&#39;");
 
 /* Shared "wrap" chrome for both the real share landing page below and
-   the not-found page — same brand shell so a mangled or typo'd link
-   doesn't dead-end on a bare plain-text response with no way back. */
-const PAGE_STYLE = `:root{color-scheme:light dark;--color-background:${brand.light.background};--color-background-grouped-2:${brand.light.backgroundGrouped2};--color-text-label:${brand.light.textLabel};--color-text-label-2:${brand.light.textLabel2};--color-border-separator-opaque:${brand.light.borderSeparatorOpaque};--color-tint:${brand.light.tint};--color-text-on-tint:${brand.light.textOnTint};--color-focus-ring:${brand.light.focusRing}}
-    @media (prefers-color-scheme: dark){:root{--color-background:${brand.dark.background};--color-background-grouped-2:${brand.dark.backgroundGrouped2};--color-text-label:${brand.dark.textLabel};--color-text-label-2:${brand.dark.textLabel2};--color-border-separator-opaque:${brand.dark.borderSeparatorOpaque};--color-tint:${brand.dark.tint};--color-text-on-tint:${brand.dark.textOnTint};--color-focus-ring:${brand.dark.focusRing}}}
-    html,body{margin:0;min-height:100%;background:var(--color-background);color:var(--color-text-label);font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;}
-    :focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px;border-radius:4px;}
-    .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:18px;padding:24px;text-align:center;box-sizing:border-box;}
-    h1{margin:0;font-size:clamp(40px,9vw,96px);letter-spacing:-2px;color:var(--color-tint);font-weight:800;}
-    p{margin:0;font-size:18px;color:var(--color-text-label-2);}
-    img{display:block;width:min(100%,640px);height:auto;aspect-ratio:1200/630;border-radius:14px;border:1px solid var(--color-border-separator-opaque);}
-    a{color:var(--color-tint);text-decoration:none;font-weight:700;}
-    a.play{display:inline-block;background:var(--color-tint);color:var(--color-text-on-tint);border-radius:100px;padding:14px 28px;font-size:16px;letter-spacing:.5px;}
-    a.skip{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-200%);padding:10px 14px;background:var(--color-tint);color:var(--color-text-on-tint);font:600 14px 'DM Sans',system-ui,sans-serif;border-radius:6px;text-decoration:none}
-    a.skip:focus{transform:none;outline:2px solid var(--color-text-label);outline-offset:2px}
-`;
+   the not-found page lives in /brand/brand.t4bs.css + /share.css so
+   zero inline style blocks or raw colours are emitted (ADR 0011). */
 
 /* No redirect. This page IS the share: the card image, the category, and
    one button to play today's puzzle. It used to bounce every human to "/"
@@ -59,7 +46,8 @@ function notFoundPage(message) {
   <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="mask-icon" href="/favicon.svg" color="${brand.brand.primary}" />
-  <style>${PAGE_STYLE}</style>
+  <link rel="stylesheet" href="/brand/brand.t4bs.css" />
+  <link rel="stylesheet" href="/share.css" />
 </head>
 <body>
   <div class="wrap">
@@ -144,7 +132,8 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
   <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="mask-icon" href="/favicon.svg" color="${brand.brand.primary}" />
-    <style>${PAGE_STYLE}</style>
+  <link rel="stylesheet" href="/brand/brand.t4bs.css" />
+  <link rel="stylesheet" href="/share.css" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>

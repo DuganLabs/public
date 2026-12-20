@@ -27,18 +27,21 @@ import {
 } from '@basenative/auth-webauthn';
 import { TWILIO_US_SMS_SEGMENT_MICRO_USD } from '@greenput/shared/notifications';
 import { toE164 } from '@greenput/shared/utils';
-import type {
-  Branding,
-  CustomDomain,
-  NotificationChannel,
-  NotificationEventType,
-  NotificationPreference,
-  Subscription,
-  UserRole,
-  Webhook,
-  Workspace,
-  WorkspaceAvailability,
-  WorkspaceUser,
+import {
+  DEFAULT_BRAND_ACCENT_COLOR,
+  DEFAULT_BRAND_PRIMARY_COLOR,
+  DEFAULT_BRAND_SECONDARY_COLOR,
+  type Branding,
+  type CustomDomain,
+  type NotificationChannel,
+  type NotificationEventType,
+  type NotificationPreference,
+  type Subscription,
+  type UserRole,
+  type Webhook,
+  type Workspace,
+  type WorkspaceAvailability,
+  type WorkspaceUser,
 } from '@greenput/shared/models';
 import type {
   ConnectStatus,
@@ -2649,9 +2652,9 @@ function renderBrandingPanel(deps: PlatformDeps): {
     emailFooter: string;
   };
   const form = signal<Form>({
-    primaryColor: '#3d8b5e',
-    secondaryColor: '#1f2937',
-    accentColor: '#2d6e9c',
+    primaryColor: DEFAULT_BRAND_PRIMARY_COLOR,
+    secondaryColor: DEFAULT_BRAND_SECONDARY_COLOR,
+    accentColor: DEFAULT_BRAND_ACCENT_COLOR,
     fontFamily: 'system-ui',
     emailFooter: '',
   });
@@ -2708,9 +2711,9 @@ function renderBrandingPanel(deps: PlatformDeps): {
       const b = resource.data()?.data;
       if (!b) return;
       const next: Form = {
-        primaryColor: b.primaryColor || '#3d8b5e',
-        secondaryColor: b.secondaryColor || '#1f2937',
-        accentColor: b.accentColor || '#2d6e9c',
+        primaryColor: b.primaryColor || DEFAULT_BRAND_PRIMARY_COLOR,
+        secondaryColor: b.secondaryColor || DEFAULT_BRAND_SECONDARY_COLOR,
+        accentColor: b.accentColor || DEFAULT_BRAND_ACCENT_COLOR,
         fontFamily: b.fontFamily || 'system-ui',
         emailFooter: b.emailFooter || '',
       };

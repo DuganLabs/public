@@ -16,11 +16,14 @@ const SCANNED_EXTS = new Set(['.css', '.html', '.js', '.mjs', '.ts', '.tsx']);
 const INLINE_STYLE_EXTS = new Set(['.html', '.js', '.mjs', '.ts', '.tsx']);
 
 const HEX_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\s*\(/g;
-const BN_PREFIX_RE = /--bn-[a-z0-9-]+\s*:/gi;
+const BN_PREFIX_RE = /(?:--bn-[a-z0-9-]+\s*:|var\(\s*--bn-[a-z0-9-]+)/gi;
 const INLINE_STYLE_ATTR_RE = /\bstyle\s*=\s*["'`]/gi;
 const STYLE_TAG_RE = /<style\b/gi;
+const IMPERATIVE_STYLE_RE = /\.style\.cssText\s*=|\bsetAttribute\s*\(\s*["'`]style["'`]/g;
 const ROOT_BLOCK_RE = /(?::root|\[data-theme[^\]]*\])\s*\{[^}]*\}/gi;
 const ROOT_BRAND_DECL_RE = /--(?:color-tint(?:-[a-z-]+)?|brand(?:-[a-z-]+)?|accent(?:-[a-z-]+)?)\s*:/gi;
+const JS_EXTS = new Set(['.js', '.mjs', '.ts', '.tsx']);
+const REGEX_PRECEDING_KEYWORDS = new Set(['return', 'throw', 'case', 'in', 'of', 'typeof', 'void', 'delete', 'new', 'else', 'do', 'yield', 'await']);
 
 const EXCLUDED_DIRS = new Set(['node_modules', 'dist', '.wrangler', 'build', 'tests', '__tests__', 'pm']);
 const EXCLUDED_PREFIXES = ['apps/basenative-framework/', 'apps/pendingbusiness-app/'];
@@ -33,6 +36,109 @@ function countMatches(re, text) {
   return count;
 }
 
+function stripJsComments(text) {
+  let out = '';
+  let i = 0;
+  const len = text.length;
+  let canStartRegex = true;
+  let word = '';
+  const flushWord = () => {
+    if (!word) return;
+    canStartRegex = REGEX_PRECEDING_KEYWORDS.has(word);
+    word = '';
+  };
+
+  while (i < len) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    // String / template literals
+    if (ch === "'" || ch === '"' || ch === '`') {
+      flushWord();
+      const quote = ch;
+      out += ch;
+      i += 1;
+      while (i < len) {
+        const c = text[i];
+        out += c;
+        if (c === '\\' && i + 1 < len) {
+          out += text[i + 1];
+          i += 2;
+          continue;
+        }
+        if (c === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      canStartRegex = false;
+      continue;
+    }
+
+    // Line comment
+    if (ch === '/' && next === '/') {
+      flushWord();
+      i += 2;
+      while (i < len && text[i] !== '\n') i += 1;
+      continue;
+    }
+
+    // Block comment
+    if (ch === '/' && next === '*') {
+      flushWord();
+      i += 2;
+      while (i < len && !(text[i] === '*' && text[i + 1] === '/')) {
+        if (text[i] === '\n') out += '\n';
+        i += 1;
+      }
+      i += 2;
+      continue;
+    }
+
+    // Regex literal
+    if (ch === '/' && canStartRegex) {
+      flushWord();
+      out += ch;
+      i += 1;
+      let inClass = false;
+      while (i < len) {
+        const c = text[i];
+        out += c;
+        if (c === '\\' && i + 1 < len) {
+          out += text[i + 1];
+          i += 2;
+          continue;
+        }
+        if (c === '[') inClass = true;
+        else if (c === ']') inClass = false;
+        else if (c === '/' && !inClass) {
+          i += 1;
+          break;
+        } else if (c === '\n') {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      canStartRegex = false;
+      continue;
+    }
+
+    out += ch;
+    if (/[A-Za-z0-9_$]/.test(ch)) {
+      word += ch;
+    } else {
+      if (word) flushWord();
+      if (!/\s/.test(ch)) {
+        canStartRegex = '([{:;,=!&|?+-*%^~<>'.includes(ch);
+      }
+    }
+    i += 1;
+  }
+  return out;
+}
+
 function stripComments(ext, text) {
   if (ext === '.css') return text.replace(/\/\*[\s\S]*?\*\//g, '');
   if (ext === '.html') {
@@ -42,6 +148,7 @@ function stripComments(ext, text) {
         open + body.replace(/\/\*[\s\S]*?\*\//g, '') + close,
       );
   }
+  if (JS_EXTS.has(ext)) return stripJsComments(text);
   return text;
 }
 
@@ -66,7 +173,9 @@ export function scanText(filePath, content) {
   const hex = countMatches(HEX_RE, cleaned);
   const bnPrefix = countMatches(BN_PREFIX_RE, cleaned);
   const inlineStyle = INLINE_STYLE_EXTS.has(ext)
-    ? countMatches(INLINE_STYLE_ATTR_RE, cleaned) + countMatches(STYLE_TAG_RE, cleaned)
+    ? countMatches(INLINE_STYLE_ATTR_RE, cleaned)
+      + countMatches(STYLE_TAG_RE, cleaned)
+      + countMatches(IMPERATIVE_STYLE_RE, cleaned)
     : 0;
 
   let rootBrandOverride = 0;
@@ -163,12 +272,38 @@ function serializeBaseline(results) {
   return `${JSON.stringify(sorted, null, 2)}\n`;
 }
 
+export function sumTotals(map) {
+  const totals = { hex: 0, bnPrefix: 0, inlineStyle: 0, rootBrandOverride: 0 };
+  for (const counts of Object.values(map ?? {})) {
+    for (const metric of METRICS) totals[metric] += counts?.[metric] ?? 0;
+  }
+  return totals;
+}
+
+export function findStaleBaseline(results, baseline) {
+  const stale = [];
+  const files = Object.keys(baseline ?? {}).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const file of files) {
+    const baseCounts = baseline[file] ?? {};
+    const actualCounts = results?.[file] ?? {};
+    for (const metric of METRICS) {
+      const base = baseCounts[metric] ?? 0;
+      const actual = actualCounts[metric] ?? 0;
+      if (actual < base) {
+        stale.push(`${file}: ${metric} baseline ${base} can drop to ${actual} (-${base - actual})`);
+      }
+    }
+  }
+  return stale;
+}
+
 function main() {
   const args = process.argv.slice(2);
   let root = process.cwd();
   const ri = args.indexOf('--root');
   if (ri >= 0 && args[ri + 1]) root = resolve(args[ri + 1]);
   const updateBaseline = args.includes('--update-baseline');
+  const checkStale = args.includes('--check-stale');
   const baselinePath = join(root, BASELINE_REL_PATH);
 
   const { filesScanned, results } = scanRepo(root);
@@ -176,7 +311,10 @@ function main() {
 
   if (updateBaseline) {
     writeFileSync(baselinePath, serializeBaseline(results), 'utf8');
-    console.log(`brand-ui-guard: updated baseline (${filesScanned} files scanned, ${baselineFiles} baseline files)`);
+    const t = sumTotals(results);
+    console.log(
+      `brand-ui-guard: updated baseline (${filesScanned} files scanned, ${baselineFiles} baseline files; hex=${t.hex} bnPrefix=${t.bnPrefix} inlineStyle=${t.inlineStyle} rootBrandOverride=${t.rootBrandOverride})`,
+    );
     return;
   }
 
@@ -190,7 +328,15 @@ function main() {
     for (const v of violations) console.error(v);
     process.exit(1);
   }
-  console.log(`brand-ui-guard: ok (${filesScanned} files scanned, ${baselineCount} baseline files)`);
+  const stale = findStaleBaseline(results, baseline);
+  if (checkStale && stale.length > 0) {
+    for (const s of stale) console.error(`STALE [brand-ui-guard] ${s}`);
+    process.exit(1);
+  }
+  const t = sumTotals(results);
+  console.log(
+    `brand-ui-guard: ok (${filesScanned} files scanned, ${baselineCount} baseline files; hex=${t.hex} bnPrefix=${t.bnPrefix} inlineStyle=${t.inlineStyle} rootBrandOverride=${t.rootBrandOverride})`,
+  );
 }
 
 function isMainModule() {

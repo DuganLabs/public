@@ -16,7 +16,7 @@ test('brand-ui-guard passes on current repo against committed baseline', () => {
     cwd: REPO_ROOT,
     encoding: 'utf8',
   });
-  assert.match(out, /^brand-ui-guard: ok \(\d+ files scanned, \d+ baseline files\)/);
+  assert.match(out, /^brand-ui-guard: ok \(\d+ files scanned, \d+ baseline files; hex=\d+ bnPrefix=\d+ inlineStyle=\d+ rootBrandOverride=\d+\)/);
 });
 
 test('scanText counts raw hex, rgb/rgba/hsl/oklch colour literals and ignores CSS comments', () => {
@@ -38,7 +38,7 @@ test('scanText counts raw hex, rgb/rgba/hsl/oklch colour literals and ignores CS
   assert.equal(counts.rootBrandOverride, 0);
 });
 
-test('scanText counts retired --bn-* declarations', () => {
+test('scanText counts retired --bn-* declarations and var(--bn-*) references', () => {
   const css = `
     .card {
       --bn-color-tint: red;
@@ -47,7 +47,31 @@ test('scanText counts retired --bn-* declarations', () => {
     }
   `;
   const counts = scanText('apps/demo/src/app.css', css);
-  assert.equal(counts.bnPrefix, 2);
+  assert.equal(counts.bnPrefix, 3);
+});
+
+test('scanText ignores JS/TS comments while preserving strings and regex literals', () => {
+  const js = `
+    // PR #244 and Step 1 (#152) mention #10b981
+    /* block comment with rgb(1, 2, 3) and style="color:red" */
+    const url = "https://example.com/#abc123";
+    const re = /#[0-9a-f]{3}|\\/\\/#def/i;
+    export const ok = () => url + re.source;
+  `;
+  const counts = scanText('apps/demo/src/mod.ts', js);
+  // Both "#abc123" inside the string and "#def" inside the regex literal are preserved,
+  // while comments (#244, #152, #10b981, rgb(...), style="...") are stripped.
+  assert.equal(counts.hex, 2);
+  assert.equal(counts.inlineStyle, 0);
+});
+
+test('scanText flags imperative style.cssText and setAttribute("style", ...) assignments', () => {
+  const js = `
+    el.style.cssText = 'color: var(--color-tint)';
+    bar.setAttribute('style', 'width: 50%');
+  `;
+  const counts = scanText('apps/demo/src/ui.js', js);
+  assert.equal(counts.inlineStyle, 2);
 });
 
 test('scanText counts inline style attributes and <style> tags in html/js', () => {

@@ -1031,7 +1031,7 @@ export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
             : 'Almost there'
           : `Step ${s} of ${TOTAL_STEPS}`;
       description.textContent = STEP_LABELS[s] ?? '';
-      progressFill.setAttribute('style', `width: ${progressPercent()}%`);
+      progressFill.style.width = `${progressPercent()}%`;
       progressBar.setAttribute('aria-valuenow', String(progressPercent()));
       stepLabel.textContent = `${STEP_LABELS[s]} · ${progressPercent()}%`;
 

@@ -412,8 +412,10 @@ describe("t4bs/T332320 share landing and legacy shell skip links", () => {
 
   it("/s/:id skip link is hidden until focused, then fixed top-left (same as #253)", async () => {
     const html = await landing();
-    assert.match(html, /a\.skip\{position:fixed;top:8px;left:8px;[^}]*transform:translateY\(-200%\)/);
-    assert.match(html, /a\.skip:focus\{transform:none/);
+    const shareCss = readFileSync(join(here, "../public/share.css"), "utf8");
+    assert.match(html, /<link rel="stylesheet" href="\/share\.css"/);
+    assert.match(shareCss, /a\.skip\s*\{[^}]*position:\s*fixed;[^}]*top:\s*8px;[^}]*left:\s*8px;[^}]*transform:\s*translateY\(-200%\)/);
+    assert.match(shareCss, /a\.skip:focus\s*\{[^}]*transform:\s*none/);
   });
 
   it("/?legacy=1 shell opens with the skip link, first in <body>", () => {
