@@ -7,9 +7,9 @@
   "// test": "tsc runs FIRST and is part of the gate, not a convenience. wire.spec.ts asserts every model against the wire contract using samples typed `Required<Model>`, so a new model field is only caught if something type-checks this project — and nothing else in CI does (there is no repo-wide typecheck job; `platform:typecheck` exists but no workflow runs it).",
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/shared/models/src/**/*.ts"]
+        "command": "pnpm exec eslint \"libs/shared/models/src/**/*.ts\""
       }
     },
     "test": {

@@ -7,9 +7,9 @@
   "tags": ["scope:platform", "type:app"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["apps/platform/src/**/*.ts"]
+        "command": "pnpm exec eslint \"apps/platform/src/**/*.ts\""
       }
     },
     "test": {

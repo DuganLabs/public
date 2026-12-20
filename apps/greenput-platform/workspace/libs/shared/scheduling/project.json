@@ -6,9 +6,9 @@
   "tags": ["scope:shared", "type:scheduling"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/shared/scheduling/src/**/*.ts"]
+        "command": "pnpm exec eslint \"libs/shared/scheduling/src/**/*.ts\""
       }
     },
     "test": {

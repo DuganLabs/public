@@ -6,9 +6,9 @@
   "tags": ["scope:shared", "type:design"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/shared/design/src/**/*.ts"]
+        "command": "pnpm exec eslint \"libs/shared/design/src/**/*.ts\""
       }
     },
     "test": {

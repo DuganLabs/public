@@ -6,9 +6,9 @@
   "tags": ["scope:basenative", "type:auth"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/basenative/auth-webauthn/src/**/*.ts"]
+        "command": "pnpm exec eslint \"libs/basenative/auth-webauthn/src/**/*.ts\""
       }
     },
     "test": {

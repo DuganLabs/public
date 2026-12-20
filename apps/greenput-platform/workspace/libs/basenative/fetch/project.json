@@ -6,9 +6,9 @@
   "tags": ["scope:basenative", "type:fetch"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/basenative/fetch/src/**/*.ts"]
+        "command": "pnpm exec eslint \"libs/basenative/fetch/src/**/*.ts\""
       }
     },
     "test": {
