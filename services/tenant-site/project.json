@@ -23,7 +23,7 @@
     "build": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["production"],
+      "inputs": ["production", "^production"],
       "outputs": ["{workspaceRoot}/dist/apps/tenant-site-worker"],
       "options": {
         "command": "node tools/deploy/build-worker.mjs tenant-site-worker"
