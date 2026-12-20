@@ -33,7 +33,7 @@
     "@basenative/runtime": "workspace:^3.3.1",
     "@basenative/server": "workspace:^3.3.1",
     "@basenative/validate": "workspace:^3.3.1",
-    "happy-dom": "^21.0.1"
+    "happy-dom": "^21.0.4"
   },
   "sideEffects": false,
   "keywords": [
