@@ -88,3 +88,18 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - doc: docs/adr/0012-basenative-builder-greenput-multitenant.md, docs/architecture/basenative-builder-greenput-generator.md
   - design_spec: /workspace/design-audit/basenative-unification-brand-token-spec.md (CDO, 2026-12-19)
   - design_system: docs/design-system/ (reusable iOS-foundation design-system knowledge base distilled from @basenative/platform & @basenative/ios + modern web guidance — visual/token baseline for all BaseNative work)
+
+- [accepted] E18 — True 100% BaseNative Component Reuse & iOS-Foundation Visual Redesign across ALL 11 Domains & Subdomains (Public + Private)
+  - priority: P0
+  - apps: all
+  - why: Mandate from Warren (2026-12-19): eliminate all hand-rolled HTML/CSS/UI chrome outside BaseNative across every public www site, every private.* app/portal/hub, and GreenPut platform apps; rebuild all surfaces with genuine reusable BaseNative components following docs/design-system/ (iOS-foundation Liquid Glass navbars, grouped/inset surface hierarchy, 11 Dynamic Type styles, 0.5px hairlines, capsule buttons, sheets/dialogs, 44px touch targets, spring motion, domain brand tint); burn tools/ci/brand-ui-baseline.json down to 0.
+  - source: Warren, 2026-12-19
+  - doc: docs/adr/0011-basenative-unification-zero-custom-ui.md, docs/architecture/basenative-unification.md
+  - design_system: docs/design-system/
+
+- [accepted] E19 — Full Live Migration of ALL 11 Domains into GreenPut Multi-Tenant Hosting & Retirement of Bespoke apps/<domain> Site Folders
+  - priority: P0
+  - apps: all
+  - why: Mandate from Warren (2026-12-19): wire the live GreenPut multi-tenant Worker (apps/greenput-platform/workspace/apps/tenant-site/src/index.ts) to D1 tenant_site_configs + libs/basenative/src/builder.js, seed ALL 11 domains (basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd), cut over live Cloudflare routes/Custom Hostnames in two owner-approved waves, and delete ALL retired apps/<domain>/www + apps/duganlabs-private bespoke folders and standalone Workers.
+  - source: Warren, 2026-12-19
+  - doc: docs/adr/0012-basenative-builder-greenput-multitenant.md, docs/architecture/basenative-builder-greenput-generator.md
