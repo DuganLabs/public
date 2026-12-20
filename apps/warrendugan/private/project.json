@@ -19,7 +19,8 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
-        "production"
+        "production",
+        "^production"
       ],
       "outputs": [
         "{workspaceRoot}/dist/apps/warrendugan-private"
