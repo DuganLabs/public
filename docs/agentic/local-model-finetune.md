@@ -36,7 +36,7 @@ Secret and PII scrub: `build_dataset.py` ran nine regex classes over every candi
 
 No real secret or personal datum was found in the remaining 622 files (0 remaining hits). The raw dataset and all derived files are not committed.
 
-Artifacts stay on the Tower, at `C:\Users\warre\ai-agent-home\hermes\models\basenative-lora-20261219\`: `build_dataset.py`, `train.jsonl`, `eval.jsonl`, `dataset_stats.json`, `scrub_report.json`, the 3.8 GB `model/` snapshot, the `adapter/` weights, `train_lora.py`, `eval_compare.py`, `train.log`, `eval.log`, `train_meta.json`, `eval_results.json`. Nothing in that directory is committed; the repo holds only this document.
+Artifacts stay on the Tower under the user's home, at `$HOME/ai-agent-home/hermes/models/basenative-lora-20261219/`: `build_dataset.py`, `train.jsonl`, `eval.jsonl`, `dataset_stats.json`, `scrub_report.json`, the 3.8 GB `model/` snapshot, the `adapter/` weights, `train_lora.py`, `eval_compare.py`, `train.log`, `eval.log`, `train_meta.json`, `eval_results.json`. Nothing in that directory is committed; the repo holds only this document.
 
 ## Feasibility run
 
