@@ -2,8 +2,14 @@
 
 - **ADR:** [ADR 0012](../adr/0012-basenative-builder-greenput-multitenant.md)
 - **Baseline commit audited:** `83986316` (2026-12-19 PT)
-- **PM Epic:** `E17` (GreenPut + BaseNative Builder, ADR 0008)
+- **PM Epics:** `E17` (GreenPut + BaseNative Builder, ADR 0008), `E19` (Live 11-Domain Migration & Retirement)
 - **Owners:** CAO (builder engine, tenant store, routing, CI guard), CDO (templates/composites, onboarding UX QA), TPM (board cards), SEM (merges)
+
+> [!NOTE]
+> **E19 Implementation Status (2026-12-19, PRs `#512`, `#518`, `#519`):**
+> - **Root-workspace multi-tenant Worker (`services/tenant-site/`):** Added directly under `services/*` in the root pnpm workspace so it consumes `@duganlabs/basenative` and `@duganlabs/greenput` via `workspace:*` without nested-workspace hacks or new `apps/<business>` folders. Resolves hosts via `createD1TenantConfigStore(env.DB)` (exact `0004` + `0023_tenant_site_configs.sql` schema) or `createLeadsBindingConfigStore(env.LEADS)` fallback, renders public pages 100% via `renderSitePage()`, and preserves `/api/lead`, Turnstile, Consent Mode v2 + `Sec-GPC: 1`, and `private.*` passkey gate routing (`apps/greenput-platform/workspace/apps/tenant-site` remains untouched until convergence).
+> - **11-domain D1 seed generator (`tools/greenput/seed-all-domains.mjs`):** Supports `--check` (enforced in `tools/ci/guard.sh` check #16 when deps are installed) and `--sql` emitting deterministic, idempotent `INSERT OR IGNORE`/`INSERT OR REPLACE` SQL for all 11 tenants, 11 published configs, and 43 hostnames (11 apex + 11 `www` + 11 `private` + 10 `<slug>.greenput.com`).
+> - **Live cutover status:** Wave 1 (`greenput/T920103`) and Wave 2 (`greenput/T920104`) live D1 migration, Cloudflare route/Custom Hostname cutovers, and retirement of bespoke `apps/<domain>/www` folders + `apps/duganlabs-private` remain queued on the board gated on Warren's explicit production/D1/DNS approval.
 
 ---
 

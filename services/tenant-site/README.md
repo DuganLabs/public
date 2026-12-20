@@ -34,6 +34,13 @@ TURNSTILE_SITE_KEY = "<widget-sitekey>"
 
 Also add `services/tenant-site/deploy.json` and update `services/tenant-site/project.json`'s `build` target to invoke `node tools/deploy/build-worker.mjs tenant-site`.
 
+## Seeding & Live Cutover Waves (`E19`)
+- **Validate all 11 domain manifests:** `node tools/greenput/seed-all-domains.mjs --check` (also runs in `tools/ci/guard.sh` check #16 when workspace deps are installed).
+- **Emit deterministic idempotent D1 seed SQL (11 tenants, 11 configs, 43 hostnames):** `node tools/greenput/seed-all-domains.mjs --sql`.
+- **Owner-gated cutover cards:**
+  - Wave 1 (`greenput/T920103`): `hipowerinc`, `boxsized`, `theduganhouse`, `visitnorthwood`, `warrenmd` + delete their `www` folders.
+  - Wave 2 (`greenput/T920104`): `warrendugan`, `duganlabs`, `pendingbusiness`, `t4bs`, `basenative`, `greenput` + retire `apps/duganlabs-private` and tighten `tools/ci/no-new-business-apps.mjs`.
+
 ## Runtime Architecture
 - **Hostname lookup:** `createD1TenantConfigStore(env.DB)` queries `tenant_hostnames` + `tenants` + published `tenant_site_configs` (`status = 'published'`, highest `version`). If `env.DB` is absent, falls back to `createLeadsBindingConfigStore(env.LEADS)` (`GET https://leads.internal/tenant-config?hostname=<host>`).
 - **Rendering:** 100% BaseNative Builder (`renderSitePage`) with per-request CSP nonces (`htmlHeaders(nonce, { allowTurnstile })`).
