@@ -63,3 +63,7 @@ crash.log
 # Local agent skills (e.g. Modern Web Guidance; see AGENTS.md)
 .agents/*
 skills-lock.json
+
+.nx/polygraph
+.claude/worktrees
+.claude/settings.local.json
