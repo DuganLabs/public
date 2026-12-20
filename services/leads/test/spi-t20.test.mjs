@@ -181,7 +181,7 @@ test('CLI --check fails on a real source edit adding a sensitive field or geoloc
 
     const render = resolve(tmp, 'libs/basenative/src/render.js');
     const src = readFileSync(render, 'utf8');
-    const marker = '<input type="hidden" name="consent_version"';
+    const marker = "${bnField({ type: 'hidden', name: 'consent_version',";
     assert.ok(src.includes(marker));
 
     // 1. unreviewed sensitive field added to the signup form

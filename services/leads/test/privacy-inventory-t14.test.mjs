@@ -125,7 +125,7 @@ test('CLI --check fails on a real source edit that adds a form field, and on art
 
     const render = resolve(tmp, 'libs/basenative/src/render.js');
     const src = readFileSync(render, 'utf8');
-    const marker = '<input type="hidden" name="consent_version"';
+    const marker = "${bnField({ type: 'hidden', name: 'consent_version',";
     assert.ok(src.includes(marker));
     writeFileSync(render, src.replace(marker, '<input type="text" name="date_of_birth">\n  ' + marker));
     const bad = spawnSync(process.execPath, [cli, '--check'], { encoding: 'utf8' });
