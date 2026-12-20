@@ -5,6 +5,12 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { emitBrandCss, emitBrandTokens, validateBrand } from '../../libs/basenative/src/brand.js';
 
+const PRIVATE_CSS_MIRRORS = Object.freeze({
+  duganlabs: ['apps/duganlabs/private/pages/brand/brand.duganlabs.css'],
+  t4bs: ['apps/t4bs/private/public/brand/brand.t4bs.css'],
+  warrendugan: ['apps/warrendugan/private/pages/brand/brand.warrendugan.css'],
+});
+
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const only = args.filter((a) => a !== '--check');
@@ -36,6 +42,13 @@ if (check) {
     } else if (readFileSync(jsonPath, 'utf8') !== expectedJson) {
       errors.push(`${app}: ${jsonPath} is out of date`);
     }
+    for (const mirrorPath of PRIVATE_CSS_MIRRORS[app] ?? []) {
+      if (!existsSync(mirrorPath)) {
+        errors.push(`${app}: missing private mirror ${mirrorPath}`);
+      } else if (readFileSync(mirrorPath, 'utf8') !== expectedCss) {
+        errors.push(`${app}: ${mirrorPath} is out of date`);
+      }
+    }
     checked++;
   }
   if (errors.length) {
@@ -55,7 +68,11 @@ for (const app of apps) {
   mkdirSync(dir, { recursive: true });
   for (const [name, data] of Object.entries(files)) writeFileSync(`${dir}/${name}`, data);
   writeFileSync(`${dir}/assets.generated.js`, generatedModule(files, hashes));
-  writeFileSync(`${dir}/brand.${app}.css`, emitBrandCss(raw.brand, app));
+  const expectedCss = emitBrandCss(raw.brand, app);
+  writeFileSync(`${dir}/brand.${app}.css`, expectedCss);
+  for (const mirrorPath of PRIVATE_CSS_MIRRORS[app] ?? []) {
+    writeFileSync(mirrorPath, expectedCss);
+  }
   writeFileSync(`${dir}/brand.${app}.json`, JSON.stringify(emitBrandTokens(raw.brand, app), null, 2) + '\n');
   const kb = (n) => (files[n].length / 1024).toFixed(0);
   console.log(`${app}: og-home ${kb('og-home.png')} KB, og-privacy ${kb('og-privacy.png')} KB, touch ${kb('apple-touch-icon.png')} KB, css+json`);
