@@ -44,6 +44,21 @@
     text-decoration: none;
   }
 
+  /* ── Hero eyebrow pill ─────────────────────────────────── */
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-3);
+    border-radius: 999px;
+    background: var(--color-tint-fill);
+    color: var(--color-tint);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-block-end: var(--space-4);
+  }
+
   /* ── Project cards ─────────────────────────────────────── */
   .project-card {
     /* Column flex so .links can be pinned to the bottom edge. The cards are
@@ -52,21 +67,27 @@
        single desktop row. */
     display: flex;
     flex-direction: column;
-    background: var(--surface-2);
+    background: var(--surface-1);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     padding: var(--space-6);
+    box-shadow: var(--shadow-sm);
     transition: border-color var(--duration-fast) var(--ease),
+                box-shadow var(--duration-fast) var(--ease),
                 transform var(--duration-fast) var(--ease);
   }
 
   .project-card:hover {
     border-color: var(--color-tint);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
 
   .project-card h3 {
-    color: var(--color-tint);
+    color: var(--text-primary);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.015em;
     margin-block-end: var(--space-2);
   }
 
@@ -94,10 +115,11 @@
     min-block-size: 44px;
     padding-inline: var(--space-3);
     font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
     color: var(--color-tint);
     text-decoration: underline;
     text-underline-offset: 2px;
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     transition: color var(--duration-fast) var(--ease);
   }
 
@@ -122,6 +144,16 @@
     min-block-size: 44px;
     font-size: var(--text-sm);
     color: var(--text-muted);
+  }
+
+  /* ── About card ────────────────────────────────────────── */
+  .about-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: var(--space-6);
+    box-shadow: var(--shadow-sm);
+    line-height: var(--leading-relaxed);
   }
 
   /* ── Badges ────────────────────────────────────────────── */
@@ -403,12 +435,13 @@
 
   /* ── Theme toggle button ───────────────────────────────── */
   #btn-theme-toggle {
-    background: transparent;
+    background: var(--surface-1);
     border: 1px solid var(--border-subtle);
     color: var(--text-secondary);
+    min-block-size: 36px;
     padding-block: var(--space-1);
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-md);
+    padding-inline: var(--space-4);
+    border-radius: 999px;
     font-size: var(--text-sm);
     cursor: pointer;
     transition: background var(--duration-fast) var(--ease),
@@ -567,16 +600,19 @@
     flex-direction: column;
     padding: var(--space-5);
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-xl);
     background: var(--surface-1);
+    box-shadow: var(--shadow-sm);
     transition: border-color var(--duration-fast) var(--ease),
                 background var(--duration-fast) var(--ease),
+                box-shadow var(--duration-fast) var(--ease),
                 transform var(--duration-fast) var(--ease);
   }
 
   .post-card:hover {
     border-color: var(--color-tint);
     background: var(--surface-2);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
 
