@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createTenant } from '../src/tenant.js';
 
-const ROOT = new URL('../../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const TOKEN = '0123456789abcdef0123456789abcdef';
 const LINK = 'abcdefghijklmnop.sig';
 const BEACON = 'static.cloudflareinsights.com/beacon.min.js';

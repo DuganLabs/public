@@ -77,6 +77,7 @@ const FORBIDDEN_PII_KEYS = new Set([
 
 const RAW_EMAIL_RE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PSEUDO_SUB_RE = /^sub_[0-9a-f]{64}$/;
+const UUID_TOKEN_RE = /^(?:ret_)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RAW_PHONE_RE = /(?:^|[^0-9a-fA-F])(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?:$|[^0-9a-fA-F])/;
 const RAW_E164_RE = /^\+\d{7,15}$/;
 const RAW_IPV4_RE = /(?:^|[^\d])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:$|[^\d])/;
@@ -112,6 +113,7 @@ export function addMonthsUtcIso(ms, months = MIN_AUDIT_RETENTION_MONTHS) {
 export function containsRawPii(value) {
   if (typeof value !== 'string' || !value) return false;
   if (PSEUDO_SUB_RE.test(value.trim())) return false;
+  if (UUID_TOKEN_RE.test(value.trim())) return false;
   if (value.includes('@') && RAW_EMAIL_RE.test(value)) return true;
   if (RAW_E164_RE.test(value.trim())) return true;
   if (RAW_PHONE_RE.test(value)) return true;

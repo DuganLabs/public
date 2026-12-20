@@ -382,3 +382,18 @@ test('F11: audit log write failure fails the job loudly', async (t) => {
   const db = { prepare: (sql) => { if (/compliance_audit_log/.test(sql) && /INSERT/.test(sql)) throw new Error('audit insert failed'); return x.DB.prepare(sql); } };
   await assert.rejects(runRetentionJob({ env: { DB: db }, now: NOW }), (e) => e instanceof RetentionJobError && e.report.error.code === 'audit_sink_error');
 });
+
+test('F11: all-digit UUID prefixes in runId are not falsely rejected as phone numbers', async (t) => {
+  const x = setup();
+  const has = x.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'compliance_audit_log'").get();
+  if (!has) { t.skip('F11 audit log (T13) not on this checkout'); return; }
+  seed(x);
+  for (const runId of [
+    'ret_30908237-6106-43c9-88e7-75b181039165',
+    'ret_57052535-7181-49f4-aedf-0942c386b7b3',
+  ]) {
+    const rep = await runRetentionJob({ env: x.env, now: NOW, runId });
+    assert.equal(rep.status, 'ok');
+    assert.equal(rep.runId, runId);
+  }
+});

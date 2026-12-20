@@ -125,6 +125,16 @@ if ! out=$(node tools/ci/no-new-business-apps.mjs 2>&1); then
 else
   echo "guard: $out"
 fi
+# 16. Validate all 11 domain SiteManifests against BaseNative builder & GreenPut schema (E19, E20). Needs pnpm install; CI covers it in test job.
+if [[ -d libs/greenput/node_modules/@duganlabs ]]; then
+  if ! out=$(node tools/greenput/seed-all-domains.mjs --check 2>&1); then
+    err "seed-all-domains --check failed (fix content.json or brand config):"; echo "$out" | head -12
+  else
+    echo "guard: $out"
+  fi
+else
+  echo "guard: warning: dependencies not installed, skipped seed-all-domains --check (run pnpm install; CI runs it in lint-test-build)"
+fi
 # 16. No local machine paths (developer home directories) in tracked files. Use repo-relative paths,
 #     a path derived from the script location, or an env var instead.
 if lp=$(git grep -nI -E '/Users/dugan|/home/dugan|[A-Za-z]:[\\/]+Users[\\/]+warre' -- . ':!pnpm-lock.yaml' ':!tools/ci/guard.sh'); then
