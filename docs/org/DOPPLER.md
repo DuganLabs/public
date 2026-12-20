@@ -111,7 +111,7 @@ PendingBusiness pins `duganlabs` / `prd_pending_business`.
 - Nobody sets GitHub Actions secrets by hand. The Doppler GitHub integration
   is the only writer for the synced `duganlabs` names.
 - Plaid key material never goes into this repo, into CI, or into the synced
-  config (`docs/PLAID-SECRETS.md`, `tools/ci/guard.sh`).
+  config (`standards/secrets-doppler.md`, `tools/ci/guard.sh`).
 
 ## How CI uses it
 

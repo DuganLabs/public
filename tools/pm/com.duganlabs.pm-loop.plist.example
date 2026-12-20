@@ -7,7 +7,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/Users/dugan/Developer/local/pm-loop/tools/pm/run-loop.sh</string>
+    <string>/Users/USER/Developer/local/pm-loop/tools/pm/run-loop.sh</string>
     <string>--merge</string>
   </array>
   <key>EnvironmentVariables</key>
@@ -19,14 +19,14 @@
     <key>PM_LOOP_MODEL</key>
     <string>ollama:qwen3:14b</string>
     <key>PM_LOOP_REPO</key>
-    <string>/Users/dugan/Developer/local/pm-loop</string>
+    <string>/Users/USER/Developer/local/pm-loop</string>
   </dict>
   <!-- Every 6 hours (21600 seconds) -->
   <key>StartInterval</key>
   <integer>21600</integer>
   <key>StandardOutPath</key>
-  <string>/Users/dugan/Library/Logs/duganlabs-pm-loop.out.log</string>
+  <string>/Users/USER/Library/Logs/duganlabs-pm-loop.out.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/dugan/Library/Logs/duganlabs-pm-loop.err.log</string>
+  <string>/Users/USER/Library/Logs/duganlabs-pm-loop.err.log</string>
 </dict>
 </plist>

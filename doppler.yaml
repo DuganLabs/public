@@ -1,7 +1,7 @@
 # Pins `doppler run` to the monorepo project and the only GitHub-synced
 # config (duganlabs/repository). Runtime secrets live in unsynced branch
 # configs under dev, stg, and prd (docs/org/DOPPLER.md).
-# Plaid key material never belongs in this config (docs/PLAID-SECRETS.md).
+# Plaid key material never belongs in this config (standards/secrets-doppler.md).
 setup:
   project: duganlabs
   config: repository

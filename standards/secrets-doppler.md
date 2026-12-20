@@ -28,7 +28,7 @@ config. See `docs/org/DOPPLER.md` for the tree and the Developer-plan caps.
 - Worker secrets persist across deploys. CI deploys code; it re-pushes a
   secret only when the matching GitHub env var is present and non-empty.
 - **Plaid:** `PLAID_*` never appears in workflows, GitHub secrets, the
-  synced config, or CI logs (`docs/PLAID-SECRETS.md`, `tools/ci/guard.sh`).
+  synced config, or CI logs (see this file and `tools/ci/guard.sh`).
   Do not rotate `PLAID_CREDENTIALS_KEKS` without re-wrapping D1 rows.
 - **Developer (free) plan:** 10 projects, 4 environments per project, 10
   configs per environment, 5 syncs, 50 service tokens. No config

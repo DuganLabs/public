@@ -54,7 +54,7 @@ none
 - `apps/pendingbusiness-app/workspace/worker/src/crypto/plaidCredentials.ts`
 - `apps/pendingbusiness-app/workspace/worker/wrangler.toml`
 - `apps/pendingbusiness/wrangler.toml`
-- `docs/PLAID-SECRETS.md`
+- `standards/secrets-doppler.md`
 - `docs/org/DOPPLER.md`
 - `docs/adr/0007-public-monorepo-control-plane.md`
 - Sequenced after pendingbusiness/T5 and pendingbusiness/T7

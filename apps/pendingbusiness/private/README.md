@@ -12,6 +12,6 @@ The working PendingBusiness app (Worker `pending-business`, D1 `pendingbusiness`
   original: lint, typecheck, test, build, D1 migrations, `wrangler deploy`.
 - **Secrets:** Cloudflare credentials from Doppler `duganlabs/repository` (GitHub sync). Runtime
   secrets live only on the Worker: `OWNER_EMAIL` (source of truth Doppler `duganlabs/repository`)
-  and the Plaid secrets (`PLAID_*`, see `workspace/docs/PLAID-SECRETS.md`). CI never references
+  and the Plaid secrets (`PLAID_*`, see `standards/secrets-doppler.md`). CI never references
   Plaid secrets; `wrangler deploy` keeps existing Worker secrets.
 - **Passkeys:** `RP_ID = "pendingbusiness.com"`, `RP_ORIGIN = "https://private.pendingbusiness.com"`.

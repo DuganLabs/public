@@ -68,7 +68,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
 - [proposed] E15 — Local models fine-tuned on BaseNative
   - priority: P2
   - apps: basenative
-  - why: LoRA or QLoRA fine-tuning of an open model (Gemma 4 or Qwen3) on BaseNative runtime code and docs, on the Tower (RTX 5070 12 GB, 64 GB RAM), so local models write better BaseNative code. Deliverables: a dataset plan, a feasibility run and an eval against the base model (basenative F10, T14). Full pretraining is out of scope. Ranks below the GreenPut foundation (E14); no work before the usage pool resets on 2026-12-16.
+  - why: LoRA or QLoRA fine-tuning of an open model (Gemma 4 or Qwen3) on BaseNative runtime code and docs, on the Windows Tower, so local models write better BaseNative code. Deliverables: a dataset plan, a feasibility run and an eval against the base model (basenative F10, T14). Full pretraining is out of scope. Ranks below the GreenPut foundation (E14); no work before the usage pool resets on 2026-12-16.
   - source: Warren, via Chief, 2026-12-14
 
 - [accepted] E16 — 100% BaseNative design system across every domain and subdomain (zero UI code outside BaseNative)

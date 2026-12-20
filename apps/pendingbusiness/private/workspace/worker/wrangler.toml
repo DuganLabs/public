@@ -32,7 +32,7 @@ PLAID_CREDENTIALS_KEK_CURRENT = "1"
 # value is still only on the Worker; do not rotate it. Once the existing value
 # is in Doppler, set it on the Worker with scripts/set-plaid-secret.sh (owner
 # only). Worker secrets persist across deploys, so CI never touches it.
-# Rotation: docs/PLAID-SECRETS.md.
+# Rotation: standards/secrets-doppler.md.
 # Never commit a real key value.
 
 [assets]

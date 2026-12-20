@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Put the Plaid key-encryption keys on the pending-business Worker as a runtime
-# secret. Run by the owner, by hand, NOT in CI (docs/PLAID-SECRETS.md).
+# secret. Run by the owner, by hand, NOT in CI (standards/secrets-doppler.md).
 #
 #   scripts/set-plaid-secret.sh            # production Worker `pending-business`
 #

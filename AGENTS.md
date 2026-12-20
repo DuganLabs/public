@@ -37,7 +37,7 @@ Warren Dugan (Owner) -> Chief (CEO & COO) -> Executive Office
 - **Chief (CEO & COO):** speaks for Warren on DuganLabs work, including
   `warren-approved` on internal PRs; sets priorities.
 - **Executive Office:** CAO (architecture, specs/ADRs), CTO (infra, Cloudflare,
-  lead monitoring), CGO (growth, SEO, AEO), CFO (household finance, read-only),
+  lead monitoring), CGO (growth, SEO, AEO), CFO (finance, read-only),
   CDO (design, accessibility, brand QA), CIO (usage, model routing).
 - **Middle Management:** TPM (briefs, priorities, acceptance criteria, grooming);
   SEM (cards, PRs, CI, merges, deploys, live verification).
@@ -72,7 +72,7 @@ Warren Dugan (Owner) -> Chief (CEO & COO) -> Executive Office
 1. **Secrets:** Doppler project `duganlabs` only. No secrets or personal data
    in the repo, tests, fixtures, docs, CI logs or commits (`tools/ci/guard.sh`,
    gitleaks). Worker secrets: `tools/deploy/push-runtime-secrets.sh`.
-2. **Plaid is runtime-only** (`docs/PLAID-SECRETS.md`).
+2. **Plaid is runtime-only** (`standards/secrets-doppler.md`).
 3. **Commit identity:** `Warren Dugan <23459839+warrendugan@users.noreply.github.com>`.
 4. **Merges:** `main` is PR-only; merge your own PRs only on green CI.
    Never merge an outside contributor's PR.
@@ -98,7 +98,7 @@ pnpm repo-index --check                       # repo index current
 progressive enhancement or with a fallback (`standards/web-platform.md`).
 
 ## Local models (Ollama)
-Use local models on the Windows Tower (64 GB RAM, RTX 5070) and the Mac mini
+Use local models on the Windows Tower and the Mac mini
 for routine work. Default to `gemma4` for agent work unless a brief justifies
 another model. Treat local output as a draft: verify with `git diff --stat`
 or the tests. Never send secrets or personal data to any model.

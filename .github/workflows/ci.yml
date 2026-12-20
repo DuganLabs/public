@@ -8,7 +8,7 @@
 # configs (docs/org/DOPPLER.md) and are never synced. NX_CLOUD_ACCESS_TOKEN is
 # intentionally unset on the synced config so Nx stays on included-base billing.
 # NEVER Plaid: PLAID_* never appear in workflows or GitHub secrets
-# (docs/PLAID-SECRETS.md); tools/ci/guard.sh enforces it. tools/secrets/drift.mjs
+# (standards/secrets-doppler.md); tools/ci/guard.sh enforces it. tools/secrets/drift.mjs
 # fails if a Worker has a secret name that is not in its Doppler config.
 #
 # Nx Cloud bills per distinct commit author ("contributor", bots included). The cache
@@ -56,8 +56,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Compare Worker secret names to Doppler manifest
@@ -82,7 +82,7 @@ jobs:
       any_deploy: ${{ steps.plan.outputs.any_deploy }}
       deploy_keys: ${{ steps.plan.outputs.deploy_keys }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       # Decide Nx Cloud use from the head commit author (the billed "contributor").
@@ -112,8 +112,8 @@ jobs:
           if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git cat-file -e "$base" 2>/dev/null; then base="$HEAD_SHA~1"; fi
           docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 \
             git --redact --no-banner --log-opts="$base..$HEAD_SHA" .
-      - uses: pnpm/action-setup@v6          # version from package.json "packageManager"
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6 (version from package.json "packageManager")
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -125,7 +125,7 @@ jobs:
         run: node tools/repo-index/build.mjs --check
       # Base = last successful CI on main, so main only re-checks what changed
       # since the last green deploy.
-      - uses: nrwl/nx-set-shas@v5
+      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - name: nx affected (check, test, build)
         env:
           NX_CLOUD_ACCESS_TOKEN: ${{ steps.cloud.outputs.use == 'true' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
@@ -192,7 +192,7 @@ jobs:
         run: node tools/deploy/plan.mjs
       # Build once: everything deployable for this commit, uploaded one time.
       - if: github.ref == 'refs/heads/main' && steps.plan.outputs.any_deploy == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
@@ -205,21 +205,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium
-      - uses: nrwl/nx-set-shas@v5
+      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - run: pnpm exec nx affected -t e2e --parallel=1
         env:
           NX_NO_CLOUD: 'true'
@@ -238,18 +238,18 @@ jobs:
     timeout-minutes: 10
     environment: staging
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
             apps
             services
             tools/deploy
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
       - name: Install Doppler CLI
-        uses: dopplerhq/cli-action@v4
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
       - run: |
           if [[ -n "${DOPPLER_TOKEN:-}" ]]; then
             doppler run -- bash tools/deploy/deploy.sh "$APP" staging
@@ -277,7 +277,7 @@ jobs:
           APP: ${{ matrix.app }}
       - name: Save deploy marker
         if: success() && (fromJSON(needs.verify.outputs.deploy_keys || '{}').staging[matrix.app] || '') != ''
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .deploy-marker
           key: ${{ fromJSON(needs.verify.outputs.deploy_keys || '{}').staging[matrix.app] }}
@@ -295,18 +295,18 @@ jobs:
     timeout-minutes: 10
     environment: production
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
             apps
             services
             tools/deploy
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
       - name: Install Doppler CLI
-        uses: dopplerhq/cli-action@v4
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
       - run: |
           if [[ -n "${DOPPLER_TOKEN:-}" ]]; then
             doppler run -- bash tools/deploy/deploy.sh "$APP" production
@@ -339,7 +339,7 @@ jobs:
           APP: ${{ matrix.app }}
       - name: Save deploy marker
         if: success() && (fromJSON(needs.verify.outputs.deploy_keys || '{}').production[matrix.app] || '') != ''
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .deploy-marker
           key: ${{ fromJSON(needs.verify.outputs.deploy_keys || '{}').production[matrix.app] }}
@@ -352,9 +352,9 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -384,7 +384,7 @@ jobs:
           APPS: ${{ needs.verify.outputs.production_apps }}
       - name: Upload Lighthouse audit reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lighthouse-audit-${{ github.sha }}
           path: dist/audit/

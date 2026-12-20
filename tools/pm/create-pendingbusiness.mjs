@@ -3,8 +3,11 @@
 
 import { writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-const dir = 'C:/Users/warre/chief/DuganLabs';
+// Repo root: DUGANLABS_REPO if set, otherwise derived from this script's location.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const dir = process.env.DUGANLABS_REPO || repoRoot;
 const basePath = path.join(dir, 'apps/pendingbusiness/private');
 
 console.log('Creating pendingbusiness-app on BaseNative 3.x scaffolding...\n');

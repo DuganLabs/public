@@ -3022,6 +3022,7 @@
       "DEFAULT_LOCALE",
       "DEPLOY_ENV",
       "DEV_ACCESS_EMAIL",
+      "DUGANLABS_REPO",
       "EMAIL",
       "EMAIL_FROM",
       "ENVIRONMENT",
@@ -3120,6 +3121,7 @@
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
+          "DUGANLABS_REPO",
           "EMAIL_FROM",
           "GREENPUT_CALLS_APP_ID",
           "MAIL_POSTAL_ADDRESS",
@@ -3330,6 +3332,7 @@
           "CLOUDFLARE_ZONE_ID",
           "CONTACT_WORKSPACE_SLUG",
           "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
+          "DUGANLABS_REPO",
           "EMAIL",
           "EMAIL_FROM",
           "ENVIRONMENT",

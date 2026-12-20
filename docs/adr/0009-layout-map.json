@@ -953,7 +953,7 @@
     {
       "id": "E1",
       "item": "Worker pending-business, Doppler config prd_pending_business",
-      "reason": "Plaid key material (PLAID_CREDENTIALS_KEKS) is set only on this Worker and lives in an unsynced Doppler config (ADR 0007, docs/PLAID-SECRETS.md, docs/org/DOPPLER.md). Chief's 2026-12-05 Plaid decision, recorded in brief F26. The directory and Nx project still follow the rule."
+      "reason": "Plaid key material (PLAID_CREDENTIALS_KEKS) is set only on this Worker and lives in an unsynced Doppler config (ADR 0007, standards/secrets-doppler.md, docs/org/DOPPLER.md). Chief's 2026-12-05 Plaid decision, recorded in brief F26. The directory and Nx project still follow the rule."
     },
     {
       "id": "E2",
