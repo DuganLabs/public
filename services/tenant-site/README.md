@@ -1,0 +1,43 @@
+# `services/tenant-site` — GreenPut Multi-Tenant Site Worker
+
+Root-workspace Cloudflare Worker serving GreenPut tenant sites from D1 `tenant_site_configs` + `tenant_hostnames` (migration `0023_tenant_site_configs.sql`) through the pure BaseNative declarative builder (`libs/basenative/src/builder.js`), adhering to ADR 0008, ADR 0011, and ADR 0012.
+
+## Why this lives in `services/`
+`services/*` is already part of the root `pnpm-workspace.yaml`, so this Worker depends directly on `@duganlabs/basenative` (`workspace:*`) and `@duganlabs/greenput` (`workspace:*`) with zero nested-workspace hacks and zero new `apps/<business>` folders.
+
+`apps/greenput-platform/workspace/apps/tenant-site` remains untouched until the platform convergence epic lands.
+
+## Bindings Required for Wave 1 (`T920103`)
+`wrangler.toml` and `deploy.json` are protected paths and are intentionally **not** included in this PR. For Wave 1 deployment (`T920103`), create `services/tenant-site/wrangler.toml` with:
+
+```toml
+name = "gp-tenant-site"
+main = "src/index.js"
+compatibility_date = "2026-12-20"
+observability = { enabled = true, traces = { enabled = true } }
+
+# Option 1 (recommended): service binding to dl-leads (keeps D1 single-writer)
+[[services]]
+binding = "LEADS"
+service = "dl-leads"
+
+# Option 2 (direct read): bind dl-leads D1 database read-only
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "dl-leads"
+# database_id = "18f13f55-ba7d-4323-ac39-0b67e5703d79"
+
+[vars]
+TURNSTILE_SITE_KEY = "<widget-sitekey>"
+# ACCESS_TEAM_DOMAIN / ACCESS_AUD / OWNER_EMAILS (secret via Doppler)
+```
+
+Also add `services/tenant-site/deploy.json` and update `services/tenant-site/project.json`'s `build` target to invoke `node tools/deploy/build-worker.mjs tenant-site`.
+
+## Runtime Architecture
+- **Hostname lookup:** `createD1TenantConfigStore(env.DB)` queries `tenant_hostnames` + `tenants` + published `tenant_site_configs` (`status = 'published'`, highest `version`). If `env.DB` is absent, falls back to `createLeadsBindingConfigStore(env.LEADS)` (`GET https://leads.internal/tenant-config?hostname=<host>`).
+- **Rendering:** 100% BaseNative Builder (`renderSitePage`) with per-request CSP nonces (`htmlHeaders(nonce, { allowTurnstile })`).
+- **Lead Intake:** `POST /api/lead` forwards through `@duganlabs/greenput/site`'s `submitLead()` to `env.LEADS` (`https://leads.internal/lead`), preserving Turnstile verification, consent ledger versioning, and GPC / CMP sale-share opt-out flags.
+- **Consent Mode v2 & CMP:** Public HTML responses pass through `injectLoaderIntoResponse()` (`@duganlabs/greenput/loader`), emitting `gtag("consent","default",...)` (honouring `Sec-GPC: 1`) and the shared CMP markup.
+- **Private Owner Hosts:** `private.*` hosts (`role = 'private_owner'`) serve `/login` with BaseNative `PasskeyAuthPage` and gate `/app`, `/app/*`, `/lead-form`, `/leads`, `/leads.csv`, and `POST /api/lead` behind `requireOwner()` from `@duganlabs/basenative/auth/access`.
+- **Canonicalization:** `<slug>.greenput.com` (`role = 'subdomain'`) 301-redirects `GET`/`HEAD` requests to `https://<apex>` once `customDomainActive` is true (`POST /api/lead` is never redirected).
