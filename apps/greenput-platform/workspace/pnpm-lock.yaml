@@ -16,26 +16,26 @@ importers:
         specifier: 2.3.2
         version: 2.3.2
       '@basenative/fetch':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@basenative/flags':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@basenative/og-image':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@basenative/router':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@basenative/runtime':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@basenative/server':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@basenative/upload':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@simplewebauthn/browser':
         specifier: ^14.0.0
         version: 14.0.0
@@ -46,8 +46,8 @@ importers:
         specifier: ^12.0.0
         version: 12.0.0
       basenative-fetch-upstream:
-        specifier: npm:@basenative/fetch@2.3.2
-        version: '@basenative/fetch@2.3.2'
+        specifier: npm:@basenative/fetch@3.3.1
+        version: '@basenative/fetch@3.3.1'
       express:
         specifier: ^4.21.2
         version: 4.22.1(supports-color@7.2.0)
@@ -769,34 +769,37 @@ packages:
   '@basenative/components@2.3.2':
     resolution: {integrity: sha512-jwiv5TjDvNgzdqnGfJPqFD1c4wachOgBsFTp3Jn1MRwGMQl0Z5FFNl8q1NF4t8ho7mbyyOWBavmzjJehFcpLZA==}
 
-  '@basenative/fetch@2.3.2':
-    resolution: {integrity: sha512-FRcjzXxL2iE4ysRQMRGSMd3/Fp0x2DDJUeizVgPEkabbrjLDVJHlb8CdYRajZQwHlGdnRa9LL6zGT5du1e50xw==}
+  '@basenative/fetch@3.3.1':
+    resolution: {integrity: sha512-+YOBjxVfqEPXBADBmq7v7lH/2nFTC8BpTFhsk6eCBE7E/dVRxiA/M0x3cTxRFN/LVtsYH2CBkBikuBBeY/0v3A==}
 
-  '@basenative/flags@2.3.2':
-    resolution: {integrity: sha512-9kovkXL3wi19yO3VFgVFXZ5bevo8iDkLF32Iw9GhtbtZnc4tyi9zLDF0n/RYnCUC6ghhTBYVrRQV9SW1WLzbzA==}
+  '@basenative/flags@3.3.1':
+    resolution: {integrity: sha512-QfT1gKCWdn1VboPJ1/tWvKA1RMHTvV4QVVJeiXdyN+tjAYT09khX4+ybFlgjC6hbBffMw2tVbSqIOLnkt4ImcQ==}
 
   '@basenative/forms@2.3.2':
     resolution: {integrity: sha512-EdQ3DHQwXFBF9pHRET25zLJrGWOpcTt9NAy087KYtoWTe0Q8eDE1hO2NOhxIbWtsXerAGTT993GYK+a4queF1w==}
 
-  '@basenative/og-image@2.3.2':
-    resolution: {integrity: sha512-3ZhxyUdXlrb9T2stitWucTDh6VBtZsmGkjmaUResUIxC30Y3LPptzB0HiedCYCe4dX+JBERz1mDGpArjcb8giA==}
+  '@basenative/og-image@3.3.1':
+    resolution: {integrity: sha512-2fwCh8Wmh8EiU93Pr9eJBwyD3pDUSXpWJp9uedm6dMoRZC8g8hAdVo92HGdxvtauv+jo4qifw+xASC4DxcqSJw==}
     peerDependencies:
       satori: ^0.38.2
     peerDependenciesMeta:
       satori:
         optional: true
 
-  '@basenative/router@2.3.2':
-    resolution: {integrity: sha512-8HZZ6CFF0w4cEdrRjKA9ft27gIL6oZmxwadyYsFUKFx5ScQnbPEynOH1SqnEvEVJpq+Nc1v2iKrmY9lGxpkuLQ==}
+  '@basenative/router@3.3.1':
+    resolution: {integrity: sha512-9eYsYGpk+nmbSlKdMqgy4iiAc3TqQrNbTbUtfzIwCsOiC7Say8PsFSlerpchf/UfeGHo3frGUltf2FfKdaNzBg==}
 
   '@basenative/runtime@2.3.2':
     resolution: {integrity: sha512-MiZOLPYXdLZd5i1GVqEKyT1/HeHXRjyV+NuQ9OG+agM2CDGZnjHObLBtodzFb/GGeokAWm24QgmgFsMekl4WZw==}
 
-  '@basenative/server@2.3.2':
-    resolution: {integrity: sha512-6xMQtAhiSRNEnX1IogXEkatcrSIqvepD9zbO+2v7iY3N239sWPg2w/C4sJ7MJCG8xnFZPL2pGPlLX4Y4upDIXA==}
+  '@basenative/runtime@3.3.1':
+    resolution: {integrity: sha512-TyuKlT4xYOKRhwfF7EyEYvZQNCN/0Lrut/OUF7PMQc6xl2TEed77m+AMneGa7bOdNsptZtM3BIhBklZ5JoqrHg==}
 
-  '@basenative/upload@2.3.2':
-    resolution: {integrity: sha512-37uprF+HB1zVENvDNcBpWuTb2qI++fxBZ+j7PFx/ib6t4ofRRaW2M7lBQv0c449NTI6mbRv7kF5yysvG2HpIbg==}
+  '@basenative/server@3.3.1':
+    resolution: {integrity: sha512-OoJZ4a9UosPB1puQoMOkPVSgG+yJS0RAvuqQTv6FSbnitXxqFK1Z+MfQiUIvnfb1SE9ezJJmRa9YHc4RYw/z3Q==}
+
+  '@basenative/upload@3.3.1':
+    resolution: {integrity: sha512-sC0kAVn1NINModDL7ycGSLwxyh+7D3VUnAndxQgYBCq/51OWxapQf3LkvggNVx0oKNLTanKH6eSGsjP801rwJg==}
 
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
@@ -5469,34 +5472,36 @@ snapshots:
       '@basenative/forms': 2.3.2
       '@basenative/runtime': 2.3.2
 
-  '@basenative/fetch@2.3.2':
+  '@basenative/fetch@3.3.1':
     dependencies:
-      '@basenative/runtime': 2.3.2
+      '@basenative/runtime': 3.3.1
 
-  '@basenative/flags@2.3.2':
+  '@basenative/flags@3.3.1':
     dependencies:
-      '@basenative/runtime': 2.3.2
+      '@basenative/runtime': 3.3.1
 
   '@basenative/forms@2.3.2':
     dependencies:
       '@basenative/runtime': 2.3.2
 
-  '@basenative/og-image@2.3.2':
+  '@basenative/og-image@3.3.1':
     dependencies:
       '@resvg/resvg-wasm': 2.6.2
 
-  '@basenative/router@2.3.2':
+  '@basenative/router@3.3.1':
     dependencies:
-      '@basenative/runtime': 2.3.2
+      '@basenative/runtime': 3.3.1
 
   '@basenative/runtime@2.3.2': {}
 
-  '@basenative/server@2.3.2':
+  '@basenative/runtime@3.3.1': {}
+
+  '@basenative/server@3.3.1':
     dependencies:
-      '@basenative/runtime': 2.3.2
+      '@basenative/runtime': 3.3.1
       node-html-parser: 9.0.4
 
-  '@basenative/upload@2.3.2': {}
+  '@basenative/upload@3.3.1': {}
 
   '@bcoe/v8-coverage@1.0.2': {}
 
