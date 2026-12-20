@@ -107,11 +107,15 @@ if ! out=$(node tools/ci/gtm-snippet-guard.mjs 2>&1); then
 else
   echo "guard: $out"
 fi
-# 13. Canonical generated brand CSS/JSON tokens match content.json (basenative/T419204, ADR 0011). Pure node.
-if ! out=$(node tools/brand/build.mjs --check 2>&1); then
-  err "brand tokens drifted (run pnpm brand:build and commit apps/*/brand/brand.*.css and .json):"; echo "$out" | head -12
+# 13. Canonical generated brand CSS/JSON tokens match content.json (basenative/T419204, ADR 0011). Needs pnpm install (@basenative/theme); CI covers it in basenative-kit:test.
+if [[ -d libs/basenative/node_modules/@basenative/theme ]]; then
+  if ! out=$(node tools/brand/build.mjs --check 2>&1); then
+    err "brand tokens drifted (run pnpm brand:build and commit apps/*/brand/brand.*.css and .json):"; echo "$out" | head -12
+  else
+    echo "guard: $out"
+  fi
 else
-  echo "guard: $out"
+  echo "guard: warning: dependencies not installed, skipped brand:build --check (run pnpm install; CI runs it in basenative-kit:test)"
 fi
 # 14. Ratcheting zero-custom-UI / brand-compliance guard (duganlabs/T904318, ADR 0011). Pure node.
 if ! out=$(node tools/ci/brand-ui-guard.mjs 2>&1); then
