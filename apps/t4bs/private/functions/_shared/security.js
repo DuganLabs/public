@@ -100,9 +100,9 @@ export const SSR_CRITICAL_STYLE_HASH =
 export const LEGACY_CRITICAL_STYLE_HASH =
   "'sha256-hYK++AE3nRWxf6rSQafv0fdlheEka531aFZy6gwQ6Jk='";
 
-/** PAGE_STYLE in functions/s/[id].js — the share-landing chrome, used
- *  by both the real landing page and its not-found variant.
- *  Hash is of the rendered (brand-interpolated) stylesheet text. */
+/** Style block formerly inlined in functions/s/[id].js — now served
+ *  from /brand/brand.t4bs.css + /share.css. Kept as an exported constant
+ *  for compatibility with external importers. */
 export const SHARE_PAGE_STYLE_HASH =
   "'sha256-4cJLtJbY4+cecm+d+Oqf/GicKsZIbzq0b5RXVYBpf2U='";
 
@@ -206,7 +206,6 @@ export const harden = securityHeaders({
       FONT_CSS_ORIGIN,
       SSR_CRITICAL_STYLE_HASH,
       LEGACY_CRITICAL_STYLE_HASH,
-      SHARE_PAGE_STYLE_HASH,
       "'unsafe-hashes'",
       KEYBOARD_WIDE_KEY_STYLE_HASH,
     ],

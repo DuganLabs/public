@@ -51,6 +51,7 @@ describe("brand assets (AC1, AC3)", () => {
     ["favicon.svg", "favicon.svg"], ["favicon.ico", "favicon.ico"],
     ["favicon-light.png", "favicon-light.png"], ["favicon-dark.png", "favicon-dark.png"],
     ["apple-touch-icon.png", "apple-touch-icon.png"], ["og-default.png", "og-home.png"],
+    ["brand/brand.t4bs.css", "brand.t4bs.css"],
   ]) {
     it("public/" + served + " is byte-identical to apps/t4bs/www/brand/" + source, () => {
       assert.ok(existsSync(join(pub, served)), served + " exists");
@@ -125,7 +126,8 @@ describe("client views keep the skip-link target", () => {
 describe("static brand files and /login", () => {
   it("bypass SSR so Pages serves them", () => {
     for (const p of ["/favicon.svg", "/favicon.ico", "/favicon-light.png", "/favicon-dark.png",
-      "/apple-touch-icon.png", "/og-default.png", "/robots.txt", "/sitemap.xml"]) {
+      "/apple-touch-icon.png", "/og-default.png", "/robots.txt", "/sitemap.xml",
+      "/share.css", "/brand/brand.t4bs.css"]) {
       assert.ok(STATIC_FILES.has(p), p);
       assert.equal(shouldRenderSsr(p, new URLSearchParams()), false, p);
     }
@@ -234,16 +236,20 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     assert.doesNotMatch(indexHtml, /<style\b/i, "index.html must carry zero inline <style> blocks");
     assert.doesNotMatch(layoutSrc, /<style\b/i, "layout.js must carry zero inline <style> blocks");
 
-    const checkInline = (label, block) => {
-      const iDefs = new Set();
-      for (const m of block.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) iDefs.add(m[1]);
-      const iMissing = [];
-      for (const m of block.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
-        if (!iDefs.has(m[1])) iMissing.push(m[1]);
-      }
-      assert.deepEqual(iMissing, [], label + " has undefined var() references");
-    };
-    checkInline("functions/s/[id].js", readFileSync(join(game, "functions/s/[id].js"), "utf8").match(/const PAGE_STYLE = `([\s\S]*?)`;/)[1]);
+    const shareCss = readFileSync(join(pub, "share.css"), "utf8");
+    const shareMissing = [];
+    for (const m of shareCss.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+      if (!defs.has(m[1])) shareMissing.push(m[1]);
+    }
+    assert.deepEqual(shareMissing, [], "public/share.css has undefined var() references");
+    const shareRaw = shareCss.replace(/\/\*[\s\S]*?\*\//g, "").match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g) || [];
+    assert.deepEqual(shareRaw, [], "raw colour literals remain in public/share.css");
+    const shareRouteSrc = readFileSync(join(game, "functions/s/[id].js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(
+      shareRouteSrc,
+      /<style\b/i,
+      "functions/s/[id].js must emit zero inline <style> blocks",
+    );
   });
 
   it("defines BaseNative :root light defaults and @media (prefers-color-scheme: dark) in brand.t4bs.css", () => {

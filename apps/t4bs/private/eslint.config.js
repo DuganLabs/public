@@ -12,6 +12,10 @@ const workerOverride = worker.find(
 export default [
   ...browser,
   {
+    files: ["src/bn/views/layout.js"],
+    languageOptions: { ecmaVersion: "latest" },
+  },
+  {
     files: ["functions/**/*.{js,mjs}", "shared/**/*.{js,mjs}", "server/**/*.{js,mjs}"],
     languageOptions: { ...workerOverride.languageOptions, ecmaVersion: "latest" },
     rules: workerOverride.rules,

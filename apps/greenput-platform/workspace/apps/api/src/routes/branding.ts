@@ -3,7 +3,9 @@ import type { Env } from '../env';
 import { json, error, newId } from '../lib/response';
 import { entity } from '../lib/serialize';
 import {
+  DEFAULT_BRAND_ACCENT_COLOR,
   DEFAULT_BRAND_PRIMARY_COLOR,
+  DEFAULT_BRAND_SECONDARY_COLOR,
   WIRE_BRANDING,
 } from '@greenput/shared/models';
 import { validate } from '../middleware/validate';
@@ -29,8 +31,8 @@ brandingRouter.get('/', async (req: IRequest, env: Env) => {
       logo_url: null,
       favicon_url: null,
       primary_color: DEFAULT_BRAND_PRIMARY_COLOR,
-      secondary_color: '#1f2937',
-      accent_color: '#3b82f6',
+      secondary_color: DEFAULT_BRAND_SECONDARY_COLOR,
+      accent_color: DEFAULT_BRAND_ACCENT_COLOR,
       font_family: 'system-ui',
       custom_domain: null,
       email_footer: '',
@@ -110,8 +112,8 @@ brandingRouter.patch(
         logo_url: null,
         favicon_url: null,
         primary_color: DEFAULT_BRAND_PRIMARY_COLOR,
-        secondary_color: '#1f2937',
-        accent_color: '#3b82f6',
+        secondary_color: DEFAULT_BRAND_SECONDARY_COLOR,
+        accent_color: DEFAULT_BRAND_ACCENT_COLOR,
         font_family: 'system-ui',
         custom_domain: null,
         email_footer: '',

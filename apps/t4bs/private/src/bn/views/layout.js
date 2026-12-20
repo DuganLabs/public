@@ -3,13 +3,15 @@
    keeps it portable across the @basenative/server SSR worker and
    any node:test consumers. */
 
+import brand from "../../../../www/brand/brand.t4bs.json" with { type: "json" };
+
 export default `<!DOCTYPE html>
 <html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#2f1628" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#c4168a" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="${brand.themeColors.dark}" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="${brand.themeColors.light}" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="light dark" />
     <meta name="generator" content="BaseNative — basenative.dev" />
 
@@ -43,28 +45,6 @@ export default `<!DOCTYPE html>
     <meta name="apple-mobile-web-app-title" content="Tabs" />
     <meta name="format-detection" content="telephone=no" />
 
-    <!-- Critical inline styles. The external stylesheet that targets
-         our markup is render-blocking, but it lives at a hashed URL
-         and adds an extra round-trip on cold cache. Inlining the
-         shell-level rules eliminates the unstyled-flash window: by the
-         time the parser reaches <body>, the layout, gradient, and
-         header are already styled — even before the external CSS
-         arrives. The semantic selectors here mirror the SSR templates
-         so first paint matches the post-hydration paint.
-
-         "The header is already styled" has to mean the WHOLE header.
-         This block used to stop after the <header> band and the logo,
-         leaving the nav's <ul>/<li>/<button> rules — and the
-         max-width:420px phone overrides — only in the external sheet.
-         Whenever that sheet was slow, blocked, or still in flight, the
-         menu fell back to UA defaults: <li> went back to list-item, so
-         "?" and "Sign in" stacked vertically instead of sitting in a
-         row, and the band measured 68px against the 48px it settles at
-         (measured on t4bs.com at 390x844 with /assets/*.css blocked).
-         That 20px is pure Cumulative Layout Shift on exactly the slow
-         connections this inline block exists to protect. Every rule
-         below is a verbatim copy of its counterpart in styles.css —
-         tests/header-parity.test.js fails if the two drift. -->
     <!-- Critical layout rules live in the linked BaseNative stylesheets
          (brand.t4bs.css + styles.css) to avoid inline styles and keep
          one canonical domain theme (ADR 0011). -->
@@ -75,7 +55,7 @@ export default `<!DOCTYPE html>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/favicon.svg" color="#c4168a" />
+    <link rel="mask-icon" href="/favicon.svg" color="${brand.brand.primary}" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

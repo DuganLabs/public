@@ -42,7 +42,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --accent-glow	css-var	apps/basenative-framework/workspace/examples/static/index.html	28
 --accent-glow-strong	css-var	apps/basenative-framework/workspace/examples/static/index.html	29
 --accent-hover	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	52
---accent-hover	css-var	tools/ci/brand-ui-guard.test.mjs	79
+--accent-hover	css-var	tools/ci/brand-ui-guard.test.mjs	103
 --accent-ink	css-var	libs/basenative/src/render.js	20
 --accent-ink	css-var	libs/basenative/src/render.js	21
 --accent-ink	css-var	libs/basenative/src/styles.js	13
@@ -231,7 +231,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --brand	css-var	apps/pendingbusiness/private/workspace/apps/site/test/brand-shell.test.ts	231
 --brand	css-var	apps/pendingbusiness/private/workspace/apps/site/test/brand-shell.test.ts	239
 --brand	css-var	apps/pendingbusiness/private/workspace/apps/site/test/brand-shell.test.ts	240
---brand	css-var	tools/ci/brand-ui-guard.test.mjs	78
+--brand	css-var	tools/ci/brand-ui-guard.test.mjs	102
 --brand-primary	css-var	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	530
 --btn-disabled-mute	css-var	apps/basenative/www/brand/brand.basenative.css	22
 --btn-disabled-mute	css-var	apps/basenative/www/brand/brand.basenative.css	44
@@ -247,6 +247,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --btn-disabled-mute	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	44
 --btn-disabled-mute	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	22
 --btn-disabled-mute	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	44
+--btn-disabled-mute	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	22
+--btn-disabled-mute	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	44
 --btn-disabled-mute	css-var	apps/t4bs/www/brand/brand.t4bs.css	22
 --btn-disabled-mute	css-var	apps/t4bs/www/brand/brand.t4bs.css	44
 --btn-disabled-mute	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	22
@@ -280,6 +282,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --btn-disabled-opacity	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	43
 --btn-disabled-opacity	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	21
 --btn-disabled-opacity	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	43
+--btn-disabled-opacity	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	21
+--btn-disabled-opacity	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	43
 --btn-disabled-opacity	css-var	apps/t4bs/www/brand/brand.t4bs.css	21
 --btn-disabled-opacity	css-var	apps/t4bs/www/brand/brand.t4bs.css	43
 --btn-disabled-opacity	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	21
@@ -411,8 +415,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-background	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	26
 --color-background	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	3
 --color-background	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	26
---color-background	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-background	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-background	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	3
+--color-background	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	26
 --color-background	css-var	apps/t4bs/www/brand/brand.t4bs.css	3
 --color-background	css-var	apps/t4bs/www/brand/brand.t4bs.css	26
 --color-background	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	3
@@ -472,8 +476,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-background-grouped-2	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	27
 --color-background-grouped-2	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	4
 --color-background-grouped-2	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	27
---color-background-grouped-2	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-background-grouped-2	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-background-grouped-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	4
+--color-background-grouped-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	27
 --color-background-grouped-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	4
 --color-background-grouped-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	27
 --color-background-grouped-2	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	4
@@ -513,7 +517,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	16
 --color-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	67
 --color-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform-sheet.ts	91
---color-bg	css-var	tools/ci/brand-ui-guard.test.mjs	75
+--color-bg	css-var	tools/ci/brand-ui-guard.test.mjs	99
 --color-bkg-action-accent	css-var	apps/greenput-platform/workspace/apps/marketing/assets/css/gp4.css	152
 --color-bkg-action-accent-hover	css-var	apps/greenput-platform/workspace/apps/marketing/assets/css/gp4.css	153
 --color-bkg-action-ghost	css-var	apps/greenput-platform/workspace/apps/marketing/assets/css/gp4.css	154
@@ -721,6 +725,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-border-separator	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	31
 --color-border-separator	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	8
 --color-border-separator	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	31
+--color-border-separator	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	8
+--color-border-separator	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	31
 --color-border-separator	css-var	apps/t4bs/www/brand/brand.t4bs.css	8
 --color-border-separator	css-var	apps/t4bs/www/brand/brand.t4bs.css	31
 --color-border-separator	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	8
@@ -760,8 +766,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-border-separator-opaque	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	32
 --color-border-separator-opaque	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	9
 --color-border-separator-opaque	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	32
---color-border-separator-opaque	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-border-separator-opaque	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-border-separator-opaque	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	9
+--color-border-separator-opaque	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	32
 --color-border-separator-opaque	css-var	apps/t4bs/www/brand/brand.t4bs.css	9
 --color-border-separator-opaque	css-var	apps/t4bs/www/brand/brand.t4bs.css	32
 --color-border-separator-opaque	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	9
@@ -840,6 +846,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-danger-strong	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	41
 --color-danger-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	18
 --color-danger-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	41
+--color-danger-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	18
+--color-danger-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	41
 --color-danger-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	18
 --color-danger-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	41
 --color-danger-strong	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	18
@@ -917,8 +925,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-focus-ring	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	179
 --color-focus-ring	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	15
 --color-focus-ring	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	38
---color-focus-ring	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-focus-ring	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-focus-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	15
+--color-focus-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	38
 --color-focus-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	15
 --color-focus-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	38
 --color-focus-ring	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	15
@@ -957,6 +965,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-info-strong	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	42
 --color-info-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	19
 --color-info-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	42
+--color-info-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	19
+--color-info-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	42
 --color-info-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	19
 --color-info-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	42
 --color-info-strong	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	19
@@ -1060,6 +1070,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-success-strong	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	39
 --color-success-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	16
 --color-success-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	39
+--color-success-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	16
+--color-success-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	39
 --color-success-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	16
 --color-success-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	39
 --color-success-strong	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	16
@@ -1206,8 +1218,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-label	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	28
 --color-text-label	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	5
 --color-text-label	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	28
---color-text-label	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-text-label	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-text-label	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	5
+--color-text-label	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	28
 --color-text-label	css-var	apps/t4bs/www/brand/brand.t4bs.css	5
 --color-text-label	css-var	apps/t4bs/www/brand/brand.t4bs.css	28
 --color-text-label	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	5
@@ -1248,8 +1260,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-label-2	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	29
 --color-text-label-2	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	6
 --color-text-label-2	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	29
---color-text-label-2	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-text-label-2	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-text-label-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	6
+--color-text-label-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	29
 --color-text-label-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	6
 --color-text-label-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	29
 --color-text-label-2	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	6
@@ -1289,6 +1301,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-label-3	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	30
 --color-text-label-3	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	7
 --color-text-label-3	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	30
+--color-text-label-3	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	7
+--color-text-label-3	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	30
 --color-text-label-3	css-var	apps/t4bs/www/brand/brand.t4bs.css	7
 --color-text-label-3	css-var	apps/t4bs/www/brand/brand.t4bs.css	30
 --color-text-label-3	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	7
@@ -1355,8 +1369,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-on-tint	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	35
 --color-text-on-tint	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	12
 --color-text-on-tint	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	35
---color-text-on-tint	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-text-on-tint	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-text-on-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	12
+--color-text-on-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	35
 --color-text-on-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	12
 --color-text-on-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	35
 --color-text-on-tint	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	12
@@ -1465,8 +1479,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	33
 --color-tint	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	10
 --color-tint	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	33
---color-tint	css-var	apps/t4bs/private/functions/s/[id].js	25
---color-tint	css-var	apps/t4bs/private/functions/s/[id].js	26
+--color-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	10
+--color-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	33
 --color-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	10
 --color-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	33
 --color-tint	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	10
@@ -1483,7 +1497,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint	css-var	libs/basenative/src/brand.js	420
 --color-tint	css-var	libs/basenative/src/styles.js	13
 --color-tint	css-var	libs/basenative/test/t8-components.test.mjs	14
---color-tint	css-var	tools/ci/brand-ui-guard.test.mjs	74
+--color-tint	css-var	tools/ci/brand-ui-guard.test.mjs	98
 --color-tint-fill	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --color-tint-fill	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	69
 --color-tint-fill	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	317
@@ -1504,6 +1518,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint-fill	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	37
 --color-tint-fill	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	14
 --color-tint-fill	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	37
+--color-tint-fill	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	14
+--color-tint-fill	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	37
 --color-tint-fill	css-var	apps/t4bs/www/brand/brand.t4bs.css	14
 --color-tint-fill	css-var	apps/t4bs/www/brand/brand.t4bs.css	37
 --color-tint-fill	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	14
@@ -1541,6 +1557,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint-ring	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	34
 --color-tint-ring	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	11
 --color-tint-ring	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	34
+--color-tint-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	11
+--color-tint-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	34
 --color-tint-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	11
 --color-tint-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	34
 --color-tint-ring	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	11
@@ -1576,6 +1594,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint-strong	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	36
 --color-tint-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	13
 --color-tint-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	36
+--color-tint-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	13
+--color-tint-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	36
 --color-tint-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	13
 --color-tint-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	36
 --color-tint-strong	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	13
@@ -1630,6 +1650,8 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-warning-strong	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	40
 --color-warning-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	17
 --color-warning-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	40
+--color-warning-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	17
+--color-warning-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	40
 --color-warning-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	17
 --color-warning-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	40
 --color-warning-strong	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	17
@@ -3190,6 +3212,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --size-target-min	css-var	apps/greenput/brand/brand.greenput.css	20
 --size-target-min	css-var	apps/hipowerinc/www/brand/brand.hipowerinc.css	20
 --size-target-min	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	20
+--size-target-min	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	20
 --size-target-min	css-var	apps/t4bs/www/brand/brand.t4bs.css	20
 --size-target-min	css-var	apps/theduganhouse/www/brand/brand.theduganhouse.css	20
 --size-target-min	css-var	apps/visitnorthwood/www/brand/brand.visitnorthwood.css	20
@@ -3713,7 +3736,7 @@ actionPage	function	libs/basenative/src/render.js	466
 actions	export	libs/pm/src/index.js	7
 ACTIONS	export	services/leads/src/links.js	4
 ACTIVE_MEMBER	export	apps/pendingbusiness/private/workspace/worker/src/auth/members.ts	11
-ActivityEntry	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	622
+ActivityEntry	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	626
 activityHandlers	export	apps/greenput-platform/workspace/mocks/handlers/activity.handlers.ts	37
 adapter	export	apps/basenative-framework/workspace/packages/db/src/index.js	1
 AdapterFactory	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/handlers.d.ts	8
@@ -3807,17 +3830,17 @@ ApiError	class	apps/basenative-framework/workspace/packages/fetch/src/api-error.
 ApiError	export	apps/basenative-framework/workspace/packages/fetch/src/index.js	165
 ApiError	class	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	76
 ApiError	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	18
-ApiError	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	596
+ApiError	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	600
 ApiErrorEnvelope	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	55
 ApiErrorEnvelope	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	34
 ApiErrorInit	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	59
 ApiErrorInit	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	27
 apiFetch	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/auth-fetch.ts	44
 ApiKey	export	apps/greenput-platform/workspace/apps/platform/src/api/api-keys.ts	8
-ApiKey	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	782
+ApiKey	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	786
 apiKeyAuth	function	apps/greenput-platform/workspace/apps/api/src/middleware/api-key-auth.ts	53
 ApiKeyCreated	export	apps/greenput-platform/workspace/apps/platform/src/api/api-keys.ts	8
-ApiKeyCreated	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	798
+ApiKeyCreated	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	802
 ApiKeyFixture	export	apps/greenput-platform/workspace/mocks/data/api-keys.fixtures.ts	8
 ApiKeyInfo	export	apps/greenput-platform/workspace/apps/api/src/middleware/api-key-auth.ts	10
 apiKeyRateLimit	export	apps/greenput-platform/workspace/apps/api/src/middleware/rate-limit.ts	135
@@ -3827,7 +3850,7 @@ apiKeysHandlers	export	apps/greenput-platform/workspace/mocks/handlers/api-keys.
 apiKeysRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/api-keys.ts	13
 ApiResponse	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	49
 ApiResponse	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	33
-ApiResponse	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	550
+ApiResponse	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	554
 ApiRouter	export	apps/pendingbusiness/private/workspace/worker/src/router.ts	57
 ApiRouterOptions	export	apps/pendingbusiness/private/workspace/worker/src/router.ts	47
 app	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	14
@@ -3913,10 +3936,10 @@ assertTenant	function	libs/greenput/src/tenant.js	55
 assertThemeContrast	function	apps/basenative-framework/workspace/packages/theme/src/audit.js	182
 assertTimezone	export	apps/greenput-platform/workspace/libs/shared/scheduling/src/index.ts	9
 assertTimezone	function	apps/greenput-platform/workspace/libs/shared/scheduling/src/timezone.ts	40
-Asset	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	737
+Asset	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	741
 ASSET_CONDITIONS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	280
 ASSET_STATUSES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	272
-AssetAssignment	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	769
+AssetAssignment	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	773
 AssetCondition	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	281
 assets	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	57
 assetSources	function	apps/basenative-framework/workspace/examples/express/page.js	118
@@ -3951,7 +3974,7 @@ auditAction	function	apps/basenative-framework/workspace/packages/admin/types/au
 auditAction	export	apps/basenative-framework/workspace/packages/admin/types/index.d.ts	5
 AuditApi	export	apps/greenput-platform/workspace/apps/platform/src/api/audit.ts	15
 AuditedSite	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	662
-AuditEntry	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	535
+AuditEntry	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	539
 AuditFields	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	85
 AuditFilter	export	apps/greenput-platform/workspace/apps/platform/src/api/audit.ts	4
 auditLogRoute	function	libs/greenput/src/audit-log.js	86
@@ -4009,12 +4032,12 @@ availability	export	apps/greenput-platform/workspace/libs/shared/utils/src/index
 availability	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	69
 availability	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	65
 AvailabilityApi	export	apps/greenput-platform/workspace/apps/platform/src/api/availability.ts	12
-AvailabilityDay	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	819
+AvailabilityDay	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	823
 AvailabilityDayInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	150
 AvailabilityDayInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	62
 AvailabilityDaySchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	103
 AvailabilityDaySchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	54
-AvailabilityException	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	832
+AvailabilityException	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	836
 AvailabilityExceptionInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	151
 AvailabilityExceptionInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	63
 AvailabilityExceptionSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/availability.ts	110
@@ -4239,10 +4262,10 @@ BrandCardOptions	export	apps/basenative-framework/workspace/packages/og-image/ty
 brandedVerificationEmail	function	libs/greenput/src/email-template.js	146
 brandedVerificationEmail	export	libs/greenput/src/index.js	13
 branding	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	95
-Branding	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	361
+Branding	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	365
 BrandingApi	export	apps/greenput-platform/workspace/apps/platform/src/api/branding.ts	4
 brandingHandlers	export	apps/greenput-platform/workspace/mocks/handlers/branding.handlers.ts	12
-brandingRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/branding.ts	12
+brandingRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/branding.ts	14
 BrandSceneOptions	export	apps/greenput-platform/workspace/apps/brand-assets/src/lib/brand-card.ts	90
 breadcrumb	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	18
 breadcrumb	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5475
@@ -4482,8 +4505,8 @@ ChallengesStore	export	apps/basenative-framework/workspace/packages/auth-webauth
 change	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	139
 CHANGE_ORDER_EVENT_ACTIONS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	179
 CHANGE_ORDER_STATUSES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	171
-ChangeOrder	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	482
-ChangeOrderEvent	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	466
+ChangeOrder	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	486
+ChangeOrderEvent	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	470
 ChangeOrderEventAction	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	184
 ChangeOrderLineInput	export	apps/greenput-platform/workspace/apps/platform/src/api/change-orders.ts	5
 changeOrderRequired	function	apps/greenput-platform/workspace/apps/api/src/lib/change-order-required.ts	8
@@ -4499,7 +4522,7 @@ chat	export	apps/greenput-platform/workspace/apps/api/src/index.ts	61
 chat	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	198
 ChatApi	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	47
 chatHandlers	export	apps/greenput-platform/workspace/mocks/handlers/chat.handlers.ts	65
-ChatMessage	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	720
+ChatMessage	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	724
 ChatMessageFixture	export	apps/greenput-platform/workspace/mocks/data/chat.fixtures.ts	12
 ChatRequest	export	apps/basenative-framework/workspace/packages/station/types/client.d.ts	3
 ChatRequest	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	23
@@ -4508,7 +4531,7 @@ ChatResponse	export	apps/basenative-framework/workspace/packages/station/types/i
 ChatRoom	class	apps/greenput-platform/workspace/apps/api/src/durable-objects/chat-room.ts	32
 ChatRoom	export	apps/greenput-platform/workspace/apps/api/src/index.ts	61
 ChatRoom	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	8
-ChatRoom	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	710
+ChatRoom	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	714
 ChatRoomFilter	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	18
 ChatRoomFixture	export	apps/greenput-platform/workspace/mocks/data/chat.fixtures.ts	1
 ChatRouteParams	export	apps/greenput-platform/workspace/apps/platform/src/routes/chat/chat.ts	290
@@ -4520,10 +4543,10 @@ ChatSignalSchema	export	apps/greenput-platform/workspace/libs/shared/validators/
 chatSocketUrl	function	apps/greenput-platform/workspace/apps/platform/src/routes/chat/chat.ts	71
 ChatTrack	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	23
 ChatUnread	export	apps/greenput-platform/workspace/apps/platform/src/api/chat.ts	8
-ChatUnread	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	729
+ChatUnread	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	733
 cheatSheetTokens	function	apps/basenative-framework/workspace/examples/express/ai-scorecard.js	16
 check	function	tools/ci/rebase-guard.mjs	27
-checkAgainstBaseline	function	tools/ci/brand-ui-guard.mjs	133
+checkAgainstBaseline	function	tools/ci/brand-ui-guard.mjs	242
 checkAirtightnessRequirement	function	apps/basenative-framework/workspace/examples/configurator/passive-house-engine.js	111
 checkAppDirs	function	tools/ci/no-new-business-apps.mjs	26
 checkbox	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	22
@@ -5629,7 +5652,7 @@ DASH	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/format.ts	2
 DashboardApi	export	apps/greenput-platform/workspace/apps/platform/src/api/dashboard.ts	4
 dashboardHandlers	export	apps/greenput-platform/workspace/mocks/handlers/dashboard.handlers.ts	58
 dashboardRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/dashboard.ts	5
-DashboardStats	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	633
+DashboardStats	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	637
 DatabaseAdapter	export	apps/basenative-framework/workspace/packages/db/types/index.d.ts	12
 DatabaseAdapter	export	apps/basenative-framework/workspace/packages/tenant/types/index.d.ts	67
 datagrid	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	27
@@ -5696,7 +5719,9 @@ DEFAULT_ALPHABET	export	apps/basenative-framework/workspace/packages/share/src/s
 DEFAULT_ALPHABET	export	apps/basenative-framework/workspace/packages/share/types/server.d.ts	5
 DEFAULT_BASE_BRANCH	export	libs/pm/src/actions.js	16
 DEFAULT_BASE_BRANCH	export	libs/pm/src/index.js	7
+DEFAULT_BRAND_ACCENT_COLOR	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	363
 DEFAULT_BRAND_PRIMARY_COLOR	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	359
+DEFAULT_BRAND_SECONDARY_COLOR	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	361
 DEFAULT_CMP_CATEGORIES	export	libs/greenput/src/cmp.js	65
 DEFAULT_CMP_CATEGORIES	export	libs/greenput/src/index.js	16
 DEFAULT_CMP_CONFIG	export	libs/greenput/src/cmp.js	115
@@ -6192,7 +6217,7 @@ escHtml	function	apps/basenative-framework/workspace/packages/share/src/og-redir
 escHtml	function	apps/basenative-framework/workspace/packages/share/types/og-redirect.d.ts	18
 estimate	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	64
 estimate	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	132
-Estimate	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	435
+Estimate	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	439
 ESTIMATE_LINE_ITEM_TYPES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	164
 ESTIMATE_STATUSES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	149
 estimatedDurationMinutes	function	apps/greenput-platform/workspace/libs/shared/pricing/src/duration.ts	32
@@ -6207,7 +6232,7 @@ estimatedValueCents	function	apps/greenput-platform/workspace/libs/shared/pricin
 estimateHandlers	export	apps/greenput-platform/workspace/mocks/handlers/estimate.handlers.ts	69
 estimateKeyFor	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	48
 estimateKeyFor	export	apps/greenput-platform/workspace/libs/shared/pricing/src/session.ts	97
-EstimateLineItem	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	419
+EstimateLineItem	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	423
 EstimateLineItemType	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	165
 estimateLinesFromQuote	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	37
 estimateLinesFromQuote	function	apps/greenput-platform/workspace/libs/shared/pricing/src/work-order.ts	40
@@ -6399,6 +6424,7 @@ findOrCreateRoom	function	apps/greenput-platform/workspace/apps/platform/src/rou
 findPackage	function	apps/basenative-framework/workspace/scripts/bundle-size.js	93
 findRawGtmSnippets	function	tools/ci/gtm-snippet-guard.mjs	28
 findStagedItem	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	212
+findStaleBaseline	function	tools/ci/brand-ui-guard.mjs	283
 findStringLiterals	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	189
 findViolations	function	libs/basenative/scripts/check-boundaries.mjs	52
 fingerprint	function	tools/deploy/fingerprint.mjs	76
@@ -7341,7 +7367,7 @@ inspector	export	apps/basenative-framework/workspace/packages/builder/src/index.
 install	export	apps/basenative-framework/workspace/packages/claude-config/src/index.js	6
 install	function	apps/basenative-framework/workspace/packages/claude-config/src/install.js	57
 InstalledPackage	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	32
-InstalledPlugin	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	873
+InstalledPlugin	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	877
 InstalledPluginRow	export	apps/greenput-platform/workspace/apps/platform/src/api/plugins.ts	12
 installer	export	apps/basenative-framework/workspace/packages/marketplace/src/index.js	2
 Installer	export	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	65
@@ -7379,12 +7405,12 @@ inventory	export	apps/greenput-platform/workspace/libs/shared/validators/src/ind
 INVENTORY_TRANSACTION_TYPES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	217
 InventoryApi	export	apps/greenput-platform/workspace/apps/platform/src/api/inventory.ts	17
 inventoryHandlers	export	apps/greenput-platform/workspace/mocks/handlers/inventory.handlers.ts	69
-InventoryItem	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	643
+InventoryItem	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	647
 InventoryListParams	export	apps/greenput-platform/workspace/apps/platform/src/api/inventory.ts	9
 inventoryResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	299
 inventoryRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/inventory.ts	16
 inventoryRow	function	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	207
-InventoryTransaction	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	669
+InventoryTransaction	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	673
 InventoryTransactionType	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	223
 InvestorPoint	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	811
 investorsContext	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	823
@@ -7392,7 +7418,7 @@ InvestorsContext	export	apps/greenput-platform/workspace/apps/marketing/src/work
 investorsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-content.ts	391
 investorsTemplate	export	apps/greenput-platform/workspace/apps/marketing/src/worker/templates.ts	74
 INVITATION_TTL_MS	export	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	16
-InvitationPreview	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	589
+InvitationPreview	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	593
 InvitationRow	export	apps/greenput-platform/workspace/apps/api/src/lib/invitations.ts	77
 InvitationsApi	export	apps/greenput-platform/workspace/apps/platform/src/api/invitations.ts	11
 invitationsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/invitations.ts	25
@@ -7469,7 +7495,7 @@ isDevEnvironment	function	apps/basenative-framework/workspace/packages/hmr/types
 isDevtoolsEnabled	function	apps/basenative-framework/workspace/packages/runtime/src/devtools.js	138
 isDevtoolsEnabled	function	apps/basenative-framework/workspace/packages/runtime/types/devtools.d.ts	15
 isEncryptedField	function	apps/pendingbusiness/private/workspace/worker/src/crypto/plaidCredentials.ts	172
-isExcluded	function	tools/ci/brand-ui-guard.mjs	48
+isExcluded	function	tools/ci/brand-ui-guard.mjs	155
 isExpired	function	apps/greenput-platform/workspace/libs/shared/utils/src/date.ts	50
 isExpired	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	5
 isFilingStatus	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/filing-status.ts	80
@@ -8432,7 +8458,7 @@ main	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	65
 main	function	tools/audit/visual-qa.mjs	351
 main	function	tools/pm/verify-ci.mjs	45
 MAINTENANCE_TYPES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	283
-MaintenanceLog	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	756
+MaintenanceLog	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	760
 MaintenanceType	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	290
 makeLookup	function	tools/deploy/plan.mjs	106
 makeToaster	function	apps/t4bs/private/src/components/toast.js	61
@@ -8838,7 +8864,7 @@ NotificationEventType	export	apps/greenput-platform/workspace/libs/shared/notifi
 NotificationEventType	export	apps/greenput-platform/workspace/mocks/data/notifications.fixtures.ts	13
 notificationHandlers	export	apps/greenput-platform/workspace/mocks/handlers/notifications.handlers.ts	34
 NotificationInput	export	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	83
-NotificationPreference	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	804
+NotificationPreference	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	808
 NotificationPreferenceEntry	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	151
 NotificationPreferenceEntry	export	apps/greenput-platform/workspace/libs/shared/validators/src/notification.ts	27
 NotificationPreferenceFixture	export	apps/greenput-platform/workspace/mocks/data/notifications.fixtures.ts	14
@@ -8920,6 +8946,7 @@ ogImageFor	function	apps/basenative-framework/workspace/examples/express/page.js
 ogPath	export	libs/basenative/src/render.js	36
 ogSvg	function	tools/brand/lib.mjs	84
 ok	function	apps/basenative-framework/workspace/packages/cli/src/lib/colors.js	54
+ok	export	tools/ci/brand-ui-guard.test.mjs	59
 oklch	function	tools/brand/color-metrics.mjs	12
 oklchToHex	function	libs/basenative/src/brand.js	67
 on	function	apps/greenput-platform/workspace/apps/platform/src/lib/dom.ts	80
@@ -8945,7 +8972,7 @@ onRequestGet	export	apps/t4bs/private/functions/api/puzzles.js	4
 onRequestGet	export	apps/t4bs/private/functions/api/session/[id].js	4
 onRequestGet	export	apps/t4bs/private/functions/og/[name].js	14
 onRequestGet	export	apps/t4bs/private/functions/og/score/[id].js	12
-onRequestGet	export	apps/t4bs/private/functions/s/[id].js	74
+onRequestGet	export	apps/t4bs/private/functions/s/[id].js	62
 onRequestPatch	export	apps/t4bs/private/functions/api/admin/puzzles/[id].js	9
 onRequestPost	export	apps/t4bs/private/functions/api/admin/puzzles.js	8
 onRequestPost	export	apps/t4bs/private/functions/api/allin.js	5
@@ -9796,7 +9823,7 @@ readRegexLiteral	function	apps/basenative-framework/workspace/scripts/lib/templa
 readReleaseState	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	269
 readRepo	function	tools/deploy/layout-check.mjs	158
 readRepoFile	export	apps/basenative-framework/workspace/scripts/compare-stats.js	471
-readSettingsTab	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	97
+readSettingsTab	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	100
 readTargetEnvNames	export	libs/gtm/src/drift.js	18
 readTemplateLiteral	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	130
 readUsageBalance	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	355
@@ -10194,7 +10221,7 @@ renderRoute	function	apps/basenative-framework/workspace/examples/express/page.j
 renderScheduleList	function	apps/t4bs/private/src/lib/admin-view.js	38
 renderScreenFields	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	340
 renderSelect	function	apps/pendingbusiness/private/workspace/apps/site/scripts/bn-components.mjs	70
-renderSettingsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	337
+renderSettingsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	340
 renderShell	function	apps/greenput-platform/workspace/apps/platform/src/shell/shell.ts	454
 renderSiteChrome	function	apps/basenative-framework/workspace/examples/express/shell.js	54
 renderSiteFooter	function	apps/basenative-framework/workspace/examples/express/shell.js	91
@@ -10445,7 +10472,7 @@ RevenueTopCustomer	export	apps/greenput-platform/workspace/apps/platform/src/api
 review	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	140
 review	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	141
 review	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	109
-Review	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	377
+Review	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	381
 REVIEW_PLATFORMS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	187
 REVIEW_QUEUE_SLA_HOURS	export	services/leads/src/opt-out.js	30
 REVIEW_REQUEST_CHANNELS	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	204
@@ -10459,7 +10486,7 @@ ReviewNotFoundError	class	apps/greenput-platform/workspace/libs/shared/pricing/s
 ReviewPlatform	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	194
 reviewRequest	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	28
 reviewRequest	function	apps/greenput-platform/workspace/libs/shared/notifications/src/templates.ts	73
-ReviewRequest	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	393
+ReviewRequest	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	397
 ReviewRequestChannel	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	205
 ReviewRequestEvent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/dispatcher.ts	39
 ReviewRequestEvent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	10
@@ -10469,7 +10496,7 @@ reviewRow	function	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	2
 ReviewsApi	export	apps/greenput-platform/workspace/apps/platform/src/api/reviews.ts	17
 reviewsResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	306
 reviewsRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/reviews.ts	13
-ReviewStats	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	405
+ReviewStats	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	409
 REVOCATION_DEADLINE_BUSINESS_DAYS	export	services/leads/src/opt-out.js	29
 revokeConsent	function	apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts	291
 revokeConsent	export	apps/greenput-platform/workspace/libs/shared/consent/src/index.ts	13
@@ -10703,13 +10730,13 @@ ScannedAttribute	export	apps/basenative-framework/workspace/packages/validate/ty
 ScannedInterpolation	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	28
 ScannedTag	export	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	16
 scanRepo	function	apps/basenative-framework/workspace/scripts/axiom-check.js	221
-scanRepo	function	tools/ci/brand-ui-guard.mjs	109
+scanRepo	function	tools/ci/brand-ui-guard.mjs	218
 scanSensitive	function	libs/plan-limits/src/validate.js	47
 scanSites	function	services/leads/src/privacy-inventory.js	146
 scanTags	function	apps/basenative-framework/workspace/packages/validate/src/scan.js	129
 scanTags	function	apps/basenative-framework/workspace/packages/validate/types/scan.d.ts	39
 scanText	function	apps/basenative-framework/workspace/scripts/axiom-check.js	155
-scanText	function	tools/ci/brand-ui-guard.mjs	63
+scanText	function	tools/ci/brand-ui-guard.mjs	170
 scanText	function	tools/ci/gtm-snippet-guard.mjs	19
 ScenarioInputs	export	apps/pendingbusiness/private/workspace/packages/core/src/types.ts	99
 ScenarioResult	export	apps/pendingbusiness/private/workspace/packages/core/src/types.ts	125
@@ -10718,7 +10745,7 @@ scene	export	apps/basenative-framework/workspace/packages/og-image/src/satori.js
 scene	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	233
 scene	export	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	235
 scene	export	apps/basenative-framework/workspace/packages/og-image/types/satori.d.ts	16
-ScheduleBlock	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	604
+ScheduleBlock	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	608
 scheduledPuzzleId	function	apps/t4bs/private/functions/_shared/game.js	43
 scheduleLabel	function	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/job-detail.ts	323
 scheduleResponse	export	apps/greenput-platform/workspace/e2e/fixtures/api-shapes.ts	286
@@ -10952,7 +10979,7 @@ SHARE_LINK_SHEET	export	apps/greenput-platform/workspace/apps/platform/src/route
 SHARE_PAGE_STYLE_HASH	export	apps/t4bs/private/functions/_shared/security.js	106
 ShareableCustomer	export	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	168
 shareableCustomerSchema	export	apps/greenput-platform/workspace/apps/mcp/src/contracts.ts	160
-ShareableResponse	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	579
+ShareableResponse	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	583
 ShareCardFacts	export	apps/greenput-platform/workspace/libs/shared/design/src/brand-assets.ts	85
 ShareCardFacts	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	56
 shareCardFactsFor	function	apps/greenput-platform/workspace/libs/shared/design/src/brand-assets.ts	137
@@ -10969,7 +10996,7 @@ SharedTerminalsDoc	export	apps/greenput-platform/workspace/libs/shared/pricing/s
 shareGrid	function	apps/t4bs/private/src/lib/session-state.js	84
 ShareImageContext	export	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	208
 shareImageContextFor	function	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	217
-ShareLink	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	566
+ShareLink	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	570
 ShareLinkMount	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/share-link.ts	62
 ShareLinkOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/share-link.ts	70
 ShareResult	export	apps/basenative-framework/workspace/packages/share/types/client.d.ts	3
@@ -10985,7 +11012,7 @@ ShellMount	export	apps/greenput-platform/workspace/apps/platform/src/shell/shell
 shiftDay	function	apps/t4bs/private/shared/daily.js	154
 shortId	function	apps/basenative-framework/workspace/packages/share/src/server.js	34
 shortId	function	apps/basenative-framework/workspace/packages/share/types/server.d.ts	7
-shouldRenderSsr	function	apps/t4bs/private/src/bn/route-table.js	59
+shouldRenderSsr	function	apps/t4bs/private/src/bn/route-table.js	60
 shrinkLimit	export	tools/pm/safe-write.mjs	14
 sidebar	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	52
 sidebar	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5545
@@ -11472,6 +11499,7 @@ summary	function	apps/basenative-framework/workspace/packages/station/types/ops.
 summary	export	libs/pm/src/index.js	2
 summary	function	libs/pm/src/model.js	385
 Summary	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts	182
+sumTotals	function	tools/ci/brand-ui-guard.mjs	275
 SUPPORT_EMAIL	export	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts	41
 supportsFeature	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5551
 supportsFeature	function	apps/basenative-framework/workspace/packages/runtime/src/features.js	21
@@ -12212,7 +12240,7 @@ ValueItem	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page
 ValueSource	export	apps/basenative-framework/workspace/packages/combobox/types/index.d.ts	18
 varReferences	function	apps/basenative-framework/workspace/scripts/lib/css-model.js	409
 vehicle	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	125
-Vehicle	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	683
+Vehicle	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	687
 VEHICLE_STATUSES	export	apps/greenput-platform/workspace/libs/shared/models/src/enums.ts	226
 vehicleHandlers	export	apps/greenput-platform/workspace/mocks/handlers/vehicles.handlers.ts	53
 VehicleListParams	export	apps/greenput-platform/workspace/apps/platform/src/api/vehicles.ts	4
@@ -12318,8 +12346,8 @@ WebAuthnClientOptions	export	apps/greenput-platform/workspace/libs/basenative/au
 webauthnRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/webauthn.ts	14
 WebAuthnStores	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	71
 webhook	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	85
-Webhook	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	516
-WebhookDelivery	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	506
+Webhook	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	520
+WebhookDelivery	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	510
 WebhookEventType	export	apps/greenput-platform/workspace/apps/api/src/lib/webhooks/dispatcher.ts	6
 webhookHandlers	export	apps/greenput-platform/workspace/mocks/handlers/webhooks.handlers.ts	51
 WebhookPayload	export	apps/greenput-platform/workspace/apps/api/src/lib/webhooks/dispatcher.ts	28
@@ -12417,7 +12445,7 @@ withPhotoReadings	function	apps/greenput-platform/workspace/libs/shared/pricing/
 withScorecard	function	libs/pm/src/scorecard.js	305
 withSlug	function	apps/greenput-platform/workspace/apps/tenant-site/src/preview-slug.ts	20
 withSubmitting	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/forms.ts	24
-withTimeout	export	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	3096
+withTimeout	export	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	3099
 withTimeout	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	25
 withTimeout	function	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/prompt-timeout.ts	52
 withTimeout	function	apps/t4bs/private/src/bn/client/play-boot.js	88
@@ -12448,7 +12476,7 @@ WORKSPACE_SLUG_FALLBACK_BASE	export	apps/greenput-platform/workspace/libs/shared
 WORKSPACE_SLUG_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/demo-workspace.ts	17
 WORKSPACE_STRIPE_CUSTOMER_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	33
 WorkspaceApi	export	apps/greenput-platform/workspace/apps/platform/src/api/workspace.ts	23
-WorkspaceAvailability	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	849
+WorkspaceAvailability	export	apps/greenput-platform/workspace/libs/shared/models/src/index.ts	853
 WorkspaceBillingState	export	apps/greenput-platform/workspace/apps/api/src/lib/billing.ts	22
 WorkspaceData	export	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	41
 WorkspaceFixture	export	apps/greenput-platform/workspace/mocks/data/workspace.fixtures.ts	1

@@ -357,6 +357,10 @@ export interface PluginInstallation {
  * (GP-039: the wizard showed #3d8b5e and Settings then showed #10b981).
  */
 export const DEFAULT_BRAND_PRIMARY_COLOR = '#10b981';
+/** Default secondary brand colour for workspaces with no branding override. */
+export const DEFAULT_BRAND_SECONDARY_COLOR = '#1f2937';
+/** Default accent brand colour for workspaces with no branding override. */
+export const DEFAULT_BRAND_ACCENT_COLOR = '#3b82f6';
 
 export interface Branding {
   id: ID;
