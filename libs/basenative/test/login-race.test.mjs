@@ -117,7 +117,7 @@ test('a dismissed prompt says so, resets the button and restarts autofill', asyn
   const h = harness({ modal: 'dismiss' });
   for (let i = 0; i < 200 && !h.log.includes('get conditional'); i++) await tick(5);
   h.click();
-  await tick(40);
+  for (let i = 0; i < 40 && h.log.length < 3; i++) await tick(10);
   assert.equal(h.st.textContent, 'Passkey prompt was dismissed.');
   assert.equal(h.label.textContent, 'Sign in with passkey');
   assert.equal(h.location.assigned, null);
