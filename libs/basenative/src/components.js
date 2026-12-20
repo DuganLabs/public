@@ -273,7 +273,7 @@ export function bnField({
   } else if (multiline) {
     control = html`<textarea${idAttr}${inputClsAttr}${nameAttr}${isPresent(rows) ? html` rows="${String(rows)}"` : ''}${placeholderAttr}${requiredAttr}${disabledAttr}${autocompleteAttr}${maxlengthAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${value ?? ''}</textarea>`;
   } else {
-    control = html`<input${idAttr}${inputClsAttr}${nameAttr} type="${type}"${valueAttr}${placeholderAttr}${inputmodeAttr}${autocompleteAttr}${autocorrectAttr}${autocapitalizeAttr}${spellcheckAttr}${enterkeyhintAttr}${patternAttr}${minlengthAttr}${maxlengthAttr}${requiredAttr}${disabledAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${tabindexAttr}${extra}>`;
+    control = html`<input${idAttr}${inputClsAttr}${nameAttr} type="${type}"${valueAttr}${placeholderAttr}${inputmodeAttr}${patternAttr}${autocompleteAttr}${autocorrectAttr}${autocapitalizeAttr}${spellcheckAttr}${enterkeyhintAttr}${minlengthAttr}${maxlengthAttr}${requiredAttr}${disabledAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${tabindexAttr}${extra}>`;
   }
 
   const cls = wrapperClass ?? (actionButton ? 'field' : variant === 'control' ? 'control' : 'lf-row');
