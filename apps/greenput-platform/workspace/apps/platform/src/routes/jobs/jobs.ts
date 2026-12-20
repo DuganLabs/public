@@ -31,7 +31,7 @@ import {
   renderCalendar,
   renderPipelineBlock,
   type CalendarDropEvent,
-} from '@basenative/components';
+} from '@greenput/shared/design';
 import { createResource, type Resource } from '@basenative/fetch';
 import type {
   ApiResponse,

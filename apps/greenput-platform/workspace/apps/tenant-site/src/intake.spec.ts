@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { join, resolve } from 'node:path';
-import { renderRadioGroup } from '@basenative/components';
+import { renderRadioGroup } from '@greenput/shared/design';
 // By relative path, not the `@greenput/shared/pricing` alias: the seed loader
 // reads `seeds/pricing/` with `node:fs` and is kept out of the barrel.
 import {

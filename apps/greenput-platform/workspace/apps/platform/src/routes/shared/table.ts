@@ -16,7 +16,7 @@
  * wraps its cell in a real `<a>` — the row's way to its detail route.
  */
 
-import { renderTable } from '@basenative/components';
+import { renderTable } from '@greenput/shared/design';
 import { clear, delegate, el, type Cleanup } from '../../lib/dom.js';
 import { fromHtml } from '../../lib/html.js';
 

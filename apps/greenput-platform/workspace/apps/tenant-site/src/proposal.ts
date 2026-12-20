@@ -5,7 +5,7 @@
  * the dogfooding requirement from CLAUDE.md.
  */
 import { formatPhone } from '@greenput/shared/utils';
-import { renderBadge, renderTable } from '@basenative/components';
+import { renderBadge, renderTable } from '@greenput/shared/design';
 import { renderTenantShell, type WorkspaceData } from './render';
 import {
   readEstimateLineItem,

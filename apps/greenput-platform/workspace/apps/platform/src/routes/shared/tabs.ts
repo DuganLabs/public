@@ -14,7 +14,7 @@
  * the DOM already agrees).
  */
 
-import { initTabs, renderTabs } from '@basenative/components';
+import { initTabs, renderTabs } from '@greenput/shared/design';
 import { elementFromHtml } from '../../lib/html.js';
 
 export interface TabDefinition {

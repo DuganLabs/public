@@ -12,7 +12,8 @@
 // `--gp-*` palette (unlayered, so it wins over the package's `@layer tokens`).
 import '@basenative/components/layers.css';
 import '@basenative/components/tokens.css';
-import '@basenative/components/components.css';
+import '@basenative/components/trinity.css';
+import './styles/bn-components-compat.css';
 import '@basenative/components/states.css';
 import { initPlatform } from '@greenput/shared/design';
 import { adoptDesignTokens } from './styles/tokens.js';

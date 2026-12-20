@@ -13,8 +13,8 @@ importers:
   .:
     dependencies:
       '@basenative/components':
-        specifier: 2.3.2
-        version: 2.3.2
+        specifier: 3.3.1
+        version: 3.3.1
       '@basenative/fetch':
         specifier: 3.3.1
         version: 3.3.1
@@ -766,8 +766,8 @@ packages:
     resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
     engines: {node: '>=6.9.0'}
 
-  '@basenative/components@2.3.2':
-    resolution: {integrity: sha512-jwiv5TjDvNgzdqnGfJPqFD1c4wachOgBsFTp3Jn1MRwGMQl0Z5FFNl8q1NF4t8ho7mbyyOWBavmzjJehFcpLZA==}
+  '@basenative/components@3.3.1':
+    resolution: {integrity: sha512-3Sa4wAFtgmNLBq9MCA/D/gaGibdRu164VXOZ4n19Qj0VTGYBSx2jlDPROdu6r0sEoAnn/nZ3lfwTwWONBSrlCQ==}
 
   '@basenative/fetch@3.3.1':
     resolution: {integrity: sha512-+YOBjxVfqEPXBADBmq7v7lH/2nFTC8BpTFhsk6eCBE7E/dVRxiA/M0x3cTxRFN/LVtsYH2CBkBikuBBeY/0v3A==}
@@ -775,8 +775,8 @@ packages:
   '@basenative/flags@3.3.1':
     resolution: {integrity: sha512-QfT1gKCWdn1VboPJ1/tWvKA1RMHTvV4QVVJeiXdyN+tjAYT09khX4+ybFlgjC6hbBffMw2tVbSqIOLnkt4ImcQ==}
 
-  '@basenative/forms@2.3.2':
-    resolution: {integrity: sha512-EdQ3DHQwXFBF9pHRET25zLJrGWOpcTt9NAy087KYtoWTe0Q8eDE1hO2NOhxIbWtsXerAGTT993GYK+a4queF1w==}
+  '@basenative/forms@3.3.1':
+    resolution: {integrity: sha512-ok13fDazmhRq1ndbvIMtN4eI80hTDld2CGDy9v5fQaMtP7AAGBmZILzA5qqNlzfZMreeWz2hkz4YWsbOw4ItFw==}
 
   '@basenative/og-image@3.3.1':
     resolution: {integrity: sha512-2fwCh8Wmh8EiU93Pr9eJBwyD3pDUSXpWJp9uedm6dMoRZC8g8hAdVo92HGdxvtauv+jo4qifw+xASC4DxcqSJw==}
@@ -788,9 +788,6 @@ packages:
 
   '@basenative/router@3.3.1':
     resolution: {integrity: sha512-9eYsYGpk+nmbSlKdMqgy4iiAc3TqQrNbTbUtfzIwCsOiC7Say8PsFSlerpchf/UfeGHo3frGUltf2FfKdaNzBg==}
-
-  '@basenative/runtime@2.3.2':
-    resolution: {integrity: sha512-MiZOLPYXdLZd5i1GVqEKyT1/HeHXRjyV+NuQ9OG+agM2CDGZnjHObLBtodzFb/GGeokAWm24QgmgFsMekl4WZw==}
 
   '@basenative/runtime@3.3.1':
     resolution: {integrity: sha512-TyuKlT4xYOKRhwfF7EyEYvZQNCN/0Lrut/OUF7PMQc6xl2TEed77m+AMneGa7bOdNsptZtM3BIhBklZ5JoqrHg==}
@@ -5467,10 +5464,10 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@basenative/components@2.3.2':
+  '@basenative/components@3.3.1':
     dependencies:
-      '@basenative/forms': 2.3.2
-      '@basenative/runtime': 2.3.2
+      '@basenative/forms': 3.3.1
+      '@basenative/runtime': 3.3.1
 
   '@basenative/fetch@3.3.1':
     dependencies:
@@ -5480,9 +5477,9 @@ snapshots:
     dependencies:
       '@basenative/runtime': 3.3.1
 
-  '@basenative/forms@2.3.2':
+  '@basenative/forms@3.3.1':
     dependencies:
-      '@basenative/runtime': 2.3.2
+      '@basenative/runtime': 3.3.1
 
   '@basenative/og-image@3.3.1':
     dependencies:
@@ -5491,8 +5488,6 @@ snapshots:
   '@basenative/router@3.3.1':
     dependencies:
       '@basenative/runtime': 3.3.1
-
-  '@basenative/runtime@2.3.2': {}
 
   '@basenative/runtime@3.3.1': {}
 
