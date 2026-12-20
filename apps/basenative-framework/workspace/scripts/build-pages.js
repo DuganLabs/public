@@ -248,22 +248,30 @@ cpSync(join(root, 'packages', 'icons', 'src'), join(dist, 'icons'), { recursive:
 // Write Cloudflare Pages _headers file for security headers. Derived from the
 // same siteSecurityHeaders() helper Express sends (examples/express/page.js),
 // so the e2e suite and production enforce identical policies.
-const formatHeadersBlock = (route, hdrs) =>
-  `${route}\n${Object.entries(hdrs)
+const formatHeadersBlock = (route, hdrs, detach = []) =>
+  `${route}\n${detach.map((k) => `  ! ${k}`).join('\n')}${detach.length ? '\n' : ''}${Object.entries(hdrs)
     .map(([k, v]) => `  ${k}: ${v}`)
     .join('\n')}\n`;
 const siteHeaders = siteSecurityHeaders({ preview: false });
 const previewHeaders = siteSecurityHeaders({ preview: true });
 const headers =
   formatHeadersBlock('/*', siteHeaders) +
-  formatHeadersBlock('/playground/preview', {
-    'X-Frame-Options': previewHeaders['X-Frame-Options'],
-    'Content-Security-Policy': previewHeaders['Content-Security-Policy'],
-  }) +
-  formatHeadersBlock('/playground/preview/*', {
-    'X-Frame-Options': previewHeaders['X-Frame-Options'],
-    'Content-Security-Policy': previewHeaders['Content-Security-Policy'],
-  });
+  formatHeadersBlock(
+    '/playground/preview',
+    {
+      'X-Frame-Options': previewHeaders['X-Frame-Options'],
+      'Content-Security-Policy': previewHeaders['Content-Security-Policy'],
+    },
+    ['X-Frame-Options', 'Content-Security-Policy'],
+  ) +
+  formatHeadersBlock(
+    '/playground/preview/*',
+    {
+      'X-Frame-Options': previewHeaders['X-Frame-Options'],
+      'Content-Security-Policy': previewHeaders['Content-Security-Policy'],
+    },
+    ['X-Frame-Options', 'Content-Security-Policy'],
+  );
 writeFileSync(join(dist, '_headers'), headers);
 console.log('  _headers (security)');
 
