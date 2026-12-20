@@ -1155,6 +1155,7 @@
         "hipowerinc",
         "pendingbusiness",
         "t4bs",
+        "tenant-site-worker",
         "theduganhouse",
         "visitnorthwood",
         "warrendugan",
@@ -1632,19 +1633,99 @@
       "entry": [
         "services/tenant-site/src/index.js"
       ],
-      "deploy": null,
-      "wrangler": null,
-      "deployLabel": "",
+      "deploy": {
+        "kind": "worker",
+        "config": "services/tenant-site/wrangler.toml",
+        "artifact": "dist/apps/tenant-site-worker/index.js",
+        "pagesProject": null,
+        "secrets": [],
+        "stages": {
+          "staging": {
+            "env": "staging",
+            "url": "https://gp-tenant-site-staging.greenput.workers.dev",
+            "d1": {
+              "database": "dl-leads-staging",
+              "seed": "seed.sql"
+            }
+          },
+          "production": {
+            "env": null,
+            "url": "service-binding-only",
+            "blocked": "owner wave cutover (T920103) — staging preview live first"
+          }
+        }
+      },
+      "wrangler": {
+        "path": "services/tenant-site/wrangler.toml",
+        "paths": [
+          "services/tenant-site/wrangler.toml"
+        ],
+        "files": [
+          {
+            "path": "services/tenant-site/wrangler.toml",
+            "names": [
+              "gp-tenant-site",
+              "gp-tenant-site-staging"
+            ],
+            "main": "services/tenant-site/src/index.js",
+            "routes": [],
+            "bindings": [
+              "DB",
+              "LEADS"
+            ],
+            "services": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "d1": [
+              "dl-leads",
+              "dl-leads-staging"
+            ],
+            "vars": [
+              "ALLOW_PREVIEW_HOST",
+              "DEFAULT_PREVIEW_HOST"
+            ],
+            "pagesOutput": null
+          }
+        ],
+        "names": [
+          "gp-tenant-site",
+          "gp-tenant-site-staging"
+        ],
+        "main": "services/tenant-site/src/index.js",
+        "routes": [],
+        "bindings": [
+          "DB",
+          "LEADS"
+        ],
+        "services": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "d1": [
+          "dl-leads",
+          "dl-leads-staging"
+        ],
+        "vars": [
+          "ALLOW_PREVIEW_HOST",
+          "DEFAULT_PREVIEW_HOST"
+        ],
+        "pagesOutput": null
+      },
+      "deployLabel": "Worker · gp-tenant-site · production: service-binding only; staging: https://gp-tenant-site-staging.greenput.workers.dev · production blocked",
       "keyFiles": [
         "services/tenant-site/src/index.js",
         "services/tenant-site/package.json",
         "services/tenant-site/project.json",
+        "services/tenant-site/wrangler.toml",
+        "services/tenant-site/deploy.json",
         "services/tenant-site/README.md"
       ],
       "test": "node --test 'services/tenant-site/test/*.test.mjs'",
       "dependsOn": [
         "basenative-kit",
-        "greenput-kit"
+        "greenput-kit",
+        "leads"
       ],
       "usedBy": [],
       "parent": null
@@ -2727,6 +2808,12 @@
       "stage": "staging"
     },
     {
+      "project": "tenant-site-worker",
+      "pattern": "https://gp-tenant-site-staging.greenput.workers.dev",
+      "worker": "gp-tenant-site-staging",
+      "stage": "staging"
+    },
+    {
       "project": "duganlabs-private",
       "pattern": "https://private.duganlabs.com",
       "worker": "duganlabs-private",
@@ -2853,6 +2940,12 @@
       "project": "leads",
       "pattern": "service-binding-only",
       "worker": "dl-leads",
+      "stage": "production"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "service-binding-only",
+      "worker": "gp-tenant-site",
       "stage": "production"
     },
     {
@@ -3032,6 +3125,7 @@
       "ACCESS_AUD",
       "ACCESS_TEAM_DOMAIN",
       "ADMIN_HANDLES",
+      "ALLOW_PREVIEW_HOST",
       "API_ORIGIN",
       "APPLE_OAUTH_CLIENT_ID",
       "APPLE_OAUTH_KEY_ID",
@@ -3053,6 +3147,7 @@
       "CONTACT_WORKSPACE_SLUG",
       "CUSTOM_DOMAIN_FALLBACK_ORIGIN",
       "DEFAULT_LOCALE",
+      "DEFAULT_PREVIEW_HOST",
       "DEPLOY_ENV",
       "DEV_ACCESS_EMAIL",
       "DUGANLABS_REPO",
@@ -3507,7 +3602,10 @@
       },
       "tenant-site-worker": {
         "secrets": [],
-        "vars": []
+        "vars": [
+          "ALLOW_PREVIEW_HOST",
+          "DEFAULT_PREVIEW_HOST"
+        ]
       },
       "theduganhouse": {
         "secrets": [

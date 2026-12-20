@@ -1,0 +1,22 @@
+{
+  "$schema": "../../tools/deploy/deploy.schema.json",
+  "kind": "worker",
+  "config": "services/tenant-site/wrangler.toml",
+  "artifact": "dist/apps/tenant-site-worker/index.js",
+  "stages": {
+    "staging": {
+      "env": "staging",
+      "url": "https://gp-tenant-site-staging.greenput.workers.dev",
+      "d1": {
+        "database": "dl-leads-staging",
+        "seed": "seed.sql"
+      }
+    },
+    "production": {
+      "env": null,
+      "url": "service-binding-only",
+      "blocked": "owner wave cutover (T920103) — staging preview live first"
+    }
+  },
+  "lighthouse": []
+}

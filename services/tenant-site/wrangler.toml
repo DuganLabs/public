@@ -1,0 +1,33 @@
+name = "gp-tenant-site"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+observability = { enabled = true }
+routes = []
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dl-leads"
+database_id = "18f13f55-ba7d-4323-ac39-0b67e5703d79"
+migrations_dir = "../leads/migrations"
+
+[[services]]
+binding = "LEADS"
+service = "dl-leads"
+
+[env.staging]
+name = "gp-tenant-site-staging"
+workers_dev = true
+routes = []
+[env.staging.vars]
+ALLOW_PREVIEW_HOST = "true"
+DEFAULT_PREVIEW_HOST = "greenput.com"
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "dl-leads-staging"
+database_id = "5e540ab4-2957-4974-bf54-040af4d9a461"
+migrations_dir = "../leads/migrations"
+[[env.staging.services]]
+binding = "LEADS"
+service = "dl-leads-staging"

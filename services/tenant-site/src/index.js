@@ -386,7 +386,16 @@ export function createTenantSiteWorker({
         return json({ ok: true, service: 'tenant-site' });
       }
 
-      const hostname = normalizeHostname(url.hostname);
+      let rawHost = url.hostname;
+      if (env?.ALLOW_PREVIEW_HOST === 'true') {
+        const previewParam = url.searchParams.get('host');
+        if (previewParam && previewParam.trim()) {
+          rawHost = previewParam.trim();
+        } else if (url.hostname.toLowerCase().endsWith('.workers.dev')) {
+          rawHost = env.DEFAULT_PREVIEW_HOST || 'greenput.com';
+        }
+      }
+      const hostname = normalizeHostname(rawHost);
       const store = resolveStore(injectedStore, env);
       const entry = hostname && store ? await store.getActiveByHostname(hostname) : null;
 
