@@ -8,10 +8,10 @@ root="$(cd "$(dirname "$0")/../../../.." && pwd)"
 app="$root/apps/t4bs/private"
 out="$root/dist/apps/t4bs-game"
 cd "$app"
-npm run build
+pnpm run build
 rm -rf "$out" && mkdir -p "$out"
 cp -R dist/. "$out/"
-npx --no-install wrangler pages functions build functions \
+pnpm exec wrangler pages functions build functions \
   --outdir="$out/_worker.js" \
   --output-routes-path="$out/_routes.json" \
   --build-output-directory="$out"

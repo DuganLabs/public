@@ -21,10 +21,10 @@ need_doppler() {
 }
 
 check() {
-  echo "── lint";      npm run lint
-  echo "── typecheck"; npm run typecheck
-  echo "── test";      npm test
-  echo "── build";     npm run build
+  echo "── lint";      pnpm run lint
+  echo "── typecheck"; pnpm run typecheck
+  echo "── test";      pnpm test
+  echo "── build";     pnpm run build
 }
 
 deploy() {
@@ -33,7 +33,7 @@ deploy() {
     echo "Working tree is not clean. Commit or discard first — a deploy must be a commit." >&2
     git status --short >&2; exit 1
   fi
-  echo "── build";              npm run build
+  echo "── build";              pnpm run build
   echo "── pages deploy";       doppler run -- npx wrangler pages deploy dist --project-name=t4bs --branch=main --commit-dirty=true
   echo "── d1 migrations";      doppler run -- npx wrangler d1 migrations apply tabs-db --remote
   echo "── seed (idempotent)";  doppler run -- npx wrangler d1 execute tabs-db --remote --file=./seed.sql

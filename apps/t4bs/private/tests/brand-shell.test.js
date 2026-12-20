@@ -257,7 +257,8 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     const styles = readFileSync(join(game, "src/styles.css"), "utf8");
     assert.match(brandCss, /:root\s*\{/);
     assert.equal((brandCss.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{/g) || []).length, 1);
-    assert.ok(!/:root\[data-theme=/i.test(brandCss + styles), "brand.t4bs.css and styles.css rely on system color-scheme, not data-theme hooks");
+    assert.ok(!/:root\[data-theme=/i.test(styles), "styles.css must not define custom :root[data-theme] overrides (brand.t4bs.css owns theme switching)");
+    assert.ok(/:root\[data-theme="dark"\]/i.test(brandCss), "brand.t4bs.css defines explicit :root[data-theme=\"dark\"] override");
   });
 
   it("light and dark brand.t4bs.css token pairs clear WCAG 2.2 AA contrast", () => {
@@ -270,7 +271,7 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     const parse = (block) => Object.fromEntries([...block.matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]));
     const brandCss = readFileSync(join(brand, "brand.t4bs.css"), "utf8");
     const lightBlock = brandCss.match(/:root\s*\{([\s\S]*?)\n\}/)[1];
-    const darkBlock = brandCss.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n\s*\}\s*\n\}/)[1];
+    const darkBlock = brandCss.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root(?::not\(\[data-theme="light"\]\))?\s*\{([\s\S]*?)\n\s*\}\s*\n\}/)[1];
     const light = parse(lightBlock);
     const dark = { ...light, ...parse(darkBlock) };
     const pairs = [

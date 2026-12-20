@@ -50,17 +50,17 @@ Answers never reach the client until the round ends. The `phrase` column lives i
 ## Running locally
 
 ```bash
-npm install
-npm run dev          # vite + in-memory mock API on :5173
+pnpm install
+pnpm run dev          # vite + in-memory mock API on :5173
 ```
 
 Optional — exercise the real Cloudflare runtime against a local D1:
 
 ```bash
 cp .dev.vars.example .dev.vars
-npm run db:apply:local      # apply schema + seed to local SQLite
-npm run db:migrate:local    # apply migrations/*.sql on top (needed for /api/puzzles, /s/{id})
-npm run build && npm run cf:dev   # wrangler pages dev on :8788, bound to the seeded tabs-db
+pnpm run db:apply:local      # apply schema + seed to local SQLite
+pnpm run db:migrate:local    # apply migrations/*.sql on top (needed for /api/puzzles, /s/{id})
+pnpm run build && pnpm run cf:dev   # wrangler pages dev on :8788, bound to the seeded tabs-db
 ```
 
 ## Production setup runbook
@@ -78,7 +78,7 @@ npx wrangler d1 create tabs-db
 Apply the schema and seed:
 
 ```bash
-npm run db:apply:remote
+pnpm run db:apply:remote
 ```
 
 ### 2. Create the Pages project

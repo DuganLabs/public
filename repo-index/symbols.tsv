@@ -261,6 +261,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --btn-disabled-mute	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	66
 --btn-disabled-mute	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	22
 --btn-disabled-mute	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	44
+--btn-disabled-mute	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	66
 --btn-disabled-mute	css-var	apps/t4bs/www/brand/brand.t4bs.css	22
 --btn-disabled-mute	css-var	apps/t4bs/www/brand/brand.t4bs.css	44
 --btn-disabled-mute	css-var	apps/t4bs/www/brand/brand.t4bs.css	66
@@ -307,6 +308,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --btn-disabled-opacity	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	65
 --btn-disabled-opacity	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	21
 --btn-disabled-opacity	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	43
+--btn-disabled-opacity	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	65
 --btn-disabled-opacity	css-var	apps/t4bs/www/brand/brand.t4bs.css	21
 --btn-disabled-opacity	css-var	apps/t4bs/www/brand/brand.t4bs.css	43
 --btn-disabled-opacity	css-var	apps/t4bs/www/brand/brand.t4bs.css	65
@@ -451,6 +453,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-background	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	48
 --color-background	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	3
 --color-background	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	26
+--color-background	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	48
 --color-background	css-var	apps/t4bs/www/brand/brand.t4bs.css	3
 --color-background	css-var	apps/t4bs/www/brand/brand.t4bs.css	26
 --color-background	css-var	apps/t4bs/www/brand/brand.t4bs.css	48
@@ -534,6 +537,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-background-grouped-2	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	49
 --color-background-grouped-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	4
 --color-background-grouped-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	27
+--color-background-grouped-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	49
 --color-background-grouped-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	4
 --color-background-grouped-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	27
 --color-background-grouped-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	49
@@ -800,6 +804,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-border-separator	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	53
 --color-border-separator	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	8
 --color-border-separator	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	31
+--color-border-separator	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	53
 --color-border-separator	css-var	apps/t4bs/www/brand/brand.t4bs.css	8
 --color-border-separator	css-var	apps/t4bs/www/brand/brand.t4bs.css	31
 --color-border-separator	css-var	apps/t4bs/www/brand/brand.t4bs.css	53
@@ -857,6 +862,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-border-separator-opaque	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	54
 --color-border-separator-opaque	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	9
 --color-border-separator-opaque	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	32
+--color-border-separator-opaque	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	54
 --color-border-separator-opaque	css-var	apps/t4bs/www/brand/brand.t4bs.css	9
 --color-border-separator-opaque	css-var	apps/t4bs/www/brand/brand.t4bs.css	32
 --color-border-separator-opaque	css-var	apps/t4bs/www/brand/brand.t4bs.css	54
@@ -949,6 +955,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-danger-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	63
 --color-danger-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	18
 --color-danger-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	41
+--color-danger-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	63
 --color-danger-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	18
 --color-danger-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	41
 --color-danger-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	63
@@ -1058,6 +1065,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-focus-ring	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	60
 --color-focus-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	15
 --color-focus-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	38
+--color-focus-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	60
 --color-focus-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	15
 --color-focus-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	38
 --color-focus-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	60
@@ -1110,6 +1118,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-info-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	64
 --color-info-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	19
 --color-info-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	42
+--color-info-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	64
 --color-info-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	19
 --color-info-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	42
 --color-info-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	64
@@ -1232,6 +1241,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-success-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	61
 --color-success-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	16
 --color-success-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	39
+--color-success-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	61
 --color-success-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	16
 --color-success-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	39
 --color-success-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	61
@@ -1392,6 +1402,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-label	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	50
 --color-text-label	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	5
 --color-text-label	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	28
+--color-text-label	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	50
 --color-text-label	css-var	apps/t4bs/www/brand/brand.t4bs.css	5
 --color-text-label	css-var	apps/t4bs/www/brand/brand.t4bs.css	28
 --color-text-label	css-var	apps/t4bs/www/brand/brand.t4bs.css	50
@@ -1446,6 +1457,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-label-2	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	51
 --color-text-label-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	6
 --color-text-label-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	29
+--color-text-label-2	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	51
 --color-text-label-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	6
 --color-text-label-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	29
 --color-text-label-2	css-var	apps/t4bs/www/brand/brand.t4bs.css	51
@@ -1503,6 +1515,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-label-3	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	52
 --color-text-label-3	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	7
 --color-text-label-3	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	30
+--color-text-label-3	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	52
 --color-text-label-3	css-var	apps/t4bs/www/brand/brand.t4bs.css	7
 --color-text-label-3	css-var	apps/t4bs/www/brand/brand.t4bs.css	30
 --color-text-label-3	css-var	apps/t4bs/www/brand/brand.t4bs.css	52
@@ -1593,6 +1606,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-on-tint	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	57
 --color-text-on-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	12
 --color-text-on-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	35
+--color-text-on-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	57
 --color-text-on-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	12
 --color-text-on-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	35
 --color-text-on-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	57
@@ -1714,6 +1728,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	55
 --color-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	10
 --color-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	33
+--color-tint	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	55
 --color-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	10
 --color-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	33
 --color-tint	css-var	apps/t4bs/www/brand/brand.t4bs.css	55
@@ -1764,6 +1779,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint-fill	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	59
 --color-tint-fill	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	14
 --color-tint-fill	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	37
+--color-tint-fill	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	59
 --color-tint-fill	css-var	apps/t4bs/www/brand/brand.t4bs.css	14
 --color-tint-fill	css-var	apps/t4bs/www/brand/brand.t4bs.css	37
 --color-tint-fill	css-var	apps/t4bs/www/brand/brand.t4bs.css	59
@@ -1814,6 +1830,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint-ring	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	56
 --color-tint-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	11
 --color-tint-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	34
+--color-tint-ring	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	56
 --color-tint-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	11
 --color-tint-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	34
 --color-tint-ring	css-var	apps/t4bs/www/brand/brand.t4bs.css	56
@@ -1863,6 +1880,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	58
 --color-tint-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	13
 --color-tint-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	36
+--color-tint-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	58
 --color-tint-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	13
 --color-tint-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	36
 --color-tint-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	58
@@ -1930,6 +1948,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-warning-strong	css-var	apps/pendingbusiness/www/brand/brand.pendingbusiness.css	62
 --color-warning-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	17
 --color-warning-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	40
+--color-warning-strong	css-var	apps/t4bs/private/public/brand/brand.t4bs.css	62
 --color-warning-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	17
 --color-warning-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	40
 --color-warning-strong	css-var	apps/t4bs/www/brand/brand.t4bs.css	62
@@ -4138,7 +4157,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --weight-strong	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	277
 --words	css-var	apps/basenative-framework/workspace/packages/theme/src/audit.test.js	21
 --words	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	108
---write	css-var	apps/duganlabs/pm/pm.generated.js	3224
+--write	css-var	apps/duganlabs/pm/pm.generated.js	3226
 --yellow	css-var	apps/t4bs/private/src/styles.css	562
 --yellow	css-var	apps/t4bs/private/src/styles.css	573
 --z-base	css-var	apps/duganlabs/private/pages/css/tokens.css	96

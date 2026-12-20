@@ -8,29 +8,22 @@
     "game": ["{projectRoot}/**/*", "!{projectRoot}/node_modules/**", "!{projectRoot}/dist/**"]
   },
   "targets": {
-    "install": {
-      "executor": "nx:run-commands",
-      "cache": false,
-      "options": { "cwd": "apps/t4bs/private", "command": "npm ci --no-audit --no-fund" }
-    },
     "check": {
       "executor": "nx:run-commands",
       "cache": true,
-      "dependsOn": ["install"],
       "inputs": ["game"],
-      "options": { "cwd": "apps/t4bs/private", "commands": ["npm run lint", "npm run typecheck"], "parallel": false }
+      "options": { "cwd": "apps/t4bs/private", "commands": ["pnpm run lint", "pnpm run typecheck"], "parallel": false }
     },
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
-      "dependsOn": ["install"],
       "inputs": ["game"],
-      "options": { "cwd": "apps/t4bs/private", "command": "npm test" }
+      "options": { "cwd": "apps/t4bs/private", "command": "pnpm test" }
     },
     "build": {
       "executor": "nx:run-commands",
       "cache": true,
-      "dependsOn": ["install", "check"],
+      "dependsOn": ["check"],
       "inputs": ["game"],
       "outputs": ["{workspaceRoot}/dist/apps/t4bs-game"],
       "options": { "command": "bash apps/t4bs/private/scripts/monorepo-build.sh" }
@@ -38,8 +31,7 @@
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,
-      "dependsOn": ["install"],
-      "options": { "cwd": "apps/t4bs/private", "command": "npm run dev" }
+      "options": { "cwd": "apps/t4bs/private", "command": "pnpm run dev" }
     },
     "deploy": {
       "executor": "nx:run-commands",
