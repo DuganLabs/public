@@ -29,9 +29,9 @@ Out: the model allow-list itself (F14). Grok Bot weekly shares (F12). Live key c
 
 ## Acceptance criteria
 
-- [ ] Scenarios A, B, and C are in a table with volume, model, and estimated dollars per month.
-- [ ] The Nov 26 to Dec 5 estimate of about $20.09, including $16.47 from `google/gemini-4-neon`, is included.
-- [ ] Assumptions are written next to the figures, including the 95% cache-hit dependency and that Grok Bot usage is shares, not tokens.
+- [x] Scenarios A, B, and C are in a table with volume, model, and estimated dollars per month.
+- [x] The Nov 26 to Dec 5 estimate of about $20.09, including $16.47 from `google/gemini-4-neon`, is included.
+- [x] Assumptions are written next to the figures, including the 95% cache-hit dependency and that Grok Bot usage is shares, not tokens.
 
 ## Metrics
 
@@ -45,6 +45,8 @@ List-price estimates from the OpenRouter price list and Hermes `session_model_us
 ### Status
 
 On Dec 5, 2026 the owner declined an OpenRouter budget. Local models only. The $25/month cap recommended for scenario C was not approved. The table is an option for later.
+
+Checked 2026-12-19 by Hermes (T17): all three acceptance criteria hold; arithmetic re-checked from the stated unit (A ≈ $1.32, B ≈ $3.95, C ≈ $19.75, C at 0731 ≈ $223.50, 0%-cache B ≈ $24.00). Still list-price estimates only.
 
 ### Nov 26 to Dec 5, 2026 actual-period estimate
 

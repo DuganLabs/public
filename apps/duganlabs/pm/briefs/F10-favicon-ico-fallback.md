@@ -59,3 +59,5 @@ Chrome requests /favicon.ico, the matching media PNG and /favicon.svg, and shows
 Change: tools/brand/lib.mjs now draws favicon.ico in the neutral gray #7e7e7e (R = G = B, no branded color). WCAG contrast is 4.06:1 on #ffffff and 4.06:1 on #1f1f1f. All 11 apps/*/brand/favicon.ico and assets.generated.js were regenerated with pnpm brand:build; two runs gave identical SHA-256 hashes. The icon link tags are unchanged. The SVG and PNG favicons stay black in light and white in dark.
 
 Open: in dark mode Firefox draws /favicon.svg in its light (black) color. On a dark Firefox tab strip that mark would be hard to see, and changing the ICO does not affect it. Safari tab rendering is still unchecked.
+
+Follow-up T729415 (2026-12-19, Tower on Windows): real Firefox Release 156.0.1 and Nightly 164.0a1 dark tab strips apply the SVG dark media query (colour-coded probe drew cyan; light mode drew blue), and live basenative.com favicon.svg drew a visible white mark on the dark Release tab strip. The earlier Playwright Nightly light-colour reading was not reproduced. Safari tab rendering remains unchecked.

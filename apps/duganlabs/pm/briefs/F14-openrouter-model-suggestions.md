@@ -29,9 +29,9 @@ Out: monthly dollar scenarios (F15). Connecting an OpenRouter key meter (F16). S
 
 ## Acceptance criteria
 
-- [ ] The allow-list table uses the Dec 5 live prices and names the default model.
-- [ ] The brief states that the owner declined an OpenRouter budget on Dec 5, 2026 (local models only) and that this is an option for later.
-- [ ] Banned or avoid-list models are named so they are not used if a budget is approved later.
+- [x] The allow-list table uses the Dec 5 live prices and names the default model.
+- [x] The brief states that the owner declined an OpenRouter budget on Dec 5, 2026 (local models only) and that this is an option for later.
+- [x] Banned or avoid-list models are named so they are not used if a budget is approved later.
 
 ## Metrics
 
@@ -45,6 +45,8 @@ None until a budget is approved and real dollar usage can be read from the key. 
 ### Status
 
 On Dec 5, 2026 the owner declined an OpenRouter budget. All routine work stays on local models (tier 1). The table below is a later option only. A $25/month cap was proposed and was not approved.
+
+Checked 2026-12-19 by Hermes (T16): all three acceptance criteria hold against the Dec 5 CIO snapshot; the allow-list, default, banned models and declined-budget statement are unchanged and no OpenRouter spend was opened.
 
 Routing rule from the CIO plan, if a budget is later approved: use the first tier that can do the job. Tier 0 is scripts and cached files. Tier 1 is local (Hermes `qwen3.5:9b` or Tower Ollama). Tier 2 is OpenRouter, only for models at or under $0.10 per million input tokens (default ceiling $0.05), and only when local cannot do the work. Tier 3 is Grok Bot agents, for coordination and judgment, not bulk generation. Models above $0.50 per million input tokens are banned without Chief's per-use approval, including `google/gemini-4-neon` and `deepseek-v4-pro`.
 
