@@ -9,12 +9,12 @@ This replaces the org's Sep 14 manual-only (`workflow_dispatch`) rule **for this
   - docs-only changes (`*.md` at root, `docs/`, `standards/`) are skipped.
 - **verify (one job, one install):**
   - Nx Cloud decision;
-  - public-repo guards;
+  - public-repo guards (`tools/ci/guard.sh`, including check #13 `brand:build --check`, check #14 `brand-ui-guard.mjs`, check #15 `no-new-business-apps.mjs`, and check #16 `seed-all-domains.mjs --check` when deps are installed);
   - gitleaks on the new commits;
   - `node tools/repo-index/build.mjs --check` (`pnpm repo-index --check`) so the committed map stays current;
   - `nx affected -t check test build` against the last green `main` (`nrwl/nx-set-shas`);
   - upload a single `dist-<sha>` artifact.
-- **e2e** runs only when a project with an `e2e` target is affected.
+- **e2e** runs only when a project with an `e2e` target is affected. BaseNative E2E (`.github/workflows/basenative.yml`) runs `fullyParallel: true` across 4 shards (`--shard=1..4/4`) with SHA-pinned Playwright browser caching.
 - **deploy plan** (`tools/deploy/plan.mjs`, a step at the end of verify): per app and per stage, skip the deploy when the built bundle is unchanged since the last successful deploy of that stage (see "Skip unchanged deploys" below).
 - **deploy-staging -> deploy-production:**
   - an affected-only matrix (minus unchanged apps) using the same artifact;
@@ -65,6 +65,12 @@ pnpm exec nx affected -t check test build
 ```
 
 Regenerate the index after adding a project, route, secret name, or shared entry point: `pnpm repo-index`.
+
+### Nx MCP for AI Coding Agents
+Configured via `npx nx configure-ai-agents --agents gemini opencode --no-interactive` (PR `#514`):
+- `.gemini/settings.json` registers `nx-mcp` (`npx nx mcp`) with `contextFileName: "AGENTS.md"`.
+- `opencode.json` registers `nx-mcp` for OpenCode.
+- `AGENTS.md` carries the managed Nx guidelines block so agents query the project graph, affected sets, targets, and Nx docs instead of manual grepping.
 
 ## Nx Cloud (Team plan: $29/mo with a $29 usage credit; $19 per extra contributor)
 A contributor is any **commit author** of a CI pipeline execution, bots included. So:

@@ -2,8 +2,16 @@
 
 - **ADR:** [ADR 0011](../adr/0011-basenative-unification-zero-custom-ui.md)
 - **Baseline commit audited:** `83986316` (2026-12-19 PT)
-- **PM Epic:** `E16` (100% BaseNative Unification)
+- **PM Epics:** `E16` (100% BaseNative Unification), `E18` (True 100% Component Reuse & iOS-Foundation Visual Redesign)
 - **Owners:** CAO (architecture, packages, CI guard), CDO (tokens, WCAG/visual QA), TPM (board cards), SEM (merges)
+
+> [!NOTE]
+> **E18 Implementation Status (2026-12-19, PRs `#513`, `#515`, `#516`, `#518`):**
+> - **Reusable primitives (`libs/basenative/src/components.js`):** 12 pure-HTML semantic renderers (`bnNavbar`, `bnHero`, `bnCard`, `bnGroupedList`, `bnButton`, `bnBadge`, `bnField`, `bnAlert`, `bnSheet`, `bnFooter`, `bnSection`, `bnStatGrid`) using canonical unprefixed BaseNative custom properties and `data-bn` markers. `render.js`, `builder.js`, and `shell.js` compose strictly from them.
+> - **iOS-foundation visual layer (`libs/basenative/src/styles.js`):** `@layer tokens,layout,components,states`, Liquid Glass translucent navbars, grouped/inset surface hierarchy, 11 Dynamic Type styles, `0.5px` hairlines, capsule buttons, >=44px touch targets, spring motion collapsing under `prefers-reduced-motion`, and light/dark + increased-contrast parity (guided by `docs/design-system/`).
+> - **Explicit theme toggling (`libs/basenative/src/brand.js`):** `emitBrandCss()` emits `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ... } }` plus a standalone `:root[data-theme="dark"]` block so `data-theme="light"|"dark"` toggles switch palettes across all 11 domains (including `private.duganlabs.com`).
+> - **Real SVG brand marks (`builder.js`):** `resolveBrandMarkHtml()` renders registered SVG marks from `libs/basenative/src/marks/index.js` via `glyphSvg()` (with `esc()` XSS escaping and monogram fallback only for unknown custom tenants).
+> - **CI Guard (`tools/ci/brand-ui-guard.mjs` + `tools/ci/brand-ui-baseline.json`):** Burned down from `hex=1,708` / `bnPrefix=3,079` to **`hex=148`, `bnPrefix=0`, `inlineStyle=20`, `rootBrandOverride=0`** across 20 remaining baseline files (`apps/t4bs/private` inline styles and raw hexes eliminated in `#513`).
 
 ---
 
