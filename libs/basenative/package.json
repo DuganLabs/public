@@ -21,5 +21,8 @@
     "./token-map": "./src/token-map.js",
     "./marks/*": "./src/marks/*.js",
     "./auth/*": "./src/auth/*.js"
+  },
+  "dependencies": {
+    "@basenative/theme": "^3.3.1"
   }
 }

@@ -214,7 +214,11 @@ importers:
         specifier: workspace:*
         version: link:../../../libs/pm
 
-  libs/basenative: {}
+  libs/basenative:
+    dependencies:
+      '@basenative/theme':
+        specifier: ^3.3.1
+        version: 3.3.1
 
   libs/greenput:
     dependencies:
@@ -318,6 +322,9 @@ packages:
     peerDependenciesMeta:
       '@basenative/og-image':
         optional: true
+
+  '@basenative/theme@3.3.1':
+    resolution: {integrity: sha512-3aG0OAsVhU9VqxgCmjPCTRvFC/UjUGH5gPGPPIWYGmPra4S4N4YngY5htxhjgzRxaDh1NBFxP5TyfJ8x1wM3bg==}
 
   '@basenative/tsconfig@3.3.1':
     resolution: {integrity: sha512-xvAXj/x83KKoCkmhqt4QCM11F6UcqYE/4RoSgELOfssP5TO8N6hSsFLHTZwU2oBO+KCZjVo71c2D8qQWXMuzQw==}
@@ -2953,6 +2960,8 @@ snapshots:
       node-html-parser: 9.0.22
 
   '@basenative/share@3.3.1': {}
+
+  '@basenative/theme@3.3.1': {}
 
   '@basenative/tsconfig@3.3.1': {}
 
