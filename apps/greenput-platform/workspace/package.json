@@ -27,7 +27,7 @@
     "express": "^4.21.2",
     "itty-router": "^5.0.24",
     "node-html-parser": "^9.0.4",
-    "zod": "^4.5.4"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
