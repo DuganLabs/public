@@ -103,3 +103,10 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - why: Mandate from Warren (2026-12-19): wire the live GreenPut multi-tenant Worker (apps/greenput-platform/workspace/apps/tenant-site/src/index.ts) to D1 tenant_site_configs + libs/basenative/src/builder.js, seed ALL 11 domains (basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd), cut over live Cloudflare routes/Custom Hostnames in two owner-approved waves, and delete ALL retired apps/<domain>/www + apps/duganlabs-private bespoke folders and standalone Workers.
   - source: Warren, 2026-12-19
   - doc: docs/adr/0012-basenative-builder-greenput-multitenant.md, docs/architecture/basenative-builder-greenput-generator.md
+
+- [accepted] E20 — CI Pipelines, Docs, Testing & Workspace Consolidation (Monorepo & BaseNative Grade-A Hardening)
+  - priority: P0
+  - apps: all
+  - why: Mandate from Warren (2026-12-19) following Grok's B- audits: harden CI pipelines (add 11-domain manifest guard, wire tenant-site checks, eliminate flaky/Windows-broken tests), reconcile docs and architecture runbooks with E18/E19 and Nx MCP, wire real SVG brand marks into the builder and align design-system control statuses, and consolidate nested lockfiles, Nx versions, GreenPut prod advisories, and the libs/basenative vs @basenative/* split-brain.
+  - source: Warren, 2026-12-19
+  - doc: docs/design-system/README.md, standards/ci.md
