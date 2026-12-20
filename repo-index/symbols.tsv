@@ -5263,7 +5263,7 @@ CMP_CSS	export	libs/greenput/src/index.js	16
 CMP_SALE_SHARE_ANCHOR	export	libs/greenput/src/cmp.js	55
 CMP_SETTINGS_PATH	export	libs/greenput/src/cmp.js	54
 CMP_SETTINGS_PATH	export	libs/greenput/src/index.js	16
-cmpRoutes	function	libs/greenput/src/cmp.js	711
+cmpRoutes	function	libs/greenput/src/cmp.js	712
 cmpRoutes	export	libs/greenput/src/index.js	16
 cn	function	apps/t4bs/private/src/lib/dom.js	210
 code	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	24
@@ -7036,7 +7036,7 @@ findStagedItem	function	apps/basenative-framework/workspace/scripts/publish-rele
 findStaleBaseline	function	tools/ci/brand-ui-guard.mjs	283
 findStringLiterals	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	189
 findViolations	function	libs/basenative/scripts/check-boundaries.mjs	52
-fingerprint	function	tools/deploy/fingerprint.mjs	76
+fingerprint	function	tools/deploy/fingerprint.mjs	91
 fitsInside	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	137
 fitsInside	function	apps/greenput-platform/workspace/libs/shared/pricing/src/review.ts	121
 fitText	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	65
@@ -7146,7 +7146,7 @@ formatReleaseSummary	function	apps/basenative-framework/workspace/scripts/publis
 formatTimestamp	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/dates.ts	45
 FormRead	export	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	26
 formsForSite	function	services/leads/src/privacy-inventory.js	129
-FP_VERSION	export	tools/deploy/fingerprint.mjs	20
+FP_VERSION	export	tools/deploy/fingerprint.mjs	21
 fpFromKey	function	tools/deploy/plan.mjs	33
 fraction	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/format.ts	121
 fractionToPercent	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	125
@@ -7951,7 +7951,7 @@ inject	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	14
 injectClientScript	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	14
 injectClientScript	function	apps/basenative-framework/workspace/packages/hmr/src/inject.js	48
 injectClientScript	function	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	127
-injectCmpIntoResponse	function	libs/greenput/src/cmp.js	850
+injectCmpIntoResponse	function	libs/greenput/src/cmp.js	851
 injectCmpIntoResponse	export	libs/greenput/src/index.js	16
 injectIntoWrangler	function	apps/basenative-framework/workspace/packages/doppler/src/index.js	133
 injectIntoWrangler	function	apps/basenative-framework/workspace/packages/doppler/types/index.d.ts	41
@@ -9440,7 +9440,7 @@ normalizeEmail	function	services/leads/src/opt-out.js	108
 normalizeGtmEnv	function	libs/greenput/src/loader.js	53
 normalizeHandle	function	apps/pendingbusiness/private/workspace/worker/src/auth/stores.ts	39
 normalizeItem	function	apps/basenative-framework/workspace/packages/components/src/internal/items.js	8
-normalizeJs	function	tools/deploy/fingerprint.mjs	28
+normalizeJs	function	tools/deploy/fingerprint.mjs	29
 normalizeKey	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	16
 normalizeKey	function	apps/basenative-framework/workspace/packages/keyboard/src/layouts.js	21
 normalizeKey	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	62
@@ -10720,11 +10720,11 @@ renderCheckbox	function	apps/greenput-platform/workspace/libs/shared/design/src/
 renderCheckbox	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	125
 RenderCheckboxOptions	export	apps/greenput-platform/workspace/libs/shared/design/src/bn-components.ts	202
 RenderCheckboxOptions	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	139
-renderCmpClientScript	function	libs/greenput/src/cmp.js	656
+renderCmpClientScript	function	libs/greenput/src/cmp.js	657
 renderCmpClientScript	export	libs/greenput/src/index.js	16
-renderCmpMarkup	function	libs/greenput/src/cmp.js	554
+renderCmpMarkup	function	libs/greenput/src/cmp.js	555
 renderCmpMarkup	export	libs/greenput/src/index.js	16
-renderCmpSettingsPage	function	libs/greenput/src/cmp.js	605
+renderCmpSettingsPage	function	libs/greenput/src/cmp.js	606
 renderCmpSettingsPage	export	libs/greenput/src/index.js	16
 renderCombobox	function	apps/basenative-framework/workspace/packages/combobox/src/combobox.js	99
 renderCombobox	export	apps/basenative-framework/workspace/packages/combobox/src/index.js	19
