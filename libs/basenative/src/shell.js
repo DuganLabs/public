@@ -1,4 +1,5 @@
 import { html, raw, Raw } from './escape.js';
+import { bnBadge, bnFooter } from './components.js';
 
 const HTTPS_URL = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s]*)?$/i;
 
@@ -12,16 +13,7 @@ export function creditLine({ text, links = {} } = {}) {
     if (!text.includes(label)) throw new TypeError(`creditLine: "${label}" must appear in text`);
     if (typeof url !== 'string' || !HTTPS_URL.test(url)) throw new TypeError(`creditLine: ${label} needs an https URL`);
   }
-  const parts = [];
-  let rest = text;
-  for (const label of Object.keys(links).sort((a, b) => text.indexOf(a) - text.indexOf(b))) {
-    const i = rest.indexOf(label);
-    if (i < 0) continue;
-    parts.push(html`${rest.slice(0, i)}<a href="${links[label]}">${label}</a>`);
-    rest = rest.slice(i + label.length);
-  }
-  parts.push(html`${rest}`);
-  return html`<small class="attrib">${parts}</small>`;
+  return bnBadge({ text, links, variant: 'attrib' });
 }
 
 /**
@@ -31,10 +23,11 @@ export function creditLine({ text, links = {} } = {}) {
 export function pageShell({ lang = 'en', title, description, css = '', head, main, footer, noindex = false } = {}) {
   if (typeof title !== 'string' || title.trim() === '') throw new TypeError('pageShell: title is required');
   if (/<\/style/i.test(css)) throw new TypeError('pageShell: css must not contain </style');
+  const footerEl = footer ? bnFooter({ content: footer, wrap: false }) : '';
   const doc = html`<!doctype html>
-<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${css ? html`<style>${raw(css)}</style>` : ''}${head}</head>
-<body><a class="skip" href="#main">Skip to content</a><main id="main" tabindex="-1">${main}</main>${footer ? html`<footer class="foot">${footer}</footer>` : ''}</body></html>`;
+<body><a class="skip" href="#main">Skip to content</a><main id="main" tabindex="-1">${main}</main>${footerEl}</body></html>`;
   return doc.s;
 }
 

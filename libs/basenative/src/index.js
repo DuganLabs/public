@@ -17,3 +17,17 @@ export { createPrivateGate, isPrivateHost, originUpstream, serviceUpstream, PRIV
 export { signOwnerSession, verifyOwnerSession, buildOwnerSessionCookie, randomChallenge, verifyWebAuthnRegistration, verifyWebAuthnAssertion, OWNER_SESSION_COOKIE } from './auth/webauthn.js';
 export { coseToSpki } from './auth/cose.js';
 export { PAGE_TEMPLATES, COMPOSITE_REGISTRY, validateSiteManifest, renderSitePage, compileSiteManifest } from './builder.js';
+export {
+  bnNavbar,
+  bnHero,
+  bnCard,
+  bnGroupedList,
+  bnButton,
+  bnBadge,
+  bnField,
+  bnAlert,
+  bnSheet,
+  bnFooter,
+  bnSection,
+  bnStatGrid,
+} from './components.js';

@@ -5,6 +5,18 @@
 import { html, raw } from './escape.js';
 import { validateBrand, emitBrandCss } from './brand.js';
 import { CSS } from './styles.js';
+import {
+  bnNavbar,
+  bnHero,
+  bnCard,
+  bnGroupedList,
+  bnButton,
+  bnBadge,
+  bnField,
+  bnAlert,
+  bnFooter,
+  bnSection,
+} from './components.js';
 
 export const PAGE_TEMPLATES = Object.freeze([
   'LandingPage',
@@ -125,22 +137,45 @@ const composite = (id, description, render) => Object.freeze({ id, description, 
 
 export const COMPOSITE_REGISTRY = Object.freeze({
   hero: composite('hero', 'Primary page hero with optional eyebrow, CTAs, and feature panel', (props = {}, ctx = {}) => {
-    const eyebrow = props.eyebrow ? html`<p class="eyebrow"><span class="dot" aria-hidden="true"></span>${props.eyebrow}</p>` : '';
     const heading = props.headline ?? props.heading ?? ctx.siteName ?? '';
     const lede = props.subheadline ?? props.description ?? '';
     const primaryCta = props.primaryCta && typeof props.primaryCta === 'object'
-      ? html`<a class="btn" href="${safeHref(props.primaryCta.href)}">${props.primaryCta.label ?? 'Get started'}</a>`
+      ? bnButton({ href: safeHref(props.primaryCta.href), label: props.primaryCta.label ?? 'Get started', variant: 'primary' })
       : '';
     const secondaryCta = props.secondaryCta && typeof props.secondaryCta === 'object'
-      ? html`<a class="btn ghost" href="${safeHref(props.secondaryCta.href)}">${props.secondaryCta.label ?? 'Learn more'}</a>`
+      ? bnButton({ href: safeHref(props.secondaryCta.href), label: props.secondaryCta.label ?? 'Learn more', variant: 'ghost' })
       : '';
-    const ctas = (primaryCta || secondaryCta) ? html`<div class="signup">${primaryCta}${secondaryCta ? html` ${secondaryCta}` : ''}</div>` : '';
+    const ctas = (primaryCta || secondaryCta) ? html`<div class="signup hero-ctas">${primaryCta}${secondaryCta ? html` ${secondaryCta}` : ''}</div>` : '';
     const visualItems = asArray(props.visualItems);
     const visual = visualItems.length > 0
-      ? html`<aside class="visual" aria-label="${props.visualLabel ?? 'Highlights'}"><div class="panel"><div class="panel-head"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><small>${props.visualTitle ?? ctx.siteName ?? 'Overview'}</small></div>${visualItems.map((item) => html`<div class="row"><div class="ic" aria-hidden="true">${item.badge ?? '•'}</div><div><b>${item.title ?? ''}</b>${item.subtitle ? html`<span>${item.subtitle}</span>` : ''}</div></div>`)}</div></aside>`
+      ? bnSection({
+          variant: 'visual',
+          as: 'aside',
+          ariaLabel: props.visualLabel ?? 'Highlights',
+          content: bnCard({
+            variant: 'panel',
+            content: html`<div class="panel-head"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><small>${props.visualTitle ?? ctx.siteName ?? 'Overview'}</small></div>${bnGroupedList({
+              inset: false,
+              items: visualItems.map((item) => ({
+                icon: item.badge ?? '•',
+                title: item.title ?? '',
+                subtitle: item.subtitle ?? '',
+              })),
+            })}`,
+          }),
+        })
       : '';
-    const heroClass = visualItems.length > 0 && !props.solo ? 'hero' : 'hero solo';
-    return html`<section class="wrap"><div class="${heroClass}"><div>${eyebrow}<h1>${heading}</h1>${lede ? html`<p class="lede">${lede}</p>` : ''}${ctas}</div>${visual}</div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      content: bnHero({
+        eyebrow: props.eyebrow,
+        title: heading,
+        subtitle: lede,
+        content: ctas,
+        visual: visual || undefined,
+        solo: props.solo || visualItems.length === 0,
+      }),
+    });
   }),
 
   'lead-capture-form': composite('lead-capture-form', 'Lead capture form with optional fields, consent checkbox, and Turnstile mount', (props = {}, ctx = {}) => {
@@ -161,10 +196,39 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       const fid = `${fieldId}-f${idx}`;
       const name = String(f.name ?? `field_${idx}`);
       const type = ['text', 'email', 'tel', 'url'].includes(f.type) ? f.type : 'text';
-      return html`<div class="lf-row"><label for="${fid}">${f.label ?? name}</label><input id="${fid}" name="${name}" type="${type}"${f.required ? raw(' required') : ''} placeholder="${f.placeholder ?? ''}"></div>`;
+      return bnField({
+        id: fid,
+        name,
+        label: f.label ?? name,
+        type,
+        required: Boolean(f.required),
+        placeholder: f.placeholder ?? '',
+      });
+    });
+    const emailField = bnField({
+      id: `${fieldId}-email`,
+      name: 'email',
+      type: 'email',
+      label: 'Email address',
+      srOnlyLabel: true,
+      autocomplete: 'email',
+      placeholder: emailPlaceholder,
+      required: true,
+      actionButton: bnButton({ type: 'submit', label: submitLabel, variant: 'primary' }),
+    });
+    const consentField = bnField({
+      id: `${fieldId}-consent`,
+      name: 'consent',
+      type: 'checkbox',
+      value: '1',
+      required: true,
+      labelContent: html`${consentText} <a href="${privacyHref}">Privacy policy</a>.`,
     });
     const tsMount = tsKey ? html`<div id="ts" data-turnstile-sitekey="${tsKey}"></div>` : '';
-    return html`<section class="wrap"><div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form class="lf" method="post" action="${action}">${extraFields.length > 0 ? extraFields : ''}<div class="field"><label class="sr-only" for="${fieldId}-email">Email address</label><input id="${fieldId}-email" name="email" type="email" required autocomplete="email" placeholder="${emailPlaceholder}"><button class="btn" type="submit">${submitLabel}</button></div><label class="consent"><input type="checkbox" name="consent" value="1" required><span class="consent-text">${consentText} <a href="${privacyHref}">Privacy policy</a>.</span></label>${tsMount}<p class="status" role="status" aria-live="polite"></p></form></div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form class="lf" method="post" action="${action}">${extraFields}${emailField}${consentField}${tsMount}<p class="status" role="status" aria-live="polite"></p></form></div>`,
+    });
   }),
 
   'legal-document': composite('legal-document', 'Structured legal document with dated header and prose sections', (props = {}) => {
@@ -172,7 +236,16 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const updated = props.updatedDate ?? '';
     const intro = props.intro ?? '';
     const sections = asArray(props.sections);
-    return html`<article class="wrap prose"><h1>${title}</h1>${updated ? html`<p class="nil">Last updated: ${updated}</p>` : ''}${intro ? html`<p class="lede">${intro}</p>` : ''}${sections.map((sec) => html`<section>${sec.heading ? html`<h2>${sec.heading}</h2>` : ''}${asArray(sec.paragraphs).map((p) => html`<p>${p}</p>`)}${asArray(sec.items).length > 0 ? html`<ul>${asArray(sec.items).map((li) => html`<li>${li}</li>`)}</ul>` : ''}</section>`)}</article>`;
+    return bnSection({
+      variant: 'prose',
+      heading: title,
+      headingLevel: 1,
+      content: html`${updated ? html`<p class="nil">Last updated: ${updated}</p>` : ''}${intro ? html`<p class="lede">${intro}</p>` : ''}${sections.map((sec) => bnSection({
+        heading: sec.heading || undefined,
+        headingLevel: 2,
+        content: html`${asArray(sec.paragraphs).map((p) => html`<p>${p}</p>`)}${asArray(sec.items).length > 0 ? html`<ul>${asArray(sec.items).map((li) => html`<li>${li}</li>`)}</ul>` : ''}`,
+      }))}`,
+    });
   }),
 
   'site-header': composite('site-header', 'Top navigation bar with brand mark and links', (props = {}, ctx = {}) => {
@@ -180,19 +253,40 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const siteName = props.siteName ?? ctx.siteName ?? ctx.siteId ?? 'Site';
     const homeHref = safeHref(props.homeHref ?? '/', '/');
     const markLabel = String(props.markLabel ?? siteName.slice(0, 1).toUpperCase()).slice(0, 2);
-    const links = asArray(props.links ?? hooks.headerLinks ?? ctx.navigation?.header);
+    const links = asArray(props.links ?? hooks.headerLinks ?? ctx.navigation?.header).map((l) => ({
+      href: safeHref(l.href),
+      label: l.label ?? l.href ?? '',
+      variant: 'navlink',
+    }));
     const ownerHref = hooks.ownerLoginHref ?? props.ownerLoginHref;
-    return html`<nav class="wrap nav" aria-label="Primary"><a class="brand" href="${homeHref}"><span class="mark" aria-hidden="true">${markLabel}</span><span>${siteName}</span></a><div class="nav-links">${links.map((l) => html`<a class="navlink" href="${safeHref(l.href)}">${l.label ?? l.href ?? ''}</a>`)}${ownerHref ? html`<a class="navlink" href="${safeHref(ownerHref)}">Owner sign in</a>` : ''}</div></nav>`;
+    if (ownerHref) links.push({ href: safeHref(ownerHref), label: 'Owner sign in', variant: 'navlink' });
+    return bnNavbar({
+      brandHref: homeHref,
+      brandMark: html`<span class="mark" aria-hidden="true">${markLabel}</span>`,
+      brandName: siteName,
+      links,
+      variant: 'glass',
+      ariaLabel: 'Primary',
+    });
   }),
 
   'site-footer': composite('site-footer', 'Site footer with copyright, legal links, and privacy settings link', (props = {}, ctx = {}) => {
     const hooks = ctx.runtimeHooks ?? {};
     const siteName = props.siteName ?? ctx.siteName ?? ctx.siteId ?? 'Site';
     const copyright = props.copyright ?? `© ${siteName}`;
-    const legalDocs = asArray(hooks.legalDocs ?? props.links ?? ctx.navigation?.footer);
+    const legalDocs = asArray(hooks.legalDocs ?? props.links ?? ctx.navigation?.footer).map((l) => ({
+      href: safeHref(l.href),
+      label: l.label ?? l.href ?? '',
+    }));
     const privacySettingsHref = hooks.onPrivacySettingsHref ?? props.privacySettingsHref;
-    const attribution = props.attributionText ? html`<small class="attrib">${props.attributionText}</small>` : '';
-    return html`<div class="wrap"><span>${copyright}</span><nav aria-label="Footer">${legalDocs.map((l) => html`<a href="${safeHref(l.href)}">${l.label ?? l.href ?? ''}</a>`)}${privacySettingsHref ? html`<a href="${safeHref(privacySettingsHref)}">Privacy settings</a>` : ''}</nav>${attribution}</div>`;
+    if (privacySettingsHref) legalDocs.push({ href: safeHref(privacySettingsHref), label: 'Privacy settings' });
+    const attribution = props.attributionText ? bnBadge({ text: props.attributionText, variant: 'attrib' }) : '';
+    return bnFooter({
+      copyright,
+      links: legalDocs,
+      attribution,
+      ariaLabel: 'Footer',
+    });
   }),
 
   'consent-banner': composite('consent-banner', 'Accessible privacy consent banner with accept/decline/manage actions', (props = {}, ctx = {}) => {
@@ -203,7 +297,19 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const declineLabel = props.declineLabel ?? 'Decline';
     const settingsHref = safeHref(hooks.onPrivacySettingsHref ?? props.settingsHref ?? '/privacy', '/privacy');
     const manageLabel = props.manageLabel ?? 'Manage settings';
-    return html`<aside class="wrap consent-banner" role="region" aria-label="${title}"><div class="panel"><h2>${title}</h2><p>${description}</p><div class="signup"><button class="btn" type="button" data-consent="accept">${acceptLabel}</button> <button class="btn ghost" type="button" data-consent="decline">${declineLabel}</button> <a class="navlink" href="${settingsHref}">${manageLabel}</a></div></div></aside>`;
+    return bnSection({
+      variant: 'wrap',
+      as: 'aside',
+      ariaLabel: title,
+      className: 'consent-banner',
+      content: bnCard({
+        variant: 'panel',
+        title,
+        titleLevel: 2,
+        body: description,
+        content: html`<div class="signup">${bnButton({ label: acceptLabel, variant: 'primary', attrs: { 'data-consent': 'accept' } })} ${bnButton({ label: declineLabel, variant: 'ghost', attrs: { 'data-consent': 'decline' } })} ${bnButton({ href: settingsHref, label: manageLabel, variant: 'navlink' })}</div>`,
+      }),
+    });
   }),
 
   'passkey-auth-card': composite('passkey-auth-card', 'Centered passkey authentication card', (props = {}, ctx = {}) => {
@@ -215,18 +321,39 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const backLabel = props.backLabel ?? 'Back to site';
     const backHref = safeHref(props.backHref ?? '/', '/');
     const actionHref = props.actionHref ? safeHref(props.actionHref) : null;
-    return html`<section class="center"><div class="card"><span class="mark" aria-hidden="true">${markLabel}</span><h1>${title}</h1><p>${description}</p>${actionHref ? html`<a class="btn" href="${actionHref}">${buttonLabel}</a>` : html`<button class="btn" type="button" data-passkey-action="signin">${buttonLabel}</button>`}<p class="meta">${metaText}</p><a class="back" href="${backHref}">${backLabel}</a></div></section>`;
+    return bnSection({
+      variant: 'center',
+      content: bnCard({
+        variant: 'auth',
+        mark: html`<span class="mark" aria-hidden="true">${markLabel}</span>`,
+        title,
+        titleLevel: 1,
+        subtitle: description,
+        content: actionHref
+          ? bnButton({ href: actionHref, label: buttonLabel, variant: 'primary' })
+          : bnButton({ label: buttonLabel, variant: 'primary', attrs: { 'data-passkey-action': 'signin' } }),
+        meta: metaText,
+        back: bnButton({ href: backHref, label: backLabel, variant: 'back' }),
+      }),
+    });
   }),
 
   'admin-table-toolbar': composite('admin-table-toolbar', 'Admin console toolbar and data table shell', (props = {}) => {
     const title = props.title ?? 'Records';
     const countLabel = props.countLabel ?? '';
-    const badge = props.badge ? html`<span class="pill">${props.badge}</span>` : '';
+    const badge = props.badge ? bnBadge({ label: props.badge, variant: 'tint' }) : '';
     const actionLabel = props.actionLabel ?? '';
     const actionHref = props.actionHref ? safeHref(props.actionHref) : null;
     const columns = asArray(props.columns);
     const rows = asArray(props.rows);
-    return html`<section class="wrap"><div class="bar"><div class="wrap"><div><h2>${title}</h2>${countLabel ? html`<span class="nil">${countLabel}</span>` : ''} ${badge}</div>${actionLabel && actionHref ? html`<a class="btn" href="${actionHref}">${actionLabel}</a>` : ''}</div></div>${columns.length > 0 ? html`<div class="panel"><table><thead><tr>${columns.map((col) => html`<th scope="col">${col}</th>`)}</tr></thead><tbody>${rows.map((row) => html`<tr>${asArray(row).map((cell) => html`<td>${cell}</td>`)}</tr>`)}</tbody></table></div>` : ''}</section>`;
+    const toolbar = html`<div class="bar-inline"><div><h2>${title}</h2>${countLabel ? html`<span class="nil">${countLabel}</span>` : ''} ${badge}</div>${actionLabel && actionHref ? bnButton({ href: actionHref, label: actionLabel, variant: 'primary' }) : ''}</div>`;
+    const table = columns.length > 0
+      ? bnCard({
+          variant: 'panel',
+          content: html`<div class="scroll"><table class="table"><thead><tr>${columns.map((col) => html`<th scope="col">${col}</th>`)}</tr></thead><tbody>${rows.map((row) => html`<tr>${asArray(row).map((cell) => html`<td>${cell}</td>`)}</tr>`)}</tbody></table></div>`,
+        })
+      : '';
+    return bnSection({ variant: 'wrap', content: html`${toolbar}${table}` });
   }),
 
   'game-board-shell': composite('game-board-shell', 'Interactive app/game board shell with status and controls', (props = {}) => {
@@ -236,53 +363,133 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const controls = asArray(props.controls);
     const gridLabel = props.gridLabel ?? title;
     const cells = asArray(props.cells);
-    return html`<section class="wrap"><div class="panel"><div class="panel-head"><h1>${title}</h1><small class="pill" role="status" aria-live="polite">${statusLabel}</small></div>${subtitle ? html`<p class="lede">${subtitle}</p>` : ''}${controls.length > 0 ? html`<div class="signup">${controls.map((c) => html`<button class="btn ghost" type="button" data-action="${c.action ?? ''}">${c.label ?? ''}</button> `)}</div>` : ''}<div class="points" role="grid" aria-label="${gridLabel}">${cells.map((cell) => html`<div class="point" role="gridcell">${cell}</div>`)}</div></div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      content: bnCard({
+        variant: 'panel',
+        content: html`<div class="panel-head"><h1>${title}</h1>${bnBadge({ label: statusLabel, variant: 'tint', as: 'small', role: 'status', ariaLive: 'polite' })}</div>${subtitle ? html`<p class="lede">${subtitle}</p>` : ''}${controls.length > 0 ? html`<div class="signup">${controls.map((c) => html`${bnButton({ label: c.label ?? '', variant: 'ghost', attrs: { 'data-action': c.action ?? '' } })} `)}</div>` : ''}<div class="points" role="grid" aria-label="${gridLabel}">${cells.map((cell) => bnCard({ variant: 'point', as: 'div', role: 'gridcell', content: html`${cell}` }))}</div>`,
+      }),
+    });
   }),
 
   'pricing-grid': composite('pricing-grid', 'Responsive grid of pricing tier cards', (props = {}) => {
     const heading = props.heading ?? 'Pricing';
     const subheading = props.subheading ?? '';
     const plans = asArray(props.plans);
-    return html`<section class="wrap"><h2>${heading}</h2>${subheading ? html`<p class="lede">${subheading}</p>` : ''}<div class="points">${plans.map((plan) => html`<article class="point">${plan.featured ? html`<span class="pill">Recommended</span>` : ''}<h3>${plan.name ?? ''}</h3><p><strong>${plan.price ?? ''}</strong>${plan.period ? html` <span>${plan.period}</span>` : ''}</p>${plan.description ? html`<p>${plan.description}</p>` : ''}${asArray(plan.features).length > 0 ? html`<ul>${asArray(plan.features).map((f) => html`<li>${f}</li>`)}</ul>` : ''}${plan.ctaLabel ? html`<a class="${plan.featured ? 'btn' : 'btn ghost'}" href="${safeHref(plan.ctaHref ?? '#')}">${plan.ctaLabel}</a>` : ''}</article>`)}</div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      heading,
+      subheading: subheading || undefined,
+      content: bnSection({
+        variant: 'points',
+        content: plans.map((plan) => bnCard({
+          variant: 'point',
+          badge: plan.featured ? 'Recommended' : undefined,
+          title: plan.name ?? '',
+          titleLevel: 3,
+          content: html`<p><strong>${plan.price ?? ''}</strong>${plan.period ? html` <span>${plan.period}</span>` : ''}</p>${plan.description ? html`<p>${plan.description}</p>` : ''}${asArray(plan.features).length > 0 ? html`<ul>${asArray(plan.features).map((f) => html`<li>${f}</li>`)}</ul>` : ''}${plan.ctaLabel ? bnButton({ href: safeHref(plan.ctaHref ?? '#'), label: plan.ctaLabel, variant: plan.featured ? 'primary' : 'ghost' }) : ''}`,
+        })),
+      }),
+    });
   }),
 
   'service-list': composite('service-list', 'List of services with optional pricing and duration', (props = {}) => {
     const heading = props.heading ?? 'Services';
     const subheading = props.subheading ?? '';
     const services = asArray(props.services);
-    return html`<section class="wrap"><h2>${heading}</h2>${subheading ? html`<p class="lede">${subheading}</p>` : ''}<div class="panel">${services.map((svc) => html`<div class="row"><div><b>${svc.title ?? ''}</b>${svc.description ? html`<span>${svc.description}</span>` : ''}${svc.duration ? html`<span>${svc.duration}</span>` : ''}</div>${svc.price ? html`<span class="pill">${svc.price}</span>` : ''}${svc.href ? html`<a class="navlink" href="${safeHref(svc.href)}">Details</a>` : ''}</div>`)}</div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      heading,
+      subheading: subheading || undefined,
+      content: bnGroupedList({
+        inset: true,
+        items: services.map((svc) => ({
+          title: svc.title ?? '',
+          subtitle: [svc.description, svc.duration].filter(Boolean).join(' · '),
+          trailing: html`${svc.price ? bnBadge({ label: svc.price, variant: 'tint' }) : ''}${svc.href ? bnButton({ href: safeHref(svc.href), label: 'Details', variant: 'navlink' }) : ''}`,
+        })),
+      }),
+    });
   }),
 
   'testimonial-strip': composite('testimonial-strip', 'Customer quotes and attributions', (props = {}) => {
     const heading = props.heading ?? 'What customers say';
     const items = asArray(props.items);
-    return html`<section class="wrap"><h2>${heading}</h2><div class="points">${items.map((t) => html`<blockquote class="point"><p>${t.quote ?? ''}</p><footer><strong>${t.author ?? ''}</strong>${t.role ? html` <span class="nil">${t.role}</span>` : ''}</footer></blockquote>`)}</div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      heading,
+      content: bnSection({
+        variant: 'points',
+        content: items.map((t) => bnCard({
+          variant: 'point',
+          as: 'blockquote',
+          body: t.quote ?? '',
+          footer: html`<footer><strong>${t.author ?? ''}</strong>${t.role ? html` <span class="nil">${t.role}</span>` : ''}</footer>`,
+        })),
+      }),
+    });
   }),
 
   'faq-accordion': composite('faq-accordion', 'Accessible native details/summary FAQ accordion', (props = {}) => {
     const heading = props.heading ?? 'Frequently asked questions';
     const items = asArray(props.items);
-    return html`<section class="wrap"><h2>${heading}</h2><div class="panel">${items.map((item) => html`<details class="row"><summary><b>${item.question ?? ''}</b></summary><p>${item.answer ?? ''}</p></details>`)}</div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      heading,
+      content: bnCard({
+        variant: 'panel',
+        content: items.map((item) => html`<details class="grouped-disclosure"><summary><b>${item.question ?? ''}</b></summary><p>${item.answer ?? ''}</p></details>`),
+      }),
+    });
   }),
 
   'contact-card': composite('contact-card', 'Business contact information card', (props = {}) => {
     const heading = props.heading ?? 'Contact';
     const description = props.description ?? '';
-    return html`<section class="wrap"><div class="panel"><h2>${heading}</h2>${description ? html`<p class="lede">${description}</p>` : ''}<dl>${props.email ? html`<dt>Email</dt><dd><a href="mailto:${props.email}">${props.email}</a></dd>` : ''}${props.phone ? html`<dt>Phone</dt><dd><a href="tel:${props.phone}">${props.phone}</a></dd>` : ''}${props.address ? html`<dt>Address</dt><dd>${props.address}</dd>` : ''}${props.hours ? html`<dt>Hours</dt><dd>${props.hours}</dd>` : ''}</dl>${props.ctaLabel ? html`<a class="btn" href="${safeHref(props.ctaHref ?? '#')}">${props.ctaLabel}</a>` : ''}</div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      content: bnCard({
+        variant: 'panel',
+        title: heading,
+        titleLevel: 2,
+        subtitle: description || undefined,
+        content: html`<dl>${props.email ? html`<dt>Email</dt><dd><a href="mailto:${props.email}">${props.email}</a></dd>` : ''}${props.phone ? html`<dt>Phone</dt><dd><a href="tel:${props.phone}">${props.phone}</a></dd>` : ''}${props.address ? html`<dt>Address</dt><dd>${props.address}</dd>` : ''}${props.hours ? html`<dt>Hours</dt><dd>${props.hours}</dd>` : ''}</dl>${props.ctaLabel ? bnButton({ href: safeHref(props.ctaHref ?? '#'), label: props.ctaLabel, variant: 'primary' }) : ''}`,
+      }),
+    });
   }),
 
   'points-grid': composite('points-grid', 'Numbered highlight cards grid', (props = {}) => {
     const heading = props.heading ?? '';
     const items = asArray(props.items);
-    return html`<section class="wrap">${heading ? html`<h2>${heading}</h2>` : ''}<div class="points">${items.map((item, idx) => html`<article class="point"><span class="num" aria-hidden="true">${item.number ?? idx + 1}</span><h2>${item.title ?? ''}</h2><p>${item.body ?? item.description ?? ''}</p></article>`)}</div></section>`;
+    return bnSection({
+      variant: 'wrap',
+      heading: heading || undefined,
+      content: bnSection({
+        variant: 'points',
+        content: items.map((item, idx) => bnCard({
+          variant: 'point',
+          badge: bnBadge({ label: String(item.number ?? idx + 1), variant: 'num', ariaHidden: true }),
+          title: item.title ?? '',
+          titleLevel: 2,
+          body: item.body ?? item.description ?? '',
+        })),
+      }),
+    });
   }),
 
   'status-indicator': composite('status-indicator', 'Semantic status message badge', (props = {}) => {
     const label = props.label ?? 'Status';
     const detail = props.detail ?? '';
-    const allowed = new Set(['ok', 'err']);
-    const stateClass = allowed.has(props.state) ? `status ${props.state}` : 'status';
-    return html`<section class="wrap"><p class="${stateClass}" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span> <strong>${label}</strong>${detail ? html` — ${detail}` : ''}</p></section>`;
+    const tone = props.state === 'ok' ? 'ok' : props.state === 'err' ? 'danger' : 'info';
+    return bnSection({
+      variant: 'wrap',
+      content: bnAlert({
+        tone,
+        title: label,
+        message: detail || undefined,
+        icon: raw('<span class="dot" aria-hidden="true"></span>'),
+      }),
+    });
   }),
 });
 
@@ -448,9 +655,9 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
   const description = typeof page.meta.description === 'string' ? page.meta.description : '';
   const noindex = Boolean(page.meta.noindex);
   const doc = html`<!doctype html>
-<html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}<style>${raw(css)}</style></head>
-<body><a class="skip" href="#main">Skip to content</a><header>${headerHtml}</header><main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main><footer class="foot">${footerHtml}${consentHtml}</footer></body></html>`;
+<body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}</body></html>`;
 
   const docHtml = doc.s;
   const etag = makeEtag(docHtml);

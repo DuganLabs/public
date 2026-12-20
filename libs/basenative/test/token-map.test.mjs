@@ -103,8 +103,8 @@ function normColor(s) {
 
 test('every coming-soon color token maps 1:1 onto a BaseNative role or is listed unmapped', () => {
   const defined = new Set([
-    ...Object.keys(lightDecls).filter((n) => !n.startsWith('--bn-') && !/^--(color|spacing|size|shadow|layer|font)-/.test(n)),
-    ...Object.keys(darkDecls).filter((n) => !n.startsWith('--bn-') && !/^--(color|spacing|size|shadow|layer|font)-/.test(n)),
+    ...Object.keys(lightDecls).filter((n) => !n.startsWith('--bn-') && !/^--(color|spacing|size|shadow|layer|font|material|motion|radius)-/.test(n)),
+    ...Object.keys(darkDecls).filter((n) => !n.startsWith('--bn-') && !/^--(color|spacing|size|shadow|layer|font|material|motion|radius)-/.test(n)),
   ]);
   // Color-ish names plus glows (declared in render.js, used in styles).
   const colorTokens = [...defined].filter((n) =>

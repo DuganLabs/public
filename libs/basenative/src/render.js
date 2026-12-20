@@ -4,6 +4,19 @@ import { icon } from './icons.js';
 import { themeColors } from './brand.js';
 import { hasMark, inlineMark } from './logo.js';
 import { PRIVATE_FORM_PATH } from './auth/gate.js';
+import {
+  bnNavbar,
+  bnHero,
+  bnCard,
+  bnGroupedList,
+  bnButton,
+  bnBadge,
+  bnField,
+  bnAlert,
+  bnFooter,
+  bnSection,
+  bnStatGrid,
+} from './components.js';
 
 const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
@@ -110,28 +123,34 @@ ${raw(scripts)}
 }
 
 function nav(c, { login = true } = {}) {
-  return html`<header class="wrap nav">
-  <a class="brand" href="/">${markEl(c)}<span>${c.name}</span></a>
-  ${login ? html`<a class="navlink" href="/login">Log in</a>` : ''}
-</header>`;
+  return bnNavbar({
+    brandHref: '/',
+    brandMark: markEl(c),
+    brandName: c.name,
+    variant: 'glass',
+    links: login ? [{ href: '/login', label: 'Log in', variant: 'navlink' }] : [],
+  });
+}
+
+function ownerBar(c, email, paths) {
+  return bnNavbar({
+    brandHref: paths.hub,
+    brandMark: markEl(c),
+    brandName: c.name,
+    brandPill: 'Private',
+    variant: 'bar',
+    trailing: html`<div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>`,
+  });
 }
 
 function linked(text, links) {
   const a = attribution({ text, links }).toString();
-  return raw(a.slice('<small class="attrib">'.length, -'</small>'.length));
+  const start = a.indexOf('>') + 1;
+  return raw(a.slice(start, -'</small>'.length));
 }
 
 function attribution({ text, links = {} }) {
-  const parts = [];
-  let rest = text;
-  for (const label of Object.keys(links).sort((a, b) => text.indexOf(a) - text.indexOf(b))) {
-    const i = rest.indexOf(label);
-    if (i < 0) continue;
-    parts.push(html`${rest.slice(0, i)}<a href="${links[label]}">${label}</a>`);
-    rest = rest.slice(i + label.length);
-  }
-  parts.push(html`${rest}`);
-  return html`<small class="attrib">${parts}</small>`;
+  return bnBadge({ text, links, variant: 'attrib' });
 }
 
 function badge({ text, links = {}, label, href, withLabel, withHref }) {
@@ -139,7 +158,7 @@ function badge({ text, links = {}, label, href, withLabel, withHref }) {
   const link = (t, h) => html`<a href="${h}" rel="noopener">${t}</a>`;
   // With `text`, the badge shows that exact approved wording with its labels linked (ADR 0008 decision 3).
   const body = typeof text === 'string' && text ? linked(text, links) : html`Built on ${link(label, href)}${withLabel ? html` with ${link(withLabel, withHref)}` : ''}`;
-  return html`<small class="attrib gp-badge">${mark}<span>${body}</span></small>`;
+  return bnBadge({ variant: 'platform', icon: mark, content: body });
 }
 
 function footer(c) {
@@ -156,11 +175,16 @@ function footer(c) {
   const attrib = c.badge ? badge(c.badge) : credit ? attribution(credit) : '';
   const byline = operatorByline(c);
   const bylineBit = byline ? html`. ${byline}.` : '';
-  const termsLink = byline ? html`<a href="/terms">Terms</a>` : '';
-  return html`<footer class="foot" data-bn="site-footer" data-variant="default"><div class="wrap">
-  <span>© ${year} ${c.name}${bylineBit}${c.brand?.attribution ? '' : parent}${attrib}</span>
-  <nav aria-label="Footer"><a href="/privacy">Privacy</a>${termsLink}<a href="/login">Log in</a></nav>
-</div></footer>`;
+  const links = [{ href: '/privacy', label: 'Privacy' }];
+  if (byline) links.push({ href: '/terms', label: 'Terms' });
+  links.push({ href: '/login', label: 'Log in' });
+  return bnFooter({
+    copyright: html`© ${year} ${c.name}${bylineBit}`,
+    parent: c.brand?.attribution ? '' : parent,
+    badge: attrib,
+    links,
+    ariaLabel: 'Footer',
+  });
 }
 
 const STATUS_LABEL = { 'coming-soon': 'Coming soon', 'private-beta': 'Private beta' };
@@ -179,16 +203,36 @@ function signupForm(c, env, state, priv = false) {
   // A privateForm site shows its pilot fields only on private.<domain>/lead-form; its apex keeps the plain email signup.
   if (c.leadForm && (priv || !c.privateForm)) return leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv });
   return html`<form id="lead" class="signup" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
-  <div class="field" data-bn="field" data-variant="field">
-    <label class="sr-only" for="email">Email address</label>
-    <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}>
-    <button class="btn" type="submit" data-bn="button" data-variant="primary">${cta}</button>
-  </div>
-  <input type="hidden" name="consent_version" value="${c.consentVersion}">
-  <div class="consent">
-    <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''} data-bn="checkbox" data-variant="checkbox">
-    <span class="consent-text">${consentLabel(c, consent)}</span>
-  </div>
+  ${bnField({
+    id: 'email',
+    name: 'email',
+    type: 'email',
+    label: 'Email address',
+    srOnlyLabel: true,
+    inputmode: 'email',
+    autocomplete: 'email',
+    autocorrect: 'off',
+    autocapitalize: 'none',
+    spellcheck: 'false',
+    enterkeyhint: 'done',
+    placeholder: c.placeholder ?? 'you@example.com',
+    required: true,
+    maxlength: 254,
+    ariaDescribedBy: 'status',
+    ariaInvalid: emailInvalid,
+    actionButton: bnButton({ type: 'submit', label: cta, variant: 'primary' }),
+  })}
+  ${bnField({ type: 'hidden', name: 'consent_version', value: c.consentVersion })}
+  ${bnField({
+    id: 'consent',
+    name: 'consent',
+    type: 'checkbox',
+    value: 'yes',
+    required: true,
+    ariaDescribedBy: 'status',
+    ariaInvalid: consentInvalid,
+    labelContent: consentLabel(c, consent),
+  })}
   <div id="ts"></div>
   <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
 </form>
@@ -199,25 +243,18 @@ function signupForm(c, env, state, priv = false) {
 function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv = false }) {
   const lf = c.leadForm;
   const has = (f) => lf.fields.includes(f);
-  const bad = (k) => (state.error === k ? raw(' aria-invalid="true"') : '');
   const sms = lf.smsConsent;
   return html`<form id="lead" class="signup lf" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
-  ${has('name') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name" enterkeyhint="next" required maxlength="120"${bad('name')}></div>` : ''}
-  ${has('phone') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="phone">Mobile phone</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" required maxlength="20"${bad('phone')}></div>` : ''}
-  <div class="lf-row" data-bn="field" data-variant="field"><label for="email">Email</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="${c.placeholder ?? 'you@example.com'}" required maxlength="254" aria-describedby="status"${emailInvalid ? raw(' aria-invalid="true"') : ''}></div>
-  ${has('service') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="service">Service needed</label><select id="service" name="service" required${bad('service')}><option value="">Choose a service</option>${lf.services.map((x) => html`<option value="${x}">${x}</option>`)}</select></div>` : ''}
-  ${has('zip') ? html`<div class="lf-row" data-bn="field" data-variant="field"><label for="zip">ZIP code</label><input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" enterkeyhint="done" required maxlength="5"${bad('zip')}></div>` : ''}
-  <input type="hidden" name="consent_version" value="${c.consentVersion}">
-  <div class="consent">
-    <input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="status"${consentInvalid ? raw(' aria-invalid="true"') : ''} data-bn="checkbox" data-variant="checkbox">
-    <span class="consent-text">${consentLabel(c, c.consentText?.lead ?? consent.replace('Email me about', 'Contact me about my request with'))}</span>
-  </div>
-  ${sms ? html`<div class="consent">
-    <input id="sms_consent" type="checkbox" name="sms_consent" value="yes" data-bn="checkbox" data-variant="checkbox">
-    <span class="consent-text"><label for="sms_consent">${sms.text}</label></span>
-  </div>` : ''}
+  ${has('name') ? bnField({ id: 'name', name: 'name', label: 'Name', type: 'text', autocomplete: 'name', enterkeyhint: 'next', required: true, maxlength: 120, ariaInvalid: state.error === 'name' }) : ''}
+  ${has('phone') ? bnField({ id: 'phone', name: 'phone', label: 'Mobile phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', enterkeyhint: 'next', required: true, maxlength: 20, ariaInvalid: state.error === 'phone' }) : ''}
+  ${bnField({ id: 'email', name: 'email', label: 'Email', type: 'email', inputmode: 'email', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'next', placeholder: c.placeholder ?? 'you@example.com', required: true, maxlength: 254, ariaDescribedBy: 'status', ariaInvalid: emailInvalid })}
+  ${has('service') ? bnField({ id: 'service', name: 'service', label: 'Service needed', type: 'select', required: true, ariaInvalid: state.error === 'service', options: [{ value: '', label: 'Choose a service' }, ...lf.services.map((x) => ({ value: x, label: x }))] }) : ''}
+  ${has('zip') ? bnField({ id: 'zip', name: 'zip', label: 'ZIP code', type: 'text', inputmode: 'numeric', pattern: '[0-9]{5}', autocomplete: 'postal-code', enterkeyhint: 'done', required: true, maxlength: 5, ariaInvalid: state.error === 'zip' }) : ''}
+  ${bnField({ type: 'hidden', name: 'consent_version', value: c.consentVersion })}
+  ${bnField({ id: 'consent', name: 'consent', type: 'checkbox', value: 'yes', required: true, ariaDescribedBy: 'status', ariaInvalid: consentInvalid, labelContent: consentLabel(c, c.consentText?.lead ?? consent.replace('Email me about', 'Contact me about my request with')) })}
+  ${sms ? bnField({ id: 'sms_consent', name: 'sms_consent', type: 'checkbox', value: 'yes', label: sms.text }) : ''}
   <div id="ts"></div>
-  <button class="btn" type="submit" data-bn="button" data-variant="primary">${cta}</button>
+  ${bnButton({ type: 'submit', label: cta, variant: 'primary' })}
   <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
 </form>
 <template id="joined-tpl">${joined(c, priv)}</template>`;
@@ -231,29 +268,56 @@ const consentLabel = (c, text) => c.consentText
 /** The 6-digit verification code step (a host that confirms signups by emailed code). */
 function codeForm(c, { email = '', error = '' } = {}) {
   return html`<form id="verify" class="signup verify" method="post" action="/verify" novalidate>
-  <div class="lf-row" data-bn="field" data-variant="field"><label for="v-email">Email</label><input id="v-email" name="email" type="email" inputmode="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required maxlength="254" value="${email}"></div>
-  <div class="lf-row" data-bn="field" data-variant="field"><label for="v-code">6-digit code</label><input id="v-code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" enterkeyhint="done" required minlength="6" maxlength="6"${error ? raw(' aria-invalid="true" aria-describedby="v-status"') : ''}></div>
-  <button class="btn" type="submit" data-bn="button" data-variant="primary">Verify</button>
+  ${bnField({ id: 'v-email', name: 'email', label: 'Email', type: 'email', inputmode: 'email', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: 254, value: email })}
+  ${bnField({ id: 'v-code', name: 'code', label: '6-digit code', type: 'text', inputmode: 'numeric', pattern: '[0-9]{6}', autocomplete: 'one-time-code', enterkeyhint: 'done', required: true, minlength: 6, maxlength: 6, ariaInvalid: Boolean(error), ariaDescribedBy: error ? 'v-status' : undefined })}
+  ${bnButton({ type: 'submit', label: 'Verify', variant: 'primary' })}
   ${error ? html`<p id="v-status" class="status err" role="alert">${error}</p>` : ''}
 </form>`;
 }
 
 /** /verify: enter the emailed code. */
 export function codePage(c, { nonce, path = '/verify', home = '/', title = 'Enter your code', text = '', email = '', error = '' }) {
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
-  ${markEl(c)}
-  <h1>${title}</h1>${text ? html`<p>${text}</p>` : ''}
-  ${codeForm(c, { email, error })}
-  <a class="back" href="${home}">← Back to ${c.name}</a>
-</div></main>`;
+  const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
+    variant: 'default',
+    mark: markEl(c),
+    title,
+    subtitle: text || undefined,
+    content: codeForm(c, { email, error }),
+    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+  })}</main>`;
   return layout(c, { title: title + ' · ' + c.name, description: title, nonce, body, path, noindex: true });
 }
 
 function joined(c, priv = false) {
-  if (priv) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>Lead sent.</strong><br><span class="muted">It went through the same pipeline as a real lead. See it under Leads in the hub.</span></div></div>`;
+  if (priv) {
+    return bnAlert({
+      tone: 'ok',
+      role: 'status',
+      tabindex: -1,
+      icon: raw(icon('check', 22)),
+      title: 'Lead sent.',
+      message: 'It went through the same pipeline as a real lead. See it under Leads in the hub.',
+    });
+  }
   // c.joinedNote ({ title, text }) lets a host replace the confirmation, e.g. a tenant that confirms signups by email first.
-  if (c.joinedNote) return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>${c.joinedNote.title}</strong><br><span class="muted">${c.joinedNote.text}</span></div></div>${c.joinedNote.code ? codeForm(c) : ''}`;
-  return html`<div class="joined" role="status" tabindex="-1">${raw(icon('check', 22))}<div><strong>You're on the list.</strong><br><span class="muted">We'll email you when ${c.name} opens up.</span></div></div>`;
+  if (c.joinedNote) {
+    return html`${bnAlert({
+      tone: 'ok',
+      role: 'status',
+      tabindex: -1,
+      icon: raw(icon('check', 22)),
+      title: c.joinedNote.title,
+      message: c.joinedNote.text,
+    })}${c.joinedNote.code ? codeForm(c) : ''}`;
+  }
+  return bnAlert({
+    tone: 'ok',
+    role: 'status',
+    tabindex: -1,
+    icon: raw(icon('check', 22)),
+    title: raw("You're on the list."),
+    message: raw(`We'll email you when ${esc(c.name)} opens up.`),
+  });
 }
 
 export const ERRORS = {
@@ -272,10 +336,23 @@ export const ERRORS = {
 
 function visual(c) {
   if (!c.visual?.rows?.length) return '';
-  return html`<div class="visual" aria-hidden="true"><div class="panel">
-  <div class="panel-head"><i></i><i></i><i></i><small>${c.name}</small></div>
-  ${c.visual.rows.map((r) => html`<div class="row"><span class="ic">${raw(icon(r.icon, 18))}</span><div><b>${r.title}</b><span>${r.detail ?? ''}</span></div><span class="tick">${raw(icon('check', 16))}</span></div>`)}
-</div></div>`;
+  return bnSection({
+    variant: 'visual',
+    as: 'div',
+    attrs: { 'aria-hidden': 'true' },
+    content: bnCard({
+      variant: 'panel',
+      content: html`<div class="panel-head"><i></i><i></i><i></i><small>${c.name}</small></div>${bnGroupedList({
+        inset: false,
+        items: c.visual.rows.map((r) => ({
+          icon: raw(icon(r.icon, 18)),
+          title: r.title,
+          subtitle: r.detail ?? '',
+          trailing: html`<span class="tick">${raw(icon('check', 16))}</span>`,
+        })),
+      })}`,
+    }),
+  });
 }
 
 // signup.signin ({ label, href }): the apex is a centered hero of h1, subline (both from brand.description),
@@ -288,22 +365,22 @@ function signinHero(c) {
   const rest = d.slice(i + 2);
   const j = rest.indexOf('. ');
   return { h1: d.slice(0, i + 1), sub: j < 0 ? rest : rest.slice(0, j + 1) };
-
 }
 
 export function landing(c, env, { nonce, state = {}, analytics = '' }) {
   const signin = c.signup?.signin;
   if (signin && !c.todo) {
     const { h1, sub } = signinHero(c);
-    const hero = html`<section class="hero solo signin-hero" aria-labelledby="h">
-  <div><h1 id="h">${h1}</h1>
-  ${sub ? html`<p class="lede subline">${sub}</p>` : ''}
-  ${c.form !== false ? signupForm(c, env, state) : ''}
-  <p class="signin"><a href="${signin.href}">${signin.label}</a></p></div>
-</section>`;
-    // Scoped to this layout so every other apex stays byte-identical (parity snapshot).
-    const css = '<style nonce="' + esc(nonce) + '">.signin-main{display:flex;flex-direction:column;justify-content:center}.hero.signin-hero,.hero.signin-hero.solo{max-width:640px;margin-inline:auto;padding:48px 0;text-align:center}.signin-hero .lede{margin-inline:auto}.signin-hero .signup{margin-inline:auto;text-align:left}.signin{margin:20px 0 0}.signin a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px;padding:0 8px}</style>';
-    const body = html`${raw(css)}<div class="glow" aria-hidden="true"></div>
+    const hero = bnHero({
+      id: 'h',
+      title: h1,
+      subtitle: sub || undefined,
+      subtitleClass: 'lede subline',
+      solo: true,
+      className: 'signin-hero',
+      content: html`${c.form !== false ? signupForm(c, env, state) : ''}<p class="signin"><a href="${signin.href}">${signin.label}</a></p>`,
+    });
+    const body = html`<div class="glow" aria-hidden="true"></div>
 ${nav(c, { login: false })}
 <main id="main" tabindex="-1" class="wrap signin-main">${hero}</main>
 ${footer(c)}`;
@@ -322,23 +399,36 @@ ${footer(c)}`;
   const title = todo ? `${c.domain} · Coming soon` : c.headline === c.name ? c.name : `${c.name} · ${c.headline}`;
   const description = c.brand?.description ?? (todo ? `${c.domain} is coming soon.` : c.idea);
   const hero = todo
-    ? html`<section class="hero solo" aria-labelledby="h">
-  <div><p class="eyebrow"><span class="dot" aria-hidden="true"></span>${eyebrow(c)}</p>
-  <h1 id="h">${c.domain}</h1>
-  <p class="lede">Something new is on the way. Leave your email and you'll hear first when it opens.</p>
-  ${hasForm ? signupForm(c, env, state) : ''}
-  <p class="todo">TODO(owner): product idea not provided yet. No copy is invented here.</p></div>
-</section>`
-    : html`<section class="hero${c.visual ? '' : ' solo'}" aria-labelledby="h">
-  <div><p class="eyebrow"><span class="dot" aria-hidden="true"></span>${eyebrow(c)}</p>
-  <h1 id="h">${c.headline}</h1>
-  <p class="lede">${c.idea}</p>
-  ${hasForm ? signupForm(c, env, state) : ''}</div>
-  ${visual(c)}
-</section>`;
-  const points = todo || !c.points?.length ? '' : html`<section class="points" aria-label="What ${c.name} does">
-  ${c.points.map((p, i) => html`<article class="point"><span class="num" aria-hidden="true">${p.icon ? raw(icon(p.icon, 16)) : String(i + 1)}</span><h2>${p.title}</h2><p>${p.body}</p></article>`)}
-</section>`;
+    ? bnHero({
+        id: 'h',
+        eyebrow: eyebrow(c),
+        title: c.domain,
+        subtitle: "Something new is on the way. Leave your email and you'll hear first when it opens.",
+        solo: true,
+        content: html`${hasForm ? signupForm(c, env, state) : ''}<p class="todo">TODO(owner): product idea not provided yet. No copy is invented here.</p>`,
+      })
+    : bnHero({
+        id: 'h',
+        eyebrow: eyebrow(c),
+        title: c.headline,
+        subtitle: c.idea,
+        solo: !c.visual,
+        content: hasForm ? signupForm(c, env, state) : '',
+        visual: visual(c) || undefined,
+      });
+  const points = todo || !c.points?.length
+    ? ''
+    : bnSection({
+        variant: 'points',
+        ariaLabel: `What ${c.name} does`,
+        content: c.points.map((p, i) => bnCard({
+          variant: 'point',
+          badge: bnBadge({ label: p.icon ? raw(icon(p.icon, 16)) : String(i + 1), variant: 'num', ariaHidden: true }),
+          title: p.title,
+          titleLevel: 2,
+          body: p.body,
+        })),
+      });
   const body = html`<div class="glow" aria-hidden="true"></div>
 ${nav(c)}
 <main id="main" tabindex="-1" class="wrap">${hero}${points}</main>
@@ -356,24 +446,29 @@ ${footer(c)}`;
 
 export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS }) {
   const target = host && host.startsWith('private.') ? host : c.name;
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth" data-bn="card" data-variant="default">
-  ${markEl(c)}
-  <span class="eyebrow">Welcome back</span>
-  <h1>Sign in</h1>
-  <p class="lead">Use the passkey already on this device to continue to ${target}.</p>
-  <form id="passkey-login" class="auth-form" method="post" action="${paths.auth}/login/verify" novalidate>
+  const submitBtn = bnButton({
+    id: 'passkey-btn',
+    type: 'submit',
+    variant: 'primary',
+    content: html`<span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span><span class="btn-label">Sign in with passkey</span>`,
+  });
+  const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
+    variant: 'auth',
+    mark: markEl(c),
+    eyebrow: 'Welcome back',
+    title: 'Sign in',
+    titleLevel: 1,
+    subtitle: `Use the passkey already on this device to continue to ${target}.`,
+    content: html`<form id="passkey-login" class="auth-form" method="post" action="${paths.auth}/login/verify" novalidate>
     <input id="passkey-user" class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" aria-label="Username (passkey autofill)" value="">
-    <button id="passkey-btn" class="btn" type="submit" data-bn="button" data-variant="primary">
-      <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
-      <span class="btn-label">Sign in with passkey</span>
-    </button>
+    ${submitBtn}
     <p id="auth-status" class="status" role="status" aria-live="polite"></p>
   </form>
   <noscript><p class="noscript-note">Passkey sign-in needs JavaScript. Turn it on and reload this page.</p></noscript>
-  ${enrolled ? '' : html`<a class="quiet" href="${paths.setup}">Set up a passkey</a>`}
-  <div class="meta">${raw(icon('shield', 14))}<span>Secured by BaseNative</span></div>
-  <a class="back" href="https://${c.domain}/">← Back to ${c.name}</a>
-</div></main>`;
+  ${enrolled ? '' : bnButton({ href: paths.setup, label: 'Set up a passkey', variant: 'quiet' })}`,
+    meta: html`${raw(icon('shield', 14))}<span>Secured by BaseNative</span>`,
+    back: bnButton({ href: `https://${c.domain}/`, label: `← Back to ${c.name}`, variant: 'back' }),
+  })}</main>`;
   return layout(c, {
     title: `Sign in · ${c.name}`,
     description: `Sign in to ${c.name} with your passkey.`,
@@ -389,29 +484,28 @@ export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS })
 }
 
 export function ownerSetup(c, { nonce, signedIn = false, email = '', paths = OWNER_PATHS }) {
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card auth" data-bn="card" data-variant="default">
-  ${markEl(c)}
-  <span class="eyebrow">Owner access</span>
-  <h1>Set up a passkey</h1>
-  <p class="lead">This adds a passkey on this device for the owner of ${c.name}. ${signedIn ? 'You’re already signed in, so no setup token is needed.' : 'You’ll need the setup token.'}</p>
-  <form id="passkey-enroll" class="setup-form" method="post" action="${paths.auth}/register/verify" novalidate>
-    <div class="control">
-      <label for="enroll-email">Owner email</label>
-      <input id="enroll-email" name="email" type="email" autocomplete="username email" required maxlength="254" spellcheck="false"${email ? raw(` value="${esc(email)}"`) : ''}>
-    </div>
-    ${signedIn ? '' : html`<div class="control">
-      <label for="setup-token">Setup token</label>
-      <input id="setup-token" name="setupToken" type="password" autocomplete="one-time-code" required maxlength="256">
-    </div>`}
-    <button id="enroll-btn" class="btn" type="submit" data-bn="button" data-variant="primary">
-      <span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span>
-      <span class="btn-label">Create passkey</span>
-    </button>
+  const submitBtn = bnButton({
+    id: 'enroll-btn',
+    type: 'submit',
+    variant: 'primary',
+    content: html`<span class="btn-ic" aria-hidden="true">${raw(icon('lock', 16))}</span><span class="btn-label">Create passkey</span>`,
+  });
+  const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
+    variant: 'auth',
+    mark: markEl(c),
+    eyebrow: 'Owner access',
+    title: 'Set up a passkey',
+    titleLevel: 1,
+    subtitle: `This adds a passkey on this device for the owner of ${c.name}. ${signedIn ? 'You’re already signed in, so no setup token is needed.' : 'You’ll need the setup token.'}`,
+    content: html`<form id="passkey-enroll" class="setup-form" method="post" action="${paths.auth}/register/verify" novalidate>
+    ${bnField({ id: 'enroll-email', name: 'email', label: 'Owner email', type: 'email', autocomplete: 'username email', required: true, maxlength: 254, spellcheck: 'false', value: email || undefined, variant: 'control' })}
+    ${signedIn ? '' : bnField({ id: 'setup-token', name: 'setupToken', label: 'Setup token', type: 'password', autocomplete: 'one-time-code', required: true, maxlength: 256, variant: 'control' })}
+    ${submitBtn}
     <p id="auth-status" class="status" role="status" aria-live="polite"></p>
   </form>
-  <a class="quiet" href="${paths.login}">Back to sign in</a>
-  <div class="meta">${raw(icon('shield', 14))}<span>Secured by BaseNative</span></div>
-</div></main>`;
+  ${bnButton({ href: paths.login, label: 'Back to sign in', variant: 'quiet' })}`,
+    meta: html`${raw(icon('shield', 14))}<span>Secured by BaseNative</span>`,
+  })}</main>`;
   return layout(c, {
     title: `Set up a passkey · ${c.name}`,
     description: `Register an owner passkey for ${c.name}.`,
@@ -450,13 +544,14 @@ export function terms(c, { nonce, analytics = '' }) {
   return layout(c, { title: `Terms · ${c.name}`, description: `Terms of service for ${c.name}.`, nonce, body, path: '/terms', noindex: true, scripts: beaconTag(analytics, nonce) });
 }
 
-
 export function message(c, { nonce, title, text, status = 'Not found', path = '/', home = '/' }) {
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
-  ${markEl(c)}
-  <h1>${title}</h1><p>${text}</p>
-  <a class="back" href="${home}">← Back to ${c.name}</a>
-</div></main>`;
+  const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
+    variant: 'default',
+    mark: markEl(c),
+    title,
+    subtitle: text,
+    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+  })}</main>`;
   return layout(c, { title: `${status} · ${c.name}`, description: text, nonce, body, path, noindex: true });
 }
 
@@ -464,20 +559,21 @@ const ACTION_LABEL = { confirm_contractor: 'Accept this booking', confirm_homeow
 /** Signed booking-link page. d is dl-leads' /booking answer: GET shows what the link does, POST shows the result. */
 /** A notice page with at most one POST button (e.g. confirm your email, send a new link). Nothing happens on GET. */
 export function actionPage(c, { nonce, title, text, path = '/', home = '/', action = null, links = [] }) {
-  const form = action ? html`<form method="post" action="${action.href}"><button class="btn" type="submit" data-bn="button" data-variant="primary">${action.label}</button></form>` : '';
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
-  ${markEl(c)}
-  <h1>${title}</h1><p>${text}</p>
-  ${form}
-  ${links.length ? html`<p class="muted">${links.map((l) => html`<a href="${l.href}">${l.label}</a> `)}</p>` : ''}
-  <a class="back" href="${home}">← Back to ${c.name}</a>
-</div></main>`;
+  const form = action ? html`<form method="post" action="${action.href}">${bnButton({ type: 'submit', label: action.label, variant: 'primary' })}</form>` : '';
+  const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
+    variant: 'default',
+    mark: markEl(c),
+    title,
+    subtitle: text,
+    content: html`${form}${links.length ? html`<p class="muted">${links.map((l) => html`<a href="${l.href}">${l.label}</a> `)}</p>` : ''}`,
+    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+  })}</main>`;
   return layout(c, { title: title + ' · ' + c.name, description: text, nonce, body, path, noindex: true });
 }
 
 export function bookingPage(c, { nonce, path, home, token, act, d }) {
   let title; let text; let forms = '';
-  const form = (t, action) => html`<form method="post" action="/b/${t}"><button class="btn" type="submit" data-bn="button" data-variant="primary">${ACTION_LABEL[action]}</button></form>`;
+  const form = (t, action) => html`<form method="post" action="/b/${t}">${bnButton({ type: 'submit', label: ACTION_LABEL[action], variant: 'primary' })}</form>`;
   if (act) {
     title = d.title ?? 'No change'; text = d.text ?? 'This link is not valid.';
     if (d.ok && d.next?.token) forms = html`<p class="muted">Changed your mind?</p>${form(d.next.token, d.next.action)}`;
@@ -485,12 +581,14 @@ export function bookingPage(c, { nonce, path, home, token, act, d }) {
     title = c.name; text = `${d.tenant}: ${d.service || 'service request'}${d.zip ? ` in ${d.zip}` : ''}. ${d.status === 'open' ? 'Press the button to continue.' : d.status === 'committed' ? 'This booking is already confirmed.' : `This booking is ${d.status}.`}`;
     if (d.status === 'open' || (d.status === 'committed' && d.action.startsWith('cancel'))) forms = form(token, d.action);
   } else { title = 'Link not valid'; text = 'This link is invalid or has expired.'; }
-  const body = html`<main id="main" tabindex="-1" class="center"><div class="card" data-bn="card" data-variant="default">
-  ${markEl(c)}
-  <h1>${title}</h1><p>${text}</p>
-  ${forms}
-  <a class="back" href="${home}">← Back to ${c.name}</a>
-</div></main>`;
+  const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
+    variant: 'default',
+    mark: markEl(c),
+    title,
+    subtitle: text,
+    content: forms,
+    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+  })}</main>`;
   return layout(c, { title: `${title} · ${c.name}`, description: text, nonce, body, path, noindex: true });
 }
 
@@ -506,28 +604,37 @@ export const mountPaths = (prefix) => {
 
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {
   const st = stats ?? { total, last7: null, last1: null };
-  const card = (href, ic, title, text, ext = false) => html`<a class="hubcard" href="${href}"${ext ? raw(' rel="noopener"') : ''}><span class="ic">${raw(icon(ic, 18))}</span><span><b>${title}</b><span>${text}</span></span><span class="go">${raw(icon('arrow', 16))}</span></a>`;
+  const card = (href, ic, title, text, ext = false) => bnCard({
+    variant: 'hub',
+    href,
+    rel: ext ? 'noopener' : undefined,
+    icon: raw(icon(ic, 18)),
+    title,
+    subtitle: text,
+    trailingIcon: raw(icon('arrow', 16)),
+  });
   const body = html`<div class="app">
-<header class="bar"><div class="wrap">
-  <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>
-</div></header>
+${ownerBar(c, email, paths)}
 <main id="main" tabindex="-1" class="wrap page">
   <h1>Welcome back</h1>
   <p class="sub">Only you can see this. The public sees the coming-soon page.</p>
-  ${st.last7 === null ? '' : html`<dl class="stats" aria-label="Signups">
-    <div class="stat"><dt>Total signups</dt><dd>${st.total}</dd></div>
-    <div class="stat"><dt>Last 7 days</dt><dd>${st.last7}</dd></div>
-    <div class="stat"><dt>Last 24 hours</dt><dd>${st.last1}</dd></div>
-  </dl>`}
+  ${st.last7 === null ? '' : bnStatGrid({
+    ariaLabel: 'Signups',
+    stats: [
+      { label: 'Total signups', value: st.total },
+      { label: 'Last 7 days', value: st.last7 },
+      { label: 'Last 24 hours', value: st.last1 },
+    ],
+  })}
   <h2 class="hub-h">Shortcuts</h2>
-  <div class="hub">
-    ${c.form === false && !c.privateForm && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
+  ${bnSection({
+    variant: 'hub',
+    content: html`${c.form === false && !c.privateForm && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
     ${c.privateForm && paths === OWNER_PATHS ? card(PRIVATE_FORM_PATH, 'spark', 'Pilot lead form', 'Send a test lead through the live pipeline') : ''}
     ${links.map((l) => card(l.href, l.icon ?? 'layers', l.title, l.text))}
     ${c.privateUrl && paths === LEGACY_PATHS ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}
-    ${card(`https://${c.domain}/`, 'spark', 'View public page', c.domain, true)}
-  </div>
+    ${card(`https://${c.domain}/`, 'spark', 'View public page', c.domain, true)}`,
+  })}
 </main></div>`;
   return layout(c, { title: `Private · ${c.name}`, description: 'Private area.', nonce, body, path: paths.hub, noindex: true });
 }
@@ -535,10 +642,7 @@ export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_
 /** Owner-only pilot lead form (content.privateForm): the public form, behind the owner login on private.<domain>. */
 export function leadFormPage(c, env, { nonce, state = {}, email, paths = OWNER_PATHS }) {
   const body = html`<div class="app">
-<header class="bar"><div class="wrap">
-  <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>
-</div></header>
+${ownerBar(c, email, paths)}
 <main id="main" tabindex="-1" class="wrap page">
   <h1>Pilot lead form</h1>
   <p class="sub">Only you can see this. A submission is a real lead: same Turnstile check, same routing and alerts. Use an address you control. <a href="${paths.hub}">Back to the hub</a></p>
@@ -572,38 +676,38 @@ export function leadsView(c, { nonce, data, email, source, q, sources, paths = L
   const nil = raw('<span class="nil"><span aria-hidden="true">—</span><span class="sr-only">None</span></span>');
   const chips = scopeAll
     ? html`<nav class="chips" aria-label="Filter by site">
-  <a class="chip" href="${paths.leads}${q ? `?q=${encodeURIComponent(q)}` : ''}"${!source ? raw(' aria-current="page"') : ''}>All</a>
-  ${sources.map((s) => html`<a class="chip" href="${paths.leads}${qs(s)}"${s === source ? raw(' aria-current="page"') : ''}>${s}</a>`)}
+  ${bnButton({ href: `${paths.leads}${q ? `?q=${encodeURIComponent(q)}` : ''}`, label: 'All', variant: 'chip', ariaCurrent: !source ? 'page' : undefined })}
+  ${sources.map((s) => bnButton({ href: `${paths.leads}${qs(s)}`, label: s, variant: 'chip', ariaCurrent: s === source ? 'page' : undefined }))}
 </nav>`
     : html`<span class="sub">Signups on ${c.domain}</span>`;
   const rows = data.leads.length
-    ? data.leads.map((l) => html`<tr role="row"><td role="cell" data-label="Email">${l.email}</td><td role="cell" data-label="Name">${l.name || nil}</td><td role="cell" data-label="Phone">${l.phone || nil}</td><td role="cell" data-label="ZIP">${l.zip || nil}</td><td role="cell" data-label="Interested in">${l.interest || nil}</td><td role="cell" data-label="Site"><span class="src">${l.source}</span></td><td role="cell" data-label="Signed up"><time datetime="${l.created_at}">${fmt(l.created_at)}</time></td></tr>`)
+    ? data.leads.map((l) => html`<tr role="row"><td role="cell" data-label="Email">${l.email}</td><td role="cell" data-label="Name">${l.name || nil}</td><td role="cell" data-label="Phone">${l.phone || nil}</td><td role="cell" data-label="ZIP">${l.zip || nil}</td><td role="cell" data-label="Interested in">${l.interest || nil}</td><td role="cell" data-label="Site">${bnBadge({ label: l.source, variant: 'src' })}</td><td role="cell" data-label="Signed up"><time datetime="${l.created_at}">${fmt(l.created_at)}</time></td></tr>`)
     : [html`<tr><td colspan="7" class="empty">No signups yet.</td></tr>`];
   const body = html`<div class="app">
-<header class="bar"><div class="wrap">
-  <a class="brand" href="${paths.hub}">${markEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>
-</div></header>
+${ownerBar(c, email, paths)}
 <main id="main" tabindex="-1" class="wrap page">
   <a class="back-link" href="${paths.hub}">← Private hub</a>
   <h1>Leads</h1>
   <p class="sub">Interest captured by the coming-soon pages. Times are Pacific.</p>
   ${stateLine(data.states, data.suppression)}
-  <dl class="stats">
-    <div class="stat"><dt>Total signups</dt><dd>${data.stats.total}</dd></div>
-    <div class="stat"><dt>Last 7 days</dt><dd>${data.stats.last7}</dd></div>
-    <div class="stat"><dt>Last 24 hours</dt><dd>${data.stats.last1}</dd></div>
-    <div class="stat"><dt>Sites with signups</dt><dd>${data.stats.sources}</dd></div>
-  </dl>
+  ${bnStatGrid({
+    ariaLabel: 'Lead metrics',
+    stats: [
+      { label: 'Total signups', value: data.stats.total },
+      { label: 'Last 7 days', value: data.stats.last7 },
+      { label: 'Last 24 hours', value: data.stats.last1 },
+      { label: 'Sites with signups', value: data.stats.sources },
+    ],
+  })}
   <div class="tools">
     ${chips}
     <search>
       <form class="search" method="get" action="${paths.leads}">
-        ${source ? html`<input type="hidden" name="source" value="${source}">` : ''}
+        ${source ? bnField({ type: 'hidden', name: 'source', value: source }) : ''}
         <label class="sr-only" for="q">Search leads</label>
         <input id="q" name="q" type="search" value="${q ?? ''}" placeholder="Search email or name" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
-        <button class="btn ghost" type="submit" data-bn="button" data-variant="ghost">Search</button>
-        <a class="btn ghost" href="${paths.csv}${qs(source)}" data-bn="button" data-variant="ghost">Export CSV</a>
+        ${bnButton({ type: 'submit', label: 'Search', variant: 'ghost' })}
+        ${bnButton({ href: `${paths.csv}${qs(source)}`, label: 'Export CSV', variant: 'ghost' })}
       </form>
     </search>
   </div>
