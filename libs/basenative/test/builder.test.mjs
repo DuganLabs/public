@@ -324,3 +324,11 @@ test('compileSiteManifest compiles multi-page manifest deterministically', () =>
   assert.ok(c1.pages['/privacy'].html.includes('<meta name="robots" content="noindex">'));
   assert.doesNotMatch(c1.css, /--bn-/);
 });
+
+test('BASE_CSS keeps inline .field submit button sized to content without crushing the email input', () => {
+  const out = renderSitePage(validManifest(), '/');
+  assert.ok(!out.css.includes('.lf .btn{width:100%}'), 'descendant .lf .btn rule crushes inline .field inputs');
+  assert.ok(out.css.includes('.lf>.btn{width:100%}'), 'direct-child .lf>.btn stays full-width');
+  assert.ok(out.css.includes('.field .btn{width:auto;flex:none}'), 'inline .field .btn must not flex-grow or take 100% width');
+  assert.ok(out.css.includes('repeat(auto-fit,minmax(260px,1fr))'), '.points grid should balance 2-card and 3-card layouts');
+});

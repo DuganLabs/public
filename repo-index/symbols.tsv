@@ -3003,7 +3003,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --motion-fade-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	197
 --motion-fade-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	438
 --motion-fade-duration	css-var	libs/basenative/src/styles.js	48
---motion-fade-duration	css-var	libs/basenative/src/styles.js	408
+--motion-fade-duration	css-var	libs/basenative/src/styles.js	409
 --motion-fast	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --motion-fast	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	188
 --motion-fast	css-var	apps/basenative-framework/workspace/packages/theme/src/bridge.css	105
@@ -3024,7 +3024,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --motion-spring-bouncy-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	193
 --motion-spring-bouncy-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	436
 --motion-spring-bouncy-duration	css-var	libs/basenative/src/styles.js	46
---motion-spring-bouncy-duration	css-var	libs/basenative/src/styles.js	408
+--motion-spring-bouncy-duration	css-var	libs/basenative/src/styles.js	409
 --motion-spring-curve	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --motion-spring-curve	css-var	apps/basenative-framework/workspace/packages/components/src/holy-trinity.test.js	216
 --motion-spring-curve	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	192
@@ -3033,7 +3033,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --motion-spring-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	191
 --motion-spring-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	435
 --motion-spring-duration	css-var	libs/basenative/src/styles.js	45
---motion-spring-duration	css-var	libs/basenative/src/styles.js	408
+--motion-spring-duration	css-var	libs/basenative/src/styles.js	409
 --motion-spring-stiff	css-var	libs/basenative/src/styles.js	47
 --motion-spring-stiff-curve	css-var	apps/basenative-framework/workspace/packages/components/src/generated/catalog.js	61
 --motion-spring-stiff-curve	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	196
@@ -3042,7 +3042,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --motion-spring-stiff-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	195
 --motion-spring-stiff-duration	css-var	apps/basenative-framework/workspace/packages/components/src/tokens.css	437
 --motion-spring-stiff-duration	css-var	libs/basenative/src/styles.js	47
---motion-spring-stiff-duration	css-var	libs/basenative/src/styles.js	408
+--motion-spring-stiff-duration	css-var	libs/basenative/src/styles.js	409
 --muted	css-var	libs/basenative/src/styles.js	53
 --muted	css-var	libs/basenative/src/styles.js	78
 --muted	css-var	libs/greenput/src/preferences.js	111
