@@ -1019,6 +1019,15 @@ main[data-bn-view] button[data-bn-action="all-in"] {
 main[data-bn-view] button[data-bn-action="all-in"]:hover { background: color-mix(in srgb, var(--color-danger-strong) 14%, transparent); }
 main[data-bn-view] button[data-bn-action="all-in"][data-on] { background: var(--color-danger-strong); color: var(--color-background); border-color: var(--color-danger-strong); }
 main[data-bn-view] button[data-bn-action="all-in"]:disabled { opacity: .4; cursor: default; }
+main[data-bn-view] button[data-bn-action="reveal"] {
+  font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 2px;
+  color: var(--color-tint-strong); background: transparent; border: 1.5px solid var(--color-tint-strong); border-radius: 100px;
+  padding: 6px 14px; min-height: var(--size-target-min); cursor: pointer; transition: background .15s, transform .1s;
+}
+main[data-bn-view] button[data-bn-action="reveal"]:hover { background: color-mix(in srgb, var(--color-tint) 14%, transparent); }
+main[data-bn-view] button[data-bn-action="reveal"][data-on] { background: var(--color-tint); color: var(--color-text-on-tint); border-color: var(--color-tint-strong); }
+main[data-bn-view] button[data-bn-action="reveal"]:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+main[data-bn-view] button[data-bn-action="reveal"]:disabled { opacity: .4; cursor: default; }
 main[data-bn-view] [data-bn-region="stake-label"] {
   font-family: 'Bebas Neue', sans-serif; font-size: 12px; letter-spacing: 1.5px; color: var(--color-tint);
 }
