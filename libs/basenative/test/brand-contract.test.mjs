@@ -83,7 +83,12 @@ test('basenative.com: canonical yellow #f5c518 theme, rings, contrast, and zero 
   }
 
   const lightBlock = css.match(/:root\s*\{([^}]*)\}/)?.[1];
-  const darkBlock = css.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}\s*\}/)?.[1];
+  // The system-dark branch is now guarded by :not([data-theme="light"]) so an
+  // explicit light choice survives a dark OS; the explicit data-theme="dark"
+  // branch is a standalone rule. Match each independently.
+  const darkBlock =
+    css.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([^}]*)\}\s*\}/)?.[1] ??
+    css.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}\s*\}/)?.[1];
   assert.ok(lightBlock && darkBlock, 'light and dark CSS blocks present');
 
   const light = parseCssVars(lightBlock);
@@ -105,6 +110,55 @@ test('basenative.com: canonical yellow #f5c518 theme, rings, contrast, and zero 
 
   assert.equal(dark['--color-tint'], '#f5c518');
   assert.equal(dark['--color-tint-ring'], 'transparent');
+});
+
+test('data-theme="light"|"dark" toggles switch every brand palette (E18): system-dark is guarded and explicit dark is standalone', () => {
+  const apps = siteNames();
+  const brandApps = apps.filter((app) =>
+    JSON.parse(readFileSync(path.join(ROOT, appDir(app), 'content.json'), 'utf8')).brand,
+  );
+  assert.ok(brandApps.length >= 11, `expected at least 11 brand domains, got ${brandApps.length}`);
+
+  for (const app of brandApps) {
+    const raw = JSON.parse(readFileSync(path.join(ROOT, appDir(app), 'content.json'), 'utf8'));
+    const css = emitBrandCss(raw.brand, app);
+
+    // 1. Light tokens are the unqualified :root default.
+    const lightBlock = css.match(/:root\s*\{([^}]*)\}/)?.[1];
+    assert.ok(lightBlock, `${app}: :root light block present`);
+
+    // 2. System dark must NOT clobber an explicit light choice.
+    assert.match(
+      css,
+      /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{/,
+      `${app}: system dark guarded by :root:not([data-theme="light"])`,
+    );
+    const sysDarkBlock = css.match(
+      /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([^}]*)\}\s*\}/,
+    )?.[1];
+    assert.ok(sysDarkBlock, `${app}: system-dark block body present`);
+
+    // 3. A standalone :root[data-theme="dark"] rule forces dark on any OS.
+    const explicitDarkBlock = css.match(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/)?.[1];
+    assert.ok(explicitDarkBlock, `${app}: standalone :root[data-theme="dark"] block present`);
+
+    // 4. Both dark sources carry identical tokens (single source of truth).
+    assert.deepEqual(
+      parseCssVars(sysDarkBlock),
+      parseCssVars(explicitDarkBlock),
+      `${app}: system-dark and explicit-dark token sets match`,
+    );
+
+    // 5. Toggling data-theme must actually switch the palette: dark differs from
+    //    light for the background-bearing tokens the site keys off.
+    const light = parseCssVars(lightBlock);
+    const dark = parseCssVars(explicitDarkBlock);
+    for (const token of ['--color-background', '--color-background-grouped-2', '--color-text-label']) {
+      assert.ok(light[token] !== undefined, `${app}: light ${token} defined`);
+      assert.ok(dark[token] !== undefined, `${app}: dark ${token} defined`);
+      assert.notEqual(light[token], dark[token], `${app}: ${token} switches between light and dark`);
+    }
+  }
 });
 
 test('basenative.com Worker resolves identical brand theme CSS variables for apex and private.*', async () => {
