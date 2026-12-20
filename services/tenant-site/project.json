@@ -23,8 +23,17 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": ["production"],
+      "outputs": ["{workspaceRoot}/dist/apps/tenant-site-worker"],
       "options": {
-        "command": "node --check services/tenant-site/src/index.js"
+        "command": "node tools/deploy/build-worker.mjs tenant-site-worker"
+      }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "bash tools/deploy/deploy.sh tenant-site-worker {args.stage}",
+        "args": "--stage=staging"
       }
     }
   }

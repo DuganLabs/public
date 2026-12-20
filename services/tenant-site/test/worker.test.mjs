@@ -364,3 +364,44 @@ describe('D1 / LEADS store edge cases', () => {
     assert.equal(await createLeadsBindingConfigStore(null).getActiveByHostname('example.com'), null);
   });
 });
+
+describe('staging preview host resolution', () => {
+  it('resolves ?host= and defaults *.workers.dev to DEFAULT_PREVIEW_HOST when ALLOW_PREVIEW_HOST is true', async () => {
+    const configs = loadAllDomainConfigs();
+    const store = makeSeededStore(configs);
+    const worker = createTenantSiteWorker({ store });
+    const env = { ALLOW_PREVIEW_HOST: 'true', DEFAULT_PREVIEW_HOST: 'greenput.com' };
+
+    const bareRes = await worker.fetch(
+      new Request('https://gp-tenant-site-staging.greenput.workers.dev/'),
+      env,
+    );
+    assert.equal(bareRes.status, 200);
+    assert.equal(bareRes.headers.get('x-greenput-tenant'), 'greenput');
+
+    const paramRes = await worker.fetch(
+      new Request('https://gp-tenant-site-staging.greenput.workers.dev/?host=duganlabs.com'),
+      env,
+    );
+    assert.equal(paramRes.status, 200);
+    assert.equal(paramRes.headers.get('x-greenput-tenant'), 'duganlabs');
+  });
+
+  it('ignores ?host= when ALLOW_PREVIEW_HOST is unset or false', async () => {
+    const configs = loadAllDomainConfigs();
+    const store = makeSeededStore(configs);
+    const worker = createTenantSiteWorker({ store });
+
+    const resUnset = await worker.fetch(
+      new Request('https://gp-tenant-site.greenput.workers.dev/?host=hipowerinc.com'),
+      {},
+    );
+    assert.equal(resUnset.status, 404);
+
+    const resFalse = await worker.fetch(
+      new Request('https://gp-tenant-site.greenput.workers.dev/?host=hipowerinc.com'),
+      { ALLOW_PREVIEW_HOST: 'false' },
+    );
+    assert.equal(resFalse.status, 404);
+  });
+});

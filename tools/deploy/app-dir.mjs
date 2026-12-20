@@ -18,6 +18,11 @@ export function appDir(app, root = '.') {
     const p = `${root}/apps/${stem}/${sub}/project.json`;
     try { if (existsSync(p) && JSON.parse(readFileSync(p, 'utf8')).name === app) c.push(`apps/${stem}/${sub}`); } catch { /* unreadable project.json: not this app */ }
   }
+  // Also resolve services/<name> by project.json name (e.g. tenant-site-worker -> services/tenant-site).
+  for (const svc of dirs('services', root)) {
+    const p = `${root}/services/${svc}/project.json`;
+    try { if (existsSync(p) && JSON.parse(readFileSync(p, 'utf8')).name === app) c.push(`services/${svc}`); } catch { /* unreadable project.json: not this app */ }
+  }
   const hit = c.find((d) => marks(d, root));
   if (!hit) throw new Error(`no directory for app "${app}"`);
   return hit;

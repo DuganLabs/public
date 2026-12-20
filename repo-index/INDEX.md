@@ -37,7 +37,7 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 | pendingbusiness-app | `apps/pendingbusiness/private` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |
 | t4bs | `apps/t4bs/www` | Coming-soon site for t4bs.com. | `dl-t4bs` | t4bs.com |
 | t4bs-game | `apps/t4bs/private` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `t4bs` | private.t4bs.com |
-| tenant-site-worker | `services/tenant-site` | Root-workspace multi-tenant Cloudflare Worker serving GreenPut tenants from D1 tenant_site_configs + tenant_hostnames via the BaseNative declarative builder (ADR 0008, ADR 0011, ADR 0012). | — | — |
+| tenant-site-worker | `services/tenant-site` | Root-workspace multi-tenant Cloudflare Worker serving GreenPut tenants from D1 tenant_site_configs + tenant_hostnames via the BaseNative declarative builder (ADR 0008, ADR 0011, ADR 0012). | `gp-tenant-site` | service binding only |
 | theduganhouse | `apps/theduganhouse/www` | Coming-soon site for theduganhouse.com (family hub). | `dl-theduganhouse` | theduganhouse.com |
 | visitnorthwood | `apps/visitnorthwood/www` | Coming-soon site for visitnorthwood.com (local guide). | `dl-visitnorthwood` | visitnorthwood.com |
 | warrendugan | `apps/warrendugan/www` | Coming-soon site for warrendugan.com, with a private-host gate to the legacy site. | `dl-warrendugan` | warrendugan.com |
