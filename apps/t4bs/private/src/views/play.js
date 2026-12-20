@@ -200,8 +200,9 @@ export function createPlay({
     }
     const a = active();
     if (a === null || done(a)) return;
+    const nextLen = Math.max(0, (typed()[a]?.length || 0) - 1);
     typed.set(prev => prev.map((row, i) => i !== a ? row : row.slice(0, -1)));
-    wagers.set(prev => prev.map((w, i) => i !== a ? w : w.filter(x => x < (typed()[a].length - 1))));
+    wagers.set(prev => prev.map((w, i) => i !== a ? w : w.filter(x => x < nextLen)));
   };
 
   const enter = () => {
@@ -212,8 +213,8 @@ export function createPlay({
   };
 
   const toggleWager = (wi, slotIdx) => {
-    if (!playing() || casc()) return;
-    if (!allInMode() && wi !== active()) return;
+    if (!playing() || casc() || allInMode()) return;
+    if (wi !== active()) return;
     if (slotIdx >= (typed()[wi]?.length || 0)) return;
     wagers.set(prev => prev.map((w, i) => {
       if (i !== wi) return w;
@@ -260,8 +261,9 @@ export function createPlay({
         toaster(`${sign}${r.scoreDelta}pts`, "great");
         if (r.cascadeEarned && !r.finished) {
           setTimeout(() => {
+            if (!playing() || allInMode() || tokens() <= 0) return;
             casc.set(true);
-            announcement.set("Clean solve — a reveal earned. Tap any hidden tile in any open word.");
+            announcement.set("Clean solve — a reveal earned. Tap any hidden tile in any open word, or cancel to save it.");
           }, 600);
         }
       } else if (r.bustedNow) {
@@ -289,6 +291,8 @@ export function createPlay({
     try {
       const r = await api.cascade(s.sessionId, wi, li);
       settle(r);
+      typed.set(prev => prev.map((t, i) => i !== wi ? t : []));
+      wagers.set(prev => prev.map((w, i) => i !== wi ? w : []));
       cascDrop.set(`${wi}-${li}`);
       setTimeout(() => cascDrop.set(null), 600);
       casc.set(false);
@@ -298,6 +302,17 @@ export function createPlay({
     } catch (e) {
       toaster(friendly(e), "bad");
     }
+  }
+
+  function toggleRevealMode() {
+    if (casc()) {
+      casc.set(false);
+      announcement.set("Reveal saved for later.");
+      return;
+    }
+    if (!playing() || tokens() <= 0 || allInMode()) return;
+    casc.set(true);
+    announcement.set("Reveal active — tap any hidden tile in any open word for a free letter.");
   }
 
   function openAllIn() {
@@ -492,7 +507,7 @@ export function createPlay({
           onClick: (e) => {
             e.stopPropagation();
             if (isCascPick) { pickCascade(wi, li); return; }
-            if ((isAct || allInMode()) && typedLetter) { toggleWager(wi, slotIdx); return; }
+            if (isAct && typedLetter) { toggleWager(wi, slotIdx); return; }
             if (!done(wi) && !casc() && !allInMode() && playing()) active.set(wi);
           },
         };
@@ -626,7 +641,16 @@ export function createPlay({
     return null;
   });
 
-  const kbActions = h("footer", { "data-bn-region": "kb-actions" }, allInBtn, stakeLbl);
+  const revealBtn = h("button", { type: "button", "data-bn-action": "reveal", onClick: toggleRevealMode });
+  bindText(revealBtn, () => casc() ? "CANCEL REVEAL" : `⚡ REVEAL (${tokens()})`);
+  bindAttr(revealBtn, "aria-label", () => casc()
+    ? "Cancel reveal mode and save your token for later"
+    : `Use a reveal token: ${tokens()} left. Tap any hidden tile in an open word for a free letter`);
+  bindAttr(revealBtn, "data-on", () => casc() ? "" : null);
+  bindHidden(revealBtn, () => tokens() <= 0 && !casc());
+  effect(() => { revealBtn.disabled = allInMode(); });
+
+  const kbActions = h("footer", { "data-bn-region": "kb-actions" }, allInBtn, revealBtn, stakeLbl);
   const kbHost = h("div", { html: normalizeKeyboardHtml(kb.html) });
   const keyboard = h("section", { "data-bn-region": "keyboard" }, kbActions, kbHost);
   bindAttr(keyboard, "data-allin", () => allInMode() ? "" : null);

@@ -206,3 +206,32 @@ describe("shareResult shares the /s/{id} link and nothing else", () => {
     });
   }
 });
+
+describe("reveal token and wager behavioral fixes", () => {
+  it("exposes a manual reveal toggle button so tokens are never trapped and can be deferred", () => {
+    assert.match(playSource, /function toggleRevealMode\(\)/);
+    assert.match(playSource, /"data-bn-action":\s*"reveal"/);
+    assert.match(playSource, /CANCEL REVEAL/);
+    assert.match(playSource, /Reveal saved for later\./);
+  });
+
+  it("clears typed and wagers for a word when pickCascade reveals a tile", () => {
+    const fn = playSource.match(/async function pickCascade[\s\S]*?catch \(e\)/)?.[0] ?? "";
+    assert.match(fn, /typed\.set\(prev => prev\.map\(\(t, i\) => i !== wi \? t : \[\]\)\)/);
+    assert.match(fn, /wagers\.set\(prev => prev\.map\(\(w, i\) => i !== wi \? w : \[\]\)\)/);
+  });
+
+  it("computes nextLen before updating typed in backspace() to avoid off-by-one wager pruning", () => {
+    assert.match(playSource, /const nextLen = Math\.max\(0, \(typed\(\)\[a\]\?\.length \|\| 0\) - 1\)/);
+    assert.match(playSource, /w\.filter\(x => x < nextLen\)/);
+  });
+
+  it("disallows phantom tile staking during ALL IN", () => {
+    assert.match(playSource, /if \(!playing\(\) \|\| casc\(\) \|\| allInMode\(\)\) return;/);
+    assert.match(playSource, /if \(isAct && typedLetter\) \{ toggleWager\(wi, slotIdx\); return; \}/);
+  });
+
+  it("guards the post-solve cascade timeout against ALL IN and finished rounds", () => {
+    assert.match(playSource, /if \(!playing\(\) \|\| allInMode\(\) \|\| tokens\(\) <= 0\) return;\s*casc\.set\(true\)/);
+  });
+});
