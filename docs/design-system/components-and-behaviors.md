@@ -39,19 +39,19 @@ display: block` for catalog display.
 
 ## 3. Component catalog
 
-52 renderers. "Host" is the rendered element; metrics are the iOS defaults unless marked macOS.
+52 renderers are shipped in `apps/basenative-framework/workspace/packages/components/src/`. Controls not yet shipped as standalone renderers are explicitly tagged **`(status: planned)`** below so docs and code stay aligned. "Host" is the rendered element; metrics are the iOS defaults unless marked macOS.
 
 ### 3.1 Buttons and menus
 
 | Control | Host and semantics | Anatomy and metrics |
 |---|---|---|
 | Button | `<button type="button">`, or `<a href>` when `href` is given. `data-variant`, `data-size`, `data-label`, `data-destructive`, `data-force`. Icon-only gets `aria-label`. | Inline-flex, centred, gap 4px, capsule radius 1000px, Body type. Sizes: large min-height 50px, padding 14px 20px; medium 34px, 7px 14px; small 28px, 4px 10px, gap 3px. Defaults: variant `prominent`, size `large`, label `title`. Variants: **prominent** accent-blue fill, white text; **bordered** tertiary fill, blue text; **borderless** transparent, blue text, radius 12px (large) or 40px (medium/small); **glass** `rgba(255,255,255,0.7)`, `backdrop-filter: blur(frost-regular)`, shadow `0 8px 15px #00000005, -1.25px 0 0 -0.75px #e6e6e6, 1.25px 0 0 -0.75px #e6e6e6`, primary label; **glass-prominent** tint over `rgba(255,255,255,0.94)` with `plus-darker` blend, white text, medium weight. Glass padding: small 5px 10px, medium 8px 12px, large 16px 20px. Icon-only: square (50/34/28px), radius 500px. Destructive: prominent red fill with white text; bordered destructive-background fill with red text; other variants red text. macOS: height, padding, radius, and font from `control-global-*` and `control-button-*` tokens; bordered is opaque primary fill with primary label. `@supports (corner-shape: squircle)` applies squircle corners to buttons, segmented, alert, action sheet. |
-| Pop-up button | `native: true` → `<select>`; otherwise `<button popovertarget>` + menu. | iOS: min-height 44px, padding 13px 0, blue, 18px semibold, trailing ▾ glyph. macOS: control height, popup inset, global radius, opaque primary fill, primary label. |
-| Pull-down button | `<button popovertarget>` + menu | Same metrics as pop-up button. |
+| Pop-up button `(status: planned)` | `native: true` → `<select>`; otherwise `<button popovertarget>` + menu. | iOS: min-height 44px, padding 13px 0, blue, 18px semibold, trailing ▾ glyph. macOS: control height, popup inset, global radius, opaque primary fill, primary label. |
+| Pull-down button `(status: planned)` | `<button popovertarget>` + menu | Same metrics as pop-up button. |
 | Menu | `<div role="menu" popover="auto" aria-label>` (no popover when inline) of `<button role="menuitem">` | Column, min-width 200px, padding top from menu group token (6px), radius popover token (10px), background `color-bg`. Item min-height = 2 × item vertical padding (10px) + title line height (18px); padding 10px 16px; 17px title. macOS item height and font from `control-menu-*`. |
 | Menu item | `<button type="button" role="menuitem">`, optional `disabled` | See menu. |
-| Context menu | Wrapper around a menu | Radius from `other-cut-corners-tl` (30px), background overlays default, padding 8px. |
-| Menu bar | `<header>` of `<button>` items | 49px bar metrics. iOS status-bar height is a dimension token; the macOS bar follows the HIG. |
+| Context menu `(status: planned; related: dropdown-menu)` | Wrapper around a menu | Radius from `other-cut-corners-tl` (30px), background overlays default, padding 8px. |
+| Menu bar `(status: planned)` | `<header>` of `<button>` items | 49px bar metrics. iOS status-bar height is a dimension token; the macOS bar follows the HIG. |
 
 ### 3.2 Selection and value controls
 
@@ -61,12 +61,12 @@ display: block` for catalog display.
 | Switch | `<label>` + `<input type="checkbox" role="switch" aria-checked>` + label span | Track 51×31px (HIG size), radius 31px, tertiary fill off, accent green on; knob 27px white circle, inset 2px, shadow `0 2px 4px rgba(0,0,0,0.15)`, moves to left 22px when on. macOS: track and knob from Toggle (Switch) tokens. |
 | Checkbox | `<label>` + `<input type="checkbox">` | 22×22px, 1px opaque separator border, background `color-bg`, radius 6px. Checked: accent blue fill and border, `inset 0 0 0 4px` white ring. macOS: size and radius from Checkboxes tokens. |
 | Radio | `<label>` + `<input type="radio" name>` | As checkbox but circular. macOS size from Radio Button tokens. |
-| Slider | `<label>` + label span + `<input type="range" min max value>` (defaults 0, 100, 50) | `accent-color` accent blue. |
-| Dial | `<label>` + `<input type="range">` (default 25), optional `aria-valuetext` | Input 64×64px. macOS knob from Dial tokens. |
+| Slider `(status: planned)` | `<label>` + label span + `<input type="range" min max value>` (defaults 0, 100, 50) | `accent-color` accent blue. |
+| Dial `(status: planned)` | `<label>` + `<input type="range">` (default 25), optional `aria-valuetext` | Input 64×64px. macOS knob from Dial tokens. |
 | Stepper | `<span>` with decrement `<button aria-controls>`, `<input type="number" aria-label>`, increment `<button aria-controls>` | Min-height 32px, capsule, tertiary fill, hidden overflow; input 4ch wide, centred; buttons min-width 32px, blue. macOS from stepper tokens. |
 | Progress | `<progress value max aria-label>` (max default 1) | 160×4px, radius 4px, tertiary track, blue value. No `value` = indeterminate. |
 | Spinner | `<progress aria-label>` without value | 20×20px circle, 2px tertiary ring, blue top, transparent background. |
-| Page control | `<nav role="radiogroup" aria-label>` of `<button role="radio" aria-checked aria-label="Page n">` | Min-height 44px, padding 8px 12px, capsule, ultra-thin material with regular frost blur; dots 8×8px circles, tertiary label inactive, primary label active. |
+| Page control `(status: planned)` | `<nav role="radiogroup" aria-label>` of `<button role="radio" aria-checked aria-label="Page n">` | Min-height 44px, padding 8px 12px, capsule, ultra-thin material with regular frost blur; dots 8×8px circles, tertiary label inactive, primary label active. |
 
 ### 3.3 Text entry and pickers
 
@@ -75,10 +75,10 @@ display: block` for catalog display.
 | Field | `<label>` + label span + `<input>` or `<textarea>` (`multiline`) | Control: tertiary fill, no border, radius 10px, min-height 34px, padding 7px 12px, Body type. macOS: control height, field insets, global radius, control font, opaque primary fill. |
 | Search | `<search role="search">` + `<label for>` + `<input type="search">` | Same field metrics. |
 | Combobox | `<label>` + `<input type="text" list>` + `<datalist>` | Same field metrics. macOS only in the kits. |
-| Colour well | `<label>` + `<input type="color">` (default `#0088ff`) | Width/height from colour well tokens (32×16px fallback), 1px opaque separator border. |
-| Colour picker | Well `<button commandfor command="show-modal" aria-haspopup="dialog">` + `<dialog>` with title and swatch grid | Swatch grid 6 × 28px, gap 8px; swatches 28px circles coloured by `background: attr(data-color type(<color>), <blue>)`. Default swatches are the kit accents: `#ff383c #ff8d28 #ffcc00 #34c759 #00c8b3 #00c3d0 #00c0e8 #0088ff #6155f5 #cb30e0 #ff2d55 #ac7f5e`. Glass background. |
-| Date picker | Two chips (`bn-date-chip`, `commandfor`/`command="show-modal"`) + `<dialog aria-label="Date">` with `<table>` and caption | Chips min-height 34px, padding 0 12px, radius 100px, tertiary fill, gap 6px. Dialog radius 13px, padding 12px. Days 38×38px circles; selected day accent blue with white text. |
-| Image well | `<label>` + `<input type="file" accept="image/*">` + optional `<img>` preview | Column, gap 8px; preview 64×64px, `object-fit: cover`, radius 8px. |
+| Colour well `(status: planned)` | `<label>` + `<input type="color">` (default `#0088ff`) | Width/height from colour well tokens (32×16px fallback), 1px opaque separator border. |
+| Colour picker `(status: planned)` | Well `<button commandfor command="show-modal" aria-haspopup="dialog">` + `<dialog>` with title and swatch grid | Swatch grid 6 × 28px, gap 8px; swatches 28px circles coloured by `background: attr(data-color type(<color>), <blue>)`. Default swatches are the kit accents: `#ff383c #ff8d28 #ffcc00 #34c759 #00c8b3 #00c3d0 #00c0e8 #0088ff #6155f5 #cb30e0 #ff2d55 #ac7f5e`. Glass background. |
+| Date picker `(status: planned; related: calendar)` | Two chips (`bn-date-chip`, `commandfor`/`command="show-modal"`) + `<dialog aria-label="Date">` with `<table>` and caption | Chips min-height 34px, padding 0 12px, radius 100px, tertiary fill, gap 6px. Dialog radius 13px, padding 12px. Days 38×38px circles; selected day accent blue with white text. |
+| Image well `(status: planned)` | `<label>` + `<input type="file" accept="image/*">` + optional `<img>` preview | Column, gap 8px; preview 64×64px, `object-fit: cover`, radius 8px. |
 
 ### 3.4 Lists, tables, and content
 
@@ -90,7 +90,7 @@ display: block` for catalog display.
 | Disclosure | `<details>` + `<summary>` + `<p>` | Summary pointer cursor, min-height control height (28px fallback), radius 6px. |
 | Form | `<form>` of fields + prominent large submit button (`type="submit"`) | Column, gap 12px. |
 | Group | `<fieldset>` + `<legend>` | Column, gap 12px, 1px separator border, global radius (8px fallback), padding 12px. |
-| Scroll | `<div tabindex="0">` | Max-height 120px, `overflow: auto`, `scrollbar-color` from scrollbar token. |
+| Scroll `(status: planned)` | `<div tabindex="0">` | Max-height 120px, `overflow: auto`, `scrollbar-color` from scrollbar token. |
 | Empty state | `<section data-kind="title|symbol|circle">` + optional symbol + `<h2>` + `<p>` | Centred column, gap 4px, padding 0 36px 36px; symbol 64px circle tertiary fill; title 22px semibold; description 22px medium secondary label. |
 | App icon | `<span role="img" aria-label>` with monogram | Size from app icon token (64px), radius 0.26 × size (kit grid 256, radius 66.56), accent blue, white semibold monogram. No Apple artwork. |
 | Widget | `<article>` + `<h2>` + `<p>` | 160px wide, padding 16px, radius 22px, secondary background. |
@@ -101,17 +101,17 @@ display: block` for catalog display.
 | Control | Host and semantics | Anatomy and metrics |
 |---|---|---|
 | Alert | `<dialog role="alertdialog" aria-labelledby>` + `<h2>` title + `<p>` message + action list of `<button data-role>` | 300px, padding 14px, radius 34px, `rgba(255,255,255,0.7)` + medium frost blur, shadow `0 8px 48px #00000040`. Title semibold Body; message Body, margin 4px 0 12px. Actions column gap 8px; action min-height 48px, padding 13px 16px, radius 100px, `rgba(255,255,255,0.6)`, semibold; destructive red, default blue. Default action `{ label: 'OK', role: 'default' }`. |
-| Action sheet | `<dialog>` + title + message + actions | Same metrics as alert. |
+| Action sheet `(status: planned)` | `<dialog>` + title + message + actions | Same metrics as alert. |
 | Dialog | `<dialog aria-label>` + title + message + actions | Padding 16px, background `color-bg`. macOS: min-width 280px, radius 10px, window background, no blur, shadow `0 18px 50px rgba(0,0,0,0.22)`; actions row, end-aligned, control height. |
 | Sheet | `<dialog aria-label>` + grabber + title + body | Padding 16px; radius top 38px, bottom 58px (tokens). Grabber 60×4px, centred, margin-bottom 12px, radius 4px, tertiary fill. |
-| Share sheet | `<dialog aria-label>` + row of actions + close button | Width 402px; radius top 38px, bottom 0; padding 16px 15px; action column gap 6px, Caption 1; glyph 66px circle vibrant tertiary fill; close 44×44px circle tertiary fill. |
+| Share sheet `(status: planned)` | `<dialog aria-label>` + row of actions + close button | Width 402px; radius top 38px, bottom 0; padding 16px 15px; action column gap 6px, Caption 1; glyph 66px circle vibrant tertiary fill; close 44×44px circle tertiary fill. |
 | Popover | `<button popovertarget>` + `<div popover="auto">` | Column, min-width 200px; radius 38px (popover token), padding 12px 16px, max-width 280px. |
 | Tooltip | `<button popovertarget>` + `<span popover="hint">` | Padding 4px 8px, radius 6px, 1px inner stroke, Caption 1. |
 | Tab bar | `<nav aria-label>` of `<a data-bn="bn-tab" aria-current="page">` | Min-height 49px, padding 0 16px, `space-around`; tab column, gap 2px, padding 8px, Caption 2, secondary label; current tab selection colour, semibold. |
 | Toolbar | `<div role="toolbar" aria-label>` of `<button>` items | 49px bar metrics, gap 8px. |
-| Input accessory | `<div role="toolbar" aria-label>` of key `<button>`s (default `ABC`, `space`, `return`) | 49px bar; key min 50×43px, padding 0 8px, radius 8.5px, white, shadow `0 1px 0` opaque separator. |
+| Input accessory `(status: planned)` | `<div role="toolbar" aria-label>` of key `<button>`s (default `ABC`, `space`, `return`) | 49px bar; key min 50×43px, padding 0 8px, radius 8.5px, white, shadow `0 1px 0` opaque separator. |
 | Sidebar | `<aside>` + `<nav aria-label>` of `<a aria-current>` | Min-width 220px, padding 8px, inactive sidebar background; nav column gap 2px; item padding 6px 8px, radius 6px; current item active sidebar background. |
-| Window | `<section>` + `<header>` title bar with `<h2>` + body | Radius 10px, hidden overflow, window background, 1px separator border; title bar padding 8px 12px, thick material; body padding 12px. |
+| Window `(status: planned)` | `<section>` + `<header>` title bar with `<h2>` + body | Radius 10px, hidden overflow, window background, 1px separator border; title bar padding 8px 12px, thick material; body padding 12px. |
 
 Titles inside window, dialog, sheet, widget, empty state, and colour picker are `margin: 0;
 font-size: inherit` so the surrounding type style applies.

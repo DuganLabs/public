@@ -2,9 +2,11 @@
 // Pure schema-driven composition over Tier-3 Composites and Tier-4 Page Templates
 // using canonical unprefixed BaseNative CSS custom properties (--color-*, --spacing-*, --size-*).
 // Zero GreenPut imports, zero Node-only builtins (runs identically in Node and Workers).
-import { html, raw } from './escape.js';
+import { html, raw, esc } from './escape.js';
 import { validateBrand, emitBrandCss } from './brand.js';
 import { CSS } from './styles.js';
+import { marks } from './marks/index.js';
+import { glyphSvg } from './logo.js';
 import {
   bnNavbar,
   bnHero,
@@ -57,6 +59,17 @@ const isPlainObject = (v) => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
+};
+
+const resolveBrandMarkHtml = (ctx, props) => {
+  const siteName = props.siteName ?? ctx.siteName ?? ctx.siteId ?? 'Site';
+  const markKey = props.mark ?? ctx.brand?.mark ?? ctx.siteId;
+  if (typeof markKey === 'string' && Object.prototype.hasOwnProperty.call(marks, markKey)) {
+    const safeName = esc(String(siteName));
+    return html`<span class="mark" aria-hidden="true">${raw(glyphSvg({ name: safeName, brand: { mark: markKey } }, { color: 'currentColor', size: 18 }))}</span>`;
+  }
+  const markLabel = String(props.markLabel ?? siteName.slice(0, 1).toUpperCase()).slice(0, 2);
+  return html`<span class="mark" aria-hidden="true">${markLabel}</span>`;
 };
 
 const safeHref = (href, fallback = '#') => {
@@ -262,7 +275,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     if (ownerHref) links.push({ href: safeHref(ownerHref), label: 'Owner sign in', variant: 'navlink' });
     return bnNavbar({
       brandHref: homeHref,
-      brandMark: html`<span class="mark" aria-hidden="true">${markLabel}</span>`,
+      brandMark: resolveBrandMarkHtml(ctx, props),
       brandName: siteName,
       links,
       variant: 'glass',
@@ -325,7 +338,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       variant: 'center',
       content: bnCard({
         variant: 'auth',
-        mark: html`<span class="mark" aria-hidden="true">${markLabel}</span>`,
+        mark: resolveBrandMarkHtml(ctx, props),
         title,
         titleLevel: 1,
         subtitle: description,

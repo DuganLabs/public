@@ -5231,7 +5231,7 @@ compileExpression	function	apps/basenative-framework/workspace/packages/runtime/
 compilePattern	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 compilePattern	function	apps/basenative-framework/workspace/packages/router/src/match.js	9
 compilePattern	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	39
-compileSiteManifest	function	libs/basenative/src/builder.js	684
+compileSiteManifest	function	libs/basenative/src/builder.js	697
 compileSiteManifest	export	libs/basenative/src/index.js	19
 completeSession	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	66
 completeSession	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	426
@@ -5315,7 +5315,7 @@ compose	function	apps/basenative-framework/workspace/packages/middleware/src/pip
 compose	function	apps/basenative-framework/workspace/packages/middleware/types/index.d.ts	45
 composeShareText	function	apps/basenative-framework/workspace/packages/share/src/client.js	101
 composeShareText	function	apps/basenative-framework/workspace/packages/share/types/client.d.ts	19
-COMPOSITE_REGISTRY	export	libs/basenative/src/builder.js	138
+COMPOSITE_REGISTRY	export	libs/basenative/src/builder.js	151
 COMPOSITE_REGISTRY	export	libs/basenative/src/index.js	19
 computeAuditEntryHash	function	services/leads/src/audit-log.js	150
 computeClock	function	services/leads/src/dsar.js	242
@@ -9638,7 +9638,7 @@ packages	export	apps/basenative-framework/workspace/examples/express/basenative-
 packages	export	apps/basenative-framework/workspace/scripts/bundle-size.js	47
 page	export	libs/pm/src/index.js	3
 Page	export	apps/pendingbusiness/private/workspace/worker/src/index.ts	158
-PAGE_TEMPLATES	export	libs/basenative/src/builder.js	21
+PAGE_TEMPLATES	export	libs/basenative/src/builder.js	23
 PAGE_TEMPLATES	export	libs/basenative/src/index.js	19
 pageCount	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/pagination.ts	62
 pageNavItems	function	apps/basenative-framework/workspace/examples/express/page.js	591
@@ -10715,7 +10715,7 @@ renderSettingsRoute	function	apps/greenput-platform/workspace/apps/platform/src/
 renderShell	function	apps/greenput-platform/workspace/apps/platform/src/shell/shell.ts	454
 renderSiteChrome	function	apps/basenative-framework/workspace/examples/express/shell.js	54
 renderSiteFooter	function	apps/basenative-framework/workspace/examples/express/shell.js	91
-renderSitePage	function	libs/basenative/src/builder.js	671
+renderSitePage	function	libs/basenative/src/builder.js	684
 renderSitePage	export	libs/basenative/src/index.js	19
 renderSkeleton	export	apps/basenative-framework/workspace/packages/components/src/index.js	83
 renderSkeleton	function	apps/basenative-framework/workspace/packages/components/src/skeleton.js	16
@@ -12697,7 +12697,7 @@ validateRequired	function	apps/basenative-framework/workspace/packages/doppler/t
 validateRetentionSchedule	function	services/leads/src/retention.js	126
 validateSignup	export	libs/greenput/src/index.js	4
 validateSignup	function	libs/greenput/src/signup.js	45
-validateSiteManifest	function	libs/basenative/src/builder.js	526
+validateSiteManifest	function	libs/basenative/src/builder.js	539
 validateSiteManifest	export	libs/basenative/src/index.js	19
 validateSubmission	function	apps/t4bs/private/shared/submission.js	3
 validateSubprocessorRegistry	function	services/leads/src/compliance-register.js	361

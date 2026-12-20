@@ -241,6 +241,35 @@ test('escapes XSS characters in headlines, descriptions, and list items', () => 
   assert.ok(!out.html.includes('<img src=x'));
 });
 
+test('renders real SVG brand marks for registered domains and monogram fallback for unknown tenants', () => {
+  for (const siteId of ['hipowerinc', 'basenative', 'duganlabs']) {
+    const m = validManifest({
+      siteId,
+      siteName: `${siteId} Co`,
+      brand: { primary: '#1d4ed8', mark: siteId, description: `${siteId} registered brand test manifest description.` },
+    });
+    m.pages[0].sections.push({ id: 'auth', type: 'passkey-auth-card', props: {} });
+    const out = renderSitePage(m, '/');
+    const svgMatches = out.html.match(/<span class="mark" aria-hidden="true"><svg /g) ?? [];
+    assert.ok(svgMatches.length >= 2, `expected SVG marks in header and auth card for ${siteId}`);
+  }
+
+  const custom = validManifest({ siteId: 'custom-co', siteName: 'Xander Labs' });
+  custom.pages[0].sections.push({ id: 'auth', type: 'passkey-auth-card', props: {} });
+  const customOut = renderSitePage(custom, '/');
+  assert.ok(customOut.html.includes('<span class="mark" aria-hidden="true">X</span>'));
+  assert.ok(!customOut.html.includes('<span class="mark" aria-hidden="true"><svg '));
+
+  const xss = validManifest({
+    siteId: 'hipowerinc',
+    siteName: 'Hi" onclick="alert(1)',
+    brand: { primary: '#1d4ed8', mark: 'hipowerinc', description: 'HiPowerInc test manifest description for XSS check.' },
+  });
+  const xssOut = renderSitePage(xss, '/');
+  assert.ok(xssOut.html.includes('aria-label="Hi&quot; onclick=&quot;alert(1) logo"'));
+  assert.ok(!xssOut.html.includes('" onclick="alert(1)'));
+});
+
 test('renderSitePage is deterministic, injects runtimeHooks, and emits zero --bn-* or inline style=', () => {
   const manifest = validManifest({ consent: { title: 'Privacy choices' } });
   manifest.pages[0].sections.push({
