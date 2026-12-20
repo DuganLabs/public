@@ -52,7 +52,7 @@ function contrast(a, b) {
 }
 
 const LIGHT = BRAND.match(/:root\s*\{([\s\S]*?)\n\}/)[1];
-const DARK = BRAND.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n\s*\}\s*\n\}/)[1];
+const DARK = BRAND.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root(?::not\(\[data-theme="light"\]\))?\s*\{([\s\S]*?)\n\s*\}\s*\n\}/)[1];
 const BTN = 'main[data-bn-view] button[data-bn-action="all-in"]';
 const btnRules = rules(STYLES, 'button[data-bn-action="all-in"]');
 const base = btnRules.find((r) => r.sel === BTN);
