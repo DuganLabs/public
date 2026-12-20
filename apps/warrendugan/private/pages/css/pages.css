@@ -44,11 +44,16 @@
     text-transform: uppercase;
 
     & > a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--size-target-min, 2.75rem);
       color: var(--ink-whisper);
       text-decoration: none;
-      padding: 0.5rem 1rem;
-      border: 1px solid var(--rule);
-      border-radius: 2px;
+      padding: 0.625rem 1.25rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: 999px;
+      background: var(--paper-card);
       transition: color 200ms var(--ease-out), border-color 200ms var(--ease-out);
 
       &:is(:hover, :focus-visible) {
@@ -117,9 +122,9 @@
     & :is(input, textarea) {
       font: inherit;
       color: inherit;
-      background: transparent;
-      border: 1px solid currentColor;
-      border-radius: 2px;
+      background: var(--paper-card);
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--size-radius-control, 10px);
       padding: 0.7rem 0.8rem;
       min-block-size: var(--size-target-min, 2.75rem);
       opacity: 0.9;
@@ -141,9 +146,9 @@
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: inherit;
-      background: transparent;
-      border: 1px solid currentColor;
-      border-radius: 2px;
+      background: var(--paper-card);
+      border: 1px solid var(--rule-strong);
+      border-radius: 999px;
       padding: 0.85rem 1.5rem;
       min-block-size: var(--size-target-min, 2.75rem);
       cursor: pointer;
@@ -295,16 +300,20 @@
   }
 
   :is(main[data-bn-ritual], main[data-bn-not-found]) nav[data-bn-back] > a {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--size-target-min, 2.75rem);
     font-family: var(--mono);
     font-size: 11px;
     letter-spacing: 0.22em;
     text-transform: uppercase;
     color: var(--ink-whisper);
     text-decoration: none;
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--rule);
-    border-radius: 2px;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    background: var(--paper-card);
     transition: color 200ms var(--ease-out), border-color 200ms var(--ease-out);
 
     &:is(:hover, :focus-visible) {

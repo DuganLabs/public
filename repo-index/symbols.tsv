@@ -4220,7 +4220,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --type-readout	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	266
 --type-sm	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	262
 --type-xs	css-var	apps/pendingbusiness/private/workspace/apps/site/src/styles.css	261
---vt-name	css-var	apps/duganlabs/private/pages/css/components.css	473
+--vt-name	css-var	apps/duganlabs/private/pages/css/components.css	506
 --warn-bg	css-var	libs/greenput/src/preferences.js	111
 --warn-bg	css-var	libs/greenput/src/preferences.js	112
 --warn-error	css-var	apps/basenative-framework/workspace/examples/configurator/styles/base.css	26
