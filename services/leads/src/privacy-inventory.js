@@ -70,7 +70,7 @@ export const FORM_CATALOG = Object.freeze({
   pilot_lead: { file: 'libs/basenative/src/render.js', marker: '<form id="lead" class="signup lf"', audience: 'consumer', path: '/ (lead form) or private.<domain>/lead-form', label: 'Pilot lead form' },
   doi_verify: { file: 'libs/basenative/src/render.js', marker: '<form id="verify"', audience: 'consumer', path: '/verify', label: 'Double opt-in verification form' },
   owner_login: { file: 'libs/basenative/src/render.js', marker: 'name="username"', window: 1, audience: 'owner', path: 'private.<domain>/login', label: 'Owner passkey login' },
-  owner_enroll: { file: 'libs/basenative/src/render.js', marker: 'id="setup-token"', window: 12, audience: 'owner', path: 'private.<domain>/enroll', label: 'Owner passkey enrollment' },
+  owner_enroll: { file: 'libs/basenative/src/render.js', marker: "id: 'setup-token'", window: 12, audience: 'owner', path: 'private.<domain>/enroll', label: 'Owner passkey enrollment' },
   owner_leads_search: { file: 'libs/basenative/src/render.js', marker: '<form class="search" method="get"', audience: 'owner', path: 'private.<domain>/leads', label: 'Owner leads search' },
   preferences_request_link: { file: 'libs/greenput/src/preferences.js', marker: '<form method="POST" action="/preferences/request-link"', audience: 'consumer', path: '/preferences', label: 'Preferences link request' },
   preferences_toggles: { file: 'libs/greenput/src/preferences.js', marker: 'data-pref-form', all: true, audience: 'consumer', path: '/preferences/:token', label: 'Preferences toggles' },
@@ -92,6 +92,9 @@ function namesIn(fragment) {
   const out = new Set();
   for (const m of fragment.matchAll(/<(?:input|select|textarea)\b[^>]*>/g)) {
     for (const n of m[0].matchAll(NAME_RE)) out.add(n[1]);
+  }
+  for (const m of fragment.matchAll(/bnField\s*\(\{[^}]*\bname\s*:\s*['"]([A-Za-z0-9_\-]+)['"]/g)) {
+    out.add(m[1]);
   }
   return out;
 }

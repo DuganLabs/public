@@ -23,7 +23,7 @@ test('a tenant home page renders the badge in the footer, mark hidden from scree
   const { res, html } = await home(base);
   assert.equal(res.status, 200);
   const foot = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
-  assert.match(foot, /<small class="attrib gp-badge"><svg class="gp-mark"[^>]* aria-hidden="true"/);
+  assert.match(foot, /<small class="attrib gp-badge"[^>]*><svg class="gp-mark"[^>]* aria-hidden="true"/);
   assert.match(foot, /Built on <a href="https:\/\/basenative\.com\/\?utm_source=demo\.com&amp;utm_medium=badge&amp;utm_campaign=built-on-greenput">BaseNative<\/a>, Grown on <a href="https:\/\/greenput\.com\/\?utm_source=demo\.com&amp;utm_medium=badge&amp;utm_campaign=built-on-greenput">GreenPut<\/a>/);
   assert.doesNotMatch(foot, /<img|<script/);
   assert.match(html, /\.gp-badge\{/);
@@ -68,7 +68,7 @@ test('approved footer wording is pinned: every tenant apex badge reads exactly "
     try { site = createTenant(content); } catch { continue; }
     const html = await (await site.fetch(new Request('https://' + content.domain + '/'), { TURNSTILE_SITE_KEY: 'k' })).text();
     const foot = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
-    const m = foot.match(/<small class="attrib[^"]*">([\s\S]*?)<\/small>/);
+    const m = foot.match(/<small class="attrib[^"]*"[^>]*>([\s\S]*?)<\/small>/);
     assert.ok(m, content.domain + ': footer credit missing');
     assert.equal(visible(m[1]), APPROVED, content.domain);
     assert.doesNotMatch(visible(foot), /Built on GreenPut|with BaseNative/, content.domain);

@@ -11,6 +11,6 @@ test('the footer credit is exactly "Built on BaseNative, Grown on GreenPut"', ()
 test('footerCredit renders through the BaseNative creditLine primitive (greenput -> basenative)', () => {
   const out = footerCredit();
   assert.ok(out instanceof Raw, 'returns a BaseNative Raw');
-  assert.equal(out.toString(), '<small class="attrib">Built on <a href="https://basenative.com">BaseNative</a>, Grown on <a href="https://greenput.com">GreenPut</a></small>');
+  assert.equal(out.toString(), '<small class="attrib" data-bn="badge" data-variant="attrib">Built on <a href="https://basenative.com">BaseNative</a>, Grown on <a href="https://greenput.com">GreenPut</a></small>');
   assert.equal(out.toString().replace(/<[^>]+>/g, ''), CREDIT_TEXT);
 });
