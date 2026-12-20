@@ -89,7 +89,7 @@ test('CLI: prints the table, writes the light+dark PNG sheet, and importing the 
 // basenative T278216: a brand.ring override is shown (ring, ring-on-page, ring dE2000) and flagged "(override)" in the table,
 // JSON and sheet. With no override, rows carry no ringOverride key, so the report output is unchanged.
 test('T278216 override: table, JSON and sheet show the override ring with its contrast and dE2000 and flag it; omitted output has no flag', async () => {
-  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { pathToFileURL } = await import('node:url');
   assert.ok(r.every((x) => !('ringOverride' in x)), 'no existing brand sets brand.ring');
@@ -104,6 +104,7 @@ test('T278216 override: table, JSON and sheet show the override ring with its co
     mkdirSync(join(dir, 'tools/brand'), { recursive: true });
     mkdirSync(join(dir, 'tools/deploy'), { recursive: true });
     mkdirSync(join(dir, 'libs/basenative/src'), { recursive: true });
+    symlinkSync(join(root, 'libs/basenative/node_modules'), join(dir, 'libs/basenative/node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     mkdirSync(join(dir, 'apps/basenative/www'), { recursive: true });
     for (const f of ['tools/brand/fill-report.mjs', 'tools/brand/color-metrics.mjs', 'tools/deploy/app-dir.mjs', 'libs/basenative/src/brand.js']) {
       writeFileSync(join(dir, f), readFileSync(join(root, f)));
