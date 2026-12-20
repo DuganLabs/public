@@ -46,7 +46,7 @@ export function run({ root = '.', url, title = '', body = '', write = false, syn
   const written = [];
   if (write && result.changed) {
     written.push(...writeChanged(root, result));
-    const regenerate = sync ?? (() => execFileSync(process.execPath, ['tools/pm/sync.mjs'], { cwd: root, stdio: 'inherit' }));
+    const regenerate = sync ?? (() => execFileSync(process.execPath, ['tools/pm/sync.mjs'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }));
     regenerate(root);
   }
   return { ...result, written };
