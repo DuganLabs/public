@@ -14,9 +14,9 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["apps/brand-assets/src"]
+        "command": "pnpm exec eslint apps/brand-assets/src"
       }
     },
     "test": {

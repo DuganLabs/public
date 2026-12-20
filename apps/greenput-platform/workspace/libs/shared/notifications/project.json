@@ -6,9 +6,9 @@
   "tags": ["scope:shared", "type:notifications"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/shared/notifications/src/**/*.ts"]
+        "command": "pnpm exec eslint \"libs/shared/notifications/src/**/*.ts\""
       }
     },
     "test": {

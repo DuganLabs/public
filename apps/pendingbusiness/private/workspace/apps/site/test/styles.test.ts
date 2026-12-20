@@ -96,7 +96,9 @@ const CANONICAL_TOKEN_MAP: Record<string, string> = {
 function token(name: string, scheme: 'light' | 'dark' = 'dark'): string {
   const block =
     scheme === 'dark'
-      ? (/@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/.exec(brandCss)?.[1] ?? '')
+      ? (/@media \(prefers-color-scheme: dark\) \{\s*:root(?::not\(\[data-theme="light"\]\))? \{([^}]*)\}/.exec(
+          brandCss,
+        )?.[1] ?? '')
       : (/^:root \{([^}]*)\}/m.exec(brandCss)?.[1] ?? '');
   if (name === '--surface-3') {
     return mixHex(token('--ink', scheme), token('--surface-2', scheme), 0.08);

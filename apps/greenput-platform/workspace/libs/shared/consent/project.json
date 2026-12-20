@@ -6,9 +6,9 @@
   "tags": ["scope:shared", "type:consent"],
   "targets": {
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["libs/shared/consent/src/**/*.ts"]
+        "command": "pnpm exec eslint \"libs/shared/consent/src/**/*.ts\""
       }
     },
     "test": {

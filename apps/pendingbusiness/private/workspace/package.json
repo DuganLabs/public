@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "nx": "^22.7.10",
+    "nx": "24.0.7",
     "prettier": "^3.4.1",
     "typescript": "^5.9.2",
     "vitest": "^4.1.11"

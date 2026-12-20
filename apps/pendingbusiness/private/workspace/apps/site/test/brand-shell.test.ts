@@ -50,7 +50,9 @@ function mixHex(a: string, b: string, weightA: number): string {
 }
 const lightBrandBlock = /^:root \{([^}]*)\}/m.exec(brandCss)?.[1] ?? '';
 const darkBrandBlock =
-  /@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/.exec(brandCss)?.[1] ?? '';
+  /@media \(prefers-color-scheme: dark\) \{\s*:root(?::not\(\[data-theme="light"\]\))? \{([^}]*)\}/.exec(
+    brandCss,
+  )?.[1] ?? '';
 const brandToken = (block: string, label: string, name: string): string => {
   const m = new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(block);
   if (!m) throw new Error(`${label} brand token --${name} missing`);
