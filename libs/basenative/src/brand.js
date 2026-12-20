@@ -1,3 +1,5 @@
+import { contrastRatio } from '@basenative/theme/contrast';
+
 // Brand system: one primary color per site -> the whole light + dark theme, with
 // contrast enforced here instead of hand-picked per site. Pure functions only (no
 // I/O), so the Worker, the build script and the tests share one implementation.
@@ -79,13 +81,8 @@ export function oklchToHex([L, C, h]) {
   return rgbToHex(oklchToLinear(l, c, h).map((v) => fromLinear(clamp(v, 0, 1)) * 255));
 }
 
-function luminance(hex) {
-  const c = hexToRgb(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
 export function contrast(a, b) {
-  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
-  return (x + 0.05) / (y + 0.05);
+  return contrastRatio(a, b);
 }
 
 /** Whichever of white / near-black reads better on `fill`. */
