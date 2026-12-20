@@ -18,7 +18,7 @@
  * contractor may run on a single click.
  */
 
-import { renderDialog } from '@basenative/components';
+import { renderDialog } from '@greenput/shared/design';
 import { delegate, el, on, type Cleanup } from '../../lib/dom.js';
 import { elementFromHtml } from '../../lib/html.js';
 

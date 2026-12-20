@@ -10,7 +10,7 @@
  * mapping.
  */
 
-import { renderBadge } from '@basenative/components';
+import { renderBadge } from '@greenput/shared/design';
 import { elementFromHtml } from '../../lib/html.js';
 
 export type BadgeVariant =

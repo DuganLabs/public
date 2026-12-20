@@ -34,7 +34,7 @@ import {
   renderButton,
   renderPipeline,
   type PipelineCardMoveEvent,
-} from '@basenative/components';
+} from '@greenput/shared/design';
 import { escapeText } from '@basenative/runtime/shared/escape';
 import { clear, delegate, type Cleanup } from '../../lib/dom.js';
 import { fromHtml } from '../../lib/html.js';

@@ -2,13 +2,13 @@ import {
   renderAccordion,
   renderAlert,
   renderBadge,
+  renderBnButton,
   renderCheckbox,
   renderInput,
   renderProgress,
   renderRadioGroup,
   renderTable,
-} from '@basenative/components';
-import { renderBnButton } from '@greenput/shared/design';
+} from '@greenput/shared/design';
 import {
   escapeHtml,
   renderTenantShell,
