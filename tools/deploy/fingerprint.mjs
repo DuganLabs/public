@@ -5,6 +5,7 @@
 //
 // Inputs hashed (paths from the app's deploy.json, found by tools/deploy/app-dir.mjs):
 //   artifact          the prebuilt file (worker) or directory (pages) that gets uploaded
+//   assets            any [assets] directory configured in wrangler.toml (static files)
 //   config            the wrangler.toml (bindings, vars, routes, D1 ids)
 //   deploy.json       stages, secrets list, D1 settings
 //   migrations + seed D1 migrations dir and seed file, applied after every deploy
@@ -41,6 +42,7 @@ function fileHash(path) {
 
 function* walk(dir) {
   for (const name of readdirSync(dir).sort()) {
+    if (name === 'node_modules' || name === '.git') continue;
     const p = join(dir, name);
     const st = statSync(p);
     if (st.isDirectory()) yield* walk(p);
@@ -51,6 +53,19 @@ function* walk(dir) {
 function listFiles(path) {
   if (!existsSync(path)) return [];
   return statSync(path).isDirectory() ? [...walk(path)] : [path];
+}
+
+function assetDirs(root, cfg) {
+  const configPath = resolve(root, cfg.config);
+  const dirs = new Set();
+  if (existsSync(configPath)) {
+    const toml = readFileSync(configPath, 'utf8');
+    for (const block of toml.matchAll(/^\s*\[assets\]\s*$([\s\S]*?)(?=^\s*\[|(?![\s\S]))/gm)) {
+      const m = block[1].match(/^\s*directory\s*=\s*["']([^"']+)["']/m);
+      if (m) dirs.add(m[1]);
+    }
+  }
+  return [...dirs].map((d) => resolve(dirname(configPath), d));
 }
 
 function migrationDirs(root, cfg) {
@@ -93,6 +108,7 @@ export function fingerprint(app, root = process.cwd()) {
       if (!existsSync(p)) return null;
       add(label, dirname(p), [p]);
     }
+    for (const d of assetDirs(root, cfg)) add('asset', d, listFiles(d));
     for (const d of migrationDirs(root, cfg)) add('migration', d, listFiles(d));
     for (const s of seedFiles(root, cfg)) add('seed', dirname(s), listFiles(s));
     return sha(lines.join('\n'));

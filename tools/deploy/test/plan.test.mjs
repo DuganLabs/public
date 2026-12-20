@@ -51,6 +51,28 @@ test('fingerprint: ignores wrangler README and the Pages random function id', ()
   r.done();
 });
 
+test('fingerprint: [assets] directory files are inputs', () => {
+  const r = repo();
+  r.w('apps/a/worker/wrangler.toml', 'name = "a"\n\n[assets]\ndirectory = "../pages"\nbinding = "ASSETS"\n\n[vars]\nX = "1"\n');
+  r.w('apps/a/worker/deploy.json', JSON.stringify({ kind: 'worker', config: 'apps/a/worker/wrangler.toml', artifact: 'dist/apps/a/index.js', stages: { staging: {}, production: {} } }));
+  r.w('dist/apps/a/index.js', 'export default {}');
+  r.w('apps/a/pages/brand/brand.css', ':root { color: red; }');
+  r.w('apps/a/other/ignored.txt', 'v1');
+  r.w('apps/a/pages/node_modules/pkg/index.js', 'v1');
+  const f1 = fingerprint('a/worker', r.root);
+  assert.match(f1, /^[0-9a-f]{64}$/);
+  r.w('apps/a/other/ignored.txt', 'v2');
+  assert.equal(fingerprint('a/worker', r.root), f1, 'files outside [assets] directory do not change fingerprint');
+  r.w('apps/a/pages/node_modules/pkg/index.js', 'v2');
+  assert.equal(fingerprint('a/worker', r.root), f1, 'node_modules inside [assets] directory is ignored');
+  r.w('apps/a/pages/brand/brand.css', ':root { color: blue; }');
+  const f2 = fingerprint('a/worker', r.root);
+  assert.notEqual(f2, f1, 'modifying an asset file flips the fingerprint');
+  r.w('apps/a/pages/index.html', '<h1>Hi</h1>');
+  assert.notEqual(fingerprint('a/worker', r.root), f2, 'adding an asset file flips the fingerprint');
+  r.done();
+});
+
 test('fingerprint: D1 migrations and seed are inputs; missing artifact is uncertain (null)', () => {
   const r = repo();
   r.app('d', { d1: { database: 'db', seed: 'seed.sql' } });

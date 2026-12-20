@@ -488,7 +488,9 @@
       ],
       "test": null,
       "dependsOn": [],
-      "usedBy": [],
+      "usedBy": [
+        "duganlabs-private"
+      ],
       "parent": "duganlabs-private"
     },
     {
@@ -569,7 +571,9 @@
         "apps/duganlabs/private/README.md"
       ],
       "test": "node --test 'apps/duganlabs/private/tests/*.test.mjs'",
-      "dependsOn": [],
+      "dependsOn": [
+        "duganlabs-pages"
+      ],
       "usedBy": [
         "duganlabs"
       ],
