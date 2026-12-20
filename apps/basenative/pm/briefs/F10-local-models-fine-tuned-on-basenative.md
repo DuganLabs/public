@@ -38,11 +38,13 @@ Timing: no work starts before the usage pool resets on Wed Dec 16, 2026, 1:33 PM
 
 ## Acceptance criteria
 
-- [ ] A dataset plan is committed under `docs/` (sources, pair format, train and eval split, size, licensing, secret and PII scrub) and names the scrub check that ran.
-- [ ] A feasibility run finished on the Tower, or the PR records the exact failure. Peak video memory, peak RAM, wall time, base model, quantization and LoRA settings are recorded.
-- [ ] The tuned model and the base model are scored on the same held-out BaseNative eval set, and the PR reports both scores and the method.
-- [ ] A go or no-go recommendation with the next step, for Chief.
-- [ ] No adapter weights, datasets with secrets, or personal data are committed. Large artifacts stay on the Tower, and the repo records where.
+- [x] A dataset plan is committed under `docs/` (sources, pair format, train and eval split, size, licensing, secret and PII scrub) and names the scrub check that ran.
+- [x] A feasibility run finished on the Tower, or the PR records the exact failure. Peak video memory, peak RAM, wall time, base model, quantization and LoRA settings are recorded.
+- [x] The tuned model and the base model are scored on the same held-out BaseNative eval set, and the PR reports both scores and the method.
+- [x] A go or no-go recommendation with the next step, for Chief.
+- [x] No adapter weights, datasets with secrets, or personal data are committed. Large artifacts stay on the Tower, and the repo records where.
+
+Checked 2026-12-19 by Hermes (T14): method and results are in `docs/agentic/local-model-finetune.md`. Dataset 700 pairs (498 docs, 202 pkg) from a 72-doc / 558-src snapshot, 8 files excluded by the scrub, 10 docs files held out (35 cloze eval items). Qwen3-1.7B 4-bit NF4 QLoRA, 120 steps, 12 min 14 s, torch GPU peak 4.23 GB (nvidia-smi 11.4 GB), RAM peak 8.16 GB. Eval: base 1/35 (2.9%) vs tuned 3/35 (8.6%). Recommendation: no-go for this recipe; next step (instruction-shaped answers + code eval, then Qwen3-4B) is in the doc.
 
 ## Metrics
 
