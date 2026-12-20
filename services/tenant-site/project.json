@@ -1,0 +1,31 @@
+{
+  "name": "tenant-site-worker",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "services/tenant-site/src",
+  "tags": ["scope:greenput", "type:worker"],
+  "targets": {
+    "check": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "command": "node --check services/tenant-site/src/index.js"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "command": "node --test 'services/tenant-site/test/*.test.mjs'"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["production"],
+      "options": {
+        "command": "node --check services/tenant-site/src/index.js"
+      }
+    }
+  }
+}
