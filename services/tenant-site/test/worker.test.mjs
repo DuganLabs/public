@@ -441,6 +441,10 @@ describe('production parity routes', () => {
     assert.match(robotsRes.headers.get('content-type') ?? '', /text\/plain/);
     assert.match(await robotsRes.text(), /Disallow: \/app/);
 
+    const cmpRes = await worker.fetch(new Request('https://northwood-test.example.com/cookie-settings'), env);
+    assert.equal(cmpRes.status, 200);
+    assert.match(await cmpRes.text(), /Cookie preferences/);
+
     const htmlRes = await worker.fetch(new Request('https://northwood-test.example.com/'), env);
     const html = await htmlRes.text();
     assert.match(html, /<form id="lead"/);

@@ -516,7 +516,7 @@ export function createTenantSiteWorker({
       if (cmpConfig.enabled && !ownerHost) {
         const cmpRes = await cmpRoutes(
           {
-            c: tenantDescriptor,
+            c: branded,
             request,
             env,
             url,
