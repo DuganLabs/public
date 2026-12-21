@@ -10,12 +10,8 @@ observability = { enabled = true }
 
 # Every public page is served by this Worker; /app/* and private.<domain> are
 # gated by the shared owner passkey login (libs/coming-soon).
-routes = [
-  { pattern = "warrendugan.com/*", zone_name = "warrendugan.com" },
-  { pattern = "www.warrendugan.com/*", zone_name = "warrendugan.com" },
-  # Owner-only legacy site: passkey gate in this Worker, legacy Worker behind UPSTREAM.
-  { pattern = "private.warrendugan.com/*", zone_name = "warrendugan.com" },
-]
+# Routes transferred to gp-tenant-site (Wave 2 cutover, greenput/T920104).
+routes = []
 
 [[services]]
 binding = "LEADS"

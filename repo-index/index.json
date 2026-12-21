@@ -100,11 +100,7 @@
               "dl-basenative-staging"
             ],
             "main": "apps/basenative/www/src/index.js",
-            "routes": [
-              "basenative.com/*",
-              "www.basenative.com/*",
-              "private.basenative.com/*"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS"
             ],
@@ -126,11 +122,7 @@
           "dl-basenative-staging"
         ],
         "main": "apps/basenative/www/src/index.js",
-        "routes": [
-          "basenative.com/*",
-          "www.basenative.com/*",
-          "private.basenative.com/*"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS"
         ],
@@ -145,7 +137,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-basenative · routes basenative.com/*, www.basenative.com/*, private.basenative.com/* · production: https://basenative.com; staging: https://dl-basenative-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-basenative · production: https://basenative.com; staging: https://dl-basenative-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/basenative/www/content.json",
         "apps/basenative/www/src/index.js",
@@ -283,11 +275,7 @@
               "dl-duganlabs-staging"
             ],
             "main": "apps/duganlabs/www/src/index.js",
-            "routes": [
-              "duganlabs.com/*",
-              "www.duganlabs.com/*",
-              "private.duganlabs.com/*"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS",
               "UPSTREAM"
@@ -311,11 +299,7 @@
           "dl-duganlabs-staging"
         ],
         "main": "apps/duganlabs/www/src/index.js",
-        "routes": [
-          "duganlabs.com/*",
-          "www.duganlabs.com/*",
-          "private.duganlabs.com/*"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS",
           "UPSTREAM"
@@ -332,7 +316,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-duganlabs · routes duganlabs.com/*, www.duganlabs.com/*, private.duganlabs.com/* · production: https://duganlabs.com; staging: https://dl-duganlabs-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-duganlabs · production: https://duganlabs.com; staging: https://dl-duganlabs-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/duganlabs/www/content.json",
         "apps/duganlabs/www/src/index.js",
@@ -582,11 +566,7 @@
               "dl-greenput-staging"
             ],
             "main": "apps/greenput/src/index.js",
-            "routes": [
-              "greenput.com/*",
-              "www.greenput.com/*",
-              "private.greenput.com/*"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS",
               "UPSTREAM"
@@ -611,11 +591,7 @@
           "dl-greenput-staging"
         ],
         "main": "apps/greenput/src/index.js",
-        "routes": [
-          "greenput.com/*",
-          "www.greenput.com/*",
-          "private.greenput.com/*"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS",
           "UPSTREAM"
@@ -633,7 +609,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-greenput · routes greenput.com/*, www.greenput.com/*, private.greenput.com/* · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-greenput · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/greenput/content.json",
         "apps/greenput/src/index.js",
@@ -984,12 +960,7 @@
               "dl-pendingbusiness-staging"
             ],
             "main": "apps/pendingbusiness/www/src/index.js",
-            "routes": [
-              "pendingbusiness.com/*",
-              "www.pendingbusiness.com/*",
-              "private.pendingbusiness.com/owner",
-              "private.pendingbusiness.com/owner/*"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS",
               "APP"
@@ -1014,12 +985,7 @@
           "dl-pendingbusiness-staging"
         ],
         "main": "apps/pendingbusiness/www/src/index.js",
-        "routes": [
-          "pendingbusiness.com/*",
-          "www.pendingbusiness.com/*",
-          "private.pendingbusiness.com/owner",
-          "private.pendingbusiness.com/owner/*"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS",
           "APP"
@@ -1037,7 +1003,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-pendingbusiness · routes pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/* · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-pendingbusiness · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/pendingbusiness/www/content.json",
         "apps/pendingbusiness/www/src/index.js",
@@ -1092,7 +1058,7 @@
               "DB"
             ],
             "services": [
-              "dl-pendingbusiness"
+              "gp-tenant-site"
             ],
             "d1": [
               "pendingbusiness"
@@ -1121,7 +1087,7 @@
           "DB"
         ],
         "services": [
-          "dl-pendingbusiness"
+          "gp-tenant-site"
         ],
         "d1": [
           "pendingbusiness"
@@ -1203,12 +1169,7 @@
               "dl-t4bs-staging"
             ],
             "main": "apps/t4bs/www/src/index.js",
-            "routes": [
-              "t4bs.com/*",
-              "www.t4bs.com/*",
-              "private.t4bs.com/owner",
-              "private.t4bs.com/owner/*"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS",
               "GAME_DB"
@@ -1234,12 +1195,7 @@
           "dl-t4bs-staging"
         ],
         "main": "apps/t4bs/www/src/index.js",
-        "routes": [
-          "t4bs.com/*",
-          "www.t4bs.com/*",
-          "private.t4bs.com/owner",
-          "private.t4bs.com/owner/*"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS",
           "GAME_DB"
@@ -1258,7 +1214,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-t4bs · routes t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/* · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-t4bs · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/t4bs/www/content.json",
         "apps/t4bs/www/src/index.js",
@@ -1333,7 +1289,7 @@
               "OWNER"
             ],
             "services": [
-              "dl-t4bs"
+              "gp-tenant-site"
             ],
             "d1": [
               "tabs-db"
@@ -1360,7 +1316,7 @@
           "OWNER"
         ],
         "services": [
-          "dl-t4bs"
+          "gp-tenant-site"
         ],
         "d1": [
           "tabs-db"
@@ -1467,7 +1423,27 @@
               "private.visitnorthwood.com",
               "warrenmd.com",
               "www.warrenmd.com",
-              "private.warrenmd.com"
+              "private.warrenmd.com",
+              "warrendugan.com/*",
+              "www.warrendugan.com/*",
+              "private.warrendugan.com/*",
+              "duganlabs.com/*",
+              "www.duganlabs.com/*",
+              "private.duganlabs.com/*",
+              "pendingbusiness.com/*",
+              "www.pendingbusiness.com/*",
+              "private.pendingbusiness.com/owner",
+              "private.pendingbusiness.com/owner/*",
+              "t4bs.com/*",
+              "www.t4bs.com/*",
+              "private.t4bs.com/owner",
+              "private.t4bs.com/owner/*",
+              "basenative.com/*",
+              "www.basenative.com/*",
+              "private.basenative.com/*",
+              "greenput.com/*",
+              "www.greenput.com/*",
+              "private.greenput.com/*"
             ],
             "bindings": [
               "DB",
@@ -1521,7 +1497,27 @@
           "private.visitnorthwood.com",
           "warrenmd.com",
           "www.warrenmd.com",
-          "private.warrenmd.com"
+          "private.warrenmd.com",
+          "warrendugan.com/*",
+          "www.warrendugan.com/*",
+          "private.warrendugan.com/*",
+          "duganlabs.com/*",
+          "www.duganlabs.com/*",
+          "private.duganlabs.com/*",
+          "pendingbusiness.com/*",
+          "www.pendingbusiness.com/*",
+          "private.pendingbusiness.com/owner",
+          "private.pendingbusiness.com/owner/*",
+          "t4bs.com/*",
+          "www.t4bs.com/*",
+          "private.t4bs.com/owner",
+          "private.t4bs.com/owner/*",
+          "basenative.com/*",
+          "www.basenative.com/*",
+          "private.basenative.com/*",
+          "greenput.com/*",
+          "www.greenput.com/*",
+          "private.greenput.com/*"
         ],
         "bindings": [
           "DB",
@@ -1553,7 +1549,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · gp-tenant-site · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com, boxsized.com, www.boxsized.com, private.boxsized.com, theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com, visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com, warrenmd.com, www.warrenmd.com, private.warrenmd.com · production: https://hipowerinc.com; staging: https://gp-tenant-site-staging.greenput.workers.dev",
+      "deployLabel": "Worker · gp-tenant-site · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com, boxsized.com, www.boxsized.com, private.boxsized.com, theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com, visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com, warrenmd.com, www.warrenmd.com, private.warrenmd.com, warrendugan.com/*, www.warrendugan.com/*, private.warrendugan.com/*, duganlabs.com/*, www.duganlabs.com/*, private.duganlabs.com/*, pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/*, t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/*, basenative.com/*, www.basenative.com/*, private.basenative.com/*, greenput.com/*, www.greenput.com/*, private.greenput.com/* · production: https://hipowerinc.com; staging: https://gp-tenant-site-staging.greenput.workers.dev",
       "keyFiles": [
         "services/tenant-site/src/index.js",
         "services/tenant-site/package.json",
@@ -1629,11 +1625,7 @@
               "dl-warrendugan-staging"
             ],
             "main": "apps/warrendugan/www/src/index.js",
-            "routes": [
-              "warrendugan.com/*",
-              "www.warrendugan.com/*",
-              "private.warrendugan.com/*"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS",
               "UPSTREAM"
@@ -1657,11 +1649,7 @@
           "dl-warrendugan-staging"
         ],
         "main": "apps/warrendugan/www/src/index.js",
-        "routes": [
-          "warrendugan.com/*",
-          "www.warrendugan.com/*",
-          "private.warrendugan.com/*"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS",
           "UPSTREAM"
@@ -1678,7 +1666,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-warrendugan · routes warrendugan.com/*, www.warrendugan.com/*, private.warrendugan.com/* · production: https://warrendugan.com; staging: https://dl-warrendugan-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-warrendugan · production: https://warrendugan.com; staging: https://dl-warrendugan-staging.greenput.workers.dev",
       "keyFiles": [
         "apps/warrendugan/www/content.json",
         "apps/warrendugan/www/src/index.js",
@@ -2176,11 +2164,11 @@
       "config": "apps/greenput-platform/workspace/apps/api/wrangler.toml"
     },
     {
-      "project": "basenative",
+      "project": "tenant-site-worker",
       "pattern": "basenative.com/*",
-      "worker": "dl-basenative",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/basenative/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2211,18 +2199,18 @@
       "config": "apps/greenput-platform/workspace/apps/tenant-site/wrangler.toml"
     },
     {
-      "project": "duganlabs",
+      "project": "tenant-site-worker",
       "pattern": "duganlabs.com/*",
-      "worker": "dl-duganlabs",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/duganlabs/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "greenput",
+      "project": "tenant-site-worker",
       "pattern": "greenput.com/*",
-      "worker": "dl-greenput",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/greenput/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2230,6 +2218,12 @@
       "worker": "gp-tenant-site",
       "stage": "production",
       "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "basenative",
+      "pattern": "https://basenative.com",
+      "worker": "dl-basenative",
+      "stage": "production"
     },
     {
       "project": "basenative",
@@ -2268,10 +2262,28 @@
       "stage": "staging"
     },
     {
+      "project": "duganlabs",
+      "pattern": "https://duganlabs.com",
+      "worker": "dl-duganlabs",
+      "stage": "production"
+    },
+    {
       "project": "tenant-site-worker",
       "pattern": "https://gp-tenant-site-staging.greenput.workers.dev",
       "worker": "gp-tenant-site-staging",
       "stage": "staging"
+    },
+    {
+      "project": "greenput",
+      "pattern": "https://greenput.com",
+      "worker": "dl-greenput",
+      "stage": "production"
+    },
+    {
+      "project": "pendingbusiness",
+      "pattern": "https://pendingbusiness.com",
+      "worker": "dl-pendingbusiness",
+      "stage": "production"
     },
     {
       "project": "duganlabs-private",
@@ -2292,18 +2304,30 @@
       "stage": "production"
     },
     {
-      "project": "pendingbusiness",
-      "pattern": "pendingbusiness.com/*",
-      "worker": "dl-pendingbusiness",
-      "stage": "production",
-      "config": "apps/pendingbusiness/www/wrangler.toml"
+      "project": "t4bs",
+      "pattern": "https://t4bs.com",
+      "worker": "dl-t4bs",
+      "stage": "production"
     },
     {
-      "project": "basenative",
-      "pattern": "private.basenative.com/*",
-      "worker": "dl-basenative",
+      "project": "warrendugan",
+      "pattern": "https://warrendugan.com",
+      "worker": "dl-warrendugan",
+      "stage": "production"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "pendingbusiness.com/*",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/basenative/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "private.basenative.com/*",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2313,18 +2337,18 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "duganlabs",
+      "project": "tenant-site-worker",
       "pattern": "private.duganlabs.com/*",
-      "worker": "dl-duganlabs",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/duganlabs/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "greenput",
+      "project": "tenant-site-worker",
       "pattern": "private.greenput.com/*",
-      "worker": "dl-greenput",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/greenput/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2341,32 +2365,32 @@
       "config": "apps/pendingbusiness/private/workspace/worker/wrangler.toml"
     },
     {
-      "project": "pendingbusiness",
+      "project": "tenant-site-worker",
       "pattern": "private.pendingbusiness.com/owner",
-      "worker": "dl-pendingbusiness",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/pendingbusiness/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "pendingbusiness",
+      "project": "tenant-site-worker",
       "pattern": "private.pendingbusiness.com/owner/*",
-      "worker": "dl-pendingbusiness",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/pendingbusiness/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "t4bs",
+      "project": "tenant-site-worker",
       "pattern": "private.t4bs.com/owner",
-      "worker": "dl-t4bs",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/t4bs/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "t4bs",
+      "project": "tenant-site-worker",
       "pattern": "private.t4bs.com/owner/*",
-      "worker": "dl-t4bs",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/t4bs/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2383,11 +2407,11 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "warrendugan",
+      "project": "tenant-site-worker",
       "pattern": "private.warrendugan.com/*",
-      "worker": "dl-warrendugan",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/warrendugan/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2403,11 +2427,11 @@
       "stage": "production"
     },
     {
-      "project": "t4bs",
+      "project": "tenant-site-worker",
       "pattern": "t4bs.com/*",
-      "worker": "dl-t4bs",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/t4bs/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2424,11 +2448,11 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "warrendugan",
+      "project": "tenant-site-worker",
       "pattern": "warrendugan.com/*",
-      "worker": "dl-warrendugan",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/warrendugan/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2438,11 +2462,11 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "basenative",
+      "project": "tenant-site-worker",
       "pattern": "www.basenative.com/*",
-      "worker": "dl-basenative",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/basenative/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2452,18 +2476,18 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "duganlabs",
+      "project": "tenant-site-worker",
       "pattern": "www.duganlabs.com/*",
-      "worker": "dl-duganlabs",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/duganlabs/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "greenput",
+      "project": "tenant-site-worker",
       "pattern": "www.greenput.com/*",
-      "worker": "dl-greenput",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/greenput/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2473,18 +2497,18 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "pendingbusiness",
+      "project": "tenant-site-worker",
       "pattern": "www.pendingbusiness.com/*",
-      "worker": "dl-pendingbusiness",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/pendingbusiness/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "t4bs",
+      "project": "tenant-site-worker",
       "pattern": "www.t4bs.com/*",
-      "worker": "dl-t4bs",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/t4bs/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",
@@ -2501,11 +2525,11 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "warrendugan",
+      "project": "tenant-site-worker",
       "pattern": "www.warrendugan.com/*",
-      "worker": "dl-warrendugan",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/warrendugan/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "tenant-site-worker",

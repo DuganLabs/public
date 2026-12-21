@@ -40,12 +40,12 @@ directory = "../dist/site"
 binding = "ASSETS"
 run_worker_first = true
 
-# The shared /owner login (brief F5): dl-pendingbusiness serves
+# The shared /owner login (brief F5): gp-tenant-site serves
 # private.pendingbusiness.com/owner* and issues dl_owner_session; this app asks
 # it, over this binding, who the cookie belongs to. No secret is shared.
 [[services]]
 binding = "OWNER"
-service = "dl-pendingbusiness"
+service = "gp-tenant-site"
 
 [[d1_databases]]
 binding = "DB"
