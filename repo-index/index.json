@@ -2675,8 +2675,6 @@
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
           "PM_LOOP_MODEL",
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY",
           "USAGE_LEDGER_FILE",
           "VERIFY_D1_ID"
         ]
