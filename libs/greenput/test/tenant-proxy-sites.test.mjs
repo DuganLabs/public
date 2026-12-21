@@ -1,37 +1,47 @@
-// The upstream-proxy and ownerMount sites run on createTenant too (ADR 0008 P5b).
+// The upstream-proxy and ownerMount sites run on createTenant inside gp-tenant-site (ADR 0008 P5b, E19 Wave 2).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateTenant } from '../src/index.js';
 
-const read = (s, f) => readFileSync(new URL(`../../../apps/${s}/${f}`, import.meta.url), 'utf8');
-const PROXY = { 'basenative/www': 'originUpstream', greenput: 'serviceUpstream', 'warrendugan/www': 'serviceUpstream' };
-const MOUNT = ['pendingbusiness/www', 't4bs/www'];
+const read = (rel) => readFileSync(new URL(`../../../${rel}`, import.meta.url), 'utf8');
+const PROXY = { basenative: 'originUpstream', greenput: 'serviceUpstream', warrendugan: 'serviceUpstream' };
+const MOUNT = ['pendingbusiness', 't4bs'];
+
+const entry = read('services/tenant-site/src/private-hosts.js');
+const pkg = JSON.parse(read('services/tenant-site/package.json'));
+const proj = JSON.parse(read('services/tenant-site/project.json'));
+
+test('gp-tenant-site wires createTenant through mountPmBoard with no coming-soon dependency', () => {
+  assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
+  assert.match(entry, /createSite: createTenant/);
+  assert.doesNotMatch(entry, /coming-soon/);
+  assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
+  assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
+  assert.ok(proj.implicitDependencies.includes('greenput-kit'));
+});
 
 for (const s of [...Object.keys(PROXY), ...MOUNT]) {
-  test(`${s}: createTenant through mountPmBoard, no coming-soon dependency`, () => {
-    const entry = read(s, 'src/index.js');
-    assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
-    assert.match(entry, /createSite: createTenant/);
-    assert.doesNotMatch(entry, /coming-soon/);
-    const pkg = JSON.parse(read(s, 'package.json'));
-    assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
-    assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
-    assert.ok(JSON.parse(read(s, 'project.json')).implicitDependencies.includes('greenput-kit'));
-    assert.deepEqual(validateTenant(JSON.parse(read(s, 'content.json'))), []);
+  test(`${s}: tenant content is valid and registered in gp-tenant-site private-hosts`, () => {
+    assert.match(entry, new RegExp(`\\b${s}:\\s*\\(\\)\\s*=>`));
+    assert.deepEqual(validateTenant(JSON.parse(read(`services/tenant-site/tenants/${s}/content.json`))), []);
   });
 }
 
 for (const [s, fn] of Object.entries(PROXY)) {
   test(`${s}: the ${fn} upstream proxy comes from BaseNative and is unchanged`, () => {
-    const entry = read(s, 'src/index.js');
-    assert.match(entry, new RegExp(`import \\{ ${fn} \\} from '@duganlabs/basenative';`));
-    assert.equal(JSON.parse(read(s, 'package.json')).dependencies['@duganlabs/basenative'], 'workspace:*');
+    assert.match(entry, new RegExp(`import \\{[^}]*\\b${fn}\\b[^}]*\\} from '@duganlabs/basenative';`));
+    const block = entry.match(new RegExp(`\\b${s}:\\s*\\(\\)\\s*=>[\\s\\S]*?\\r?\\n  \\}\\)?,`));
+    assert.ok(block, `${s} handler block exists`);
+    assert.match(block[0], new RegExp(`\\b${fn}\\(`));
+    assert.equal(pkg.dependencies['@duganlabs/basenative'], 'workspace:*');
   });
 }
 
 for (const s of MOUNT) {
   test(`${s}: ownerMount /owner is kept`, () => {
-    assert.match(read(s, 'src/index.js'), /siteOptions: \{ ownerMount: '\/owner' \}/);
+    const block = entry.match(new RegExp(`\\b${s}:\\s*\\(\\)\\s*=>[\\s\\S]*?\\r?\\n  \\}\\)?,`));
+    assert.ok(block, `${s} handler block exists`);
+    assert.match(block[0], /siteOptions: \{ ownerMount: '\/owner' \}/);
   });
 }

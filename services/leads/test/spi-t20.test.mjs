@@ -58,7 +58,8 @@ function listSites(root = ROOT) {
       if (bySite.has(d)) continue;
       const contentPath = 'services/tenant-site/tenants/' + d + '/content.json';
       if (existsSync(resolve(root, contentPath))) {
-        bySite.set(d, { site: d, contentPath, entryPath: null });
+        const entry = 'services/tenant-site/src/private-hosts.js';
+        bySite.set(d, { site: d, contentPath, entryPath: d === 'greenput' && existsSync(resolve(root, entry)) ? entry : null });
       }
     }
   }
@@ -183,7 +184,10 @@ test('CLI --check fails on a real source edit adding a sensitive field or geoloc
   const tmp = mkdtempSync(join(tmpdir(), 'f18-'));
   try {
     for (const rel of ['apps', 'libs', 'services', 'docs/compliance']) {
-      cpSync(resolve(ROOT, rel), resolve(tmp, rel), { recursive: true });
+      cpSync(resolve(ROOT, rel), resolve(tmp, rel), {
+        recursive: true,
+        filter: (p) => !/(?:^|[\\/])(node_modules|\.git|dist)(?:[\\/]|$)/.test(p),
+      });
     }
     mkdirSync(resolve(tmp, 'tools/compliance'), { recursive: true });
     cpSync(GEN, resolve(tmp, 'tools/compliance/generate-privacy-inventory.mjs'));
