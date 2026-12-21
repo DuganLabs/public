@@ -8,13 +8,22 @@ import {
   validateSiteManifest,
 } from '@duganlabs/basenative';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
+import { hasMark, faviconSvg } from '@duganlabs/basenative/logo';
+import { favicon, faviconIco } from '@duganlabs/basenative/site';
+import { withBrand } from '@duganlabs/basenative/brand';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
+import { createPasskeyAuth } from '@duganlabs/basenative/auth/passkeys';
+import { buildOwnerSessionCookie } from '@duganlabs/basenative/auth/webauthn';
+import { ownerSetup, hub, OWNER_PATHS } from '@duganlabs/basenative/render';
 import {
   CONSENT_VERSION,
   consentTexts,
 } from '@duganlabs/greenput/consent';
-import { submitLead } from '@duganlabs/greenput/site';
+import { leadsPasskeyStore } from '@duganlabs/greenput/leads-store';
+import { submitLead, leadRoutes, ownerRoutes, hubStats } from '@duganlabs/greenput/site';
+import { envMailer } from '@duganlabs/greenput/mailer';
+import { preferencesRoute } from '@duganlabs/greenput/preferences';
 import {
   resolveCmpConfig,
   cmpRoutes,
@@ -374,6 +383,10 @@ export function createTenantSiteWorker({
   const cmpConfig = resolveCmpConfig(cmpOption ?? { enabled: true });
   const loaderContent = { loader: cmpOption?.loader };
   const gtmOptIn = resolveLoaderConfig(loaderContent, cmpOption).gtm.enabled;
+  const auth = createPasskeyAuth({
+    passkeyStore: (e) => (e?.LEADS?.fetch ? leadsPasskeyStore(e.LEADS) : null),
+    storeLabel: 'LEADS (service binding)',
+  });
 
   return {
     async fetch(request, env = {}) {
@@ -416,6 +429,18 @@ export function createTenantSiteWorker({
       const siteName = manifest.siteName ?? manifest.brand?.name ?? siteId;
       const ownerHost = isPrivateRole(entry, hostname);
 
+      // Canonical 301 redirect from www.<domain> to apex domain in production.
+      if (entry.role === 'public_www' && entry.canonicalOrigin && isRead && env?.ALLOW_PREVIEW_HOST !== 'true') {
+        const target = new URL(`${pathname}${url.search}`, entry.canonicalOrigin);
+        return new Response(null, {
+          status: 301,
+          headers: {
+            location: target.toString(),
+            ...baseSecurityHeaders(),
+          },
+        });
+      }
+
       // Canonical 301 redirect from <slug>.greenput.com once custom apex is active.
       if (entry.role === 'subdomain' && entry.customDomainActive && entry.canonicalOrigin && isRead) {
         const target = new URL(`${pathname}${url.search}`, entry.canonicalOrigin);
@@ -429,12 +454,66 @@ export function createTenantSiteWorker({
       }
 
       const tenantDescriptor = manifestToTenantDescriptor(manifest, entry, hostname);
+      const branded = withBrand({ ...tenantDescriptor, name: siteName, brand: manifest.brand });
       const turnstileSiteKey = String(env?.TURNSTILE_SITE_KEY ?? env?.TURNSTILE_SITEKEY ?? '');
       const nonce = newNonce();
+      const homePage = Array.isArray(manifest.pages) ? manifest.pages.find((p) => p.path === '/') : null;
+      const isNoindex = Boolean(homePage?.meta?.noindex);
+      const activeMailer = mailer ?? envMailer(env, siteName);
+      const pageFn = (htmlBody, status = 200, opts = {}) =>
+        new Response(String(htmlBody), {
+          status,
+          headers: htmlHeaders(nonce, {
+            allowTurnstile: Boolean(opts.allowTurnstile),
+            allowScript: Boolean(opts.allowScript),
+            extra: {
+              'cache-control': opts.cache ?? 'no-store',
+              'x-greenput-tenant': siteId,
+            },
+          }),
+        });
+
+      // Branded favicon SVG/ICO and robots.txt parity.
+      if (isRead && pathname === '/favicon.svg') {
+        return new Response(hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
+          headers: {
+            'content-type': 'image/svg+xml; charset=utf-8',
+            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
+            'cache-control': 'public, max-age=86400',
+            ...baseSecurityHeaders(),
+          },
+        });
+      }
+      if (isRead && pathname === '/favicon.ico') {
+        return new Response(faviconIco(branded), {
+          headers: {
+            'content-type': 'image/x-icon',
+            'cache-control': 'public, max-age=86400',
+            ...baseSecurityHeaders(),
+          },
+        });
+      }
+      if (isRead && pathname === '/robots.txt') {
+        const robots = isNoindex
+          ? 'User-agent: *\nDisallow: /\n'
+          : 'User-agent: *\nDisallow: /app\nDisallow: /app/\nDisallow: /login\nDisallow: /owner-setup\nDisallow: /api/\n';
+        return new Response(robots, {
+          headers: {
+            'content-type': 'text/plain; charset=utf-8',
+            'cache-control': 'public, max-age=3600',
+            ...baseSecurityHeaders(),
+          },
+        });
+      }
+
+      // F14 preferences center on public hosts.
+      if (!ownerHost && (pathname === '/preferences' || pathname.startsWith('/preferences/') || (pathname.startsWith('/api/preferences/') && !pathname.startsWith('/api/preferences/owner/')))) {
+        const prefRes = await preferencesRoute(request, env, { content: branded });
+        if (prefRes) return prefRes;
+      }
 
       // Shared CMP routes (/cookie-settings, /api/consent, etc.) on public hosts.
       if (cmpConfig.enabled && !ownerHost) {
-        const home = `/${siteId}`;
         const cmpRes = await cmpRoutes(
           {
             c: tenantDescriptor,
@@ -449,22 +528,39 @@ export function createTenantSiteWorker({
             paths: { login: '/login' },
             nonce,
             home: '/',
-            page: (htmlBody, status = 200, opts = {}) =>
-              new Response(String(htmlBody), {
-                status,
-                headers: htmlHeaders(nonce, {
-                  allowTurnstile: Boolean(opts.allowTurnstile),
-                  extra: {
-                    'cache-control': opts.cache ?? 'no-store',
-                    'x-greenput-tenant': siteId,
-                    ...(home ? {} : {}),
-                  },
-                }),
-              }),
+            page: pageFn,
           },
           cmpConfig,
         );
         if (cmpRes) return cmpRes;
+      }
+
+      // Double opt-in, unsubscribe, booking links, Stripe webhook, and private /lead-form parity.
+      if (
+        pathname.startsWith('/confirm/') ||
+        pathname.startsWith('/unsubscribe/') ||
+        pathname === '/verify' ||
+        pathname.startsWith('/b/') ||
+        pathname === '/api/stripe/webhook' ||
+        (ownerHost && pathname === PRIVATE_FORM_PATH)
+      ) {
+        const routed = await leadRoutes({
+          c: branded,
+          request,
+          env,
+          url,
+          method,
+          isRead,
+          path: pathname,
+          prefix: '',
+          ownerHost,
+          paths: OWNER_PATHS,
+          nonce,
+          home: '/',
+          page: pageFn,
+          mailer: activeMailer,
+        });
+        if (routed) return routed;
       }
 
       // Lead submission endpoint — forwards to dl-leads via env.LEADS service binding.
@@ -475,13 +571,13 @@ export function createTenantSiteWorker({
             return json({ ok: false, error: 'unauthorized', message: 'Sign in again to send a lead.' }, 401);
           }
           const normalizedReq = await normalizeLeadRequest(request);
-          return submitLead(tenantDescriptor, normalizedReq, env, PRIVATE_FORM_PATH, undefined, mailer);
+          return submitLead(tenantDescriptor, normalizedReq, env, PRIVATE_FORM_PATH, undefined, activeMailer);
         }
         const normalizedReq = await normalizeLeadRequest(request);
-        return submitLead(tenantDescriptor, normalizedReq, env, '/', undefined, mailer);
+        return submitLead(tenantDescriptor, normalizedReq, env, '/', undefined, activeMailer);
       }
 
-      // Private host passkey login page.
+      // Private host passkey login page, owner-setup, logout, and WebAuthn API.
       if (ownerHost && isRead && pathname === '/login') {
         const loginRendered = renderPasskeyLoginHtml({ manifest, siteName, backHref: '/' });
         return htmlResponse(loginRendered, nonce, {
@@ -490,6 +586,37 @@ export function createTenantSiteWorker({
           tenantId: siteId,
         });
       }
+      if (ownerHost && isRead && pathname === '/owner-setup') {
+        const who = await requireOwner(request, env);
+        return pageFn(
+          ownerSetup(branded, { nonce, signedIn: !who.deny, email: who.deny ? '' : who.email, paths: OWNER_PATHS }),
+          200,
+          { allowScript: true, cache: 'no-store' },
+        );
+      }
+      if (ownerHost && (isRead || method === 'POST') && (pathname === '/logout' || pathname === '/api/auth/logout')) {
+        const secure = url.protocol === 'https:';
+        const clearCookie = buildOwnerSessionCookie('', { secure, maxAge: 0 });
+        if (pathname === '/api/auth/logout') {
+          const res = json({ ok: true });
+          const headers = new Headers(res.headers);
+          headers.append('set-cookie', clearCookie);
+          return new Response(res.body, { status: 200, headers });
+        }
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: '/login',
+            'set-cookie': clearCookie,
+            'cache-control': 'no-store',
+            ...baseSecurityHeaders(),
+          },
+        });
+      }
+      if (ownerHost && method === 'POST' && pathname === '/api/auth/login/options') return auth.authLoginOptions(branded, url, env);
+      if (ownerHost && method === 'POST' && pathname === '/api/auth/login/verify') return auth.authLoginVerify(branded, url, request, env, {});
+      if (ownerHost && method === 'POST' && pathname === '/api/auth/register/options') return auth.authRegisterOptions(branded, url, env);
+      if (ownerHost && method === 'POST' && pathname === '/api/auth/register/verify') return auth.authRegisterVerify(branded, url, request, env, {});
 
       // Fail-closed passkey gate on owner-only private host routes.
       if (ownerHost && requiresOwnerAuth(pathname)) {
@@ -517,11 +644,35 @@ export function createTenantSiteWorker({
             tenantId: siteId,
           });
         }
+        if (isRead && (pathname === '/leads' || pathname === '/leads.csv')) {
+          const routed = await ownerRoutes({
+            c: branded,
+            request,
+            env,
+            url,
+            method,
+            isRead,
+            path: pathname === '/leads' ? '/app/leads' : '/app/leads.csv',
+            prefix: '',
+            ownerHost,
+            paths: OWNER_PATHS,
+            nonce,
+            home: '/',
+            page: pageFn,
+            who,
+          });
+          if (routed) return routed;
+        }
+        if (isRead && pathname === '/app') {
+          const stats = await hubStats({ c: branded, request, env, url, method, isRead, path: '/app', prefix: '', ownerHost, paths: OWNER_PATHS, nonce, home: '/', page: pageFn });
+          return pageFn(hub(branded, { nonce, email: who.email, total: stats.total, stats, links: [], paths: OWNER_PATHS }), 200, { cache: 'no-store' });
+        }
       }
 
       const hooks = {
         leadFormAction: '/api/lead',
         turnstileSiteKey,
+        consentVersion: CONSENT_VERSION,
         onPrivacySettingsHref: '/cookie-settings',
         ownerLoginHref: ownerHost ? '/login' : undefined,
         legalDocs: [

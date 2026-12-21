@@ -3,6 +3,14 @@
   "kind": "worker",
   "config": "services/tenant-site/wrangler.toml",
   "artifact": "dist/apps/tenant-site-worker/index.js",
+  "secrets": [
+    "OWNER_EMAILS",
+    "OWNER_AUTH_SECRET",
+    "OWNER_SETUP_TOKEN",
+    "TEST_OWNER_EMAILS",
+    "EMAIL_FROM",
+    "MAIL_SENDING"
+  ],
   "stages": {
     "staging": {
       "env": "staging",
@@ -15,7 +23,10 @@
     "production": {
       "env": null,
       "url": "service-binding-only",
-      "blocked": "owner wave cutover (T920103) — staging preview live first"
+      "d1": {
+        "database": "dl-leads",
+        "seed": "seed.sql"
+      }
     }
   },
   "lighthouse": []

@@ -16,6 +16,13 @@ migrations_dir = "../leads/migrations"
 binding = "LEADS"
 service = "dl-leads"
 
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["hello@notify.greenput.com"]
+
+[vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAAGUwXUM0-4nsXFna"
+
 [env.staging]
 name = "gp-tenant-site-staging"
 workers_dev = true
@@ -23,6 +30,7 @@ routes = []
 [env.staging.vars]
 ALLOW_PREVIEW_HOST = "true"
 DEFAULT_PREVIEW_HOST = "greenput.com"
+TURNSTILE_SITE_KEY = "0x4AAAAAAGUyuK_Dx6XpaYx2"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "dl-leads-staging"
