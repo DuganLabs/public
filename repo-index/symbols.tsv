@@ -9892,6 +9892,7 @@ parsePmRefs	function	libs/pm/src/merge.js	16
 parseProduct	export	libs/pm/src/index.js	2
 parseProduct	function	libs/pm/src/model.js	103
 parseProposals	function	libs/pm/src/runner.js	40
+parseProtectedWorkerNames	function	tools/deploy/retire-workers.mjs	13
 parseQuery	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 parseQuery	function	apps/basenative-framework/workspace/packages/router/src/match.js	55
 parseQuery	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	44
@@ -11154,6 +11155,7 @@ RetentionJobError	class	services/leads/src/retention.js	44
 RetentionScheduleError	class	services/leads/src/retention.js	36
 RETIRED_BN_ALIASES	export	libs/basenative/src/token-map.js	275
 RETIRED_COOKIE	export	apps/pendingbusiness/private/workspace/worker/src/auth/owner-session.ts	22
+retireWorkers	function	tools/deploy/retire-workers.mjs	69
 retrieveCharge	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	576
 retrieveConnectAccount	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	627
 retrieveStripeCustomer	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	197

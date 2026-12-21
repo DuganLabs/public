@@ -146,6 +146,17 @@ if [[ -n "$d1db" ]]; then
   fi
 fi
 
+if [[ "$kind" == "worker" && -z "$env_name" ]]; then
+  retire_list=$(j_list retireWorkers)
+  if [[ -n "$retire_list" ]]; then
+    if [[ "$dry" == "--dry-run" ]]; then
+      echo "[dry-run] node tools/deploy/retire-workers.mjs ${cfg}"
+    else
+      node tools/deploy/retire-workers.mjs "$cfg"
+    fi
+  fi
+fi
+
 if [[ "$dry" == "--dry-run" ]]; then echo "(dry-run) would deploy ${app} -> ${stage} ${url}"; exit 0; fi
 echo "deployed ${app} -> ${stage} ${url}"
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "- **${app}** → ${stage}: ${url}" >> "$GITHUB_STEP_SUMMARY"; fi
