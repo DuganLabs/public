@@ -10,7 +10,7 @@
 */
 
 import { d1ShareCards } from "../_shared/d1.js";
-import brand from "../../../www/brand/brand.t4bs.json" with { type: "json" };
+import brand from "../../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.json" with { type: "json" };
 
 const esc = (s) => String(s)
   .replace(/&/g, "&amp;")

@@ -46,7 +46,7 @@ import "@basenative/combobox/css";
    package's palette — it wins regardless of layer order because it's
    deliberately unlayered (see that file's own comment). */
 import "@basenative/components/tokens.css";
-import "../../../../www/brand/brand.t4bs.css";
+import "../../../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.css";
 import "@basenative/components/states.css";
 
 import { signal, effect } from "@basenative/runtime";

@@ -22,21 +22,15 @@ This index extends, and does not replace, `AGENTS.md`, `standards/`, `docs/`, an
 |---|---|---|---|---|
 | audit | `tools/audit` | Post-deploy Lighthouse audit (report-only). | — | — |
 | auth-tools | `tools/auth` | Read-only test owner (svc-test-owner) tools: sign-in check and enrollment with a CDP virtual passkey, orphan test-passkey removal, and the one-step revoke. | — | — |
-| basenative | `apps/basenative/www` | Coming-soon site for basenative.com (BaseNative marketing). | `dl-basenative` | basenative.com |
 | brand-tools | `tools/brand` | Brand marks, favicons, OG template and fill/hue contrast reports (tools/brand), with their tests. | — | — |
 | ci-tools | `tools/ci` | Repo CI guards: guard.sh, protected paths, and the rebase guard that stops a push whose rebase lost test edits. | — | — |
 | deploy-tools | `tools/deploy` | Deploy plan and fingerprint: CI skips a deploy when the built bundle is unchanged (tests for tools/deploy). | — | — |
-| duganlabs | `apps/duganlabs/www` | Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker. | `dl-duganlabs` | duganlabs.com |
 | duganlabs-private | `apps/duganlabs/private` | Legacy duganlabs.com site, now served at private.duganlabs.com. | `duganlabs-private` | private.duganlabs.com |
-| greenput | `apps/greenput` | Coming-soon site for greenput.com, with a private-host gate to the marketing Worker. | `dl-greenput` | greenput.com |
 | greenput-platform | `apps/greenput-platform` | GreenPut product workspace: API, platform app, marketing, tenant sites, brand assets. | `greenput-api` | — |
 | leads | `services/leads` | Shared dl-leads Worker + D1 lead store. No public route; reached only via the LEADS service binding. | `dl-leads` | service binding only |
-| pendingbusiness | `apps/pendingbusiness/www` | Coming-soon site for pendingbusiness.com, with an APP binding to the private app. | `dl-pendingbusiness` | pendingbusiness.com |
 | pendingbusiness-app | `apps/pendingbusiness/private` | Private PendingBusiness app, served at private.pendingbusiness.com. | `pending-business` | — |
-| t4bs | `apps/t4bs/www` | Coming-soon site for t4bs.com. | `dl-t4bs` | t4bs.com |
 | t4bs-game | `apps/t4bs/private` | T4BS word-puzzle game (Cloudflare Pages) at private.t4bs.com. | `t4bs` | private.t4bs.com |
 | tenant-site-worker | `services/tenant-site` | Root-workspace multi-tenant Cloudflare Worker serving GreenPut tenants from D1 tenant_site_configs + tenant_hostnames via the BaseNative declarative builder (ADR 0008, ADR 0011, ADR 0012). | `gp-tenant-site` | hipowerinc.com |
-| warrendugan | `apps/warrendugan/www` | Coming-soon site for warrendugan.com, with a private-host gate to the legacy site. | `dl-warrendugan` | warrendugan.com |
 | warrendugan-private | `apps/warrendugan/private` | Legacy warrendugan.com site, now served at private.warrendugan.com/site. | `warrendugan-private` | private.warrendugan.com/site |
 
 ## Libraries

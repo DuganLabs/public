@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const game = join(root, 'apps/t4bs/private');
 const pub = join(game, 'public');
-const brand = join(root, 'apps/t4bs/www/brand');
+const brand = join(root, 'services/tenant-site/tenants/t4bs/brand');
 const args = process.argv.slice(2);
 const opt = n => args.find(a => a.startsWith('--' + n + '='))?.slice(n.length + 3);
 

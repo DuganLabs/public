@@ -212,12 +212,12 @@ test('CLI --check fails on a real source edit adding a sensitive field or geoloc
     writeFileSync(render, src);
 
     // 3. browser geolocation API used by a site source
-    const site = resolve(tmp, 'apps/greenput/src/index.js');
+    const site = resolve(tmp, 'services/tenant-site/src/index.js');
     const siteSrc = readFileSync(site, 'utf8');
     writeFileSync(site, siteSrc + '\nnavigator.geolocation.watchPosition(() => {});\n');
     const api = run('--check');
     assert.equal(api.status, 1);
-    assert.match(api.stderr, /sensitive-data guard: greenput: apps\/greenput\/src\/index\.js uses the browser geolocation API/);
+    assert.match(api.stderr, /sensitive-data guard: shared: services\/tenant-site\/src\/index\.js uses the browser geolocation API/);
     writeFileSync(site, siteSrc);
     assert.equal(run('--check').status, 0);
   } finally {

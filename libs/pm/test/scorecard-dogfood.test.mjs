@@ -190,11 +190,11 @@ function envWith(rows = LEADS_ROWS, status = 200) {
       OWNER_EMAILS: 'owner@example.org',
       TEST_OWNER_EMAILS: 'svc-test-owner@example.org',
       LEADS: { fetch: async (u) => { calls.push(String(u)); if (!String(u).startsWith('https://leads.internal/scorecard')) return new Response(JSON.stringify({ leads: [], stats: { total: 3, last7: 1, last1: 0, sources: 0 }, sourceList: [] })); return new Response(JSON.stringify(rows), { status, headers: { 'content-type': 'application/json' } }); } },
-      UPSTREAM: { fetch: async () => new Response('LEGACY') },
+      UPSTREAM_DUGANLABS: { fetch: async () => new Response('LEGACY') },
     },
   };
 }
-const loadWorker = async () => (await import('../../../apps/duganlabs/www/src/index.js')).default;
+const loadWorker = async () => (await import('../../../services/tenant-site/src/private-hosts.js')).getPrivateHandler('duganlabs');
 const cookieFor = async (email, env) => OWNER_SESSION_COOKIE + '=' + (await signOwnerSession(email, env.OWNER_AUTH_SECRET));
 const PII = [/leak@example\.com/, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/, /\b\d{1,3}(?:\.\d{1,3}){3}\b/];
 

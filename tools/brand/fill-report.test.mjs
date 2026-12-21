@@ -105,13 +105,13 @@ test('T278216 override: table, JSON and sheet show the override ring with its co
     mkdirSync(join(dir, 'tools/deploy'), { recursive: true });
     mkdirSync(join(dir, 'libs/basenative/src'), { recursive: true });
     symlinkSync(join(root, 'libs/basenative/node_modules'), join(dir, 'libs/basenative/node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
-    mkdirSync(join(dir, 'apps/basenative/www'), { recursive: true });
+    mkdirSync(join(dir, 'services/tenant-site/tenants/basenative'), { recursive: true });
     for (const f of ['tools/brand/fill-report.mjs', 'tools/brand/color-metrics.mjs', 'tools/deploy/app-dir.mjs', 'libs/basenative/src/brand.js']) {
       writeFileSync(join(dir, f), readFileSync(join(root, f)));
     }
-    const content = JSON.parse(readFileSync(join(root, 'apps/basenative/www/content.json'), 'utf8'));
+    const content = JSON.parse(readFileSync(join(root, 'services/tenant-site/tenants/basenative/content.json'), 'utf8'));
     content.brand.ring = '#AD8900';
-    writeFileSync(join(dir, 'apps/basenative/www/content.json'), JSON.stringify(content, null, 2));
+    writeFileSync(join(dir, 'services/tenant-site/tenants/basenative/content.json'), JSON.stringify(content, null, 2));
     const url = pathToFileURL(join(dir, 'tools/brand/fill-report.mjs')).href;
     const mod = await import(url);
     // rows() resolves apps from the cwd, so evaluate it inside the fixture copy.

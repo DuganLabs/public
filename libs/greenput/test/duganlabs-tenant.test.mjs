@@ -1,25 +1,25 @@
-// duganlabs (the parent company site) runs on createTenant behind the BaseNative private gate (ADR 0008 P5c).
+// duganlabs (the parent company site) runs on gp-tenant-site via createTenant behind the BaseNative private gate (ADR 0008, E19).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateTenant } from '../src/index.js';
 
-const read = (f) => readFileSync(new URL('../../../apps/duganlabs/www/' + f, import.meta.url), 'utf8');
+const read = (f) => readFileSync(new URL('../../../' + f, import.meta.url), 'utf8');
 
-test('duganlabs: createTenant + createPrivateGate from BaseNative, no coming-soon import', () => {
-  const entry = read('src/index.js');
-  assert.match(entry, /import \{ createPrivateGate, serviceUpstream \} from '@duganlabs\/basenative';/);
+test('duganlabs: createTenant + createPrivateGate from BaseNative inside gp-tenant-site, no coming-soon import', () => {
+  const entry = read('services/tenant-site/src/private-hosts.js');
+  assert.match(entry, /import \{ createPrivateGate, originUpstream, serviceUpstream \} from '@duganlabs\/basenative';/);
   assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
-  assert.match(entry, /createPrivateGate\(createTenant\(content, brandAssets, \{ links \}\)/);
+  assert.match(entry, /duganlabs: \(\) => createPrivateGate\(\s*createTenant\(duganlabsContent, duganlabsBrand/);
   assert.match(entry, /import \{ portfolioUpstream, PORTFOLIO_LINK \} from '@duganlabs\/pm\/portfolio';/);
   assert.doesNotMatch(entry, /coming-soon/);
-  const pkg = JSON.parse(read('package.json'));
+  const pkg = JSON.parse(read('services/tenant-site/package.json'));
   assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
   assert.equal(pkg.dependencies['@duganlabs/basenative'], 'workspace:*');
   assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
   assert.equal(pkg.dependencies['@duganlabs/pm'], 'workspace:*');
-  assert.deepEqual(JSON.parse(read('project.json')).implicitDependencies, ['basenative-kit', 'greenput-kit', 'pm']);
-  const content = JSON.parse(read('content.json'));
+  assert.deepEqual(JSON.parse(read('services/tenant-site/project.json')).implicitDependencies, ['basenative-kit', 'greenput-kit', 'pm']);
+  const content = JSON.parse(read('services/tenant-site/tenants/duganlabs/content.json'));
   assert.equal(content.leadsScope, 'all');
   assert.deepEqual(validateTenant(content), []);
 });

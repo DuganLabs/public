@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { login } from '../src/render.js';
 import { withBrand } from '../src/brand.js';
 
-const C = withBrand(JSON.parse(readFileSync(new URL('../../../apps/t4bs/www/content.json', import.meta.url), 'utf8')));
+const C = withBrand(JSON.parse(readFileSync(new URL('../../../services/tenant-site/tenants/t4bs/content.json', import.meta.url), 'utf8')));
 
 function clientScript() {
   const html = login(C, { nonce: 'n', host: 'private.t4bs.com' }).toString();

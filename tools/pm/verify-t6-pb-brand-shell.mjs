@@ -20,7 +20,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ws = join(root, 'apps/pendingbusiness/private/workspace');
 const src = join(ws, 'apps/site/src');
 const pub = join(src, 'public');
-const brand = join(root, 'apps/pendingbusiness/www/brand');
+const brand = join(root, 'services/tenant-site/tenants/pendingbusiness/brand');
 const args = process.argv.slice(2);
 const flag = n => args.includes('--' + n);
 const opt = n => args.find(a => a.startsWith('--' + n + '='))?.slice(n.length + 3);
@@ -58,7 +58,7 @@ const same = (a, b) => existsSync(a) && existsSync(b) && Buffer.compare(read(a),
 // ---- AC1: favicon set --------------------------------------------------------------------
 console.log('== AC1 favicon, PNG fallbacks, /favicon.ico, 180x180 apple-touch ==');
 const svg = join(pub, 'favicon.svg');
-check('favicon.svg is byte-identical to apps/pendingbusiness/www/brand/favicon.svg', same(svg, join(brand, 'favicon.svg')));
+check('favicon.svg is byte-identical to services/tenant-site/tenants/pendingbusiness/brand/favicon.svg', same(svg, join(brand, 'favicon.svg')));
 const svgText = existsSync(svg) ? text(svg) : '';
 check('favicon.svg is mono: black in light, white in dark, transparent (no background)',
   /color:#000000/i.test(svgText) && /prefers-color-scheme:dark\)\{\.g\{color:#ffffff/i.test(svgText) && !/<rect/.test(svgText));
@@ -141,7 +141,7 @@ check('no hard-coded status colour left in the login rules', !/#11743f|#b4231b/i
 
 // ---- AC3: OG ------------------------------------------------------------------------------
 console.log('== AC3 branded 1200x630 OG card ==');
-check('og-default.png is byte-identical to apps/pendingbusiness/www/brand/og-home.png', same(join(pub, 'og-default.png'), join(brand, 'og-home.png')));
+check('og-default.png is byte-identical to services/tenant-site/tenants/pendingbusiness/brand/og-home.png', same(join(pub, 'og-default.png'), join(brand, 'og-home.png')));
 {
   const d = png(join(pub, 'og-default.png'));
   check('og-default.png is 1200x630', d.sig && d.w === 1200 && d.h === 630, d.w + 'x' + d.h);

@@ -20,7 +20,8 @@ registerHooks({
   },
 });
 
-const { default: greenputWorker } = await import('../../../apps/greenput/src/index.js');
+const { getPrivateHandler } = await import('../../../services/tenant-site/src/private-hosts.js');
+const greenputWorker = getPrivateHandler('greenput');
 
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 const SECRET = 'unit-test-consent-secret-0123456789';
@@ -40,7 +41,7 @@ function makeEnv(calls = []) {
         });
       },
     },
-    UPSTREAM: { fetch: async () => new Response('LEGACY') },
+    UPSTREAM_GREENPUT: { fetch: async () => new Response('LEGACY') },
   };
 }
 

@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const STYLES = readFileSync(join(here, "..", "src", "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-const BRAND = readFileSync(join(here, "..", "..", "www", "brand", "brand.t4bs.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const BRAND = readFileSync(join(here, "..", "..", "..", "..", "services", "tenant-site", "tenants", "t4bs", "brand", "brand.t4bs.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 function token(css, name) {
   const m = css.match(new RegExp(name.replace(/-/g, "\\-") + "\\s*:\\s*([^;]+);"));

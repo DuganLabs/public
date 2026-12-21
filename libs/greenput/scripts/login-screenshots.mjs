@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createTenant as createSite } from '../src/tenant.js';
 
-const c = JSON.parse(readFileSync(new URL('../../../apps/pendingbusiness/www/content.json', import.meta.url), 'utf8'));
+const c = JSON.parse(readFileSync(new URL('../../../services/tenant-site/tenants/pendingbusiness/content.json', import.meta.url), 'utf8'));
 const site = createSite(c);
 const env = {
   LEADS: { fetch: async () => new Response(JSON.stringify({ ok: true, passkeys: [] })) },

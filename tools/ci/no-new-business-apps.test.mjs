@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALLOWED_APPS, checkAppDirs } from './no-new-business-apps.mjs';
+import { ALLOWED_APPS, checkAppDirs, checkRetiredSitePaths } from './no-new-business-apps.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..');
@@ -25,10 +25,29 @@ test('checkAppDirs fails on unknown apps/acme-plumbing directory', () => {
   );
 });
 
+test('checkRetiredSitePaths forbids apps/<any>/www/ and bespoke root Workers outside platform workspaces', () => {
+  assert.equal(
+    checkRetiredSitePaths([
+      'apps/greenput/pm/cards/T1.md',
+      'apps/pendingbusiness/private/workspace/package.json',
+      'apps/greenput-platform/workspace/package.json',
+      'apps/basenative-framework/workspace/package.json',
+    ]).ok,
+    true,
+  );
+  const badWww = checkRetiredSitePaths(['apps/duganlabs/www/src/index.js']);
+  assert.equal(badWww.ok, false);
+  assert.match(badWww.violations[0], /apps\/duganlabs\/www: retired marketing www\/ folders are forbidden/);
+
+  const badRoot = checkRetiredSitePaths(['apps/greenput/wrangler.toml', 'apps/greenput/src/index.js']);
+  assert.equal(badRoot.ok, false);
+  assert.equal(badRoot.violations.length, 2);
+});
+
 test('no-new-business-apps CLI exits 0 on current repo', () => {
   const out = execFileSync(process.execPath, [SCRIPT], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
   });
-  assert.match(out, /^no-new-business-apps: ok \(\d+ tracked apps\/ directories, all allowlisted\)/);
+  assert.match(out, /^no-new-business-apps: ok \(\d+ tracked apps\/ directories, all allowlisted, zero retired www\/ or bespoke Workers\)/);
 });

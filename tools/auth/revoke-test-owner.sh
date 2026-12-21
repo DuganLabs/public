@@ -11,9 +11,8 @@ cd "$(git rev-parse --show-toplevel)"
 for cfg in "${cfgs[@]}"; do
   doppler secrets delete TEST_OWNER_EMAILS TEST_OWNER_CREDENTIALS -p duganlabs -c "$cfg" -y >/dev/null 2>&1 && echo "doppler duganlabs/$cfg: test-owner keys removed" || echo "doppler duganlabs/$cfg: nothing to remove"
 done
-for f in apps/*/www/content.json apps/greenput/content.json; do
-  [[ -f "$f" ]] || continue
-  conf="$(dirname "$f")/wrangler.toml"; [[ -f "$conf" ]] || continue
+for conf in services/tenant-site/wrangler.toml apps/*/www/wrangler.toml apps/greenput/wrangler.toml; do
+  [[ -f "$conf" ]] || continue
   if doppler run -p duganlabs -c repository -- npx --yes wrangler@4 secret delete TEST_OWNER_EMAILS -c "$conf" "${env_args[@]}" --force >/dev/null 2>&1; then
     echo "revoked: $conf ($stage)"
   else

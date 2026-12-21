@@ -18,16 +18,16 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const SEED_TIMESTAMP = '2026-12-20T00:00:00.000Z';
 
 export const DOMAIN_SOURCES = Object.freeze([
-  Object.freeze({ slug: 'basenative', contentPath: 'apps/basenative/www/content.json' }),
+  Object.freeze({ slug: 'basenative', contentPath: 'services/tenant-site/tenants/basenative/content.json' }),
   Object.freeze({ slug: 'boxsized', contentPath: 'services/tenant-site/tenants/boxsized/content.json' }),
-  Object.freeze({ slug: 'duganlabs', contentPath: 'apps/duganlabs/www/content.json' }),
-  Object.freeze({ slug: 'greenput', contentPath: 'apps/greenput/content.json' }),
+  Object.freeze({ slug: 'duganlabs', contentPath: 'services/tenant-site/tenants/duganlabs/content.json' }),
+  Object.freeze({ slug: 'greenput', contentPath: 'services/tenant-site/tenants/greenput/content.json' }),
   Object.freeze({ slug: 'hipowerinc', contentPath: 'services/tenant-site/tenants/hipowerinc/content.json' }),
-  Object.freeze({ slug: 'pendingbusiness', contentPath: 'apps/pendingbusiness/www/content.json' }),
-  Object.freeze({ slug: 't4bs', contentPath: 'apps/t4bs/www/content.json' }),
+  Object.freeze({ slug: 'pendingbusiness', contentPath: 'services/tenant-site/tenants/pendingbusiness/content.json' }),
+  Object.freeze({ slug: 't4bs', contentPath: 'services/tenant-site/tenants/t4bs/content.json' }),
   Object.freeze({ slug: 'theduganhouse', contentPath: 'services/tenant-site/tenants/theduganhouse/content.json' }),
   Object.freeze({ slug: 'visitnorthwood', contentPath: 'services/tenant-site/tenants/visitnorthwood/content.json' }),
-  Object.freeze({ slug: 'warrendugan', contentPath: 'apps/warrendugan/www/content.json' }),
+  Object.freeze({ slug: 'warrendugan', contentPath: 'services/tenant-site/tenants/warrendugan/content.json' }),
   Object.freeze({ slug: 'warrenmd', contentPath: 'services/tenant-site/tenants/warrenmd/content.json' }),
 ]);
 

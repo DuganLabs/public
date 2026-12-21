@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
  * parts that can break inside this workspace red in its own CI.
  */
 const SRC = resolve(process.cwd(), 'src');
-const BRAND_DIR = resolve(process.cwd(), '../../../../www/brand');
+const BRAND_DIR = resolve(process.cwd(), '../../../../../../services/tenant-site/tenants/pendingbusiness/brand');
 const css = readFileSync(resolve(SRC, 'styles.css'), 'utf8');
 const brandCss = readFileSync(resolve(BRAND_DIR, 'brand.pendingbusiness.css'), 'utf8');
 const brandSheet = JSON.parse(
@@ -164,7 +164,7 @@ describe('page head', () => {
  * #475569; dark tint derived at #808fa5; theme-color injected by scripts/build.mjs.
  */
 const brand = JSON.parse(
-  readFileSync(resolve(process.cwd(), '../../../../www/content.json'), 'utf8'),
+  readFileSync(resolve(process.cwd(), '../../../../../../services/tenant-site/tenants/pendingbusiness/content.json'), 'utf8'),
 ).brand as { primary: string };
 
 describe('pendingbusiness brand block (T10)', () => {

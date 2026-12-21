@@ -137,7 +137,8 @@ test('rel=icon tags: SVG and light/dark media PNGs first, /favicon.ico last as a
 });
 
 test('apex and private.<d> serve the same favicon bytes and the same rel=icon tags (duganlabs Worker)', async () => {
-  const { default: worker } = await import('../../../apps/duganlabs/www/src/index.js');
+  const { getPrivateHandler } = await import('../../../services/tenant-site/src/private-hosts.js');
+  const worker = getPrivateHandler('duganlabs');
   const env = { LEADS: { fetch: async () => new Response('{}', { status: 404 }) } };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
   for (const path of ['/favicon.ico', '/favicon.svg', '/favicon-light.png', '/favicon-dark.png']) {

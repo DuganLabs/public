@@ -56,8 +56,9 @@ export async function snapshotAll() {
       ({ default: worker } = await import(entryUrl));
     } else {
       const assets = (await import(new URL('../../../' + dir + '/brand/assets.generated.js', import.meta.url))).default;
-      const site = createTenant(content, assets);
-      worker = createPrivateGate(site, {
+      const ownerMount = name === 'pendingbusiness' || name === 't4bs' ? '/owner' : undefined;
+      const site = createTenant(content, assets, ownerMount ? { ownerMount } : {});
+      worker = ownerMount ? site : createPrivateGate(site, {
         domain: content.domain,
         upstream: () => new Response('Not found', { status: 404 }),
         sitePaths: content.privateForm ? PRIVATE_FORM_SITE_PATHS : [],
