@@ -3,7 +3,7 @@
    keeps it portable across the @basenative/server SSR worker and
    any node:test consumers. */
 
-import brand from "../../../../www/brand/brand.t4bs.json" with { type: "json" };
+import brand from "../../../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.json" with { type: "json" };
 
 export default `<!DOCTYPE html>
 <html lang="en" dir="ltr">

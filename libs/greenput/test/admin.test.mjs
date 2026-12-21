@@ -12,7 +12,8 @@ registerHooks({
   },
 });
 
-const { default: worker } = await import('../../../apps/greenput/src/index.js');
+const { getPrivateHandler } = await import('../../../services/tenant-site/src/private-hosts.js');
+const worker = getPrivateHandler('greenput');
 
 const baseEnv = (upstreamCalls = []) => ({
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
@@ -20,7 +21,7 @@ const baseEnv = (upstreamCalls = []) => ({
   OWNER_EMAILS: 'owner@example.org',
   TEST_OWNER_EMAILS: 'svc-test-owner@example.org',
   LEADS: { fetch: async () => new Response(JSON.stringify({ leads: [], stats: { total: 0, last7: 0, last1: 0, sources: 0 }, sourceList: [] }), { headers: { 'content-type': 'application/json' } }) },
-  UPSTREAM: { fetch: async (req) => { upstreamCalls.push(req.url); return new Response('LEGACY'); } },
+  UPSTREAM_GREENPUT: { fetch: async (req) => { upstreamCalls.push(req.url); return new Response('LEGACY'); } },
 });
 
 const ctx = { waitUntil() {}, passThroughOnException() {} };

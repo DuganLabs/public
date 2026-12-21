@@ -55,7 +55,7 @@ function setWidgets(cwd, widgets) {
 const jsonFile = (p, edit) => { const v = JSON.parse(readFileSync(p, 'utf8')); edit(v); writeFileSync(p, JSON.stringify(v, null, 2) + '\n'); };
 /** The scaffold finished by hand: widget lists the domain, brand built, production unblocked. */
 function goLive(site) {
-  const real = join(repo, 'apps/t4bs/www/brand');
+  const real = join(repo, 'services/tenant-site/tenants/t4bs/brand');
   mkdirSync(join(site.app, 'brand'), { recursive: true });
   for (const f of readdirSync(real)) copyFileSync(join(real, f), join(site.app, 'brand', f));
   jsonFile(join(site.app, 'content.json'), (c) => { c.brand = { primary: '#1d1d1f', mark: 'zz', description: 'Throwaway.' }; });
@@ -162,10 +162,10 @@ test('preflight runs with file writes and the network blocked (and the block is 
   } finally { cleanup(site.cwd, empty); }
 });
 
-test('the brand file list the preflight checks matches what pnpm brand:build writes (apps/t4bs/www/brand)', () => {
+test('the brand file list the preflight checks matches what pnpm brand:build writes (services/tenant-site/tenants/t4bs/brand)', () => {
   const src = readFileSync(newApp, 'utf8');
   const list = JSON.parse(src.match(/const BRAND_FILES = (\[[^\]]+\]);/)[1].replaceAll("'", '"'));
-  const actual = readdirSync(join(repo, 'apps/t4bs/www/brand')).filter((f) => !/^brand\.[^.]+\.(css|json)$/.test(f));
+  const actual = readdirSync(join(repo, 'services/tenant-site/tenants/t4bs/brand')).filter((f) => !/^brand\.[^.]+\.(css|json)$/.test(f));
   assert.deepEqual([...list].sort(), actual.sort());
 });
 

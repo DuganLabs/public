@@ -21,7 +21,7 @@ import { onRequest } from "../functions/_middleware.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const game = join(here, "..");
 const pub = join(game, "public");
-const brand = join(game, "..", "www", "brand");
+const brand = join(game, "..", "..", "..", "services", "tenant-site", "tenants", "t4bs", "brand");
 const ASSETS = { js: "/assets/bn-hydrate.js", css: ["/assets/app.css"] };
 
 const ROUTES = {
@@ -161,7 +161,7 @@ describe("static brand files and /login", () => {
 import { deriveTheme, themeColors } from "../../../../libs/basenative/src/brand.js";
 import { onRequestGet as shareOnRequestGet } from "../functions/s/[id].js";
 
-const t4bsBrand = JSON.parse(readFileSync(join(game, "..", "www", "content.json"), "utf8")).brand;
+const t4bsBrand = JSON.parse(readFileSync(join(game, "..", "..", "..", "services", "tenant-site", "tenants", "t4bs", "content.json"), "utf8")).brand;
 const DERIVED_THEME_COLORS = themeColors(deriveTheme(t4bsBrand.primary));
 
 describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (brief F4)", () => {

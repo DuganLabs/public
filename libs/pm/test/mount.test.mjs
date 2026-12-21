@@ -208,30 +208,26 @@ test('sign-in page script accepts only a same-origin next path', async () => {
   globalThis.location = restore;
 });
 
-test('each domain worker is wired once, and duganlabs does not mount a second board', () => {
-  const retired = ['boxsized', 'hipowerinc', 'theduganhouse', 'visitnorthwood', 'warrenmd'];
+test('each domain worker is wired once on gp-tenant-site, and duganlabs does not mount a second board', () => {
+  const all = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
   const upstream = ['greenput', 'warrendugan'];
   const mounted = ['pendingbusiness', 't4bs'];
   const tenantWrangler = readFileSync('services/tenant-site/wrangler.toml', 'utf8');
-  for (const app of retired) {
-    assert.ok(tenantWrangler.includes(`private.${JSON.parse(readFileSync(`${appDir(app)}/content.json`, 'utf8')).domain}`), `${app} routed on gp-tenant-site`);
+  const privateHosts = readFileSync('services/tenant-site/src/private-hosts.js', 'utf8');
+  for (const app of all) {
+    const domain = JSON.parse(readFileSync(`${appDir(app)}/content.json`, 'utf8')).domain;
+    assert.ok(tenantWrangler.includes(`private.${domain}`), `${app} routed on gp-tenant-site`);
   }
-  for (const app of [...upstream, ...mounted, 'basenative']) {
-    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
-    assert.match(src, /mountPmBoard\(/, app);
-    assert.equal((src.match(/pmUpstream\(/g) ?? []).length, 0, app);
-  }
+  assert.equal((privateHosts.match(/mountPmBoard\(/g) ?? []).length, 10, '10 non-duganlabs domains mountPmBoard once');
+  assert.equal((privateHosts.match(/pmUpstream\(/g) ?? []).length, 0);
   for (const app of upstream) {
-    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
-    assert.match(src, /serviceUpstream\('UPSTREAM'\)/, app);
+    assert.match(privateHosts, new RegExp(`UPSTREAM_${app.toUpperCase()}`), app);
   }
   for (const app of mounted) {
-    const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
-    assert.match(src, /ownerMount: '\/owner'/, app);
+    assert.match(privateHosts, new RegExp(`${app}:\\s*\\(\\)\\s*=>[\\s\\S]*?ownerMount: '/owner'`), app);
   }
-  const dugan = readFileSync(`${appDir('duganlabs')}/src/index.js`, 'utf8');
-  assert.doesNotMatch(dugan, /mountPmBoard|pmUpstream/);
-  assert.match(dugan, /serviceUpstream\('UPSTREAM'\)/);
+  assert.match(privateHosts, /duganlabs: \(\) => createPrivateGate\(/);
+  assert.match(privateHosts, /serviceUpstream\('UPSTREAM_DUGANLABS'\)/);
 });
 
 test('sem can move a Ready card to Review only through In Progress', () => {

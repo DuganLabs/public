@@ -138,15 +138,18 @@ describe('T659804: invited members sign in to PendingBusiness on the shared /own
     // ownerMount, same env.invitedMember injection, same probe option), built from
     // the plain-JS shared libraries by path: the nested workspace cannot resolve
     // the site entry's @duganlabs/greenput and @duganlabs/pm imports in CI.
-    const { invitedMember } = await lib('apps/pendingbusiness/www/src/invited-members.js');
+    const { invitedMember } = await lib('services/tenant-site/src/invited-members.js');
     const { createSite } = await lib('libs/basenative/src/site.js');
     const { withOwnerSessionProbe } = await lib('libs/basenative/src/auth/session-probe.js');
     const content = JSON.parse(
-      readFileSync(path.join(ROOT, 'apps/pendingbusiness/www/content.json'), 'utf8'),
+      readFileSync(
+        path.join(ROOT, 'services/tenant-site/tenants/pendingbusiness/content.json'),
+        'utf8',
+      ),
     );
     const brandAssets = await import(
       /* @vite-ignore */ pathToFileURL(
-        path.join(ROOT, 'apps/pendingbusiness/www/brand/assets.generated.js'),
+        path.join(ROOT, 'services/tenant-site/tenants/pendingbusiness/brand/assets.generated.js'),
       ).href
     );
     const site = createSite(content, brandAssets.default, {
@@ -438,12 +441,13 @@ describe('T659804: invited members sign in to PendingBusiness on the shared /own
     expect(p.status).toBe(401);
   });
 
-  it('the dl-pendingbusiness entry opts in: it injects invitedMember on env and on the probe', () => {
-    const entry = readFileSync(path.join(ROOT, 'apps/pendingbusiness/www/src/index.js'), 'utf8');
-    expect(entry).toContain('site.fetch(request, { ...env, invitedMember }, ctx)');
-    expect(entry).toContain(
-      'withOwnerSessionProbe(withMembers(hub), { domain: content.domain, invitedMember })',
+  it('the gp-tenant-site entry opts in: it injects invitedMember on pendingbusiness env and on owner.internal probe', () => {
+    const entry = readFileSync(
+      path.join(ROOT, 'services/tenant-site/src/private-hosts.js'),
+      'utf8',
     );
+    expect(entry).toContain('invitedMember: pbInvitedMember');
+    expect(entry).toContain('domain: pendingbusinessContent.domain');
     expect(entry).toContain("siteOptions: { ownerMount: '/owner' }");
   });
 

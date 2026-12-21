@@ -16,10 +16,9 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*",
-        "{workspaceRoot}/apps/*/content.json",
-        "{workspaceRoot}/apps/*/www/content.json",
-        "{workspaceRoot}/apps/greenput/wrangler.toml",
-        "{workspaceRoot}/apps/greenput/deploy.json",
+        "{workspaceRoot}/services/tenant-site/tenants/*/content.json",
+        "{workspaceRoot}/services/tenant-site/wrangler.toml",
+        "{workspaceRoot}/services/tenant-site/deploy.json",
         "{workspaceRoot}/.github/workflows/ci.yml"
       ],
       "options": {

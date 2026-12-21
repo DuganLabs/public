@@ -207,7 +207,7 @@ test('no ad-hoc per-site lead endpoint remains: sites route signups only through
   const entries = readdirSync(join(ROOT, 'apps')).flatMap((app) => ['www/src/index.js', 'src/index.js'].map((p) => join(ROOT, 'apps', app, p))).filter((p) => { try { return statSync(p).isFile(); } catch { return false; } });
   const tenantsDir = join(ROOT, 'services/tenant-site/tenants');
   const retiredTenants = readdirSync(tenantsDir).filter((d) => { try { return statSync(join(tenantsDir, d, 'content.json')).isFile(); } catch { return false; } });
-  assert.ok(entries.length >= 6 && entries.length + retiredTenants.length >= 11, `found ${entries.length} site entries + ${retiredTenants.length} retired tenants`);
+  assert.ok(entries.length + retiredTenants.length >= 11, `found ${entries.length} site entries + ${retiredTenants.length} retired tenants`);
   for (const e of entries) assert.match(readFileSync(e, 'utf8'), /createTenant\b/, relative(ROOT, e) + ' uses createTenant');
   assert.match(readFileSync(join(ROOT, 'services/tenant-site/src/index.js'), 'utf8'), /submitLead\b/, 'tenant-site uses submitLead');
 });
@@ -221,7 +221,10 @@ test('PendingBusiness waitlist: single write path through the GreenPut signup in
   assert.deepEqual(callers, []);
   const writers = walk(pb).filter((f) => /INSERT\s+INTO\s+waitlist/i.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f));
   assert.deepEqual(writers, [], 'nothing writes the app waitlist table');
-  assert.match(readFileSync(join(pb, 'www/src/index.js'), 'utf8'), /createTenant\b/, 'the pendingbusiness.com apex uses the GreenPut signup');
-  const toml = readFileSync(join(pb, 'www/wrangler.toml'), 'utf8');
+  assert.match(readFileSync(join(ROOT, 'services/tenant-site/src/index.js'), 'utf8'), /submitLead\b/, 'the pendingbusiness.com apex uses the GreenPut signup');
+  const pbContent = JSON.parse(readFileSync(join(ROOT, 'services/tenant-site/tenants/pendingbusiness/content.json'), 'utf8'));
+  assert.equal(pbContent.signup?.enabled, true, 'pendingbusiness tenant config enables signup');
+  const toml = readFileSync(join(ROOT, 'services/tenant-site/wrangler.toml'), 'utf8');
   assert.match(toml, /binding\s*=\s*"LEADS"/, 'the apex reaches dl-leads through the LEADS binding');
+  assert.match(toml, /pendingbusiness\.com\/\*/, 'pendingbusiness.com routes to gp-tenant-site');
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { validateTenant, assertTenant, describeTenant, PRIVATE_FORM_PATH, CREDIT_TEXT, TURNSTILE_WIDGETS, sitekeyAllows } from '../src/index.js';
 import { appDir } from '../../../tools/deploy/app-dir.mjs';
+import { resolveTurnstileSiteKey } from '../../../services/tenant-site/src/index.js';
 
 const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const load = (s) => JSON.parse(readFileSync(new URL(`../../../${appDir(s)}/content.json`, import.meta.url), 'utf8'));
@@ -43,9 +44,12 @@ test('signup vertical: all 11 tenants turn it on with a sitekey whose widget all
     assert.equal(c.signup?.enabled, true, s);
     assert.ok(sitekeyAllows(c.signup.turnstileSitekey, c.domain), s);
     const wUrl = new URL(`../../../${appDir(s)}/wrangler.toml`, import.meta.url);
-    const wranglerUrl = existsSync(wUrl) ? wUrl : new URL('../../../services/tenant-site/wrangler.toml', import.meta.url);
+    const isDedicated = existsSync(wUrl);
+    const wranglerUrl = isDedicated ? wUrl : new URL('../../../services/tenant-site/wrangler.toml', import.meta.url);
     const top = readFileSync(wranglerUrl, 'utf8').split(/^\[env\./m)[0];
-    assert.equal(top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1], c.signup.turnstileSitekey, `${s}: wrangler.toml production TURNSTILE_SITE_KEY matches the contract`);
+    const wranglerKey = top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1];
+    const effectiveKey = isDedicated ? wranglerKey : resolveTurnstileSiteKey(c.domain, { TURNSTILE_SITE_KEY: wranglerKey });
+    assert.equal(effectiveKey, c.signup.turnstileSitekey, `${s}: production TURNSTILE_SITE_KEY matches the contract`);
     const d = describeTenant(c);
     assert.equal(d.publicForm, true, s);
     const { doubleOptIn, ...signup } = d.signup;

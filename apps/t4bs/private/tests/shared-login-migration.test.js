@@ -25,7 +25,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import { currentUser } from "../functions/_shared/util.js";
-import { withGamePasskeys } from "../../www/src/game-passkeys.js";
+import { withGamePasskeys } from "../../../../services/tenant-site/src/game-passkeys.js";
 import { createPasskeyAuth } from "../../../../libs/basenative/src/auth/passkeys.js";
 import { memoryPasskeyStore } from "../../../../libs/basenative/src/auth-store.js";
 import { withOwnerSessionProbe } from "../../../../libs/basenative/src/auth/session-probe.js";

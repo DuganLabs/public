@@ -95,7 +95,7 @@ function readSites() {
       const app = `tenant-site/tenants/${d}`;
       if (tsBlocked !== null) { skippedBlocked.push({ app, domain: c.domain, reason: tsBlocked }); continue; }
       const privateForm = c.privateForm === true;
-      const sitekey = tsSitekey ?? c.signup?.turnstileSitekey ?? null;
+      const sitekey = c.signup?.turnstileSitekey ?? tsSitekey ?? null;
       seen.add(c.domain);
       out.push({ app, domain: c.domain, source: c.source ?? d, sitekey, leadForm: privateForm ? null : c.leadForm ?? null, privateLeadForm: privateForm ? c.leadForm ?? null : null, privateForm, closed });
     }

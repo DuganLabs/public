@@ -115,7 +115,7 @@ test('generated assets are current: committed hashes match the SVG sources, PNGs
 
 test('Worker serves the brand assets with the right types', async () => {
   const raw = load('greenput');
-  const assets = (await import('../../../apps/greenput/brand/assets.generated.js')).default;
+  const assets = (await import('../../../services/tenant-site/tenants/greenput/brand/assets.generated.js')).default;
   const site = createSite(raw, assets);
   for (const [path, type] of [['/og.png', 'image/png'], ['/og/privacy.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/favicon.ico', 'image/x-icon'], ['/favicon-light.png', 'image/png'], ['/favicon-dark.png', 'image/png']]) {
     const r = await site.fetch(new Request(`https://greenput.com${path}`), {});

@@ -1,11 +1,6 @@
 packages:
   - 'apps/*'
-  - 'apps/basenative/www'
-  - 'apps/duganlabs/www'
-  - 'apps/pendingbusiness/www'
-  - 'apps/t4bs/www'
   - 'apps/t4bs/private'
-  - 'apps/warrendugan/www'
   - 'apps/duganlabs/private/worker'
   - 'apps/duganlabs/private/pages'
   - 'services/*'

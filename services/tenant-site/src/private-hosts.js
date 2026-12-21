@@ -44,29 +44,29 @@ import warrenmdContent from '../tenants/warrenmd/content.json' with { type: 'jso
 import warrenmdBrand from '../tenants/warrenmd/brand/assets.generated.js';
 import warrenmdPm from '../../../apps/warrenmd/pm/pm.generated.js';
 
-// Wave 2 content + brand assets (moved into tenants/<slug>/ in Wave 2 PR 3).
-import basenativeContent from '../../../apps/basenative/www/content.json' with { type: 'json' };
-import basenativeBrand from '../../../apps/basenative/www/brand/assets.generated.js';
+// Wave 2 content + brand assets (moved into services/tenant-site/tenants/<slug>/ in Wave 2 PR 3).
+import basenativeContent from '../tenants/basenative/content.json' with { type: 'json' };
+import basenativeBrand from '../tenants/basenative/brand/assets.generated.js';
 import basenativePm from '../../../apps/basenative/pm/pm.generated.js';
 
-import duganlabsContent from '../../../apps/duganlabs/www/content.json' with { type: 'json' };
-import duganlabsBrand from '../../../apps/duganlabs/www/brand/assets.generated.js';
+import duganlabsContent from '../tenants/duganlabs/content.json' with { type: 'json' };
+import duganlabsBrand from '../tenants/duganlabs/brand/assets.generated.js';
 import duganlabsPm from '../../../apps/duganlabs/pm/pm.generated.js';
 
-import greenputContent from '../../../apps/greenput/content.json' with { type: 'json' };
-import greenputBrand from '../../../apps/greenput/brand/assets.generated.js';
+import greenputContent from '../tenants/greenput/content.json' with { type: 'json' };
+import greenputBrand from '../tenants/greenput/brand/assets.generated.js';
 import greenputPm from '../../../apps/greenput/pm/pm.generated.js';
 
-import pendingbusinessContent from '../../../apps/pendingbusiness/www/content.json' with { type: 'json' };
-import pendingbusinessBrand from '../../../apps/pendingbusiness/www/brand/assets.generated.js';
+import pendingbusinessContent from '../tenants/pendingbusiness/content.json' with { type: 'json' };
+import pendingbusinessBrand from '../tenants/pendingbusiness/brand/assets.generated.js';
 import pendingbusinessPm from '../../../apps/pendingbusiness/pm/pm.generated.js';
 
-import t4bsContent from '../../../apps/t4bs/www/content.json' with { type: 'json' };
-import t4bsBrand from '../../../apps/t4bs/www/brand/assets.generated.js';
+import t4bsContent from '../tenants/t4bs/content.json' with { type: 'json' };
+import t4bsBrand from '../tenants/t4bs/brand/assets.generated.js';
 import t4bsPm from '../../../apps/t4bs/pm/pm.generated.js';
 
-import warrenduganContent from '../../../apps/warrendugan/www/content.json' with { type: 'json' };
-import warrenduganBrand from '../../../apps/warrendugan/www/brand/assets.generated.js';
+import warrenduganContent from '../tenants/warrendugan/content.json' with { type: 'json' };
+import warrenduganBrand from '../tenants/warrendugan/brand/assets.generated.js';
 import warrenduganPm from '../../../apps/warrendugan/pm/pm.generated.js';
 
 const PORTFOLIO_APPS = [
@@ -274,11 +274,7 @@ const PRIVATE_HANDLERS = {
 
 const handlerCache = new Map();
 
-/**
- * Dispatch a private.<domain> request for one of the 11 hosted domains.
- * Returns null if siteId is a dynamically onboarded tenant without a static handler.
- */
-export async function handlePrivateHost(siteId, request, env, ctx) {
+export function getPrivateHandler(siteId) {
   const factory = PRIVATE_HANDLERS[siteId];
   if (!factory) return null;
   let handler = handlerCache.get(siteId);
@@ -286,5 +282,15 @@ export async function handlePrivateHost(siteId, request, env, ctx) {
     handler = factory();
     handlerCache.set(siteId, handler);
   }
+  return handler;
+}
+
+/**
+ * Dispatch a private.<domain> request for one of the 11 hosted domains.
+ * Returns null if siteId is a dynamically onboarded tenant without a static handler.
+ */
+export async function handlePrivateHost(siteId, request, env, ctx) {
+  const handler = getPrivateHandler(siteId);
+  if (!handler) return null;
   return handler.fetch(request, env, ctx);
 }

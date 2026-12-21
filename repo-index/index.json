@@ -48,115 +48,6 @@
       "parent": null
     },
     {
-      "name": "basenative",
-      "type": "app",
-      "path": "apps/basenative/www",
-      "purpose": "Coming-soon site for basenative.com (BaseNative marketing).",
-      "domain": "basenative.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/basenative/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/basenative/www/wrangler.toml",
-        "artifact": "dist/apps/basenative/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-basenative-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://basenative.com"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/basenative/www/wrangler.toml",
-        "paths": [
-          "apps/basenative/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/basenative/www/wrangler.toml",
-            "names": [
-              "dl-basenative",
-              "EMAIL",
-              "dl-basenative-staging"
-            ],
-            "main": "apps/basenative/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS"
-            ],
-            "services": [
-              "dl-leads",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-basenative",
-          "EMAIL",
-          "dl-basenative-staging"
-        ],
-        "main": "apps/basenative/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS"
-        ],
-        "services": [
-          "dl-leads",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-basenative · production: https://basenative.com; staging: https://dl-basenative-staging.greenput.workers.dev",
-      "keyFiles": [
-        "apps/basenative/www/content.json",
-        "apps/basenative/www/src/index.js",
-        "apps/basenative/www/package.json",
-        "apps/basenative/www/project.json",
-        "apps/basenative/www/wrangler.toml",
-        "apps/basenative/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "basenative-kit",
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
-      "parent": null
-    },
-    {
       "name": "brand-tools",
       "type": "app",
       "path": "tools/brand",
@@ -219,120 +110,6 @@
       ],
       "test": "node --test 'tools/deploy/test/*.test.mjs'",
       "dependsOn": [],
-      "usedBy": [],
-      "parent": null
-    },
-    {
-      "name": "duganlabs",
-      "type": "app",
-      "path": "apps/duganlabs/www",
-      "purpose": "Coming-soon site for duganlabs.com, with a private-host gate to the legacy site Worker.",
-      "domain": "duganlabs.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/duganlabs/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/duganlabs/www/wrangler.toml",
-        "artifact": "dist/apps/duganlabs/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-duganlabs-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://duganlabs.com"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/duganlabs/www/wrangler.toml",
-        "paths": [
-          "apps/duganlabs/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/duganlabs/www/wrangler.toml",
-            "names": [
-              "dl-duganlabs",
-              "EMAIL",
-              "dl-duganlabs-staging"
-            ],
-            "main": "apps/duganlabs/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS",
-              "UPSTREAM"
-            ],
-            "services": [
-              "dl-leads",
-              "duganlabs-private",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-duganlabs",
-          "EMAIL",
-          "dl-duganlabs-staging"
-        ],
-        "main": "apps/duganlabs/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS",
-          "UPSTREAM"
-        ],
-        "services": [
-          "dl-leads",
-          "duganlabs-private",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-duganlabs · production: https://duganlabs.com; staging: https://dl-duganlabs-staging.greenput.workers.dev",
-      "keyFiles": [
-        "apps/duganlabs/www/content.json",
-        "apps/duganlabs/www/src/index.js",
-        "apps/duganlabs/www/package.json",
-        "apps/duganlabs/www/project.json",
-        "apps/duganlabs/www/wrangler.toml",
-        "apps/duganlabs/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "basenative-kit",
-        "duganlabs-private",
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
       "usedBy": [],
       "parent": null
     },
@@ -443,7 +220,6 @@
         "duganlabs-pages"
       ],
       "usedBy": [
-        "duganlabs",
         "tenant-site-worker"
       ],
       "parent": null
@@ -509,125 +285,6 @@
       "dependsOn": [],
       "usedBy": [],
       "parent": "duganlabs-private"
-    },
-    {
-      "name": "greenput",
-      "type": "app",
-      "path": "apps/greenput",
-      "purpose": "Coming-soon site for greenput.com, with a private-host gate to the marketing Worker.",
-      "domain": "greenput.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/greenput/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/greenput/wrangler.toml",
-        "artifact": "dist/apps/greenput/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_POSTAL_ADDRESS",
-          "MAIL_SENDING",
-          "MAIL_TEST_ALLOW",
-          "MAIL_TEST_TOKEN",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-greenput-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://greenput.com"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/greenput/wrangler.toml",
-        "paths": [
-          "apps/greenput/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/greenput/wrangler.toml",
-            "names": [
-              "dl-greenput",
-              "EMAIL",
-              "dl-greenput-staging"
-            ],
-            "main": "apps/greenput/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS",
-              "UPSTREAM"
-            ],
-            "services": [
-              "dl-leads",
-              "greenput-marketing",
-              "dl-leads-staging",
-              "greenput-marketing-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-greenput",
-          "EMAIL",
-          "dl-greenput-staging"
-        ],
-        "main": "apps/greenput/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS",
-          "UPSTREAM"
-        ],
-        "services": [
-          "dl-leads",
-          "greenput-marketing",
-          "dl-leads-staging",
-          "greenput-marketing-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-greenput · production: https://greenput.com; staging: https://dl-greenput-staging.greenput.workers.dev",
-      "keyFiles": [
-        "apps/greenput/content.json",
-        "apps/greenput/src/index.js",
-        "apps/greenput/package.json",
-        "apps/greenput/project.json",
-        "apps/greenput/wrangler.toml",
-        "apps/greenput/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "basenative-kit",
-        "greenput-kit",
-        "greenput-platform",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
-      "parent": null
     },
     {
       "name": "greenput-platform",
@@ -791,7 +448,6 @@
       "test": "NX_NO_CLOUD=true pnpm exec nx run-many -t test --exclude=greenput",
       "dependsOn": [],
       "usedBy": [
-        "greenput",
         "tenant-site-worker"
       ],
       "parent": null
@@ -897,129 +553,8 @@
       "test": "node --test 'services/leads/test/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
-        "basenative",
-        "duganlabs",
-        "greenput",
-        "pendingbusiness",
-        "t4bs",
-        "tenant-site-worker",
-        "warrendugan"
+        "tenant-site-worker"
       ],
-      "parent": null
-    },
-    {
-      "name": "pendingbusiness",
-      "type": "app",
-      "path": "apps/pendingbusiness/www",
-      "purpose": "Coming-soon site for pendingbusiness.com, with an APP binding to the private app.",
-      "domain": "pendingbusiness.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/pendingbusiness/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/pendingbusiness/www/wrangler.toml",
-        "artifact": "dist/apps/pendingbusiness/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-pendingbusiness-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://pendingbusiness.com"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/pendingbusiness/www/wrangler.toml",
-        "paths": [
-          "apps/pendingbusiness/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/pendingbusiness/www/wrangler.toml",
-            "names": [
-              "dl-pendingbusiness",
-              "EMAIL",
-              "dl-pendingbusiness-staging"
-            ],
-            "main": "apps/pendingbusiness/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS",
-              "APP"
-            ],
-            "services": [
-              "dl-leads",
-              "pending-business",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "OWNER_HANDLES",
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-pendingbusiness",
-          "EMAIL",
-          "dl-pendingbusiness-staging"
-        ],
-        "main": "apps/pendingbusiness/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS",
-          "APP"
-        ],
-        "services": [
-          "dl-leads",
-          "pending-business",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "OWNER_HANDLES",
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-pendingbusiness · production: https://pendingbusiness.com; staging: https://dl-pendingbusiness-staging.greenput.workers.dev",
-      "keyFiles": [
-        "apps/pendingbusiness/www/content.json",
-        "apps/pendingbusiness/www/src/index.js",
-        "apps/pendingbusiness/www/package.json",
-        "apps/pendingbusiness/www/project.json",
-        "apps/pendingbusiness/www/wrangler.toml",
-        "apps/pendingbusiness/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "greenput-kit",
-        "leads",
-        "pendingbusiness-app",
-        "pm"
-      ],
-      "usedBy": [],
       "parent": null
     },
     {
@@ -1111,125 +646,8 @@
       "test": "pnpm nx run-many --target=lint && pnpm nx run-many --target=typecheck && pnpm nx run-many --target=test",
       "dependsOn": [],
       "usedBy": [
-        "pendingbusiness",
         "tenant-site-worker"
       ],
-      "parent": null
-    },
-    {
-      "name": "t4bs",
-      "type": "app",
-      "path": "apps/t4bs/www",
-      "purpose": "Coming-soon site for t4bs.com.",
-      "domain": "t4bs.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/t4bs/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/t4bs/www/wrangler.toml",
-        "artifact": "dist/apps/t4bs/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-t4bs-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://t4bs.com"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/t4bs/www/wrangler.toml",
-        "paths": [
-          "apps/t4bs/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/t4bs/www/wrangler.toml",
-            "names": [
-              "dl-t4bs",
-              "EMAIL",
-              "dl-t4bs-staging"
-            ],
-            "main": "apps/t4bs/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS",
-              "GAME_DB"
-            ],
-            "services": [
-              "dl-leads",
-              "dl-leads-staging"
-            ],
-            "d1": [
-              "tabs-db"
-            ],
-            "vars": [
-              "OWNER_HANDLES",
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-t4bs",
-          "EMAIL",
-          "dl-t4bs-staging"
-        ],
-        "main": "apps/t4bs/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS",
-          "GAME_DB"
-        ],
-        "services": [
-          "dl-leads",
-          "dl-leads-staging"
-        ],
-        "d1": [
-          "tabs-db"
-        ],
-        "vars": [
-          "OWNER_HANDLES",
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-t4bs · production: https://t4bs.com; staging: https://dl-t4bs-staging.greenput.workers.dev",
-      "keyFiles": [
-        "apps/t4bs/www/content.json",
-        "apps/t4bs/www/src/index.js",
-        "apps/t4bs/www/package.json",
-        "apps/t4bs/www/project.json",
-        "apps/t4bs/www/wrangler.toml",
-        "apps/t4bs/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
       "parent": null
     },
     {
@@ -1573,120 +991,6 @@
       "parent": null
     },
     {
-      "name": "warrendugan",
-      "type": "app",
-      "path": "apps/warrendugan/www",
-      "purpose": "Coming-soon site for warrendugan.com, with a private-host gate to the legacy site.",
-      "domain": "warrendugan.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/warrendugan/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/warrendugan/www/wrangler.toml",
-        "artifact": "dist/apps/warrendugan/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-warrendugan-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://warrendugan.com"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/warrendugan/www/wrangler.toml",
-        "paths": [
-          "apps/warrendugan/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/warrendugan/www/wrangler.toml",
-            "names": [
-              "dl-warrendugan",
-              "EMAIL",
-              "dl-warrendugan-staging"
-            ],
-            "main": "apps/warrendugan/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS",
-              "UPSTREAM"
-            ],
-            "services": [
-              "dl-leads",
-              "warrendugan-private",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-warrendugan",
-          "EMAIL",
-          "dl-warrendugan-staging"
-        ],
-        "main": "apps/warrendugan/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS",
-          "UPSTREAM"
-        ],
-        "services": [
-          "dl-leads",
-          "warrendugan-private",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-warrendugan · production: https://warrendugan.com; staging: https://dl-warrendugan-staging.greenput.workers.dev",
-      "keyFiles": [
-        "apps/warrendugan/www/content.json",
-        "apps/warrendugan/www/src/index.js",
-        "apps/warrendugan/www/package.json",
-        "apps/warrendugan/www/project.json",
-        "apps/warrendugan/www/wrangler.toml",
-        "apps/warrendugan/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "basenative-kit",
-        "greenput-kit",
-        "leads",
-        "pm",
-        "warrendugan-private"
-      ],
-      "usedBy": [],
-      "parent": null
-    },
-    {
       "name": "warrendugan-private",
       "type": "app",
       "path": "apps/warrendugan/private",
@@ -1762,8 +1066,7 @@
       "test": "node --test 'apps/warrendugan/private/tests/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
-        "tenant-site-worker",
-        "warrendugan"
+        "tenant-site-worker"
       ],
       "parent": null
     },
@@ -1864,13 +1167,9 @@
       "test": "node --test 'libs/basenative/test/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
-        "basenative",
-        "duganlabs",
-        "greenput",
         "greenput-kit",
         "pm",
-        "tenant-site-worker",
-        "warrendugan"
+        "tenant-site-worker"
       ],
       "parent": null
     },
@@ -1902,14 +1201,8 @@
         "basenative-kit"
       ],
       "usedBy": [
-        "basenative",
-        "duganlabs",
-        "greenput",
-        "pendingbusiness",
         "pm",
-        "t4bs",
-        "tenant-site-worker",
-        "warrendugan"
+        "tenant-site-worker"
       ],
       "parent": null
     },
@@ -1994,13 +1287,7 @@
         "greenput-kit"
       ],
       "usedBy": [
-        "basenative",
-        "duganlabs",
-        "greenput",
-        "pendingbusiness",
-        "t4bs",
-        "tenant-site-worker",
-        "warrendugan"
+        "tenant-site-worker"
       ],
       "parent": null
     },
@@ -2220,70 +1507,10 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "basenative",
-      "pattern": "https://basenative.com",
-      "worker": "dl-basenative",
-      "stage": "production"
-    },
-    {
-      "project": "basenative",
-      "pattern": "https://dl-basenative-staging.greenput.workers.dev",
-      "worker": "dl-basenative-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "duganlabs",
-      "pattern": "https://dl-duganlabs-staging.greenput.workers.dev",
-      "worker": "dl-duganlabs-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "greenput",
-      "pattern": "https://dl-greenput-staging.greenput.workers.dev",
-      "worker": "dl-greenput-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "pendingbusiness",
-      "pattern": "https://dl-pendingbusiness-staging.greenput.workers.dev",
-      "worker": "dl-pendingbusiness-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "t4bs",
-      "pattern": "https://dl-t4bs-staging.greenput.workers.dev",
-      "worker": "dl-t4bs-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "warrendugan",
-      "pattern": "https://dl-warrendugan-staging.greenput.workers.dev",
-      "worker": "dl-warrendugan-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "duganlabs",
-      "pattern": "https://duganlabs.com",
-      "worker": "dl-duganlabs",
-      "stage": "production"
-    },
-    {
       "project": "tenant-site-worker",
       "pattern": "https://gp-tenant-site-staging.greenput.workers.dev",
       "worker": "gp-tenant-site-staging",
       "stage": "staging"
-    },
-    {
-      "project": "greenput",
-      "pattern": "https://greenput.com",
-      "worker": "dl-greenput",
-      "stage": "production"
-    },
-    {
-      "project": "pendingbusiness",
-      "pattern": "https://pendingbusiness.com",
-      "worker": "dl-pendingbusiness",
-      "stage": "production"
     },
     {
       "project": "duganlabs-private",
@@ -2301,18 +1528,6 @@
       "project": "warrendugan-private",
       "pattern": "https://private.warrendugan.com/site",
       "worker": "warrendugan-private",
-      "stage": "production"
-    },
-    {
-      "project": "t4bs",
-      "pattern": "https://t4bs.com",
-      "worker": "dl-t4bs",
-      "stage": "production"
-    },
-    {
-      "project": "warrendugan",
-      "pattern": "https://warrendugan.com",
-      "worker": "dl-warrendugan",
       "stage": "production"
     },
     {
@@ -2758,21 +1973,6 @@
           "TEST_OWNER_KEY_OUT"
         ]
       },
-      "basenative": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
       "basenative-framework": {
         "secrets": [
           "BN_DEPLOY_TOKEN",
@@ -2841,21 +2041,6 @@
         ],
         "vars": []
       },
-      "duganlabs": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
       "duganlabs-private": {
         "secrets": [],
         "vars": []
@@ -2863,24 +2048,6 @@
       "duganlabs-worker": {
         "secrets": [],
         "vars": []
-      },
-      "greenput": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_POSTAL_ADDRESS",
-          "MAIL_SENDING",
-          "MAIL_TEST_ALLOW",
-          "MAIL_TEST_TOKEN",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
       },
       "greenput-kit": {
         "secrets": [
@@ -2982,22 +2149,6 @@
           "TWILIO_WEBHOOK_URL"
         ]
       },
-      "pendingbusiness": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "OWNER_HANDLES",
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
       "pendingbusiness-app": {
         "secrets": [
           "PLAID_CREDENTIALS_KEK_CURRENT",
@@ -3020,23 +2171,6 @@
           "PM_ACTIONS_DRY_RUN",
           "PM_GITHUB_BASE_BRANCH",
           "PM_GITHUB_REPO"
-        ]
-      },
-      "t4bs": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "GAME_DB",
-          "OWNER_HANDLES",
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
         ]
       },
       "t4bs-game": {
@@ -3071,21 +2205,6 @@
           "ALLOW_PREVIEW_HOST",
           "DEFAULT_PREVIEW_HOST",
           "GAME_DB",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
-      "warrendugan": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
       },

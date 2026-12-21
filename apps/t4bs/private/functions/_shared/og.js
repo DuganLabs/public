@@ -37,7 +37,7 @@ import { Resvg } from "@resvg/resvg-wasm";
 // `og.test.js`). See this repo's CLAUDE.md "WASM gotcha" and the
 // `package.json` "imports" map.
 import { ensureResvg } from "#og-wasm-init";
-import brand from "../../../www/brand/brand.t4bs.json" with { type: "json" };
+import brand from "../../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.json" with { type: "json" };
 
 const COLORS = {
   bg:     brand.dark.background,

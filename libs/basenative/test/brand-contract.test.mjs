@@ -164,8 +164,8 @@ test('data-theme="light"|"dark" toggles switch every brand palette (E18): system
 test('basenative.com Worker resolves identical brand theme CSS variables for apex and private.*', async () => {
   const { createSite } = await import('../src/site.js');
   const { createPrivateGate, originUpstream } = await import('../src/auth/gate.js');
-  const content = JSON.parse(readFileSync(path.join(ROOT, 'apps/basenative/www/content.json'), 'utf8'));
-  const brandAssets = (await import('../../../apps/basenative/www/brand/assets.generated.js')).default;
+  const content = JSON.parse(readFileSync(path.join(ROOT, 'services/tenant-site/tenants/basenative/content.json'), 'utf8'));
+  const brandAssets = (await import('../../../services/tenant-site/tenants/basenative/brand/assets.generated.js')).default;
 
   const site = createSite(content, brandAssets);
   const worker = createPrivateGate(site, {

@@ -24,6 +24,8 @@ const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 
 const root = new URL('../../../', import.meta.url);
 const prodSitekey = (app) => {
   const dir = appDir(app);
+  const c = JSON.parse(readFileSync(new URL(dir + '/content.json', root), 'utf8'));
+  if (c.signup?.turnstileSitekey) return c.signup.turnstileSitekey;
   const wUrl = new URL(dir + '/wrangler.toml', root);
   const target = existsSync(wUrl) ? wUrl : new URL('services/tenant-site/wrangler.toml', root);
   return readFileSync(target, 'utf8').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1];
@@ -120,8 +122,11 @@ for (const app of SITES) {
 // signup (button "Notify me") as the primary action and a secondary "Sign in" link to private.
 async function renderApex(app, query = '') {
   const name = app.replace(/\/www$/, '');
-  const content = JSON.parse(readFileSync(new URL(appDir(name) + '/content.json', root), 'utf8'));
-  const worker = await loadWorker(name, content);
+  const dir = appDir(name);
+  const content = JSON.parse(readFileSync(new URL(dir + '/content.json', root), 'utf8'));
+  const { createTenant } = await import('../src/tenant.js');
+  const assets = (await import('../../../' + dir + '/brand/assets.generated.js')).default;
+  const worker = createTenant(content, assets);
   const env = { TURNSTILE_SITE_KEY: prodSitekey(name), LEADS: await leadsBinding(prodSitekey(name)), OWNER_EMAILS: 'owner@example.com', ...mailEnv([]) };
   const r = await worker.fetch(new Request('https://' + content.domain + '/' + query), env, { waitUntil() {} });
   return { status: r.status, html: await r.text() };
@@ -161,7 +166,7 @@ test('pendingbusiness T5: no-JS error state keeps the form and shows the inline 
 
 test('signup.cta and signup.signin: set, unset and invalid values', async () => {
   const { validateTenant } = await import('../src/tenant.js');
-  const base = JSON.parse(readFileSync(new URL('apps/t4bs/www/content.json', root), 'utf8'));
+  const base = JSON.parse(readFileSync(new URL('services/tenant-site/tenants/t4bs/content.json', root), 'utf8'));
   delete base.signup.cta; // t4bs T5 set it; the unset case is a tenant without signup.cta
   delete base.signup.signin;
   assert.equal(base.signup.cta, undefined);
@@ -174,7 +179,7 @@ test('signup.cta and signup.signin: set, unset and invalid values', async () => 
     assert.ok(validateTenant({ ...base, signup: { ...base.signup, signin: bad } }).some((e) => e.startsWith('signup.signin')), 'rejected: ' + JSON.stringify(bad));
   }
   const { createTenant } = await import('../src/tenant.js');
-  const assets = (await import('../../../apps/t4bs/www/brand/assets.generated.js')).default;
+  const assets = (await import('../../../services/tenant-site/tenants/t4bs/brand/assets.generated.js')).default;
   const page = async (content) => (await createTenant(content, assets).fetch(new Request('https://t4bs.com/'), { TURNSTILE_SITE_KEY: content.signup.turnstileSitekey }, { waitUntil() {} })).text();
   const plain = await page(base);
   assert.match(plain, /<button class="btn" type="submit"[^>]*>Get early access<\/button>/, 'unset signup.cta keeps today\'s label');
@@ -219,7 +224,7 @@ test('t4bs T5: no-JS error and success states keep the form and the sign-in link
 });
 
 test('t4bs T5: content.json sets signup.cta, signup.signin and the OG title, and has no v1 pitch', async () => {
-  const raw = readFileSync(new URL('apps/t4bs/www/content.json', root), 'utf8');
+  const raw = readFileSync(new URL('services/tenant-site/tenants/t4bs/content.json', root), 'utf8');
   const c = JSON.parse(raw);
   assert.equal(c.signup.enabled, true);
   assert.equal(c.signup.cta, 'Notify me');

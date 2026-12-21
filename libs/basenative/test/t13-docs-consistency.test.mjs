@@ -34,7 +34,7 @@ test('T13: the registry registers every component directory (packages/components
 // Current docs and site copy that state the BaseNative component count.
 // Historical notes (CHANGELOG, blog, PRD, migration guides) are intentionally not checked.
 const COUNT_SOURCES = [
-  'apps/basenative/www/content.json',
+  'services/tenant-site/tenants/basenative/content.json',
   W + 'README.md',
   W + 'packages/components/package.json',
   W + 'llms.txt',
@@ -54,7 +54,7 @@ test('T13: every documented BaseNative component count equals the registry count
     }
   }
   assert.ok(seen >= 4, 'expected the count to be stated in the docs, found ' + seen);
-  for (const file of ['apps/basenative/www/content.json', W + 'README.md', W + 'packages/components/package.json']) {
+  for (const file of ['services/tenant-site/tenants/basenative/content.json', W + 'README.md', W + 'packages/components/package.json']) {
     assert.ok(new RegExp(COUNT_RE.source, 'i').test(read(file)), file + ' states the component count');
   }
 });

@@ -21,7 +21,7 @@ import "@basenative/combobox/css";
    mounts now render [data-bn="dialog"]/[data-bn="tabs"] markup that
    needs this CSS. */
 import "@basenative/components/tokens.css";
-import "../../www/brand/brand.t4bs.css";
+import "../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.css";
 import "@basenative/components/states.css";
 
 import { signal, effect } from "@basenative/runtime";

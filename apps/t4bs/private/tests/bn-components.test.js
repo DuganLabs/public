@@ -37,7 +37,7 @@ describe("BaseNative 3.x component helpers (t4bs-game)", () => {
 
   it("has zero retired --bn-* declarations in brand.t4bs.css and styles.css", () => {
     const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
-    for (const file of ["../www/brand/brand.t4bs.css", "src/styles.css"]) {
+    for (const file of ["../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.css", "src/styles.css"]) {
       const css = strip(readFileSync(join(root, file), "utf8"));
       assert.doesNotMatch(css, /--bn-[a-z0-9-]+/, `${file} still references retired --bn-* tokens`);
     }

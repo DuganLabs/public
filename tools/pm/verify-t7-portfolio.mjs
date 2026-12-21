@@ -61,10 +61,10 @@ export async function verify() {
     OWNER_EMAILS: 'owner@example.org',
     OWNER_AUTH_SECRET: 'verify-secret-not-real-0123456789',
     LEADS: { fetch: async () => new Response(JSON.stringify({ ok: false }), { status: 404, headers: { 'content-type': 'application/json' } }) },
-    UPSTREAM: { fetch: async (req) => { upstreamCalls.push(new URL(req.url).pathname); return new Response('LEGACY SITE', { status: 200 }); } },
+    UPSTREAM_DUGANLABS: { fetch: async (req) => { upstreamCalls.push(new URL(req.url).pathname); return new Response('LEGACY SITE', { status: 200 }); } },
   };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
-  const worker = (await import(new URL('apps/duganlabs/www/src/index.js', root).href)).default;
+  const worker = (await import(new URL('services/tenant-site/src/private-hosts.js', root).href)).getPrivateHandler('duganlabs');
   const get = (url, init = {}) => worker.fetch(new Request(url, { redirect: 'manual', ...init }), env, ctx);
   const cookie = await session(env);
   const asOwner = { headers: { cookie } };

@@ -97,7 +97,7 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - doc: docs/adr/0011-basenative-unification-zero-custom-ui.md, docs/architecture/basenative-unification.md
   - design_system: docs/design-system/
 
-- [in_progress] E19 — Full Live Migration of ALL 11 Domains into GreenPut Multi-Tenant Hosting & Retirement of Bespoke apps/<domain> Site Folders
+- [done] E19 — Full Live Migration of ALL 11 Domains into GreenPut Multi-Tenant Hosting & Retirement of Bespoke apps/<domain> Site Folders
   - priority: P0
   - apps: all
   - why: Mandate from Warren (2026-12-19): wire the live GreenPut multi-tenant Worker (apps/greenput-platform/workspace/apps/tenant-site/src/index.ts) to D1 tenant_site_configs + libs/basenative/src/builder.js, seed ALL 11 domains (basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd), cut over live Cloudflare routes/Custom Hostnames in two owner-approved waves, and delete ALL retired apps/<domain>/www + apps/duganlabs-private bespoke folders and standalone Workers.
