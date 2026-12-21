@@ -21,7 +21,10 @@ import { PARTIALS } from '../scripts/partials.mjs';
  */
 
 const SRC = resolve(process.cwd(), 'src');
-const BRAND_DIR = resolve(process.cwd(), '../../../../../../services/tenant-site/tenants/pendingbusiness/brand');
+const BRAND_DIR = resolve(
+  process.cwd(),
+  '../../../../../../services/tenant-site/tenants/pendingbusiness/brand',
+);
 
 let source = '';
 let brandCss = '';

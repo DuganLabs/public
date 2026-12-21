@@ -142,7 +142,10 @@ describe('T659804: invited members sign in to PendingBusiness on the shared /own
     const { createSite } = await lib('libs/basenative/src/site.js');
     const { withOwnerSessionProbe } = await lib('libs/basenative/src/auth/session-probe.js');
     const content = JSON.parse(
-      readFileSync(path.join(ROOT, 'services/tenant-site/tenants/pendingbusiness/content.json'), 'utf8'),
+      readFileSync(
+        path.join(ROOT, 'services/tenant-site/tenants/pendingbusiness/content.json'),
+        'utf8',
+      ),
     );
     const brandAssets = await import(
       /* @vite-ignore */ pathToFileURL(
@@ -439,9 +442,12 @@ describe('T659804: invited members sign in to PendingBusiness on the shared /own
   });
 
   it('the gp-tenant-site entry opts in: it injects invitedMember on pendingbusiness env and on owner.internal probe', () => {
-    const entry = readFileSync(path.join(ROOT, 'services/tenant-site/src/private-hosts.js'), 'utf8');
+    const entry = readFileSync(
+      path.join(ROOT, 'services/tenant-site/src/private-hosts.js'),
+      'utf8',
+    );
     expect(entry).toContain('invitedMember: pbInvitedMember');
-    expect(entry).toContain("domain: pendingbusinessContent.domain");
+    expect(entry).toContain('domain: pendingbusinessContent.domain');
     expect(entry).toContain("siteOptions: { ownerMount: '/owner' }");
   });
 

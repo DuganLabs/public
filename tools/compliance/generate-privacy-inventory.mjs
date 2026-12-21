@@ -50,7 +50,12 @@ export function listSites() {
       if (bySite.has(d)) continue;
       const contentPath = 'services/tenant-site/tenants/' + d + '/content.json';
       if (existsSync(resolve(ROOT, contentPath))) {
-        bySite.set(d, { site: d, contentPath, entryPath: null });
+        const entry = 'services/tenant-site/src/private-hosts.js';
+        bySite.set(d, {
+          site: d,
+          contentPath,
+          entryPath: d === 'greenput' && existsSync(resolve(ROOT, entry)) ? entry : null,
+        });
       }
     }
   }

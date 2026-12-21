@@ -8,7 +8,10 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(here, '../../..');
 const srcDir = resolve(here, '../src');
 const outDir = resolve(root, 'dist/site');
-const brandDir = resolve(here, '../../../../../../../services/tenant-site/tenants/pendingbusiness/brand');
+const brandDir = resolve(
+  here,
+  '../../../../../../../services/tenant-site/tenants/pendingbusiness/brand',
+);
 const brandCssSrc = resolve(brandDir, 'brand.pendingbusiness.css');
 const brandJsonSrc = resolve(brandDir, 'brand.pendingbusiness.json');
 const brand = JSON.parse(await readFile(brandJsonSrc, 'utf8'));
