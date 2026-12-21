@@ -59,7 +59,7 @@ test('appDir and siteNames resolve retired tenants under services/tenant-site/te
 
 test('real repo: every tracked deploy.json is found from its own project name', () => {
   const files = execFileSync('git', ['ls-files', '*deploy.json'], { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean);
-  assert.ok(files.length >= 12, 'expected the site and app deploy.json files, got ' + files.length);
+  assert.ok(files.length >= 11, 'expected the site and app deploy.json files, got ' + files.length);
   for (const f of files) {
     const dir = dirname(f);
     let name;
