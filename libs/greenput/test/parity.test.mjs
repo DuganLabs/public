@@ -9,7 +9,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createPrivateGate, PRIVATE_FORM_SITE_PATHS } from '@duganlabs/basenative';
+import { createTenant } from '../src/tenant.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
 // Workers import content.json without an attribute (the bundler handles it); give Node the same.
 registerHooks({
@@ -19,7 +22,7 @@ registerHooks({
   },
 });
 
-export const SITES = { basenative: 'basenative/www', boxsized: 'boxsized/www', duganlabs: 'duganlabs/www', greenput: 'greenput', hipowerinc: 'hipowerinc/www', pendingbusiness: 'pendingbusiness/www', t4bs: 't4bs/www', theduganhouse: 'theduganhouse/www', visitnorthwood: 'visitnorthwood/www', warrendugan: 'warrendugan/www', warrenmd: 'warrenmd/www' };
+export const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const APEX = ['/', '/privacy', '/terms', '/login', '/app', '/missing-page', '/favicon.svg', '/robots.txt', '/api/lead'];
 const PRIVATE = ['/', '/login', '/lead-form', '/owner-setup'];
 const SNAP = new URL('./parity.snapshots.json', import.meta.url);
@@ -44,9 +47,23 @@ async function render(worker, url) {
 
 export async function snapshotAll() {
   const out = {};
-  for (const [name, dir] of Object.entries(SITES)) {
-    const { default: worker } = await import(new URL('../../../apps/' + dir + '/src/index.js', import.meta.url));
-    const domain = JSON.parse(readFileSync(new URL('../../../apps/' + dir + '/content.json', import.meta.url), 'utf8')).domain;
+  for (const name of SITES) {
+    const dir = appDir(name);
+    const content = JSON.parse(readFileSync(new URL('../../../' + dir + '/content.json', import.meta.url), 'utf8'));
+    const entryUrl = new URL('../../../' + dir + '/src/index.js', import.meta.url);
+    let worker;
+    if (existsSync(entryUrl)) {
+      ({ default: worker } = await import(entryUrl));
+    } else {
+      const assets = (await import(new URL('../../../' + dir + '/brand/assets.generated.js', import.meta.url))).default;
+      const site = createTenant(content, assets);
+      worker = createPrivateGate(site, {
+        domain: content.domain,
+        upstream: () => new Response('Not found', { status: 404 }),
+        sitePaths: content.privateForm ? PRIVATE_FORM_SITE_PATHS : [],
+      });
+    }
+    const domain = content.domain;
     out[name] = {};
     for (const p of APEX) out[name]['https://' + domain + p] = await render(worker, 'https://' + domain + p);
     for (const p of PRIVATE) out[name]['https://private.' + domain + p] = await render(worker, 'https://private.' + domain + p);
@@ -58,7 +75,7 @@ test('all 11 sites render byte-identical responses to the committed snapshot', a
   const got = await snapshotAll();
   if (process.env.UPDATE_SNAPSHOTS) writeFileSync(SNAP, JSON.stringify(got, null, 2) + '\n');
   const want = JSON.parse(readFileSync(SNAP, 'utf8'));
-  assert.deepEqual(Object.keys(got).sort(), Object.keys(SITES).sort());
+  assert.deepEqual(Object.keys(got).sort(), [...SITES].sort());
   assert.equal(Object.values(got).reduce((n, s) => n + Object.keys(s).length, 0), 11 * (APEX.length + PRIVATE.length));
   assert.deepEqual(got, want);
 });

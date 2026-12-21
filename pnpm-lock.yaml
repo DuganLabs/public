@@ -36,15 +36,6 @@ importers:
         specifier: workspace:*
         version: link:../../../libs/pm
 
-  apps/boxsized/www:
-    dependencies:
-      '@duganlabs/greenput':
-        specifier: workspace:*
-        version: link:../../../libs/greenput
-      '@duganlabs/pm':
-        specifier: workspace:*
-        version: link:../../../libs/pm
-
   apps/duganlabs/private/pages: {}
 
   apps/duganlabs/private/worker:
@@ -83,15 +74,6 @@ importers:
       '@duganlabs/pm':
         specifier: workspace:*
         version: link:../../libs/pm
-
-  apps/hipowerinc/www:
-    dependencies:
-      '@duganlabs/greenput':
-        specifier: workspace:*
-        version: link:../../../libs/greenput
-      '@duganlabs/pm':
-        specifier: workspace:*
-        version: link:../../../libs/pm
 
   apps/pendingbusiness/www:
     dependencies:
@@ -175,38 +157,11 @@ importers:
         specifier: workspace:*
         version: link:../../../libs/pm
 
-  apps/theduganhouse/www:
-    dependencies:
-      '@duganlabs/greenput':
-        specifier: workspace:*
-        version: link:../../../libs/greenput
-      '@duganlabs/pm':
-        specifier: workspace:*
-        version: link:../../../libs/pm
-
-  apps/visitnorthwood/www:
-    dependencies:
-      '@duganlabs/greenput':
-        specifier: workspace:*
-        version: link:../../../libs/greenput
-      '@duganlabs/pm':
-        specifier: workspace:*
-        version: link:../../../libs/pm
-
   apps/warrendugan/www:
     dependencies:
       '@duganlabs/basenative':
         specifier: workspace:*
         version: link:../../../libs/basenative
-      '@duganlabs/greenput':
-        specifier: workspace:*
-        version: link:../../../libs/greenput
-      '@duganlabs/pm':
-        specifier: workspace:*
-        version: link:../../../libs/pm
-
-  apps/warrenmd/www:
-    dependencies:
       '@duganlabs/greenput':
         specifier: workspace:*
         version: link:../../../libs/greenput

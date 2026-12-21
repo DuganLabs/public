@@ -11,7 +11,7 @@ const marks = (d, root) => ['deploy.json', 'content.json', 'project.json'].some(
 const dirs = (d, root) => (existsSync(`${root}/${d}`) ? readdirSync(`${root}/${d}`).filter((x) => statSync(`${root}/${d}/${x}`).isDirectory()) : []);
 
 export function appDir(app, root = '.') {
-  const c = [`apps/${app}`, `services/${app}`, `apps/${app}/www`];
+  const c = [`apps/${app}`, `services/${app}`, `apps/${app}/www`, `services/tenant-site/tenants/${app}`];
   for (const stem of dirs('apps', root)) for (const sub of dirs(`apps/${stem}`, root)) if (`${stem}-${sub}` === app) c.push(`apps/${stem}/${sub}`);
   // Path-only moves (ADR 0009, F27) keep the Nx project name until T47, so a moved app is also found by the name in its project.json.
   for (const stem of dirs('apps', root)) for (const sub of dirs(`apps/${stem}`, root)) {
@@ -28,9 +28,11 @@ export function appDir(app, root = '.') {
   return hit;
 }
 
-/** Names of every coming-soon site (a content.json at apps/<n> or apps/<n>/www). */
+/** Names of every coming-soon site (a content.json at apps/<n>, apps/<n>/www, or services/tenant-site/tenants/<n>). */
 export function siteNames(root = '.') {
-  return dirs('apps', root).filter((n) => existsSync(`${root}/apps/${n}/content.json`) || existsSync(`${root}/apps/${n}/www/content.json`));
+  const fromApps = dirs('apps', root).filter((n) => existsSync(`${root}/apps/${n}/content.json`) || existsSync(`${root}/apps/${n}/www/content.json`));
+  const fromTenants = dirs('services/tenant-site/tenants', root).filter((n) => existsSync(`${root}/services/tenant-site/tenants/${n}/content.json`));
+  return [...new Set([...fromApps, ...fromTenants])].sort();
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

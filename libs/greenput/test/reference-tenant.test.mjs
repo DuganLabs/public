@@ -1,19 +1,21 @@
-// HiPowerInc is the reference GreenPut tenant (ADR 0008 P4): its Worker is
-// createTenant, and the tenant contract carries the client-brand rule.
+// HiPowerInc is the reference GreenPut tenant (ADR 0008 P4, Wave 1 cutover T920103):
+// served by gp-tenant-site from services/tenant-site/tenants/hipowerinc/content.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createTenant, validateTenant } from '../src/index.js';
 
-const content = JSON.parse(readFileSync(new URL('../../../apps/hipowerinc/www/content.json', import.meta.url), 'utf8'));
-const entry = readFileSync(new URL('../../../apps/hipowerinc/www/src/index.js', import.meta.url), 'utf8');
+const content = JSON.parse(readFileSync(new URL('../../../services/tenant-site/tenants/hipowerinc/content.json', import.meta.url), 'utf8'));
+const wrangler = readFileSync(new URL('../../../services/tenant-site/wrangler.toml', import.meta.url), 'utf8');
 
-test('hipowerinc wires createTenant from @duganlabs/greenput, not the coming-soon kit', () => {
-  assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
-  assert.match(entry, /createSite: createTenant/);
-  assert.doesNotMatch(entry, /coming-soon/);
-  const pkg = JSON.parse(readFileSync(new URL('../../../apps/hipowerinc/www/package.json', import.meta.url), 'utf8'));
+test('hipowerinc legacy apps/hipowerinc/www is retired and routed on gp-tenant-site', () => {
+  assert.equal(existsSync(new URL('../../../apps/hipowerinc/www', import.meta.url)), false);
+  for (const host of ['hipowerinc.com', 'www.hipowerinc.com', 'private.hipowerinc.com']) {
+    assert.ok(wrangler.includes(`pattern = "${host}"`), `gp-tenant-site missing route for ${host}`);
+  }
+  const pkg = JSON.parse(readFileSync(new URL('../../../services/tenant-site/package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
+  assert.equal(pkg.dependencies['@duganlabs/basenative'], 'workspace:*');
   assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
 });
 

@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSite } from '../src/site.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
-const content = (app) => JSON.parse(readFileSync(new URL(`../../../apps/${app}/www/content.json`, import.meta.url), 'utf8'));
+const content = (app) => JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8'));
 const head = async (site, url) => {
   const res = await site.fetch(new Request(url), {});
   assert.equal(res.status, 200, url);

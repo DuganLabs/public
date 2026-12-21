@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { appDir } from '../app-dir.mjs';
+import { appDir, siteNames } from '../app-dir.mjs';
 import { fingerprint } from '../fingerprint.mjs';
 import { plan } from '../plan.mjs';
 
@@ -44,6 +44,17 @@ test('fingerprint and plan find deploy.json at apps/<stem>/<sub>, and plan honou
   assert.deepEqual(out.staging_apps, ['site', 't4bs-game']);
   assert.match(out.rows.find((r) => r.app === 'site').production, /blocked/);
   f.done();
+});
+
+test('appDir and siteNames resolve retired tenants under services/tenant-site/tenants/<slug>', () => {
+  const root = mkdtempSync(join(tmpdir(), 'appdir-tenants-'));
+  const w = (rel, body) => { mkdirSync(join(root, rel, '..'), { recursive: true }); writeFileSync(join(root, rel), body); };
+  w('apps/alpha/www/content.json', '{}');
+  w('apps/beta/content.json', '{}');
+  w('services/tenant-site/tenants/gamma/content.json', '{}');
+  assert.equal(appDir('gamma', root), 'services/tenant-site/tenants/gamma');
+  assert.deepEqual(siteNames(root), ['alpha', 'beta', 'gamma']);
+  rmSync(root, { recursive: true, force: true });
 });
 
 test('real repo: every tracked deploy.json is found from its own project name', () => {

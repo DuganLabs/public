@@ -241,7 +241,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const tsMount = tsKey ? html`<div id="ts" class="cf-turnstile" data-sitekey="${tsKey}" data-turnstile-sitekey="${tsKey}"></div>` : '';
     return bnSection({
       variant: 'wrap',
-      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form id="lead" class="lf" method="post" action="${action}">${extraFields}${emailField}${consentField}<input type="hidden" name="consent_version" value="${consentVersion}">${tsMount}<p class="status" role="status" aria-live="polite"></p></form></div>`,
+      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form id="lead" class="lf" method="post" action="${action}"${tsKey ? html` data-sitekey="${tsKey}"` : ''}>${extraFields}${emailField}${consentField}<input type="hidden" name="consent_version" value="${consentVersion}">${tsMount}<p class="status" role="status" aria-live="polite"></p></form></div>`,
     });
   }),
 

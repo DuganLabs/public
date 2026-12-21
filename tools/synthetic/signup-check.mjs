@@ -39,9 +39,9 @@ const fail = (msg) => { failures.push(msg); console.log(`::error::${msg}`); };
 const ok = (msg) => console.log(`ok  ${msg}`);
 
 const skippedBlocked = [];
-/** Reason string when apps/<app>/deploy.json has stages.production.blocked, else null. */
-function productionBlocked(app) {
-  const dPath = join(ROOT, 'apps', app, 'deploy.json');
+/** Reason string when a deploy.json path has stages.production.blocked, else null. */
+function productionBlocked(deployPath) {
+  const dPath = join(ROOT, deployPath);
   if (!existsSync(dPath)) return null;
   let d;
   try { d = JSON.parse(readFileSync(dPath, 'utf8')); } catch { return null; }
@@ -54,6 +54,7 @@ export const blockedSites = () => { readSites(); return [...skippedBlocked]; };
 function readSites() {
   skippedBlocked.length = 0;
   const out = [];
+  const seen = new Set();
   // apps/<site> plus one nested level (apps/duganlabs/www serves duganlabs.com).
   const apps = readdirSync(join(ROOT, 'apps')).flatMap((a) => existsSync(join(ROOT, 'apps', a, 'content.json'))
     ? [a] : readdirSync(join(ROOT, 'apps', a), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(a, d.name)));
@@ -73,9 +74,31 @@ function readSites() {
     // A site whose production deploy is blocked in deploy.json (a new-app scaffold before its go-live PR)
     // is not live yet: keep it out of the synthetic so it cannot turn red before it exists (duganlabs T59).
     // Removing stages.production.blocked in the go-live PR puts it back; no workflow change.
-    const blocked = productionBlocked(app);
+    const blocked = productionBlocked(join('apps', app, 'deploy.json'));
     if (blocked !== null) { skippedBlocked.push({ app, domain: c.domain, reason: blocked }); continue; }
+    seen.add(c.domain);
     out.push({ app, domain: c.domain, source: c.source ?? app, sitekey, leadForm: privateForm ? null : c.leadForm ?? null, privateLeadForm: privateForm ? c.leadForm ?? null : null, privateForm, closed });
+  }
+  // Retired Wave 1+ tenants served by the shared multi-tenant Worker (services/tenant-site).
+  const tenantsRoot = join(ROOT, 'services', 'tenant-site', 'tenants');
+  const tsWrangler = join(ROOT, 'services', 'tenant-site', 'wrangler.toml');
+  if (existsSync(tenantsRoot) && existsSync(tsWrangler)) {
+    const tsTop = readFileSync(tsWrangler, 'utf8').split(/^\[env\./m)[0];
+    const tsSitekey = tsTop.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1] ?? null;
+    const tsBlocked = productionBlocked(join('services', 'tenant-site', 'deploy.json'));
+    for (const d of readdirSync(tenantsRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+      const cPath = join(tenantsRoot, d, 'content.json');
+      if (!existsSync(cPath)) continue;
+      const c = JSON.parse(readFileSync(cPath, 'utf8'));
+      const closed = c.form === false && c.privateForm === true;
+      if (!c.domain || seen.has(c.domain) || (c.form === false && !closed)) continue;
+      const app = `tenant-site/tenants/${d}`;
+      if (tsBlocked !== null) { skippedBlocked.push({ app, domain: c.domain, reason: tsBlocked }); continue; }
+      const privateForm = c.privateForm === true;
+      const sitekey = tsSitekey ?? c.signup?.turnstileSitekey ?? null;
+      seen.add(c.domain);
+      out.push({ app, domain: c.domain, source: c.source ?? d, sitekey, leadForm: privateForm ? null : c.leadForm ?? null, privateLeadForm: privateForm ? c.leadForm ?? null : null, privateForm, closed });
+    }
   }
   return out.sort((a, b) => a.domain.localeCompare(b.domain));
 }

@@ -11,10 +11,11 @@ import { buildBrandedEmail, brandedVerificationEmail, verificationEmail, emailBr
 import { logMailEvent, mailLogRecord, mailErrorCode } from '../src/mail-log.js';
 import { bindingMailer, envMailer } from '../src/mailer.js';
 import { createTenant } from '../src/tenant.js';
+import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const SITES = ['apps/basenative/www', 'apps/boxsized/www', 'apps/duganlabs/www', 'apps/greenput', 'apps/hipowerinc/www', 'apps/pendingbusiness/www', 'apps/t4bs/www', 'apps/theduganhouse/www', 'apps/visitnorthwood/www', 'apps/warrendugan/www', 'apps/warrenmd/www'];
-const contents = SITES.map((d) => ({ dir: d, c: JSON.parse(fs.readFileSync(path.join(root, d, 'content.json'), 'utf8')) }));
+const SITES = siteNames();
+const contents = SITES.map((app) => { const dir = appDir(app); return { dir, c: JSON.parse(fs.readFileSync(path.join(root, dir, 'content.json'), 'utf8')) }; });
 
 const POSTAL = 'Postal-Test 742 Evergreen Terrace, Springfield';
 const CODE = '042917';

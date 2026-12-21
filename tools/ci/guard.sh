@@ -29,7 +29,7 @@ fi
 # 3. No real email addresses in app config.
 # Any address @notify.greenput.com is an Email Sending from-address on a send-only subdomain (no mailbox).
 allow='you@(example|company)\.com|@example\.(com|org|net)|(hello|no-reply|noreply|leads)@notify\.greenput\.com'
-if em=$(git grep -nI -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'apps/*/content.json' 'apps/*/wrangler.toml' 'services/*/wrangler.toml' 'apps/*/deploy.json' 'services/*/deploy.json' 'apps/*/*/wrangler.toml' | grep -v -E "$allow"); then
+if em=$(git grep -nI -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'apps/*/content.json' 'apps/*/wrangler.toml' 'services/*/wrangler.toml' 'services/tenant-site/tenants/*/content.json' 'apps/*/deploy.json' 'services/*/deploy.json' 'apps/*/*/wrangler.toml' | grep -v -E "$allow"); then
   err "email address in app config (public repo: use secrets / Access policy):"; echo "$em"
 fi
 

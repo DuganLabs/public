@@ -23,20 +23,21 @@ import {
 import { signalsMatchLedger } from '../src/consent-mode.js';
 import { createTenant } from '../src/tenant.js';
 import { CONSENT_VERSION } from '../src/consent.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
-const SITES = {
-  basenative: 'basenative/www',
-  boxsized: 'boxsized/www',
-  duganlabs: 'duganlabs/www',
-  greenput: 'greenput',
-  hipowerinc: 'hipowerinc/www',
-  pendingbusiness: 'pendingbusiness/www',
-  t4bs: 't4bs/www',
-  theduganhouse: 'theduganhouse/www',
-  visitnorthwood: 'visitnorthwood/www',
-  warrendugan: 'warrendugan/www',
-  warrenmd: 'warrenmd/www',
-};
+const SITES = [
+  'basenative',
+  'boxsized',
+  'duganlabs',
+  'greenput',
+  'hipowerinc',
+  'pendingbusiness',
+  't4bs',
+  'theduganhouse',
+  'visitnorthwood',
+  'warrendugan',
+  'warrenmd',
+];
 
 const baseContent = {
   name: 'Demo',
@@ -339,8 +340,8 @@ test('CMP markup enforces equal-prominence buttons, non-modal banner, modal dial
   assert.match(markup, /class="cmp-btn-text" data-cmp-action="customize">Customize/);
 
   // Render all 11 real sites with cmp enabled
-  for (const [name, dir] of Object.entries(SITES)) {
-    const raw = JSON.parse(readFileSync(new URL('../../../apps/' + dir + '/content.json', import.meta.url), 'utf8'));
+  for (const name of SITES) {
+    const raw = JSON.parse(readFileSync(new URL('../../../' + appDir(name) + '/content.json', import.meta.url), 'utf8'));
     const site = createTenant({ ...raw, cmp: { enabled: true } });
     const env = { TURNSTILE_SITE_KEY: '1x00000000000000000000AA' };
     for (const path of ['/', '/privacy']) {

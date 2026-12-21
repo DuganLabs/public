@@ -165,115 +165,6 @@
       "parent": null
     },
     {
-      "name": "boxsized",
-      "type": "app",
-      "path": "apps/boxsized/www",
-      "purpose": "Coming-soon site for boxsized.com (dev notes).",
-      "domain": "boxsized.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/boxsized/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/boxsized/www/wrangler.toml",
-        "artifact": "dist/apps/boxsized/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-boxsized-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://boxsized.com",
-            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/boxsized/www/wrangler.toml",
-        "paths": [
-          "apps/boxsized/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/boxsized/www/wrangler.toml",
-            "names": [
-              "dl-boxsized",
-              "EMAIL",
-              "dl-boxsized-staging"
-            ],
-            "main": "apps/boxsized/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS"
-            ],
-            "services": [
-              "dl-leads",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-boxsized",
-          "EMAIL",
-          "dl-boxsized-staging"
-        ],
-        "main": "apps/boxsized/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS"
-        ],
-        "services": [
-          "dl-leads",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-boxsized · production: https://boxsized.com; staging: https://dl-boxsized-staging.greenput.workers.dev · production blocked",
-      "keyFiles": [
-        "apps/boxsized/www/content.json",
-        "apps/boxsized/www/src/index.js",
-        "apps/boxsized/www/package.json",
-        "apps/boxsized/www/project.json",
-        "apps/boxsized/www/wrangler.toml",
-        "apps/boxsized/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
-      "parent": null
-    },
-    {
       "name": "brand-tools",
       "type": "app",
       "path": "tools/brand",
@@ -928,116 +819,6 @@
       "parent": null
     },
     {
-      "name": "hipowerinc",
-      "type": "app",
-      "path": "apps/hipowerinc/www",
-      "purpose": "Coming-soon site for hipowerinc.com, the reference GreenPut tenant (createTenant). Built on BaseNative, Grown on GreenPut (GreenPut-billed).",
-      "domain": "hipowerinc.com",
-      "tags": [
-        "billing:greenput",
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/hipowerinc/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/hipowerinc/www/wrangler.toml",
-        "artifact": "dist/apps/hipowerinc/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://gp-hipowerinc-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://hipowerinc.com",
-            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/hipowerinc/www/wrangler.toml",
-        "paths": [
-          "apps/hipowerinc/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/hipowerinc/www/wrangler.toml",
-            "names": [
-              "gp-hipowerinc",
-              "EMAIL",
-              "gp-hipowerinc-staging"
-            ],
-            "main": "apps/hipowerinc/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS"
-            ],
-            "services": [
-              "dl-leads",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "gp-hipowerinc",
-          "EMAIL",
-          "gp-hipowerinc-staging"
-        ],
-        "main": "apps/hipowerinc/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS"
-        ],
-        "services": [
-          "dl-leads",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · gp-hipowerinc · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev · production blocked",
-      "keyFiles": [
-        "apps/hipowerinc/www/content.json",
-        "apps/hipowerinc/www/src/index.js",
-        "apps/hipowerinc/www/package.json",
-        "apps/hipowerinc/www/project.json",
-        "apps/hipowerinc/www/wrangler.toml",
-        "apps/hipowerinc/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
-      "parent": null
-    },
-    {
       "name": "leads",
       "type": "app",
       "path": "services/leads",
@@ -1139,17 +920,12 @@
       "dependsOn": [],
       "usedBy": [
         "basenative",
-        "boxsized",
         "duganlabs",
         "greenput",
-        "hipowerinc",
         "pendingbusiness",
         "t4bs",
         "tenant-site-worker",
-        "theduganhouse",
-        "visitnorthwood",
-        "warrendugan",
-        "warrenmd"
+        "warrendugan"
       ],
       "parent": null
     },
@@ -1767,224 +1543,6 @@
       "parent": null
     },
     {
-      "name": "theduganhouse",
-      "type": "app",
-      "path": "apps/theduganhouse/www",
-      "purpose": "Coming-soon site for theduganhouse.com (family hub).",
-      "domain": "theduganhouse.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/theduganhouse/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/theduganhouse/www/wrangler.toml",
-        "artifact": "dist/apps/theduganhouse/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-theduganhouse-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://theduganhouse.com",
-            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/theduganhouse/www/wrangler.toml",
-        "paths": [
-          "apps/theduganhouse/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/theduganhouse/www/wrangler.toml",
-            "names": [
-              "dl-theduganhouse",
-              "EMAIL",
-              "dl-theduganhouse-staging"
-            ],
-            "main": "apps/theduganhouse/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS"
-            ],
-            "services": [
-              "dl-leads",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-theduganhouse",
-          "EMAIL",
-          "dl-theduganhouse-staging"
-        ],
-        "main": "apps/theduganhouse/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS"
-        ],
-        "services": [
-          "dl-leads",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-theduganhouse · production: https://theduganhouse.com; staging: https://dl-theduganhouse-staging.greenput.workers.dev · production blocked",
-      "keyFiles": [
-        "apps/theduganhouse/www/content.json",
-        "apps/theduganhouse/www/src/index.js",
-        "apps/theduganhouse/www/package.json",
-        "apps/theduganhouse/www/project.json",
-        "apps/theduganhouse/www/wrangler.toml",
-        "apps/theduganhouse/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
-      "parent": null
-    },
-    {
-      "name": "visitnorthwood",
-      "type": "app",
-      "path": "apps/visitnorthwood/www",
-      "purpose": "Coming-soon site for visitnorthwood.com (local guide).",
-      "domain": "visitnorthwood.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/visitnorthwood/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/visitnorthwood/www/wrangler.toml",
-        "artifact": "dist/apps/visitnorthwood/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-visitnorthwood-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://visitnorthwood.com",
-            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/visitnorthwood/www/wrangler.toml",
-        "paths": [
-          "apps/visitnorthwood/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/visitnorthwood/www/wrangler.toml",
-            "names": [
-              "dl-visitnorthwood",
-              "EMAIL",
-              "dl-visitnorthwood-staging"
-            ],
-            "main": "apps/visitnorthwood/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS"
-            ],
-            "services": [
-              "dl-leads",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-visitnorthwood",
-          "EMAIL",
-          "dl-visitnorthwood-staging"
-        ],
-        "main": "apps/visitnorthwood/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS"
-        ],
-        "services": [
-          "dl-leads",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-visitnorthwood · production: https://visitnorthwood.com; staging: https://dl-visitnorthwood-staging.greenput.workers.dev · production blocked",
-      "keyFiles": [
-        "apps/visitnorthwood/www/content.json",
-        "apps/visitnorthwood/www/src/index.js",
-        "apps/visitnorthwood/www/package.json",
-        "apps/visitnorthwood/www/project.json",
-        "apps/visitnorthwood/www/wrangler.toml",
-        "apps/visitnorthwood/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
-      "parent": null
-    },
-    {
       "name": "warrendugan",
       "type": "app",
       "path": "apps/warrendugan/www",
@@ -2187,115 +1745,6 @@
       "parent": null
     },
     {
-      "name": "warrenmd",
-      "type": "app",
-      "path": "apps/warrenmd/www",
-      "purpose": "Coming-soon site for warrenmd.com (games, builds, side quests).",
-      "domain": "warrenmd.com",
-      "tags": [
-        "npm:private",
-        "scope:site",
-        "type:coming-soon"
-      ],
-      "entry": [
-        "apps/warrenmd/www/src/index.js"
-      ],
-      "deploy": {
-        "kind": "worker",
-        "config": "apps/warrenmd/www/wrangler.toml",
-        "artifact": "dist/apps/warrenmd/index.js",
-        "pagesProject": null,
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "stages": {
-          "staging": {
-            "env": "staging",
-            "url": "https://dl-warrenmd-staging.greenput.workers.dev"
-          },
-          "production": {
-            "env": null,
-            "url": "https://warrenmd.com",
-            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
-          }
-        }
-      },
-      "wrangler": {
-        "path": "apps/warrenmd/www/wrangler.toml",
-        "paths": [
-          "apps/warrenmd/www/wrangler.toml"
-        ],
-        "files": [
-          {
-            "path": "apps/warrenmd/www/wrangler.toml",
-            "names": [
-              "dl-warrenmd",
-              "EMAIL",
-              "dl-warrenmd-staging"
-            ],
-            "main": "apps/warrenmd/www/src/index.js",
-            "routes": [],
-            "bindings": [
-              "LEADS"
-            ],
-            "services": [
-              "dl-leads",
-              "dl-leads-staging"
-            ],
-            "d1": [],
-            "vars": [
-              "TURNSTILE_SITE_KEY",
-              "PRIVATE_HOST"
-            ],
-            "pagesOutput": null
-          }
-        ],
-        "names": [
-          "dl-warrenmd",
-          "EMAIL",
-          "dl-warrenmd-staging"
-        ],
-        "main": "apps/warrenmd/www/src/index.js",
-        "routes": [],
-        "bindings": [
-          "LEADS"
-        ],
-        "services": [
-          "dl-leads",
-          "dl-leads-staging"
-        ],
-        "d1": [],
-        "vars": [
-          "TURNSTILE_SITE_KEY",
-          "PRIVATE_HOST"
-        ],
-        "pagesOutput": null
-      },
-      "deployLabel": "Worker · dl-warrenmd · production: https://warrenmd.com; staging: https://dl-warrenmd-staging.greenput.workers.dev · production blocked",
-      "keyFiles": [
-        "apps/warrenmd/www/content.json",
-        "apps/warrenmd/www/src/index.js",
-        "apps/warrenmd/www/package.json",
-        "apps/warrenmd/www/project.json",
-        "apps/warrenmd/www/wrangler.toml",
-        "apps/warrenmd/www/deploy.json"
-      ],
-      "test": null,
-      "dependsOn": [
-        "greenput-kit",
-        "leads",
-        "pm"
-      ],
-      "usedBy": [],
-      "parent": null
-    },
-    {
       "name": "basenative-framework",
       "type": "lib",
       "path": "apps/basenative-framework",
@@ -2431,18 +1880,13 @@
       ],
       "usedBy": [
         "basenative",
-        "boxsized",
         "duganlabs",
         "greenput",
-        "hipowerinc",
         "pendingbusiness",
         "pm",
         "t4bs",
         "tenant-site-worker",
-        "theduganhouse",
-        "visitnorthwood",
-        "warrendugan",
-        "warrenmd"
+        "warrendugan"
       ],
       "parent": null
     },
@@ -2528,16 +1972,11 @@
       ],
       "usedBy": [
         "basenative",
-        "boxsized",
         "duganlabs",
         "greenput",
-        "hipowerinc",
         "pendingbusiness",
         "t4bs",
-        "theduganhouse",
-        "visitnorthwood",
-        "warrendugan",
-        "warrenmd"
+        "warrendugan"
       ],
       "parent": null
     },
@@ -2757,21 +2196,9 @@
       "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "boxsized",
-      "pattern": "https://boxsized.com",
-      "worker": "dl-boxsized",
-      "stage": "production"
-    },
-    {
       "project": "basenative",
       "pattern": "https://dl-basenative-staging.greenput.workers.dev",
       "worker": "dl-basenative-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "boxsized",
-      "pattern": "https://dl-boxsized-staging.greenput.workers.dev",
-      "worker": "dl-boxsized-staging",
       "stage": "staging"
     },
     {
@@ -2799,33 +2226,9 @@
       "stage": "staging"
     },
     {
-      "project": "theduganhouse",
-      "pattern": "https://dl-theduganhouse-staging.greenput.workers.dev",
-      "worker": "dl-theduganhouse-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "visitnorthwood",
-      "pattern": "https://dl-visitnorthwood-staging.greenput.workers.dev",
-      "worker": "dl-visitnorthwood-staging",
-      "stage": "staging"
-    },
-    {
       "project": "warrendugan",
       "pattern": "https://dl-warrendugan-staging.greenput.workers.dev",
       "worker": "dl-warrendugan-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "warrenmd",
-      "pattern": "https://dl-warrenmd-staging.greenput.workers.dev",
-      "worker": "dl-warrenmd-staging",
-      "stage": "staging"
-    },
-    {
-      "project": "hipowerinc",
-      "pattern": "https://gp-hipowerinc-staging.greenput.workers.dev",
-      "worker": "gp-hipowerinc-staging",
       "stage": "staging"
     },
     {
@@ -2833,12 +2236,6 @@
       "pattern": "https://gp-tenant-site-staging.greenput.workers.dev",
       "worker": "gp-tenant-site-staging",
       "stage": "staging"
-    },
-    {
-      "project": "hipowerinc",
-      "pattern": "https://hipowerinc.com",
-      "worker": "gp-hipowerinc",
-      "stage": "production"
     },
     {
       "project": "duganlabs-private",
@@ -2856,24 +2253,6 @@
       "project": "warrendugan-private",
       "pattern": "https://private.warrendugan.com/site",
       "worker": "warrendugan-private",
-      "stage": "production"
-    },
-    {
-      "project": "theduganhouse",
-      "pattern": "https://theduganhouse.com",
-      "worker": "dl-theduganhouse",
-      "stage": "production"
-    },
-    {
-      "project": "visitnorthwood",
-      "pattern": "https://visitnorthwood.com",
-      "worker": "dl-visitnorthwood",
-      "stage": "production"
-    },
-    {
-      "project": "warrenmd",
-      "pattern": "https://warrenmd.com",
-      "worker": "dl-warrenmd",
       "stage": "production"
     },
     {
@@ -3296,6 +2675,8 @@
           "MAIL_TEST_ALLOW",
           "OLLAMA_HOST",
           "PM_LOOP_MODEL",
+          "PRIVATE_HOST",
+          "TURNSTILE_SITE_KEY",
           "USAGE_LEDGER_FILE",
           "VERIFY_D1_ID"
         ]
@@ -3381,21 +2762,6 @@
           "ACCESS_TEAM_DOMAIN",
           "DEV_ACCESS_EMAIL",
           "OWNER_HANDLES",
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
-      "boxsized": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
           "PRIVATE_HOST",
           "TURNSTILE_SITE_KEY"
         ]
@@ -3522,21 +2888,6 @@
           "VAPID_SUBJECT"
         ]
       },
-      "hipowerinc": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
       "leads": {
         "secrets": [
           "BOOKING_LINK_SECRET",
@@ -3654,36 +3005,6 @@
           "TURNSTILE_SITE_KEY"
         ]
       },
-      "theduganhouse": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
-      "visitnorthwood": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
-      },
       "warrendugan": {
         "secrets": [
           "EMAIL_FROM",
@@ -3702,21 +3023,6 @@
       "warrendugan-private": {
         "secrets": [],
         "vars": []
-      },
-      "warrenmd": {
-        "secrets": [
-          "EMAIL_FROM",
-          "MAIL_SENDING",
-          "OWNER_AUTH_SECRET",
-          "OWNER_EMAILS",
-          "OWNER_SETUP_TOKEN",
-          "PM_GITHUB_TOKEN",
-          "TEST_OWNER_EMAILS"
-        ],
-        "vars": [
-          "PRIVATE_HOST",
-          "TURNSTILE_SITE_KEY"
-        ]
       }
     }
   },

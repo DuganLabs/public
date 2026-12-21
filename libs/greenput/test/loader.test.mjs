@@ -24,15 +24,16 @@ import { createTenant } from '../src/tenant.js';
 import { validateContent } from '../src/content.js';
 import { CONSENT_VERSION } from '../src/consent.js';
 import { findRawGtmSnippets } from '../../../tools/ci/gtm-snippet-guard.mjs';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');
-const SITES = {
-  basenative: 'basenative/www', boxsized: 'boxsized/www', duganlabs: 'duganlabs/www', greenput: 'greenput',
-  hipowerinc: 'hipowerinc/www', pendingbusiness: 'pendingbusiness/www', t4bs: 't4bs/www',
-  theduganhouse: 'theduganhouse/www', visitnorthwood: 'visitnorthwood/www', warrendugan: 'warrendugan/www', warrenmd: 'warrenmd/www',
-};
-const site = (dir) => JSON.parse(readFileSync(join(ROOT, 'apps', dir, 'content.json'), 'utf8'));
+const SITES = [
+  'basenative', 'boxsized', 'duganlabs', 'greenput',
+  'hipowerinc', 'pendingbusiness', 't4bs',
+  'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd',
+];
+const site = (name) => JSON.parse(readFileSync(join(ROOT, appDir(name), 'content.json'), 'utf8'));
 const ENV = { TURNSTILE_SITE_KEY: '1x00000000000000000000AA' };
 const PRD = 'GTM-PRD1234';
 const STG = 'GTM-STG5678';
@@ -93,7 +94,7 @@ test('validateLoaderConfig and content.json validation', () => {
   assert.ok(validateLoaderConfig({ gtm: { enabled: true } }).some((e) => /needs containerId/.test(e)));
   assert.ok(validateLoaderConfig({ gtm: { enabled: true, containerId: 'gtm-lower' } }).length > 0);
   assert.ok(validateLoaderConfig({ nope: 1 }).length > 0);
-  const base = site('boxsized/www');
+  const base = site('boxsized');
   assert.deepEqual(validateContent({ ...base, loader: { gtm: { enabled: false } } }), []);
   assert.ok(validateContent({ ...base, loader: { gtm: { enabled: true, containerId: 'nope' } } }).some((e) => /loader\.gtm/.test(e)));
 });
@@ -124,8 +125,8 @@ test('CSP gains Google Tag Manager origins only through withGtmCsp', () => {
 });
 
 test('GTM off: all 11 sites render exactly as before, with no GTM and unchanged CSP (CMP off and CMP on)', async () => {
-  for (const [name, dir] of Object.entries(SITES)) {
-    const raw = site(dir);
+  for (const name of SITES) {
+    const raw = site(name);
     assert.notEqual(raw.loader?.gtm?.enabled, true, name + ' has GTM off in content.json');
     for (const cmp of [undefined, { enabled: true }]) {
       const content = cmp ? { ...raw, cmp } : raw;
@@ -162,7 +163,7 @@ test('GTM off with CMP on: loader output is byte-identical to injectCmpIntoRespo
 });
 
 test('GTM on: strict order defaults -> CMP -> GTM, nonce on the snippet, CSP adds Google origins', async () => {
-  const raw = site('boxsized/www');
+  const raw = site('boxsized');
   const tenant = createTenant({ ...raw, cmp: { enabled: true }, loader: { gtm: GTM_ON } });
   const { html, csp } = await get(tenant, 'https://' + raw.domain + '/');
   const defaults = html.indexOf('gtag("consent","default"');
@@ -184,7 +185,7 @@ test('GTM on: strict order defaults -> CMP -> GTM, nonce on the snippet, CSP add
 });
 
 test('GTM on: staging host loads the staging container with preview params; production host never does', async () => {
-  const raw = site('boxsized/www');
+  const raw = site('boxsized');
   const tenant = createTenant({ ...raw, cmp: { enabled: true }, loader: { gtm: GTM_ON } });
   const stg = await get(tenant, 'https://dl-boxsized-staging.greenput.workers.dev/');
   assert.ok(stg.html.includes(STG));
@@ -203,7 +204,7 @@ test('GTM on: staging host loads the staging container with preview params; prod
 });
 
 test('GTM on with CMP off: defaults still load in <head> before GTM', async () => {
-  const raw = site('warrenmd/www');
+  const raw = site('warrenmd');
   // greenput T15: the CMP is on by default in the tenant template, so "CMP off" is now an explicit opt-out.
   const tenant = createTenant({ ...raw, cmp: false, loader: { gtm: GTM_ON } });
   const { html, csp } = await get(tenant, 'https://' + raw.domain + '/');
@@ -217,7 +218,7 @@ test('GTM on with CMP off: defaults still load in <head> before GTM', async () =
 });
 
 test('GTM never loads on token pages, cookie settings, private host, or non-HTML responses', async () => {
-  const raw = site('boxsized/www');
+  const raw = site('boxsized');
   const tenant = createTenant({ ...raw, cmp: { enabled: true }, loader: { gtm: GTM_ON } });
   for (const path of ['/cookie-settings']) {
     const { html } = await get(tenant, 'https://' + raw.domain + path);
