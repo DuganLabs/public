@@ -10,12 +10,8 @@ observability = { enabled = true }
 
 # Every public page is served by this Worker; /app/* and private.<domain> are
 # gated by the shared owner passkey login (libs/coming-soon).
-routes = [
-  { pattern = "pendingbusiness.com/*", zone_name = "pendingbusiness.com" },
-  { pattern = "www.pendingbusiness.com/*", zone_name = "pendingbusiness.com" },
-  { pattern = "private.pendingbusiness.com/owner", zone_name = "pendingbusiness.com" }, # shared owner hub, next to the app
-  { pattern = "private.pendingbusiness.com/owner/*", zone_name = "pendingbusiness.com" },
-]
+# Routes transferred to gp-tenant-site (Wave 2 cutover, greenput/T920104).
+routes = []
 
 [[services]]
 binding = "LEADS"
