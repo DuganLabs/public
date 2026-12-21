@@ -296,6 +296,7 @@ test('renderSitePage is deterministic, injects runtimeHooks, and emits zero --bn
   assert.doesNotMatch(a.css, /--bn-/);
   assert.doesNotMatch(a.html, /\bstyle\s*=/i);
   assert.ok(a.html.includes('action="/api/v1/lead"'));
+  assert.match(a.html, /<form[^>]*\bid="lead"[^>]*\bdata-sitekey="0x4AAAAAA_TEST_KEY"/);
   assert.ok(a.html.includes('data-turnstile-sitekey="0x4AAAAAA_TEST_KEY"'));
   assert.ok(a.html.includes('href="/privacy#settings"'));
   assert.ok(a.html.includes('href="/owner/login"'));
