@@ -32,6 +32,10 @@ WR=(npx --yes wrangler@4)
 if [[ "$dry" == "--dry-run" ]]; then WR=(echo "[dry-run] wrangler"); fi
 
 if [[ "$kind" == "worker" ]]; then
+  transfer_from=$(j_list transferRoutesFrom)
+  if [[ -z "$env_name" && "$dry" != "--dry-run" && -n "$transfer_from" ]]; then
+    node tools/deploy/transfer-routes.mjs "$cfg"
+  fi
   args=(deploy --no-bundle -c "$config")
   [[ -n "$env_name" ]] && args+=(--env "$env_name")
   "${WR[@]}" "${args[@]}" "$artifact"

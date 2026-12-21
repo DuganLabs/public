@@ -2835,6 +2835,12 @@
           "PR_NUMBER"
         ]
       },
+      "deploy-tools": {
+        "secrets": [
+          "CLOUDFLARE_API_TOKEN"
+        ],
+        "vars": []
+      },
       "duganlabs": {
         "secrets": [
           "EMAIL_FROM",
