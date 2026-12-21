@@ -3,6 +3,14 @@
   "kind": "worker",
   "config": "services/tenant-site/wrangler.toml",
   "artifact": "dist/apps/tenant-site-worker/index.js",
+  "transferRoutesFrom": [
+    "dl-warrendugan",
+    "dl-duganlabs",
+    "dl-pendingbusiness",
+    "dl-t4bs",
+    "dl-basenative",
+    "dl-greenput"
+  ],
   "secrets": [
     "OWNER_EMAILS",
     "OWNER_AUTH_SECRET",

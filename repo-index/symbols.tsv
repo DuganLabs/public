@@ -9901,6 +9901,7 @@ parseSelectors	function	apps/basenative-framework/workspace/scripts/lib/css-mode
 parseStageId	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	154
 parseStageList	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	201
 parseTimestamp	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/dates.ts	29
+parseZoneRoutes	function	tools/deploy/transfer-routes.mjs	15
 PARTIALS	export	apps/pendingbusiness/private/workspace/apps/site/scripts/partials.mjs	79
 partitionSmokeSpecs	function	apps/basenative-framework/workspace/scripts/npm-smoke.mjs	93
 pass	export	tools/pm/verify-lib.mjs	14
@@ -12595,6 +12596,7 @@ trackSignal	function	apps/basenative-framework/workspace/packages/runtime/types/
 trade	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	32
 TransferResult	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	77
 TransferResult	export	apps/basenative-framework/workspace/packages/integrations/types/plaid.d.ts	14
+transferRoutes	function	tools/deploy/transfer-routes.mjs	68
 TransferSchedule	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	153
 TransferSchedule	export	apps/basenative-framework/workspace/packages/integrations/types/yield.d.ts	5
 TransferStatusResult	export	apps/basenative-framework/workspace/packages/integrations/types/index.d.ts	83
