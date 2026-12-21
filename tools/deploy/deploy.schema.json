@@ -10,6 +10,7 @@
     "d1": { "type": "object", "description": "optional: { database, seed } — after deploy, apply D1 migrations then the idempotent seed file (paths relative to the wrangler.toml dir)" },
     "secrets": { "type": "array", "items": { "type": "string" }, "description": "optional: secret names to sync from Doppler/env (empty values are skipped). Workers use wrangler secret put; Pages uses wrangler pages secret put." },
     "transferRoutesFrom": { "type": "array", "items": { "type": "string" }, "description": "optional: worker script names whose existing Cloudflare zone routes may be atomically reassigned (PUT) to this Worker before production wrangler deploy" },
+    "retireWorkers": { "type": "array", "items": { "type": "string" }, "description": "optional: retired worker script names to verify unattached (0 routes, 0 custom domains, 0 service bindings) and delete after production deploy" },
     "pagesProject": { "type": "object", "description": "pages only: { staging, production } Cloudflare Pages project names" },
     "stages": {
       "type": "object",
