@@ -8,10 +8,11 @@ import { login } from '../src/render.js';
 import { withBrand } from '../src/brand.js';
 import { createSite } from '../src/site.js';
 import { CSS } from '../src/styles.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
 const APPS = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const MOUNT = { pendingbusiness: '/owner', t4bs: '/owner' };
-const content = (app) => withBrand(JSON.parse(readFileSync(new URL(app === 'greenput' ? '../../../apps/greenput/content.json' : `../../../apps/${app}/www/content.json`, import.meta.url), 'utf8')));
+const content = (app) => withBrand(JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8')));
 const UNSUP = 'Passkeys aren\u2019t supported in this browser. Use a current version of Safari, Chrome, Edge or Firefox, or open this page on a device with a passkey.';
 
 async function page(app, path) {

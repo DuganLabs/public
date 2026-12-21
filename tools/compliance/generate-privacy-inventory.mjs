@@ -31,18 +31,30 @@ const readFile = (rel) => {
 
 export function listSites() {
   const appsDir = resolve(ROOT, 'apps');
-  const out = [];
-  for (const d of readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
-    for (const sub of ['', 'www/']) {
-      const contentPath = 'apps/' + d + '/' + sub + 'content.json';
-      if (existsSync(resolve(ROOT, contentPath))) {
-        const entry = 'apps/' + d + '/' + sub + 'src/index.js';
-        out.push({ site: d, contentPath, entryPath: existsSync(resolve(ROOT, entry)) ? entry : null });
-        break;
+  const bySite = new Map();
+  if (existsSync(appsDir)) {
+    for (const d of readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+      for (const sub of ['', 'www/']) {
+        const contentPath = 'apps/' + d + '/' + sub + 'content.json';
+        if (existsSync(resolve(ROOT, contentPath))) {
+          const entry = 'apps/' + d + '/' + sub + 'src/index.js';
+          bySite.set(d, { site: d, contentPath, entryPath: existsSync(resolve(ROOT, entry)) ? entry : null });
+          break;
+        }
       }
     }
   }
-  return out;
+  const tenantsDir = resolve(ROOT, 'services/tenant-site/tenants');
+  if (existsSync(tenantsDir)) {
+    for (const d of readdirSync(tenantsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+      if (bySite.has(d)) continue;
+      const contentPath = 'services/tenant-site/tenants/' + d + '/content.json';
+      if (existsSync(resolve(ROOT, contentPath))) {
+        bySite.set(d, { site: d, contentPath, entryPath: null });
+      }
+    }
+  }
+  return [...bySite.values()].sort((a, b) => (a.site < b.site ? -1 : a.site > b.site ? 1 : 0));
 }
 
 const SOURCE_EXT = /\.(m?js|cjs|ts|html|astro|svelte|jsx|tsx)$/;

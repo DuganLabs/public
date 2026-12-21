@@ -2,10 +2,11 @@
 // /confirm/* and /unsubscribe/* token pages never emit it (T23/T31 go-live gate).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTenant } from '../src/tenant.js';
+import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const TOKEN = '0123456789abcdef0123456789abcdef';
@@ -17,9 +18,8 @@ const leads = (reply) => ({ async fetch() { return new Response(JSON.stringify(r
 const get = (site, path, l = leads({ ok: true, state: 'ready' }), method = 'GET') =>
   site.fetch(new Request('https://demo.com' + path, { method }), { LEADS: l, TURNSTILE_SITE_KEY: 'k' });
 
-const sites = readdirSync(join(ROOT, 'apps'))
-  .map((d) => join(ROOT, 'apps', d, 'www', 'content.json'))
-  .filter((f) => { try { readFileSync(f); return true; } catch { return false; } })
+const sites = siteNames()
+  .map((name) => join(ROOT, appDir(name), 'content.json'))
   .map((f) => JSON.parse(readFileSync(f, 'utf8')))
   .filter((c) => c.analyticsToken);
 

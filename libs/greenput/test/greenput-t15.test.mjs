@@ -3,12 +3,13 @@
 // F14 /preferences and the CMP modal, F7 ledger writes, and the dl-leads no-sale/share flag on leads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { createTenant } from '../src/tenant.js';
 import { CONSENT_VERSION, renderedConsent } from '../src/consent.js';
 import { resolveCmpConfig } from '../src/cmp.js';
 import { subjectIdFor } from '../../../services/leads/src/consent-ledger.js';
+import { appDir as resolveAppDir } from '../../../tools/deploy/app-dir.mjs';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -17,14 +18,20 @@ registerHooks({
   },
 });
 
-const SITES = {
-  basenative: 'basenative/www', boxsized: 'boxsized/www', duganlabs: 'duganlabs/www', greenput: 'greenput',
-  hipowerinc: 'hipowerinc/www', pendingbusiness: 'pendingbusiness/www', t4bs: 't4bs/www',
-  theduganhouse: 'theduganhouse/www', visitnorthwood: 'visitnorthwood/www', warrendugan: 'warrendugan/www', warrenmd: 'warrenmd/www',
+const SITES = [
+  'basenative', 'boxsized', 'duganlabs', 'greenput',
+  'hipowerinc', 'pendingbusiness', 't4bs',
+  'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd',
+];
+const appDir = (name) => new URL('../../../' + resolveAppDir(name.replace(/\/www$/, '')) + '/', import.meta.url);
+const contentOf = (name) => JSON.parse(readFileSync(new URL('content.json', appDir(name)), 'utf8'));
+const workerOf = async (name) => {
+  const dirUrl = appDir(name);
+  const entryUrl = new URL('src/index.js', dirUrl);
+  if (existsSync(entryUrl)) return (await import(entryUrl.href)).default;
+  const assets = (await import(new URL('brand/assets.generated.js', dirUrl).href)).default;
+  return createTenant(contentOf(name), assets);
 };
-const appDir = (dir) => new URL('../../../apps/' + dir + '/', import.meta.url);
-const contentOf = (dir) => JSON.parse(readFileSync(new URL('content.json', appDir(dir)), 'utf8'));
-const workerOf = async (dir) => (await import(new URL('src/index.js', appDir(dir)).href)).default;
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 
 function leadsBinding() {
@@ -42,9 +49,9 @@ const get = (worker, url, headers = {}, env = envWith(leadsBinding())) => worker
 
 test('T15: greenput.com and every tenant-site template adopt the shared CMP by default (config can opt out)', async () => {
   assert.equal(resolveCmpConfig().enabled, false, 'the shared package default stays opt-in; the tenant template turns it on');
-  for (const [name, dir] of Object.entries(SITES)) {
-    const raw = contentOf(dir);
-    const worker = await workerOf(dir);
+  for (const name of SITES) {
+    const raw = contentOf(name);
+    const worker = await workerOf(name);
     for (const path of ['/', '/privacy']) {
       const res = await get(worker, 'https://' + raw.domain + path);
       assert.equal(res.status, 200, name + path);
@@ -101,9 +108,9 @@ test('T15: GPC (Sec-GPC: 1) is honored and "Opt-out preference signal honored" s
 });
 
 test('T15: footer shows "Do Not Sell or Share My Personal Information" next to "Cookie settings", wired to F14 /preferences and the CMP modal', async () => {
-  for (const [name, dir] of Object.entries(SITES)) {
-    const domain = contentOf(dir).domain;
-    const worker = await workerOf(dir);
+  for (const name of SITES) {
+    const domain = contentOf(name).domain;
+    const worker = await workerOf(name);
     const html = await (await get(worker, 'https://' + domain + '/')).text();
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)[0];
     const dns = '<a href="/cookie-settings#dl-cmp-sale-share" data-cmp-dns data-cmp-open data-cmp-focus="sale-share">Do Not Sell or Share My Personal Information</a>';
@@ -122,9 +129,9 @@ test('T15: footer shows "Do Not Sell or Share My Personal Information" next to "
 });
 
 test('T15 CDO review: no-JS Do Not Sell or Share fallback lands on /cookie-settings#dl-cmp-sale-share with an anonymous sale/share opt-out control', async () => {
-  for (const [name, dir] of Object.entries(SITES)) {
-    const domain = contentOf(dir).domain;
-    const worker = await workerOf(dir);
+  for (const name of SITES) {
+    const domain = contentOf(name).domain;
+    const worker = await workerOf(name);
     for (const path of ['/', '/privacy', '/cookie-settings']) {
       const html = await (await get(worker, 'https://' + domain + path)).text();
       const footer = html.match(/<footer[\s\S]*?<\/footer>/)[0];
@@ -211,9 +218,9 @@ test('T15: lead submit forwards server-derived GPC / CMP opt-out facts to dl-lea
 });
 
 test('T15: Turnstile stays under necessary-only, CF Web Analytics beacon exempt and absent on /confirm and /unsubscribe, v2 lead consent unchanged', async () => {
-  for (const [name, dir] of Object.entries(SITES)) {
-    const raw = contentOf(dir);
-    const worker = await workerOf(dir);
+  for (const name of SITES) {
+    const raw = contentOf(name);
+    const worker = await workerOf(name);
     const res = await get(worker, 'https://' + raw.domain + '/', { cookie: 'dl_consent=v=cmp-v1&a=0&ad=0&p=0' });
     const html = await res.text();
     assert.match(res.headers.get('content-security-policy') ?? '', /challenges\.cloudflare\.com/, name + ' Turnstile CSP');

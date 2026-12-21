@@ -8,23 +8,23 @@ import epics from '../../../../pm/epics.generated.mjs';
 import pm from '../../pm/pm.generated.js';
 import basenativeContent from '../../../basenative/www/content.json';
 import basenativePm from '../../../basenative/pm/pm.generated.js';
-import boxsizedContent from '../../../boxsized/www/content.json';
+import boxsizedContent from '../../../../services/tenant-site/tenants/boxsized/content.json';
 import boxsizedPm from '../../../boxsized/pm/pm.generated.js';
 import greenputContent from '../../../greenput/content.json';
 import greenputPm from '../../../greenput/pm/pm.generated.js';
-import hipowerincContent from '../../../hipowerinc/www/content.json';
+import hipowerincContent from '../../../../services/tenant-site/tenants/hipowerinc/content.json';
 import hipowerincPm from '../../../hipowerinc/pm/pm.generated.js';
 import pendingbusinessContent from '../../../pendingbusiness/www/content.json';
 import pendingbusinessPm from '../../../pendingbusiness/pm/pm.generated.js';
 import t4bsContent from '../../../t4bs/www/content.json';
 import t4bsPm from '../../../t4bs/pm/pm.generated.js';
-import theduganhouseContent from '../../../theduganhouse/www/content.json';
+import theduganhouseContent from '../../../../services/tenant-site/tenants/theduganhouse/content.json';
 import theduganhousePm from '../../../theduganhouse/pm/pm.generated.js';
-import visitnorthwoodContent from '../../../visitnorthwood/www/content.json';
+import visitnorthwoodContent from '../../../../services/tenant-site/tenants/visitnorthwood/content.json';
 import visitnorthwoodPm from '../../../visitnorthwood/pm/pm.generated.js';
 import warrenduganContent from '../../../warrendugan/www/content.json';
 import warrenduganPm from '../../../warrendugan/pm/pm.generated.js';
-import warrenmdContent from '../../../warrenmd/www/content.json';
+import warrenmdContent from '../../../../services/tenant-site/tenants/warrenmd/content.json';
 import warrenmdPm from '../../../warrenmd/pm/pm.generated.js';
 
 // private.duganlabs.com is the only owner area: hub at /, leads at /leads, login at /login.

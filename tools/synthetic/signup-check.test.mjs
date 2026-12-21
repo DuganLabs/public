@@ -73,6 +73,10 @@ function fixtureRoot(blocked) {
   const root = mkdtempSync(join(tmpdir(), 't59-'));
   cpSync(join(REPO, 'apps'), join(root, 'apps'), { recursive: true, filter: (src) => !/[\\/]node_modules([\\/]|$)/.test(src) });
   cpSync(join(REPO, 'libs'), join(root, 'libs'), { recursive: true });
+  mkdirSync(join(root, 'services', 'tenant-site'), { recursive: true });
+  cpSync(join(REPO, 'services', 'tenant-site', 'tenants'), join(root, 'services', 'tenant-site', 'tenants'), { recursive: true });
+  cpSync(join(REPO, 'services', 'tenant-site', 'wrangler.toml'), join(root, 'services', 'tenant-site', 'wrangler.toml'));
+  cpSync(join(REPO, 'services', 'tenant-site', 'deploy.json'), join(root, 'services', 'tenant-site', 'deploy.json'));
   mkdirSync(join(root, 'tools', 'synthetic'), { recursive: true });
   cpSync(SCRIPT, join(root, 'tools', 'synthetic', 'signup-check.mjs'));
   const dir = join(root, 'apps', FIXTURE);

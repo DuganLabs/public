@@ -7,8 +7,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { sitekeyAllows } from '../src/signup.js';
+import { contentToSiteManifest, memoryTenantConfigStore } from '../src/tenant-config.js';
+import { createTenantSiteWorker } from '../../../services/tenant-site/src/index.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -17,9 +20,22 @@ registerHooks({
   },
 });
 
-const SITES = ['basenative/www', 'boxsized/www', 'duganlabs/www', 'greenput', 'hipowerinc/www', 'pendingbusiness/www', 't4bs/www', 'theduganhouse/www', 'visitnorthwood/www', 'warrendugan/www', 'warrenmd/www'];
+const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const root = new URL('../../../', import.meta.url);
-const prodSitekey = (app) => readFileSync(new URL('apps/' + app + '/wrangler.toml', root), 'utf8').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1];
+const prodSitekey = (app) => {
+  const dir = appDir(app);
+  const wUrl = new URL(dir + '/wrangler.toml', root);
+  const target = existsSync(wUrl) ? wUrl : new URL('services/tenant-site/wrangler.toml', root);
+  return readFileSync(target, 'utf8').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1];
+};
+async function loadWorker(app, content) {
+  const entryUrl = new URL(appDir(app) + '/src/index.js', root);
+  if (existsSync(entryUrl)) return (await import(entryUrl.href)).default;
+  const store = memoryTenantConfigStore();
+  store.publishVersion(1, contentToSiteManifest(content, app), { slug: app });
+  store.registerHostname({ hostname: content.domain, tenantId: 1, role: 'public_apex', customDomainActive: true });
+  return createTenantSiteWorker({ store });
+}
 
 // The real dl-leads Worker behind the LEADS binding, with D1 and siteverify stubbed.
 async function leadsBinding(sitekey) {
@@ -52,12 +68,12 @@ const mailEnv = (sent) => ({ EMAIL: { send: async (m) => { sent.push(m); return 
 
 for (const app of SITES) {
   test(app + ': apex renders form#lead with email + allowed sitekey, and POST /api/lead -> 303 through dl-leads', async () => {
-    const content = JSON.parse(readFileSync(new URL('apps/' + app + '/content.json', root), 'utf8'));
+    const content = JSON.parse(readFileSync(new URL(appDir(app) + '/content.json', root), 'utf8'));
     const host = content.domain;
     const sitekey = prodSitekey(app);
     assert.ok(sitekey, 'production TURNSTILE_SITE_KEY set');
     assert.ok(sitekeyAllows(sitekey, host), sitekey + ' is not a widget that allows ' + host);
-    const worker = (await import(new URL('apps/' + app + '/src/index.js', root).href)).default;
+    const worker = await loadWorker(app, content);
     const LEADS = await leadsBinding(sitekey);
     const sent = [];
     const env = { TURNSTILE_SITE_KEY: sitekey, LEADS, OWNER_EMAILS: 'owner@example.com', ...mailEnv(sent) };
@@ -68,7 +84,7 @@ for (const app of SITES) {
     assert.ok(form, 'form#lead on the apex');
     assert.match(form, /action="\/api\/lead"/);
     assert.equal(form.match(/data-sitekey="([^"]*)"/)?.[1], sitekey);
-    assert.match(form, /<input[^>]*name="email"[^>]*type="email"/);
+    assert.match(form, /<input[^>]*\bname="email"[^>]*\btype="email"|<input[^>]*\btype="email"[^>]*\bname="email"/);
     assert.match(form, /name="consent"/);
     for (const f of ['phone', 'service', 'zip', 'sms_consent']) assert.doesNotMatch(form, new RegExp('name="' + f + '"'), 'apex shows no pilot field ' + f);
     assert.match(r.headers.get('content-security-policy') ?? '', /frame-src[^;]*https:\/\/challenges\.cloudflare\.com/);
@@ -103,9 +119,10 @@ for (const app of SITES) {
 // pendingbusiness T5 (F3): the apex is the centered "PendingBusiness. Private." hero with the email
 // signup (button "Notify me") as the primary action and a secondary "Sign in" link to private.
 async function renderApex(app, query = '') {
-  const content = JSON.parse(readFileSync(new URL('apps/' + app + '/content.json', root), 'utf8'));
-  const worker = (await import(new URL('apps/' + app + '/src/index.js', root).href)).default;
-  const env = { TURNSTILE_SITE_KEY: prodSitekey(app), LEADS: await leadsBinding(prodSitekey(app)), OWNER_EMAILS: 'owner@example.com', ...mailEnv([]) };
+  const name = app.replace(/\/www$/, '');
+  const content = JSON.parse(readFileSync(new URL(appDir(name) + '/content.json', root), 'utf8'));
+  const worker = await loadWorker(name, content);
+  const env = { TURNSTILE_SITE_KEY: prodSitekey(name), LEADS: await leadsBinding(prodSitekey(name)), OWNER_EMAILS: 'owner@example.com', ...mailEnv([]) };
   const r = await worker.fetch(new Request('https://' + content.domain + '/' + query), env, { waitUntil() {} });
   return { status: r.status, html: await r.text() };
 }

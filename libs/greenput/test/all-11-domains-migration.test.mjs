@@ -152,19 +152,21 @@ describe('all 11 domains migration proof (E19 / T920102)', () => {
     };
 
     for (const cfg of configs) {
-      for (const host of [cfg.domain, `www.${cfg.domain}`]) {
-        const res = await worker.fetch(new Request(`https://${host}/`), env);
-        assert.equal(res.status, 200, `${host}/ should return 200`);
-        assert.equal(res.headers.get('x-greenput-tenant'), cfg.slug);
-        assert.match(res.headers.get('content-security-policy') ?? '', /challenges\.cloudflare\.com/);
+      const wwwRes = await worker.fetch(new Request(`https://www.${cfg.domain}/`), env);
+      assert.equal(wwwRes.status, 301, `www.${cfg.domain}/ should 301 redirect to apex`);
+      assert.equal(wwwRes.headers.get('location'), `https://${cfg.domain}/`, `www.${cfg.domain}/ location`);
 
-        const html = await res.text();
-        assert.match(html, /<!doctype html>/i, `${host} missing doctype`);
-        assert.match(html, /data-turnstile-sitekey="0x4AAAAAA_ALL11_TEST"/, `${host} missing Turnstile`);
-        assert.match(html, /gtag\("consent","default"/, `${host} missing Consent Mode v2`);
-        assert.equal(html.includes('--bn-'), false, `${host} leaked --bn-`);
-        assert.equal(/\bstyle\s*=/i.test(html), false, `${host} leaked inline style=`);
-      }
+      const res = await worker.fetch(new Request(`https://${cfg.domain}/`), env);
+      assert.equal(res.status, 200, `${cfg.domain}/ should return 200`);
+      assert.equal(res.headers.get('x-greenput-tenant'), cfg.slug);
+      assert.match(res.headers.get('content-security-policy') ?? '', /challenges\.cloudflare\.com/);
+
+      const html = await res.text();
+      assert.match(html, /<!doctype html>/i, `${cfg.domain} missing doctype`);
+      assert.match(html, /data-turnstile-sitekey="0x4AAAAAA_ALL11_TEST"/, `${cfg.domain} missing Turnstile`);
+      assert.match(html, /gtag\("consent","default"/, `${cfg.domain} missing Consent Mode v2`);
+      assert.equal(html.includes('--bn-'), false, `${cfg.domain} leaked --bn-`);
+      assert.equal(/\bstyle\s*=/i.test(html), false, `${cfg.domain} leaked inline style=`);
 
       // /privacy and /terms resolve cleanly on apex.
       for (const path of ['/privacy', '/terms']) {

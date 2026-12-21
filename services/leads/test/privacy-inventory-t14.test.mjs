@@ -37,12 +37,20 @@ const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 
 function listSites(root = ROOT) {
   const out = [];
   for (const d of SITES) {
+    let found = false;
     for (const sub of ['', 'www/']) {
       const contentPath = 'apps/' + d + '/' + sub + 'content.json';
       if (existsSync(resolve(root, contentPath))) {
         const entry = 'apps/' + d + '/' + sub + 'src/index.js';
         out.push({ site: d, contentPath, entryPath: existsSync(resolve(root, entry)) ? entry : null });
+        found = true;
         break;
+      }
+    }
+    if (!found) {
+      const contentPath = 'services/tenant-site/tenants/' + d + '/content.json';
+      if (existsSync(resolve(root, contentPath))) {
+        out.push({ site: d, contentPath, entryPath: null });
       }
     }
   }
@@ -114,7 +122,7 @@ test('drift check fails when a form collects an undeclared field', () => {
 test('CLI --check fails on a real source edit that adds a form field, and on artifact drift', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'f12-'));
   try {
-    for (const rel of ['apps', 'libs/basenative/src/render.js', 'libs/greenput/src', 'services/leads/src', 'docs/compliance/privacy']) {
+    for (const rel of ['apps', 'libs/basenative/src/render.js', 'libs/greenput/src', 'services/leads/src', 'services/tenant-site/tenants', 'docs/compliance/privacy']) {
       cpSync(resolve(ROOT, rel), resolve(tmp, rel), { recursive: true });
     }
     mkdirSync(resolve(tmp, 'tools/compliance'), { recursive: true });

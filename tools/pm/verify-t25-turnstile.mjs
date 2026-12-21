@@ -12,11 +12,11 @@ const live = process.argv.includes('--live');
 const rep = createReport('T25 (F23)');
 console.log('T25 Verification: live Turnstile and first real hipowerinc lead in D1\n');
 
-const prodKey = () => (read('apps/hipowerinc/www/wrangler.toml').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m) ?? [])[1] ?? '';
+const prodKey = () => (read('services/tenant-site/wrangler.toml').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m) ?? [])[1] ?? '';
 
 await rep.check('AC1a hipowerinc.com serves the lead form with the live (non-test) Turnstile sitekey from wrangler.toml', async () => {
   const key = prodKey();
-  if (!key) return fail('no production TURNSTILE_SITE_KEY in apps/hipowerinc/www/wrangler.toml');
+  if (!key) return fail('no production TURNSTILE_SITE_KEY in services/tenant-site/wrangler.toml');
   if (TEST_KEYS.test(key)) return fail('sitekey is a Turnstile test key');
   const r = await get('https://' + SITE + '/');
   if (!r) return skip('could not reach https://' + SITE + '/');
@@ -66,7 +66,7 @@ await rep.check('AC4 at least one real (non-test) hipowerinc.com lead is in D1',
 await rep.check('AC5 Turnstile secrets are declared in the Doppler-synced manifest and no secret literal is committed', async () => {
   const man = read('tools/secrets/manifest.json');
   if (!man.includes('TURNSTILE_SECRETS') && !man.includes('TURNSTILE_SECRET_KEY')) return fail('Turnstile secret names missing from tools/secrets/manifest.json');
-  for (const f of ['services/leads/wrangler.toml', 'apps/hipowerinc/www/wrangler.toml']) if (/^\s*TURNSTILE_SECRET/m.test(read(f))) return fail('secret set in ' + f);
+  for (const f of ['services/leads/wrangler.toml', 'services/tenant-site/wrangler.toml']) if (/^\s*TURNSTILE_SECRET/m.test(read(f))) return fail('secret set in ' + f);
   return pass('secret names only');
 });
 

@@ -1,22 +1,20 @@
-// The plain mountPmBoard sites run on createTenant like the reference tenant (ADR 0008 P5a).
+// Wave 1 retired sites run from services/tenant-site/tenants/<slug> on gp-tenant-site (T920103).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { validateTenant } from '../src/index.js';
 
-const SITES = ['boxsized/www', 'theduganhouse/www', 'visitnorthwood/www', 'warrenmd/www'];
-const read = (s, f) => readFileSync(new URL(`../../../apps/${s}/${f}`, import.meta.url), 'utf8');
+const SITES = ['boxsized', 'theduganhouse', 'visitnorthwood', 'warrenmd'];
+const read = (f) => readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8');
+const wrangler = read('services/tenant-site/wrangler.toml');
 
-for (const s of SITES) {
-  test(`${s}: Worker is createTenant through mountPmBoard, depends on greenput not coming-soon`, () => {
-    const entry = read(s, 'src/index.js');
-    assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
-    assert.match(entry, /mountPmBoard\(\{ content, brandAssets, pm, createSite: createTenant \}\)/);
-    assert.doesNotMatch(entry, /coming-soon/);
-    const pkg = JSON.parse(read(s, 'package.json'));
-    assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');
-    assert.deepEqual(Object.keys(pkg.dependencies).filter((d) => /coming-soon/.test(d)), []);
-    assert.ok(JSON.parse(read(s, 'project.json')).implicitDependencies.includes('greenput-kit'));
-    assert.deepEqual(validateTenant(JSON.parse(read(s, 'content.json'))), []);
+for (const slug of SITES) {
+  test(`${slug}: legacy apps/${slug}/www retired, content valid, and 3 custom domain routes on gp-tenant-site`, () => {
+    assert.equal(existsSync(new URL(`../../../apps/${slug}/www`, import.meta.url)), false, `apps/${slug}/www should be retired`);
+    const content = JSON.parse(read(`services/tenant-site/tenants/${slug}/content.json`));
+    assert.deepEqual(validateTenant(content), []);
+    for (const host of [content.domain, `www.${content.domain}`, `private.${content.domain}`]) {
+      assert.ok(wrangler.includes(`pattern = "${host}"`), `gp-tenant-site missing route for ${host}`);
+    }
   });
 }

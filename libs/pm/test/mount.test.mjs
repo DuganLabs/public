@@ -209,10 +209,14 @@ test('sign-in page script accepts only a same-origin next path', async () => {
 });
 
 test('each domain worker is wired once, and duganlabs does not mount a second board', () => {
-  const gate = ['boxsized', 'hipowerinc', 'theduganhouse', 'visitnorthwood', 'warrenmd'];
+  const retired = ['boxsized', 'hipowerinc', 'theduganhouse', 'visitnorthwood', 'warrenmd'];
   const upstream = ['greenput', 'warrendugan'];
   const mounted = ['pendingbusiness', 't4bs'];
-  for (const app of [...gate, ...upstream, ...mounted, 'basenative']) {
+  const tenantWrangler = readFileSync('services/tenant-site/wrangler.toml', 'utf8');
+  for (const app of retired) {
+    assert.ok(tenantWrangler.includes(`private.${JSON.parse(readFileSync(`${appDir(app)}/content.json`, 'utf8')).domain}`), `${app} routed on gp-tenant-site`);
+  }
+  for (const app of [...upstream, ...mounted, 'basenative']) {
     const src = readFileSync(`${appDir(app)}/src/index.js`, 'utf8');
     assert.match(src, /mountPmBoard\(/, app);
     assert.equal((src.match(/pmUpstream\(/g) ?? []).length, 0, app);

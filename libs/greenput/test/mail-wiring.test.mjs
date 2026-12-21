@@ -1,7 +1,8 @@
 // T22: the sender wiring is declared as code, mail settings come only from Doppler through the deploy, and every public site runs double opt-in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8').replace(/\r\n/g, '\n');
@@ -34,12 +35,23 @@ test('EMAIL_FROM and MAIL_SENDING come from Doppler through the deploy, never fr
   assert.ok(manifest.workers['dl-leads'].secrets.includes('MAIL_EVENTS_SECRET'));
 });
 
-const SITES = { greenput: 'apps/greenput', basenative: 'apps/basenative/www', boxsized: 'apps/boxsized/www', duganlabs: 'apps/duganlabs/www', hipowerinc: 'apps/hipowerinc/www', pendingbusiness: 'apps/pendingbusiness/www', t4bs: 'apps/t4bs/www', theduganhouse: 'apps/theduganhouse/www', visitnorthwood: 'apps/visitnorthwood/www', warrendugan: 'apps/warrendugan/www', warrenmd: 'apps/warrenmd/www' };
+const ALL_SITES = ['greenput', 'basenative', 'boxsized', 'duganlabs', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
+const LEGACY_WORKERS = {
+  greenput: 'apps/greenput',
+  basenative: 'apps/basenative/www',
+  duganlabs: 'apps/duganlabs/www',
+  pendingbusiness: 'apps/pendingbusiness/www',
+  t4bs: 'apps/t4bs/www',
+  warrendugan: 'apps/warrendugan/www',
+  'tenant-site': 'services/tenant-site',
+};
 
 test('all 11 public sites send the signup verification email: double opt-in on, EMAIL binding in production only, mail settings from Doppler', () => {
   const manifest = JSON.parse(read('tools/secrets/manifest.json'));
-  for (const [app, dir] of Object.entries(SITES)) {
-    assert.equal(JSON.parse(read(dir + '/content.json')).signup?.doubleOptIn?.enabled, true, app + ' double opt-in');
+  for (const app of ALL_SITES) {
+    assert.equal(JSON.parse(read(appDir(app) + '/content.json')).signup?.doubleOptIn?.enabled, true, app + ' double opt-in');
+  }
+  for (const [app, dir] of Object.entries(LEGACY_WORKERS)) {
     const toml = read(dir + '/wrangler.toml');
     const [prod, staging = ''] = toml.split(/^\[env\.staging\]/m);
     assert.match(prod, /\[\[send_email\]\]\nname = "EMAIL"\nallowed_sender_addresses = \["hello@notify\.greenput\.com"\]/, app + ' EMAIL binding');

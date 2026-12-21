@@ -203,10 +203,13 @@ test('no ad-hoc per-site lead endpoint remains: sites route signups only through
     if (/['"`]\/api\/(leads|signup|subscribe|newsletter|join|waitlist)\b/.test(text)) hits.push(relative(ROOT, f));
   }
   assert.deepEqual(hits, []);
-  // Every public apex is a GreenPut tenant (createTenant), which owns POST /api/lead.
+  // Every public apex is either a GreenPut tenant Worker (createTenant) or a retired tenant served by gp-tenant-site (submitLead).
   const entries = readdirSync(join(ROOT, 'apps')).flatMap((app) => ['www/src/index.js', 'src/index.js'].map((p) => join(ROOT, 'apps', app, p))).filter((p) => { try { return statSync(p).isFile(); } catch { return false; } });
-  assert.ok(entries.length >= 11, 'found ' + entries.length + ' site entries');
+  const tenantsDir = join(ROOT, 'services/tenant-site/tenants');
+  const retiredTenants = readdirSync(tenantsDir).filter((d) => { try { return statSync(join(tenantsDir, d, 'content.json')).isFile(); } catch { return false; } });
+  assert.ok(entries.length >= 6 && entries.length + retiredTenants.length >= 11, `found ${entries.length} site entries + ${retiredTenants.length} retired tenants`);
   for (const e of entries) assert.match(readFileSync(e, 'utf8'), /createTenant\b/, relative(ROOT, e) + ' uses createTenant');
+  assert.match(readFileSync(join(ROOT, 'services/tenant-site/src/index.js'), 'utf8'), /submitLead\b/, 'tenant-site uses submitLead');
 });
 
 test('PendingBusiness waitlist: single write path through the GreenPut signup into dl-leads', () => {

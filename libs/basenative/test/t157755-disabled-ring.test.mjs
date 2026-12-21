@@ -8,6 +8,8 @@ import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createSite } from '../src/site.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -16,7 +18,7 @@ registerHooks({
   },
 });
 
-const SITES = { basenative: 'basenative/www', boxsized: 'boxsized/www', duganlabs: 'duganlabs/www', greenput: 'greenput', hipowerinc: 'hipowerinc/www', pendingbusiness: 'pendingbusiness/www', t4bs: 't4bs/www', theduganhouse: 'theduganhouse/www', visitnorthwood: 'visitnorthwood/www', warrendugan: 'warrendugan/www', warrenmd: 'warrenmd/www' };
+const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const RINGED = { basenative: 'rgb(178, 141, 0)', hipowerinc: 'rgb(163, 147, 0)' };
 const ROOT = new URL('../../../', import.meta.url);
 
@@ -28,9 +30,17 @@ function findBrowser() {
 }
 
 async function renderHome(site) {
-  const dir = SITES[site];
-  const { default: worker } = await import(new URL(`apps/${dir}/src/index.js`, ROOT));
-  const domain = JSON.parse(readFileSync(new URL(`apps/${dir}/content.json`, ROOT), 'utf8')).domain;
+  const dir = appDir(site);
+  const content = JSON.parse(readFileSync(new URL(`${dir}/content.json`, ROOT), 'utf8'));
+  const entryUrl = new URL(`${dir}/src/index.js`, ROOT);
+  let worker;
+  if (existsSync(entryUrl)) {
+    ({ default: worker } = await import(entryUrl));
+  } else {
+    const brandAssets = (await import(new URL(`${dir}/brand/assets.generated.js`, ROOT))).default;
+    worker = createSite(content, brandAssets);
+  }
+  const domain = content.domain;
   const env = { TURNSTILE_SITE_KEY: '1x00000000000000000000AA', LEADS: { fetch: async () => new Response('{}', { status: 404 }) } };
   const res = await worker.fetch(new Request('https://' + domain + '/'), env, { waitUntil() {}, passThroughOnException() {} });
   assert.equal(res.status, 200, site + ' home renders');
@@ -70,7 +80,7 @@ const fmt = (c) => 'rgb(' + c.rgb.map(Math.round).join(', ') + ')';
 const browser = findBrowser();
 const tmp = mkdtempSync(join(tmpdir(), 't157755-'));
 const results = {};
-for (const site of Object.keys(SITES)) {
+for (const site of SITES) {
   const html = await renderHome(site);
   const file = join(tmp, site + '.html');
   writeFileSync(file, html.replace('</body>', PROBE + '</body>'));
@@ -79,7 +89,7 @@ for (const site of Object.keys(SITES)) {
 }
 
 test('theme variables switch the disabled ring treatment on only for ringed brands in light mode', () => {
-  for (const site of Object.keys(SITES)) {
+  for (const site of SITES) {
     const { html } = results[site];
     const light = html.match(/:root\{--accent:[^}]*\}/)[0];
     const dark = html.match(/prefers-color-scheme:dark\)\{:root\{--accent:[^}]*\}/)[0];
@@ -113,7 +123,7 @@ test('disabled ringed .btn keeps its ring at full opacity and >= 3:1 on #fbfbfa 
 });
 
 test('dark mode and the other 9 brands keep opacity .6 on a disabled .btn; signup disabled stays full strength', { skip: !browser && 'no Chrome/Chromium found' }, () => {
-  for (const site of Object.keys(SITES)) {
+  for (const site of SITES) {
     for (const scheme of ['light', 'dark']) {
       if (scheme === 'light' && site in RINGED) continue;
       const d = results[site][scheme].disabled;

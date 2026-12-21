@@ -10,7 +10,7 @@ import {
 } from '../src/index.js';
 import { contrast, validateSiteManifest } from '@duganlabs/basenative';
 
-const hipowerContentPath = resolve(import.meta.dirname, '../../../apps/hipowerinc/www/content.json');
+const hipowerContentPath = resolve(import.meta.dirname, '../../../services/tenant-site/tenants/hipowerinc/content.json');
 const hipowerContent = JSON.parse(readFileSync(hipowerContentPath, 'utf8'));
 
 describe('hipowerinc migration proof (E17 / T683951)', () => {

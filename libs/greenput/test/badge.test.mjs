@@ -1,9 +1,10 @@
 // "Built on BaseNative, Grown on GreenPut" footer badge (duganlabs T25, brief F23): on every tenant apex, UTM-tagged, absent on greenput.com.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createTenant } from '../src/tenant.js';
 import { footerBadge } from '../src/footer.js';
+import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const base = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
 const home = async (content) => {
@@ -35,12 +36,9 @@ test('greenput.com keeps no badge', async () => {
 });
 
 test('every app apex in the repo renders the badge except greenput.com', async () => {
-  const root = new URL('../../../apps/', import.meta.url);
   let n = 0;
-  for (const d of readdirSync(root)) {
-    const p = [d + '/content.json', d + '/www/content.json'].map((x) => new URL(x, root)).find((u) => existsSync(u));
-    if (!p) continue;
-    const content = JSON.parse(readFileSync(p, 'utf8'));
+  for (const app of siteNames()) {
+    const content = JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8'));
     if (typeof content.domain !== 'string' || content.privateForm === undefined && false) continue;
     let site;
     try { site = createTenant(content); } catch { continue; }
@@ -49,7 +47,7 @@ test('every app apex in the repo renders the badge except greenput.com', async (
     assert.equal(has, content.domain !== 'greenput.com', content.domain);
     n++;
   }
-  assert.ok(n >= 8, 'checked ' + n + ' apps');
+  assert.ok(n >= 11, 'checked ' + n + ' apps');
 });
 
 // Pins the approved footer wording (Warren, Dec 13, 2026). Fails on any other visible wording.
@@ -58,12 +56,9 @@ const visible = (s) => s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
 test('approved footer wording is pinned: every tenant apex badge reads exactly "Built on BaseNative, Grown on GreenPut"', async () => {
   assert.equal((await import('../src/footer.js')).CREDIT_TEXT, APPROVED);
-  const root = new URL('../../../apps/', import.meta.url);
   let n = 0;
-  for (const d of readdirSync(root)) {
-    const p = [d + '/content.json', d + '/www/content.json'].map((x) => new URL(x, root)).find((u) => existsSync(u));
-    if (!p) continue;
-    const content = JSON.parse(readFileSync(p, 'utf8'));
+  for (const app of siteNames()) {
+    const content = JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8'));
     let site;
     try { site = createTenant(content); } catch { continue; }
     const html = await (await site.fetch(new Request('https://' + content.domain + '/'), { TURNSTILE_SITE_KEY: 'k' })).text();
@@ -74,5 +69,5 @@ test('approved footer wording is pinned: every tenant apex badge reads exactly "
     assert.doesNotMatch(visible(foot), /Built on GreenPut|with BaseNative/, content.domain);
     n++;
   }
-  assert.ok(n >= 8, 'checked ' + n + ' apps');
+  assert.ok(n >= 11, 'checked ' + n + ' apps');
 });

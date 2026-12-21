@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { validateTenant, assertTenant, describeTenant, PRIVATE_FORM_PATH, CREDIT_TEXT, TURNSTILE_WIDGETS, sitekeyAllows } from '../src/index.js';
+import { appDir } from '../../../tools/deploy/app-dir.mjs';
 
-const SITES = ['basenative/www', 'boxsized/www', 'duganlabs/www', 'greenput', 'hipowerinc/www', 'pendingbusiness/www', 't4bs/www', 'theduganhouse/www', 'visitnorthwood/www', 'warrendugan/www', 'warrenmd/www'];
-const load = (s) => JSON.parse(readFileSync(new URL(`../../../apps/${s}/content.json`, import.meta.url), 'utf8'));
-const pilot = () => structuredClone(load('hipowerinc/www'));
+const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
+const load = (s) => JSON.parse(readFileSync(new URL(`../../../${appDir(s)}/content.json`, import.meta.url), 'utf8'));
+const pilot = () => structuredClone(load('hipowerinc'));
 
 test('all 11 DuganLabs sites satisfy the tenant contract', () => {
   for (const s of SITES) {
-    assert.ok(existsSync(new URL(`../../../apps/${s}/content.json`, import.meta.url)), s);
+    assert.ok(existsSync(new URL(`../../../${appDir(s)}/content.json`, import.meta.url)), s);
     assert.deepEqual(validateTenant(load(s)), [], s);
   }
 });
@@ -28,7 +29,7 @@ test('hipowerinc is the reference tenant: apex email signup, private pilot lead 
 });
 
 test('every tenant carries the footer credit; billing defaults to duganlabs', () => {
-  const t = describeTenant(load('boxsized/www'));
+  const t = describeTenant(load('boxsized'));
   assert.equal(t.billing, 'duganlabs');
   assert.equal(t.publicForm, true);
   assert.equal(t.leadFormPath, null);
@@ -41,7 +42,9 @@ test('signup vertical: all 11 tenants turn it on with a sitekey whose widget all
     const c = load(s);
     assert.equal(c.signup?.enabled, true, s);
     assert.ok(sitekeyAllows(c.signup.turnstileSitekey, c.domain), s);
-    const top = readFileSync(new URL(`../../../apps/${s}/wrangler.toml`, import.meta.url), 'utf8').split(/^\[env\./m)[0];
+    const wUrl = new URL(`../../../${appDir(s)}/wrangler.toml`, import.meta.url);
+    const wranglerUrl = existsSync(wUrl) ? wUrl : new URL('../../../services/tenant-site/wrangler.toml', import.meta.url);
+    const top = readFileSync(wranglerUrl, 'utf8').split(/^\[env\./m)[0];
     assert.equal(top.match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m)?.[1], c.signup.turnstileSitekey, `${s}: wrangler.toml production TURNSTILE_SITE_KEY matches the contract`);
     const d = describeTenant(c);
     assert.equal(d.publicForm, true, s);
@@ -52,7 +55,7 @@ test('signup vertical: all 11 tenants turn it on with a sitekey whose widget all
 });
 
 test('signup vertical: the validator fails a tenant whose apex lacks a working signup', () => {
-  const t = load('theduganhouse/www');
+  const t = load('theduganhouse');
   const other = Object.keys(TURNSTILE_WIDGETS).find((k) => !sitekeyAllows(k, t.domain));
   const cases = [
     [{ signup: undefined }, /^signup\.enabled/],

@@ -38,18 +38,31 @@ const read = (rel) => readFileSync(resolve(ROOT, rel), 'utf8').replace(/\r\n/g, 
 const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 
 function listSites(root = ROOT) {
-  const out = [];
-  for (const d of readdirSync(resolve(root, 'apps'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
-    for (const sub of ['', 'www/']) {
-      const contentPath = 'apps/' + d + '/' + sub + 'content.json';
-      if (existsSync(resolve(root, contentPath))) {
-        const entry = 'apps/' + d + '/' + sub + 'src/index.js';
-        out.push({ site: d, contentPath, entryPath: existsSync(resolve(root, entry)) ? entry : null });
-        break;
+  const bySite = new Map();
+  const appsDir = resolve(root, 'apps');
+  if (existsSync(appsDir)) {
+    for (const d of readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+      for (const sub of ['', 'www/']) {
+        const contentPath = 'apps/' + d + '/' + sub + 'content.json';
+        if (existsSync(resolve(root, contentPath))) {
+          const entry = 'apps/' + d + '/' + sub + 'src/index.js';
+          bySite.set(d, { site: d, contentPath, entryPath: existsSync(resolve(root, entry)) ? entry : null });
+          break;
+        }
       }
     }
   }
-  return out;
+  const tenantsDir = resolve(root, 'services/tenant-site/tenants');
+  if (existsSync(tenantsDir)) {
+    for (const d of readdirSync(tenantsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+      if (bySite.has(d)) continue;
+      const contentPath = 'services/tenant-site/tenants/' + d + '/content.json';
+      if (existsSync(resolve(root, contentPath))) {
+        bySite.set(d, { site: d, contentPath, entryPath: null });
+      }
+    }
+  }
+  return [...bySite.values()].sort((a, b) => (a.site < b.site ? -1 : a.site > b.site ? 1 : 0));
 }
 const scan = (root = ROOT) => scanSites({
   readFile: (rel) => (existsSync(resolve(root, rel)) ? readFileSync(resolve(root, rel), 'utf8') : null),
@@ -199,12 +212,12 @@ test('CLI --check fails on a real source edit adding a sensitive field or geoloc
     writeFileSync(render, src);
 
     // 3. browser geolocation API used by a site source
-    const site = resolve(tmp, 'apps/boxsized/www/src/index.js');
+    const site = resolve(tmp, 'apps/greenput/src/index.js');
     const siteSrc = readFileSync(site, 'utf8');
     writeFileSync(site, siteSrc + '\nnavigator.geolocation.watchPosition(() => {});\n');
     const api = run('--check');
     assert.equal(api.status, 1);
-    assert.match(api.stderr, /sensitive-data guard: boxsized: apps\/boxsized\/www\/src\/index\.js uses the browser geolocation API/);
+    assert.match(api.stderr, /sensitive-data guard: greenput: apps\/greenput\/src\/index\.js uses the browser geolocation API/);
     writeFileSync(site, siteSrc);
     assert.equal(run('--check').status, 0);
   } finally {
