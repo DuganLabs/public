@@ -12,11 +12,7 @@ observability = { enabled = true }
 
 # Every public page is served by this Worker; /app/* and private.<domain> are
 # gated by the shared owner passkey login (libs/coming-soon).
-routes = [
-  { pattern = "theduganhouse.com", custom_domain = true },
-  { pattern = "www.theduganhouse.com", custom_domain = true },
-  { pattern = "private.theduganhouse.com", custom_domain = true }, # owner area: hub, leads, passkey login
-]
+routes = []
 
 [[services]]
 binding = "LEADS"

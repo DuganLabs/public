@@ -19,7 +19,8 @@
     },
     "production": {
       "env": null,
-      "url": "https://visitnorthwood.com"
+      "url": "https://visitnorthwood.com",
+      "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
     }
   },
   "lighthouse": [

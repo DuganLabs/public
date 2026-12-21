@@ -22,7 +22,7 @@
     },
     "production": {
       "env": null,
-      "url": "service-binding-only",
+      "url": "https://hipowerinc.com",
       "d1": {
         "database": "dl-leads",
         "seed": "seed.sql"

@@ -19,7 +19,8 @@
     },
     "production": {
       "env": null,
-      "url": "https://warrenmd.com"
+      "url": "https://warrenmd.com",
+      "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
     }
   },
   "lighthouse": [

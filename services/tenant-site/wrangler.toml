@@ -4,7 +4,23 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 preview_urls = false
 observability = { enabled = true }
-routes = []
+routes = [
+  { pattern = "hipowerinc.com", custom_domain = true },
+  { pattern = "www.hipowerinc.com", custom_domain = true },
+  { pattern = "private.hipowerinc.com", custom_domain = true },
+  { pattern = "boxsized.com", custom_domain = true },
+  { pattern = "www.boxsized.com", custom_domain = true },
+  { pattern = "private.boxsized.com", custom_domain = true },
+  { pattern = "theduganhouse.com", custom_domain = true },
+  { pattern = "www.theduganhouse.com", custom_domain = true },
+  { pattern = "private.theduganhouse.com", custom_domain = true },
+  { pattern = "visitnorthwood.com", custom_domain = true },
+  { pattern = "www.visitnorthwood.com", custom_domain = true },
+  { pattern = "private.visitnorthwood.com", custom_domain = true },
+  { pattern = "warrenmd.com", custom_domain = true },
+  { pattern = "www.warrenmd.com", custom_domain = true },
+  { pattern = "private.warrenmd.com", custom_domain = true },
+]
 
 [[d1_databases]]
 binding = "DB"

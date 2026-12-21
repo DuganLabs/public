@@ -199,7 +199,8 @@
           },
           "production": {
             "env": null,
-            "url": "https://boxsized.com"
+            "url": "https://boxsized.com",
+            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
           }
         }
       },
@@ -217,11 +218,7 @@
               "dl-boxsized-staging"
             ],
             "main": "apps/boxsized/www/src/index.js",
-            "routes": [
-              "boxsized.com",
-              "www.boxsized.com",
-              "private.boxsized.com"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS"
             ],
@@ -243,11 +240,7 @@
           "dl-boxsized-staging"
         ],
         "main": "apps/boxsized/www/src/index.js",
-        "routes": [
-          "boxsized.com",
-          "www.boxsized.com",
-          "private.boxsized.com"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS"
         ],
@@ -262,7 +255,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-boxsized · routes boxsized.com, www.boxsized.com, private.boxsized.com · production: https://boxsized.com; staging: https://dl-boxsized-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-boxsized · production: https://boxsized.com; staging: https://dl-boxsized-staging.greenput.workers.dev · production blocked",
       "keyFiles": [
         "apps/boxsized/www/content.json",
         "apps/boxsized/www/src/index.js",
@@ -970,7 +963,8 @@
           },
           "production": {
             "env": null,
-            "url": "https://hipowerinc.com"
+            "url": "https://hipowerinc.com",
+            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
           }
         }
       },
@@ -988,11 +982,7 @@
               "gp-hipowerinc-staging"
             ],
             "main": "apps/hipowerinc/www/src/index.js",
-            "routes": [
-              "hipowerinc.com",
-              "www.hipowerinc.com",
-              "private.hipowerinc.com"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS"
             ],
@@ -1014,11 +1004,7 @@
           "gp-hipowerinc-staging"
         ],
         "main": "apps/hipowerinc/www/src/index.js",
-        "routes": [
-          "hipowerinc.com",
-          "www.hipowerinc.com",
-          "private.hipowerinc.com"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS"
         ],
@@ -1033,7 +1019,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · gp-hipowerinc · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev",
+      "deployLabel": "Worker · gp-hipowerinc · production: https://hipowerinc.com; staging: https://gp-hipowerinc-staging.greenput.workers.dev · production blocked",
       "keyFiles": [
         "apps/hipowerinc/www/content.json",
         "apps/hipowerinc/www/src/index.js",
@@ -1661,7 +1647,7 @@
           },
           "production": {
             "env": null,
-            "url": "service-binding-only",
+            "url": "https://hipowerinc.com",
             "d1": {
               "database": "dl-leads",
               "seed": "seed.sql"
@@ -1683,7 +1669,23 @@
               "gp-tenant-site-staging"
             ],
             "main": "services/tenant-site/src/index.js",
-            "routes": [],
+            "routes": [
+              "hipowerinc.com",
+              "www.hipowerinc.com",
+              "private.hipowerinc.com",
+              "boxsized.com",
+              "www.boxsized.com",
+              "private.boxsized.com",
+              "theduganhouse.com",
+              "www.theduganhouse.com",
+              "private.theduganhouse.com",
+              "visitnorthwood.com",
+              "www.visitnorthwood.com",
+              "private.visitnorthwood.com",
+              "warrenmd.com",
+              "www.warrenmd.com",
+              "private.warrenmd.com"
+            ],
             "bindings": [
               "DB",
               "LEADS"
@@ -1710,7 +1712,23 @@
           "gp-tenant-site-staging"
         ],
         "main": "services/tenant-site/src/index.js",
-        "routes": [],
+        "routes": [
+          "hipowerinc.com",
+          "www.hipowerinc.com",
+          "private.hipowerinc.com",
+          "boxsized.com",
+          "www.boxsized.com",
+          "private.boxsized.com",
+          "theduganhouse.com",
+          "www.theduganhouse.com",
+          "private.theduganhouse.com",
+          "visitnorthwood.com",
+          "www.visitnorthwood.com",
+          "private.visitnorthwood.com",
+          "warrenmd.com",
+          "www.warrenmd.com",
+          "private.warrenmd.com"
+        ],
         "bindings": [
           "DB",
           "LEADS"
@@ -1730,7 +1748,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · gp-tenant-site · production: service-binding only; staging: https://gp-tenant-site-staging.greenput.workers.dev",
+      "deployLabel": "Worker · gp-tenant-site · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com, boxsized.com, www.boxsized.com, private.boxsized.com, theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com, visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com, warrenmd.com, www.warrenmd.com, private.warrenmd.com · production: https://hipowerinc.com; staging: https://gp-tenant-site-staging.greenput.workers.dev",
       "keyFiles": [
         "services/tenant-site/src/index.js",
         "services/tenant-site/package.json",
@@ -1783,7 +1801,8 @@
           },
           "production": {
             "env": null,
-            "url": "https://theduganhouse.com"
+            "url": "https://theduganhouse.com",
+            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
           }
         }
       },
@@ -1801,11 +1820,7 @@
               "dl-theduganhouse-staging"
             ],
             "main": "apps/theduganhouse/www/src/index.js",
-            "routes": [
-              "theduganhouse.com",
-              "www.theduganhouse.com",
-              "private.theduganhouse.com"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS"
             ],
@@ -1827,11 +1842,7 @@
           "dl-theduganhouse-staging"
         ],
         "main": "apps/theduganhouse/www/src/index.js",
-        "routes": [
-          "theduganhouse.com",
-          "www.theduganhouse.com",
-          "private.theduganhouse.com"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS"
         ],
@@ -1846,7 +1857,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-theduganhouse · routes theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com · production: https://theduganhouse.com; staging: https://dl-theduganhouse-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-theduganhouse · production: https://theduganhouse.com; staging: https://dl-theduganhouse-staging.greenput.workers.dev · production blocked",
       "keyFiles": [
         "apps/theduganhouse/www/content.json",
         "apps/theduganhouse/www/src/index.js",
@@ -1899,7 +1910,8 @@
           },
           "production": {
             "env": null,
-            "url": "https://visitnorthwood.com"
+            "url": "https://visitnorthwood.com",
+            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
           }
         }
       },
@@ -1917,11 +1929,7 @@
               "dl-visitnorthwood-staging"
             ],
             "main": "apps/visitnorthwood/www/src/index.js",
-            "routes": [
-              "visitnorthwood.com",
-              "www.visitnorthwood.com",
-              "private.visitnorthwood.com"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS"
             ],
@@ -1943,11 +1951,7 @@
           "dl-visitnorthwood-staging"
         ],
         "main": "apps/visitnorthwood/www/src/index.js",
-        "routes": [
-          "visitnorthwood.com",
-          "www.visitnorthwood.com",
-          "private.visitnorthwood.com"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS"
         ],
@@ -1962,7 +1966,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-visitnorthwood · routes visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com · production: https://visitnorthwood.com; staging: https://dl-visitnorthwood-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-visitnorthwood · production: https://visitnorthwood.com; staging: https://dl-visitnorthwood-staging.greenput.workers.dev · production blocked",
       "keyFiles": [
         "apps/visitnorthwood/www/content.json",
         "apps/visitnorthwood/www/src/index.js",
@@ -2217,7 +2221,8 @@
           },
           "production": {
             "env": null,
-            "url": "https://warrenmd.com"
+            "url": "https://warrenmd.com",
+            "blocked": "retired — served by gp-tenant-site (Wave 1, T920103)"
           }
         }
       },
@@ -2235,11 +2240,7 @@
               "dl-warrenmd-staging"
             ],
             "main": "apps/warrenmd/www/src/index.js",
-            "routes": [
-              "warrenmd.com",
-              "www.warrenmd.com",
-              "private.warrenmd.com"
-            ],
+            "routes": [],
             "bindings": [
               "LEADS"
             ],
@@ -2261,11 +2262,7 @@
           "dl-warrenmd-staging"
         ],
         "main": "apps/warrenmd/www/src/index.js",
-        "routes": [
-          "warrenmd.com",
-          "www.warrenmd.com",
-          "private.warrenmd.com"
-        ],
+        "routes": [],
         "bindings": [
           "LEADS"
         ],
@@ -2280,7 +2277,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · dl-warrenmd · routes warrenmd.com, www.warrenmd.com, private.warrenmd.com · production: https://warrenmd.com; staging: https://dl-warrenmd-staging.greenput.workers.dev",
+      "deployLabel": "Worker · dl-warrenmd · production: https://warrenmd.com; staging: https://dl-warrenmd-staging.greenput.workers.dev · production blocked",
       "keyFiles": [
         "apps/warrenmd/www/content.json",
         "apps/warrenmd/www/src/index.js",
@@ -2711,11 +2708,11 @@
       "config": "apps/basenative/www/wrangler.toml"
     },
     {
-      "project": "boxsized",
+      "project": "tenant-site-worker",
       "pattern": "boxsized.com",
-      "worker": "dl-boxsized",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/boxsized/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "greenput-platform",
@@ -2753,11 +2750,17 @@
       "config": "apps/greenput/wrangler.toml"
     },
     {
-      "project": "hipowerinc",
+      "project": "tenant-site-worker",
       "pattern": "hipowerinc.com",
-      "worker": "gp-hipowerinc",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/hipowerinc/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "boxsized",
+      "pattern": "https://boxsized.com",
+      "worker": "dl-boxsized",
+      "stage": "production"
     },
     {
       "project": "basenative",
@@ -2832,6 +2835,12 @@
       "stage": "staging"
     },
     {
+      "project": "hipowerinc",
+      "pattern": "https://hipowerinc.com",
+      "worker": "gp-hipowerinc",
+      "stage": "production"
+    },
+    {
       "project": "duganlabs-private",
       "pattern": "https://private.duganlabs.com",
       "worker": "duganlabs-private",
@@ -2850,6 +2859,24 @@
       "stage": "production"
     },
     {
+      "project": "theduganhouse",
+      "pattern": "https://theduganhouse.com",
+      "worker": "dl-theduganhouse",
+      "stage": "production"
+    },
+    {
+      "project": "visitnorthwood",
+      "pattern": "https://visitnorthwood.com",
+      "worker": "dl-visitnorthwood",
+      "stage": "production"
+    },
+    {
+      "project": "warrenmd",
+      "pattern": "https://warrenmd.com",
+      "worker": "dl-warrenmd",
+      "stage": "production"
+    },
+    {
       "project": "pendingbusiness",
       "pattern": "pendingbusiness.com/*",
       "worker": "dl-pendingbusiness",
@@ -2864,11 +2891,11 @@
       "config": "apps/basenative/www/wrangler.toml"
     },
     {
-      "project": "boxsized",
+      "project": "tenant-site-worker",
       "pattern": "private.boxsized.com",
-      "worker": "dl-boxsized",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/boxsized/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "duganlabs",
@@ -2885,11 +2912,11 @@
       "config": "apps/greenput/wrangler.toml"
     },
     {
-      "project": "hipowerinc",
+      "project": "tenant-site-worker",
       "pattern": "private.hipowerinc.com",
-      "worker": "gp-hipowerinc",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/hipowerinc/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "pendingbusiness-app",
@@ -2927,18 +2954,18 @@
       "config": "apps/t4bs/www/wrangler.toml"
     },
     {
-      "project": "theduganhouse",
+      "project": "tenant-site-worker",
       "pattern": "private.theduganhouse.com",
-      "worker": "dl-theduganhouse",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/theduganhouse/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "visitnorthwood",
+      "project": "tenant-site-worker",
       "pattern": "private.visitnorthwood.com",
-      "worker": "dl-visitnorthwood",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/visitnorthwood/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "warrendugan",
@@ -2948,22 +2975,16 @@
       "config": "apps/warrendugan/www/wrangler.toml"
     },
     {
-      "project": "warrenmd",
+      "project": "tenant-site-worker",
       "pattern": "private.warrenmd.com",
-      "worker": "dl-warrenmd",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/warrenmd/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "leads",
       "pattern": "service-binding-only",
       "worker": "dl-leads",
-      "stage": "production"
-    },
-    {
-      "project": "tenant-site-worker",
-      "pattern": "service-binding-only",
-      "worker": "gp-tenant-site",
       "stage": "production"
     },
     {
@@ -2974,18 +2995,18 @@
       "config": "apps/t4bs/www/wrangler.toml"
     },
     {
-      "project": "theduganhouse",
+      "project": "tenant-site-worker",
       "pattern": "theduganhouse.com",
-      "worker": "dl-theduganhouse",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/theduganhouse/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "visitnorthwood",
+      "project": "tenant-site-worker",
       "pattern": "visitnorthwood.com",
-      "worker": "dl-visitnorthwood",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/visitnorthwood/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "warrendugan",
@@ -2995,11 +3016,11 @@
       "config": "apps/warrendugan/www/wrangler.toml"
     },
     {
-      "project": "warrenmd",
+      "project": "tenant-site-worker",
       "pattern": "warrenmd.com",
-      "worker": "dl-warrenmd",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/warrenmd/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "basenative",
@@ -3009,11 +3030,11 @@
       "config": "apps/basenative/www/wrangler.toml"
     },
     {
-      "project": "boxsized",
+      "project": "tenant-site-worker",
       "pattern": "www.boxsized.com",
-      "worker": "dl-boxsized",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/boxsized/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "duganlabs",
@@ -3030,11 +3051,11 @@
       "config": "apps/greenput/wrangler.toml"
     },
     {
-      "project": "hipowerinc",
+      "project": "tenant-site-worker",
       "pattern": "www.hipowerinc.com",
-      "worker": "gp-hipowerinc",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/hipowerinc/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "pendingbusiness",
@@ -3051,18 +3072,18 @@
       "config": "apps/t4bs/www/wrangler.toml"
     },
     {
-      "project": "theduganhouse",
+      "project": "tenant-site-worker",
       "pattern": "www.theduganhouse.com",
-      "worker": "dl-theduganhouse",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/theduganhouse/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
-      "project": "visitnorthwood",
+      "project": "tenant-site-worker",
       "pattern": "www.visitnorthwood.com",
-      "worker": "dl-visitnorthwood",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/visitnorthwood/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     },
     {
       "project": "warrendugan",
@@ -3072,11 +3093,11 @@
       "config": "apps/warrendugan/www/wrangler.toml"
     },
     {
-      "project": "warrenmd",
+      "project": "tenant-site-worker",
       "pattern": "www.warrenmd.com",
-      "worker": "dl-warrenmd",
+      "worker": "gp-tenant-site",
       "stage": "production",
-      "config": "apps/warrenmd/www/wrangler.toml"
+      "config": "services/tenant-site/wrangler.toml"
     }
   ],
   "secrets": {
