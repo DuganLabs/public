@@ -206,6 +206,9 @@ importers:
       '@duganlabs/greenput':
         specifier: workspace:*
         version: link:../../libs/greenput
+      '@duganlabs/pm':
+        specifier: workspace:*
+        version: link:../../libs/pm
 
   tools/audit:
     devDependencies:

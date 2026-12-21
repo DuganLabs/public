@@ -1,0 +1,230 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { createTenantSiteWorker, resolveTurnstileSiteKey } from '../src/index.js';
+import { TURNSTILE_WIDGETS } from '@duganlabs/greenput/signup';
+import { memoryTenantConfigStore } from '@duganlabs/greenput';
+import { loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../../libs/basenative/src/auth/webauthn.js';
+
+const WAVE1_KEY = '0x4AAAAAAGUwXUM0-4nsXFna';
+const WAVE2_KEY = '0x4AAAAAAGUwXnIJpHMI3vwL';
+const STAGING_KEY = '0x4AAAAAAGUyuK_Dx6XpaYx2';
+const OWNER_SECRET = 'test-owner-auth-secret-wave2-32bytes-min';
+const OWNER_EMAIL = 'owner@example.com';
+
+function makeAllDomainStore() {
+  const configs = loadAllDomainConfigs();
+  const store = memoryTenantConfigStore();
+  configs.forEach((cfg, idx) => {
+    store.publishVersion(idx + 1, cfg.manifest, { slug: cfg.slug });
+    for (const h of cfg.hostnames) {
+      store.registerHostname({
+        hostname: h.hostname,
+        tenantId: idx + 1,
+        role: h.role,
+        customDomainActive: true,
+      });
+    }
+  });
+  return store;
+}
+
+async function ownerCookie(email = OWNER_EMAIL) {
+  const token = await signOwnerSession(email, OWNER_SECRET);
+  return `${OWNER_SESSION_COOKIE}=${encodeURIComponent(token)}`;
+}
+
+describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
+  it('resolveTurnstileSiteKey picks the right production widget per domain', () => {
+    assert.equal(TURNSTILE_WIDGETS[WAVE1_KEY].includes('hipowerinc.com'), true);
+    assert.equal(TURNSTILE_WIDGETS[WAVE2_KEY].includes('greenput.com'), true);
+    assert.equal(resolveTurnstileSiteKey('hipowerinc.com', { TURNSTILE_SITE_KEY: WAVE1_KEY }), WAVE1_KEY);
+    assert.equal(resolveTurnstileSiteKey('greenput.com', { TURNSTILE_SITE_KEY: WAVE1_KEY }), WAVE2_KEY);
+    assert.equal(resolveTurnstileSiteKey('duganlabs.com', { TURNSTILE_SITE_KEY: WAVE1_KEY }), WAVE2_KEY);
+    assert.equal(resolveTurnstileSiteKey('boxsized.com', { TURNSTILE_SITE_KEY: WAVE2_KEY }), WAVE1_KEY);
+    assert.equal(resolveTurnstileSiteKey('greenput.com', { TURNSTILE_SITE_KEY: STAGING_KEY }), STAGING_KEY);
+    assert.equal(
+      resolveTurnstileSiteKey('greenput.com', { TURNSTILE_SITE_KEY: WAVE1_KEY, ALLOW_PREVIEW_HOST: 'true' }),
+      WAVE1_KEY,
+    );
+    assert.equal(resolveTurnstileSiteKey('greenput.com', {}), '');
+  });
+
+  it('answers *.internal owner-session probes for PB (owner.internal) and T4BS (hub.internal)', async () => {
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const env = {
+      OWNER_AUTH_SECRET: OWNER_SECRET,
+      OWNER_EMAILS: OWNER_EMAIL,
+      APP_PENDINGBUSINESS: {
+        async fetch(input, init) {
+          const req = input instanceof Request && !init ? input : new Request(input, init);
+          const body = await req.json();
+          return new Response(JSON.stringify({ member: body.email === 'member@example.com' }), {
+            headers: { 'content-type': 'application/json' },
+          });
+        },
+      },
+    };
+
+    const unauth = await worker.fetch(new Request('https://owner.internal/internal/owner-session'), env);
+    assert.equal(unauth.status, 401);
+
+    const ownerRes = await worker.fetch(
+      new Request('https://owner.internal/internal/owner-session', {
+        headers: { cookie: await ownerCookie(OWNER_EMAIL), 'x-owner-method': 'GET' },
+      }),
+      env,
+    );
+    assert.equal(ownerRes.status, 200);
+    assert.deepEqual(await ownerRes.json(), { ok: true, email: OWNER_EMAIL, role: 'owner', primary: true });
+
+    const memberRes = await worker.fetch(
+      new Request('https://owner.internal/internal/owner-session', {
+        headers: { cookie: await ownerCookie('member@example.com'), 'x-owner-method': 'GET' },
+      }),
+      env,
+    );
+    assert.equal(memberRes.status, 200);
+    assert.deepEqual(await memberRes.json(), { ok: true, email: 'member@example.com', role: 'member', primary: false });
+
+    // T4BS hub.internal must NOT admit PendingBusiness invited members.
+    const t4bsMember = await worker.fetch(
+      new Request('https://hub.internal/internal/owner-session', {
+        headers: { cookie: await ownerCookie('member@example.com'), 'x-owner-method': 'GET' },
+      }),
+      env,
+    );
+    assert.equal(t4bsMember.status, 401);
+
+    const t4bsOwner = await worker.fetch(
+      new Request('https://hub.internal/internal/owner-session', {
+        headers: { cookie: await ownerCookie(OWNER_EMAIL), 'x-owner-method': 'GET' },
+      }),
+      env,
+    );
+    assert.equal(t4bsOwner.status, 200);
+    assert.deepEqual(await t4bsOwner.json(), { ok: true, email: OWNER_EMAIL, role: 'owner', primary: true });
+
+    const other = await worker.fetch(new Request('https://owner.internal/other'), env);
+    assert.equal(other.status, 404);
+  });
+
+  it('serves all 6 Wave 2 apexes with Wave 2 Turnstile key and PB/T4BS CTA + signin link', async () => {
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const env = { TURNSTILE_SITE_KEY: WAVE1_KEY };
+
+    for (const domain of ['warrendugan.com', 'duganlabs.com', 'pendingbusiness.com', 't4bs.com', 'basenative.com', 'greenput.com']) {
+      const res = await worker.fetch(new Request(`https://${domain}/`), env);
+      assert.equal(res.status, 200, `${domain} apex status`);
+      const html = await res.text();
+      assert.ok(html.includes(`data-sitekey="${WAVE2_KEY}"`), `${domain} uses Wave 2 Turnstile widget`);
+    }
+
+    const pbHtml = await (await worker.fetch(new Request('https://pendingbusiness.com/'), env)).text();
+    assert.ok(pbHtml.includes('>Notify me</button>'));
+    assert.ok(pbHtml.includes('<p class="signin"><a href="https://private.pendingbusiness.com/">Sign in</a></p>'));
+
+    const t4bsHtml = await (await worker.fetch(new Request('https://t4bs.com/'), env)).text();
+    assert.ok(t4bsHtml.includes('>Notify me</button>'));
+    assert.ok(t4bsHtml.includes('<p class="signin"><a href="https://private.t4bs.com/">Sign in and play</a></p>'));
+
+    const gpHtml = await (await worker.fetch(new Request('https://greenput.com/'), env)).text();
+    assert.ok(gpHtml.includes('>Request access</button>'));
+    assert.ok(gpHtml.includes('placeholder="you@company.com"'));
+
+    // Apex /app and /login redirect cleanly to /owner/* on PB and T4BS.
+    const pbLogin = await worker.fetch(new Request('https://pendingbusiness.com/login'), env);
+    assert.equal(pbLogin.status, 301);
+    assert.equal(pbLogin.headers.get('location'), 'https://private.pendingbusiness.com/owner/login');
+
+    const t4bsApp = await worker.fetch(new Request('https://t4bs.com/app'), env);
+    assert.equal(t4bsApp.status, 301);
+    assert.equal(t4bsApp.headers.get('location'), 'https://private.t4bs.com/owner');
+  });
+
+  it('serves private hubs, upstreams, /admin, /scorecard, /_mail/test, /owner/login, and GAME_DB passkeys', async () => {
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const cookie = await ownerCookie(OWNER_EMAIL);
+    const leads = {
+      async fetch(input) {
+        const url = new URL(input instanceof Request ? input.url : input);
+        if (url.pathname === '/passkeys/list') {
+          return new Response(JSON.stringify({ passkeys: [] }), { headers: { 'content-type': 'application/json' } });
+        }
+        return new Response(JSON.stringify({ ok: true, leads: [], total: 0, passkeys: [] }), { headers: { 'content-type': 'application/json' } });
+      },
+    };
+    const fakeUpstream = (label) => ({
+      fetch: async (req) => new Response(`upstream:${label}:${new URL(req.url).pathname}`, {
+        status: 200,
+        headers: { 'content-type': 'text/plain' },
+      }),
+    });
+    const keyPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const spki = Buffer.from(await crypto.subtle.exportKey('spki', keyPair.publicKey)).toString('base64url');
+    const fakeGameDb = {
+      prepare() {
+        return {
+          all: async () => ({
+            results: [{ credential_id: 'game-cred-1', handle: 'wmd', public_key: spki, counter: 1, rp_id: 't4bs.com' }],
+          }),
+          bind() {
+            return { run: async () => ({ ok: true }) };
+          },
+        };
+      },
+    };
+    const env = {
+      OWNER_AUTH_SECRET: OWNER_SECRET,
+      OWNER_EMAILS: OWNER_EMAIL,
+      LEADS: leads,
+      UPSTREAM_DUGANLABS: fakeUpstream('duganlabs'),
+      UPSTREAM_WARRENDUGAN: fakeUpstream('warrendugan'),
+      UPSTREAM_GREENPUT: fakeUpstream('greenput'),
+      GAME_DB: fakeGameDb,
+    };
+
+    // duganlabs /pm, /scorecard, /site behind owner session
+    const dlPm = await worker.fetch(new Request('https://private.duganlabs.com/pm', { headers: { cookie } }), env);
+    assert.equal(dlPm.status, 200);
+    const dlScore = await worker.fetch(new Request('https://private.duganlabs.com/scorecard', { headers: { cookie } }), env);
+    assert.equal(dlScore.status, 200);
+    const dlSite = await worker.fetch(new Request('https://private.duganlabs.com/site', { headers: { cookie } }), env);
+    assert.equal(dlSite.status, 200);
+    assert.equal(await dlSite.text(), 'upstream:duganlabs:/');
+
+    // greenput /admin + /_mail/test gated (404 when secrets unset)
+    const gpAdminUnauth = await worker.fetch(new Request('https://private.greenput.com/admin'), env);
+    assert.equal(gpAdminUnauth.status, 302);
+    const gpAdmin = await worker.fetch(new Request('https://private.greenput.com/admin', { headers: { cookie } }), env);
+    assert.equal(gpAdmin.status, 200);
+    const mailTest = await worker.fetch(new Request('https://greenput.com/_mail/test', { method: 'POST' }), env);
+    assert.equal(mailTest.status, 404);
+
+    // warrendugan /site
+    const wdSite = await worker.fetch(new Request('https://private.warrendugan.com/site', { headers: { cookie } }), env);
+    assert.equal(wdSite.status, 200);
+    assert.equal(await wdSite.text(), 'upstream:warrendugan:/');
+
+    // basenative /playground/ redirects unauthenticated to /login (never leaks upstream)
+    const bnPlay = await worker.fetch(new Request('https://private.basenative.com/playground/'), env);
+    assert.equal(bnPlay.status, 302);
+    assert.equal(bnPlay.headers.get('location'), '/login');
+
+    // pendingbusiness /owner/login
+    const pbOwnerLogin = await worker.fetch(new Request('https://private.pendingbusiness.com/owner/login'), env);
+    assert.equal(pbOwnerLogin.status, 200);
+
+    // t4bs /owner/login + GAME_DB passkey options
+    const t4bsOwnerLogin = await worker.fetch(new Request('https://private.t4bs.com/owner/login'), env);
+    assert.equal(t4bsOwnerLogin.status, 200);
+    const t4bsOpts = await worker.fetch(
+      new Request('https://private.t4bs.com/owner/api/auth/login/options', { method: 'POST' }),
+      env,
+    );
+    assert.equal(t4bsOpts.status, 200);
+    const optsJson = await t4bsOpts.json();
+    assert.ok(Array.isArray(optsJson.allowCredentials));
+    assert.ok(optsJson.allowCredentials.some((c) => c.id === 'game-cred-1'));
+  });
+});

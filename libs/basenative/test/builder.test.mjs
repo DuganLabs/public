@@ -275,7 +275,12 @@ test('renderSitePage is deterministic, injects runtimeHooks, and emits zero --bn
   manifest.pages[0].sections.push({
     id: 'form-1',
     type: 'lead-capture-form',
-    props: { heading: 'Join waitlist' },
+    props: {
+      heading: 'Join waitlist',
+      submitLabel: 'Notify me',
+      emailPlaceholder: 'you@company.com',
+      signin: { label: 'Sign in', href: 'https://private.acme-studio.example/' },
+    },
   });
   const hooks = {
     leadFormAction: '/api/v1/lead',
@@ -298,6 +303,9 @@ test('renderSitePage is deterministic, injects runtimeHooks, and emits zero --bn
   assert.ok(a.html.includes('action="/api/v1/lead"'));
   assert.match(a.html, /<form[^>]*\bid="lead"[^>]*\bdata-sitekey="0x4AAAAAA_TEST_KEY"/);
   assert.ok(a.html.includes('data-turnstile-sitekey="0x4AAAAAA_TEST_KEY"'));
+  assert.ok(a.html.includes('placeholder="you@company.com"'));
+  assert.ok(a.html.includes('>Notify me</button>'));
+  assert.ok(a.html.includes('<p class="signin"><a href="https://private.acme-studio.example/">Sign in</a></p>'));
   assert.ok(a.html.includes('href="/privacy#settings"'));
   assert.ok(a.html.includes('href="/owner/login"'));
   assert.ok(a.html.includes('href="/terms"'));

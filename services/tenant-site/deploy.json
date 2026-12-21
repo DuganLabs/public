@@ -9,7 +9,11 @@
     "OWNER_SETUP_TOKEN",
     "TEST_OWNER_EMAILS",
     "EMAIL_FROM",
-    "MAIL_SENDING"
+    "MAIL_SENDING",
+    "MAIL_POSTAL_ADDRESS",
+    "MAIL_TEST_TOKEN",
+    "MAIL_TEST_ALLOW",
+    "PM_GITHUB_TOKEN"
   ],
   "stages": {
     "staging": {

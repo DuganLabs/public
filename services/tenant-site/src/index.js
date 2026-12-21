@@ -32,6 +32,13 @@ import {
   injectLoaderIntoResponse,
   resolveLoaderConfig,
 } from '@duganlabs/greenput/loader';
+import { TURNSTILE_WIDGETS, sitekeyAllows } from '@duganlabs/greenput/signup';
+import {
+  OWNER_MOUNTS,
+  handleGreenputPublicPlatformRoutes,
+  handleInternalProbe,
+  handlePrivateHost,
+} from './private-hosts.js';
 
 const PRIVATE_AUTH_PATHS = new Set(['/app', '/lead-form', '/leads', '/leads.csv']);
 const HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
@@ -371,6 +378,35 @@ function requiresOwnerAuth(pathname) {
 }
 
 /**
+ * Pick the live Turnstile sitekey matching the requested domain across the two
+ * production widgets (Wave 1 vs Wave 2). Leaves staging/custom/empty keys untouched.
+ */
+export function resolveTurnstileSiteKey(domain, env = {}) {
+  const configured = String(env?.TURNSTILE_SITE_KEY ?? env?.TURNSTILE_SITEKEY ?? '');
+  if (!configured || env?.ALLOW_PREVIEW_HOST === 'true') return configured;
+  if (!Object.prototype.hasOwnProperty.call(TURNSTILE_WIDGETS, configured)) return configured;
+  const host = normalizeHostname(domain);
+  if (!host || sitekeyAllows(configured, host)) return configured;
+  const match = Object.keys(TURNSTILE_WIDGETS).find((k) => sitekeyAllows(k, host));
+  return match ?? configured;
+}
+
+function apexRedirectTarget(siteId, domain, pathname, search) {
+  const mount = OWNER_MOUNTS[siteId] ?? '';
+  if (!mount) return `https://private.${domain}${pathname}${search}`;
+  const table = {
+    '/app': mount,
+    '/app/leads': `${mount}/leads`,
+    '/app/leads.csv': `${mount}/leads.csv`,
+    '/login': `${mount}/login`,
+    '/owner-setup': `${mount}/owner-setup`,
+    '/logout': `${mount}/logout`,
+  };
+  const dest = table[pathname] ?? (pathname.startsWith('/app/') ? mount : `${mount}${pathname}`);
+  return `https://private.${domain}${dest}${search}`;
+}
+
+/**
  * Create the multi-tenant GreenPut site Worker.
  * Dependencies are injectable for deterministic testing without network or D1.
  */
@@ -379,6 +415,7 @@ export function createTenantSiteWorker({
   renderHooks = {},
   cmp: cmpOption = { enabled: true },
   mailer,
+  enablePrivateApps = !injectedStore,
 } = {}) {
   const cmpConfig = resolveCmpConfig(cmpOption ?? { enabled: true });
   const loaderContent = { loader: cmpOption?.loader };
@@ -389,7 +426,12 @@ export function createTenantSiteWorker({
   });
 
   return {
-    async fetch(request, env = {}) {
+    async fetch(request, env = {}, ctx) {
+      if (enablePrivateApps) {
+        const probeRes = handleInternalProbe(request, env);
+        if (probeRes) return probeRes;
+      }
+
       const url = new URL(request.url);
       const pathname = url.pathname || '/';
       const method = request.method.toUpperCase();
@@ -455,7 +497,7 @@ export function createTenantSiteWorker({
 
       const tenantDescriptor = manifestToTenantDescriptor(manifest, entry, hostname);
       const branded = withBrand({ ...tenantDescriptor, name: siteName, brand: manifest.brand });
-      const turnstileSiteKey = String(env?.TURNSTILE_SITE_KEY ?? env?.TURNSTILE_SITEKEY ?? '');
+      const turnstileSiteKey = resolveTurnstileSiteKey(tenantDescriptor.domain, env);
       const nonce = newNonce();
       const homePage = Array.isArray(manifest.pages) ? manifest.pages.find((p) => p.path === '/') : null;
       const isNoindex = Boolean(homePage?.meta?.noindex);
@@ -504,6 +546,40 @@ export function createTenantSiteWorker({
             ...baseSecurityHeaders(),
           },
         });
+      }
+
+      // Full private-host hubs (/pm, /scorecard, /admin, /owner, GAME_DB, upstreams).
+      if (enablePrivateApps && ownerHost) {
+        const privateRes = await handlePrivateHost(siteId, request, env, ctx);
+        if (privateRes) return privateRes;
+      }
+
+      // Apex redirects to private.<domain> (matching createSite, incl. /owner mounts).
+      if (enablePrivateApps && !ownerHost) {
+        const trimmedPath = pathname.replace(/\/+$/, '') || '/';
+        const moved = trimmedPath === '/app'
+          || trimmedPath.startsWith('/app/')
+          || (isRead && (trimmedPath === '/login' || trimmedPath === '/owner-setup' || trimmedPath === '/logout'));
+        if (moved) {
+          return new Response(null, {
+            status: isRead ? 301 : 308,
+            headers: {
+              location: apexRedirectTarget(siteId, tenantDescriptor.domain, trimmedPath, url.search),
+              'cache-control': 'public, max-age=300',
+              ...baseSecurityHeaders(),
+            },
+          });
+        }
+        if (trimmedPath.startsWith('/api/auth/')) {
+          const loginPath = `${OWNER_MOUNTS[siteId] ?? ''}/login`;
+          return json({ ok: false, error: 'not-found', message: `Sign in at https://private.${tenantDescriptor.domain}${loginPath}.` }, 404);
+        }
+      }
+
+      // GreenPut platform routes (/_mail/test and fail-closed owner APIs) on greenput.com apex.
+      if (enablePrivateApps && !ownerHost && siteId === 'greenput') {
+        const gpRes = await handleGreenputPublicPlatformRoutes(request, env);
+        if (gpRes) return gpRes;
       }
 
       // F14 preferences center on public hosts.

@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "services/tenant-site/src",
-  "implicitDependencies": ["basenative-kit", "greenput-kit"],
+  "implicitDependencies": ["basenative-kit", "greenput-kit", "pm"],
   "tags": ["scope:greenput", "type:worker"],
   "targets": {
     "check": {

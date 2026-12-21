@@ -459,7 +459,8 @@
         "duganlabs-pages"
       ],
       "usedBy": [
-        "duganlabs"
+        "duganlabs",
+        "tenant-site-worker"
       ],
       "parent": null
     },
@@ -814,7 +815,8 @@
       "test": "NX_NO_CLOUD=true pnpm exec nx run-many -t test --exclude=greenput",
       "dependsOn": [],
       "usedBy": [
-        "greenput"
+        "greenput",
+        "tenant-site-worker"
       ],
       "parent": null
     },
@@ -1143,7 +1145,8 @@
       "test": "pnpm nx run-many --target=lint && pnpm nx run-many --target=typecheck && pnpm nx run-many --target=test",
       "dependsOn": [],
       "usedBy": [
-        "pendingbusiness"
+        "pendingbusiness",
+        "tenant-site-worker"
       ],
       "parent": null
     },
@@ -1406,10 +1409,14 @@
         "pagesProject": null,
         "secrets": [
           "EMAIL_FROM",
+          "MAIL_POSTAL_ADDRESS",
           "MAIL_SENDING",
+          "MAIL_TEST_ALLOW",
+          "MAIL_TEST_TOKEN",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "stages": {
@@ -1464,14 +1471,25 @@
             ],
             "bindings": [
               "DB",
-              "LEADS"
+              "GAME_DB",
+              "LEADS",
+              "UPSTREAM_DUGANLABS",
+              "UPSTREAM_WARRENDUGAN",
+              "UPSTREAM_GREENPUT",
+              "APP_PENDINGBUSINESS"
             ],
             "services": [
               "dl-leads",
-              "dl-leads-staging"
+              "duganlabs-private",
+              "warrendugan-private",
+              "greenput-marketing",
+              "pending-business",
+              "dl-leads-staging",
+              "greenput-marketing-staging"
             ],
             "d1": [
               "dl-leads",
+              "tabs-db",
               "dl-leads-staging"
             ],
             "vars": [
@@ -1507,14 +1525,25 @@
         ],
         "bindings": [
           "DB",
-          "LEADS"
+          "GAME_DB",
+          "LEADS",
+          "UPSTREAM_DUGANLABS",
+          "UPSTREAM_WARRENDUGAN",
+          "UPSTREAM_GREENPUT",
+          "APP_PENDINGBUSINESS"
         ],
         "services": [
           "dl-leads",
-          "dl-leads-staging"
+          "duganlabs-private",
+          "warrendugan-private",
+          "greenput-marketing",
+          "pending-business",
+          "dl-leads-staging",
+          "greenput-marketing-staging"
         ],
         "d1": [
           "dl-leads",
+          "tabs-db",
           "dl-leads-staging"
         ],
         "vars": [
@@ -1536,8 +1565,13 @@
       "test": "node --test 'services/tenant-site/test/*.test.mjs'",
       "dependsOn": [
         "basenative-kit",
+        "duganlabs-private",
         "greenput-kit",
-        "leads"
+        "greenput-platform",
+        "leads",
+        "pendingbusiness-app",
+        "pm",
+        "warrendugan-private"
       ],
       "usedBy": [],
       "parent": null
@@ -1740,6 +1774,7 @@
       "test": "node --test 'apps/warrendugan/private/tests/*.test.mjs'",
       "dependsOn": [],
       "usedBy": [
+        "tenant-site-worker",
         "warrendugan"
       ],
       "parent": null
@@ -1976,6 +2011,7 @@
         "greenput",
         "pendingbusiness",
         "t4bs",
+        "tenant-site-worker",
         "warrendugan"
       ],
       "parent": null
@@ -2991,15 +3027,20 @@
       "tenant-site-worker": {
         "secrets": [
           "EMAIL_FROM",
+          "MAIL_POSTAL_ADDRESS",
           "MAIL_SENDING",
+          "MAIL_TEST_ALLOW",
+          "MAIL_TEST_TOKEN",
           "OWNER_AUTH_SECRET",
           "OWNER_EMAILS",
           "OWNER_SETUP_TOKEN",
+          "PM_GITHUB_TOKEN",
           "TEST_OWNER_EMAILS"
         ],
         "vars": [
           "ALLOW_PREVIEW_HOST",
           "DEFAULT_PREVIEW_HOST",
+          "GAME_DB",
           "TURNSTILE_SITE_KEY"
         ]
       },
