@@ -237,10 +237,11 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       required: true,
       labelContent: html`${consentText} <a href="${privacyHref}">Privacy policy</a>.`,
     });
-    const tsMount = tsKey ? html`<div id="ts" data-turnstile-sitekey="${tsKey}"></div>` : '';
+    const consentVersion = String(hooks.consentVersion ?? 'v2');
+    const tsMount = tsKey ? html`<div id="ts" class="cf-turnstile" data-sitekey="${tsKey}" data-turnstile-sitekey="${tsKey}"></div>` : '';
     return bnSection({
       variant: 'wrap',
-      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form class="lf" method="post" action="${action}">${extraFields}${emailField}${consentField}${tsMount}<p class="status" role="status" aria-live="polite"></p></form></div>`,
+      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form id="lead" class="lf" method="post" action="${action}">${extraFields}${emailField}${consentField}<input type="hidden" name="consent_version" value="${consentVersion}">${tsMount}<p class="status" role="status" aria-live="polite"></p></form></div>`,
     });
   }),
 
@@ -667,10 +668,13 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
 
   const description = typeof page.meta.description === 'string' ? page.meta.description : '';
   const noindex = Boolean(page.meta.noindex);
+  const turnstileScript = typeof runtimeHooks.turnstileSiteKey === 'string' && runtimeHooks.turnstileSiteKey.trim()
+    ? raw('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>')
+    : '';
   const doc = html`<!doctype html>
 <html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}<style>${raw(css)}</style></head>
-<body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}</body></html>`;
+<body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}</body></html>`;
 
   const docHtml = doc.s;
   const etag = makeEtag(docHtml);

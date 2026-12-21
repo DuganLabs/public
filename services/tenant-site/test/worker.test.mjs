@@ -405,3 +405,54 @@ describe('staging preview host resolution', () => {
     assert.equal(resFalse.status, 404);
   });
 });
+
+describe('production parity routes', () => {
+  it('serves favicon.svg, favicon.ico, robots.txt, and redirects www to apex', async () => {
+    const manifest = contentToSiteManifest(sampleContent, 'northwood-test');
+    const store = memoryTenantConfigStore([
+      {
+        tenantId: 1,
+        slug: 'northwood-test',
+        manifest,
+        hostnames: [
+          { hostname: 'northwood-test.example.com', role: 'public_apex', customDomainActive: true },
+          { hostname: 'www.northwood-test.example.com', role: 'public_www', customDomainActive: true },
+          { hostname: 'private.northwood-test.example.com', role: 'private_owner', customDomainActive: true },
+        ],
+      },
+    ]);
+    const worker = createTenantSiteWorker({ store });
+    const env = { TURNSTILE_SITE_KEY: '0x4AAAAAA_PROD_KEY' };
+
+    const wwwRes = await worker.fetch(new Request('https://www.northwood-test.example.com/privacy?x=1'), env);
+    assert.equal(wwwRes.status, 301);
+    assert.equal(wwwRes.headers.get('location'), 'https://northwood-test.example.com/privacy?x=1');
+
+    const svgRes = await worker.fetch(new Request('https://northwood-test.example.com/favicon.svg'), env);
+    assert.equal(svgRes.status, 200);
+    assert.match(svgRes.headers.get('content-type') ?? '', /image\/svg\+xml/);
+
+    const icoRes = await worker.fetch(new Request('https://northwood-test.example.com/favicon.ico'), env);
+    assert.equal(icoRes.status, 200);
+    assert.match(icoRes.headers.get('content-type') ?? '', /image\/x-icon/);
+
+    const robotsRes = await worker.fetch(new Request('https://northwood-test.example.com/robots.txt'), env);
+    assert.equal(robotsRes.status, 200);
+    assert.match(robotsRes.headers.get('content-type') ?? '', /text\/plain/);
+    assert.match(await robotsRes.text(), /Disallow: \/app/);
+
+    const htmlRes = await worker.fetch(new Request('https://northwood-test.example.com/'), env);
+    const html = await htmlRes.text();
+    assert.match(html, /<form id="lead"/);
+    assert.match(html, /data-sitekey="0x4AAAAAA_PROD_KEY"/);
+    assert.match(html, /https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/);
+    assert.match(html, /name="consent_version" value="v2"/);
+
+    const authUnconfigured = await worker.fetch(
+      new Request('https://private.northwood-test.example.com/api/auth/login/options', { method: 'POST' }),
+      {},
+    );
+    assert.equal(authUnconfigured.status, 503);
+    assert.match(authUnconfigured.headers.get('content-type') ?? '', /application\/json/);
+  });
+});

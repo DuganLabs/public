@@ -1642,7 +1642,14 @@
         "config": "services/tenant-site/wrangler.toml",
         "artifact": "dist/apps/tenant-site-worker/index.js",
         "pagesProject": null,
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "stages": {
           "staging": {
             "env": "staging",
@@ -1655,7 +1662,10 @@
           "production": {
             "env": null,
             "url": "service-binding-only",
-            "blocked": "owner wave cutover (T920103) — staging preview live first"
+            "d1": {
+              "database": "dl-leads",
+              "seed": "seed.sql"
+            }
           }
         }
       },
@@ -1669,6 +1679,7 @@
             "path": "services/tenant-site/wrangler.toml",
             "names": [
               "gp-tenant-site",
+              "EMAIL",
               "gp-tenant-site-staging"
             ],
             "main": "services/tenant-site/src/index.js",
@@ -1686,6 +1697,7 @@
               "dl-leads-staging"
             ],
             "vars": [
+              "TURNSTILE_SITE_KEY",
               "ALLOW_PREVIEW_HOST",
               "DEFAULT_PREVIEW_HOST"
             ],
@@ -1694,6 +1706,7 @@
         ],
         "names": [
           "gp-tenant-site",
+          "EMAIL",
           "gp-tenant-site-staging"
         ],
         "main": "services/tenant-site/src/index.js",
@@ -1711,12 +1724,13 @@
           "dl-leads-staging"
         ],
         "vars": [
+          "TURNSTILE_SITE_KEY",
           "ALLOW_PREVIEW_HOST",
           "DEFAULT_PREVIEW_HOST"
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · gp-tenant-site · production: service-binding only; staging: https://gp-tenant-site-staging.greenput.workers.dev · production blocked",
+      "deployLabel": "Worker · gp-tenant-site · production: service-binding only; staging: https://gp-tenant-site-staging.greenput.workers.dev",
       "keyFiles": [
         "services/tenant-site/src/index.js",
         "services/tenant-site/package.json",
@@ -3605,10 +3619,18 @@
         ]
       },
       "tenant-site-worker": {
-        "secrets": [],
+        "secrets": [
+          "EMAIL_FROM",
+          "MAIL_SENDING",
+          "OWNER_AUTH_SECRET",
+          "OWNER_EMAILS",
+          "OWNER_SETUP_TOKEN",
+          "TEST_OWNER_EMAILS"
+        ],
         "vars": [
           "ALLOW_PREVIEW_HOST",
-          "DEFAULT_PREVIEW_HOST"
+          "DEFAULT_PREVIEW_HOST",
+          "TURNSTILE_SITE_KEY"
         ]
       },
       "theduganhouse": {
