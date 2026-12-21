@@ -115,13 +115,30 @@ export function contentToSiteManifest(content, siteId) {
     });
   }
 
+  const submitLabel = typeof content.signup?.cta === 'string' && content.signup.cta.trim()
+    ? content.signup.cta.trim()
+    : (typeof content.cta === 'string' && content.cta.trim() ? content.cta.trim() : '');
+  const emailPlaceholder = typeof content.placeholder === 'string' && content.placeholder.trim()
+    ? content.placeholder.trim()
+    : '';
+  const signin = content.signup?.signin
+    && typeof content.signup.signin === 'object'
+    && typeof content.signup.signin.label === 'string'
+    && content.signup.signin.label.trim()
+    && typeof content.signup.signin.href === 'string'
+    && content.signup.signin.href.trim()
+    ? { label: content.signup.signin.label.trim(), href: content.signup.signin.href.trim() }
+    : null;
+
   landingSections.push({
     id: 'signup-1',
     type: 'lead-capture-form',
     props: {
       mode: content.privateForm ? 'private-lead' : 'email-signup',
       doubleOptIn: Boolean(content.signup?.doubleOptIn?.enabled),
-      ...(typeof content.cta === 'string' && content.cta.trim() ? { submitLabel: content.cta.trim() } : {}),
+      ...(submitLabel ? { submitLabel } : {}),
+      ...(emailPlaceholder ? { emailPlaceholder } : {}),
+      ...(signin ? { signin } : {}),
     },
   });
 

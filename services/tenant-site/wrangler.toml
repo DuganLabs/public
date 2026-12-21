@@ -28,9 +28,30 @@ database_name = "dl-leads"
 database_id = "18f13f55-ba7d-4323-ac39-0b67e5703d79"
 migrations_dir = "../leads/migrations"
 
+[[d1_databases]]
+binding = "GAME_DB"
+database_name = "tabs-db"
+database_id = "390583c4-e2b5-434b-8939-6f69d842b1af"
+
 [[services]]
 binding = "LEADS"
 service = "dl-leads"
+
+[[services]]
+binding = "UPSTREAM_DUGANLABS"
+service = "duganlabs-private"
+
+[[services]]
+binding = "UPSTREAM_WARRENDUGAN"
+service = "warrendugan-private"
+
+[[services]]
+binding = "UPSTREAM_GREENPUT"
+service = "greenput-marketing"
+
+[[services]]
+binding = "APP_PENDINGBUSINESS"
+service = "pending-business"
 
 [[send_email]]
 name = "EMAIL"
@@ -55,3 +76,12 @@ migrations_dir = "../leads/migrations"
 [[env.staging.services]]
 binding = "LEADS"
 service = "dl-leads-staging"
+[[env.staging.services]]
+binding = "UPSTREAM_DUGANLABS"
+service = "duganlabs-private"
+[[env.staging.services]]
+binding = "UPSTREAM_WARRENDUGAN"
+service = "warrendugan-private"
+[[env.staging.services]]
+binding = "UPSTREAM_GREENPUT"
+service = "greenput-marketing-staging"
