@@ -36,7 +36,9 @@ await rep.check('AC2b notifications were sent by email and SMS (production lead_
 
 await rep.check('AC2c a retry does not send a duplicate (duplicate submit routes nothing: code check)', async () => {
   const src = read('services/leads/src/index.js');
-  return /if \(res\?\.meta\?\.changes > 0\)/.test(src) && /ON CONFLICT \(email, source\) DO NOTHING/.test(src)
+  const guardsNew = /if \(res\?\.meta\?\.changes > 0\)/.test(src) ||
+    (/const isNew = [^\n]*res\?\.meta\?\.changes > 0/.test(src) && /if \(isNew\)\s*\{[\s\S]*?routeLead\(/.test(src));
+  return guardsNew && /ON CONFLICT \(email, source\) DO NOTHING/.test(src)
     ? pass('routing runs only for a newly inserted row') : fail('no guard limiting routing to new rows');
 });
 
