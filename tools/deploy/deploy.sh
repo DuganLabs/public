@@ -155,6 +155,14 @@ if [[ "$kind" == "worker" && -z "$env_name" ]]; then
       node tools/deploy/retire-workers.mjs "$cfg"
     fi
   fi
+  zone_tls_list=$(j_list ensureZoneTls)
+  if [[ -n "$zone_tls_list" ]]; then
+    if [[ "$dry" == "--dry-run" ]]; then
+      echo "[dry-run] node tools/deploy/ensure-zone-tls.mjs ${cfg}"
+    else
+      node tools/deploy/ensure-zone-tls.mjs "$cfg"
+    fi
+  fi
 fi
 
 if [[ "$dry" == "--dry-run" ]]; then echo "(dry-run) would deploy ${app} -> ${stage} ${url}"; exit 0; fi

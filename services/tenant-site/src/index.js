@@ -441,6 +441,24 @@ export function createTenantSiteWorker({
         return json({ ok: true, service: 'tenant-site' });
       }
 
+      if (
+        url.protocol === 'http:' &&
+        !url.hostname.endsWith('.internal') &&
+        url.hostname !== 'localhost' &&
+        url.hostname !== '127.0.0.1' &&
+        url.hostname !== '[::1]'
+      ) {
+        const httpsUrl = new URL(url.toString());
+        httpsUrl.protocol = 'https:';
+        return new Response(null, {
+          status: isRead ? 301 : 308,
+          headers: {
+            location: httpsUrl.toString(),
+            ...baseSecurityHeaders(),
+          },
+        });
+      }
+
       let rawHost = url.hostname;
       if (env?.ALLOW_PREVIEW_HOST === 'true') {
         const previewParam = url.searchParams.get('host');
@@ -747,12 +765,17 @@ export function createTenantSiteWorker({
         }
       }
 
+      const ownerMount = OWNER_MOUNTS[siteId] ?? '';
+      const ownerFooterHref = !ownerHost
+        ? `https://private.${tenantDescriptor.domain}${ownerMount || '/'}`
+        : undefined;
       const hooks = {
         leadFormAction: '/api/lead',
         turnstileSiteKey,
         consentVersion: CONSENT_VERSION,
         onPrivacySettingsHref: '/cookie-settings',
         ownerLoginHref: ownerHost ? '/login' : undefined,
+        ownerFooterHref,
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },

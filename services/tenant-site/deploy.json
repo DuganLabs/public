@@ -33,5 +33,18 @@
       }
     }
   },
+  "ensureZoneTls": [
+    "basenative.com",
+    "boxsized.com",
+    "duganlabs.com",
+    "greenput.com",
+    "hipowerinc.com",
+    "pendingbusiness.com",
+    "t4bs.com",
+    "theduganhouse.com",
+    "visitnorthwood.com",
+    "warrendugan.com",
+    "warrenmd.com"
+  ],
   "lighthouse": []
 }
