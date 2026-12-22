@@ -341,3 +341,25 @@ test('BASE_CSS keeps inline .field submit button sized to content without crushi
   assert.ok(out.css.includes('.field .btn{width:auto;flex:none}'), 'inline .field .btn must not flex-grow or take 100% width');
   assert.ok(out.css.includes('repeat(auto-fit,minmax(260px,1fr))'), '.points grid should balance 2-card and 3-card layouts');
 });
+
+test('ownerFooterHref renders Owner sign in only inside site-footer and omits it when unset', () => {
+  const manifest = validManifest();
+  const withFooter = renderSitePage(manifest, '/', {
+    legalDocs: [{ label: 'Privacy', href: '/privacy' }],
+    ownerFooterHref: 'https://private.acme-studio.example/',
+  });
+  const headerMatch = withFooter.html.match(/<header[\s\S]*?<\/header>/);
+  const footerMatch = withFooter.html.match(/<footer class="foot"[\s\S]*?<\/footer>/);
+  assert.ok(headerMatch, 'expected <header> element');
+  assert.ok(footerMatch, 'expected <footer class="foot"> element');
+  assert.ok(!headerMatch[0].includes('Owner sign in'), 'Owner sign in must not appear in header');
+  assert.ok(
+    footerMatch[0].includes('<a href="https://private.acme-studio.example/">Owner sign in</a>'),
+    'expected Owner sign in link in footer',
+  );
+
+  const withoutFooter = renderSitePage(manifest, '/', {
+    legalDocs: [{ label: 'Privacy', href: '/privacy' }],
+  });
+  assert.ok(!withoutFooter.html.includes('Owner sign in'), 'omitting ownerFooterHref must leave footer unchanged');
+});

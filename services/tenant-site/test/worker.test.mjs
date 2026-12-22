@@ -330,6 +330,13 @@ describe('services/tenant-site Worker (T920101)', () => {
       assert.equal(html.includes('--bn-'), false, `${cfg.domain} leaked --bn-`);
       assert.equal(/\bstyle\s*=/i.test(html), false, `${cfg.domain} leaked inline style=`);
       assert.match(html, /gtag\("consent","default"/, `${cfg.domain} missing Consent Mode v2`);
+      const headerMatch = html.match(/<header[\s\S]*?<\/header>/);
+      const footerMatch = html.match(/<footer class="foot"[\s\S]*?<\/footer>/);
+      assert.ok(headerMatch && !headerMatch[0].includes('Owner sign in'), `${cfg.domain} header must not contain Owner sign in`);
+      const expectedOwnerHref = cfg.slug === 'pendingbusiness' || cfg.slug === 't4bs'
+        ? `https://private.${cfg.domain}/owner`
+        : `https://private.${cfg.domain}/`;
+      assert.ok(footerMatch && footerMatch[0].includes(`<a href="${expectedOwnerHref}">Owner sign in</a>`), `${cfg.domain} footer missing Owner sign in`);
     }
   });
 

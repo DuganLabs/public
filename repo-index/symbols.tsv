@@ -5351,7 +5351,7 @@ compileExpression	function	apps/basenative-framework/workspace/packages/runtime/
 compilePattern	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 compilePattern	function	apps/basenative-framework/workspace/packages/router/src/match.js	9
 compilePattern	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	39
-compileSiteManifest	function	libs/basenative/src/builder.js	704
+compileSiteManifest	function	libs/basenative/src/builder.js	709
 compileSiteManifest	export	libs/basenative/src/index.js	19
 completeSession	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	66
 completeSession	function	apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts	426
@@ -6497,6 +6497,7 @@ describeWireProblems	function	apps/greenput-platform/workspace/libs/shared/model
 deserialize	export	apps/basenative-framework/workspace/packages/visual-builder/src/index.js	3
 deserialize	function	apps/basenative-framework/workspace/packages/visual-builder/src/serializer.js	25
 deserialize	function	apps/basenative-framework/workspace/packages/visual-builder/types/index.d.ts	70
+DESIRED_ZONE_TLS_SETTINGS	export	tools/deploy/ensure-zone-tls.mjs	9
 DETAIL_ROUTE_SHEET	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	31
 DetailEditForm	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	125
 DetailField	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	112
@@ -6738,6 +6739,7 @@ ensureResvg	function	apps/basenative-framework/workspace/packages/og-image/src/w
 ensureResvg	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	39
 ensureResvg	function	apps/t4bs/private/functions/_shared/og-wasm.node.js	18
 ensureResvg	function	apps/t4bs/private/functions/_shared/og-wasm.workerd.js	17
+ensureZoneTls	function	tools/deploy/ensure-zone-tls.mjs	49
 entity	function	apps/greenput-platform/workspace/apps/api/src/lib/serialize.ts	40
 entityArray	function	apps/greenput-platform/workspace/apps/api/src/lib/serialize.ts	88
 entityList	function	apps/greenput-platform/workspace/apps/api/src/lib/serialize.ts	75
@@ -10911,7 +10913,7 @@ renderSettingsRoute	function	apps/greenput-platform/workspace/apps/platform/src/
 renderShell	function	apps/greenput-platform/workspace/apps/platform/src/shell/shell.ts	454
 renderSiteChrome	function	apps/basenative-framework/workspace/examples/express/shell.js	54
 renderSiteFooter	function	apps/basenative-framework/workspace/examples/express/shell.js	91
-renderSitePage	function	libs/basenative/src/builder.js	691
+renderSitePage	function	libs/basenative/src/builder.js	696
 renderSitePage	export	libs/basenative/src/index.js	19
 renderSkeleton	export	apps/basenative-framework/workspace/packages/components/src/index.js	83
 renderSkeleton	function	apps/basenative-framework/workspace/packages/components/src/skeleton.js	16
@@ -12912,7 +12914,7 @@ validateRequired	function	apps/basenative-framework/workspace/packages/doppler/t
 validateRetentionSchedule	function	services/leads/src/retention.js	126
 validateSignup	export	libs/greenput/src/index.js	4
 validateSignup	function	libs/greenput/src/signup.js	45
-validateSiteManifest	function	libs/basenative/src/builder.js	543
+validateSiteManifest	function	libs/basenative/src/builder.js	547
 validateSiteManifest	export	libs/basenative/src/index.js	19
 validateSubmission	function	apps/t4bs/private/shared/submission.js	3
 validateSubprocessorRegistry	function	services/leads/src/compliance-register.js	361

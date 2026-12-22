@@ -273,4 +273,62 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     assert.equal(apexRes.status, 200, 'greenput.com apex stays 200');
     assert.equal(apexRes.headers.get('x-greenput-tenant'), 'greenput', 'greenput.com apex tenant header');
   });
+
+  it('redirects plaintext http requests to https and preserves localhost and POST method', async () => {
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const env = { TURNSTILE_SITE_KEY: WAVE1_KEY };
+
+    for (const [rawUrl, expectedLoc] of [
+      ['http://boxsized.com/', 'https://boxsized.com/'],
+      ['http://private.boxsized.com/login', 'https://private.boxsized.com/login'],
+      ['http://hipowerinc.com/privacy?x=1', 'https://hipowerinc.com/privacy?x=1'],
+    ]) {
+      const res = await worker.fetch(new Request(rawUrl), env);
+      assert.equal(res.status, 301, `${rawUrl} status`);
+      assert.equal(res.headers.get('location'), expectedLoc, `${rawUrl} location`);
+      assert.ok(res.headers.get('strict-transport-security'), `${rawUrl} HSTS header`);
+    }
+
+    const postRes = await worker.fetch(
+      new Request('http://hipowerinc.com/api/lead', { method: 'POST' }),
+      env,
+    );
+    assert.equal(postRes.status, 308, 'POST http->https returns 308');
+    assert.equal(postRes.headers.get('location'), 'https://hipowerinc.com/api/lead');
+
+    const localRes = await worker.fetch(new Request('http://localhost/'), env);
+    assert.notEqual(localRes.status, 301, 'localhost must not redirect to https');
+    assert.notEqual(localRes.status, 308, 'localhost must not redirect to https');
+  });
+
+  it('renders subtle footer Owner sign in on all 11 apexes while preserving PB/T4BS hero links', async () => {
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const env = { TURNSTILE_SITE_KEY: WAVE1_KEY };
+    const configs = loadAllDomainConfigs();
+    assert.equal(configs.length, 11);
+
+    for (const cfg of configs) {
+      const res = await worker.fetch(new Request(`https://${cfg.domain}/`), env);
+      assert.equal(res.status, 200, `${cfg.domain} apex status`);
+      const html = await res.text();
+      const headerMatch = html.match(/<header[\s\S]*?<\/header>/);
+      const footerMatch = html.match(/<footer class="foot"[\s\S]*?<\/footer>/);
+      assert.ok(headerMatch, `${cfg.domain} missing <header>`);
+      assert.ok(footerMatch, `${cfg.domain} missing <footer class="foot">`);
+      assert.ok(!headerMatch[0].includes('Owner sign in'), `${cfg.domain} must not put Owner sign in in header`);
+      const expectedHref = cfg.slug === 'pendingbusiness' || cfg.slug === 't4bs'
+        ? `https://private.${cfg.domain}/owner`
+        : `https://private.${cfg.domain}/`;
+      assert.ok(
+        footerMatch[0].includes(`<a href="${expectedHref}">Owner sign in</a>`),
+        `${cfg.domain} footer missing Owner sign in link to ${expectedHref}`,
+      );
+      if (cfg.slug === 'pendingbusiness') {
+        assert.ok(html.includes('<p class="signin"><a href="https://private.pendingbusiness.com/">Sign in</a></p>'));
+      }
+      if (cfg.slug === 't4bs') {
+        assert.ok(html.includes('<p class="signin"><a href="https://private.t4bs.com/">Sign in and play</a></p>'));
+      }
+    }
+  });
 });

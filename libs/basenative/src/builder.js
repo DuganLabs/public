@@ -297,6 +297,10 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     }));
     const privacySettingsHref = hooks.onPrivacySettingsHref ?? props.privacySettingsHref;
     if (privacySettingsHref) legalDocs.push({ href: safeHref(privacySettingsHref), label: 'Privacy settings' });
+    const ownerFooterHref = hooks.ownerFooterHref ?? props.ownerFooterHref;
+    if (ownerFooterHref) {
+      legalDocs.push({ href: safeHref(ownerFooterHref), label: props.ownerFooterLabel ?? 'Owner sign in' });
+    }
     const attribution = props.attributionText ? bnBadge({ text: props.attributionText, variant: 'attrib' }) : '';
     return bnFooter({
       copyright,
@@ -660,6 +664,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     siteName: ctx.siteName,
     links: runtimeHooks.legalDocs ?? manifest.navigation?.footer,
     privacySettingsHref: runtimeHooks.onPrivacySettingsHref,
+    ownerFooterHref: runtimeHooks.ownerFooterHref,
     ...(isPlainObject(manifest.footer) ? manifest.footer : {}),
   };
   const footerHtml = COMPOSITE_REGISTRY['site-footer'].render(footerProps, ctx);
