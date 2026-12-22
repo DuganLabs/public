@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createTenantSiteWorker, resolveTurnstileSiteKey } from '../src/index.js';
 import { TURNSTILE_WIDGETS } from '@duganlabs/greenput/signup';
 import { memoryTenantConfigStore } from '@duganlabs/greenput';
@@ -226,5 +227,50 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     const optsJson = await t4bsOpts.json();
     assert.ok(Array.isArray(optsJson.allowCredentials));
     assert.ok(optsJson.allowCredentials.some((c) => c.id === 'game-cred-1'));
+  });
+
+  it('declares exact <slug>.greenput.com/* routes and redirects with x-greenput-tenant', async () => {
+    const slugs = [
+      'basenative',
+      'boxsized',
+      'duganlabs',
+      'hipowerinc',
+      'pendingbusiness',
+      't4bs',
+      'theduganhouse',
+      'visitnorthwood',
+      'warrendugan',
+      'warrenmd',
+    ];
+    const wrangler = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+    const topLevel = wrangler.split(/\r?\n\[/)[0];
+    assert.ok(
+      topLevel.includes('{ pattern = "greenput.com/*", zone_name = "greenput.com" }'),
+      'keeps greenput.com apex route intact',
+    );
+    for (const slug of slugs) {
+      const expectedRoute = `{ pattern = "${slug}.greenput.com/*", zone_name = "greenput.com" }`;
+      assert.ok(topLevel.includes(expectedRoute), `missing top-level route ${expectedRoute}`);
+    }
+
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const env = { TURNSTILE_SITE_KEY: WAVE1_KEY };
+
+    for (const slug of slugs) {
+      const domain = `${slug}.com`;
+      const res = await worker.fetch(new Request(`https://${slug}.greenput.com/`), env);
+      assert.equal(res.status, 301, `${slug}.greenput.com redirect status`);
+      assert.equal(res.headers.get('location'), `https://${domain}/`, `${slug}.greenput.com redirect location`);
+      assert.equal(res.headers.get('x-greenput-tenant'), slug, `${slug}.greenput.com tenant header`);
+
+      const wwwRes = await worker.fetch(new Request(`https://www.${domain}/`), env);
+      assert.equal(wwwRes.status, 301, `www.${domain} redirect status`);
+      assert.equal(wwwRes.headers.get('location'), `https://${domain}/`, `www.${domain} redirect location`);
+      assert.equal(wwwRes.headers.get('x-greenput-tenant'), slug, `www.${domain} tenant header`);
+    }
+
+    const apexRes = await worker.fetch(new Request('https://greenput.com/'), env);
+    assert.equal(apexRes.status, 200, 'greenput.com apex stays 200');
+    assert.equal(apexRes.headers.get('x-greenput-tenant'), 'greenput', 'greenput.com apex tenant header');
   });
 });

@@ -40,6 +40,16 @@ routes = [
   { pattern = "greenput.com/*", zone_name = "greenput.com" },
   { pattern = "www.greenput.com/*", zone_name = "greenput.com" },
   { pattern = "private.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "basenative.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "boxsized.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "duganlabs.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "hipowerinc.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "pendingbusiness.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "t4bs.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "theduganhouse.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "visitnorthwood.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "warrendugan.greenput.com/*", zone_name = "greenput.com" },
+  { pattern = "warrenmd.greenput.com/*", zone_name = "greenput.com" },
 ]
 
 [[d1_databases]]

@@ -225,7 +225,7 @@ const PRIVATE_HANDLERS = {
       createSite: createTenant,
       links: [
         ADMIN_LINK,
-        { href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Legacy site · behind the same login' },
+        { href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Full marketing site (BaseNative) · behind the same login' },
       ],
       next: serviceUpstream('UPSTREAM_GREENPUT'),
     });

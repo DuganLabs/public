@@ -478,6 +478,7 @@ export function createTenantSiteWorker({
           status: 301,
           headers: {
             location: target.toString(),
+            'x-greenput-tenant': siteId,
             ...baseSecurityHeaders(),
           },
         });
@@ -490,6 +491,7 @@ export function createTenantSiteWorker({
           status: 301,
           headers: {
             location: target.toString(),
+            'x-greenput-tenant': siteId,
             ...baseSecurityHeaders(),
           },
         });

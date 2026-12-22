@@ -861,7 +861,17 @@
               "private.basenative.com/*",
               "greenput.com/*",
               "www.greenput.com/*",
-              "private.greenput.com/*"
+              "private.greenput.com/*",
+              "basenative.greenput.com/*",
+              "boxsized.greenput.com/*",
+              "duganlabs.greenput.com/*",
+              "hipowerinc.greenput.com/*",
+              "pendingbusiness.greenput.com/*",
+              "t4bs.greenput.com/*",
+              "theduganhouse.greenput.com/*",
+              "visitnorthwood.greenput.com/*",
+              "warrendugan.greenput.com/*",
+              "warrenmd.greenput.com/*"
             ],
             "bindings": [
               "DB",
@@ -935,7 +945,17 @@
           "private.basenative.com/*",
           "greenput.com/*",
           "www.greenput.com/*",
-          "private.greenput.com/*"
+          "private.greenput.com/*",
+          "basenative.greenput.com/*",
+          "boxsized.greenput.com/*",
+          "duganlabs.greenput.com/*",
+          "hipowerinc.greenput.com/*",
+          "pendingbusiness.greenput.com/*",
+          "t4bs.greenput.com/*",
+          "theduganhouse.greenput.com/*",
+          "visitnorthwood.greenput.com/*",
+          "warrendugan.greenput.com/*",
+          "warrenmd.greenput.com/*"
         ],
         "bindings": [
           "DB",
@@ -967,7 +987,7 @@
         ],
         "pagesOutput": null
       },
-      "deployLabel": "Worker · gp-tenant-site · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com, boxsized.com, www.boxsized.com, private.boxsized.com, theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com, visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com, warrenmd.com, www.warrenmd.com, private.warrenmd.com, warrendugan.com/*, www.warrendugan.com/*, private.warrendugan.com/*, duganlabs.com/*, www.duganlabs.com/*, private.duganlabs.com/*, pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/*, t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/*, basenative.com/*, www.basenative.com/*, private.basenative.com/*, greenput.com/*, www.greenput.com/*, private.greenput.com/* · production: https://hipowerinc.com; staging: https://gp-tenant-site-staging.greenput.workers.dev",
+      "deployLabel": "Worker · gp-tenant-site · routes hipowerinc.com, www.hipowerinc.com, private.hipowerinc.com, boxsized.com, www.boxsized.com, private.boxsized.com, theduganhouse.com, www.theduganhouse.com, private.theduganhouse.com, visitnorthwood.com, www.visitnorthwood.com, private.visitnorthwood.com, warrenmd.com, www.warrenmd.com, private.warrenmd.com, warrendugan.com/*, www.warrendugan.com/*, private.warrendugan.com/*, duganlabs.com/*, www.duganlabs.com/*, private.duganlabs.com/*, pendingbusiness.com/*, www.pendingbusiness.com/*, private.pendingbusiness.com/owner, private.pendingbusiness.com/owner/*, t4bs.com/*, www.t4bs.com/*, private.t4bs.com/owner, private.t4bs.com/owner/*, basenative.com/*, www.basenative.com/*, private.basenative.com/*, greenput.com/*, www.greenput.com/*, private.greenput.com/*, basenative.greenput.com/*, boxsized.greenput.com/*, duganlabs.greenput.com/*, hipowerinc.greenput.com/*, pendingbusiness.greenput.com/*, t4bs.greenput.com/*, theduganhouse.greenput.com/*, visitnorthwood.greenput.com/*, warrendugan.greenput.com/*, warrenmd.greenput.com/* · production: https://hipowerinc.com; staging: https://gp-tenant-site-staging.greenput.workers.dev",
       "keyFiles": [
         "services/tenant-site/src/index.js",
         "services/tenant-site/package.json",
@@ -1459,7 +1479,21 @@
     },
     {
       "project": "tenant-site-worker",
+      "pattern": "basenative.greenput.com/*",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
       "pattern": "boxsized.com",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "boxsized.greenput.com/*",
       "worker": "gp-tenant-site",
       "stage": "production",
       "config": "services/tenant-site/wrangler.toml"
@@ -1494,6 +1528,13 @@
     },
     {
       "project": "tenant-site-worker",
+      "pattern": "duganlabs.greenput.com/*",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
       "pattern": "greenput.com/*",
       "worker": "gp-tenant-site",
       "stage": "production",
@@ -1502,6 +1543,13 @@
     {
       "project": "tenant-site-worker",
       "pattern": "hipowerinc.com",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "hipowerinc.greenput.com/*",
       "worker": "gp-tenant-site",
       "stage": "production",
       "config": "services/tenant-site/wrangler.toml"
@@ -1533,6 +1581,13 @@
     {
       "project": "tenant-site-worker",
       "pattern": "pendingbusiness.com/*",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "pendingbusiness.greenput.com/*",
       "worker": "gp-tenant-site",
       "stage": "production",
       "config": "services/tenant-site/wrangler.toml"
@@ -1650,7 +1705,21 @@
     },
     {
       "project": "tenant-site-worker",
+      "pattern": "t4bs.greenput.com/*",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
       "pattern": "theduganhouse.com",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "theduganhouse.greenput.com/*",
       "worker": "gp-tenant-site",
       "stage": "production",
       "config": "services/tenant-site/wrangler.toml"
@@ -1664,6 +1733,13 @@
     },
     {
       "project": "tenant-site-worker",
+      "pattern": "visitnorthwood.greenput.com/*",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
       "pattern": "warrendugan.com/*",
       "worker": "gp-tenant-site",
       "stage": "production",
@@ -1671,7 +1747,21 @@
     },
     {
       "project": "tenant-site-worker",
+      "pattern": "warrendugan.greenput.com/*",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
       "pattern": "warrenmd.com",
+      "worker": "gp-tenant-site",
+      "stage": "production",
+      "config": "services/tenant-site/wrangler.toml"
+    },
+    {
+      "project": "tenant-site-worker",
+      "pattern": "warrenmd.greenput.com/*",
       "worker": "gp-tenant-site",
       "stage": "production",
       "config": "services/tenant-site/wrangler.toml"
