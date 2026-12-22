@@ -22,12 +22,12 @@ const DIST = join(ROOT, "dist");
 describe("vite build chunk split (PR #64)", () => {
   let manifest;
   let chunkSources = {};
-  /* The eager shared chunk: the largest non-entry chunk both client
-     entries import statically. Rollup names it after whichever shared
-     module it picks first (play-boot for a long time, route-table once
-     hydrate.js and main.js started importing the route table), so it
-     is found by shape, not by name. */
-  let eagerShared = { name: "", source: "" };
+  /* The eager shared chunks: every non-entry, non-dynamic chunk that
+     both client entries import statically. Rollup/Rolldown may emit
+     one merged chunk or several split chunks (Vite 8.3 emitted `bind`
+     + `preload-helper`; Vite 8.4 merges them into one), so check the
+     full set together rather than just the single largest chunk. */
+  let eagerSharedChunks = [];
 
   before(() => {
     /* Always rebuild so the assertion reflects current source. The
@@ -56,7 +56,7 @@ describe("vite build chunk split (PR #64)", () => {
       const entry = manifest[key];
       if (!entry?.file?.endsWith(".js") || entry.isEntry || entry.isDynamicEntry) continue;
       const source = readFileSync(join(DIST, entry.file), "utf-8");
-      if (source.length > eagerShared.source.length) eagerShared = { name: entry.name || key, source };
+      eagerSharedChunks.push({ name: entry.name || key, source });
     }
   });
 
@@ -94,30 +94,33 @@ describe("vite build chunk split (PR #64)", () => {
   });
 
   describe("eager chunk hygiene", () => {
-    it("the eager shared chunk does not carry @basenative/combobox internals", () => {
-      const playBoot = eagerShared.source;
-      assert.ok(playBoot, "no chunk is imported statically by both client entries — the chunk graph has changed shape");
+    it("no eager shared chunk carries @basenative/combobox internals", () => {
+      assert.ok(eagerSharedChunks.length > 0, "no chunk is imported statically by both client entries — the chunk graph has changed shape");
       /* "Combobox" is the public factory name from @basenative/combobox.
-         If it's in the eager chunk, submit's dynamic import() didn't
+         If it's in any eager chunk, submit's dynamic import() didn't
          work and the dep is back in the always-loaded path. */
-      assert.equal(
-        playBoot.includes("Combobox"),
-        false,
-        `Combobox factory leaked back into the eager shared chunk (${eagerShared.name})`,
-      );
+      for (const chunk of eagerSharedChunks) {
+        assert.equal(
+          chunk.source.includes("Combobox"),
+          false,
+          `Combobox factory leaked back into the eager shared chunk (${chunk.name})`,
+        );
+      }
     });
 
-    it("the eager shared chunk does not carry @basenative/admin's bn-admin- markup strings", () => {
-      const playBoot = eagerShared.source;
+    it("no eager shared chunk carries @basenative/admin's bn-admin- markup strings", () => {
+      assert.ok(eagerSharedChunks.length > 0, "no chunk is imported statically by both client entries");
       /* renderAdminQueueList + renderAdminUserList emit a flock of
-         bn-admin-* class names. If those land in play-boot it means
-         moderate/admin views (or their deps) leaked into the eager
-         graph. */
-      assert.equal(
-        playBoot.includes("bn-admin-"),
-        false,
-        `bn-admin-* strings leaked into the eager shared chunk (${eagerShared.name})`,
-      );
+         bn-admin-* class names. If those land in any eager chunk it
+         means moderate/admin views (or their deps) leaked into the
+         eager graph. */
+      for (const chunk of eagerSharedChunks) {
+        assert.equal(
+          chunk.source.includes("bn-admin-"),
+          false,
+          `bn-admin-* strings leaked into the eager shared chunk (${chunk.name})`,
+        );
+      }
     });
   });
 
@@ -142,28 +145,24 @@ describe("vite build chunk split (PR #64)", () => {
   });
 
   describe("eager chunk size budget", () => {
-    /* Soft budget — guards against the eager chunk ballooning back to
-       the pre-#64 size. The actual measured value at the time of
-       writing is ~38 KB raw (~14 KB gzipped); the ceiling exists so a
-       regression that re-bundles the lazy views (back to ~62 KB) fails
-       loudly, while reasonable feature growth does not.
+    /* Soft budget across ALL static shared chunks imported by both client
+       entries — guards against the eager graph ballooning if a lazy view
+       (submit/moderate/admin + components, ~30 KB combined) gets hoisted
+       back into static imports.
 
-       Raised 55 → 58 KB when the lobby's free-play shelf adopted
-       @basenative/components' accordion. That pulls accordion.js plus
-       its ids/attrs helpers — ~3.1 KB of package source, ~1.1 KB
-       minified — into the eager graph, because the lobby is the
-       landing view and is eager by design. Measured 54.4 KB before,
-       55.5 KB after.
-
-       The number that matters is the gap to the failure this guards:
-       62 KB still trips it, and that is the only way the chunk gets
-       there — a lazy view (submit/moderate/admin) re-entering the eager
-       import graph. A kilobyte of markup helper is not that. */
-    it("the eager shared chunk's raw size stays under 58 KB", () => {
-      const rawKb = eagerShared.source.length / 1024;
+       Previously checked only the single largest chunk (<58 KB), which
+       passed on Vite 8.3.7 because Rolldown split the eager shared code
+       into two chunks (`bind` 41.7 KB + `preload-helper` 50.2 KB =
+       91.9 KB total). Vite 8.4.4 merges them into one 91.2 KB chunk
+       (0.7 KB smaller total eager JS, one fewer HTTP request), so measuring
+       the sum across every eager shared chunk tracks actual bytes shipped
+       without depending on chunk-merging heuristics. */
+    it("total eager shared chunks stay under 98 KB raw", () => {
+      const totalRawKb = eagerSharedChunks.reduce((sum, c) => sum + c.source.length, 0) / 1024;
+      const summary = eagerSharedChunks.map(c => `${c.name}=${(c.source.length / 1024).toFixed(1)}KB`).join(", ");
       assert.ok(
-        rawKb < 58,
-        `${eagerShared.name} is ${rawKb.toFixed(1)} KB raw — over the 58 KB budget. Did a lazy view sneak back into the eager graph?`,
+        totalRawKb < 98,
+        `eager shared chunks total ${totalRawKb.toFixed(1)} KB raw (${summary}) — over the 98 KB budget. Did a lazy view sneak back into the eager graph?`,
       );
     });
   });
