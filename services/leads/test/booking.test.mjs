@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import './_ts.mjs';
 import { d1, acceptCurrentTerms } from './_d1.mjs';
 import { signLink, verifyLink } from '../src/links.js';
@@ -270,7 +271,7 @@ test('invoice preview: lines, reversal and total; script refuses to run without 
   assert.deepEqual(p.lines.map((l) => [l.kind, l.qty, l.amount_cents]), [['infra:alerts', 2, 14], ['lead_fee', 2, 200], ['lead_fee_reversal', -1, -100]]);
   assert.match(renderPreview('hipowerinc', '2026-12', p, 3), /TOTAL\s+\$1\.14[\s\S]*3 ledger row/);
   const { spawnSync } = await import('node:child_process');
-  const r = spawnSync(process.execPath, [new URL('../scripts/invoice-preview.mjs', import.meta.url).pathname, '--tenant', 'hipowerinc'], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/invoice-preview.mjs', import.meta.url)), '--tenant', 'hipowerinc'], { env: { PATH: process.env.PATH }, encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /missing env/);
 });

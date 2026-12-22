@@ -6,7 +6,7 @@
 //      Cards not in Done run too, but their result is a non-blocking summary line.
 // Which board a script belongs to comes from tools/pm/verify-cards.json (card ids repeat across boards).
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync, existsSync, appendFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, appendFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -79,4 +79,13 @@ export function main(log = console.log) {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main());
+const isMain = (argv1, metaUrl) => {
+  try {
+    const a = realpathSync(path.resolve(argv1));
+    const b = realpathSync(fileURLToPath(metaUrl));
+    return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+  } catch {
+    return path.resolve(argv1) === fileURLToPath(metaUrl);
+  }
+};
+if (process.argv[1] && isMain(process.argv[1], import.meta.url)) process.exit(main());
