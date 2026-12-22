@@ -16,7 +16,7 @@
     "@basenative/middleware": "^3.3.1",
     "@basenative/router": "^3.3.1",
     "@pendingbusiness/core": "workspace:*",
-    "@simplewebauthn/server": "^11.0.0"
+    "@simplewebauthn/server": "^13.3.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20251001.0",
