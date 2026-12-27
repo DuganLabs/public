@@ -1,15 +1,22 @@
-# Runs automatically on every push to main, on pull requests targeting
-# main (check jobs only — the deploy jobs stay gated to refs/heads/main
-# below, so a pull request can never deploy), and on workflow_dispatch
-# for manual runs. (Changed 2026-10-15: the owner reversed the 2026-09-14
-# manual-only rule.) Everything it does also runs on a developer machine
-# via scripts/pipeline.sh (checks) and the deploy scripts, from the same
-# Doppler config.
+# Matching pushes and pull requests run checks. Manual runs default to checks.
+# Release dispatches include remote data, secret and infrastructure changes.
+# Production follows staging in the same run at the same main revision.
 name: GreenPut (apps/greenput-platform)
 
 on:
   workflow_dispatch:
     inputs:
+      release_target:
+        description: 'Check only, deploy staging, or deploy production after staging'
+        type: choice
+        default: check-only
+        required: true
+        options: [check-only, staging, production]
+      release_revision:
+        description: 'For a release, paste the reviewed full lowercase main commit SHA'
+        type: string
+        required: false
+        default: ''
       update_responsive_snapshots:
         description: 'Regenerate Linux Playwright responsive snapshots and upload them as an artifact'
         required: false
@@ -677,12 +684,34 @@ jobs:
             reports/lighthouse-*.json
             reports/lighthouse-*.html
 
+  # Check the exact ref and revision before any deployment environment is entered.
+  release-intent:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_target != 'check-only'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require the reviewed main revision and a separate snapshot run
+        working-directory: .
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ''
+          TARGET: ${{ inputs.release_target }}
+          REVISION: ${{ inputs.release_revision }}
+          SNAPSHOTS: ${{ inputs.update_responsive_snapshots }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$SNAPSHOTS" != false ||
+                ! "$REVISION" =~ ^[0-9a-f]{40}$ || "$REVISION" != "$GITHUB_SHA" ||
+                ( "$TARGET" != staging && "$TARGET" != production ) ]]; then
+            echo '::error::Choose staging or production on main, provide the exact run SHA, and disable snapshot updates.'
+            exit 1
+          fi
+
   # ── DEPLOY STAGING (main only, before production) ───────────
   deploy-staging:
     name: Deploy to Staging
     runs-on: ubuntu-latest
-    needs: [lint, unit-tests, contract-tests, build, worker-plan, schema-drift]
-    if: github.ref == 'refs/heads/main'
+    needs: [release-intent, lint, unit-tests, contract-tests, build, worker-plan, schema-drift]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.release-intent.result == 'success'
     environment: staging
     permissions:
       contents: read
@@ -781,7 +810,7 @@ jobs:
     name: Deploy Workers (production)
     runs-on: ubuntu-latest
     needs: [deploy-staging]
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_target == 'production'
     environment: production
     permissions:
       contents: read
@@ -1119,7 +1148,7 @@ jobs:
     name: Deploy to Cloudflare Pages (production)
     runs-on: ubuntu-latest
     needs: [deploy-worker]
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_target == 'production'
     environment: production
     permissions:
       contents: read
