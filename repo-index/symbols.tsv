@@ -4461,7 +4461,6 @@ applySecurityHeaders	function	apps/pendingbusiness/private/workspace/worker/src/
 applySessionRenewal	function	apps/greenput-platform/workspace/apps/api/src/lib/session.ts	426
 applyTheme	function	apps/basenative-framework/workspace/packages/components/src/theme-toggle/index.js	24
 appOrigin	function	apps/greenput-platform/workspace/apps/api/src/lib/origins.ts	42
-APPROVAL_LABEL	export	tools/ci/protected-paths.mjs	11
 approvalNote	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	216
 appShell	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	15
 appShell	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5469
@@ -6878,7 +6877,7 @@ evaluateExpression	function	apps/basenative-framework/workspace/packages/runtime
 evaluateFacts	function	tools/audit/visual-qa.mjs	200
 evaluateGate	function	libs/greenput/src/gate.js	16
 evaluateGate	export	libs/greenput/src/index.js	10
-evaluateProtectedPaths	function	tools/ci/protected-paths.mjs	50
+evaluateProtectedPaths	function	tools/ci/protected-paths.mjs	18
 EvaluationResult	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	438
 evalWord	function	apps/t4bs/private/shared/pure.js	31
 eventKind	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	69
@@ -7599,7 +7598,6 @@ haptic	function	apps/basenative-framework/workspace/packages/keyboard/src/a11y.j
 haptic	export	apps/basenative-framework/workspace/packages/keyboard/src/index.js	21
 haptic	function	apps/basenative-framework/workspace/packages/keyboard/types/index.d.ts	79
 harden	export	apps/t4bs/private/functions/_shared/security.js	166
-hasApprovalLabel	function	tools/ci/protected-paths.mjs	20
 hasFilesystem	export	apps/basenative-framework/workspace/packages/og-image/src/index.js	43
 hasFilesystem	function	apps/basenative-framework/workspace/packages/og-image/src/runtime.js	96
 hasFilesystem	function	apps/basenative-framework/workspace/packages/og-image/types/index.d.ts	11
@@ -7613,7 +7611,6 @@ hashPassword	function	apps/basenative-framework/workspace/packages/auth/types/in
 hashPassword	function	apps/greenput-platform/workspace/apps/api/src/lib/password.ts	12
 hasMark	export	libs/basenative/src/index.js	12
 hasMark	export	libs/basenative/src/logo.js	11
-hasNewerHeadThanLabel	function	tools/ci/protected-paths.mjs	33
 hasRawPiiInDetails	function	services/leads/src/audit-log.js	126
 hasRole	export	apps/basenative-framework/workspace/packages/admin/src/index.js	12
 hasRole	function	apps/basenative-framework/workspace/packages/admin/src/roles.js	70
@@ -8169,7 +8166,7 @@ isPreciseGeolocationField	function	services/leads/src/privacy-inventory.js	283
 isPreviouslyPublishedOutput	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	173
 isPrivateHost	export	libs/basenative/src/auth/gate.js	20
 isPrivateHost	export	libs/basenative/src/index.js	16
-isProtected	export	tools/ci/protected-paths.mjs	13
+isProtected	export	tools/ci/protected-paths.mjs	10
 isPublicDocumentPath	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	43
 isPublicDocumentPath	function	apps/greenput-platform/workspace/libs/shared/utils/src/share-links.ts	36
 isQuotePath	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake-routes.ts	117
@@ -8732,7 +8729,6 @@ landingPath	export	libs/basenative/src/index.js	7
 landingPath	export	libs/basenative/src/site.js	17
 lastSubmitId	function	services/leads/src/ledger.js	67
 latencyFor	export	services/leads/src/counters.js	43
-latestApprovalLabelEvent	function	tools/ci/protected-paths.mjs	25
 launchBrowser	function	tools/audit/visual-qa.mjs	239
 LAWFUL_BASES	export	services/leads/src/compliance-register.js	16
 LAWFUL_BASIS_REGISTER	export	services/leads/src/compliance-register.js	63
@@ -9685,7 +9681,6 @@ OutboxItem	export	apps/greenput-platform/workspace/libs/shared/comms/src/types.t
 OUTPUT_PATH	export	libs/plan-limits/src/render.js	2
 OUTSTANDING_LEAD_FEES_SQL	export	apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts	20
 OVERFLOW_TOLERANCE_PX	export	tools/audit/visual-qa.mjs	33
-OWNER	export	tools/ci/protected-paths.mjs	10
 OWNER_ACTIONS	export	libs/pm/src/actions.js	13
 OWNER_ACTIONS	export	libs/pm/src/index.js	7
 OWNER_COOKIE	export	apps/t4bs/private/functions/_shared/owner-session.js	24

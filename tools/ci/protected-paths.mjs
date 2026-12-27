@@ -1,113 +1,67 @@
 #!/usr/bin/env node
-// Fail a PR check (and so block auto-merge) when the diff touches a protected
-// path and the PR is not labeled warren-approved by warrendugan on the current
-// head. Removing the label, or pushing new commits after it was applied, fails
-// the check. Companion to .github/CODEOWNERS.
-// Protected: services/leads/**, **/auth/**, **/wrangler.*, **/deploy.json, .github/**
+// CODEOWNERS routes reviews. The check distinguishes owner-operated internal
+// work from other protected changes. Neither case authorizes a deployment.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const OWNER = 'warrendugan';
-export const APPROVAL_LABEL = 'warren-approved';
+const OWNER_ID = 23459839;
+const REPO_ID = 1189076230;
 
 export const isProtected = (f) =>
   /^services\/leads(\/|$)/.test(f) ||
   /(^|\/)auth\//.test(f) ||
   /(^|\/)wrangler\.[^/]+$/.test(f) ||
   /(^|\/)deploy\.json$/.test(f) ||
-  /^\.github(\/|$)/.test(f);
+  /^(\.github|tools\/ci)(\/|$)/.test(f) ||
+  f === 'AGENTS.md';
 
-export function hasApprovalLabel(pr) {
-  return (pr.labels ?? []).some((l) => l.name === APPROVAL_LABEL);
+export function evaluateProtectedPaths({ pr, files, expectedHead, senderId, reviews = [] }) {
+  if (!/^[a-f0-9]{40}$/.test(expectedHead) || pr.head?.sha !== expectedHead ||
+      pr.base?.repo?.id !== REPO_ID || !Array.isArray(files) ||
+      files.length !== pr.changed_files || files.some(f => !f?.filename ||
+        (f.status === 'renamed' && !f.previous_filename))) {
+    return { ok: false, message: 'Missing or stale PR data. Run checks for the current head.' };
+  }
+  const count = files.filter(f => isProtected(f.filename) || isProtected(f.previous_filename)).length;
+  if (!count) return { ok: true, message: 'No protected paths in this PR.' };
+
+  // Only GitHub account and repository IDs from the event and API are used.
+  // An internal change is classified as such, never as an independent review.
+  const internal = pr.user?.id === OWNER_ID && pr.head.repo?.id === REPO_ID && senderId === OWNER_ID;
+  if (internal) return { ok: true, message: 'Owner-operated internal PR. CI and release gates still apply.' };
+
+  // GitHub returns reviews chronologically. A later change request or
+  // dismissal invalidates approval. Ordinary comments leave it intact.
+  const decision = reviews.findLast(r => r.user?.id === OWNER_ID &&
+    ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state));
+  if (pr.user?.id && pr.user.id !== OWNER_ID && decision?.state === 'APPROVED' && decision.commit_id === expectedHead) {
+    return { ok: true, message: 'Owner review matches the current head.' };
+  }
+  return { ok: false, message: 'Protected changes require owner review on the current head.' };
 }
 
-/** Latest `labeled` event for warren-approved. `events` must be chronological. */
-export function latestApprovalLabelEvent(events) {
-  let last = null;
-  for (const e of events) {
-    if (e.event === 'labeled' && e.label?.name === APPROVAL_LABEL) last = e;
-  }
-  return last;
-}
-
-export function hasNewerHeadThanLabel(commits, labeledAt, events = []) {
-  const t = Date.parse(labeledAt);
-  if (Number.isNaN(t)) return true;
-  for (const c of commits) {
-    const a = Date.parse(c.commit?.author?.date ?? '');
-    const b = Date.parse(c.commit?.committer?.date ?? '');
-    const later = Math.max(Number.isNaN(a) ? 0 : a, Number.isNaN(b) ? 0 : b);
-    if (later > t) return true;
-  }
-  for (const e of events) {
-    if (e.event !== 'head_ref_force_pushed') continue;
-    const d = Date.parse(e.created_at ?? '');
-    if (!Number.isNaN(d) && d > t) return true;
-  }
-  return false;
-}
-
-export function evaluateProtectedPaths({ pr, files, events, commits }) {
-  const hit = files.filter((f) => isProtected(f.filename));
-  if (hit.length === 0) {
-    return { ok: true, code: 0, message: 'ok  no protected paths in this PR' };
-  }
-  const listed = hit.map((f) => f.filename).join(', ');
-  const head = pr.head?.sha ?? '';
-  const short = head.slice(0, 8);
-  if (!hasApprovalLabel(pr)) {
-    return {
-      ok: false,
-      code: 1,
-      message: `::error::Protected-path change needs the '${APPROVAL_LABEL}' label applied by @${OWNER} on head ${short}. Files: ${listed}`,
-    };
-  }
-  const ev = latestApprovalLabelEvent(events);
-  const actor = ev?.actor?.login;
-  if (actor !== OWNER) {
-    return {
-      ok: false,
-      code: 1,
-      message: `::error::Protected-path change: '${APPROVAL_LABEL}' must be applied by @${OWNER} (latest labeled actor: ${actor ?? 'none'}). Files: ${listed}`,
-    };
-  }
-  if (hasNewerHeadThanLabel(commits, ev.created_at, events)) {
-    return {
-      ok: false,
-      code: 1,
-      message: `::error::Protected-path change: '${APPROVAL_LABEL}' was applied by @${OWNER} before the current head ${short}; re-apply the label on this head. Files: ${listed}`,
-    };
-  }
-  return {
-    ok: true,
-    code: 0,
-    message: `ok  @${OWNER} applied '${APPROVAL_LABEL}' on ${short}`,
-  };
-}
-
-function gh(path) {
-  const out = execFileSync(
-    'gh',
-    ['api', '--paginate', '-H', 'Accept: application/vnd.github+json', path],
-    { encoding: 'utf8', maxBuffer: 20e6 },
-  );
-  return JSON.parse(out);
+function gh(path, paged = false) {
+  const args = ['api', '-H', 'Accept: application/vnd.github+json', path];
+  if (paged) args.push('--paginate', '--slurp');
+  const result = JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 20e6 }));
+  return paged ? result.flat() : result;
 }
 
 function main() {
-  const repo = process.env.GITHUB_REPOSITORY;
+  const { GITHUB_REPOSITORY: repo, PR_HEAD: expectedHead, EVENT_SENDER } = process.env;
   const n = process.env.PR_NUMBER;
-  if (!repo || !n) {
-    console.error('protected-paths: GITHUB_REPOSITORY and PR_NUMBER are required');
-    process.exit(2);
+  if (repo !== 'DuganLabs/public' || !/^[1-9]\d*$/.test(n)) throw new Error('Invalid PR context');
+  const path = 'repos/' + repo + '/pulls/' + n;
+  const pr = gh(path);
+  const files = gh(path + '/files?per_page=100', true);
+  const reviews = pr.user?.id !== OWNER_ID && files.some(f => isProtected(f.filename) || isProtected(f.previous_filename)) ? gh(path + '/reviews?per_page=100', true) : [];
+  const result = evaluateProtectedPaths({ pr, files, expectedHead, senderId: Number(EVENT_SENDER), reviews });
+  if (!result.ok || gh(path).head.sha !== expectedHead) {
+    console.error('::error::' + (result.ok ? 'PR changed during verification.' : result.message));
+    process.exitCode = 1;
+  } else {
+    console.log(expectedHead + ' ' + result.message);
   }
-  const pr = gh(`/repos/${repo}/pulls/${n}`);
-  const files = gh(`/repos/${repo}/pulls/${n}/files`);
-  const events = gh(`/repos/${repo}/issues/${n}/timeline`);
-  const commits = gh(`/repos/${repo}/pulls/${n}/commits`);
-  const result = evaluateProtectedPaths({ pr, files, events, commits });
-  if (result.message) console.log(result.message);
-  process.exit(result.code);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
