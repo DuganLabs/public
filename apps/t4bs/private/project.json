@@ -5,7 +5,15 @@
   "sourceRoot": "apps/t4bs/private/src",
   "tags": ["scope:product", "type:pages-app"],
   "namedInputs": {
-    "game": ["{projectRoot}/**/*", "!{projectRoot}/node_modules/**", "!{projectRoot}/dist/**"]
+    "game": [
+      "{projectRoot}/**/*", "!{projectRoot}/node_modules/**", "!{projectRoot}/dist/**",
+      "{workspaceRoot}/libs/basenative/src/operations.js", "{workspaceRoot}/libs/basenative/src/operations.css",
+      "{workspaceRoot}/libs/basenative/src/components.js", "{workspaceRoot}/libs/basenative/src/appearance.js",
+      "{workspaceRoot}/libs/basenative/src/icons.js", "{workspaceRoot}/libs/basenative/src/icon-reference.js",
+      "{workspaceRoot}/libs/basenative/src/picker.js", "{workspaceRoot}/libs/basenative/src/temporal-picker.js",
+      "{workspaceRoot}/libs/basenative/src/native-controls.js", "{workspaceRoot}/libs/basenative/src/danger.js",
+      "{workspaceRoot}/libs/basenative/src/escape.js"
+    ]
   },
   "targets": {
     "check": {
@@ -27,6 +35,11 @@
       "inputs": ["game"],
       "outputs": ["{workspaceRoot}/dist/apps/t4bs-game"],
       "options": { "command": "bash apps/t4bs/private/scripts/monorepo-build.sh" }
+    },
+    "verify-pages": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "command": "node --test apps/t4bs/private/tests/pages-review.test.mjs && node apps/t4bs/private/tests/operator-artifact.mjs --check" }
     },
     "serve": {
       "executor": "nx:run-commands",

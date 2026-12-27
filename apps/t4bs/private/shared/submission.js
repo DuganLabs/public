@@ -14,7 +14,7 @@ export function validateSubmission(input) {
   if (phrase.replace(/ /g, "").length > 36) return { error: "phrase-too-long", detail: "max 36 letters total" };
 
   for (const a of anchors) {
-    if (typeof a?.wi !== "number" || typeof a?.li !== "number") return { error: "bad-anchor" };
+    if (!Number.isInteger(a?.wi) || !Number.isInteger(a?.li)) return { error: "bad-anchor" };
     if (a.wi < 0 || a.wi >= words.length) return { error: "bad-anchor-wi" };
     if (a.li < 0 || a.li >= words[a.wi].length) return { error: "bad-anchor-li" };
   }
@@ -50,9 +50,8 @@ export function maxAnchors(words) {
 /**
  * A sensible default anchor set for a phrase — one letter inside the
  * longest word, plus one in the word furthest from it. Used to
- * pre-populate the submission form's anchor picker so every submitted
- * puzzle ships with a bootstrap by default, and by nothing on the
- * authoritative path (the validator above is the only gate).
+ * pre-populate the submission form's anchor picker and to supply admin
+ * defaults. Suggested anchors still pass through the validator above.
  *
  * @param {string} phrase Normalized (upper-case, single-spaced) phrase.
  * @returns {{ wi: number, li: number }[]}

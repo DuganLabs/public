@@ -1,5 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { onRequestGet as catalogue } from "../functions/api/admin/catalogue.js";
+import { onRequestPost as add } from "../functions/api/admin/puzzles.js";
+import { onRequestPatch as edit } from "../functions/api/admin/puzzles/[id].js";
 import { catalogueRow, scheduleWindow, statsSummary } from "./admin-stats.js";
 
 describe("catalogueRow", () => {
@@ -77,5 +82,101 @@ describe("statsSummary", () => {
     assert.equal(s.rounds, 0);
     assert.equal(s.dailyWinRateLabel, "—");
     assert.deepEqual(s.days, []);
+  });
+});
+
+describe("admin catalogue writes and rereads", () => {
+  // Real handlers, D1 SQL and migrated schema. Only the bindings are local substitutes.
+  function game(t) {
+    const db = new DatabaseSync(":memory:");
+    t.after(() => db.close());
+    const dir = new URL("../migrations/", import.meta.url);
+    db.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
+    for (const file of readdirSync(dir).filter(name => name.endsWith(".sql")).sort()) {
+      db.exec(readFileSync(new URL(file, dir), "utf8"));
+    }
+    db.exec("INSERT INTO users(id,handle,role) VALUES('a','maple','admin')");
+    db.prepare("INSERT INTO puzzles(id,category,phrase,anchors,par) VALUES(1,'NATURE','TALL PINES',?,60)")
+      .run(JSON.stringify([{ wi: 1, li: 4 }]));
+    const prepare = (sql, values = []) => ({
+      bind: (...args) => prepare(sql, args),
+      first: () => db.prepare(sql).get(...values) ?? null,
+      all: () => ({ results: db.prepare(sql).all(...values) }),
+      run: () => ({ meta: db.prepare(sql).run(...values) }),
+    });
+    const origin = "https://private.t4bs.com";
+    async function call(handler, method, path, body, role = "owner") {
+      const headers = { origin, "content-type": "application/json" };
+      if (role) headers.cookie = "dl_owner_session=synthetic";
+      const request = new Request(origin + "/api/admin/" + path, { method, headers, body: JSON.stringify(body) });
+      const OWNER = { fetch: () => Response.json({ ok: true, role, primary: role === "owner", email: "fixture@example.com" }) };
+      return handler({ request, params: { id: "1" }, env: { DB: { prepare }, ADMIN_HANDLES: "maple", OWNER } });
+    }
+    return {
+      post: (body, role) => call(add, "POST", "puzzles", body, role),
+      patch: (body, role) => call(edit, "PATCH", "puzzles/1", body, role),
+      async rows() {
+        const response = await call(catalogue, "GET", "catalogue");
+        assert.equal(response.status, 200);
+        return response.json();
+      },
+    };
+  }
+
+  const puzzle = { category: "  sky  ", phrase: "  blue   skies  ", par: 90 };
+  const anchors = [{ wi: 0, li: 2 }, { wi: 1, li: 3 }];
+  const input = { ...puzzle, anchors: [anchors[1], anchors[0], anchors[1]] };
+  const normalized = { category: "SKY", phrase: "BLUE SKIES", anchors, par: 90 };
+
+  it("adds approved puzzles with normalized fields and defaults only absent or empty anchors", async t => {
+    const { post, rows } = game(t);
+    const suggested = [{ wi: 0, li: 1 }, { wi: 1, li: 0 }];
+    for (const [body, expected] of [[input, anchors], [puzzle, suggested], [{ ...puzzle, anchors: [] }, suggested]]) {
+      const response = await post(body);
+      assert.equal(response.status, 201);
+      const { id } = await response.json();
+      const { category, phrase, anchors: saved, par, status, submittedBy } = (await rows()).find(item => item.id === id);
+      assert.deepEqual({ category, phrase, anchors: saved, par, status, submittedBy },
+        { ...normalized, anchors: expected, status: "approved", submittedBy: "maple" });
+    }
+    assert.equal((await rows()).length, 4);
+  });
+
+  it("persists category, phrase and manual anchors together, preserving omitted anchors and regenerating cleared ones", async t => {
+    const { patch, rows } = game(t);
+    const [before] = await rows();
+    const response = await patch(input);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { id: 1, ...normalized });
+    const saved = { ...before, ...normalized };
+    assert.deepEqual(await rows(), [saved]);
+    assert.equal((await patch({ phrase: "dark cloud" })).status, 200);
+    assert.deepEqual(await rows(), [{ ...saved, phrase: "DARK CLOUD" }]);
+    assert.equal((await patch({ phrase: "summer sun", anchors: [] })).status, 200);
+    assert.deepEqual(await rows(), [{ ...saved, phrase: "SUMMER SUN", anchors: [{ wi: 0, li: 0 }, { wi: 1, li: 1 }] }]);
+  });
+
+  it("rejects invalid coordinates without adding a row or partially updating par or status", async t => {
+    const { post, patch, rows } = game(t);
+    const before = await rows();
+    for (const invalid of [null, "0:1", [null], [{ wi: 0.5, li: 1 }], [{ wi: 0, li: 1.5 }], [{ wi: -1, li: 1 }], [{ wi: 1, li: 5 }]]) {
+      const body = { ...puzzle, anchors: invalid };
+      assert.equal((await post(body)).status, 400);
+      assert.equal((await patch({ ...body, status: "retired" })).status, 400);
+    }
+    // A replacement phrase must still fit the retained anchor at the end of PINES.
+    assert.equal((await patch({ phrase: "summer sun", par: 100 })).status, 400);
+    assert.equal((await patch({ category: null, par: 100 })).status, 400);
+    assert.deepEqual(await rows(), before);
+  });
+
+  it("keeps signed-out visitors and read-only owners from adding or editing puzzles", async t => {
+    const { post, patch, rows } = game(t);
+    const before = await rows();
+    for (const role of [null, "reader"]) {
+      assert.equal((await post(input, role)).status, 401);
+      assert.equal((await patch(input, role)).status, 401);
+    }
+    assert.deepEqual(await rows(), before);
   });
 });

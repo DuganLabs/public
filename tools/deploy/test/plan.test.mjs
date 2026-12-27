@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fingerprint, normalizeJs } from '../fingerprint.mjs';
-import { plan, forceReason, keyPrefix, cacheKey, fpFromKey, makeLookup } from '../plan.mjs';
+import { plan, automaticPlan, forceReason, keyPrefix, cacheKey, fpFromKey, makeLookup } from '../plan.mjs';
 
 function repo() {
   const root = mkdtempSync(join(tmpdir(), 'plan-'));
@@ -168,4 +168,85 @@ test('makeLookup: newest main cache by prefix; errors throw', async () => {
     assert.equal(u.searchParams.get('sort'), 'created_at');
     await assert.rejects(makeLookup('o/boom', 't')('production', 'a'));
   } finally { globalThis.fetch = real; }
+});
+
+test('draft Pages review keeps compiled checks and defers Cloudflare and Nx Cloud until ready', () => {
+  const workflow = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const pr = workflow.split('\n  pull_request:\n')[1].split('\n  push:\n')[0];
+  assert.match(pr, /^    types: \[opened, synchronize, reopened, ready_for_review\]$/m);
+  assert.match(pr, /^    paths-ignore: /m);
+  const [drift, verification] = workflow.split('\n  secrets-drift:\n')[1].split('\n  verify:\n');
+  const allowed = "github.event_name != 'pull_request' || github.event.pull_request.draft == false";
+  // Guard the step that receives the credentials, before its shell starts.
+  const step = drift.split('\n      - ').find(item => item.includes('node tools/secrets/drift.mjs'));
+  assert.ok(step?.includes('\n        if: ' + allowed + '\n        env:\n'));
+  assert.ok(step.includes('secrets.CLOUDFLARE_API_TOKEN') && step.includes('secrets.CLOUDFLARE_ACCOUNT_ID'));
+  const verify = verification.split('\n  e2e:\n')[0];
+  assert.ok(verify.includes("TRUSTED: ${{ (" + allowed + ") && vars.NX_CLOUD_AUTHOR_EMAIL || '' }}"));
+  assert.ok(verify.includes('if [[ -n "$TRUSTED" && "$author" == "$TRUSTED"'));
+  assert.ok(verify.includes('if [[ "$use" != true ]]; then echo "NX_NO_CLOUD=true" >> "$GITHUB_ENV"'));
+  assert.ok(verify.includes("NX_CLOUD_ACCESS_TOKEN: ${{ steps.cloud.outputs.use == 'true' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}"));
+  const pages = verify.split('      - name: Check compiled T4BS operations and play\n')[1].split('\n      - ')[0];
+  assert.equal(pages.match(/^        if: (.+)$/m)?.[1], "contains(fromJSON(steps.affected.outputs.deploy_apps), 't4bs-game')");
+  assert.ok(pages.includes('pnpm exec nx run t4bs-game:verify-pages'));
+});
+
+test('game-only Pages review never enters a generic deployment or masks the real selection', async t => {
+  const r = repo();
+  t.after(r.done);
+  const game = 't4bs-game', worker = 'tenant-site-worker';
+  r.app(game, { stages: { staging: { blocked: 'shared database' }, production: {} } });
+  r.app(worker);
+  r.app('other');
+  const select = async ({ apps = [worker, game], lookup = (_, app) => app === worker ? FP('a') : FP('b'),
+    fp = () => FP('a'), force, eventName = 'push' } = {}) => {
+    const raw = await plan({ root: r.root, apps, force, fp, lookup });
+    const automatic = automaticPlan(raw, force, eventName);
+    if (automatic.review) {
+      assert.deepEqual(automatic.review.staging_apps, raw.staging_apps);
+      assert.deepEqual(automatic.review.production_apps, raw.production_apps);
+    }
+    return automatic;
+  };
+  assert.deepEqual(await select(), {
+    staging_apps: [], production_apps: [],
+    review: { staging_apps: [], production_apps: [game], scope: 'game-only' },
+  });
+  for (const options of [
+    { lookup: () => null }, { lookup: () => { throw Error('unavailable'); } },
+    { lookup: () => FP('e') }, { force: 'manual' }, { fp: () => null },
+    { eventName: 'workflow_dispatch' }, { eventName: 'pull_request' }, { apps: [game] }, { apps: [game], lookup: () => null }, { apps: [game], force: 'manual' },
+  ]) {
+    const result = await select(options);
+    assert.equal(result.review.scope, 'reconcile');
+    assert.deepEqual(result.staging_apps, []);
+    assert.deepEqual(result.production_apps, []);
+  }
+  const mixed = await select({ apps: [game, worker, 'other'], force: 'manual' });
+  assert.deepEqual(mixed.staging_apps, ['other']);
+  assert.deepEqual(mixed.production_apps, ['other']);
+  assert.equal(mixed.review.scope, 'reconcile');
+  for (const options of [{ apps: [worker], force: 'manual' },
+    { lookup: (_, app) => app === game ? FP('a') : FP('c') }]) {
+    assert.deepEqual(await select(options), { staging_apps: [worker], production_apps: [worker] });
+  }
+});
+
+test('Pages history requires the full main key and run attempt for both projects', async t => {
+  let row;
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ actions_caches: [row] }));
+  const lookup = makeLookup('o/r', '', true);
+  for (const app of ['t4bs-game', 'tenant-site-worker']) {
+    const key = cacheKey('production', app, FP('b'), '42-3');
+    row = { key, ref: 'refs/heads/main' };
+    assert.equal(await lookup('production', app), FP('b'));
+    for (const ref of [undefined, 'refs/heads/other']) {
+      row = { ref, key };
+      assert.equal(await lookup('production', app), null);
+    }
+    for (const suffix of ['', '__', '__42', '__42-0', '__42-3extra']) {
+      row = { ref: 'refs/heads/main', key: keyPrefix('production', app) + FP('b') + suffix };
+      assert.equal(await lookup('production', app), null);
+    }
+  }
 });

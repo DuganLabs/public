@@ -108,7 +108,7 @@
       "keyFiles": [
         "tools/deploy/project.json"
       ],
-      "test": "node --test 'tools/deploy/test/*.test.mjs'",
+      "test": "node --test tools/deploy/test/*.test.mjs",
       "dependsOn": [],
       "usedBy": [],
       "parent": null

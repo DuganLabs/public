@@ -66,7 +66,7 @@ test('status counts done rows per kind', () => {
 });
 
 test('the ADR embeds exactly the tables the map generates, and every row is tagged', () => {
-  const adr = readFileSync(join(root, 'docs/adr/0009-monorepo-layout-and-naming.md'), 'utf8');
+  const adr = readFileSync(join(root, 'docs/adr/0009-monorepo-layout-and-naming.md'), 'utf8').replaceAll('\r\n', '\n');
   const m = /<!-- layout-map:begin -->\n([\s\S]*?)\n<!-- layout-map:end -->/.exec(adr);
   assert.ok(m, 'the ADR needs layout-map:begin and layout-map:end markers');
   assert.equal(m[1].trim(), markdown(loadMap()).trim());

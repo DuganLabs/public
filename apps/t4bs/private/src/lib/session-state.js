@@ -78,22 +78,4 @@ export function createSessionState() {
   };
 }
 
-/** The share grid: one row per word. 🟩 a tile you locked in (anchor or
- *  green), 🟨 known-elsewhere at the end, ⬛ a busted word's tile, ⬜ still
- *  hidden. functions/_shared/og.js parses exactly these glyphs. */
-export function shareGrid({ session, locked, busted, guessLog }) {
-  if (!session?.words) return "";
-  const lastFeedback = new Map();
-  (guessLog || []).forEach(g => { if (Array.isArray(g.feedback)) lastFeedback.set(g.wi, g.feedback); });
-  return session.words.map((len, wi) => {
-    let row = "";
-    const fb = lastFeedback.get(wi);
-    for (let li = 0; li < len; li++) {
-      if (busted?.[wi]) row += "⬛";
-      else if (locked?.[wi]?.[li] !== undefined) row += "🟩";
-      else if (fb?.[li] === "yellow") row += "🟨";
-      else row += "⬜";
-    }
-    return row;
-  }).join("\n");
-}
+export { shareGrid } from "../../shared/pure.js";

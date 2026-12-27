@@ -9,11 +9,15 @@ export const onRequestPost = async ({ request, env }) => {
   const auth = await requireAdmin(request, env);
   if (auth.error) return auth.error;
   const body = await readJson(request);
-  const anchors = Array.isArray(body.anchors) && body.anchors.length ? body.anchors : suggestAnchors(String(body.phrase || ""));
-  const v = validateSubmission({ category: body.category, phrase: body.phrase, anchors });
+  if (!body || typeof body !== "object" || Array.isArray(body)) return error("bad-body", 400);
+  const { category, phrase, anchors = [] } = body;
+  const v = validateSubmission({
+    category, phrase,
+    anchors: Array.isArray(anchors) && !anchors.length ? suggestAnchors(String(phrase || "")) : anchors,
+  });
   if (v.error) return error(v.error, 400, { detail: v.detail });
   const par = body.par == null || body.par === "" ? null : Number(body.par);
   if (par !== null && !(Number.isFinite(par) && par > 0)) return error("bad-par", 400);
-  const id = await d1Puzzles(env.DB).insert({ ...v, par, submittedBy: auth.user.handle });
+  const id = await d1Puzzles(env.DB).insert({ ...v.normalized, par, submittedBy: auth.user.handle });
   return json({ id }, 201);
 };

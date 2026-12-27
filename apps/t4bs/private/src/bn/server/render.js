@@ -156,7 +156,8 @@ function renderView(ctx) {
         forbidden: !!ctx.moderate.forbidden,
         queueListHtml: raw(renderAdminQueueList({
           items: ctx.moderate.pending ?? [],
-          actionHandler: "mod-decide",
+          actionHandler: "mod-decide", approveLabel: "Approve", rejectLabel: "Reject",
+          emptyLabel: "All caught up. New submissions will appear here.",
         })),
         /* raw(): renderCatalogueShelf() escapes every field it
            interpolates, so `{{ catalogueHtml }}` must not escape it again. */
@@ -172,7 +173,7 @@ function renderView(ctx) {
         elevated: ctx.admin.elevated ?? [],
         currentHandle: ctx.admin.currentHandle ?? "",
         catalogueCount: (ctx.admin.catalogue ?? []).length,
-        catalogueHtml: raw(renderCatalogueTable(ctx.admin.catalogue ?? [])),
+        catalogueHtml: raw(renderCatalogueTable((ctx.admin.catalogue ?? []).slice(0, 20))),
       });
     case "not-found":
     default:
