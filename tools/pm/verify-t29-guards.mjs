@@ -13,7 +13,8 @@ await rep.check('AC1 protected-paths requires current owner review for other con
   if (!exists('tools/ci/protected-paths.mjs')) return fail('tools/ci/protected-paths.mjs missing');
   const wf = exists('.github/workflows/protected-paths.yml') ? read('.github/workflows/protected-paths.yml') : '';
   if (!wf.includes('tools/ci/protected-paths.mjs')) return fail('CI workflow does not run protected-paths.mjs');
-  if (!/services\/leads/.test(read('tools/ci/protected-paths.mjs'))) return fail('protected path list not found in the repo');
+  const { isProtected } = await import('../ci/protected-paths.mjs');
+  if (!isProtected('services/leads/src/index.js')) return fail('lead service missing from protected paths');
   return runTests(['tools/ci/protected-paths.test.mjs']);
 });
 
