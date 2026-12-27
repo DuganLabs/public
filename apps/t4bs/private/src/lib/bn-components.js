@@ -9,6 +9,7 @@
  * keeping the browser bundle small (no node-html-parser in client chunks).
  */
 
+import { dismissButton, iconReference } from "../../../../../libs/basenative/src/icon-reference.js";
 import { button } from "@basenative/components/button";
 import { alert } from "@basenative/components/alert";
 import { badge } from "@basenative/components/badge";
@@ -112,7 +113,7 @@ export function renderDialog(opts = {}) {
   const titleId = rawTitleId || `${id}-title`;
   const labelledBy = opts.title ? ` aria-labelledby="${escapeAttr(titleId)}"` : "";
   const describedBy = opts.description ? ` aria-describedby="${escapeAttr(id)}-description"` : "";
-  const headerHtml = `<div data-bn="dialog-header">${opts.title ? `<h2 data-bn="dialog-title" id="${escapeAttr(titleId)}">${escapeText(opts.title)}</h2>` : ""}${closable ? `<button data-bn="dialog-close" aria-label="Close" type="button">&times;</button>` : ""}</div>`;
+  const headerHtml = `<div data-bn="dialog-header">${opts.title ? `<h2 data-bn="dialog-title" id="${escapeAttr(titleId)}">${escapeText(opts.title)}</h2>` : ""}${closable ? dismissButton("dialog") : ""}</div>`;
   const descHtml = opts.description ? `<p data-bn="dialog-description" id="${escapeAttr(id)}-description">${escapeText(opts.description)}</p>` : "";
   const bodyHtml = `<div data-bn="dialog-body">${descHtml}${opts.content ?? ""}</div>`;
   const footerHtml = opts.footer ? `<div data-bn="dialog-footer">${opts.footer}</div>` : "";
@@ -134,7 +135,7 @@ export function renderAccordion(opts = {}) {
     });
     const openAttr = vm.open() ? " open" : "";
     const itemId = item.id ? ` id="${escapeAttr(item.id)}"` : "";
-    return `<details data-bn="accordion-item"${exclusiveName}${itemId}${openAttr}><summary data-bn="accordion-header">${escapeText(vm.summary())}</summary><div data-bn="accordion-content">${vm.bodyHtml()}</div></details>`;
+    return `<details data-bn="accordion-item"${exclusiveName}${itemId}${openAttr}><summary data-bn="accordion-header">${escapeText(vm.summary())}${iconReference("down")}</summary><div data-bn="accordion-content">${vm.bodyHtml()}</div></details>`;
   }).join("");
   return `<div data-bn="accordion" id="${escapeAttr(id)}"${extra(opts.attrs)}>${itemsHtml}</div>`;
 }

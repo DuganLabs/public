@@ -158,7 +158,7 @@ export function groupCatalogue(rows) {
  */
 export function renderCataloguePhrases(group) {
   const rows = group.puzzles.map((p) =>
-    `<li data-bn-region="phrase-row">`
+    `<li data-bn="row" data-bn-region="phrase-row">`
     + `<span data-bn-cell="phrase">${escapeText(p.phrase)}</span>`
     + `<small>#${escapeText(String(p.id))} · by ${escapeText(p.submittedBy || "?")}</small>`
     + `<a href="/play?play=${escapeAttr(String(p.id))}" data-bn-action="preview" data-puzzle-id="${escapeAttr(String(p.id))}"`

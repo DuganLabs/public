@@ -13,10 +13,12 @@
    picks role="alert" for the error variant, so the role is no longer
    asserted by hand. */
 
+import { bnOperationsHeading } from "../../../../../../libs/basenative/src/operations.js";
 import { renderAlert } from "../../lib/bn-components.js";
+import { renderOperatorFooter } from "../../lib/operator-footer.js";
 
-export default `<main id="main" tabindex="-1" aria-labelledby="moderate-title" data-bn-view="moderate">
-  <h1 id="moderate-title">Moderation</h1>
+export default `<main id="main" tabindex="-1" aria-labelledby="moderate-title" data-bn-view="moderate" data-bn="operations">
+  ${bnOperationsHeading("moderate-title", "Moderation", "Review new phrases and preview the approved catalogue.")}
 
   <template @if="forbidden">
     ${renderAlert(
@@ -26,6 +28,7 @@ export default `<main id="main" tabindex="-1" aria-labelledby="moderate-title" d
   </template>
 
   <template @else>
+    <div data-bn="review-layout">
     <section aria-labelledby="moderate-pending-title" data-bn-region="queue">
       <h2 id="moderate-pending-title">Pending submissions</h2>
       <!-- Markup owned by @basenative/admin's renderAdminQueueList (see
@@ -38,7 +41,7 @@ export default `<main id="main" tabindex="-1" aria-labelledby="moderate-title" d
 
     <section aria-labelledby="moderate-catalogue-title" data-bn-region="catalogue-section">
       <h2 id="moderate-catalogue-title">Catalogue</h2>
-      <p data-bn-region="catalogue-note">Every approved phrase, by category. Preview opens one puzzle without touching the daily or anyone's streak.</p>
+      <p data-bn="note">Preview a puzzle without changing daily results or streaks.</p>
       <div data-bn-bind="moderate-catalogue">
         <template @if="hasCatalogue">
           {{ catalogueHtml }}
@@ -49,8 +52,8 @@ export default `<main id="main" tabindex="-1" aria-labelledby="moderate-title" d
       </div>
     </section>
 
-    <a href="/" data-bn-action="to-home" data-bn-variant="leave"
-       aria-label="Leave moderation and play today's puzzle">Play today's puzzle →</a>
+    </div>
+    ${renderOperatorFooter("moderation")}
   </template>
 </main>
 `;

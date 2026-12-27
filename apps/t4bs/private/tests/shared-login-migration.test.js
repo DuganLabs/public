@@ -24,6 +24,13 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
+import { onRequestPost as start } from "../functions/api/session.js";
+import { onRequestGet as resume } from "../functions/api/session/[id].js";
+import { onRequestPost as guess } from "../functions/api/guess.js";
+import { onRequestPost as cascade } from "../functions/api/cascade.js";
+import { onRequestPost as allIn } from "../functions/api/allin.js";
+import { onRequestPost as share } from "../functions/api/share-cards.js";
+import { onRequestGet as me } from "../functions/api/auth/me.js";
 import { currentUser } from "../functions/_shared/util.js";
 import { withGamePasskeys } from "../../../../services/tenant-site/src/game-passkeys.js";
 import { createPasskeyAuth } from "../../../../libs/basenative/src/auth/passkeys.js";
@@ -256,5 +263,84 @@ describe("t4bs/T7: existing T4BS passkeys on the shared /owner login", () => {
     const res = await signIn(gameKey, 5);
     assert.equal(res.status, 200);
     assert.equal(d1.raw.prepare("SELECT counter FROM credentials WHERE id = ?").get(gameKey.id).counter, 5);
+  });
+});
+
+describe("private game round ownership", () => {
+  const signed = "dl_owner_session=synthetic";
+  const guest = "t4bs_pid=00000000-0000-4000-8000-000000000001";
+  const other = "t4bs_pid=00000000-0000-4000-8000-000000000002";
+  function game(t) {
+    const d1 = sqliteD1();
+    t.after(() => d1.raw.close());
+    migrate(d1);
+    d1.raw.exec("INSERT INTO users(id,handle,role) VALUES ('a','maple','admin')");
+    d1.raw.exec("INSERT INTO puzzles(category,phrase,anchors) VALUES ('TEST','OPEN THE BOX','[]')");
+    const env = { ADMIN_HANDLES: "maple", DB: d1.db, OWNER: {
+      async fetch(_, init) {
+        return new Headers(init.headers).get("cookie") === signed ?
+          Response.json({ ok: true, email: OWNER, role: "owner", primary: true }) :
+          new Response(null, { status: 401 });
+      },
+    } };
+    function call(handler, cookie, data, id) {
+      const host = ORIGIN;
+      const request = new Request(host + "/api/session", {
+        headers: { cookie, origin: host },
+        ...(data ? { method: "POST", body: JSON.stringify(data) } : {}),
+      });
+      return handler({ request, env, params: { id } });
+    }
+    return { call, db: d1.raw };
+  }
+
+  for (const [kind, cookie, denied] of [["owner", signed, ["", guest, "dl_owner_session=revoked"]],
+    ["guest", guest, ["", other, signed, guest + "; " + other]]]) {
+    it(kind + " daily cannot resume, change, share or finish under another identity", async t => {
+      const { call, db } = game(t);
+      const { sessionId } = await (await call(start, cookie, { mode: "daily" })).json();
+      assert.ok(sessionId);
+      const read = () => db.prepare("SELECT state FROM sessions WHERE id=?").get(sessionId).state;
+      const initial = read();
+      const finish = { sessionId, wordsGuess: ["OPEN", "THE", "BOX"] };
+      for (const next of denied) {
+        const res = await call(resume, next, null, sessionId);
+        assert.equal(res.status, 404);
+        assert.deepEqual(await res.json(), { error: "no-session" });
+        for (const [handler, body] of [
+          [guess, { sessionId, wordIndex: 0, letters: ["O", "P", "E", "N"] }],
+          [cascade, { sessionId, wordIndex: 0, letterIndex: 1 }], [allIn, finish],
+        ]) {
+          const deniedMove = await call(handler, next, body);
+          assert.equal(deniedMove.status, 400);
+          assert.deepEqual(await deniedMove.json(), { error: "no-session" });
+        }
+        assert.equal((await call(share, next, { sessionId, category: "TEST", grid: "x", score: 1 })).status, 404);
+      }
+      assert.equal(read(), initial);
+      assert.equal(db.prepare("SELECT COUNT(*) n FROM share_cards").get().n, 0);
+      assert.equal(db.prepare("SELECT COUNT(*) n FROM daily_results").get().n, 0);
+      assert.equal((await call(resume, cookie, null, sessionId)).status, 200);
+      assert.equal((await (await call(allIn, cookie, finish)).json()).finished, "won");
+      const rows = db.prepare("SELECT player_key FROM daily_results").all();
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].player_key, JSON.parse(initial).playerKey);
+      assert.equal((await call(share, cookie, { sessionId })).status, 200);
+    });
+  }
+
+  it("a free round rejects another player or surface, and private progress is opaque", async t => {
+    const { call, db } = game(t);
+    const { sessionId } = await (await call(start, signed, { mode: "free", puzzleId: 1 })).json();
+    assert.ok(sessionId);
+    assert.equal((await call(resume, signed, null, sessionId)).status, 200);
+    assert.equal((await call(resume, guest, null, sessionId)).status, 404);
+    const stored = JSON.parse(db.prepare("SELECT state FROM sessions WHERE id=?").get(sessionId).state);
+    db.prepare("UPDATE sessions SET state=? WHERE id=?").run(JSON.stringify({ ...stored, surface: "play" }), sessionId);
+    assert.equal((await call(resume, signed, null, sessionId)).status, 404);
+    const scope = async () => (await (await call(me, signed)).json()).user.progress;
+    assert.match(await scope(), /^[a-f0-9]{64}$/);
+    assert.equal(await scope(), await scope());
+    assert.deepEqual(await (await call(me, guest)).json(), { user: null });
   });
 });

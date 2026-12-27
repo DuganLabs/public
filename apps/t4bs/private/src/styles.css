@@ -1,3 +1,5 @@
+@import "../../../../libs/basenative/src/operations.css";
+
 /* T4BS — BaseNative shell stylesheet.
    Axiom: zero inline style. Every visual rule lives here.
    Font strategy: display=swap at source + @font-face fallbacks ensure
@@ -382,110 +384,6 @@ a[data-bn-variant="leave"]:hover { border-color: var(--color-tint); color: var(-
 [data-bn-region="tagline"] {
   font-size: 11px; color: var(--color-text-label-2); letter-spacing: 1.2px; text-transform: uppercase;
   margin-bottom: 18px; text-align: center;
-}
-
-/* MODERATION & ADMIN — markup from @basenative/admin/components.
-   The bn-admin-* classes are produced by renderAdminQueueList +
-   renderAdminUserList; we theme them to match the t4bs palette. */
-.bn-sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
-}
-
-.bn-admin-empty { color: var(--color-text-label-2); font-size: 13px; padding: 8px 0; }
-.bn-admin-section {
-  font-size: 11px; letter-spacing: 1.5px; color: var(--color-text-label-2);
-  text-transform: uppercase; margin-top: 10px; margin-bottom: 6px;
-}
-
-/* MODERATION QUEUE — markup is @basenative/admin's
-   renderAdminQueueList(); everything below is T4BS skin over it.
-
-   Reported as "this screen doesn't need to be so small and tightly
-   compacted": one item, a wall of empty space under it, and a card
-   narrower than the phone. Two separate causes, fixed in two places.
-
-   The width was never a queue problem — <main> itself was being
-   shrink-to-fit at 252px on every viewport; see the
-   [data-bn-region="view-slot"] note above. With that fixed the queue
-   reaches its 540px cap and fills a 390px phone edge to edge.
-
-   What's left is density, and it was genuinely too tight for the job.
-   A moderator is reading a phrase and deciding yes/no, so the phrase is
-   the thing that has to be legible — it was 18px, smaller than the
-   lobby's own category labels. The attribution was 10px, below what
-   anyone reads comfortably on a phone and under the 11px floor the rest
-   of this sheet keeps. Type and padding both go up:
-
-     item padding   14px → 18px      gap 8px → 12px
-     category       15px → 17px
-     submitted-by   10px → 12px
-     phrase         18px → 26px
-     decide buttons 42px → 48px tall, 15px label
-
-   The decision buttons also stop at 42px high, under the 44px minimum
-   tap target the rest of the app keeps, so they go to 48px. */
-.bn-admin-queue {
-  list-style: none; padding: 0; margin: 0;
-  width: 100%; max-width: 540px;
-  display: flex; flex-direction: column; gap: 14px;
-}
-.bn-admin-queue__item {
-  background: var(--color-background-grouped-2); border: 1.5px solid var(--color-border-separator); border-radius: 12px;
-  padding: 18px; display: flex; flex-direction: column; gap: 12px;
-}
-.bn-admin-queue__meta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.bn-admin-queue__cat  { font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; color: var(--color-text-label); }
-.bn-admin-queue__by   { font-size: 12px; letter-spacing: 1.2px; color: var(--color-text-label-2); text-transform: uppercase; white-space: nowrap; }
-.bn-admin-queue__phrase {
-  font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 2px;
-  color: var(--color-tint); line-height: 1.15; word-break: break-word;
-}
-.bn-admin-queue__actions { display: flex; gap: 10px; }
-.bn-admin-queue__actions .bn-admin-btn { min-height: 48px; font-size: 15px; }
-
-.bn-admin { width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px; }
-.bn-admin-search-wrap { display: block; }
-.bn-admin-search {
-  width: 100%; padding: 12px 14px; border-radius: 8px;
-  background: var(--color-background); color: var(--color-text-label); border: 1.5px solid var(--color-border-separator-opaque);
-  font-size: 15px; letter-spacing: .5px; outline: none; min-height: 44px;
-}
-.bn-admin-search:focus { border-color: var(--color-tint); box-shadow: 0 0 0 3px var(--color-tint-fill); }
-
-.bn-admin-row {
-  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-  background: var(--color-background-grouped-2); border: 1.5px solid var(--color-border-separator); border-radius: 8px;
-  min-height: 52px; margin-bottom: 8px;
-}
-.bn-admin-row__handle { flex: 1; font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 1.5px; color: var(--color-text-label); }
-.bn-admin-row__handle small { font-family: inherit; font-size: 10px; letter-spacing: 1px; color: var(--color-text-label-2); margin-left: 6px; }
-.bn-admin-row__actions { display: flex; gap: 6px; flex-wrap: wrap; }
-
-.bn-admin-role {
-  font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase;
-  padding: 3px 8px; border-radius: 999px;
-  background: var(--color-background); color: var(--color-text-label-2); border: 1px solid var(--color-border-separator-opaque);
-}
-.bn-admin-role--admin     { background: var(--color-tint-fill); color: var(--color-tint); border-color: var(--color-tint); }
-.bn-admin-role--moderator { background: color-mix(in srgb, var(--color-success-strong) 10%, transparent); color: var(--color-success-strong); border-color: color-mix(in srgb, var(--color-success-strong) 40%, transparent); }
-
-.bn-admin-btn {
-  border-radius: 6px; cursor: pointer;
-  font-family: 'Bebas Neue', sans-serif; letter-spacing: 1.2px;
-  background: var(--color-background); color: var(--color-text-label-2); border: 1px solid var(--color-border-separator-opaque);
-  padding: 7px 10px; font-size: 11px; min-height: 32px;
-}
-.bn-admin-btn:hover { color: var(--color-text-label); border-color: var(--color-tint); }
-.bn-admin-btn:disabled { opacity: .45; cursor: default; }
-.bn-admin-btn--danger:hover { color: var(--color-danger-strong); border-color: var(--color-danger-strong); }
-.bn-admin-btn--ok {
-  flex: 1; min-height: 42px; padding: 10px; font-size: 13px; letter-spacing: 1.5px;
-  background: var(--color-success-strong); color: var(--color-background); border: none;
-}
-.bn-admin-btn--no {
-  flex: 1; min-height: 42px; padding: 10px; font-size: 13px; letter-spacing: 1.5px;
-  background: color-mix(in srgb, var(--color-text-label-3) 20%, var(--color-background)); color: var(--color-danger-strong); border: 1px solid var(--color-danger-strong);
 }
 
 /* @basenative/keyboard theming.
@@ -1070,65 +968,12 @@ main[data-bn-view] section[data-bn-region="keyboard"] {
 /* A tried key is final: dim it and take it out of the tab order's way. */
 main[data-bn-view] .bn-kb-key:disabled { cursor: default; }
 
-/* MODERATE — the catalogue. @basenative/components' accordion, one
-   section per category; inside, one row per phrase with a Preview link. */
-main[data-bn-view="moderate"] [data-bn-region="catalogue-section"] > h2 {
-  font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2.5px;
-  font-weight: 400; color: var(--color-text-label-2); text-transform: uppercase; margin-bottom: 2px;
-}
-main[data-bn-view="moderate"] [data-bn-region="catalogue-note"] {
-  font-size: 11px; line-height: 1.45; color: var(--color-text-label-2); margin-bottom: 10px;
-}
-main[data-bn-view="moderate"] [data-bn-region="catalogue"] {
-  display: flex; flex-direction: column; gap: 8px;
-  width: 100%; border: none; background: transparent;
-}
-main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-item"] {
-  margin: 0; border: 1.5px solid var(--color-border-separator); border-radius: 10px;
-  background: var(--color-background-grouped-2); overflow: hidden;
-}
-main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-item"][open] {
-  border-color: var(--color-tint);
-}
-main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-header"] {
-  display: flex; align-items: center; gap: 10px;
-  min-height: 48px; padding: 12px 16px; cursor: pointer;
-  font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2.5px;
-  color: var(--color-text-label); background: transparent; border: none;
-}
-main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-header"]:hover { color: var(--color-tint); }
-main[data-bn-view="moderate"] [data-bn-region="catalogue"] [data-bn="accordion-content"] { padding: 0 12px 12px; }
-main[data-bn-view="moderate"] [data-bn-region="phrases"] {
-  display: flex; flex-direction: column; gap: 6px; list-style: none; padding: 0; margin: 0;
-}
-main[data-bn-view="moderate"] [data-bn-region="phrase-row"] {
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "phrase preview" "meta preview";
-  gap: 2px 12px; align-items: center;
-  padding: 10px 14px; background: var(--color-background); border: 1px solid var(--color-border-separator); border-radius: 8px;
-}
-main[data-bn-view="moderate"] [data-bn-region="phrase-row"] [data-bn-cell="phrase"] {
-  grid-area: phrase; font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px; color: var(--color-text-label);
-}
-main[data-bn-view="moderate"] [data-bn-region="phrase-row"] small {
-  grid-area: meta; font-size: 10px; letter-spacing: 1.2px; color: var(--color-text-label-2); text-transform: uppercase;
-}
-main[data-bn-view="moderate"] [data-bn-region="phrase-row"] a[data-bn-action="preview"] {
-  grid-area: preview; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
-  color: var(--color-tint); text-decoration: none; padding: 8px 10px; border: 1px solid var(--color-border-separator-opaque); border-radius: 6px;
-}
-main[data-bn-view="moderate"] [data-bn-region="phrase-row"] a[data-bn-action="preview"]:hover { border-color: var(--color-tint); }
-
-/* SUBMIT / MODERATE / ADMIN — minimum SSR styling so the static shell
-   for these admin-only routes isn't unstyled while JS loads. */
-main[data-bn-view="submit"],
-main[data-bn-view="moderate"],
-main[data-bn-view="admin"] {
+/* Submit retains its single-column form layout. */
+main[data-bn-view="submit"] {
   width: 100%; max-width: 540px;
   display: flex; flex-direction: column; gap: 12px;
 }
-main[data-bn-view="submit"] > h1,
-main[data-bn-view="moderate"] > h1,
-main[data-bn-view="admin"] > h1 {
+main[data-bn-view="submit"] > h1 {
   font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2.5px;
   font-weight: 400;
 }
@@ -1226,43 +1071,6 @@ main[data-bn-view="not-found"] > h1 {
     scroll-behavior: auto !important;
   }
 }
-
-/* ADMIN v2 — one route, five tabs (docs/PRD.md §4). The tabs and the
-   table are @basenative/components (renderTabs / renderTable) and take
-   their chrome from components.css; these rules only size the admin
-   surface, give the catalogue table room to scroll, and mark the rows the
-   win-rate column says to look at. */
-main[data-bn-view="admin"] { max-width: 880px; }
-main[data-bn-view="admin"] [data-bn="tabs"] { width: 100%; }
-main[data-bn-view="admin"] [data-bn-region="tab-body"] { padding-block: 12px; }
-main[data-bn-view="admin"] [data-bn-region="scroll"] { overflow-x: auto; width: 100%; }
-main[data-bn-view="admin"] table { font-size: 13px; white-space: nowrap; }
-main[data-bn-view="admin"] table td[data-bn-cell="phrase"] { white-space: normal; min-width: 14rem; }
-main[data-bn-view="admin"] tr[data-suspicious] td:first-child::before {
-  content: '⚠ '; color: var(--color-tint);
-}
-main[data-bn-view="admin"] tr[data-status="retired"] { opacity: .5; }
-main[data-bn-view="admin"] [data-bn-region="numbers"] {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 8px; margin: 0 0 12px;
-}
-main[data-bn-view="admin"] [data-bn-region="number"] {
-  background: var(--color-background-grouped-2); border: 1px solid var(--color-border-separator-opaque); border-radius: 8px; padding: 10px 12px;
-}
-main[data-bn-view="admin"] [data-bn-region="number"] > strong {
-  display: block; font-family: 'Bebas Neue', sans-serif; font-size: 28px; line-height: 1; color: var(--color-text-label);
-  font-variant-numeric: tabular-nums;
-}
-main[data-bn-view="admin"] [data-bn-region="number"] > small {
-  display: block; margin-top: 4px; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--color-text-label-2);
-}
-main[data-bn-view="admin"] [data-bn-region="day-row"][data-today] { outline: 1.5px solid var(--color-tint); outline-offset: -1px; }
-main[data-bn-view="admin"] [data-bn-region="pin"] { font: inherit; background: var(--color-background); color: var(--color-text-label); border: 1px solid var(--color-border-separator-opaque); border-radius: 4px; padding: 4px 6px; max-width: 16rem; }
-main[data-bn-view="admin"] [data-bn-region="edit-form"] { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; align-items: end; margin: 12px 0; padding: 12px; background: var(--color-background-grouped-2); border: 1px solid var(--color-border-separator-opaque); border-radius: 8px; }
-main[data-bn-view="admin"] [data-bn-region="edit-form"] label { display: grid; gap: 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-label-2); }
-main[data-bn-view="admin"] [data-bn-region="edit-form"] input { font: inherit; background: var(--color-background); color: var(--color-text-label); border: 1px solid var(--color-border-separator-opaque); border-radius: 4px; padding: 6px 8px; min-height: 36px; }
-main[data-bn-view="admin"] [data-bn-region="edit-form"] [data-bn-span="2"] { grid-column: 1 / -1; }
-main[data-bn-view="admin"] [data-bn-region="decided"] li { padding: 8px 0; border-bottom: 1px solid var(--color-border-separator-opaque); font-size: 13px; }
-main[data-bn-view="admin"] [data-bn-region="decided"] li small { color: var(--color-text-label-2); }
 
 /* Canonical BaseNative variant parity rules (no raw hexes, no --bn-* tokens). */
 [data-bn="alert"][data-variant="error"] {

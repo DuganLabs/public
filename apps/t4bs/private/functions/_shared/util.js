@@ -37,6 +37,21 @@ export function getRole(user)        { return user?.role || "user"; }
 export function isAdmin(user)        { return getRole(user) === "admin"; }
 export function isModerator(user)    { const r = getRole(user); return r === "admin" || r === "moderator"; }
 
+// Identical scope on the server-rendered page and the client boot path.
+// Never expose a game row id or use browser progress as authorization.
+export async function publicPlayer(user, _env) {
+  if (!user?.id) return null;
+  const namespace = "private-progress:";
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(namespace + user.id));
+  return {
+    progress: Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join(""),
+    handle: user.handle,
+    role: getRole(user),
+    isAdmin: isAdmin(user),
+    isModerator: isModerator(user),
+  };
+}
+
 export function adminHandles(env) {
   return (env.ADMIN_HANDLES || "")
     .split(",")
@@ -84,12 +99,16 @@ export const PLAYER_COOKIE = "t4bs_pid";
 /** @param {Request} request @param {string} name */
 export function readCookie(request, name) {
   const raw = request.headers.get("Cookie") || "";
+  let value = null;
   for (const part of raw.split(";")) {
     const idx = part.indexOf("=");
     if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === name) return decodeURIComponent(part.slice(idx + 1).trim());
+    if (part.slice(0, idx).trim() !== name) continue;
+    if (value !== null) return null;
+    try { value = decodeURIComponent(part.slice(idx + 1).trim()); }
+    catch { return null; }
   }
-  return null;
+  return value;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

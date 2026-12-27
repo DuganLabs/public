@@ -67,9 +67,9 @@ describe("errorMessage", () => {
   });
 });
 
-/* Source-scan guard: the views bind their alerts through errorMessage,
-   not the raw signal. No DOM harness exists here, so this is what keeps
-   `error: ${...}` from coming back. */
+/* Keep wire codes out of alerts. Admin translates each failure before
+   storing it so a hidden panel can retain its own message. The operator
+   browser tests exercise the actual alerts, tab changes and focus. */
 describe("views render errors through errorMessage", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const stripComments = (src) =>
@@ -80,17 +80,22 @@ describe("views render errors through errorMessage", () => {
     it(`${file} binds its alert to errorMessage(...)`, () => {
       const src = read(file);
       assert.equal(src.includes("`error: ${"), false, `${file} prefixes a wire code with "error:"`);
-      assert.ok(/bindText\(\s*errAlert\.content,\s*\(\)\s*=>\s*errorMessage\(/.test(src),
-        `${file} must bind errAlert.content through errorMessage()`);
+      if (file === "admin.js") {
+        assert.match(src, /errors\[key\]\.set\(errorMessage\(/);
+        assert.match(src, /bindText\(errAlert\.content, \(\) => activeError\(\)/);
+      } else {
+        assert.ok(/bindText\(\s*errAlert\.content,\s*\(\)\s*=>\s*errorMessage\(/.test(src),
+          `${file} must bind errAlert.content through errorMessage()`);
+      }
     });
   }
 
   it("admin.js clears the loading state on error before checking for null", () => {
     const src = read("admin.js");
-    const errIdx = src.indexOf("if (err()) { lists.replaceChildren(); return; }");
+    const errIdx = src.indexOf("if (errors.people()) { lists.replaceChildren(); return; }");
     const nullIdx = src.indexOf("if (u === null)");
-    assert.ok(errIdx > -1, "admin.js lists effect must bail on err() first");
-    assert.ok(nullIdx > errIdx, "the err() check must come before the null-means-loading branch");
+    assert.ok(errIdx > -1, "People must handle its own read error first");
+    assert.ok(nullIdx > errIdx, "check the People error before showing its loading state");
   });
 
   it("admin.js offers a retry button", () => {

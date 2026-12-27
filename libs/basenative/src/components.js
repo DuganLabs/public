@@ -185,6 +185,18 @@ export function bnBadge({
   return raw(`<${tag}${idAttr.toString()} class="${esc(cls)}" data-bn="badge" data-variant="${esc(variant)}"${roleAttr.toString()}${liveAttr.toString()}${hiddenAttr.toString()}${extra.toString()}>${body instanceof Raw ? body.s : esc(body)}</${tag}>`);
 }
 
+// An explicit secondary label can disambiguate names without revealing the
+// submission value. Keep both parts in the native and accessible label.
+export function bnSelectOption(opt, selectedValue = undefined) {
+  const { value, label, secondaryLabel, reveals } = typeof opt === 'string' ? { value: opt } : opt;
+  const title = String(label ?? value ?? '');
+  const detail = typeof secondaryLabel === 'string' ? secondaryLabel.trim() : '';
+  const stacked = opt.stacked === true ? raw(' data-bn-option-stacked') : '';
+  const parts = detail ? html` data-bn-option-title="${title}" data-bn-option-detail="${detail}"${stacked}` : '';
+  const targets = Array.isArray(reveals) && reveals.length ? html` data-reveals="${reveals.join(' ')}"` : '';
+  return html`<option value="${value ?? ''}"${value === selectedValue ? raw(' selected') : ''}${targets}${parts}>${detail ? title + ' (' + detail + ')' : title}</option>`;
+}
+
 /**
  * Semantic form field, select, textarea, checkbox/switch, or inline action field (`data-bn="field"` / `data-bn="checkbox"`).
  */
@@ -265,10 +277,7 @@ export function bnField({
 
   let control;
   if (type === 'select') {
-    const optionEls = asArray(options).map((opt) => {
-      if (typeof opt === 'string') return html`<option value="${opt}"${opt === value ? raw(' selected') : ''}>${opt}</option>`;
-      return html`<option value="${opt.value ?? ''}"${opt.value === value ? raw(' selected') : ''}>${opt.label ?? opt.value ?? ''}</option>`;
-    });
+    const optionEls = asArray(options).map(opt => bnSelectOption(opt, value));
     control = html`<select${idAttr}${inputClsAttr}${nameAttr}${requiredAttr}${disabledAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${optionEls}</select>`;
   } else if (multiline) {
     control = html`<textarea${idAttr}${inputClsAttr}${nameAttr}${isPresent(rows) ? html` rows="${String(rows)}"` : ''}${placeholderAttr}${requiredAttr}${disabledAttr}${autocompleteAttr}${maxlengthAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${value ?? ''}</textarea>`;

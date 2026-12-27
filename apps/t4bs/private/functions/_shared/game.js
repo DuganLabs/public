@@ -8,15 +8,15 @@
 
 import { createEngine } from "../../shared/engine.js";
 import { d1Puzzles, d1Sessions, d1Dailies, d1Schedule } from "./d1.js";
-import { playerIdentity, visitorZone } from "./util.js";
+import { visitorZone } from "./util.js";
 import { computeStreak, nextDailyPuzzleId, pickDailyPuzzleId, zonedDayKey, msUntilNextRollover } from "../../shared/daily.js";
 
-/** Engine wired to D1, with the daily recorder attached. @param {any} env */
-export function gameEngine(env) {
+/** @param {any} env @param {string|null} [playerKey] */
+export function gameEngine(env, playerKey = null) {
   const dailies = d1Dailies(env.DB);
   return createEngine({
     puzzles: d1Puzzles(env.DB),
-    sessions: d1Sessions(env.DB),
+    sessions: d1Sessions(env.DB, playerKey),
     onFinish: async ({ state, outcome }) => {
       if (state.mode !== "daily" || !state.playerKey || !state.day) return;
       await dailies.record({
@@ -112,13 +112,12 @@ export async function dailyStatus(env, playerKey, { zone, now = new Date() } = {
  * result by the time this runs, so the streak it reads back is the
  * post-round one and the end-of-round card needs no second request.
  *
- * @param {Request} request @param {any} env @param {any} result
+ * @param {Request} request @param {any} env @param {any} result @param {string} playerKey
  */
-export async function withDaily(request, env, result) {
+export async function withDaily(request, env, result, playerKey) {
   if (!result.finished || result.mode !== "daily") return result;
   try {
-    const who = await playerIdentity(request, env);
-    return { ...result, daily: await dailyStatus(env, who.key, { zone: visitorZone(request) }) };
+    return { ...result, daily: await dailyStatus(env, playerKey, { zone: visitorZone(request) }) };
   } catch {
     return result;                       // never fail a finished round
   }

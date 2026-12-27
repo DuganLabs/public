@@ -5,7 +5,8 @@
 //   - no override is active (see forceReason)
 //   - its fingerprint (tools/deploy/fingerprint.mjs) could be computed
 //   - the newest "deployed" record for that app+stage on main carries the same fingerprint
-// Anything uncertain (no record, API error, missing artifact, any exception) deploys.
+// Uncertainty selects a deploy. The T4BS Pages review hold below is applied
+// AFTER selection, including on forced runs, before emitting either job matrix.
 //
 // State is the GitHub Actions cache KEY of a tiny marker saved by the deploy job after a
 // successful deploy: deployed-v1__<stage>__<app>__<fingerprint>__<run>-<attempt>.
@@ -19,7 +20,6 @@
 // production_apps, any_deploy, deploy_keys and a step summary. Never prints secrets.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
 import { fingerprint } from './fingerprint.mjs';
 import { appDir } from './app-dir.mjs';
 
@@ -59,10 +59,10 @@ export async function plan({ apps, force, root = process.cwd(), runId = 'local',
     let cfg = null;
     try { cfg = JSON.parse(readFileSync(`${root}/${appDir(app, root)}/deploy.json`, 'utf8')); } catch { /* uncertain: deploy */ }
     const print = fp(app, root);
-    const row = { app, fp: print, staging: '', production: '' };
+    const row = { app, fp: print, staging: '', production: '', decisions: {} };
     for (const stage of STAGES) {
       const blocked = stageBlocked(cfg, stage);
-      if (blocked) { row[stage] = `skip (blocked in deploy.json)`; continue; }
+      if (blocked) { row.decisions[stage] = 'blocked'; row[stage] = `skip (blocked in deploy.json)`; continue; }
       let decision = 'deploy';
       let why = '';
       if (force) why = `forced: ${force}`;
@@ -77,6 +77,7 @@ export async function plan({ apps, force, root = process.cwd(), runId = 'local',
           why = `state lookup failed (${String(e.message ?? e).slice(0, 80)})`;
         }
       }
+      row.decisions[stage] = decision === 'skip' ? 'unchanged' : why === 'changed' ? 'changed' : 'unconfirmed';
       if (decision === 'deploy') {
         out[`${stage}_apps`].push(app);
         if (print) out.keys[stage][app] = cacheKey(stage, app, print, runId);
@@ -88,6 +89,30 @@ export async function plan({ apps, force, root = process.cwd(), runId = 'local',
     out.rows.push(row);
   }
   return out;
+}
+
+// The generic job also runs D1 and secret steps. Keep the original selection
+// for review and artifact retention. Neither the game nor its co-selected
+// tenant Worker may enter that job while a Pages change awaits review.
+export function automaticPlan(result, force, eventName) {
+  const game = 't4bs-game';
+  const worker = 'tenant-site-worker';
+  const { staging_apps, production_apps, rows } = result;
+  if (![...staging_apps, ...production_apps].includes(game)) return { staging_apps, production_apps };
+  const keep = app => app !== game && app !== worker;
+  const candidate = rows.find(r => r.app === game);
+  // A targeted game dispatch cannot establish the co-affected Worker's state.
+  const isolated = eventName === 'push' && rows.length === 2 && rows.some(r => r.app === worker)
+    && !force && !staging_apps.length && production_apps.length === 1
+    && production_apps[0] === game && candidate?.decisions.staging === 'blocked'
+    && candidate.decisions.production === 'changed'
+    && rows.every(r => SHA256_HEX.test(r.fp) && (r.app === game ||
+      (r.app === worker && STAGES.every(stage => r.decisions[stage] === 'unchanged'))));
+  return {
+    staging_apps: staging_apps.filter(keep),
+    production_apps: production_apps.filter(keep),
+    review: { staging_apps, production_apps, scope: isolated ? 'game-only' : 'reconcile' },
+  };
 }
 
 // ---- GitHub I/O (CLI only) ----
@@ -103,12 +128,16 @@ async function gh(path, token) {
   return res.json();
 }
 
-export function makeLookup(repo, token) {
+export function makeLookup(repo, token, gameReview = false) {
   return async (stage, app) => {
     const prefix = keyPrefix(stage, app);
     const q = new URLSearchParams({ key: prefix, ref: 'refs/heads/main', sort: 'created_at', direction: 'desc', per_page: '1' });
     const body = await gh(`/repos/${repo}/actions/caches?${q}`, token);
     const hit = (body.actions_caches ?? []).find((c) => c.key.startsWith(prefix));
+    // A malformed marker is never historical evidence for a Pages review.
+    if (hit && gameReview && (app === 't4bs-game' || app === 'tenant-site-worker')) {
+      if (hit.ref !== 'refs/heads/main' || !/^[a-f0-9]{64}__[1-9]\d*-[1-9]\d*$/.test(hit.key.slice(prefix.length))) return null;
+    }
     return hit ? fpFromKey(hit.key, stage, app) : null;
   };
 }
@@ -133,7 +162,7 @@ function summary(result, force, mode) {
   const rows = result.rows.map((r) => `| ${r.app} | ${r.staging} | ${r.production} |`).join('\n');
   const text = [
     `### Deploy plan${mode === 'preview' ? ' (preview: this run does not deploy)' : ''}`,
-    force ? `Override active: **${force}**. Every non-blocked stage deploys.` : 'No override. A stage is skipped only when its fingerprint matches the last successful deploy of that stage.',
+    force ? `Override active: **${force}**. Every non-blocked stage is selected.` : 'No override. The table shows selection before release holds.',
     '',
     '| App | Staging | Production |', '|---|---|---|', rows, '',
   ].join('\n');
@@ -151,19 +180,33 @@ async function main() {
   const runId = `${E.GITHUB_RUN_ID || 'local'}-${E.GITHUB_RUN_ATTEMPT || '1'}`;
   const labels = eventName === 'push' ? await prLabels(repo, sha, token) : [];
   const force = forceReason({ eventName, forceInput: E.FORCE_INPUT, skipVar: E.SKIP_VAR, commitMessage: eventName === 'push' ? commitMessage(sha) : '', labels });
-  const result = await plan({ apps, force, runId, lookup: makeLookup(repo, token) });
+  const result = await plan({ apps, force, runId, lookup: makeLookup(repo, token, apps.includes('t4bs-game')) });
   summary(result, force, mode);
-  emit('staging_apps', result.staging_apps);
-  emit('production_apps', result.production_apps);
+  const automatic = automaticPlan(result, force, eventName);
+  if (automatic.review) {
+    const notice = 'T4BS Pages and any co-selected tenant Worker are held in both environments. Review scope: ' + automatic.review.scope;
+    console.log('::notice::' + notice);
+    if (E.GITHUB_STEP_SUMMARY) appendFileSync(E.GITHUB_STEP_SUMMARY, '\n**' + notice + '**\n');
+    emit('t4bs_review', automatic.review);
+  }
+  emit('staging_apps', automatic.staging_apps);
+  emit('production_apps', automatic.production_apps);
   emit('any_deploy', String(result.staging_apps.length + result.production_apps.length > 0));
-  emit('deploy_keys', result.keys);
+  const keys = Object.fromEntries(STAGES.map(stage => [stage, Object.fromEntries(
+    Object.entries(result.keys[stage]).filter(([app]) => automatic[stage + '_apps'].includes(app)),
+  )]));
+  emit('deploy_keys', keys);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main().catch((e) => {
-    // Safe default: any failure deploys everything exactly as before this tool existed.
-    console.error(`::warning::deploy plan failed (${String(e.message ?? e).slice(0, 120)}); deploying all affected apps`);
     const apps = JSON.parse(E.APPS || '[]');
+    if (apps.includes('t4bs-game')) {
+      console.error('::error::T4BS selection unknown. Stop before either deployment job.');
+      process.exitCode = 1;
+      return;
+    }
+    console.error(`::warning::deploy plan failed (${String(e.message ?? e).slice(0, 120)}); deploying all affected apps`);
     emit('staging_apps', apps);
     emit('production_apps', apps);
     emit('any_deploy', String(apps.length > 0));

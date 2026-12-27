@@ -51,9 +51,7 @@ import "@basenative/components/states.css";
 
 import { signal, effect } from "@basenative/runtime";
 import { createRouter, interceptLinks } from "@basenative/router";
-import {
-  loadPersisted, savePersisted, clearPersisted,
-} from "@basenative/persist";
+import { oncePerRound, playerProgress, reloadRestoredGame } from "../../lib/player-progress.js";
 import { nativeShare, mintShareCard, composeShareText } from "@basenative/share/client";
 
 import { api } from "../../lib/api.js";
@@ -143,7 +141,11 @@ const toaster = makeToaster(toast);
 /* The same table the SSR worker matched against — one list, not a
    second copy that can drift. */
 const router = createRouter([...routes]);
-interceptLinks(document, router);
+// The owner hub shares this origin but serves its own documents. Only
+// intercept registered game paths, including puzzle previews with queries.
+interceptLinks(document, router, {
+  selector: routes.map(({ path }) => `a[href="${path}"], a[href^="${path}?"]`).join(", "),
+});
 installSkipLinkFocus(document);
 
 effect(() => {
@@ -186,11 +188,16 @@ function leavePlay() {
 }
 
 /* ── Stats + session resume via @basenative/persist ───────────────── */
-const STATS_KEY   = "t4bs:stats";
-const SESSION_KEY = "t4bs:session";
+const authReady = signal(typeof SSR.route === "string");
+const identity = SSR.user || withTimeout(api.me(), RESUME_TIMEOUT_MS, "identity-timeout")
+  .then(r => { user.set(r.user); return r.user; })
+  .catch(() => undefined)
+  .finally(() => authReady.set(true));
+const progress = playerProgress(identity, location.hostname);
+reloadRestoredGame(window);
 
 (async () => {
-  const s = await loadPersisted(STATS_KEY);
+  const s = await progress.loadStats();
   if (s) stats.set(s);
 })();
 
@@ -201,7 +208,7 @@ const SESSION_KEY = "t4bs:session";
    @param {boolean} won @param {number} finalScore
    @param {string} category @param {string} mode "daily" | "free" */
 async function recordResultPersist(won, finalScore, category, mode) {
-  const s = (await loadPersisted(STATS_KEY)) || {};
+  const s = (await progress.loadStats()) || {};
   s.played = (s.played || 0) + 1;
   if (won) {
     s.wins = (s.wins || 0) + 1;
@@ -212,8 +219,8 @@ async function recordResultPersist(won, finalScore, category, mode) {
   s.lastResult = won ? "won" : "lost";
   s.lastMode = mode;
   s.lastAt = Date.now();
-  await savePersisted(STATS_KEY, s);
-  await clearPersisted(SESSION_KEY);
+  await progress.saveStats(s);
+  await progress.clearSession();
   stats.set(s);
   /* The authoritative daily snapshot arrives on the response that ended
      the round (createPlay's onDailyUpdate). Refresh anyway for the
@@ -222,9 +229,7 @@ async function recordResultPersist(won, finalScore, category, mode) {
 }
 
 /* ── Initial fetch: skipped when SSR pre-populated the signal ─────── */
-if (!SSR.daily) {
-  api.daily().then(daily.set).catch(() => {});
-}
+const dailyReady = SSR.daily || withTimeout(api.daily(), RESUME_TIMEOUT_MS, "daily-timeout").then(daily.set).catch(() => {});
 
 /* Categories for the submit form's combobox. renderSsr() shapes
    `ctx.submit.existingCategories` for the /submit route, so a direct hit
@@ -240,27 +245,6 @@ function loadCategories() {
   }).catch(() => {});
 }
 
-/* Is `user()` an answer yet, or just "we haven't asked"?
-
-   renderSsr() awaits currentUser() before it emits a byte, so on the SSR
-   path `SSR.user` is a real answer — null included — and the route
-   guards can act on it immediately. On the ?legacy=1 path there is no
-   SSR state at all, so the only answer comes from GET /api/auth/me, and
-   until it lands `user()` is null purely because nobody has looked.
-
-   The guards used to treat that "haven't asked yet" null as "signed
-   out" and navigate to "/" on the spot, which is one of the two reasons
-   /submit, /moderate and /admin could not be opened from a link: the
-   redirect fired a tick before the identity that would have allowed
-   them. */
-const authReady = signal(typeof SSR.route === "string");
-if (!SSR.user) {
-  api.me()
-    .then(r => user.set(r.user))
-    .catch(() => {})
-    .finally(() => authReady.set(true));
-}
-
 /* Reload-safe play-route resume.
 
    Boot policy (decidePlayBoot) is a pure function in play-boot.js —
@@ -270,7 +254,8 @@ if (!SSR.user) {
    `session()` null and `playLoading()` true is the bug we're fixing. */
 (async () => {
   try {
-    const saved = await loadPersisted(SESSION_KEY).catch(() => null);
+    const saved = await progress.loadSession().catch(() => null);
+    await dailyReady;
     const intent = decidePlayBoot(window.location, saved, daily());
 
     /* Routes other than /play and / never touch session start/resume —
@@ -312,9 +297,9 @@ if (!SSR.user) {
           if (!onHome || !isTodaysDaily) toaster("RESUMED — pick up where you left off", "good");
           return;
         }
-        await clearPersisted(SESSION_KEY).catch(() => {});
+        await progress.clearSession().catch(() => {});
       } catch (e) {
-        await clearPersisted(SESSION_KEY).catch(() => {});
+        await progress.clearSession().catch(() => {});
         const code = /** @type {{ code?: string }} */ (e)?.code;
         if (code === "ETIMEOUT") toaster("Couldn't reach the server — try again.", "bad");
       }
@@ -347,7 +332,7 @@ async function startDaily() {
     const s = await withTimeout(api.startDaily(), RESUME_TIMEOUT_MS, "start-timeout");
     if (s.daily) daily.set(s.daily);
     hydrateSession(s);
-    await savePersisted(SESSION_KEY, { sessionId: s.sessionId }, 12 * 3600);
+    await progress.saveSession(s.sessionId);
     if (window.location.pathname !== "/") router.navigate("/", { replace: true });
   } catch (e) {
     const err = /** @type {{ data?: { daily?: unknown }, message?: string }} */ (e);
@@ -363,7 +348,7 @@ async function start(puzzleId) {
   try {
     const s = await withTimeout(api.startSession(puzzleId), RESUME_TIMEOUT_MS, "start-timeout");
     hydrateSession(s);
-    await savePersisted(SESSION_KEY, { sessionId: s.sessionId }, 12 * 3600);
+    await progress.saveSession(s.sessionId);
     if (window.location.pathname !== "/play") router.navigate("/play");
   } catch (e) {
     error.set(String(/** @type {Error} */ (e)?.message || e));
@@ -376,12 +361,8 @@ async function start(puzzleId) {
 /* The share card is minted ONCE per finished round, the moment the round
    ends (createPlay's onMint), so the end dialog can show the card itself —
    the same 1200×630 PNG a chat app renders for the link. */
-const minted = new Map();
-async function mintResult({ won }) {
-  const s = session();
-  if (!s?.words) return null;
-  const key = s.sessionId || s.id;
-  if (minted.has(key)) return minted.get(key);
+const recordOnce = oncePerRound(recordResultPersist);
+const mintOnce = oncePerRound(async (s, won) => {
   const grid = shareGrid({ session: s, locked: round.locked(), busted: round.busted(), guessLog: round.guessLog() });
   const m = await mintShareCard({
     sessionId: s.sessionId || s.id,
@@ -391,9 +372,12 @@ async function mintResult({ won }) {
     won,
     grid,
   }, { endpoint: "/api/share-cards" });
-  const out = m?.id ? { id: m.id, url: m.url, imageUrl: `/og/score/${m.id}.png`, grid } : null;
-  if (out) minted.set(key, out);
-  return out;
+  return m?.id ? { id: m.id, url: m.url, imageUrl: `/og/score/${m.id}.png`, grid } : null;
+}, true);
+
+async function mintResult({ won }) {
+  const s = session();
+  return s?.words ? mintOnce(s.sessionId || s.id, s, won) : null;
 }
 
 /* Share the LINK, and nothing but the link.
@@ -454,6 +438,16 @@ const helpModal = createHelpModal({
 });
 
 const viewSlot = h("div", { "data-bn-region": "view-slot" });
+// Keep the first server frame until the matching operator chunk is ready.
+// canEnter still runs before a view may mount. No cached frame on re-entry.
+{
+  const firstFrame = root.querySelector('main[data-bn="operations"]');
+  if (firstFrame && firstFrame.dataset.bnView === SSR.route && SSR.user) {
+    firstFrame.inert = true;
+    firstFrame.setAttribute("aria-busy", "true");
+    viewSlot.append(firstFrame);
+  }
+}
 
 /* Lazy-mount helper for views that ship in their own chunk. Shows a
    status placeholder while the import resolves, then mounts only if
@@ -464,18 +458,21 @@ function mountLazy(label, importFn, build, placeholder) {
      the slowest thing the app loads, and the old "Loading submit…"
      paragraph read as a finished, empty page — the owner reported the
      category picker as missing when it was still in flight. */
-  mount(viewSlot, h("div", {
-    "data-bn-region": "status",
-    role: "status",
-    "aria-live": "polite",
-    "aria-busy": "true",
-  },
-    bnPending(`Loading ${label}…`),
-    ...(placeholder ? [placeholder()] : []),
-  ));
+  const firstPaint = viewSlot.querySelector(`main[data-bn="operations"][aria-busy="true"][data-bn-view="${label}"]`);
+  if (!firstPaint) {
+    mount(viewSlot, h("div", {
+      "data-bn-region": "status",
+      role: "status",
+      "aria-live": "polite",
+      "aria-busy": "true",
+    },
+      bnPending(`Loading ${label}…`),
+      ...(placeholder ? [placeholder()] : []),
+    ));
+  }
   importFn().then((mod) => {
     if (view() !== label) return;
-    mount(viewSlot, build(mod));
+    mount(viewSlot, build(mod, firstPaint?.isConnected ? SSR[label] : null));
   }).catch((err) => {
     if (view() !== label) return;
     const failed = bnAlert({ variant: "error" });
@@ -536,10 +533,10 @@ const ROUTE_ACCESS = {
     denied: "The moderation queue is for moderators. Your account doesn't have that yet.",
   },
   admin: {
-    title: "Moderator administration",
+    title: "Game administration",
     allowed: () => !!user()?.isAdmin,
-    gate: "Sign in to manage moderators.",
-    denied: "Moderator administration is for admins only.",
+    gate: "Sign in to manage puzzles and team access.",
+    denied: "Game administration is for admins only.",
   },
 };
 
@@ -632,15 +629,15 @@ effect(() => {
     }), () => bnSkeleton({ height: "3rem", count: 4 }));
   } else if (v === "moderate") {
     if (!canEnter("moderate")) return;
-    mountLazy("moderate", () => import("../../views/moderate.js"), (mod) => mod.createModerate({
-      toaster,
+    mountLazy("moderate", () => import("../../views/moderate.js"), (mod, initial) => mod.createModerate({
+      initial, toaster,
       goHome: () => router.navigate("/"),
       onPreview: (id) => start(id),
     }), () => bnSkeleton({ height: "4rem", count: 3 }));
   } else if (v === "admin") {
     if (!canEnter("admin")) return;
-    mountLazy("admin", () => import("../../views/admin.js"), (mod) => mod.createAdmin({
-      currentHandle: user()?.handle,
+    mountLazy("admin", () => import("../../views/admin.js"), (mod, initial) => mod.createAdmin({
+      initial, currentHandle: user()?.handle,
       toaster,
       goLobby: () => router.navigate("/"),
     }), () => bnSkeleton({ height: "2.5rem", count: 4 }));
@@ -659,7 +656,7 @@ effect(() => {
     mount(viewSlot, createPlay({
       round,
       toaster,
-      onResultRecorded: recordResultPersist,
+      onResultRecorded: (...args) => recordOnce(session()?.sessionId || session()?.id, ...args),
       onDailyUpdate: daily.set,
       onShare: shareResult,
       onMint: mintResult,

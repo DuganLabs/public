@@ -1,6 +1,6 @@
 import { json, error, readJson, requireAdmin } from "../../../_shared/util.js";
 import { d1Puzzles } from "../../../_shared/d1.js";
-import { validateSubmission } from "../../../../shared/submission.js";
+import { validateSubmission, suggestAnchors } from "../../../../shared/submission.js";
 
 /* PATCH /api/admin/puzzles/:id — edit category / phrase / anchors / par /
    status. A phrase or anchor change goes through validateSubmission with
@@ -12,6 +12,7 @@ export const onRequestPatch = async ({ request, env, params }) => {
   const id = Number(params.id);
   if (!Number.isFinite(id)) return error("bad-id", 400);
   const body = await readJson(request);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return error("bad-body", 400);
   const fields = {};
 
   if (body.status !== undefined) {
@@ -26,13 +27,14 @@ export const onRequestPatch = async ({ request, env, params }) => {
   if (body.category !== undefined || body.phrase !== undefined || body.anchors !== undefined) {
     const current = await env.DB.prepare("SELECT category, phrase, anchors FROM puzzles WHERE id=?1").bind(id).first();
     if (!current) return error("not-found", 404);
-    const v = validateSubmission({
-      category: body.category ?? current.category,
-      phrase: body.phrase ?? current.phrase,
-      anchors: body.anchors ?? JSON.parse(current.anchors),
-    });
+    const { category = current.category, phrase = current.phrase } = body;
+    // Omission retains the editor's choices. Only an explicit [] requests new suggestions.
+    let anchors = body.anchors;
+    if (anchors === undefined) anchors = JSON.parse(current.anchors);
+    else if (Array.isArray(anchors) && !anchors.length) anchors = suggestAnchors(String(phrase || ""));
+    const v = validateSubmission({ category, phrase, anchors });
     if (v.error) return error(v.error, 400, { detail: v.detail });
-    Object.assign(fields, { category: v.category, phrase: v.phrase, anchors: v.anchors });
+    Object.assign(fields, v.normalized);
   }
 
   const changed = await d1Puzzles(env.DB).update(id, fields);

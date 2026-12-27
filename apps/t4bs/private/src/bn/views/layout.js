@@ -3,6 +3,7 @@
    keeps it portable across the @basenative/server SSR worker and
    any node:test consumers. */
 
+import { gameIconSprite } from "../../lib/icon-sprite.js";
 import brand from "../../../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.json" with { type: "json" };
 
 export default `<!DOCTYPE html>
@@ -13,6 +14,8 @@ export default `<!DOCTYPE html>
     <meta name="theme-color" content="${brand.themeColors.dark}" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="${brand.themeColors.light}" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="light dark" />
+    <script src="/bn-appearance.js"></script>
+    <link rel="stylesheet" href="/bn-appearance.css" />
     <meta name="generator" content="BaseNative — basenative.dev" />
 
     <title>{{ title }}</title>
@@ -103,7 +106,7 @@ export default `<!DOCTYPE html>
     </script>
   </head>
   <body :data-route="route">
-    <a class="skip" href="#main">Skip to main content</a>
+    <a class="skip" href="#main" tabindex="0">Skip to main content</a>
     <div id="app">
       <!--BN_VIEW-->
     </div>
@@ -114,6 +117,7 @@ export default `<!DOCTYPE html>
       </p>
     </noscript>
     <script type="application/json" id="bn-ssr-state">{{ ssrStateJson }}</script>
+    ${gameIconSprite}
     <!--BN_HYDRATE_SCRIPT-->
     <!-- Manual Cloudflare Web Analytics snippet omitted until a manual-setup
          token is provisioned in the dashboard (see functions/_shared/security.js:

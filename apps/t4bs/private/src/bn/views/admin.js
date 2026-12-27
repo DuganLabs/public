@@ -8,7 +8,9 @@
    aria wiring are the package's; initTabs() on the client makes them
    switch. The forbidden notice is renderAlert. */
 
+import { bnOperationsHeading } from "../../../../../../libs/basenative/src/operations.js";
 import { renderAlert, renderButton, renderTabs } from "../../lib/bn-components.js";
+import { renderOperatorFooter } from "../../lib/operator-footer.js";
 
 const people = `
       <section aria-labelledby="admin-search-title" data-bn-region="search">
@@ -49,20 +51,19 @@ const people = `
 
 const loading = (what) => `<p data-bn-region="status" role="status" aria-live="polite">Loading ${what}…</p>`;
 
-export default `<main id="main" tabindex="-1" aria-labelledby="admin-title" data-bn-view="admin">
-  <h1 id="admin-title">Admin</h1>
+export default `<main id="main" tabindex="-1" aria-labelledby="admin-title" data-bn-view="admin" data-bn="operations">
+  ${bnOperationsHeading("admin-title", "Game administration", "Manage puzzles, the daily schedule and team access.")}
 
   <template @if="forbidden">
     ${renderAlert('You need admin access. <a href="/">Play today&#39;s puzzle</a>.', { variant: "error" })}
   </template>
 
   <template @else>
-    <p data-bn-region="tagline">{{ catalogueCount }} puzzles in the catalogue · docs/PRD.md §4</p>
     ${renderTabs({
-      id: "admin-tabs",
+      id: "admin-tabs", label: "Game administration",
       attrs: 'data-bn-region="admin-tabs"',
       tabs: [
-        { id: "catalogue", label: "Catalogue", content: `<div data-bn-region="tab-body" data-bn-bind="admin-catalogue"><div data-bn-region="scroll">{{ catalogueHtml }}</div></div>` },
+        { id: "catalogue", label: "Catalogue", content: `<div data-bn-region="tab-body" data-bn-bind="admin-catalogue"><h2>Catalogue · {{ catalogueCount }}</h2><div data-bn-region="scroll">{{ catalogueHtml }}</div></div>` },
         { id: "daily",     label: "Daily",     content: `<div data-bn-region="tab-body" data-bn-bind="admin-daily">${loading("the schedule")}</div>` },
         { id: "queue",     label: "Queue",     content: `<div data-bn-region="tab-body" data-bn-bind="admin-queue">${loading("the queue")}</div>` },
         { id: "people",    label: "People",    content: `<div data-bn-region="tab-body" data-bn-bind="admin-people">${people}</div>` },
@@ -70,8 +71,7 @@ export default `<main id="main" tabindex="-1" aria-labelledby="admin-title" data
       ],
     })}
 
-    <a href="/" data-bn-action="to-home" data-bn-variant="leave"
-       aria-label="Leave admin and play today's puzzle">Play today's puzzle →</a>
+    ${renderOperatorFooter("admin")}
   </template>
 </main>
 `;

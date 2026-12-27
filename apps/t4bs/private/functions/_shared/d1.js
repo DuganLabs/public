@@ -70,9 +70,14 @@ export function d1Puzzles(DB) {
   };
 }
 
-export function d1Sessions(DB) {
+/** @param {any} DB @param {string|null} [key] */
+export function d1Sessions(DB, key = null) {
+  function owns(state) {
+    return !!key && state.playerKey === key && state.surface == null;
+  }
   return {
     async create(id, state) {
+      if (!owns(state)) throw new Error("missing player");
       await DB.prepare(
         "INSERT INTO sessions (id, puzzle_id, state, updated_at) VALUES (?1, ?2, ?3, unixepoch())"
       ).bind(id, state.puzzleId, JSON.stringify(state)).run();
@@ -80,9 +85,13 @@ export function d1Sessions(DB) {
     async get(id) {
       const row = await DB.prepare("SELECT state FROM sessions WHERE id=?1").bind(id).first();
       if (!row) return null;
-      return JSON.parse(row.state);
+      const state = JSON.parse(row.state);
+      // A round identifier is a locator. The signed-in user or the
+      // anonymous player's cookie must match the original surface and key.
+      return owns(state) ? state : null;
     },
     async save(id, state) {
+      if (!owns(state)) throw new Error("missing player");
       await DB.prepare(
         "UPDATE sessions SET state=?1, updated_at=unixepoch() WHERE id=?2"
       ).bind(JSON.stringify(state), id).run();
