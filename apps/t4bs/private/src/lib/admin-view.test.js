@@ -13,6 +13,7 @@ describe("renderCatalogueTable", () => {
     assert.match(html, /data-bn="table"/);
     assert.match(html, /data-action="adm-edit" data-id="9"/);
     assert.match(html, /data-action="adm-status" data-id="9" data-status="retired"/);
+    assert.match(html, /data-status="retired" data-destructive="true">Retire/);
     assert.match(html, /HAPPILY EVER AFTER/);
     assert.match(html, /25%/);
   });
@@ -20,6 +21,7 @@ describe("renderCatalogueTable", () => {
     assert.match(renderCatalogueTable([row()]), /auto/);
     assert.match(renderCatalogueTable([row({ suspicious: true })]), /worth a look/);
     assert.match(renderCatalogueTable([row({ status: "retired" })]), /data-status="approved"[^>]*>Restore/);
+    assert.doesNotMatch(renderCatalogueTable([row({ status: "retired" })]), /data-destructive/);
   });
   it("escapes a hostile phrase", () => {
     const html = renderCatalogueTable([row({ phrase: "<img src=x onerror=alert(1)>" })]);

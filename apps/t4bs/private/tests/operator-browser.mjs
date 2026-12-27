@@ -95,7 +95,7 @@ async function open(t, route, width, colorScheme, options = {}) {
   const main = page.getByRole("main");
   async function capture(state = "") {
     const label = [route, width, colorScheme, state].filter(Boolean).join("-");
-    const fullPage = !["reject", "daily", "pin-error", "pinned", "schedule-restored"].includes(state);
+    const fullPage = !["reject", "daily", "daily-picker", "pin-error", "pinned", "schedule-restored"].includes(state);
     // Full-page capture positions sticky elements at the current scroll
     // offset. Measure the actual focused viewport before returning to the top.
     const top = fullPage && await page.evaluate(() => scrollY);
@@ -120,6 +120,10 @@ async function layout(page) {
   assert.ok(facts.scrollWidth <= facts.innerWidth + 1, "page overflow: " + JSON.stringify(facts.widest));
   assert.deepEqual(facts.controls.filter(c => !c.name), [], "every visible control has a name");
   assert.equal(await page.getByRole("main").count(), 1);
+  assert.equal(await page.locator('svg[data-bn="icon-sprite"]').count(), 1);
+  const missingIcons = await page.locator('svg[data-bn="icon"]:visible use').evaluateAll(nodes =>
+    nodes.filter(el => el.getBBox().width === 0).map(el => el.getAttribute("href")));
+  assert.deepEqual(missingIcons, [], "icons still resolve after hydration");
   assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
   const bad = await page.locator("main :is(button, input, textarea, select, summary):visible").evaluateAll(nodes =>
     nodes.flatMap(el => {
@@ -153,6 +157,18 @@ async function skip(page) {
   assert.ok(await page.locator("main :focus").count(), "Tab stays inside main after skipping");
 }
 
+async function disclosure(summary, open) {
+  const chevron = summary.locator(':scope > svg[data-bn="icon"][aria-hidden="true"]:last-child');
+  assert.equal(await chevron.locator('use[href="#bn-icon-down"]').count(), 1);
+  // The same symbol must actually turn when its parent details opens.
+  const direction = await chevron.evaluate(async svg => {
+    // Even reduced-motion transitions can end on the next frame.
+    await Promise.all(svg.getAnimations().map(animation => animation.finished));
+    return Math.sign(new DOMMatrixReadOnly(getComputedStyle(svg).transform).d);
+  });
+  assert.equal(direction, open ? -1 : 1, "disclosure points up when expanded and down when collapsed");
+}
+
 async function adminTabs({ page, main, touch, capture }) {
   const tabs = main.getByRole("tab");
   assert.deepEqual(await tabs.allTextContents(), ["Catalogue", "Daily", "Queue", "People", "Stats"]);
@@ -174,14 +190,63 @@ async function adminTabs({ page, main, touch, capture }) {
       const first = panel.getByRole("combobox", { name: "Pin a puzzle to 2026-09-15" });
       assert.equal(await first.inputValue(), "");
       assert.ok(await first.isEnabled());
+      {
+        const writes = [];
+        const observe = req => { if (req.method() === "PUT") writes.push(req.url()); };
+        page.on("request", observe);
+        try {
+          if (touch) await first.tap();
+          else await first.press("Alt+ArrowDown");
+          const menu = page.locator('[data-bn="picker-panel"][role="listbox"]');
+          await menu.waitFor();
+          assert.equal(await menu.count(), 1);
+          assert.equal(await first.getAttribute("aria-expanded"), "true");
+          assert.equal(await first.getAttribute("aria-controls"), await menu.getAttribute("id"));
+          assert.ok(await menu.getByRole("option").count() > 1);
+          assert.ok(await menu.getByRole("option").first().isVisible());
+          assert.ok(await menu.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return box.left >= 0 && box.top >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+          }), "open picker fits the viewport");
+          assert.ok(await menu.locator('use[href="#bn-icon-check"]').first().evaluate(el => el.getBBox().width > 0), "the selected option renders the shared check");
+          const pie = menu.getByRole("option", { name: "FRESH APPLE PIE (#102 · FOOD AND DRINK)", exact: true });
+          assert.equal(await pie.locator("small").innerText(), "#102 · FOOD AND DRINK");
+          assert.ok(await menu.evaluate(el => {
+            const labels = [...el.querySelectorAll("[data-option-label]")];
+            return labels.length === el.querySelectorAll("[role=option]").length - 1 &&
+              labels.every(label => {
+                const detail = label.querySelector("small").getBoundingClientRect();
+                const name = label.getBoundingClientRect();
+                return detail.top > name.top && Math.abs(detail.left - name.left) < 1;
+              }) && el.scrollWidth <= el.clientWidth + 1;
+          }), "puzzle labels and categories share a consistent leading edge");
+          if (!touch) {
+            await page.keyboard.type("Fresh apple");
+            assert.equal(await first.getAttribute("aria-activedescendant"), await pie.getAttribute("id"));
+            assert.equal(await first.inputValue(), "");
+          }
+          await capture("daily-picker");
+          await page.keyboard.press("ArrowDown");
+          await page.keyboard.press("Escape");
+          await menu.waitFor({ state: "hidden" });
+          assert.equal(await first.getAttribute("aria-expanded"), "false");
+          assert.equal(await first.inputValue(), "");
+          assert.ok(await first.evaluate(el => el === document.activeElement));
+          assert.deepEqual(writes, [], "dismissing the picker cannot pin a puzzle");
+        } finally {
+          page.off("request", observe);
+        }
+      }
       const history = panel.locator("details");
       const summary = history.locator("summary");
       const today = panel.locator("[data-today]");
       assert.ok(await today.evaluate(el => el.getBoundingClientRect().top < innerHeight), "today is visible without scrolling");
       assert.equal(await history.getByRole("combobox", { includeHidden: true }).count(), 0);
       assert.ok(await today.getByRole("button", { name: "Pin puzzle for 2026-09-15" }).isDisabled());
+      await disclosure(summary, false);
       await summary.press("Enter");
       assert.equal(await history.getByRole("listitem").count(), 14);
+      await disclosure(summary, true);
       await summary.press("Enter");
       assert.ok(await history.getByRole("list").isHidden());
       if (!touch) await tab.focus();
@@ -279,7 +344,19 @@ async function moderation(x) {
   if (!touch) await skip(page);
   await rejectAndCancel(x);
   const summary = main.locator("summary").filter({ hasText: /outdoors/i });
+  await disclosure(summary, false);
   await activate(summary);
+  await disclosure(summary, true);
+  if (touch) {
+    const edges = await summary.evaluate(el => {
+      const style = getComputedStyle(el);
+      return { shadow: style.boxShadow, outline: style.outlineStyle };
+    });
+    assert.deepEqual(edges, { shadow: "none", outline: "none" }, "a tap must not leave a hover or focus ring on the summary");
+  } else {
+    assert.ok(await summary.evaluate(el => el.matches(":focus-visible")), "keyboard focus remains visible after opening");
+  }
+  await x.capture("catalogue-open");
   const link = main.getByRole("link", { name: /preview.*walk in the park/i });
   assert.equal(await link.getAttribute("href"), "/play?play=101");
   assert.ok(await link.isVisible());
@@ -580,10 +657,14 @@ describe("private T4BS operator screens", { concurrency: 3 }, () => {
       const row = main.locator('[data-bn-region="day-row"]').filter({ hasText: day });
       const pin = row.getByRole("button", { name: "Pin puzzle for " + day });
       await select.focus();
-      if (touch) await select.selectOption("102");
-      else {
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("ArrowDown");
+      if (touch) {
+        await select.tap();
+        await page.getByRole("listbox").getByRole("option", { name: /FRESH APPLE PIE/ }).tap();
+      } else {
+        await select.press("Alt+ArrowDown");
+        await page.keyboard.type("#102");
+        assert.equal(await select.inputValue(), "");
+        await page.keyboard.press("Enter");
       }
       assert.equal(await select.inputValue(), "102");
       assert.deepEqual(writes, [], "moving through puzzle choices never changes the schedule");

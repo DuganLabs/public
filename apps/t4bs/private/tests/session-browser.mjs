@@ -63,41 +63,54 @@ async function play(t, mobile = false, signedIn = !mobile) {
     viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
   });
   if (signedIn) await context.addCookies([owner]);
-  let page;
   const { db, env } = game(t, errors);
-  async function openTab() {
-    page = await context.newPage();
-    page.setDefaultTimeout(5000);
-    page.on("pageerror", error => errors.push(error.message));
-    page.on("console", message => {
-      if (/content[- ]security[- ]policy/i.test(message.text())) errors.push("CSP violation");
-    });
-  }
-  await openTab();
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (/content[- ]security[- ]policy/i.test(message.text())) errors.push("CSP violation");
+  });
   t.after(async () => { await context.close(); assert.deepEqual(errors, []); });
-  await context.route("**/*", async route => {
-    const r = route.request(), url = new URL(r.url()), path = url.pathname;
+  // Intercept each native redirect, including the two hops after logout.
+  // Playwright routing can stop at the first response in offline Chromium.
+  const session = await context.newCDPSession(page);
+  await session.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+  session.on("Fetch.requestPaused", async ({ requestId, request, resourceType }) => {
+    const url = new URL(request.url), path = url.pathname;
+    async function send(response) {
+      await session.send("Fetch.fulfillRequest", {
+        requestId, responseCode: response.status,
+        responseHeaders: [...response.headers].map(([name, value]) => ({ name, value })),
+        body: Buffer.from(await response.arrayBuffer()).toString("base64"),
+      });
+    }
     try {
       if (url.origin === "https://fonts.googleapis.com" && path === "/css2") {
-        return await route.fulfill({ body: "", contentType: "text/css" });
+        return await send(new Response("", { headers: { "content-type": "text/css" } }));
       }
       assert.equal(url.origin, origin);
-      if (build.files.has(path) && r.method() === "GET") {
-        return await route.fulfill({ body: build.files.get(path), contentType: media[path.split(".").at(-1)] });
+      if (build.files.has(path) && request.method === "GET") {
+        return await send(new Response(build.files.get(path), { headers: { "content-type": media[path.split(".").at(-1)] } }));
       }
-      if (path === "/api/log") return await route.fulfill({ status: 204 });
-      if (path === "/owner/api/auth/login/options") return await route.fulfill({ status: 403, json: { error: "offline" } });
+      if (path === "/api/log") return await send(new Response(null, { status: 204 }));
+      if (path === "/owner/api/auth/login/options") return await send(Response.json({ error: "offline" }, { status: 403 }));
       if (path.startsWith("/og/score/")) {
-        return await route.fulfill({ body: build.files.get("/favicon-light.png"), contentType: "image/png" });
+        return await send(new Response(build.files.get("/favicon-light.png"), { headers: { "content-type": "image/png" } }));
       }
-      const req = new Request(url, { method: r.method(), headers: await r.allHeaders(), body: r.postDataBuffer() ?? undefined });
+      const req = new Request(url, { method: request.method, headers: request.headers, body: request.postData });
       const isHub = path === "/owner/logout" || path === "/owner/login";
       const result = await (isHub ? hub : build.worker).fetch(req, isHub ? {} : env, { waitUntil() {} });
       requests.push([path, result.status]);
-      if (!isHub && result.status === 200 && r.resourceType() === "document") {
+      if (!isHub && result.status === 200 && resourceType === "Document") {
         assert.equal(result.headers.get("x-t4bs-ssr"), "bn");
         assert.equal(result.headers.get("content-security-policy"),
           harden(new Response(""), { request: req }).headers.get("content-security-policy"));
+      }
+      if (path === "/owner/logout" || path === "/login" || path === "/owner/login") {
+        assert.equal(resourceType, "Document");
+        assert.equal(req.method, "GET");
+        const hasOwner = req.headers.get("cookie")?.split("; ").some(c => c.startsWith(owner.name + "=")) ?? false;
+        assert.equal(hasOwner, path === "/owner/logout", "unexpected session state at " + path);
       }
       if (path === "/owner/logout") {
         assert.equal(result.status, 302);
@@ -107,10 +120,10 @@ async function play(t, mobile = false, signedIn = !mobile) {
         assert.equal(result.status, 301);
         assert.equal(new URL(result.headers.get("location"), origin).href, origin + "/owner/login?next=%2F");
       }
-      await route.fulfill({ status: result.status, headers: Object.fromEntries(result.headers), body: Buffer.from(await result.arrayBuffer()) });
+      await send(result);
     } catch (error) {
       errors.push(error.message);
-      await route.abort().catch(() => {});
+      await session.send("Fetch.failRequest", { requestId, errorReason: "Failed" }).catch(() => {});
     }
   });
 
@@ -138,7 +151,7 @@ async function play(t, mobile = false, signedIn = !mobile) {
     const credited = db.prepare("SELECT player_key FROM daily_results").all().map(r => r.player_key);
     assert.deepEqual(credited, round.mode === "daily" ? [round.playerKey] : []);
   }
-  return { get page() { return page; }, openTab, context, visit, guess, rounds, requests, db };
+  return { page, context, visit, guess, rounds, requests, db };
 }
 
 it("the compiled schedule pins only one future date and leaves the current round alone", async t => {
@@ -224,20 +237,15 @@ it("signed-out browser cannot resume or credit the previous player's daily", asy
   await x.guess(x.rounds()[0], false);
   const [prior] = x.rounds();
   assert.equal(prior.playerKey, "u:a");
-  const landing = x.page.waitForEvent("framenavigated", frame => frame === x.page.mainFrame() &&
-    (frame.url().startsWith("chrome-error:") || frame.url() === origin + "/owner/login?next=%2F"));
-  const redirect = x.page.waitForResponse(r => new URL(r.url()).pathname === "/login");
-  await x.page.locator('button[data-bn-action="account"]').press("Enter");
-  assert.equal((await redirect).status(), 301);
-  assert.ok(x.requests.some(([path, status]) => path === "/owner/logout" && status === 302));
-  // Chromium can stop after the second intercepted redirect in offline mode.
-  // Both responses are checked above. Visit the verified destination directly.
-  const final = await landing;
-  if (final.url().startsWith("chrome-error:")) {
-    await x.page.close();
-    await x.openTab();
-    await x.page.goto(origin + "/owner/login?next=%2F");
-  }
+  const start = x.requests.length;
+  const destination = origin + "/owner/login?next=%2F";
+  await Promise.all([
+    x.page.waitForURL(destination),
+    x.page.locator('button[data-bn-action="account"]').press("Enter"),
+  ]);
+  await x.page.getByRole("button", { name: "Sign in with passkey" }).waitFor();
+  assert.deepEqual(x.requests.slice(start).filter(([path]) => ["/owner/logout", "/login", "/owner/login"].includes(path)),
+    [["/owner/logout", 302], ["/login", 301], ["/owner/login", 200]]);
   assert.ok(!(await x.context.cookies()).some(c => c.name === owner.name));
   for (const path of ["/admin", "/moderate"]) {
     await x.page.goto(origin + path);

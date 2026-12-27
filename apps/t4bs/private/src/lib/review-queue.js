@@ -21,7 +21,7 @@ export function bindReviewQueue(root, { reload, toaster, fail }) {
       <label>Reason for rejection<textarea required maxlength="500" rows="3"></textarea></label>
       ${renderAlert("", { variant: "error", attrs: "hidden" })}
       <div data-bn="button-group">
-        ${renderButton("Reject submission", { type: "submit", variant: "primary" })}
+        ${renderButton("Reject submission", { type: "submit", variant: "destructive" })}
         ${renderButton("Cancel", { type: "button", variant: "secondary" })}
       </div>
     </form>`,

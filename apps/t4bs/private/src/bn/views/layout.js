@@ -3,6 +3,7 @@
    keeps it portable across the @basenative/server SSR worker and
    any node:test consumers. */
 
+import { gameIconSprite } from "../../lib/icon-sprite.js";
 import brand from "../../../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.json" with { type: "json" };
 
 export default `<!DOCTYPE html>
@@ -116,6 +117,7 @@ export default `<!DOCTYPE html>
       </p>
     </noscript>
     <script type="application/json" id="bn-ssr-state">{{ ssrStateJson }}</script>
+    ${gameIconSprite}
     <!--BN_HYDRATE_SCRIPT-->
     <!-- Manual Cloudflare Web Analytics snippet omitted until a manual-setup
          token is provisioned in the dashboard (see functions/_shared/security.js:

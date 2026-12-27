@@ -4,6 +4,8 @@
    the same markup. Built on @basenative/components' renderTable /
    renderBadge; every interpolated value is escaped here. */
 
+import { iconReference } from "../../../../../libs/basenative/src/icon-reference.js";
+import { bnSelectOption } from "../../../../../libs/basenative/src/components.js";
 import { bnMetricLabel } from "../../../../../libs/basenative/src/operations.js";
 import { renderAlert, renderBadge, renderButton, renderTable } from "./bn-components.js";
 import { escapeAttr, escapeText } from "@basenative/runtime/shared/escape";
@@ -32,7 +34,7 @@ export function renderCatalogueTable(rows, emptyMessage = "No puzzles yet. Add t
         const action = active ? "Retire" : "Restore";
         return `<div data-bn="button-group">` + renderButton("Edit", { variant: "secondary",
           attrs: `aria-label="Edit puzzle ${id}" data-action="adm-edit" data-id="${id}"` })
-          + renderButton(action, { variant: "ghost", attrs: `aria-label="${action} puzzle ${id}" data-action="adm-status" data-id="${id}" data-status="${active ? "retired" : "approved"}"` })
+          + renderButton(action, { variant: "ghost", attrs: `aria-label="${action} puzzle ${id}" data-action="adm-status" data-id="${id}" data-status="${active ? "retired" : "approved"}"${active ? ' data-destructive="true"' : ''}` })
           + "</div>";
       } },
     ],
@@ -44,8 +46,9 @@ export function renderCatalogueTable(rows, emptyMessage = "No puzzles yet. Add t
  *  @param {Array<any>} days from scheduleWindow @param {string} today
  *  @param {Array<{id:number, category:string, phrase:string}>} options */
 export function renderScheduleList(days, today, options) {
-  const opts = options.map(o =>
-    `<option value="${escapeAttr(String(o.id))}">${escapeText(`#${o.id} · ${o.phrase} · ${o.category}`)}</option>`).join("");
+  const opts = options.map(o => bnSelectOption({
+    value: String(o.id), label: o.phrase, secondaryLabel: "#" + o.id + " · " + o.category, stacked: true,
+  })).join("");
   const rows = days.map(d => {
     const past = d.day < today;
     const what = d.puzzleId
@@ -58,7 +61,7 @@ export function renderScheduleList(days, today, options) {
     const pin = past ? "" : !opts ? "<small>No approved puzzles available</small>" :
       `<form data-bn-region="day-action" data-day="${escapeAttr(d.day)}">`
       + `<label><span class="sr-only">Pin a puzzle to ${escapeText(d.day)}</span>`
-      + `<select data-bn-region="pin" required><option value="">Choose puzzle</option>${opts}</select></label>`
+      + `<select data-bn-region="pin" required>${bnSelectOption({ value: "", label: "Choose puzzle" })}${opts}</select></label>`
       + renderButton("Pin", { type: "submit", disabled: true,
         attrs: `aria-label="Pin puzzle for ${escapeAttr(d.day)}"` })
       + `<small data-bn-region="selection" hidden></small>`
@@ -71,7 +74,7 @@ export function renderScheduleList(days, today, options) {
   const past = rows.filter((_, i) => days[i].day < today);
   const upcoming = rows.filter((_, i) => days[i].day >= today);
   return `<div data-bn-region="schedule-window">`
-    + (past.length ? `<details><summary>Previous days (${past.length})</summary>${list(past.reverse())}</details>` : "")
+    + (past.length ? `<details><summary>Previous days (${past.length})${iconReference("down")}</summary>${list(past.reverse())}</details>` : "")
     + list(upcoming) + "</div>";
 }
 

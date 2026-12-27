@@ -2,7 +2,8 @@
    (SSR template). Score / lives / tokens use <output> (matches SSR);
    user controls live in a real <ul role="list"> with <li> rows. */
 
-import { h } from "../lib/dom.js";
+import { h, fromHTML, reactiveList } from "../lib/dom.js";
+import { iconReference } from "../../../../../libs/basenative/src/icon-reference.js";
 
 export function createHeader({
   view,
@@ -33,9 +34,8 @@ export function createHeader({
   const tokenOut = h("output", {
     "data-bn-role": "tokens",
     "aria-label": "Tokens",
-    text: () => `⚡ ${tokens()}`,
     hidden: () => !(view() === "playing" && tokens() > 0),
-  });
+  }, fromHTML(iconReference("bolt")), () => ` ${tokens()}`);
   const scoreOut = h("output", {
     "data-bn-role": "score",
     "aria-label": "Score",
@@ -47,9 +47,9 @@ export function createHeader({
   const livesOut = h("output", {
     "data-bn-role": "lives",
     "aria-label": () => `${lives()} lives`,
-    text: () => "♥".repeat(Math.max(0, lives())) || "—",
     hidden: () => view() !== "playing" || lives() <= 0,
   });
+  reactiveList(livesOut, () => Array.from({ length: lives() }, () => fromHTML(iconReference("heart"))));
 
   // Off-game user controls — match the SSR <ul role="list"><li>… shape
   const helpItem = h("li", null,
@@ -58,7 +58,7 @@ export function createHeader({
       "data-bn-action": "help",
       "aria-label": "How to play",
       onClick: onHelp,
-    }, "?"),
+    }, fromHTML(iconReference("help"))),
   );
   const inWorkspace = () => view() === "moderate" || view() === "admin";
   const modItem = h("li", { hidden: () => !(user()?.isModerator || user()?.isAdmin) },
@@ -73,8 +73,8 @@ export function createHeader({
       "data-bn-action": "account",
       onClick: onLogout,
     },
+      h("span", { class: "sr-only" }, "Sign out of "),
       () => user()?.handle || "",
-      h("span", { class: "sr-only" }, " — sign out"),
     ),
   );
   const authItem = h("li", { hidden: () => !!user() },

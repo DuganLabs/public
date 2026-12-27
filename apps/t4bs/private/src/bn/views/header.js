@@ -9,6 +9,8 @@
    visible "T4BS" / handle entirely. The fixed shape uses visible
    text + a <span class="sr-only"> suffix so the accessible name is
    a superset of what the user sees. */
+import { iconReference } from "../../../../../../libs/basenative/src/icon-reference.js";
+
 export default `<header role="banner" data-bn-region="header">
   <nav aria-label="Tabs primary">
     <a href="/" data-bn-action="logo">
@@ -19,7 +21,7 @@ export default `<header role="banner" data-bn-region="header">
     <template @if="play">
       <output data-bn-role="score" aria-label="Score">{{ play.score }} pts</output>
       <output data-bn-role="lives" aria-label="Lives" hidden>—</output>
-      <output data-bn-role="tokens" aria-label="Tokens" hidden>⚡ {{ play.tokens }}</output>
+      <output data-bn-role="tokens" aria-label="Tokens" hidden>${iconReference("bolt")} {{ play.tokens }}</output>
     </template>
 
     <ul role="list">
@@ -31,13 +33,12 @@ export default `<header role="banner" data-bn-region="header">
         <li><a href="/admin" aria-label="Game administration" :aria-current="route === 'admin' ? 'page' : false">{{ route === 'moderate' || route === 'admin' ? 'Admin' : 'ADM' }}</a></li>
       </template>
       <li>
-        <button type="button" data-bn-action="help" aria-label="How to play">?</button>
+        <button type="button" data-bn-action="help" aria-label="How to play">${iconReference("help")}</button>
       </li>
       <template @if="user">
         <li>
           <button type="button" data-bn-action="account">
-            {{ user.handle }}
-            <span class="sr-only"> — open account menu</span>
+            <span class="sr-only">Sign out of </span>{{ user.handle }}
           </button>
         </li>
       </template>
