@@ -13,6 +13,8 @@ export default `<!DOCTYPE html>
     <meta name="theme-color" content="${brand.themeColors.dark}" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="${brand.themeColors.light}" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="light dark" />
+    <script src="/bn-appearance.js"></script>
+    <link rel="stylesheet" href="/bn-appearance.css" />
     <meta name="generator" content="BaseNative — basenative.dev" />
 
     <title>{{ title }}</title>
@@ -103,7 +105,7 @@ export default `<!DOCTYPE html>
     </script>
   </head>
   <body :data-route="route">
-    <a class="skip" href="#main">Skip to main content</a>
+    <a class="skip" href="#main" tabindex="0">Skip to main content</a>
     <div id="app">
       <!--BN_VIEW-->
     </div>

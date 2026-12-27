@@ -1,79 +1,61 @@
-/* MODERATE view — semantic mirror of src/bn/views/moderate.js (SSR).
-
-   <main data-bn-view="moderate"> with <header>, <section data-bn-region="queue">,
-   and a back-to-lobby button. The queue list itself is rendered by
-   @basenative/admin's renderAdminQueueList (shared across BaseNative
-   admin surfaces), so its inner markup is owned by that package; this
-   file only wires the outer shell + click delegation. */
-
+/* The server and client share the BaseNative review layout, approved
+   catalogue and queue. Only the client binds the review actions. */
 import { signal, effect } from "@basenative/runtime";
-import { renderAdminQueueList } from "@basenative/admin/components";
+import { bnOperationsHeading, bnOperationsSearch } from "../../../../../libs/basenative/src/operations.js";
+import { createOperatorFooter } from "../lib/operator-footer.js";
 import { bnAlert, bnButton, h } from "../lib/dom.js";
-import { bindHidden, bindText } from "../lib/bind.js";
+import { bindText } from "../lib/bind.js";
 import { api, errorMessage } from "../lib/api.js";
 import { groupCatalogue, renderCatalogueShelf } from "../lib/game.js";
+import { bindReviewQueue, renderQueue } from "../lib/review-queue.js";
 
-export function createModerate({ toaster, goHome, onPreview }) {
+export function createModerate({ initial, toaster, goHome, onPreview }) {
   const list      = signal(null);
   const catalogue = signal(null);
   const err       = signal(null);
 
-  function load() {
-    api.modPending().then(list.set).catch(e => err.set(String(e.message || e)));
-    api.modCatalogue().then(catalogue.set).catch(e => err.set(String(e.message || e)));
+  const query = signal("");
+  let generation = 0;
+  const fail = cause => err.set(cause);
+  async function load() {
+    const run = ++generation;
+    err.set(null);
+    list.set(null);
+    catalogue.set(null);
+    try {
+      const [pending, approved] = await Promise.all([api.modPending(), api.modCatalogue()]);
+      if (run === generation) {
+        initial = null;
+        list.set(pending);
+        catalogue.set(approved);
+      }
+    } catch (e) {
+      if (run === generation) { initial = null; fail(e); }
+    }
   }
   load();
-
-  /* Reject asks first, and asks why (T4-021). It used to commit on the
-     first tap, ten pixels from Approve on a phone, with nothing recorded
-     and the row gone from every list. The reason is stored on the row and
-     shown in the admin queue's decided list. */
-  async function decide(id, status) {
-    let reason = "";
-    if (status === "rejected") {
-      reason = (window.prompt("Reject this phrase? Say why — the submitter sees this in the decided list.", "") || "").trim();
-      if (!reason) { toaster("NOT REJECTED — no reason given", "bad"); return; }
-    }
-    try {
-      await api.modDecide(id, status, reason);
-      toaster(status === "approved" ? "APPROVED" : "REJECTED",
-              status === "approved" ? "great" : "bad");
-      load();
-    } catch (e) {
-      toaster(String(e.message || e), "bad");
-    }
-  }
-
-  /* @basenative/components' alert: role="alert" comes from the error
-     variant, and the message goes into its escaped text slot. */
   const errAlert = bnAlert({ variant: "error" });
   const errBox = errAlert.el;
   bindText(errAlert.content, () => errorMessage(err()));
-  bindHidden(errBox, () => !err());
+  const error = h("div", { "data-bn-region": "error", hidden: () => !err() },
+    errBox, bnButton("Try again", { type: "button", variant: "secondary", onClick: load }));
 
-  const queueRoot = h("section", {
-    class: "bn-admin-queue-host",
-    "aria-label": "Pending submissions",
-    "data-bn-region": "queue",
-    "data-bn-bind": "moderate-list",
-  });
+  const queueRoot = h("div", { "data-bn-bind": "moderate-list" });
   effect(() => {
-    if (err()) { queueRoot.replaceChildren(); return; }
     const items = list();
+    // Retain the server layout during the first read. Stale actions are inert.
+    const preview = items === null && !err() && !!initial?.pending?.length;
+    queueRoot.inert = preview;
+    queueRoot.setAttribute("aria-busy", String(preview));
+    if (preview) { queueRoot.innerHTML = renderQueue(initial.pending); return; }
+    if (err()) { queueRoot.replaceChildren(); return; }
     if (items === null) {
-      queueRoot.replaceChildren(
-        h("p", { "data-bn-region": "status", role: "status", "aria-live": "polite" }, "loading…"),
-      );
+      queueRoot.replaceChildren(h("p", { "data-bn-region": "status", role: "status" }, "Loading submissions…"));
       return;
     }
-    queueRoot.innerHTML = renderAdminQueueList({ items, actionHandler: "mod-decide" });
+    queueRoot.innerHTML = renderQueue(items);
   });
-
-  queueRoot.addEventListener("click", (e) => {
-    const btn = e.target.closest('button[data-action="mod-decide"]');
-    if (!btn) return;
-    decide(Number(btn.dataset.id), btn.dataset.decision);
-  });
+  const decision = bindReviewQueue(queueRoot, { reload: load, toaster, fail });
 
   /* The catalogue — same string helper the SSR template uses, so the
      repaint is byte-identical to the first paint. Preview is a real
@@ -83,9 +65,13 @@ export function createModerate({ toaster, goHome, onPreview }) {
   effect(() => {
     if (err()) { catalogueHost.replaceChildren(); return; }
     const rows = catalogue();
+    const preview = rows === null && !!initial?.catalogue?.length;
+    catalogueHost.inert = preview;
+    catalogueHost.setAttribute("aria-busy", String(preview));
+    if (preview) { catalogueHost.innerHTML = renderCatalogueShelf(groupCatalogue(initial.catalogue)); return; }
     if (rows === null) {
       catalogueHost.replaceChildren(
-        h("p", { "data-bn-region": "status", role: "status", "aria-live": "polite" }, "loading…"),
+        h("p", { "data-bn-region": "status", role: "status", "aria-live": "polite" }, "Loading the catalogue…"),
       );
       return;
     }
@@ -93,7 +79,15 @@ export function createModerate({ toaster, goHome, onPreview }) {
       catalogueHost.replaceChildren(h("p", { "data-bn-region": "status" }, "No approved phrases yet."));
       return;
     }
-    catalogueHost.innerHTML = renderCatalogueShelf(groupCatalogue(rows));
+    const term = query().trim().toLowerCase();
+    const matches = rows.filter(row => [row.category, row.phrase].some(text => text.toLowerCase().includes(term)));
+    if (!matches.length) {
+      catalogueHost.replaceChildren(h("p", { "data-bn-region": "status", role: "status" },
+        "No matching phrases. Try another category or phrase."));
+      return;
+    }
+    catalogueHost.innerHTML = renderCatalogueShelf(groupCatalogue(matches));
+    if (term) catalogueHost.querySelector("details").open = true;
   });
   catalogueHost.addEventListener("click", (e) => {
     const a = e.target.closest('a[data-bn-action="preview"]');
@@ -105,33 +99,27 @@ export function createModerate({ toaster, goHome, onPreview }) {
     onPreview(id);
   });
 
+  const search = h("div", { html: bnOperationsSearch("find-phrases", "Find phrases", "Find a phrase or category") });
+  search.addEventListener("input", e => query.set(e.target.value));
   const catalogueSection = h("section", {
-    "aria-labelledby": "moderate-catalogue-title",
-    "data-bn-region": "catalogue-section",
+    "aria-labelledby": "moderate-catalogue-title", "data-bn-region": "catalogue-section",
   },
     h("h2", { id: "moderate-catalogue-title" }, "Catalogue"),
-    h("p", { "data-bn-region": "catalogue-note" },
-      "Every approved phrase, by category. Preview opens one puzzle without touching the daily or anyone's streak."),
-    catalogueHost,
+    h("p", { "data-bn": "note" }, "Preview a puzzle without changing daily results or streaks."),
+    search, catalogueHost,
   );
-
-  return h("main", { id: "main", tabindex: "-1",
-    "aria-labelledby": "moderate-title",
-    "data-bn-view": "moderate",
+  const pendingSection = h("section", {
+    "aria-labelledby": "moderate-pending-title", "data-bn-region": "queue",
   },
-    h("header", null,
-      h("h1", { id: "moderate-title", class: "sr-only" }, "Moderation"),
-      h("p", { "data-bn-region": "sticky", "data-bn-variant": "narrow" }, "Moderation"),
-      h("p", { "data-bn-region": "tagline" }, "Approve or reject pending phrases"),
-    ),
-    errBox,
+    h("h2", { id: "moderate-pending-title" }, "Pending submissions"),
     queueRoot,
-    catalogueSection,
-    bnButton("Play today's puzzle →", {
-      variant: "secondary",
-      attrs: 'data-bn-variant="leave" data-bn-action="to-home" '
-        + 'aria-label="Leave moderation and play today\'s puzzle"',
-      onClick: goHome,
-    }),
+  );
+  return h("main", { id: "main", tabindex: "-1", "aria-labelledby": "moderate-title",
+    "data-bn-view": "moderate", "data-bn": "operations" },
+    h("div", { html: bnOperationsHeading("moderate-title", "Moderation",
+      "Review new phrases and preview the approved catalogue.") }),
+    error, decision,
+    h("div", { "data-bn": "review-layout", hidden: () => !!err() }, pendingSection, catalogueSection),
+    createOperatorFooter("moderation", goHome),
   );
 }

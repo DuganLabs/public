@@ -26,9 +26,7 @@ import "@basenative/components/states.css";
 
 import { signal, effect } from "@basenative/runtime";
 import { createRouter, interceptLinks } from "@basenative/router";
-import {
-  loadPersisted, savePersisted, clearPersisted,
-} from "@basenative/persist";
+import { oncePerRound, playerProgress, reloadRestoredGame } from "./lib/player-progress.js";
 import { nativeShare, mintShareCard, composeShareText } from "@basenative/share/client";
 
 import { api } from "./lib/api.js";
@@ -118,18 +116,21 @@ effect(() => {
 });
 
 /* ── Stats + session resume via @basenative/persist ────────────────────── */
-const STATS_KEY   = "t4bs:stats";
-const SESSION_KEY = "t4bs:session";
+const identity = withTimeout(api.me(), RESUME_TIMEOUT_MS, "identity-timeout")
+  .then(r => { user.set(r.user); return r.user; })
+  .catch(() => undefined);
+const progress = playerProgress(identity, location.hostname);
+reloadRestoredGame(window);
 
 (async () => {
-  const s = await loadPersisted(STATS_KEY);
+  const s = await progress.loadStats();
   if (s) stats.set(s);
 })();
 
 /* Local stats are a personal-best scratchpad; the streak is server-side
    (daily_results, keyed by player + day key). See hydrate.js. */
 async function recordResultPersist(won, finalScore, category, mode) {
-  const s = (await loadPersisted(STATS_KEY)) || {};
+  const s = (await progress.loadStats()) || {};
   s.played = (s.played || 0) + 1;
   if (won) {
     s.wins = (s.wins || 0) + 1;
@@ -140,15 +141,14 @@ async function recordResultPersist(won, finalScore, category, mode) {
   s.lastResult = won ? "won" : "lost";
   s.lastMode = mode;
   s.lastAt = Date.now();
-  await savePersisted(STATS_KEY, s);
-  await clearPersisted(SESSION_KEY);
+  await progress.saveStats(s);
+  await progress.clearSession();
   stats.set(s);
   api.daily().then(daily.set).catch(() => {});
 }
 
 /* ── Boot: me + today's status, then resume / start / deep-link ────────── */
-api.me().then(r => user.set(r.user)).catch(() => {});
-const dailyReady = api.daily().then(daily.set).catch(() => {});
+const dailyReady = withTimeout(api.daily(), RESUME_TIMEOUT_MS, "daily-timeout").then(daily.set).catch(() => {});
 function loadCategories() {
   api.listPuzzles().then((rows) => {
     const seen = new Set(categories());
@@ -159,7 +159,7 @@ function loadCategories() {
 
 (async () => {
   try {
-    const saved = await loadPersisted(SESSION_KEY).catch(() => null);
+    const saved = await progress.loadSession().catch(() => null);
     /* No SSR seed on this entry, so the daily status has to land before
        the boot decision can read it. */
     await dailyReady;
@@ -202,9 +202,9 @@ function loadCategories() {
           if (!onHome || !isTodaysDaily) toaster("RESUMED — pick up where you left off", "good");
           return;
         }
-        await clearPersisted(SESSION_KEY).catch(() => {});
+        await progress.clearSession().catch(() => {});
       } catch (e) {
-        await clearPersisted(SESSION_KEY).catch(() => {});
+        await progress.clearSession().catch(() => {});
         if (/** @type {{ code?: string }} */ (e)?.code === "ETIMEOUT") {
           toaster("Couldn't reach the server — try again.", "bad");
         }
@@ -245,7 +245,7 @@ async function startDaily() {
     const s = await withTimeout(api.startDaily(), RESUME_TIMEOUT_MS, "start-timeout");
     if (s.daily) daily.set(s.daily);
     hydrateSession(s);
-    await savePersisted(SESSION_KEY, { sessionId: s.sessionId }, 12 * 3600);
+    await progress.saveSession(s.sessionId);
     if (window.location.pathname !== "/") router.navigate("/", { replace: true });
   } catch (e) {
     const err = /** @type {{ data?: { daily?: unknown }, message?: string }} */ (e);
@@ -261,7 +261,7 @@ async function start(puzzleId) {
   try {
     const s = await withTimeout(api.startSession(puzzleId), RESUME_TIMEOUT_MS, "start-timeout");
     hydrateSession(s);
-    await savePersisted(SESSION_KEY, { sessionId: s.sessionId }, 12 * 3600);
+    await progress.saveSession(s.sessionId);
     if (window.location.pathname !== "/play") router.navigate("/play");
   } catch (e) {
     error.set(String(/** @type {Error} */ (e)?.message || e));
@@ -272,12 +272,8 @@ async function start(puzzleId) {
 /* The share card is minted ONCE per finished round, the moment the round
    ends (createPlay's onMint), so the end dialog can show the card itself —
    the same 1200×630 PNG a chat app renders for the link. */
-const minted = new Map();
-async function mintResult({ won }) {
-  const s = session();
-  if (!s?.words) return null;
-  const key = s.sessionId || s.id;
-  if (minted.has(key)) return minted.get(key);
+const recordOnce = oncePerRound(recordResultPersist);
+const mintOnce = oncePerRound(async (s, won) => {
   const grid = shareGrid({ session: s, locked: round.locked(), busted: round.busted(), guessLog: round.guessLog() });
   const m = await mintShareCard({
     sessionId: s.sessionId || s.id,
@@ -287,9 +283,12 @@ async function mintResult({ won }) {
     won,
     grid,
   }, { endpoint: "/api/share-cards" });
-  const out = m?.id ? { id: m.id, url: m.url, imageUrl: `/og/score/${m.id}.png`, grid } : null;
-  if (out) minted.set(key, out);
-  return out;
+  return m?.id ? { id: m.id, url: m.url, imageUrl: `/og/score/${m.id}.png`, grid } : null;
+}, true);
+
+async function mintResult({ won }) {
+  const s = session();
+  return s?.words ? mintOnce(s.sessionId || s.id, s, won) : null;
 }
 
 /* Share the LINK, and nothing but the link.
@@ -444,7 +443,7 @@ effect(() => {
     mount(viewSlot, createPlay({
       round,
       toaster,
-      onResultRecorded: recordResultPersist,
+      onResultRecorded: (...args) => recordOnce(session()?.sessionId || session()?.id, ...args),
       onDailyUpdate: daily.set,
       onShare: shareResult,
       onMint: mintResult,

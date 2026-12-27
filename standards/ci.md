@@ -39,7 +39,7 @@ affected. The deploy plan narrows that to what would really change on Cloudflare
   service, or Nx Cloud use. Entries expire after 7 days without access, so a quiet site is
   redeployed about weekly (self-healing).
 - **Safe default:** no record, a different fingerprint, an API error, a missing artifact, or
-  any exception in the plan step means deploy. Stages marked `blocked` in `deploy.json` are
+  any exception in the plan step selects deployment subject to the Pages hold below. Stages marked `blocked` in `deploy.json` are
   not in the matrices (they were no-ops).
 - **Override (force a deploy of every selected app, both stages):**
   - run the CI workflow manually with **`force_deploy`** checked (with `deploy_apps` to choose apps);
@@ -53,6 +53,41 @@ affected. The deploy plan narrows that to what would really change on Cloudflare
   deploy or skip. The post-deploy audit now covers only apps deployed to production in that run.
 - **Changing it:** bump `FP_VERSION` in `fingerprint.mjs` to invalidate all records (one full redeploy).
   Tests: `pnpm exec nx test deploy-tools`.
+
+### T4BS Pages review hold
+
+The ordinary job includes remote database and secret operations. When the raw plan
+selects `t4bs-game`, [the planner](../tools/deploy/plan.mjs) removes it and any
+co-selected `tenant-site-worker` from both automatic matrices and their marker keys,
+even on a forced dispatch. Other apps keep their own selections. A planner exception
+with the game in scope fails verification. A Worker-only run remains independent.
+Reconcile every held selection before the next rollout. A green build can still
+have pending changes in both environments.
+
+Only an unforced main push against known game history with blocked game staging,
+matching Worker records in both stages and no other affected apps gets the
+`game-only` classification. Every manual dispatch requires reconciliation, even if both projects were named.
+Any `reconcile` result requires investigation and a fresh, isolated run.
+Neither result enables an upload to Pages.
+
+For a held main build, retain `dist-<sha>` and the separate
+`t4bs-review-<sha>-<attempt>` receipt within three days. Confirm both artifacts
+belong to the same successful run. Independently verify the archive digest before
+extracting into an empty directory. Review the hosted artifact, inventory, existing
+bindings and deployment settings. On the same clean checkout, use a private JSON
+record with the reviewed `commit`, `run` (run ID and attempt joined with a hyphen),
+and raw lowercase SHA-256 values for `archive`, `tree`, `config` (game wrangler.toml)
+and `manifest` (game deploy.json). Obtain the values independently of review.json.
+
+```sh
+node apps/t4bs/private/tests/pages-review.mjs prepare review.json independent.json archive.zip extracted fresh-output
+```
+
+This offline check only prepares a fresh directory containing the game config and
+verified Pages files. Stop on any mismatch or incomplete run. Separately confirm
+the actual production environment gate, authorized operator, current successful
+deployment ID and rollback target, smoke checks and approval for the exact bytes.
+Keep staging blocked. The standard job and its retry exceed a Pages-only decision.
 
 ## Local verify (Mac mini / Tower)
 

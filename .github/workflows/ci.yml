@@ -19,6 +19,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     # Docs-only changes skip CI. Root *.md and docs/ only: app content (blog posts)
     # under apps/** is still built.
     paths-ignore: ['*.md', 'docs/**', 'standards/**', '.github/*.md', '.vscode/**', 'LICENSE']
@@ -61,6 +62,8 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Compare Worker secret names to Doppler manifest
+        # Drafts still run verification. Defer live metadata reads until ready.
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -89,7 +92,8 @@ jobs:
       - id: cloud
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          TRUSTED: ${{ vars.NX_CLOUD_AUTHOR_EMAIL }}
+          # An empty trusted author disables Nx Cloud before any project runs.
+          TRUSTED: ${{ (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && vars.NX_CLOUD_AUTHOR_EMAIL || '' }}
           ACTOR: ${{ github.actor }}
         run: |
           author=$(git log -1 --format=%ae "$HEAD_SHA")
@@ -175,6 +179,16 @@ jobs:
           DEPLOY_APPS: ${{ steps.affected.outputs.deploy_apps }}
         run: |
           node -e 'const fs=require("node:fs");const m=JSON.parse(process.env.DEPLOY_APPS).filter((a)=>!fs.existsSync("dist/apps/"+a));if(m.length){console.error("::error::deploy_apps has no build output in dist/apps: "+m.join(", "));process.exit(1)}console.log("dist/apps covers: "+process.env.DEPLOY_APPS)'
+      # Exercise the exact prebuilt Pages tree, including on a targeted
+      # dispatch where the separate affected-project e2e job is skipped.
+      - name: Check compiled T4BS operations and play
+        if: contains(fromJSON(steps.affected.outputs.deploy_apps), 't4bs-game')
+        env:
+          NX_NO_CLOUD: 'true'
+        run: |
+          pnpm --dir tools/audit exec playwright install --with-deps chromium
+          pnpm exec nx run t4bs-game:verify-pages --output-style=static
+          node -e 'const {tree}=require("./dist/audit/t4bs-operator/compiled/check.json");console.log("T4BS Pages tree SHA-256", tree)' >> "$GITHUB_STEP_SUMMARY"
       # Deploy plan: skip an app's staging/production deploy when its built bundle (plus
       # wrangler config, deploy.json, D1 migrations and seed) hashes the same as the last
       # successful deploy of that stage. Any doubt deploys. Overrides: workflow_dispatch
@@ -190,12 +204,28 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: node tools/deploy/plan.mjs
-      # Build once: everything deployable for this commit, uploaded one time.
-      - if: github.ref == 'refs/heads/main' && steps.plan.outputs.any_deploy == 'true'
+      # Preserve the original build for independent review even when the
+      # planner withholds the game and co-selected Worker from BOTH matrices.
+      - id: dist
+        if: github.ref == 'refs/heads/main' && steps.plan.outputs.any_deploy == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
+          retention-days: 3
+      - name: Bind compiled T4BS checks to the exact main archive
+        if: github.ref == 'refs/heads/main' && steps.plan.outputs.t4bs_review != ''
+        env:
+          T4BS_REVIEW: ${{ steps.plan.outputs.t4bs_review }}
+          ARCHIVE_DIGEST: ${{ steps.dist.outputs.artifact-digest }}
+        run: node apps/t4bs/private/tests/pages-review.mjs capture
+      - name: Preserve the Pages review outside the deployable files
+        if: github.ref == 'refs/heads/main' && steps.plan.outputs.t4bs_review != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: t4bs-review-${{ github.sha }}-${{ github.run_attempt }}
+          path: dist/audit/t4bs-operator/compiled/review.json
+          if-no-files-found: error
           retention-days: 3
 
   # Browser tests only when a project with an e2e target is affected.
@@ -218,7 +248,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --dir tools/audit exec playwright install --with-deps chromium
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - run: pnpm exec nx affected -t e2e --parallel=1
         env:

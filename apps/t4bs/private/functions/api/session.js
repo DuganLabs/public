@@ -15,7 +15,7 @@ import { gameEngine, dailyStatus } from "../_shared/game.js";
 export const onRequestPost = async ({ request, env }) => {
   const body = await readJson(request);
   const who = await playerIdentity(request, env);
-  const engine = gameEngine(env);
+  const engine = gameEngine(env, who.key);
   const headers = who.setCookie ? { "Set-Cookie": who.setCookie } : {};
 
   if (body.mode === "daily") {

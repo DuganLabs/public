@@ -4,29 +4,37 @@
    the same markup. Built on @basenative/components' renderTable /
    renderBadge; every interpolated value is escaped here. */
 
-import { renderBadge, renderTable } from "./bn-components.js";
+import { bnMetricLabel } from "../../../../../libs/basenative/src/operations.js";
+import { renderAlert, renderBadge, renderButton, renderTable } from "./bn-components.js";
 import { escapeAttr, escapeText } from "@basenative/runtime/shared/escape";
 
 const pct = (n) => (n === null || n === undefined ? "—" : String(n));
 
 /** The catalogue table. @param {Array<ReturnType<typeof import("../../shared/admin-stats.js").catalogueRow>>} rows */
-export function renderCatalogueTable(rows) {
+export function renderCatalogueTable(rows, emptyMessage = "No puzzles yet. Add the first puzzle to start the catalogue.") {
+  const metric = (key, label, display = value => escapeText(pct(value))) => ({
+    key, label, align: "end", render: (value, row) => bnMetricLabel(label) + display(value, row),
+  });
   return renderTable({
-    caption: "Every puzzle, with what the sessions table says about it",
-    emptyMessage: "No puzzles yet.",
-    attrs: 'data-bn-region="catalogue-table"',
+    caption: "Puzzles and player results", emptyMessage, attrs: 'data-bn-region="catalogue-table"',
     columns: [
-      { key: "id", label: "#", render: (v, r) => `${r.suspicious ? '<span aria-label="worth a look">⚠</span> ' : ""}${escapeText(String(v))}` },
-      { key: "category", label: "Category" },
-      { key: "phrase", label: "Phrase", render: (v) => `<span data-bn-cell="phrase">${escapeText(String(v))}</span>` },
-      { key: "par", label: "Par", render: (v, r) => `${escapeText(String(v))}${r.parIsDerived ? ' <small title="derived from the phrase — set one to override">auto</small>' : ""}` },
-      { key: "plays", label: "Plays" },
-      { key: "winRateLabel", label: "Win rate" },
-      { key: "avgWinScore", label: "Avg win", render: (v) => escapeText(pct(v)) },
-      { key: "status", label: "Status", render: (v) => renderBadge(escapeText(String(v)), { variant: v === "approved" ? "success" : "warning" }) },
-      { key: "id", label: "", render: (v, r) =>
-        `<button type="button" data-bn="button" data-variant="secondary" data-size="sm" data-action="adm-edit" data-id="${escapeAttr(String(v))}">Edit</button> `
-        + `<button type="button" data-bn="button" data-variant="ghost" data-size="sm" data-action="adm-status" data-id="${escapeAttr(String(v))}" data-status="${r.status === "retired" ? "approved" : "retired"}">${r.status === "retired" ? "Restore" : "Retire"}</button>` },
+      { key: "phrase", label: "Puzzle", render: (v, r) =>
+        `<strong data-bn="record-title" data-bn-cell="phrase">${escapeText(String(v))}</strong>`
+        + `<small>#${escapeText(String(r.id))} · ${escapeText(r.category)}${r.suspicious ? ' · <span aria-label="worth a look">Check results</span>' : ""}</small>` },
+      metric("par", "Par", (v, r) => escapeText(String(v)) + (r.parIsDerived ? " <small>auto</small>" : "")),
+      metric("plays", "Plays"),
+      metric("winRateLabel", "Win rate"),
+      metric("avgWinScore", "Avg win"),
+      { key: "status", label: "Status", render: v => renderBadge(escapeText(String(v)), { variant: v === "approved" ? "success" : "warning" }) },
+      { key: "id", label: "Actions", align: "end", render: (v, r) => {
+        const id = escapeAttr(String(v));
+        const active = r.status !== "retired";
+        const action = active ? "Retire" : "Restore";
+        return `<div data-bn="button-group">` + renderButton("Edit", { variant: "secondary",
+          attrs: `aria-label="Edit puzzle ${id}" data-action="adm-edit" data-id="${id}"` })
+          + renderButton(action, { variant: "ghost", attrs: `aria-label="${action} puzzle ${id}" data-action="adm-status" data-id="${id}" data-status="${active ? "retired" : "approved"}"` })
+          + "</div>";
+      } },
     ],
     rows,
   });
@@ -37,23 +45,34 @@ export function renderCatalogueTable(rows) {
  *  @param {Array<{id:number, category:string, phrase:string}>} options */
 export function renderScheduleList(days, today, options) {
   const opts = options.map(o =>
-    `<option value="${escapeAttr(String(o.id))}">${escapeText(`#${o.id} · ${o.category} · ${o.phrase}`)}</option>`).join("");
+    `<option value="${escapeAttr(String(o.id))}">${escapeText(`#${o.id} · ${o.phrase} · ${o.category}`)}</option>`).join("");
   const rows = days.map(d => {
     const past = d.day < today;
     const what = d.puzzleId
-      ? `<strong>${escapeText(d.category ?? "?")}</strong> <small>#${escapeText(String(d.puzzleId))}${d.pinned ? " · pinned" : ""}</small>`
-      : `<small>fills on first play</small>`;
+      ? `<strong>${escapeText(d.phrase ?? d.category ?? "Puzzle")}</strong>`
+        + `<small>#${escapeText(String(d.puzzleId))}${d.pinned ? " · pinned" : ""}</small>`
+      : `<small>Schedule fills on first play</small>`;
     const result = past || d.day === today
       ? `<small>${escapeText(String(d.plays))} played · ${escapeText(d.winRateLabel)} won</small>`
       : "";
-    const pin = past ? "" :
-      `<label><span class="sr-only">Pin a puzzle to ${escapeText(d.day)}</span>`
-      + `<select data-bn-region="pin" data-action="adm-pin" data-day="${escapeAttr(d.day)}">`
-      + `<option value="">Pin…</option>${opts}</select></label>`;
+    const pin = past ? "" : !opts ? "<small>No approved puzzles available</small>" :
+      `<form data-bn-region="day-action" data-day="${escapeAttr(d.day)}">`
+      + `<label><span class="sr-only">Pin a puzzle to ${escapeText(d.day)}</span>`
+      + `<select data-bn-region="pin" required><option value="">Choose puzzle</option>${opts}</select></label>`
+      + renderButton("Pin", { type: "submit", disabled: true,
+        attrs: `aria-label="Pin puzzle for ${escapeAttr(d.day)}"` })
+      + `<small data-bn-region="selection" hidden></small>`
+      + renderAlert("", { variant: "error", attrs: "hidden" }) + "</form>";
     return `<li data-bn-region="day-row"${d.day === today ? " data-today" : ""}>`
-      + `<time datetime="${escapeAttr(d.day)}">${escapeText(d.day)}</time> ${what} ${result} ${pin}</li>`;
-  }).join("");
-  return `<ol data-bn-region="schedule" role="list">${rows}</ol>`;
+      + `<div><time datetime="${escapeAttr(d.day)}">${d.day === today ? "Today · " : ""}${escapeText(d.day)}</time> ${result}</div>`
+      + `<div>${what}</div>${pin}</li>`;
+  });
+  const list = items => `<ol data-bn-region="schedule" role="list">${items.join("")}</ol>`;
+  const past = rows.filter((_, i) => days[i].day < today);
+  const upcoming = rows.filter((_, i) => days[i].day >= today);
+  return `<div data-bn-region="schedule-window">`
+    + (past.length ? `<details><summary>Previous days (${past.length})</summary>${list(past.reverse())}</details>` : "")
+    + list(upcoming) + "</div>";
 }
 
 /** The Stats tab's numbers. @param {ReturnType<typeof import("../../shared/admin-stats.js").statsSummary>} s */

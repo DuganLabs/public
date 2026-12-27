@@ -98,7 +98,7 @@ describe("rendered shell on every route", () => {
       });
       it("opens with a skip link whose target is the one <main id=\"main\">", () => {
         const body = html.slice(html.indexOf("<body "));
-        assert.match(body.replace(/^<body[^>]*>\s*/, ""), /^<a class="skip" href="#main">Skip to main content<\/a>/);
+        assert.match(body.replace(/^<body[^>]*>\s*/, ""), /^<a class="skip" href="#main" tabindex="0">Skip to main content<\/a>/);
         assert.equal((html.match(/<main\b[^>]*\bid="main"/g) || []).length, 1);
         assert.equal((html.match(/<main\b/g) || []).length, 1);
       });

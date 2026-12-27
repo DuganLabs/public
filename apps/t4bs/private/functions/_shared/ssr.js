@@ -20,7 +20,7 @@ import {
   d1Puzzles, d1Sessions, d1Submissions, d1Users,
 } from "./d1.js";
 import {
-  currentUser, getRole, isAdmin, isModerator, playerIdentity, visitorZone,
+  currentUser, publicPlayer, playerIdentity, visitorZone,
 } from "./util.js";
 import { dailyStatus } from "./game.js";
 
@@ -45,14 +45,7 @@ export async function renderSsr({ request, env }) {
   /** @type {Promise<typeof user>} */
   const userPromise = (async () => {
     try {
-      const u = await currentUser(request, env);
-      if (!u) return null;
-      return {
-        handle: u.handle,
-        role: getRole(u),
-        isAdmin: isAdmin(u),
-        isModerator: isModerator(u),
-      };
+      return await publicPlayer(await currentUser(request, env), env);
     } catch { return null; }
   })();
 

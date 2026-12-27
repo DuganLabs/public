@@ -8,7 +8,7 @@
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
-      "options": { "command": "node --test 'tools/deploy/test/*.test.mjs'" }
+      "options": { "command": "node --test tools/deploy/test/*.test.mjs" }
     }
   }
 }

@@ -60,11 +60,12 @@ export function createHeader({
       onClick: onHelp,
     }, "?"),
   );
+  const inWorkspace = () => view() === "moderate" || view() === "admin";
   const modItem = h("li", { hidden: () => !(user()?.isModerator || user()?.isAdmin) },
-    h("a", { href: "/moderate", onClick: (e) => { e.preventDefault(); onMod(); } }, "MOD"),
+    h("a", { href: "/moderate", "aria-label": "Moderation", "aria-current": () => view() === "moderate" ? "page" : null, onClick: (e) => { e.preventDefault(); onMod(); } }, () => inWorkspace() ? "Moderation" : "MOD"),
   );
   const adminItem = h("li", { hidden: () => !user()?.isAdmin },
-    h("a", { href: "/admin", onClick: (e) => { e.preventDefault(); onAdmin(); } }, "ADM"),
+    h("a", { href: "/admin", "aria-label": "Game administration", "aria-current": () => view() === "admin" ? "page" : null, onClick: (e) => { e.preventDefault(); onAdmin(); } }, () => inWorkspace() ? "Admin" : "ADM"),
   );
   const accountItem = h("li", { hidden: () => !user() },
     h("button", {

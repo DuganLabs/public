@@ -15,6 +15,123 @@ import { renderAdminQueueList } from "@basenative/admin/components";
 import { matchRoute, routeToView, shouldRenderSsr } from "./route-table.js";
 import { renderPage } from "./server/render.js";
 import { decidePlayBoot, withTimeout, isResumable } from "./client/play-boot.js";
+import { oncePerRound, playerProgress, reloadRestoredGame } from "../lib/player-progress.js";
+
+describe("local progress on both game entries", () => {
+  const play = "play.t4bs.com";
+  const home = "private.t4bs.com";
+  const a = { progress: "a".repeat(64) };
+  const b = { progress: "b".repeat(64) };
+  function fixture() {
+    const keys = new Map([["t4bs:stats", { played: 15 }], ["t4bs:session", { sessionId: "old" }]]);
+    const calls = [];
+    const storage = {
+      loadPersisted(key) { calls.push(key); return keys.get(key) || null; },
+      savePersisted(key, value, ttl) {
+        if (key.startsWith("t4bs:session:")) assert.equal(ttl, 12 * 3600);
+        calls.push(key); keys.set(key, value);
+      },
+      clearPersisted(key) { calls.push(key); keys.delete(key); },
+    };
+    return { keys, calls, progress: (user, host) => playerProgress(user, host, storage) };
+  }
+
+  for (const host of [play, home]) {
+    it("waits for identity on " + host + " and reuses only that player's existing keys", async () => {
+      const { progress, keys, calls } = fixture();
+      keys.set("t4bs:session:" + a.progress, { sessionId: "first" });
+      keys.set("t4bs:stats:" + a.progress, { played: 3 });
+      const me = Promise.withResolvers();
+      const legacy = progress(me.promise, host);
+      const read = Promise.all([legacy.loadSession(), legacy.loadStats()]);
+      await Promise.resolve();
+      assert.deepEqual(calls, []);
+      me.resolve(a);
+      assert.deepEqual(await read, [{ sessionId: "first" }, { played: 3 }]);
+      const other = progress(b, host);
+      assert.equal(await other.loadSession(), null);
+      assert.equal(await other.loadStats(), null);
+      await other.saveSession("second");
+      await other.saveStats({ played: 1 });
+      await legacy.clearSession();
+      assert.deepEqual(await progress(b, host).loadSession(), { sessionId: "second" });
+      assert.deepEqual(await progress(a, host).loadStats(), { played: 3 });
+      assert.ok(calls.every(key => key.endsWith(":" + a.progress) || key.endsWith(":" + b.progress)));
+      assert.equal(keys.get("t4bs:session").sessionId, "old");
+      assert.equal(keys.get("t4bs:stats").played, 15);
+    });
+  }
+
+  it("allows a distinct private guest pointer only and leaves player history intact", async () => {
+    const { progress, keys, calls } = fixture();
+    const owner = progress(a, home);
+    await owner.saveSession("owner");
+    await owner.saveStats({ played: 2 });
+    calls.length = 0;
+    const guest = progress(null, home);
+    assert.equal(await guest.loadSession(), null);
+    assert.equal(await guest.loadStats(), null);
+    await guest.saveStats({ played: 1 });
+    await guest.saveSession("anonymous");
+    assert.deepEqual(await progress(null, home).loadSession(), { sessionId: "anonymous" });
+    await guest.clearSession();
+    assert.ok(calls.every(key => key === "t4bs:session:guest"));
+    assert.equal(keys.get("t4bs:session:" + a.progress).sessionId, "owner");
+    assert.equal(keys.get("t4bs:stats:" + a.progress).played, 2);
+  });
+
+  it("never touches persistence for missing, malformed or failed scopes", async () => {
+    const { progress, calls } = fixture();
+    for (const current of [
+      progress(null, play), progress(undefined, home), progress({}, home),
+      progress({ progress: "a".repeat(63) }, home), progress({ progress: "A".repeat(64) }, play),
+      progress(Promise.reject(new Error("offline")), home),
+    ]) {
+      assert.equal(await current.loadSession(), null);
+      assert.equal(await current.loadStats(), null);
+      await current.saveSession("new");
+      await current.saveStats({ played: 1 });
+      await current.clearSession();
+    }
+    assert.deepEqual(calls, []);
+  });
+
+  it("reboots restored pages without reloading the initial page", () => {
+    let count = 0;
+    const page = new EventTarget();
+    page.location = { reload: () => count++ };
+    reloadRestoredGame(page);
+    page.dispatchEvent(new Event("pageshow"));
+    assert.equal(count, 0);
+    page.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    assert.equal(count, 1);
+  });
+
+  it("coalesces concurrent finishes and shares without disabling another round or explicit retries", async () => {
+    let recorded = 0, minted = 0;
+    const pending = Promise.withResolvers();
+    const record = oncePerRound(async () => { recorded++; });
+    const mint = oncePerRound(async () => { minted++; return pending.promise; }, true);
+    const first = mint("round");
+    assert.equal(first, mint("round"));
+    pending.resolve({ id: "card" });
+    await Promise.all([record("round"), record("round"), first]);
+    assert.deepEqual(await mint("round"), { id: "card" });
+    await record("round");
+    assert.deepEqual([recorded, minted], [1, 1]);
+    await Promise.all([record("next"), mint("next")]);
+    assert.deepEqual([recorded, minted], [2, 2]);
+    let attempts = 0;
+    const retry = oncePerRound(async () => {
+      attempts++;
+      if (attempts === 1) throw new Error("offline");
+      return attempts === 2 ? null : { id: "recovered" };
+    }, true);
+    await assert.rejects(retry("round"), /offline/);
+    assert.equal(await retry("round"), null);
+    assert.deepEqual(await retry("round"), { id: "recovered" });
+  });
+});
 
 const ASSETS = { js: "/assets/bn-hydrate.js", css: ["/assets/app.css"] };
 
@@ -280,6 +397,10 @@ describe("renderPage — emits a complete BaseNative-rendered HTML document for 
        re-deriving the expected markup with the same renderer + the same
        inputs the SSR context carries, and asserting it appears verbatim
        in renderPage()'s output — not just a loose structural fuzz check. */
+    const queueOptions = {
+      actionHandler: "mod-decide", approveLabel: "Approve", rejectLabel: "Reject",
+      emptyLabel: "All caught up. New submissions will appear here.",
+    };
     const SAMPLE_QUEUE = [
       { id: 1, category: "Movies", submittedBy: "wmd", phrase: "the empire strikes back" },
       { id: 2, category: "Sports", submittedBy: "ada", phrase: "hail mary" },
@@ -290,7 +411,7 @@ describe("renderPage — emits a complete BaseNative-rendered HTML document for 
         route: "moderate", pathname: "/moderate",
         moderate: { pending: SAMPLE_QUEUE, forbidden: false },
       }), ASSETS);
-      const expected = renderAdminQueueList({ items: SAMPLE_QUEUE, actionHandler: "mod-decide" });
+      const expected = renderAdminQueueList({ items: SAMPLE_QUEUE, ...queueOptions });
       assert.ok(
         html.includes(expected),
         "SSR output should embed renderAdminQueueList's markup verbatim",
@@ -309,7 +430,7 @@ describe("renderPage — emits a complete BaseNative-rendered HTML document for 
         route: "moderate", pathname: "/moderate",
         moderate: { pending: [], forbidden: false },
       }), ASSETS);
-      const expected = renderAdminQueueList({ items: [], actionHandler: "mod-decide" });
+      const expected = renderAdminQueueList({ items: [], ...queueOptions });
       assert.ok(html.includes(expected));
     });
 
@@ -318,7 +439,7 @@ describe("renderPage — emits a complete BaseNative-rendered HTML document for 
         route: "moderate", pathname: "/moderate",
         moderate: { pending: null, forbidden: false },
       }), ASSETS);
-      const expected = renderAdminQueueList({ items: [], actionHandler: "mod-decide" });
+      const expected = renderAdminQueueList({ items: [], ...queueOptions });
       assert.ok(html.includes(expected));
     });
   });
@@ -501,6 +622,9 @@ describe("admin v2 SSR", () => {
     for (const t of ["Catalogue", "Daily", "Queue", "People", "Stats"]) assert.match(html, new RegExp(`>${t}<`));
     assert.match(html, /data-bn="table"/);
     assert.match(html, /HAPPILY EVER AFTER/);
-    assert.match(html, /1 puzzles in the catalogue/);
+    assert.match(html, /Catalogue · 1<\/h2>/);
+    assert.match(html, /data-bn="operations"/);
+    assert.match(html, /<h1 id="admin-title">Game administration<\/h1>/);
+    assert.doesNotMatch(html, /docs\/PRD/);
   });
 });
