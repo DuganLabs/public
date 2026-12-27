@@ -7,7 +7,7 @@ import { jobsRouter } from './jobs';
 function makeEnv() {
   const firstMock = vi.fn().mockResolvedValue(null);
   const allMock = vi.fn().mockResolvedValue({ results: [] });
-  const runMock = vi.fn().mockResolvedValue({});
+  const runMock = vi.fn().mockResolvedValue({ meta: { changes: 1 } });
   const bindMock = vi
     .fn()
     .mockReturnValue({ first: firstMock, all: allMock, run: runMock });
@@ -464,7 +464,7 @@ describe('POST /api/jobs/:id/paid', () => {
       .mockResolvedValueOnce({ id: 'j1', status: 'paid' });
     const res = await jobsRouter.fetch(postReq('/j1/paid', {}), env);
     expect(res.status).toBe(200);
-    // UPDATE jobs + UPDATE customers + INSERT activity_log
+    // INSERT activity_log + UPDATE jobs + UPDATE customers
     expect(runMock).toHaveBeenCalledTimes(3);
   });
 
@@ -1004,7 +1004,7 @@ describe('the assignee against schema.sql (GP-034)', () => {
 // could open: GET /:id/invoice needs the contractor's session. The public
 // page is keyed on `jobs.invoice_token`, which this mints. Over the real
 // schema, so the column and its partial unique index are the ones under test.
-describe('POST /api/jobs/:id/invoice mints the share link (GP-008)', () => {
+describe('POST /api/jobs/:id/invoice and /paid over the real schema (GP-008)', () => {
   const ROOT = resolve(__dirname, '../../../..');
   const WS = '00000000-0000-4000-8000-000000000001';
   const OWNER = '00000000-0000-4000-8000-000000000002';
@@ -1035,11 +1035,15 @@ describe('POST /api/jobs/:id/invoice mints the share link (GP-008)', () => {
   });
   afterEach(() => sqlite.close());
 
-  const invoice = () => {
+  const transition = (
+    action: 'invoice' | 'invoice/reviewed' | 'paid' | 'paid/reviewed',
+    body?: string,
+    workspace = WS,
+  ) => {
     const req = makeReq(
-      `/${JOB}/invoice`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' } },
-      WS,
+      `/${JOB}/${action}`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body },
+      workspace,
     );
     // The activity_log row's user_id is a real FK over the real schema.
     (req as unknown as Record<string, unknown>)['user'] = {
@@ -1048,6 +1052,414 @@ describe('POST /api/jobs/:id/invoice mints the share link (GP-008)', () => {
     };
     return jobsRouter.fetch(req, env);
   };
+  const invoice = () => transition('invoice');
+  const paid = () => transition('paid');
+  const snapshot = () =>
+    ['jobs', 'customers', 'activity_log', 'payments'].map((table) =>
+      sqlite.rows(table),
+    );
+
+  describe('GET /api/jobs/:id/billing-review', () => {
+    const read = (workspace = WS) =>
+      jobsRouter.fetch(makeReq(`/${JOB}/billing-review`, {}, workspace), env);
+
+    it('returns only the exact billing snapshot and the linked customer’s name', async () => {
+      sqlite.raw
+        .prepare(
+          "UPDATE customers SET email='unrelated@example.invalid', phone='5550100' WHERE id=?",
+        )
+        .run(CUSTOMER);
+      sqlite.raw
+        .prepare("UPDATE jobs SET notes='Staff notes' WHERE id=?")
+        .run(JOB);
+      const before = snapshot();
+      const result = await read();
+      expect(result.status).toBe(200);
+      expect(result.headers.get('cache-control')).toContain('no-store');
+      const expected = {
+        id: JOB,
+        jobNumber: 'JOB-0900',
+        customerId: CUSTOMER,
+        customerName: 'Jane Smith',
+        title: 'Panel upgrade',
+        total: 265213,
+        status: 'completed',
+        invoicedAt: null,
+      };
+      expect(await result.json()).toEqual({ data: expected });
+      expect(snapshot()).toEqual(before);
+      expect((await invoice()).status).toBe(200);
+      expect(await (await read()).json()).toEqual({
+        data: {
+          ...expected,
+          status: 'invoiced',
+          invoicedAt: expect.any(String),
+        },
+      });
+    });
+
+    it('never returns a customer from outside the job workspace', async () => {
+      expect((await read('other')).status).toBe(404);
+      sqlite.raw.exec(
+        "INSERT INTO workspaces (id, name) VALUES ('other', 'Other')",
+      );
+      sqlite.raw
+        .prepare(
+          "UPDATE customers SET workspace_id='other',first_name='Unrelated' WHERE id=?",
+        )
+        .run(CUSTOMER);
+      const response = await read();
+      expect(response.status).toBe(404);
+      expect(await response.text()).not.toContain('Unrelated');
+      expect((await read('other')).status).toBe(404);
+    });
+  });
+
+  describe('POST /api/jobs/:id/invoice/reviewed', () => {
+    const review = {
+      jobNumber: 'JOB-0900',
+      customerId: CUSTOMER,
+      total: 265213,
+    };
+    const issue = (body: unknown) =>
+      transition('invoice/reviewed', JSON.stringify(body));
+
+    it('requires the exact reviewed job, customer and whole cents before any claim', async () => {
+      const before = snapshot();
+      const batch = vi.spyOn(env.DB, 'batch');
+      for (const invalid of [
+        undefined,
+        null,
+        {},
+        ...Object.keys(review).map((key) => ({ ...review, [key]: undefined })),
+        { ...review, jobNumber: ' ' },
+        { ...review, customerId: '' },
+        { ...review, total: -1 },
+        { ...review, total: 0.01 },
+        { ...review, total: '265213' },
+        { ...review, total: Number.MAX_SAFE_INTEGER + 1 },
+        { ...review, invoicedAt: null },
+      ])
+        expect((await issue(invalid)).status).toBe(400);
+      expect(
+        (await transition('invoice/reviewed', JSON.stringify(review), 'other'))
+          .status,
+      ).toBe(404);
+      for (const change of [
+        { total: 265214 },
+        { customerId: 'other' },
+        { jobNumber: 'JOB-0901' },
+      ]) {
+        const response = await issue({ ...review, ...change });
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+          error: { code: 'JOB_CHANGED' },
+        });
+      }
+      expect(batch).not.toHaveBeenCalled();
+      expect(snapshot()).toEqual(before);
+    });
+
+    it('requires another review after a credit and issues the new amount only once', async () => {
+      const revised = { ...review, total: review.total - 1999 };
+      sqlite.raw
+        .prepare('UPDATE jobs SET total=? WHERE id=?')
+        .run(revised.total, JOB);
+      const before = snapshot();
+      expect((await issue(review)).status).toBe(409);
+      expect(snapshot()).toEqual(before);
+      const result = await issue(revised);
+      expect(result.status).toBe(200);
+      expect(await result.json()).toMatchObject({
+        data: {
+          id: JOB,
+          ...revised,
+          status: 'invoiced',
+          invoiceToken: expect.any(String),
+        },
+        share: { url: expect.stringContaining('/invoice/') },
+      });
+      const issued = snapshot();
+      expect((await issue(revised)).status).toBe(409);
+      expect((await invoice()).status).toBe(400);
+      expect(snapshot()).toEqual(issued);
+      expect(issued[1]).toEqual(before[1]);
+      expect(issued[3]).toEqual(before[3]);
+      expect(
+        sqlite.raw
+          .prepare(
+            "SELECT user_id FROM activity_log WHERE entity_id=? AND action='invoiced'",
+          )
+          .all(JOB),
+      ).toEqual([{ user_id: OWNER }]);
+    });
+
+    it.each([
+      "job_number='JOB-0901'",
+      "customer_id='other-customer'",
+      'total=28001',
+      "status='in_progress'",
+    ])(
+      'leaves no invoice, link or audit event when %s changes during the claim',
+      async (assignment) => {
+        sqlite.raw
+          .prepare(
+            "INSERT INTO customers(id,workspace_id,first_name,last_name,created_by) VALUES('other-customer',?,'Test','Customer',?)",
+          )
+          .run(WS, OWNER);
+        const batch = env.DB.batch.bind(env.DB);
+        let afterChange: ReturnType<typeof snapshot> | undefined;
+        env.DB.batch = async (statements) => {
+          env.DB.batch = batch;
+          sqlite.raw
+            .prepare('UPDATE jobs SET ' + assignment + ' WHERE id=?')
+            .run(JOB);
+          afterChange = snapshot();
+          return batch(statements);
+        };
+        const response = await issue(review);
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({
+          error: expect.objectContaining({ code: 'JOB_CHANGED' }),
+        });
+        expect(snapshot()).toEqual(afterChange);
+      },
+    );
+
+    it('accepts zero and never replaces the token of a concurrent invoice', async () => {
+      sqlite.raw.prepare('UPDATE jobs SET total=0 WHERE id=?').run(JOB);
+      const zero = { ...review, total: 0 };
+      const batch = env.DB.batch.bind(env.DB);
+      let first: ReturnType<typeof snapshot> | undefined;
+      env.DB.batch = async (statements) => {
+        env.DB.batch = batch;
+        const winner = await issue(zero);
+        expect(winner.status).toBe(200);
+        expect(await winner.json()).toMatchObject({
+          data: {
+            id: JOB,
+            total: 0,
+            status: 'invoiced',
+            invoiceToken: expect.any(String),
+          },
+        });
+        first = snapshot();
+        return batch(statements);
+      };
+      expect((await issue(zero)).status).toBe(409);
+      expect(snapshot()).toEqual(first);
+    });
+  });
+
+  describe('POST /api/jobs/:id/paid/reviewed', () => {
+    const review = () => {
+      const row = sqlite.raw
+        .prepare(
+          'SELECT job_number AS jobNumber, customer_id AS customerId, total, invoiced_at AS invoicedAt FROM jobs WHERE id=?',
+        )
+        .get(JOB);
+      if (!row) throw new Error('Missing fixture invoice');
+      return row;
+    };
+    const mark = (body: unknown) =>
+      transition('paid/reviewed', JSON.stringify(body));
+    const expectOneCredit = (total: number) => {
+      expect(
+        sqlite.raw
+          .prepare('SELECT status, paid_at FROM jobs WHERE id=?')
+          .get(JOB),
+      ).toEqual({ status: 'paid', paid_at: expect.any(String) });
+      expect(
+        sqlite.raw
+          .prepare(
+            'SELECT total_job_value, job_count FROM customers WHERE id=?',
+          )
+          .get(CUSTOMER),
+      ).toEqual({ total_job_value: total, job_count: 1 });
+      expect(
+        sqlite.raw
+          .prepare(
+            "SELECT user_id FROM activity_log WHERE entity_id=? AND action='paid'",
+          )
+          .all(JOB),
+      ).toEqual([{ user_id: OWNER }]);
+      expect(
+        sqlite.raw.prepare('SELECT id FROM payments WHERE job_id=?').all(JOB),
+      ).toEqual([]);
+    };
+
+    it('requires a complete, exact JSON review and never falls back to an unchecked mark', async () => {
+      expect((await invoice()).status).toBe(200);
+      const body = review();
+      const before = snapshot();
+      expect((await transition('paid/reviewed')).status).toBe(400);
+      expect((await transition('paid/reviewed', '{')).status).toBe(400);
+      for (const invalid of [
+        null,
+        [],
+        {},
+        ...Object.keys(body).map((key) => ({ ...body, [key]: undefined })),
+        { ...body, jobNumber: ' ' },
+        { ...body, customerId: '' },
+        { ...body, total: '265213' },
+        { ...body, total: -1 },
+        { ...body, total: 1.5 },
+        { ...body, total: Number.MAX_SAFE_INTEGER + 1 },
+        { ...body, invoicedAt: '' },
+        { ...body, invoicedAt: 0 },
+        { ...body, paid: true },
+      ])
+        expect((await mark(invalid)).status).toBe(400);
+      expect(snapshot()).toEqual(before);
+    });
+
+    it('refuses stale reviewed details before attempting a claim and scopes the job to its workspace', async () => {
+      expect((await invoice()).status).toBe(200);
+      const body = review();
+      const before = snapshot();
+      const batch = vi.spyOn(env.DB, 'batch');
+      expect(
+        (
+          await transition(
+            'paid/reviewed',
+            JSON.stringify(body),
+            'another-workspace',
+          )
+        ).status,
+      ).toBe(404);
+      for (const changed of [
+        { jobNumber: 'JOB-0901' },
+        { customerId: 'other' },
+        { total: 265214 },
+        { invoicedAt: null },
+        { invoicedAt: '2020-01-01T00:00:00Z' },
+      ]) {
+        const response = await mark({ ...body, ...changed });
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+          error: { code: 'JOB_CHANGED' },
+        });
+      }
+      expect(batch).not.toHaveBeenCalled();
+      expect(snapshot()).toEqual(before);
+    });
+
+    it.each([
+      "job_number='JOB-0901'",
+      "customer_id='other-customer'",
+      'invoiced_at=NULL',
+      'total=28001',
+      "status='completed'",
+    ])(
+      'makes no partial changes when %s changes after the read',
+      async (assignment) => {
+        expect((await invoice()).status).toBe(200);
+        const body = review();
+        sqlite.raw
+          .prepare(
+            "INSERT INTO customers(id,workspace_id,first_name,last_name,created_by) VALUES('other-customer',?,'Test','Customer',?)",
+          )
+          .run(WS, OWNER);
+        const batch = env.DB.batch.bind(env.DB);
+        let afterChange: ReturnType<typeof snapshot> | undefined;
+        env.DB.batch = async (statements) => {
+          env.DB.batch = batch;
+          sqlite.raw
+            .prepare('UPDATE jobs SET ' + assignment + ' WHERE id=?')
+            .run(JOB);
+          afterChange = snapshot();
+          return batch(statements);
+        };
+        const response = await mark(body);
+        expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({
+          error: { code: 'JOB_CHANGED' },
+        });
+        expect(snapshot()).toEqual(afterChange);
+        if (assignment === 'total=28001') {
+          expect((await mark(review())).status).toBe(200);
+          expectOneCredit(28001);
+        }
+      },
+    );
+
+    it('accepts a zero-value invoice and explicit null only for a legacy missing issue time', async () => {
+      expect((await invoice()).status).toBe(200);
+      sqlite.raw
+        .prepare('UPDATE jobs SET total=0, invoiced_at=NULL WHERE id=?')
+        .run(JOB);
+      const body = review();
+      expect(
+        (await mark({ ...body, invoicedAt: '2020-01-01T00:00:00Z' })).status,
+      ).toBe(409);
+      expect((await mark(body)).status).toBe(200);
+      expectOneCredit(0);
+    });
+
+    it('lets only one reviewed mark claim a job even when both reads saw the invoice', async () => {
+      expect((await invoice()).status).toBe(200);
+      const body = review();
+      const batch = env.DB.batch.bind(env.DB);
+      env.DB.batch = async (statements) => {
+        env.DB.batch = batch;
+        const winner = await mark(body);
+        expect(winner.status).toBe(200);
+        expect(await winner.json()).toMatchObject({
+          data: { id: JOB, status: 'paid', total: 265213 },
+        });
+        return batch(statements);
+      };
+      expect((await mark(body)).status).toBe(409);
+      expect((await mark(body)).status).toBe(409);
+      expect((await paid()).status).toBe(400);
+      expectOneCredit(265213);
+    });
+  });
+
+  it('rolls back the job and audit if the customer update fails', async () => {
+    expect((await invoice()).status).toBe(200);
+    sqlite.raw
+      .exec(`CREATE TEMP TRIGGER fail_total BEFORE UPDATE OF total_job_value
+      ON customers BEGIN SELECT RAISE(ABORT, 'fixture failure'); END`);
+    await expect(paid()).rejects.toThrow(/fixture failure/);
+    expect(
+      sqlite.raw
+        .prepare('SELECT status, paid_at FROM jobs WHERE id = ?')
+        .get(JOB),
+    ).toEqual({ status: 'invoiced', paid_at: null });
+    expect(
+      sqlite.raw
+        .prepare(
+          "SELECT id FROM activity_log WHERE entity_id = ? AND action = 'paid'",
+        )
+        .all(JOB),
+    ).toHaveLength(0);
+    expect(
+      sqlite.raw
+        .prepare(
+          'SELECT total_job_value, job_count FROM customers WHERE id = ?',
+        )
+        .get(CUSTOMER),
+    ).toEqual({ total_job_value: 0, job_count: 0 });
+  });
+
+  it.each(['invoice', 'paid'] as const)(
+    'refuses %s when the customer belongs to another workspace',
+    async (action) => {
+      if (action === 'paid') expect((await invoice()).status).toBe(200);
+      sqlite.raw.exec(
+        "INSERT INTO workspaces (id, name) VALUES ('other', 'Other')",
+      );
+      sqlite.raw
+        .prepare("UPDATE customers SET workspace_id = 'other' WHERE id = ?")
+        .run(CUSTOMER);
+      const snapshot = () =>
+        ['jobs', 'customers', 'activity_log'].map((t) => sqlite.rows(t));
+      const before = snapshot();
+      expect((await transition(action)).status).toBe(409);
+      expect(snapshot()).toEqual(before);
+    },
+  );
 
   type Body = {
     data: { status: string; invoiceToken?: string };

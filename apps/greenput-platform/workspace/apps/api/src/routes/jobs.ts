@@ -1,4 +1,5 @@
 import { IRequest, Router } from 'itty-router';
+import { z } from 'zod';
 import type { Env } from '../env';
 import { changeOrderRequired } from '../lib/change-order-required';
 import { json, error, notFound, newId, paginate } from '../lib/response';
@@ -195,6 +196,24 @@ jobsRouter.get('/schedule', async (req: IRequest, env: Env) => {
 
   // Not paginated: a week is a bounded window, and the calendar needs all of it.
   return entityArray(WIRE_SCHEDULE_BLOCK, rows.results);
+});
+
+// Read only the recipient and job facts needed to review a billing action.
+// No customer history, contact details, team notes or invoice token.
+jobsRouter.get('/:id/billing-review', async (req: IRequest, env: Env) => {
+  const data = await env.DB.prepare(
+    `SELECT j.id, j.job_number AS jobNumber, j.title, j.status, j.total,
+            j.invoiced_at AS invoicedAt, j.customer_id AS customerId,
+            trim(coalesce(c.first_name, '') || ' ' || coalesce(c.last_name, '')) AS customerName
+       FROM jobs j
+       JOIN customers c ON c.id = j.customer_id AND c.workspace_id = j.workspace_id
+      WHERE j.id = ? AND j.workspace_id = ?`,
+  )
+    .bind(req.params!['id'], req.workspaceId)
+    .first();
+  const response = data ? json({ data }) : notFound('Job');
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 });
 
 // GET /api/jobs/:id
@@ -655,6 +674,38 @@ jobsRouter.get('/:id/invoice', async (req: IRequest, env: Env) => {
   });
 });
 
+// Recheck the job's billing state inside the D1 batch. Only a request that
+// inserted its own audit row may change the job or credit the customer.
+// Concurrent retries that passed the initial read therefore write nothing.
+const BILLING_CLAIM = `
+  INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, created_at)
+  SELECT ?, j.workspace_id, ?, 'job', j.id, ?, ?
+  FROM jobs j JOIN customers c ON c.id = j.customer_id AND c.workspace_id = j.workspace_id
+  WHERE j.id = ? AND j.workspace_id = ? AND j.status = ? AND j.customer_id = ? AND j.total = ?`;
+
+// Separate reviewed routes prevent older servers silently ignoring the
+// operator's snapshot. Preserve the original endpoints for existing clients.
+const invoiceReview = z.strictObject({
+  jobNumber: z.string().regex(/\S/),
+  customerId: z.string().regex(/\S/),
+  total: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+});
+const paidReview = invoiceReview.extend({
+  invoicedAt: z.string().regex(/\S/).nullable(),
+});
+const changedInvoice = () =>
+  error('The job changed. Review the invoice again.', 409, 'JOB_CHANGED');
+function matchesReview(
+  job: Record<string, unknown>,
+  review: z.infer<typeof invoiceReview>,
+) {
+  return (
+    job['job_number'] === review.jobNumber &&
+    job['customer_id'] === review.customerId &&
+    job['total'] === review.total
+  );
+}
+
 // POST /api/jobs/:id/invoice — mark invoiced and mint the share link.
 //
 // This used to flip the status and nothing else: "Send invoice" in the
@@ -665,7 +716,21 @@ jobsRouter.get('/:id/invoice', async (req: IRequest, env: Env) => {
 // `{ data, share }` with that URL and a message the contractor pastes into
 // their own email or SMS (GP-008). Nothing is sent from here, and the copy
 // never says it was.
-jobsRouter.post('/:id/invoice', async (req: IRequest, env: Env) => {
+jobsRouter.post(
+  '/:id/invoice/reviewed',
+  validate(invoiceReview),
+  (req: IRequest, env: Env) =>
+    markInvoiced(req, env, req.validatedBody as z.infer<typeof invoiceReview>),
+);
+jobsRouter.post('/:id/invoice', (req: IRequest, env: Env) =>
+  markInvoiced(req, env, null),
+);
+
+async function markInvoiced(
+  req: IRequest,
+  env: Env,
+  review: z.infer<typeof invoiceReview> | null,
+) {
   const workspaceId = (req as any).workspaceId;
   const user = (req as any).user;
   const jobId = req.params!['id'];
@@ -678,29 +743,51 @@ jobsRouter.post('/:id/invoice', async (req: IRequest, env: Env) => {
 
   if (!job) return notFound('Job');
   if (job['status'] !== 'completed')
-    return error('Job must be completed before invoicing');
+    return review === null
+      ? error('Job must be completed before invoicing')
+      : changedInvoice();
+  if (review !== null && !matchesReview(job, review)) return changedInvoice();
 
   const now = new Date().toISOString();
   // A random UUID, never the job id or number: the token IS the
   // authorisation to read the invoice, so it must not be derivable.
   const invoiceToken = newId();
-  await env.DB.prepare(
-    'UPDATE jobs SET status = ?, invoiced_at = ?, invoice_token = ?, updated_at = ? WHERE id = ?',
-  )
-    .bind('invoiced', now, invoiceToken, now, jobId)
-    .run();
+  const activityId = newId();
+  // The existing claim rechecks the same customer, total, workspace and
+  // completed state. Bind the reviewed job number in that transaction too.
+  const claimSql =
+    review === null ? BILLING_CLAIM : BILLING_CLAIM + ' AND j.job_number = ?';
+  const [claim] = await env.DB.batch([
+    env.DB.prepare(claimSql).bind(
+      activityId,
+      user.id,
+      'invoiced',
+      now,
+      jobId,
+      workspaceId,
+      'completed',
+      job['customer_id'],
+      job['total'],
+      ...(review === null ? [] : [review.jobNumber]),
+    ),
+    env.DB.prepare(
+      `UPDATE jobs SET status = 'invoiced', invoiced_at = ?, invoice_token = ?, updated_at = ?
+       WHERE id = ? AND workspace_id = ? AND EXISTS (SELECT 1 FROM activity_log WHERE id = ?)`,
+    ).bind(now, invoiceToken, now, jobId, workspaceId, activityId),
+  ]);
+  if (claim?.meta.changes !== 1) {
+    if (review !== null) return changedInvoice();
+    return error(
+      'Job is no longer eligible for invoicing',
+      409,
+      'INVALID_TRANSITION',
+    );
+  }
 
-  await env.DB.prepare(
-    `
-    INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, created_at)
-    VALUES (?, ?, ?, 'job', ?, 'invoiced', ?)
-  `,
+  const updated = await env.DB.prepare(
+    'SELECT * FROM jobs WHERE id = ? AND workspace_id = ?',
   )
-    .bind(newId(), workspaceId, user.id, jobId, now)
-    .run();
-
-  const updated = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?')
-    .bind(jobId)
+    .bind(jobId, workspaceId)
     .first<Record<string, unknown>>();
   const updatedItems = await env.DB.prepare(
     'SELECT * FROM job_line_items WHERE job_id = ?',
@@ -721,9 +808,9 @@ jobsRouter.post('/:id/invoice', async (req: IRequest, env: Env) => {
       custom_domain_status: string | null;
     }>();
   const customer = await env.DB.prepare(
-    'SELECT first_name FROM customers WHERE id = ?',
+    'SELECT first_name FROM customers WHERE id = ? AND workspace_id = ?',
   )
-    .bind(job['customer_id'] as string)
+    .bind(job['customer_id'] as string, workspaceId)
     .first<{ first_name: string }>();
   const origin = workspace ? tenantOrigin(env, workspace) : null;
   const share =
@@ -738,10 +825,25 @@ jobsRouter.post('/:id/invoice', async (req: IRequest, env: Env) => {
   return entityShared(WIRE_JOB, updated, share, {
     lineItems: toWireList(WIRE_JOB_LINE_ITEM, updatedItems.results),
   });
-});
+}
 
-// POST /api/jobs/:id/paid
-jobsRouter.post('/:id/paid', async (req: IRequest, env: Env) => {
+jobsRouter.post(
+  '/:id/paid/reviewed',
+  validate(paidReview),
+  (req: IRequest, env: Env) =>
+    markPaid(req, env, req.validatedBody as z.infer<typeof paidReview>),
+);
+
+// Preserve the original status-only endpoint for existing clients.
+jobsRouter.post('/:id/paid', (req: IRequest, env: Env) =>
+  markPaid(req, env, null),
+);
+
+async function markPaid(
+  req: IRequest,
+  env: Env,
+  review: z.infer<typeof paidReview> | null,
+) {
   const workspaceId = (req as any).workspaceId;
   const user = (req as any).user;
   const jobId = req.params!['id'];
@@ -754,40 +856,60 @@ jobsRouter.post('/:id/paid', async (req: IRequest, env: Env) => {
 
   if (!job) return notFound('Job');
   if (job['status'] !== 'invoiced')
-    return error('Job must be invoiced before marking as paid');
+    return review === null
+      ? error('Job must be invoiced before marking as paid')
+      : changedInvoice();
+  if (
+    review !== null &&
+    (!matchesReview(job, review) || job['invoiced_at'] !== review.invoicedAt)
+  )
+    return changedInvoice();
 
   const now = new Date().toISOString();
-  await env.DB.prepare(
-    'UPDATE jobs SET status = ?, paid_at = ?, updated_at = ? WHERE id = ?',
-  )
-    .bind('paid', now, now, jobId)
-    .run();
-
-  // Update customer total_job_value and job_count
+  const activityId = newId();
   const customerId = job['customer_id'] as string;
-  await env.DB.prepare(
-    `
-    UPDATE customers SET
-      total_job_value = total_job_value + ?,
-      job_count = job_count + 1,
-      updated_at = ?
-    WHERE id = ?
-  `,
-  )
-    .bind(job['total'] as number, now, customerId)
-    .run();
+  // BILLING_CLAIM already checks status, workspace, customer and total.
+  // Bind the remaining reviewed fields in the same atomic claim. IS matches
+  // a null issue time only when it is still absent on the stored invoice.
+  const claimSql =
+    review === null
+      ? BILLING_CLAIM
+      : BILLING_CLAIM + ' AND j.job_number = ? AND j.invoiced_at IS ?';
+  const [claim] = await env.DB.batch([
+    env.DB.prepare(claimSql).bind(
+      activityId,
+      user.id,
+      'paid',
+      now,
+      jobId,
+      workspaceId,
+      'invoiced',
+      customerId,
+      job['total'],
+      ...(review === null ? [] : [review.jobNumber, review.invoicedAt]),
+    ),
+    env.DB.prepare(
+      `UPDATE jobs SET status = 'paid', paid_at = ?, updated_at = ?
+       WHERE id = ? AND workspace_id = ? AND EXISTS (SELECT 1 FROM activity_log WHERE id = ?)`,
+    ).bind(now, now, jobId, workspaceId, activityId),
+    env.DB.prepare(
+      `UPDATE customers SET total_job_value = total_job_value + ?, job_count = job_count + 1, updated_at = ?
+       WHERE id = ? AND workspace_id = ? AND EXISTS (SELECT 1 FROM activity_log WHERE id = ?)`,
+    ).bind(job['total'], now, customerId, workspaceId, activityId),
+  ]);
+  if (claim?.meta.changes !== 1) {
+    if (review !== null) return changedInvoice();
+    return error(
+      'Job is no longer eligible to be marked paid',
+      409,
+      'INVALID_TRANSITION',
+    );
+  }
 
-  await env.DB.prepare(
-    `
-    INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, created_at)
-    VALUES (?, ?, ?, 'job', ?, 'paid', ?)
-  `,
+  const updated = await env.DB.prepare(
+    'SELECT * FROM jobs WHERE id = ? AND workspace_id = ?',
   )
-    .bind(newId(), workspaceId, user.id, jobId, now)
-    .run();
-
-  const updated = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?')
-    .bind(jobId)
+    .bind(jobId, workspaceId)
     .first<Record<string, unknown>>();
   const updatedItems = await env.DB.prepare(
     'SELECT * FROM job_line_items WHERE job_id = ?',
@@ -797,7 +919,7 @@ jobsRouter.post('/:id/paid', async (req: IRequest, env: Env) => {
   return entity(WIRE_JOB, updated, {
     lineItems: toWireList(WIRE_JOB_LINE_ITEM, updatedItems.results),
   });
-});
+}
 
 // POST /api/jobs/:id/no-show — the customer never showed for a scheduled
 // job: with an inside-window cancel, one of the two forfeit cases in
