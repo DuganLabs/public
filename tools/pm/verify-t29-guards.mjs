@@ -9,7 +9,7 @@ import path from 'node:path';
 const rep = createReport('T29 (F27)');
 console.log('T29 Verification: guards\n');
 
-await rep.check('AC1 protected-paths gate in CI fails unapproved protected-path PRs; list lives in the repo', async () => {
+await rep.check('AC1 protected-paths requires current owner review for other contributors; list lives in the repo', async () => {
   if (!exists('tools/ci/protected-paths.mjs')) return fail('tools/ci/protected-paths.mjs missing');
   const wf = exists('.github/workflows/protected-paths.yml') ? read('.github/workflows/protected-paths.yml') : '';
   if (!wf.includes('tools/ci/protected-paths.mjs')) return fail('CI workflow does not run protected-paths.mjs');

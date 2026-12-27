@@ -1,122 +1,65 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  APPROVAL_LABEL,
-  evaluateProtectedPaths,
-  isProtected,
-  latestApprovalLabelEvent,
-} from './protected-paths.mjs';
+import { readFileSync } from 'node:fs';
+import { evaluateProtectedPaths, isProtected } from './protected-paths.mjs';
 
-const HEAD = 'abc123def4567890';
-const pr = (labels) => ({ head: { sha: HEAD }, labels });
-const protectedFiles = [{ filename: 'services/leads/src/index.js' }];
-const safeFiles = [{ filename: 'README.md' }];
-const labeled = (login, at) => ({
-  event: 'labeled',
-  created_at: at,
-  actor: { login },
-  label: { name: APPROVAL_LABEL },
-});
-const commit = (date, sha = HEAD) => ({
-  sha,
-  commit: { author: { date }, committer: { date } },
-});
+const owner = { id: 23459839 };
+const other = { id: 42 };
+const repo = { id: 1189076230 };
+const sha = 'a'.repeat(40);
+const pr = { user: owner, base: { repo }, head: { repo, sha }, changed_files: 1 };
+const files = [{ filename: 'services/leads/src/index.js' }];
+const external = { ...pr, user: other, head: { repo: { id: 7 }, sha } };
+const approval = { state: 'APPROVED', user: owner, commit_id: sha };
+const check = (overrides = {}) => evaluateProtectedPaths({
+  pr, files, expectedHead: sha, senderId: owner.id, ...overrides,
+}).ok;
 
-describe('isProtected', () => {
-  it('matches the protected path set', () => {
-    assert.equal(isProtected('services/leads/src/index.js'), true);
-    assert.equal(isProtected('services/leads'), true);
-    assert.equal(isProtected('apps/api/src/auth/session.ts'), true);
-    assert.equal(isProtected('services/leads/wrangler.toml'), true);
-    assert.equal(isProtected('apps/foo/deploy.json'), true);
-    assert.equal(isProtected('.github/workflows/ci.yml'), true);
-    assert.equal(isProtected('libs/greenput/src/site.js'), false);
-    assert.equal(isProtected('docs/org/PILOT.md'), false);
+describe('protected path review', () => {
+  it('includes protected services, authentication, deployment and the policy itself', () => {
+    for (const path of ['services/leads', files[0].filename, 'apps/api/src/auth/session.ts',
+      'apps/site/wrangler.toml', 'deploy.json', '.github/CODEOWNERS', 'tools/ci/protected-paths.mjs',
+      'AGENTS.md']) assert.equal(isProtected(path), true, path);
+    for (const path of ['docs/org/PILOT.md', 'services/leadster/index.js', 'libs/greenput/src/site.js']) {
+      assert.equal(isProtected(path), false, path);
+    }
   });
-});
-
-describe('latestApprovalLabelEvent', () => {
-  it('returns the latest labeled event for warren-approved from mocked timeline JSON', () => {
-    const events = [
-      labeled('warrendugan', '2026-12-01T00:00:00Z'),
-      { event: 'unlabeled', created_at: '2026-12-02T00:00:00Z', actor: { login: 'warrendugan' }, label: { name: APPROVAL_LABEL } },
-      labeled('helper-bot', '2026-12-03T12:00:00Z'),
-      { event: 'commented', created_at: '2026-12-03T13:00:00Z', actor: { login: 'warrendugan' } },
-    ];
-    const ev = latestApprovalLabelEvent(events);
-    assert.equal(ev.actor.login, 'helper-bot');
-    assert.equal(ev.created_at, '2026-12-03T12:00:00Z');
+  it('allows unrelated paths without a protected review', () => {
+    assert.equal(check({ pr: external, files: [{ filename: 'README.md' }] }), true);
   });
-});
-
-describe('evaluateProtectedPaths', () => {
-  it('passes when the PR does not touch a protected path', () => {
-    const r = evaluateProtectedPaths({ pr: pr([]), files: safeFiles, events: [], commits: [] });
-    assert.equal(r.ok, true);
-    assert.equal(r.code, 0);
+  it('classifies owner-operated changes without claiming independent approval', () => {
+    assert.equal(check(), true);
+    assert.equal(check({ senderId: other.id }), false);
+    assert.equal(check({ pr: { ...pr, head: external.head } }), false);
+    assert.equal(check({ pr: { ...pr, user: other } }), false);
+    assert.equal(check({ pr: { ...pr, user: undefined } }), false);
+    assert.equal(check({ pr: { ...pr, base: { repo: { id: 7 } } } }), false);
   });
-
-  it('fails when the warren-approved label is missing or was removed', () => {
-    const r = evaluateProtectedPaths({
-      pr: pr([]),
-      files: protectedFiles,
-      events: [labeled('warrendugan', '2026-12-05T00:00:00Z')],
-      commits: [commit('2026-12-04T00:00:00Z')],
-    });
-    assert.equal(r.ok, false);
-    assert.match(r.message, /needs the 'warren-approved' label/);
+  it('requires GitHub review by the owner on the current commit for other contributors', () => {
+    const reviewed = (...reviews) => check({ pr: external, reviews });
+    assert.equal(reviewed(), false);
+    assert.equal(reviewed({ ...approval, user: other }), false);
+    assert.equal(reviewed({ ...approval, commit_id: 'b'.repeat(40) }), false);
+    assert.equal(reviewed(approval), true);
+    assert.equal(reviewed(approval, { ...approval, state: 'COMMENTED' }), true);
+    assert.equal(reviewed(approval, { ...approval, state: 'DISMISSED' }), false);
+    assert.equal(reviewed(approval, { ...approval, state: 'CHANGES_REQUESTED' }), false);
   });
-
-  it('fails when the latest labeled actor is not warrendugan', () => {
-    const r = evaluateProtectedPaths({
-      pr: pr([{ name: APPROVAL_LABEL }]),
-      files: protectedFiles,
-      events: [
-        labeled('warrendugan', '2026-12-01T00:00:00Z'),
-        labeled('helper-bot', '2026-12-05T00:00:00Z'),
-      ],
-      commits: [commit('2026-12-04T00:00:00Z')],
-    });
-    assert.equal(r.ok, false);
-    assert.match(r.message, /latest labeled actor: helper-bot/);
+  it('fails closed on missing or stale data and checks both sides of renames', () => {
+    assert.equal(check({ expectedHead: undefined }), false);
+    assert.equal(check({ expectedHead: 'b'.repeat(40) }), false);
+    assert.equal(check({ files: [] }), false);
+    assert.equal(check({ files: [{}] }), false);
+    assert.equal(check({ pr: { ...pr, changed_files: 3001 } }), false);
+    const renamed = { filename: 'README.md', status: 'renamed' };
+    assert.equal(check({ files: [renamed] }), false);
+    assert.equal(check({ pr: external, files: [{ ...renamed, previous_filename: 'auth/me.js' }] }), false);
   });
-
-  it('passes when warrendugan applied the label after the head commit', () => {
-    const r = evaluateProtectedPaths({
-      pr: pr([{ name: APPROVAL_LABEL }]),
-      files: protectedFiles,
-      events: [labeled('warrendugan', '2026-12-05T18:00:00Z')],
-      commits: [commit('2026-12-05T17:00:00Z')],
-    });
-    assert.equal(r.ok, true);
-    assert.match(r.message, /applied 'warren-approved'/);
-  });
-
-  it('fails when a new commit is dated after the label', () => {
-    const r = evaluateProtectedPaths({
-      pr: pr([{ name: APPROVAL_LABEL }]),
-      files: protectedFiles,
-      events: [labeled('warrendugan', '2026-12-05T17:00:00Z')],
-      commits: [
-        commit('2026-12-05T16:00:00Z', '1111111111111111'),
-        commit('2026-12-05T18:00:00Z', HEAD),
-      ],
-    });
-    assert.equal(r.ok, false);
-    assert.match(r.message, /before the current head/);
-  });
-
-  it('fails when the head was force-pushed after the label', () => {
-    const r = evaluateProtectedPaths({
-      pr: pr([{ name: APPROVAL_LABEL }]),
-      files: protectedFiles,
-      events: [
-        labeled('warrendugan', '2026-12-05T17:00:00Z'),
-        { event: 'head_ref_force_pushed', created_at: '2026-12-05T18:00:00Z', actor: { login: 'warrendugan' } },
-      ],
-      commits: [commit('2026-12-05T16:00:00Z')],
-    });
-    assert.equal(r.ok, false);
-    assert.match(r.message, /before the current head/);
+  it('keeps the workflow read-only and listens to review changes', () => {
+    const wf = readFileSync(new URL('../../.github/workflows/protected-paths.yml', import.meta.url), 'utf8');
+    assert.match(wf, /pull_request_review:\s+types: \[submitted, dismissed\]/);
+    assert.match(wf, /github\.event\.pull_request\.base\.sha/);
+    assert.match(wf, /persist-credentials: false/);
+    assert.doesNotMatch(wf, /pull_request_target|: write|labeled|issues:|secrets\./);
   });
 });

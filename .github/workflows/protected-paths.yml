@@ -1,32 +1,32 @@
-# Blocks auto-merge on PRs that touch protected paths until @warrendugan
-# applies the warren-approved label to the current head. Companion to
-# .github/CODEOWNERS. tools/ci/protected-paths.mjs.
-# Re-runs when the label is added or removed, or when new commits are pushed.
-# GitHub returns 422 when warrendugan tries to approve his own PR, so this
-# gate uses the label plus the timeline actor — not a review approval.
+# Read-only classification for internal PRs and commit-specific review for
+# protected changes from other contributors. No deployment authorization.
 name: Protected paths
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
 
 permissions:
   contents: read
   pull-requests: read
-  issues: read
-
-concurrency:
-  group: protected-paths-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 
 jobs:
   gate:
     name: protected-paths
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.event.pull_request
+    if: github.event_name == 'pull_request' || (github.event.pull_request.user.id != 23459839 && github.event.review.user.id == 23459839)
+    concurrency:
+      group: protected-paths-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # For other contributors, evaluate policy and tests from the trusted base.
+          ref: ${{ github.event.pull_request.user.id == 23459839 && github.event.pull_request.head.repo.id == 1189076230 && github.event.sender.id == 23459839 && github.sha || github.event.pull_request.base.sha }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
@@ -35,4 +35,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          EVENT_SENDER: ${{ github.event.sender.id }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

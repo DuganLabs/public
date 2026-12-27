@@ -15,7 +15,7 @@ Gate: a flow type (today email-subscribe) is offered to customers only after all
 1. Scaffold the site: node tools/scripts/new-app.mjs example.com (GreenPut tenant on createTenant; seeds apps/<name>/pm and prints the live-steps checklist, also docs/greenput/onboarding-micro-site.md).
 2. In the tenant content.json set signup.enabled and signup.doubleOptIn.enabled to true, with the Turnstile site key.
 3. In the site wrangler.toml declare the LEADS service binding to dl-leads and the production [[send_email]] binding EMAIL with allowed_sender_addresses = ["hello@notify.greenput.com"]. Staging declares no EMAIL binding, so it never sends.
-4. Make sure the deploy pushes EMAIL_FROM and MAIL_SENDING (listed in the site's deploy.json secrets). Changing deploy.json or wrangler.toml is a protected path and needs the warren-approved label.
+4. Make sure the deploy pushes EMAIL_FROM and MAIL_SENDING (listed in the site's deploy.json secrets). Changing deploy.json or wrangler.toml is a protected path covered by the review policy in AGENTS.md.
 5. The mailer is live only when the EMAIL binding, a valid EMAIL_FROM and MAIL_SENDING=on all exist. With double opt-in on, a missing sender makes the confirmation send fail (no-sender-configured) and the visitor sees "Try again later".
 6. Deploy through CI. Then check the domain appears on /scorecard (migrated list) and that a real signup produces a sent count.
 

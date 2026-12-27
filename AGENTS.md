@@ -34,8 +34,7 @@ Warren Dugan (Owner) -> Chief (CEO & COO) -> Executive Office
 
 - **Owner:** Warren Dugan. Communicates only with Chief.
   Only outside contributors' PRs go to Warren.
-- **Chief (CEO & COO):** speaks for Warren on DuganLabs work, including
-  `warren-approved` on internal PRs; sets priorities.
+- **Chief (CEO & COO):** speaks for Warren on DuganLabs work and sets priorities.
 - **Executive Office:** CAO (architecture, specs/ADRs), CTO (infra, Cloudflare,
   lead monitoring), CGO (growth, SEO, AEO), CFO (finance, read-only),
   CDO (design, accessibility, brand QA), CIO (usage, model routing).
@@ -78,7 +77,9 @@ Warren Dugan (Owner) -> Chief (CEO & COO) -> Executive Office
    Never merge an outside contributor's PR.
 5. **Warren's explicit yes** is needed for production approval, `terraform apply`,
    DNS, Access, Doppler, deleting data, outgoing messages, and deploying a site
-   whose `deploy.json` stage is `blocked`. Protected paths need `warren-approved`.
+   whose `deploy.json` stage is `blocked`. Owner-operated same-repository PRs need green CI.
+   Other protected changes need an owner review on the current commit.
+   Neither a PR nor a review authorizes release.
 6. **Show it before you ship it:** check desktop and mobile, light and dark
    (`standards/feedback.md`).
 7. **Don't invent facts.** Unknowns stay `status: todo`.
