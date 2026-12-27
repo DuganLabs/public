@@ -1,6 +1,6 @@
 # DuganLabs monorepo CI/CD. Public repo, so standard runners are free.
-# One install per run; Nx affected vs the last green main; build once and deploy the
-# same artifact staging -> production (production gated by the GitHub environment).
+# PRs and pushes verify only. A release requires an explicit main revision,
+# named apps and a stage selection. Staging and production share one build.
 #
 # Secrets (Doppler duganlabs/repository -> GitHub sync): CLOUDFLARE_API_TOKEN,
 # CLOUDFLARE_ACCOUNT_ID, OWNER_*, DL_LEADS_* (mapped below to TURNSTILE_SECRETS /
@@ -28,13 +28,22 @@ on:
     paths-ignore: ['*.md', 'docs/**', 'standards/**', '.github/*.md', '.vscode/**', 'LICENSE']
   workflow_dispatch:
     inputs:
+      release_target:
+        description: 'Checks only, staging only, or staging followed by production'
+        type: choice
+        default: check-only
+        options: [check-only, staging, staging-and-production]
+      release_revision:
+        description: 'Full reviewed main commit SHA for a release'
+        type: string
+        default: ''
       deploy_apps:
-        description: 'Optional: "all" or comma-separated app names (e.g. leads,t4bs,t4bs-game) to build & deploy on manual run'
+        description: 'Exact comma-separated deployable project names for a release'
         required: false
         default: ''
         type: string
       force_deploy:
-        description: 'Deploy every selected app to both stages even when its bundle is unchanged since the last successful deploy (e.g. after rotating a secret)'
+        description: 'Include unchanged bundles within the selected release scope'
         required: false
         default: false
         type: boolean
@@ -130,17 +139,37 @@ jobs:
       # Base = last successful CI on main, so main only re-checks what changed
       # since the last green deploy.
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      - name: Validate manual release scope before selecting projects
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TARGET: ${{ inputs.release_target }}
+          REVISION: ${{ inputs.release_revision }}
+          APPS: ${{ inputs.deploy_apps }}
+          FORCE: ${{ inputs.force_deploy }}
+        run: |
+          if [[ "$TARGET" == check-only && -z "$APPS" && -z "$REVISION" && "$FORCE" == false ]]; then
+            exit 0
+          fi
+          if [[ "$GITHUB_REF" != refs/heads/main || ! "$REVISION" =~ ^[0-9a-f]{40}$ ||
+                "$REVISION" != "$GITHUB_SHA" || ( "$TARGET" != staging && "$TARGET" != staging-and-production ) ||
+                ! "$APPS" =~ ^[a-z0-9][a-z0-9-]*(,[a-z0-9][a-z0-9-]*)*$ ]]; then
+            echo '::error::Choose a release stage, exact main SHA and explicit project names, or leave all inputs at their defaults.'
+            exit 1
+          fi
+          deployable=$(pnpm exec nx show projects --with-target deploy --json)
+          DEPLOYABLE="$deployable" node -e '
+            const apps = process.env.APPS.split(",");
+            const known = new Set(JSON.parse(process.env.DEPLOYABLE));
+            if (new Set(apps).size !== apps.length || apps.some(a => a === "all" || !known.has(a))) {
+              throw Error("Use unique, exact deployable project names.");
+            }'
       - name: nx affected (check, test, build)
         env:
           NX_CLOUD_ACCESS_TOKEN: ${{ steps.cloud.outputs.use == 'true' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
           DISPATCH_APPS: ${{ inputs.deploy_apps || '' }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -n "$DISPATCH_APPS" ]]; then
-            if [[ "$DISPATCH_APPS" == "all" ]]; then
-              pnpm exec nx run-many -t check test build --parallel=3
-            else
-              pnpm exec nx run-many -t check test build --projects="$DISPATCH_APPS" --parallel=3
-            fi
+            pnpm exec nx run-many -t check test build --projects="$DISPATCH_APPS" --parallel=3
           else
             pnpm exec nx affected -t check test build --parallel=3
           fi
@@ -154,11 +183,7 @@ jobs:
           DISPATCH_APPS: ${{ inputs.deploy_apps || '' }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && -n "$DISPATCH_APPS" ]]; then
-            if [[ "$DISPATCH_APPS" == "all" ]]; then
-              apps=$(pnpm exec nx show projects --with-target deploy --json)
-            else
-              apps=$(pnpm exec nx show projects --projects="$DISPATCH_APPS" --with-target deploy --json)
-            fi
+            apps=$(pnpm exec nx show projects --projects="$DISPATCH_APPS" --with-target deploy --json)
             e2e='[]'
           else
             # Deploy exactly what nx affected built. "--affected --with-target deploy" is
@@ -254,12 +279,42 @@ jobs:
         env:
           NX_NO_CLOUD: 'true'
 
-  # Same artifact to staging, then production (environment protection rule =
-  # Warren's approval). No rebuild, no second install. deploy.sh skips any stage
-  # marked "blocked" in apps/<app>/deploy.json (e.g. live sites before cut-over).
+  # A plan can retain build artifacts for review on any main run. Only an
+  # explicit dispatch may consume it. No repository checkout or secrets here.
+  release-scope:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_revision == github.sha && (inputs.release_target == 'staging' || inputs.release_target == 'staging-and-production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Check actual selection, stage subsets and fingerprint records
+        env:
+          REQUESTED: ${{ inputs.deploy_apps }}
+          SELECTED: ${{ needs.verify.outputs.deploy_apps }}
+          STAGING: ${{ needs.verify.outputs.staging_apps }}
+          PRODUCTION: ${{ needs.verify.outputs.production_apps }}
+          KEYS: ${{ needs.verify.outputs.deploy_keys }}
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const apps = process.env.REQUESTED.split(',');
+          const selected = JSON.parse(process.env.SELECTED);
+          assert.deepEqual(selected.sort(), apps.sort());
+          const keys = JSON.parse(process.env.KEYS);
+          for (const stage of ['staging', 'production']) {
+            const matrix = JSON.parse(process.env[stage.toUpperCase()]);
+            assert(Array.isArray(matrix) && matrix.length === new Set(matrix).size);
+            for (const app of matrix) {
+              assert(apps.includes(app), 'unrequested project');
+              assert(keys[stage]?.[app]?.startsWith('deployed-v1__' + stage + '__' + app + '__'), 'missing fingerprint');
+            }
+          }
+          NODE
+
   deploy-staging:
-    needs: [verify, e2e]
-    if: always() && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.staging_apps != '[]' && needs.verify.outputs.staging_apps != ''
+    needs: [verify, e2e, release-scope]
+    if: always() && github.event_name == 'workflow_dispatch' && needs.release-scope.result == 'success' && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.staging_apps != '[]' && needs.verify.outputs.staging_apps != ''
     strategy:
       fail-fast: false
       matrix:
@@ -315,8 +370,8 @@ jobs:
   # Runs when staging succeeded, or when no staging deploy was needed (staging_apps empty:
   # unchanged bundles, or production-only legacy sites) and verify/e2e passed.
   deploy-production:
-    needs: [verify, e2e, deploy-staging]
-    if: always() && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.production_apps != '[]' && needs.verify.outputs.production_apps != '' && (needs.deploy-staging.result == 'success' || (needs.deploy-staging.result == 'skipped' && (needs.verify.outputs.staging_apps == '[]' || needs.verify.outputs.staging_apps == '')))
+    needs: [verify, e2e, release-scope, deploy-staging]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.release_target == 'staging-and-production' && needs.release-scope.result == 'success' && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.production_apps != '[]' && needs.verify.outputs.production_apps != '' && (needs.deploy-staging.result == 'success' || (needs.deploy-staging.result == 'skipped' && (needs.verify.outputs.staging_apps == '[]' || needs.verify.outputs.staging_apps == '')))
     strategy:
       fail-fast: false
       matrix:
@@ -377,7 +432,7 @@ jobs:
   # Post-deploy audits in ONE job, main only, report-only (never blocks or rebuilds).
   audit:
     needs: [verify, deploy-production]
-    if: always() && github.ref == 'refs/heads/main' && needs.deploy-production.result == 'success'
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.deploy-production.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
