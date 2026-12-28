@@ -1,10 +1,14 @@
-// Run separately with node --test services/tenant-site/test/signup-browser.mjs.
+// Run node --test services/tenant-site/test/signup-browser.mjs after building the Worker.
 // All requests are fulfilled locally or aborted, including the Turnstile script.
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { fixture, email } from './_signup.mjs';
+import { compiledWorker, fingerprint } from './_compiled-worker.mjs';
+import { buildSeedSql, loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
+import { TURNSTILE_WIDGETS } from '@duganlabs/greenput';
+import { CMP_COOKIE_NAME, encodeConsentCookieValue } from '@duganlabs/greenput/cmp';
 
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
 const out = 'dist/audit/signup';
@@ -179,6 +183,11 @@ test('all tenants can recover from unavailable verification with native forms an
         viewport: { width, height: 850 }, colorScheme, offline: true, javaScriptEnabled: false,
         bypassCSP: false, serviceWorkers: 'block',
       });
+      // Exercise the native form at double the browser's default text size.
+      if (width === 320) {
+        const session = await page.context().newCDPSession(page);
+        await session.send('Page.setFontSizes', {fontSizes:{standard:32, fixed:26}});
+      }
       page.setDefaultTimeout(4500);
       t.after(() => page.close());
       const problems = [];
@@ -211,6 +220,7 @@ test('all tenants can recover from unavailable verification with native forms an
       const post = await x.signup(slug);
       assert.equal(post.status, 303);
       await page.goto(post.headers.get('location'));
+      if (width === 320) assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), '32px');
       const address = page.getByLabel('Email', {exact:true});
       const digits = page.getByLabel('6-digit code');
       await address.fill(email);
@@ -257,6 +267,7 @@ test('all tenants can recover from unavailable verification with native forms an
       await page.getByRole('link', {name:'Start signup again'}).press('Enter');
       await page.locator('#lead').waitFor();
       assert.equal(page.url(), base + '/');
+      await capture('restart');
       assert.equal(await page.locator('#lead-default-consent').isChecked(), false);
       assert.equal(x.mailer.sent.length, mailCount + 1);
       // A separate explicit fixture submit provides the local widget response.
@@ -278,4 +289,111 @@ test('all tenants can recover from unavailable verification with native forms an
       await capture('completed');
     });
   }
+});
+
+// The native test starts a replacement with a fixture. Here the user must explicitly
+// resubmit through the rendered page, the compiled Worker and a fresh consent check.
+test('expired code to a fresh touch signup at 320px with doubled text', { timeout: 180000 }, async t => {
+  const sha = process.env.TENANT_WORKER_SHA256 ?? fingerprint().sha256;
+  const worker = await compiledWorker(sha);
+  const tenants = loadAllDomainConfigs();
+  assert.equal(tenants.length, 11);
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  mkdirSync(out, { recursive: true });
+  for (const { slug, domain } of tenants) for (const colorScheme of ['light', 'dark']) {
+    await t.test(domain + ' ' + colorScheme, async t => {
+      const x = fixture(t);
+      x.db.exec(buildSeedSql());
+      const base = 'https://' + domain;
+      const widget = Object.keys(TURNSTILE_WIDGETS).findIndex(key => TURNSTILE_WIDGETS[key].includes(domain));
+      assert.ok(widget >= 0);
+      const env = { ...x.siteEnv, DB: x.env.DB, MAIL_SENDING: 'on', EMAIL_FROM: 'sender@example.com',
+        EMAIL: { async send({ text }) { x.mailer.sent.push({ text }); return { messageId: 'synthetic' }; } } };
+      const issued = await x.signup(slug);
+      assert.equal(issued.status, 303);
+      const id = x.lookup(slug).id;
+      const past = new Date(Date.now() - 7200000).toISOString();
+      x.db.prepare('UPDATE leads SET doi_code_expires_at=?, doi_last_sent_at=? WHERE id=?').run(past, past, id);
+      const page = await browser.newPage({ viewport: { width: 320, height: 820 }, colorScheme,
+        hasTouch: true, offline: true, serviceWorkers: 'block', bypassCSP: false });
+      t.after(() => page.close());
+      page.setDefaultTimeout(6000);
+      const session = await page.context().newCDPSession(page);
+      await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      await page.context().addCookies([{ url: base + '/', name: CMP_COOKIE_NAME, value: encodeConsentCookieValue({}), secure: true }]);
+      const errors = [], posts = [];
+      page.on('pageerror', e => errors.push(e.name));
+      page.on('console', e => { if (/content security policy|violates|refused to/i.test(e.text())) errors.push('CSP'); });
+      await page.route('**/*', async route => {
+        const req = route.request(), url = new URL(req.url()), method = req.method();
+        if (method === 'GET' && req.resourceType() === 'script' && url.origin === 'https://challenges.cloudflare.com' &&
+            url.pathname === '/turnstile/v0/api.js') return route.fulfill({ contentType: 'text/javascript', body:
+          "window.turnstile={render(){return 1},getResponse(){return 'widget-" + widget + "'},reset(){}};window.__ts();" });
+        const read = method === 'GET' && (['/', '/verify'].includes(url.pathname) ||
+          /^\/(?:_bn\/(?:fonts|media)\/[\w.-]+|favicon[.\w-]+)$/.test(url.pathname));
+        const write = method === 'POST' && ['/verify', '/api/lead'].includes(url.pathname);
+        if (url.origin !== base || (!read && !write)) {
+          errors.push('unexpected ' + req.resourceType());
+          return route.abort();
+        }
+        if (write) posts.push(url.pathname);
+        const res = await worker.fetch(new Request(url, { method, headers: await req.allHeaders(), body: req.postDataBuffer() }), env);
+        if (req.isNavigationRequest()) assert.match(res.headers.get('content-security-policy') ?? '', /default-src 'none'/);
+        if (url.pathname === '/verify') assert.match(res.headers.get('cache-control') ?? '', /no-store/);
+        return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
+      });
+      const code = () => x.mailer.sent.at(-1).text.match(/\n(\d{6})\n/)[1];
+      const reflow = async stage => {
+        const size = await page.evaluate(async () => {
+          await document.fonts.ready;
+          return [document.documentElement.scrollWidth, getComputedStyle(document.documentElement).fontSize];
+        });
+        assert.deepEqual(size, [320, '32px'], stage);
+      };
+      await page.goto(issued.headers.get('location'));
+      await reflow('standalone');
+      await page.locator('#v-email').fill(email);
+      await page.locator('#v-code').fill(code());
+      await page.locator('#v-code').press('Enter');
+      await page.getByRole('heading', { name: 'Request a new code' }).waitFor();
+      assert.equal(x.lookup(slug).status, 'pending');
+      assert.ok(!(await page.locator('main').innerText()).includes(email));
+      await reflow('expired');
+      await page.getByRole('link', { name: 'Start signup again' }).tap();
+      await page.locator('#lead').waitFor();
+      const consent = page.locator('#lead-default-consent');
+      assert.equal(await consent.isChecked(), false);
+      assert.equal(page.url(), base + '/');
+      await reflow('fresh');
+      await page.screenshot({ path: out + '/' + slug + '-320-' + colorScheme + '-fresh.png', fullPage: true, animations: 'disabled' });
+      await page.locator('#lead-default-email').fill(email);
+      await page.locator('#lead button[type=submit]').tap();
+      await page.locator('#lead-default-consent:focus').waitFor();
+      assert.deepEqual(posts, ['/verify']);
+      assert.equal(x.mailer.sent.length, 1);
+      await page.waitForFunction(() => {
+        const el = document.querySelector('#lead-default-consent:focus');
+        if (!el) return false;
+        const b = el.getBoundingClientRect();
+        return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === el;
+      });
+      await page.locator('label[for=lead-default-consent]').tap();
+      assert.equal(await consent.isChecked(), true);
+      await page.locator('#lead button[type=submit]').tap();
+      await page.locator('#v-code:focus').waitFor();
+      assert.equal(x.mailer.sent.length, 2);
+      assert.equal(x.lookup(slug).id, id);
+      await reflow('renewed');
+      await page.locator('#v-code').fill(code());
+      await page.getByRole('button', { name: 'Confirm email' }).tap();
+      await page.getByRole('heading', { name: /confirmed/ }).waitFor();
+      await reflow('confirmed');
+      assert.equal(x.lookup(slug).status, 'confirmed');
+      assert.equal(x.mailer.sent.length, 2);
+      assert.deepEqual(posts, ['/verify', '/api/lead', '/verify']);
+      assert.deepEqual(errors, []);
+    });
+  }
+  assert.equal(fingerprint().sha256, sha);
 });

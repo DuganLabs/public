@@ -3,6 +3,8 @@ import { TENANT_EXPERIENCES, resolveExperience } from '@duganlabs/greenput/exper
 import { createRegistrationStore, invitationLeadSource, registrationRoutes, resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { singleCookie } from '../../../libs/greenput/src/portal-session.js';
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
+import { administrationPage, enrollmentPage, roleReviewRequest, teamPage } from '@duganlabs/greenput/enrollment';
+import { fontResponse } from './font-response.js';
 
 import { t4bsEnrollment } from './t4bs-enrollment.js';
 import { t4bsOwnerLogin, t4bsOwnerPaths } from './t4bs-owner-login.js';
@@ -14,7 +16,23 @@ export function isT4bsRoute(url) {
 
 const fail = (status, error) => json({ ok: false, error }, status);
 
-async function registrationContext(env, registry) {
+export { roleReviewRequest };
+
+async function roleReview(request, env, options) {
+  const url = new URL(request.url);
+  if (url.search) return fail(404, 'not-found');
+  if (url.pathname.startsWith('/_bn/fonts/')) return fontResponse(request) ?? fail(404, 'not-found');
+  if (!options.portal || !options.store || !options.recipientKey) return fail(503, 'unavailable');
+  if (options.tenant.siteId === 'greenput') return enrollmentPage(request, options);
+  const principal = await resolveExperiencePrincipal(request, options.tenant, {
+    ...options, ownerEnv: env, ownerSubject: env.GREENPUT_OWNER_ID,
+  });
+  const context = { ...options, principal, brandHref: '/' };
+  if (url.pathname === '/team') return teamPage(request, context);
+  return administrationPage(request, context);
+}
+
+export async function registrationContext(env, registry) {
   if (!env.GREENPUT_DB || !env.GREENPUT_SESSIONS) return {};
   const portal = { DB: env.GREENPUT_DB, SESSIONS: env.GREENPUT_SESSIONS };
   let recipientKey;
@@ -29,14 +47,25 @@ async function registrationContext(env, registry) {
   }) };
 }
 
+export async function activeManifest(store, tenant) {
+  const entry = await store.getActiveByHostname(tenant.domain);
+  if (entry?.hostname !== tenant.domain || entry.role !== 'public_apex'
+      || entry.canonicalOrigin !== 'https://' + tenant.domain || entry.config?.status !== 'published'
+      || entry.config.manifest?.siteId !== tenant.siteId
+      || (entry.slug ?? tenant.siteId) !== tenant.siteId
+      || (entry.config.slug ?? tenant.siteId) !== tenant.siteId) return null;
+  return entry.config.manifest;
+}
+
 // Match only the existing registration and handoff paths. Resolve the
 // published apex independently of the role policy, never from form data.
 export async function registrationRoute(request, env, { store, registry = TENANT_EXPERIENCES } = {}) {
   const url = new URL(request.url);
   const registration = url.pathname.startsWith('/api/registration/');
+  const review = roleReviewRequest(url, env);
   const playAccess = url.pathname === '/api/play/access';
   const t4bs = isT4bsRoute(url);
-  if (!registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
+  if (!review && !registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
   const match = resolveExperience(url.hostname, registry);
   if (!match || !['account', 'admin', 'play', 'api'].includes(match.route.surface)) return null;
   const { tenant, route } = match;
@@ -47,12 +76,8 @@ export async function registrationRoute(request, env, { store, registry = TENANT
   }
   if (!store?.getActiveByHostname) return fail(503, 'unavailable');
   try {
-    const entry = await store.getActiveByHostname(tenant.domain);
-    if (entry?.hostname !== tenant.domain || entry.role !== 'public_apex'
-        || entry.canonicalOrigin !== 'https://' + tenant.domain || entry.config?.status !== 'published'
-        || entry.config.manifest?.siteId !== tenant.siteId
-        || (entry.slug ?? tenant.siteId) !== tenant.siteId
-        || (entry.config.slug ?? tenant.siteId) !== tenant.siteId) return fail(404, 'unknown-site');
+    const manifest = await activeManifest(store, tenant);
+    if (!manifest) return fail(404, 'unknown-site');
     const context = await registrationContext(env, registry);
     if (t4bs && env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
     if (t4bs && url.hostname === 'account.greenput.com') return await t4bsEnrollment(request, { ...context, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
@@ -61,6 +86,11 @@ export async function registrationRoute(request, env, { store, registry = TENANT
       if (tenant.siteId !== 't4bs' || route.hostname !== 'play.t4bs.com' || env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
       return await playPrincipal(request, env, tenant, context);
     }
+    if (review) return await roleReview(request, env, {
+      ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY, manifest,
+      nonce: crypto.randomUUID().replaceAll('-', ''), adminEnabled: env.GREENPUT_ADMIN_HANDOFF_ENABLED === 'true',
+      teamEnabled: env.GREENPUT_TEAM_REVIEW_ENABLED === 'true',
+    });
     if (registration) return await registrationRoutes(request, { ...context, registry }) ?? fail(404, 'not-found');
     return await tenantSessionRoutes(request, {
       ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY,

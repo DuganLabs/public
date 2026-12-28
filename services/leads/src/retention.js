@@ -95,6 +95,12 @@ export const RETENTION_SCHEDULE = Object.freeze({
     // ---- operations, counters, auth, config ----
     cat({ id: 'mail_counters', table: 'mail_counters', label: 'Mail and flow counters (no personal data)', retentionMonths: 24, trigger: 'event_recorded', action: 'purge', legalBasis: 'GDPR Art. 5(1)(e)', runner: 'purge_by_time', timeColumn: 'created_at' }),
     cat({ id: 'dogfood_events', table: 'dogfood_events', label: 'Unsubscribe failure and incident counters (no personal data)', retentionMonths: 24, trigger: 'event_recorded', action: 'purge', legalBasis: 'GDPR Art. 5(1)(e)', runner: 'purge_by_time', timeColumn: 'created_at' }),
+    // Review proposal for the isolated owner workflow only. No contract
+    // end is assumed for an unactivated site and no purge runner is enabled.
+    cat({ id: 'tenant_site_preparations', table: 'tenant_site_preparations',
+      label: 'Private site drafts and owner review references (proposal pending review)',
+      retentionYears: 1, trigger: 'last_use', action: 'documented_external',
+      legalBasis: 'Pending review of draft use, abandonment, review history and any applicable holds' }),
     cat({ id: 'owner_passkeys', table: 'owner_passkeys', label: 'Owner passkey credentials (owner email, public key)', retentionYears: 1, trigger: 'last_use', action: 'documented_external', legalBasis: 'GDPR Art. 5(1)(e); account security (removed when a passkey is revoked)' }),
     cat({ id: 'auth_challenges', table: 'auth_challenges', label: 'Short-lived login and registration challenges', retentionDays: 1, trigger: 'challenge_expired', action: 'purge', legalBasis: 'GDPR Art. 5(1)(e)', runner: 'purge_by_time', timeColumn: 'expires_at' }),
     cat({ id: 'contractors', table: 'contractors', label: 'Contractor business contact details', retentionYears: 1, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance; CCPA 1798.100(a)(3)' }),

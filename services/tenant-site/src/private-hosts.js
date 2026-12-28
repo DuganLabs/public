@@ -90,6 +90,22 @@ export function portfolioContent(siteId, hostname) {
   return PORTFOLIO_APPS.find(({ app, content }) => app === siteId && content.domain === hostname)?.content;
 }
 
+// Admin reads the same generated repository boards as /pm. A tenant gets
+// its own board only. Never infer portfolio access from a URL parameter.
+const ENGINEERING_BOARDS = Object.freeze(Object.fromEntries(PORTFOLIO_APPS.map(
+  ({ app, content, pm, mount }) => [app, Object.freeze({
+    app, pm, mount, content: Object.freeze({ name: content.name, domain: content.domain }),
+  })],
+)));
+
+export function engineeringBoardsFor(tenant, principal, ownerId) {
+  if (!ownerId || principal?.verified !== true || principal.owner !== true || principal.subject !== ownerId
+      || !principal.memberships?.some(m => m.active === true && m.siteId === tenant.siteId && m.role === 'owner')) return null;
+  const own = Object.hasOwn(ENGINEERING_BOARDS, tenant.siteId) && ENGINEERING_BOARDS[tenant.siteId];
+  if (!own || own.content.domain !== tenant.domain || own.pm.app !== tenant.siteId) return null;
+  return Object.freeze(own.app === 'duganlabs' ? Object.values(ENGINEERING_BOARDS) : [own]);
+}
+
 const pbInvitedMember = (env, email) => invitedMember({ APP: env?.APP_PENDINGBUSINESS ?? env?.APP }, email);
 
 export const OWNER_MOUNTS = Object.freeze({
