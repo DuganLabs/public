@@ -73,8 +73,8 @@ def prepare(env):
     require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
             and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
     name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source,
-            "gp-tenant-site-staging": "dist-" + source, "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
-    workflow = "ci" if name.startswith("dist-") else "greenput"
+            "gp-tenant-site-staging": "public-stage-" + source, "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
+    workflow = "ci" if target in ("t4bs", "gp-tenant-site", "gp-tenant-site-staging") else "greenput"
     path = "runs/" + run
     record = api(path)
     require(record["id"] == int(run) and record["run_attempt"] == 1
@@ -111,7 +111,7 @@ def prepare(env):
         require((root / "dist/index.html").is_file() and not (root / "dist/_worker.js").exists(),
                 "Expected a static Pages build")
     else:
-        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" else "", "index.js")
+        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" and target != "gp-tenant-site-staging" else "", "index.js")
 
 
 if __name__ == "__main__":
