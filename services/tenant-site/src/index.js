@@ -9,6 +9,7 @@ import { fontResponse } from './font-response.js';
 import { preparationRoute } from '@duganlabs/greenput/preparation';
 import { registrationRoute, isT4bsRoute, roleReviewRequest, accountStatusRequest } from './registration-routes.js';
 import { privateApplication } from './private-application.js';
+import { projectInquiryPage, projectInquiryLink } from './project-inquiries.js';
 import { householdProjects } from './household-projects.js';
 import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
@@ -638,6 +639,10 @@ export function createTenantSiteWorker({
       const branded = withBrand({ ...tenantDescriptor, name: siteName, brand: manifest.brand });
       const turnstileSiteKey = resolveTurnstileSiteKey(tenantDescriptor.domain, env);
       const nonce = newNonce();
+      const inquiryContext = { entry, manifest, tenant: tenantExperience(siteId), turnstileSiteKey, nonce };
+      if (siteId === 'warrendugan' && !ownerHost && entry.role === 'public_apex' && (pathname === '/inquiries' || pathname.startsWith('/inquiries/'))) {
+        return projectInquiryPage(request, env, inquiryContext);
+      }
       const homePage = Array.isArray(manifest.pages) ? manifest.pages.find((p) => p.path === '/') : null;
       const isNoindex = Boolean(homePage?.meta?.noindex);
       const activeMailer = mailer ?? envMailer(env, siteName);
@@ -1010,6 +1015,7 @@ export function createTenantSiteWorker({
         }
         rendered = renderSitePage(published, pathname, {
           ...hooks, ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
+          ...(releasedArticle && siteId === 'warrendugan' ? {projectInquiry: await projectInquiryLink(request, env, inquiryContext)} : {}),
           ...(editorialPage || publishChannels && !email ? {turnstileSiteKey:'',joinedNote:null,directoryFilter}:{}),
         });
       } catch {

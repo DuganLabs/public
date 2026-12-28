@@ -120,10 +120,11 @@ export const DSAR_LEGAL_EXCEPTIONS = Object.freeze({
  * Explicit data map of every store covered by DSAR access, export, correction, and erasure.
  */
 export const DSAR_DATA_MAP = Object.freeze({
-  version: 'f15-datamap-v1',
+  version: 'f15-datamap-v2',
   lawyer_review_pending: true,
   stores: Object.freeze([
     Object.freeze({ id: 'leads', table: 'leads', exportable: true, correctable: true, erasureAction: 'pseudonymize_stub', appendOnly: false }),
+    Object.freeze({ id: 'project_inquiries', table: 'project_inquiries', exportable: true, correctable: false, erasureAction: 'pseudonymize_stub', appendOnly: false }),
     Object.freeze({ id: 'lead_events', table: 'lead_events', exportable: true, correctable: false, erasureAction: 'retain_proof_stub', appendOnly: false }),
     Object.freeze({ id: 'bookings', table: 'bookings', exportable: true, correctable: false, erasureAction: 'retain_proof_stub', appendOnly: false }),
     Object.freeze({ id: 'consent_ledger', table: 'consent_ledger', exportable: true, correctable: false, erasureAction: 'append_erasure_stub', appendOnly: true }),
@@ -647,6 +648,24 @@ async function findSubjectLeads(env, { contact, contactChannel }) {
   return results ?? [];
 }
 
+// Continue covering retained inquiries even if public intake has been paused.
+// Older databases can still serve existing DSARs before migration 0026.
+const hasInquiries = db => db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_inquiries'").first();
+
+async function subjectInquiries(env, subjectId) {
+  if (!await hasInquiries(env.DB)) return [];
+  const { results } = await env.DB.prepare(`SELECT i.id,i.source,i.project_slug,i.release_version,i.purpose,
+    i.consent_version,i.consent_at AS recorded_at,t.text AS disclosure,i.email_enc,i.question_enc,i.reviewed_at
+    FROM project_inquiries i JOIN consent_texts t ON t.text_hash=i.consent_text_hash
+    WHERE i.subject_id=? AND i.erased_at IS NULL ORDER BY i.id`).bind(subjectId).all();
+  return Promise.all(results.map(async ({ email_enc, question_enc, ...record }) => {
+    const email = await unseal(env, email_enc);
+    const question = await unseal(env, question_enc);
+    if (!email || !question || await subjectIdFor(env, email) !== subjectId) throw new Error('Inquiry unavailable');
+    return { ...record, email, question };
+  }));
+}
+
 /**
  * Gather all records across every store in DSAR_DATA_MAP for a subject.
  */
@@ -737,6 +756,7 @@ export async function gatherSubjectData(env, { subjectId, contact = null, contac
     dataMapVersion: DSAR_DATA_MAP.version,
     subjectId,
     stores: {
+      project_inquiries: await subjectInquiries(env, subjectId),
       leads: leads.map((l) => ({
         id: l.id,
         source: l.source,
@@ -1102,6 +1122,20 @@ export async function executeDsarErasure(env, requestUid, body = {}, now = Date.
     }
   }
 
+  // Do not partially fulfill a request while any inquiry is on legal hold.
+  let scrubbedInquiries = 0;
+  if (await hasInquiries(env.DB)) {
+    const changed = await env.DB.prepare(`UPDATE project_inquiries
+      SET subject_id=NULL,email_enc=NULL,question_enc=NULL,ip_hash=NULL,submission_hash=NULL,erased_at=?
+      WHERE subject_id=? AND erased_at IS NULL AND legal_hold=0 AND NOT EXISTS (
+        SELECT 1 FROM project_inquiries WHERE subject_id=? AND legal_hold=1
+      )`).bind(iso(now), row.subject_id, row.subject_id).run();
+    const held = await env.DB.prepare('SELECT 1 FROM project_inquiries WHERE subject_id=? LIMIT 1')
+      .bind(row.subject_id).first();
+    if (held) return { status: 409, body: { error: 'inquiry-review-required' } };
+    scrubbedInquiries = Number(changed.meta.changes);
+  }
+
   // 1. Pseudonymize matching leads in place (F16 consent-proof stub)
   let scrubbedLeads = 0;
   for (const id of leadIds) {
@@ -1177,6 +1211,7 @@ export async function executeDsarErasure(env, requestUid, body = {}, now = Date.
   const exceptionList = [...appliedExceptions].sort();
   const summary = {
     scrubbedLeads,
+    scrubbedInquiries,
     purgedConsentContacts: Number(consentBody.purgedContacts ?? 0),
     retainedConsentStubCount: consentBody.retainedStubIds?.length ?? 0,
     erasureEventCount: consentBody.erasureEventIds?.length ?? 0,

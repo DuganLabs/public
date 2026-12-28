@@ -6,6 +6,7 @@
   "type": "module",
   "description": "BaseNative UI and runtime for every DuganLabs site: design tokens, escaped HTML rendering, page shell and layout, brand and marks, security headers, the private-host gate and owner passkey login (src/auth), and the passkey store contract. Never imports GreenPut (ADR 0008).",
   "exports": {
+    "./project-inquiry": "./src/project-inquiry.js",
     ".": "./src/index.js",
     "./escape": "./src/escape.js",
     "./tokens": "./src/tokens.js",

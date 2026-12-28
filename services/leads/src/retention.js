@@ -19,7 +19,7 @@ import { iso } from './ledger.js';
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const CONSENT_MIN_RETENTION_DAYS = 1461; // 4 years including one leap day
 export const AUDIT_MIN_RETENTION_DAYS = 730; // 24 months (CCPA)
-export const RETENTION_SCHEDULE_VERSION = 'f16-retention-v1';
+export const RETENTION_SCHEDULE_VERSION = 'f16-retention-v2';
 
 export const RETENTION_ACTIONS = Object.freeze([
   'pseudonymize', 'purge', 'retain_proof_stub', 'append_only_retain', 'documented_external',
@@ -106,6 +106,11 @@ export const RETENTION_SCHEDULE = Object.freeze({
     cat({ id: 'contractors', table: 'contractors', label: 'Contractor business contact details', retentionYears: 1, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance; CCPA 1798.100(a)(3)' }),
     cat({ id: 'tenants', table: 'tenants', label: 'Tenant configuration (business data)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract and tax record keeping' }),
     cat({ id: 'tenant_site_configs', table: 'tenant_site_configs', label: 'Immutable versioned BaseNative Builder site manifests per tenant (no PII)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance and rollback audit trail' }),
+    // Internal draft for dedicated project correspondence only. No automated cleanup.
+    cat({ id: 'project_inquiries', table: 'project_inquiries',
+      label: 'Project questions, contact details and review evidence (draft subject to approval)',
+      retentionYears: 1, trigger: 'last_use', action: 'documented_external',
+      legalBasis: 'Pending review of correspondence, withdrawal, hold and proof requirements before activation' }),
     cat({ id: 'tenant_hostnames', table: 'tenant_hostnames', label: 'Tenant hostname routing mappings (no PII)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance' }),
     cat({ id: 'routing_rules', table: 'routing_rules', label: 'Lead routing rules (configuration)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance' }),
     cat({ id: 'usage_ledger', table: 'usage_ledger', label: 'Billing usage ledger', retentionYears: 7, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'Tax and accounting record keeping' }),

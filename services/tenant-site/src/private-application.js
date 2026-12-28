@@ -14,6 +14,7 @@ import { jobScheduleConfigured, jobSchedulePage } from './job-schedule.js';
 import { estimatesConfigured, serviceEstimatePage } from './service-estimates.js';
 import { listingClaimsPage } from './listing-claims.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
+import { reviewProjectInquiries, inquiriesConfigured } from './project-inquiries.js';
 
 const headers = {
   'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
@@ -69,6 +70,7 @@ function adminTools(tenant, env) {
   if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
     links.push({href:'/team',label:'Team'});
   }
+  if (inquiriesConfigured(env, tenant)) links.push({href:'/inquiries',label:'Project inquiries'});
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
   if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
   if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) links.push({href:'/services',label:'Service estimates'});
@@ -102,10 +104,11 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
   const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
+  const inquiries = admin && pathname === '/inquiries' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
   const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
     && links.some(link => link.href === '/services');
-  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !claims && !['/',paths.login,paths.logout].includes(pathname)
+  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !claims && !inquiries && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -179,6 +182,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     }
     if (!principal.owner || principal.subject !== env.GREENPUT_OWNER_ID) return fail(403,'forbidden');
     if (admin) {
+      if (inquiries) return await reviewProjectInquiries(request,env,{entry,tenant,registry:TENANT_EXPERIENCES,principal,manifest,nonce});
       if (jobs) return await jobSchedulePage(request, env, {
         entry, tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
       });

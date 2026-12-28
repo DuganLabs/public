@@ -1,7 +1,7 @@
 {
   "schema": "greenput.compliance.ropa.v1",
-  "registerVersion": "f17-register-v1",
-  "retentionScheduleVersion": "f16-retention-v1",
+  "registerVersion": "f17-register-v2",
+  "retentionScheduleVersion": "f16-retention-v2",
   "subprocessorRegistryVersion": "f17-subprocessors-v1",
   "currentContractorTermsVersion": "f17-contractor-terms-v1",
   "currentDpaVersion": "f17-dpa-v1",
@@ -16,6 +16,72 @@
     ]
   },
   "activities": [
+    {
+      "id": "project_inquiry",
+      "purpose": "Review a question about a published WarrenDugan project and respond only to that inquiry",
+      "lawfulBasis": "consent",
+      "gdprArticle": "Proposed consent basis pending review before activation",
+      "ccpaCategory": "Contact details and correspondence pending classification review",
+      "consentLink": {
+        "f7Required": true,
+        "f7Channels": [
+          "email"
+        ],
+        "f7Purpose": "project_inquiry",
+        "f7Module": "services/leads/src/consent-ledger.js"
+      },
+      "dataSubjects": [
+        "project_enquirers"
+      ],
+      "dataCategories": [
+        "email_address",
+        "project_question",
+        "published_project_revision",
+        "consent_evidence",
+        "subject_reference",
+        "network_hash",
+        "deduplication_hash",
+        "review_and_hold_status"
+      ],
+      "recipients": [
+        "internal_owner_only",
+        "cloudflare_infrastructure"
+      ],
+      "transfers": "Proposed Cloudflare processing pending review",
+      "tables": [
+        "project_inquiries",
+        "consent_texts"
+      ],
+      "retention": [
+        {
+          "categoryId": "project_inquiries",
+          "table": "project_inquiries",
+          "retentionDays": 365,
+          "trigger": "last_use",
+          "action": "documented_external",
+          "legalBasis": "Pending review of correspondence, withdrawal, hold and proof requirements before activation",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "consent_texts",
+          "table": "consent_texts",
+          "retentionDays": 1461,
+          "trigger": "last_use",
+          "action": "append_only_retain",
+          "legalBasis": "TCPA 28 U.S.C. 1658 (4-year limitations period)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "first_party_form",
+        "turnstile_bot_check",
+        "encrypted_contact_and_question",
+        "verified_owner_review",
+        "suppression_check",
+        "hold_check"
+      ],
+      "lawyer_review_pending": true
+    },
     {
       "id": "lead_intake_and_routing",
       "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",

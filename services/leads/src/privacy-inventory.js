@@ -34,6 +34,10 @@ export const SPI_REVIEW_APPROVED = 'approved';
 export const SPI_REVIEW_STATUSES = Object.freeze([SPI_REVIEW_PENDING, SPI_REVIEW_APPROVED, 'rejected']);
 
 export const FIELD_CATALOG = Object.freeze({
+  question: F('service_request', 'Project correspondence', ['project_inquiry'], ['project_inquiries'], 'Project question'),
+  csrf: F('verification', 'Request verification', [], [], 'Form verification value', false),
+  digest: F('verification', 'Published project reference', ['project_inquiry'], ['project_inquiries'], 'Project release digest'),
+  version: F('verification', 'Published project reference', ['project_inquiry'], ['project_inquiries'], 'Project release version'),
   email: F('identifiers', 'Identifiers (email address)', ['marketing_email_and_doi', 'lead_intake_and_routing'], ['leads_pii'], 'Email address'),
   name: F('identifiers', 'Identifiers (name)', ['lead_intake_and_routing'], ['leads_pii'], 'Name'),
   phone: F('identifiers', 'Identifiers (phone number)', ['lead_intake_and_routing'], ['leads_pii'], 'Mobile phone number'),
@@ -66,6 +70,7 @@ export const FIELD_CATALOG = Object.freeze({
 // Shared forms rendered by the kits, and how to find their markup. Field lists are NOT declared here: they are
 // read from the markup, so a field added to a form shows up in the scan and fails the drift check until declared.
 export const FORM_CATALOG = Object.freeze({
+  project_inquiry: { file: 'libs/basenative/src/project-inquiry.js', marker: '<form method="post" action="${action}" aria-label="Project inquiry">', audience: 'consumer', path: '/inquiries/<project>', label: 'Project inquiry (optional)' },
   email_signup: { file: 'libs/basenative/src/render.js', marker: '<form id="lead" class="signup" method="post"', audience: 'consumer', path: '/ (public apex)', label: 'Email signup form' },
   pilot_lead: { file: 'libs/basenative/src/render.js', marker: '<form id="lead" class="signup lf"', audience: 'consumer', path: '/ (lead form) or private.<domain>/lead-form', label: 'Pilot lead form' },
   doi_verify: { file: 'libs/basenative/src/render.js', marker: '<form id="verify"', audience: 'consumer', path: '/verify', label: 'Double opt-in verification form' },
@@ -79,7 +84,7 @@ export const FORM_CATALOG = Object.freeze({
 });
 
 // Tokens the browser script adds to a lead submission (Turnstile), attributed to lead forms.
-const SCRIPT_ADDED_FIELDS = Object.freeze({ email_signup: ['cf-turnstile-response'], pilot_lead: ['cf-turnstile-response'] });
+const SCRIPT_ADDED_FIELDS = Object.freeze({ project_inquiry: ['csrf', 'digest', 'version', 'consent_version', 'cf-turnstile-response'], email_signup: ['cf-turnstile-response'], pilot_lead: ['cf-turnstile-response'] });
 
 const NAME_RE = /\bname\s*=\s*(?:\\?["'])+([A-Za-z0-9_\-]+)/g;
 
@@ -136,6 +141,7 @@ export function formsForSite(content, entrySource) {
   if (/preferencesRoute|@duganlabs\/greenput\/preferences/.test(entrySource ?? '')) {
     forms.push('preferences_request_link', 'preferences_toggles', 'preferences_unsubscribe');
   }
+  if (content.domain === 'warrendugan.com') forms.push('project_inquiry');
   if (content.domain === 't4bs.com') forms.push('t4bs_phrase_submit');
   return forms;
 }
@@ -183,12 +189,13 @@ const SITE_FORMS = Object.freeze({
   t4bs: base(['t4bs_phrase_submit']),
   theduganhouse: base(),
   visitnorthwood: base(),
-  warrendugan: base(),
+  warrendugan: base(['project_inquiry']),
   warrenmd: base(),
 });
 
 // Declared collected fields per form (reviewed declarations; the drift check compares the scan against these).
 const DECLARED_FORM_FIELDS = Object.freeze({
+  project_inquiry: ['cf-turnstile-response', 'consent', 'consent_version', 'csrf', 'digest', 'email', 'question', 'version'],
   email_signup: ['cf-turnstile-response', 'consent', 'consent_version', 'email'],
   pilot_lead: ['cf-turnstile-response', 'consent', 'consent_version', 'email', 'name', 'phone', 'service', 'sms_consent', 'zip'],
   doi_verify: ['code', 'email'],
@@ -371,6 +378,7 @@ export function siteSensitiveSummary(site, catalog = FIELD_CATALOG) {
 // version without a schema change (zero migrations).
 export const CONSENT_POLICY_VERSION_MAP = Object.freeze([
   Object.freeze({ consentVersion: 'v1', policyVersion: PRIVACY_POLICY_VERSION, note: 'legacy consent wording' }),
+  Object.freeze({ consentVersion: 'project-inquiry-v1', policyVersion: PRIVACY_POLICY_VERSION, note: 'optional project inquiry only' }),
   Object.freeze({ consentVersion: 'v2', policyVersion: PRIVACY_POLICY_VERSION, note: 'current GreenPut consent wording' }),
 ]);
 
@@ -446,8 +454,12 @@ function retentionFor(ids) {
   }));
 }
 
-function fieldDetail(name) {
-  const f = FIELD_CATALOG[name];
+function fieldDetail(name, formId) {
+  const base = FIELD_CATALOG[name];
+  const f = formId === 'project_inquiry' ? {
+    ...base, purposes: ['project_inquiry'], permitted_purpose: 'project_inquiry',
+    retention: base.stored ? ['project_inquiries'] : [],
+  } : base;
   return {
     field: name,
     label: f.label,
@@ -483,7 +495,7 @@ export function buildInventoryDocument(inv = PRIVACY_INVENTORY) {
     consentPolicyVersionMap: CONSENT_POLICY_VERSION_MAP.map((m) => ({ ...m })),
     sites: inv.sites.map((s) => ({
       ...s,
-      forms: s.forms.map((f) => ({ ...f, fields: f.fields.map(fieldDetail) })),
+      forms: s.forms.map((f) => ({ ...f, fields: f.fields.map(name => fieldDetail(name, f.id)) })),
       categories: sorted(s.fields.map((f) => FIELD_CATALOG[f].category)),
       purposes: purposesFor(s.purposeIds),
       retention: retentionFor(sorted(s.fields.flatMap((f) => FIELD_CATALOG[f].retention))),
@@ -530,7 +542,7 @@ export function buildNoticeDraft(site) {
     lawyer_review_pending: true,
     status: 'draft_not_published',
     forms: consumerForms.map((f) => {
-      const details = f.fields.map(fieldDetail);
+      const details = f.fields.map(name => fieldDetail(name, f.id));
       return {
         form: f.id,
         label: f.label,
@@ -648,9 +660,10 @@ export function nextVersionHistory(previous, artifacts, { version = PRIVACY_POLI
   const versions = hist.versions.map((v) => ({ ...v }));
   if (!last || last.contentHash !== contentHash) {
     let v = version;
-    if (last && last.policyVersion === version) {
-      const n = versions.filter((x) => x.policyVersion.startsWith(version)).length;
-      v = version + '.' + (n + 1);
+    if (last && versions.some(item => item.policyVersion === version)) {
+      let n = 2;
+      while (versions.some(item => item.policyVersion === version + '.' + n)) n++;
+      v = version + '.' + n;
     }
     versions.push({ policyVersion: v, effectiveDate: date, contentHash, artifacts: hashes, lawyer_review_pending: true });
   }
