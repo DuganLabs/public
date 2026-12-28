@@ -9,6 +9,7 @@ import { registrationRoute, isT4bsRoute } from './registration-routes.js';
 import { publicationRoute } from './publication.js';
 import { eventCollectionManifest, visitNorthwoodEvent } from '@duganlabs/greenput/visitnorthwood-events';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
+import { householdPublic, householdComingSoon } from './household-public.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
   renderPublicPreview,
@@ -447,6 +448,10 @@ async function publicPreview(url, method, env, injectedStore) {
     if (!entry?.config?.manifest || entry.hostname !== hostname ||
         entry.config.status !== 'published' || entry.config.slug !== entry.config.manifest.siteId ||
         !['public_apex', 'public_www', 'subdomain'].includes(entry.role)) return deny(404);
+    if (entry.config.manifest.siteId === 'theduganhouse') {
+      const mode = await householdComingSoon(entry, injectedStore ? null : env.DB);
+      if (mode !== true) return deny(mode === false ? 403 : 503);
+    }
     const rendered = renderPublicPreview(entry.config.manifest, url.pathname);
     if (!rendered) return deny(404);
     const nonce = newNonce();
@@ -547,6 +552,21 @@ export function createTenantSiteWorker({
       const siteId = manifest.siteId;
       const siteName = manifest.siteName ?? manifest.brand?.name ?? siteId;
       const ownerHost = isPrivateRole(entry, hostname);
+
+      if (siteId === 'theduganhouse' && !ownerHost) {
+        const surface = entry.role === 'public_apex' ? 'apex' : entry.role === 'public_www' ? 'www' :
+          entry.role === 'subdomain' ? 'alias' : 'unknown';
+        try {
+          const household = await householdPublic(request, env, {
+            entry, surface, db: injectedStore ? null : env.DB, nonce: newNonce(),
+          });
+          if (household) return household;
+        } catch {
+          return new Response(null, { status: 503, headers: {
+            ...baseSecurityHeaders(), 'cache-control': 'no-store', 'x-robots-tag': 'noindex',
+          } });
+        }
+      }
 
       // Canonical 301 redirect from www.<domain> to apex domain in production.
       if (entry.role === 'public_www' && entry.canonicalOrigin && isRead) {

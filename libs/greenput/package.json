@@ -35,7 +35,8 @@
     "./experiences": "./src/experiences.js",
     "./visitnorthwood-events": "./src/visitnorthwood-events.js",
     "./invitations": "./src/invitations.js",
-    "./handoff": "./src/handoff.js"
+    "./handoff": "./src/handoff.js",
+    "./projects": "./src/projects.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"
