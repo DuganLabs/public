@@ -9,10 +9,13 @@ import { checkProject, verifyPublic } from './verify-pages.mjs';
 import { verifyTenantSites } from './verify-tenant-sites.mjs';
 import { promoteWorker } from './promote-worker.mjs';
 import { publicChecks } from './public-check.mjs';
+import { autoContext } from './auto-release.mjs';
+import { stagePublicPreview } from './stage-public-preview.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const { TARGET: project, SOURCE: source, PREVIOUS: previous, RUN_ID, ARCHIVE, RUNNER_TEMP,
   TREE, SHARED, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY } = process.env;
+const automatic = GITHUB_EVENT_NAME === 'workflow_run';
 const root = join(RUNNER_TEMP, 'promotion');
 const file = path => readFileSync(join(root, path));
 
@@ -33,6 +36,14 @@ async function checkShared() {
   return digest;
 }
 
+async function beforeActivate() {
+  if (!automatic) return;
+  const r = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main', {
+    headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(10000),
+  });
+  assert.ok(r.ok && (await r.json()).object?.sha === source, 'Main advanced before activation');
+}
+
 async function releasePages() {
   const game = project === 't4bs';
   let cwd = root;
@@ -48,9 +59,10 @@ async function releasePages() {
     console.log(prepare({ root: process.cwd(), evidence, expected,
       archive: join(root, 'build.zip'), extracted: root, output: cwd }));
   }
-  const verify = publicChecks(project, source, () => verifyPublic(project));
+  const verify = automatic ? () => verifyPublic(project) : publicChecks(project, source, () => verifyPublic(project));
   await verify('pre', previous);
   await checkProject(project, previous, source);
+  await beforeActivate();
   const cli = resolve('node_modules/wrangler/bin/wrangler.js');
   execFileSync(process.execPath, [cli, 'pages', 'deploy', 'dist', '--project-name', project,
     '--branch', 'main', '--commit-hash', source, '--no-bundle'], {
@@ -66,7 +78,22 @@ async function releasePages() {
       assert.equal(await checkProject(project, previous, source, true), active, 'Pages deployment changed');
       return { deployment: active };
     } catch (err) {
-      if (i === 7) throw err;
+      if (i === 7) {
+        if (automatic && !game && active) {
+          // The prior Pages deployment is retained. Never roll back another
+          // deployment or a project whose configuration no longer matches.
+          assert.equal(await checkProject(project, previous, source, true), active, 'Pages deployment changed');
+          const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
+          const rollback = await fetch('https://api.cloudflare.com/client/v4/accounts/' + account + '/pages/projects/' + project + '/deployments/' + previous + '/rollback', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(20000),
+          });
+          assert.ok(rollback.ok && (await rollback.json()).success === true, 'Pages rollback failed');
+          await checkProject(project, previous, source);
+          await verifyPublic(project);
+          throw new Error('Pages postcheck failed; previous deployment restored and verified');
+        }
+        throw err;
+      }
     }
   }
 }
@@ -79,19 +106,38 @@ async function verifyApi() {
 }
 
 async function promote() {
-  assert.ok(GITHUB_EVENT_NAME === 'workflow_dispatch' && GITHUB_REF === 'refs/heads/main' &&
-    GITHUB_REPOSITORY === 'DuganLabs/public', 'Expected manual main release');
+  assert.ok(GITHUB_REF === 'refs/heads/main' && GITHUB_REPOSITORY === 'DuganLabs/public', 'Expected trusted main release');
+  if (automatic) {
+    const context = autoContext(process.env);
+    assert.equal(context.source, source);
+    assert.equal(context.run, RUN_ID);
+    assert.ok(context.root ? ['gp-tenant-site','gp-tenant-site-staging'].includes(project) : ['greenput-api','greenput-app'].includes(project), 'Unexpected automatic target');
+  } else assert.ok(GITHUB_EVENT_NAME === 'workflow_dispatch' && project !== 'gp-tenant-site-staging', 'Expected manual main release');
   assert.match(source, /^[0-9a-f]{40}$/);
   assert.match(previous, /^[0-9a-f-]{36}$/);
   assert.equal(sha(file('build.zip')), ARCHIVE);
   console.log({ project, source, previous, archive: ARCHIVE });
   if (['t4bs', 'greenput-app'].includes(project)) return releasePages();
   const bytes = file('dist/index.js');
+  if (project === 'gp-tenant-site-staging') {
+    const result = await stagePublicPreview({ previous, source, bytes,
+      account: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN, beforeActivate });
+    const display = await fetch('https://gp-tenant-site-staging.greenput.workers.dev/?host=greenput.com', {
+      method: 'GET', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    assert.ok(display.ok && display.headers.get('x-greenput-tenant') === 'greenput'
+      && display.headers.get('cache-control')?.includes('no-store')
+      && display.headers.get('content-security-policy')?.includes("form-action 'none'")
+      && !display.headers.has('set-cookie'), 'Public staging display failed');
+    await display.body?.cancel();
+    return result;
+  }
   const sha256 = sha(bytes);
   console.log('Worker SHA-256', sha256);
-  return promoteWorker({ project, source, previous, bytes, sha256,
-    verify: project === 'greenput-api' ? verifyApi : publicChecks(project, source,
-      phase => verifyTenantSites({ includeLegal: phase === 'post', waitlist: phase === 'post' })) });
+  return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate,
+    verify: project === 'greenput-api' ? verifyApi : automatic
+      ? phase => verifyTenantSites({ includeLegal: phase === 'post', waitlist: phase === 'post' })
+      : publicChecks(project, source, phase => verifyTenantSites({ includeLegal: phase === 'post', waitlist: phase === 'post' })) });
 }
 
 if (import.meta.main) console.log(await promote());

@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { autoContext, eligible, runAutomatic } from '../auto-release.mjs';
+const source = 'a'.repeat(40), previous = 'b'.repeat(40), archive = 'c'.repeat(64);
+const repo = 'DuganLabs/public';
+const env = { GITHUB_EVENT_NAME:'workflow_run', GITHUB_REF:'refs/heads/main', GITHUB_REPOSITORY:repo, GITHUB_SHA:source };
+const event = workflow_run => ({action:'completed',repository:{full_name:repo},workflow:{path:workflow_run.path},workflow_run});
+const run = { id:123, path:'.github/workflows/ci.yml', event:'push', head_branch:'main', head_sha:source,
+  actor:{id:23459839}, head_repository:{full_name:repo}, repository:{full_name:repo},
+  status:'completed', conclusion:'success', run_attempt:1 };
+test('trusted owner successful main completion only; no PR, stale, retry or failed builds', () => {
+  assert.deepEqual(autoContext(env,event(run)),{source,run:'123',root:true});
+  for (const change of [{event:'pull_request'},{head_branch:'feature'},{head_sha:previous},{actor:{id:1}},
+    {run_attempt:2},{conclusion:'failure'},{head_repository:{full_name:'fork/public'}},{path:'.github/workflows/promote.yml'}]) {
+    assert.throws(()=>autoContext(env,event({...run,...change})));
+  }
+});
+test('ordinary code-only merge selects exact target artifact and prior pin; blocked config/migration never release', async () => {
+  const calls = [];
+  const context = autoContext(env,event(run));
+  const base = {context,mode:'production',artifact:async target=>{assert.equal(target,'gp-tenant-site');return archive;},
+    pin:async target=>({previous:'uuid',source:previous}),current:async()=>true,health:async()=>assert.fail('unexpected API check'),
+    release:async pins=>calls.push(pins)};
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>['services/tenant-site/src/layout.js']}),[{target:'gp-tenant-site',status:'verified'}]);
+  assert.deepEqual(calls,[{target:'gp-tenant-site',previous:'uuid',archive}]);
+  for (const file of ['services/tenant-site/wrangler.toml','services/leads/migrations/0012.sql','libs/basenative/package.json','services/tenant-site/src/provider-grants.js']) {
+    calls.length=0;
+    assert.deepEqual(await runAutomatic({...base,changes:async()=>['services/tenant-site/src/layout.js',file]}),[{target:'gp-tenant-site',status:'hold'}]);
+    assert.equal(calls.length,0);
+  }
+  assert.throws(()=>eligible('t4bs',[]));
+});
+test('nested eligible API is verified before compatible Pages; blocked API prevents app when API source differs', async () => {
+  let apiSource = previous;
+  const calls=[];
+  const context = {source,run:'123',root:false};
+  const base = {context,mode:'production',artifact:async()=>archive,current:async()=>true,
+    pin:async target=>({previous:target,source:target==='greenput-api'?apiSource:previous}),
+    health:async()=>calls.push('health'),release:async p=>{calls.push(p.target);if(p.target==='greenput-api')apiSource=source;}};
+  const api='apps/greenput-platform/workspace/apps/api/src/lib/format.ts';
+  const app='apps/greenput-platform/workspace/apps/platform/src/app/shell.css';
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app]}),[{target:'greenput-api',status:'verified'},{target:'greenput-app',status:'verified'}]);
+  assert.deepEqual(calls,['greenput-api','health','greenput-app']);
+  apiSource=previous;calls.length=0;
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app,'apps/greenput-platform/workspace/migrations/060.sql']}),[{target:'greenput-api',status:'hold'},{target:'greenput-app',status:'hold'}]);
+  assert.deepEqual(calls,[]);
+});
+test('staging uses only exact public stage target; stale main and missing artifact never release',async()=>{
+  const calls=[];
+  const base={context:{source,root:true},mode:'staging',artifact:async()=>archive,pin:async()=>({previous:'uuid',source:previous}),
+    changes:async()=>assert.fail('staging has no production diff'),current:async()=>true,health:async()=>assert.fail('no API'),release:async p=>calls.push(p)};
+  assert.deepEqual(await runAutomatic(base),[{target:'gp-tenant-site-staging',status:'verified'}]);
+  assert.equal(calls[0].target,'gp-tenant-site-staging');calls.length=0;
+  await runAutomatic({...base,current:async()=>false});await runAutomatic({...base,artifact:async()=>null});
+  assert.deepEqual(calls,[]);
+});
+
+test('ordinary Messages and customer UI views are eligible, not route registration or security routes', () => {
+  const base='apps/greenput-platform/workspace/apps/';
+  const views=['platform/src/routes/chat/chat.ts','platform/src/routes/chat/chat-list.ts','platform/src/routes/customers/customer-detail.ts'].map(p=>base+p);
+  assert.equal(eligible('greenput-app',views),'eligible');
+  assert.equal(eligible('greenput-api',views),'unchanged');
+  assert.equal(eligible('greenput-app',[...views,'services/leads/migrations/0026_project_inquiries.sql']),'eligible');
+  for (const path of ['platform/src/routes.ts','platform/src/app/router.ts','platform/src/routes/login/login.ts','platform/src/routes/chat/auth.ts','platform/src/routes/billing/billing.ts','platform/src/routes/accept-invite/accept-invite.ts']) {
+    assert.equal(eligible('greenput-app',[...views,base+path]),'hold');
+  }
+  assert.equal(eligible('greenput-api',[base+'api/src/routes/chat.ts']),'hold');
+  assert.equal(eligible('greenput-api',[base+'api/src/routes/auth.ts']),'hold');
+  assert.equal(eligible('greenput-app',[...views,'apps/greenput-platform/workspace/migrations/060.sql']),'hold');
+});

@@ -54,12 +54,26 @@ def extract(archive, dest, prefix="", single=None):
 
 def prepare(env):
     target, source, run, digest = (env[k] for k in ("TARGET", "SOURCE", "RUN_ID", "ARCHIVE"))
-    require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and env["GITHUB_REF"] == "refs/heads/main"
-            and env["GITHUB_REPOSITORY"] == REPO, "Manual main dispatch only")
+    require(env["GITHUB_REF"] == "refs/heads/main" and env["GITHUB_REPOSITORY"] == REPO,
+            "Expected trusted main release")
+    automatic = env["GITHUB_EVENT_NAME"] == "workflow_run"
+    if automatic:
+        event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+        event_run = event["workflow_run"]
+        require(event["action"] == "completed" and event_run["id"] == int(run)
+                and event_run["head_sha"] == source == env["GITHUB_SHA"]
+                and event_run["event"] == "push" and event_run["head_branch"] == "main"
+                and event_run["head_repository"]["full_name"] == REPO
+                and event["repository"]["full_name"] == REPO and event_run["actor"]["id"] == 23459839
+                and event_run["run_attempt"] == 1 and event_run["status"] == "completed"
+                and event_run["conclusion"] == "success" and target != "t4bs", "Unexpected automatic release event")
+    else:
+        require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and target != "gp-tenant-site-staging",
+                "Expected manual main dispatch")
     require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
             and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
     name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source,
-            "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
+            "gp-tenant-site-staging": "dist-" + source, "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
     workflow = "ci" if name.startswith("dist-") else "greenput"
     path = "runs/" + run
     record = api(path)

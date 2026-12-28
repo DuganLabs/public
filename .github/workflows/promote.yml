@@ -1,6 +1,10 @@
 name: Promote verified build
-run-name: Promote ${{ inputs.target }} from ${{ inputs.source }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Promote verified {0} {1}', github.event.workflow_run.name, github.event.workflow_run.head_sha) || format('Promote {0} from {1}', inputs.target, inputs.source) }}
 on:
+  workflow_run:
+    workflows: ['CI', 'GreenPut (apps/greenput-platform)']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       target:
@@ -38,7 +42,7 @@ concurrency:
 
 jobs:
   promote:
-    if: github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 12
@@ -72,4 +76,66 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Completion is a separate trusted push event: the original build is never
+  # executed here. Both paths download the exact retained artifact by digest.
+  auto-stage:
+    if: >-
+      github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
+      github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.id == 23459839 && github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_sha == github.sha
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Isolated public preview from verified main artifact
+        run: node tools/deploy/auto-release.mjs staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  auto-promote:
+    if: >-
+      github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.id == 23459839 && github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_sha == github.sha
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: github.event.workflow_run.name == 'GreenPut (apps/greenput-platform)'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Use the locked Pages uploader
+        if: github.event.workflow_run.name == 'GreenPut (apps/greenput-platform)'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Promote eligible code-only artifacts from the verified merge
+        run: node tools/deploy/auto-release.mjs production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -59,7 +59,7 @@ function resources(project, details) {
   return byName;
 }
 
-export async function promoteWorker({ project, previous, source, bytes, sha256, verify, fetcher = fetch }) {
+export async function promoteWorker({ project, previous, source, bytes, sha256, verify, beforeActivate = async () => {}, fetcher = fetch }) {
   check(typeof project === 'string' && Object.hasOwn(profiles, project) && uuid(previous)
     && typeof source === 'string' && /^[a-f0-9]{40}$/.test(source)
     && bytes instanceof Uint8Array && bytes.length > 0 && typeof verify === 'function'
@@ -161,6 +161,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     return result.id;
   }
 
+  await beforeActivate();
   const deployment = await deploy(version);
   let diagnostic = '';
   for (let attempt = 0; attempt < 3; attempt++) {
