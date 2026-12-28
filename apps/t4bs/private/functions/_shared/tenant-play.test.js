@@ -27,7 +27,7 @@ function fixture(t) {
 }
 
 test("invited game API checks current membership, keeps rounds separate and fails closed after revocation", async t => {
-  const { run, active, db } = fixture(t);
+  const { run, active, db, env } = fixture(t);
   assert.equal((await run("/api/daily")).status, 403);
   const me = await (await run("/api/auth/me", "first")).json();
   assert.equal(me.user.role, "user");
@@ -50,6 +50,12 @@ test("invited game API checks current membership, keeps rounds separate and fail
   assert.notEqual((await run("/api/share-cards", "second", { sessionId })).status, 200);
   assert.equal((await run("/s/" + id, "second")).status, 200);
   assert.equal((await run("/s/" + id)).status, 403);
+  let reads = 0; env.OG_CACHE = { get: async () => { reads++; return new Uint8Array([1, 2, 3]).buffer; } };
+  assert.equal((await run("/og/score/" + id + ".png", "second")).status, 200);
+  assert.equal((await run("/og/score/" + id + ".png")).status, 403);
+  const { onRequestGet } = await import("../og/score/[id].js");
+  assert.equal((await onRequestGet({ env, params: { id } })).status, 404);
+  assert.equal(reads, 1);
   active.delete("first");
   assert.equal((await run("/api/daily", "first")).status, 403);
   assert.equal((await run("/api/daily", "second")).status, 200);

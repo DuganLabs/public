@@ -18,8 +18,6 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
   const cacheKey = `${KV_PREFIX}${env.PLAY_USER ? "play:" : ""}${id}`;
   const cache = env.OG_CACHE;
 
-
-
   const card = await d1ShareCards(env.DB, !!env.PLAY_USER).get(id);
   if (!card) return new Response("not found", { status: 404 });
 
@@ -33,8 +31,6 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
     }
   }
 
-  const card = await d1ShareCards(env.DB, !!env.PLAY_USER).get(id);
-  if (!card) return new Response("not found", { status: 404 });
 
   let png;
   try {
