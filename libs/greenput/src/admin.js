@@ -20,7 +20,7 @@ export const ADMIN_LINK = {
   href: ADMIN_PATH,
   icon: 'shield',
   title: 'Platform administration',
-  text: 'Manage sites, accounts and platform features',
+  text: 'Manage sites and accounts. Review workspace activity.',
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -407,67 +407,6 @@ export const ADMIN_JS = String.raw`
     );
   }
 
-  function featureRow(feature, index) {
-    // Only the API's registered panel-photo feature supports a write.
-    const photos = feature.name === 'intake_panel_photo';
-    const title = photos ? 'Electrical panel photos' : displayLabel(feature.name) || 'Platform feature';
-    const id = 'feature-' + index;
-    const detail = el('p', { id: id + '-detail', class: 'muted' });
-    const info = el('div', { class: 'flag-info' }, el('div', { class: 'flag-name', text: title }), detail);
-    const row = el('li', { class: 'flag-item' }, info);
-    let current = feature.enabled;
-    function describe() {
-      const scope = typeof current === 'boolean' ? (current ? 'On' : 'Off') + ' for all workspaces.' : 'Status unavailable.';
-      detail.textContent = scope + ' ' + (photos
-        ? 'Allow homeowners to attach a photo to a quote request for contractor review. Quotes still work without photos.'
-        : feature.description || 'No description available.');
-    }
-    describe();
-    if (!CAN_WRITE || !photos || typeof current !== 'boolean') return row;
-    const notice = el('div', { role: 'status', 'aria-live': 'polite' });
-    info.appendChild(notice);
-    const control = el('input', {
-      id, type: 'checkbox', role: 'switch', 'data-bn': 'checkbox', 'data-variant': 'switch',
-      'aria-label': title, 'aria-describedby': id + '-detail', checked: current,
-      onchange: () => save(control.checked),
-    });
-    row.appendChild(el('div', { class: 'flag-ctrl' }, el('label', { class: 'record-switch', for: id }, control)));
-
-    async function save(enabled) {
-      if (control.disabled || enabled === current) return;
-      control.disabled = true;
-      notice.replaceChildren();
-      const r = await apiFetch('/api/admin/feature-flags/' + encodeURIComponent(feature.name), {
-        method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled }),
-      });
-      if (r.ok && r.json?.data?.name === feature.name && r.json.data.enabled === enabled) {
-        const previous = current;
-        current = enabled;
-        describe();
-        notice.replaceChildren(el('span', { text: title + (current ? ' enabled. ' : ' disabled. ') }),
-          el('button', { type: 'button', class: 'btn', text: 'Undo', onclick: () => save(previous) }));
-      } else {
-        notice.textContent = r.authRequired ? 'Admin sign-in required.' : 'Could not confirm the change. Reload to check the current setting.';
-      }
-      control.checked = current;
-      control.disabled = false;
-      if (document.activeElement === document.body && control.isConnected) control.focus({ preventScroll: true });
-    }
-    return row;
-  }
-
-  async function loadFlags() {
-    const box = document.getElementById('flags-body');
-    renderLoading(box, 'Loading feature flags\u2026');
-    const r = await apiFetch('/api/admin/feature-flags');
-    if (!r.ok) return renderError(box, r.error, loadFlags);
-    const flags = r.json?.data;
-    if (!Array.isArray(flags) || flags.some(f => !f || typeof f.name !== 'string')) return renderError(box, 'Platform features are unavailable.', loadFlags);
-    if (!flags.length) return renderEmpty(box, 'No platform features are available.');
-    box.setAttribute('aria-busy', 'false');
-    box.replaceChildren(el('ul', { class: 'flag-list' }, ...flags.map(featureRow)));
-  }
-
   function closeDeleteDialog(restoreFocus) {
     const trigger = pendingDelete ? pendingDelete.trigger : null;
     pendingDelete = null;
@@ -597,7 +536,7 @@ export const ADMIN_JS = String.raw`
   }
 
   async function loadAllSections() {
-    await Promise.all([loadMetrics(), loadWorkspaces(), loadUsers(), loadActivity(), loadFlags()]);
+    await Promise.all([loadMetrics(), loadWorkspaces(), loadUsers(), loadActivity()]);
   }
 
   async function initSession() {
@@ -720,8 +659,8 @@ ${bnNavbar({
   <div class="bar-inline">
     <h2>Platform records</h2>
     <nav aria-label="Admin sections" hidden><div class="chips">
-      ${['Workspaces', 'Users', 'Activity', 'Flags'].map(label =>
-        bnButton({ href: '#sec-' + label.toLowerCase(), label: label === 'Flags' ? 'Features' : label, variant: 'chip' }))}
+      ${['Workspaces', 'Users', 'Activity'].map(label =>
+        bnButton({ href: '#sec-' + label.toLowerCase(), label, variant: 'chip' }))}
     </div></nav>
   </div>
   <noscript><p class="notice" role="status">Enable JavaScript to check administrator access and load platform records.</p></noscript>
@@ -749,10 +688,6 @@ ${bnNavbar({
   <section hidden id="sec-activity" aria-labelledby="h-activity">
     <h2 id="h-activity">Workspace activity</h2>
     <div id="activity-body" class="sec-body"></div>
-  </section>
-  <section hidden id="sec-flags" aria-labelledby="h-flags">
-    <h2 id="h-flags">Platform features</h2>
-    <div id="flags-body" class="sec-body"></div>
   </section>
   ${canWrite ? html`<dialog id="gp-delete-dialog" class="gp-dialog" data-bn="record-dialog" aria-labelledby="gp-delete-title" aria-describedby="gp-delete-desc">
     <h2 id="gp-delete-title">Delete workspace?</h2>

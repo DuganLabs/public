@@ -95,7 +95,10 @@ for (const app of SITES) {
     for (const [k, v] of Object.entries({ email: 'synthetic+' + content.source + '@duganlabs.com', consent: 'yes', consent_version: form.match(/name="consent_version" value="([^"]+)"/)?.[1] ?? '', 'cf-turnstile-response': 'stub-token' })) fd.set(k, v);
     const p = await worker.fetch(new Request('https://' + host + '/api/lead', { method: 'POST', body: fd, headers: { 'cf-connecting-ip': '192.0.2.1' } }), env, { waitUntil() {} });
     assert.equal(p.status, 303);
-    assert.equal(p.headers.get('location'), 'https://' + host + '/?joined=1');
+    assert.equal(p.headers.get('location'), 'https://' + host + '/verify');
+    const verification = await worker.fetch(new Request(p.headers.get('location')), env, { waitUntil() {} });
+    assert.equal(verification.status, 200);
+    assert.match(await verification.text(), /Enter your code/);
     assert.deepEqual(LEADS.verified, [{ secret: 'stub-secret', response: 'stub-token' }], 'dl-leads verified with the secret for this host\'s sitekey');
     assert.equal(LEADS.inserts.length, 1, 'one row written to dl-leads');
     assert.equal(LEADS.inserts[0][3], content.source, 'source set server-side');

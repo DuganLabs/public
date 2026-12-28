@@ -6,7 +6,7 @@
 #   workflow    basenative-release.yml
 #   environment prd   (this repo's `prd` environment admits only main)
 #
-# CUT-OVER GATE: the job runs only when the repository variable
+# The release requires an explicit owner dispatch from main and the repository variable
 # BASENATIVE_RELEASE_ENABLED is 'true'. Leave it unset until every package's
 # trusted publisher has been switched on npmjs.com; until then releases keep
 # coming from DuganLabs/BaseNative.
@@ -18,12 +18,13 @@
 name: BaseNative release (apps/basenative-framework)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/basenative-framework/workspace/**'
-      - '.github/workflows/basenative-release.yml'
   workflow_dispatch:
+    inputs:
+      release_packages:
+        description: 'Authorize versioning or publishing BaseNative packages (main and cut-over required)'
+        required: false
+        default: false
+        type: boolean
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
@@ -41,7 +42,7 @@ defaults:
 
 jobs:
   release:
-    if: vars.BASENATIVE_RELEASE_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1 && github.ref == 'refs/heads/main' && vars.BASENATIVE_RELEASE_ENABLED == 'true' && inputs.release_packages == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: prd

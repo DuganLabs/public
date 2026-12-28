@@ -250,7 +250,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       type: 'checkbox',
       value: '1',
       required: true,
-      labelContent: html`<label for="${fieldId}-consent">${consentText}</label> <a href="${privacyHref}">Privacy policy</a>.`,
+      labelContent: html`<label for="${fieldId}-consent">${consentText}</label> ${hooks.privacyLinkPrefix ?? ''}<a href="${privacyHref}">Privacy policy</a>.`,
     });
     const consentVersion = String(hooks.consentVersion ?? 'v2');
     const tsMount = tsKey ? html`<div id="ts" class="cf-turnstile" data-sitekey="${tsKey}" data-turnstile-sitekey="${tsKey}"></div>` : '';
@@ -259,7 +259,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       : '';
     return bnSection({
       variant: 'wrap',
-      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form id="lead" class="lf" method="post" action="${action}"${tsKey ? html` data-sitekey="${tsKey}"` : ''}>${extraFields}${emailField}${consentField}<input type="hidden" name="consent_version" value="${consentVersion}">${tsMount}<p class="status" role="status" aria-live="polite"></p></form>${signinLink}</div>`,
+      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form id="lead" class="lf" method="post" action="${action}"${tsKey ? html` data-sitekey="${tsKey}"` : ''}>${extraFields}${emailField}${consentField}<input type="hidden" name="consent_version" value="${consentVersion}">${tsMount}<p class="${hooks.leadError ? 'status err' : 'status'}" role="status" aria-live="polite">${hooks.leadError ?? ''}</p></form>${signinLink}</div>`,
     });
   }),
 
@@ -688,6 +688,7 @@ body{background:var(--glass-canvas);color:var(--glass-ink)}
 .point{background:var(--glass-pane);box-shadow:inset 0 0 0 1px var(--glass-rim),var(--glass-shadow)}
 .point .num{font-family:var(--glass-mono)}
 .lede,.point p,.foot,.foot a{color:var(--glass-muted)}
+.wrap>.signup .lede{margin-bottom:var(--spacing-4)}
 .foot{background:var(--glass-pane)}
 main .prose{max-inline-size:46rem;margin-inline:auto;padding-block:clamp(2.5rem,7vw,6rem)}
 main .prose h1{font:400 clamp(2.25rem,5vw,3.75rem)/1.12 var(--glass-display);letter-spacing:-.04em;color:var(--glass-primary)}
