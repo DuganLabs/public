@@ -90,7 +90,14 @@ async function main() {
     assert(response.ok && json.success===true, 'Serving metadata unavailable');
     return json.result;
   };
-  for (const [name, expected] of [['gp-tenant-site','758c4c7a-a681-4840-91b7-d1da6bd887f7'],['greenput-api','3d85cde7-39c7-41aa-a750-6ee6c0229d11']]) {
+  // These are public Cloudflare deployment-version identifiers, not credentials.
+  const servingWorkers = [
+    { name: 'gp-tenant-site',
+      version: '758c4c7a-a681-4840-91b7-d1da6bd887f7' },
+    { name: 'greenput-api',
+      version: '3d85cde7-39c7-41aa-a750-6ee6c0229d11' },
+  ];
+  for (const { name, version: expected } of servingWorkers) {
     const current = (await readMetadata('/workers/scripts/'+name+'/deployments')).deployments[0].versions;
     assert(current.length===1 && current[0].version_id===expected && current[0].percentage===100,'Serving Worker changed: '+name);
   }
