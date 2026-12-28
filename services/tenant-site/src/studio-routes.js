@@ -9,6 +9,7 @@ import { studioCosts } from './studio-costs.js';
 import { portfolioSites, studioView, workspaceItems } from './studio.js';
 import { workspaceView } from './workspaces.js';
 import { fontResponse } from './font-response.js';
+import { grantReviewRoute } from './grant-review.js';
 
 const restricted = {
   'cache-control': 'private, no-store, no-transform', 'x-robots-tag': 'noindex, nofollow, noarchive',
@@ -21,6 +22,7 @@ const empty = (status, extra) => new Response(null, {
 export async function studioRoute(request, env, { store, nonce }) {
   const url = new URL(request.url);
   const { pathname } = url;
+  if (pathname === '/grant-review') return grantReviewRoute(request, env, { store, nonce });
   const font = pathname.startsWith('/_bn/fonts/');
   if (!font && !['/operations', '/operations/costs', '/costs', '/workspaces'].includes(pathname)) return null;
   const match = resolveExperience(url.hostname);

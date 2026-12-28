@@ -82,6 +82,13 @@ export function beaconTag(token, nonce) {
   return `<script defer nonce="${esc(nonce)}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
 }
 
+// Use only on hosts that serve the generated brand assets.
+export const siteIconLinks = html`<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-light.png" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="alternate icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
+
 export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
@@ -97,11 +104,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="${tc.light}">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${tc.dark}">
 <meta name="color-scheme" content="light dark">${!pageOnly && bodyClass === 'owner-portal' ? bnAppearanceScript(nonce) : ''}
-${minimal ? '' : html`<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-light.png" type="image/png" media="(prefers-color-scheme: light)">
-<link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-<link rel="alternate icon" href="/favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+${minimal ? '' : html`${siteIconLinks}
 ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageUrl}">`}
 <meta property="og:site_name" content="${c.name}">
 <meta property="og:title" content="${title}">

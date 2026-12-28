@@ -4,7 +4,7 @@
 // Zero GreenPut imports, zero Node-only builtins (runs identically in Node and Workers).
 import { html, raw, esc } from './escape.js';
 import { validateBrand, emitBrandCss } from './brand.js';
-import { signupEnhancement } from './render.js';
+import { signupEnhancement, siteIconLinks } from './render.js';
 import { CSS, PAGE_CSS } from './styles.js';
 import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
@@ -824,7 +824,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
   const doc = html`<!doctype html>
 <html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${publication ? html`<link rel="alternate" type="application/rss+xml" title="${ctx.siteName}" href="${publication.feed}">` : ''}
-<title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}<style>${raw(css)}</style></head>
+<title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${runtimeHooks.siteIcons === true ? siteIconLinks : ''}<style>${raw(css)}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}</body></html>`;
 
   const docHtml = withIconSprite(doc.s);

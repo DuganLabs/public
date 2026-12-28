@@ -45,7 +45,7 @@
     "e2e": {
       "executor": "nx:run-commands",
       "cache": false,
-      "options": { "command": "node --test services/tenant-site/test/workspace-editor-browser.mjs" }
+      "options": { "command": "node --test services/tenant-site/test/workspace-editor-browser.mjs services/tenant-site/test/owner-mount-browser.mjs" }
     },
     "deploy": {
       "executor": "nx:run-commands",

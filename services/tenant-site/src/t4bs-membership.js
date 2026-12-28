@@ -20,10 +20,11 @@ const icons = Object.freeze({
   '/favicon-dark.png': ['faviconDark', 'image/png'],
   '/apple-touch-icon.png': ['appleTouchIcon', 'image/png'],
 });
-export function isT4bsMembershipPath(path) {
-  return path === '/membership' || path === '/favicon.svg' || Object.hasOwn(icons,path) || path.startsWith('/_bn/fonts/');
+export function isT4bsBrandPath(path) {
+  return path === '/favicon.svg' || Object.hasOwn(icons,path) || path.startsWith('/_bn/fonts/');
 }
-function staticAsset(request,url) {
+export function isT4bsMembershipPath(path) { return path === '/membership' || isT4bsBrandPath(path); }
+export function t4bsBrandAsset(request,url) {
   if (url.pathname.startsWith('/_bn/fonts/')) return fontResponse(request);
   if (!['GET','HEAD'].includes(request.method) || url.search) return fail(404,'not-found');
   const icon=icons[url.pathname];
@@ -60,7 +61,7 @@ export async function t4bsMembership(request, env, context) {
   if (url.origin!==origin || !isT4bsMembershipPath(url.pathname) || url.search) return fail(404,'not-found');
   if (!['GET','HEAD'].includes(request.method)) return fail(405,'method-not-allowed');
   if (env.T4BS_PLAY_ENABLED!=='true' || env.ALLOW_PREVIEW_HOST==='true' || context.tenant?.siteId!=='t4bs') return fail(403,'forbidden');
-  if (url.pathname !== '/membership') return staticAsset(request,url);
+  if (url.pathname !== '/membership') return t4bsBrandAsset(request,url);
   const identity = await resolveTenantSession(request,context.tenant,context);
   if (!hasPlayer(identity)) return fail(403,'forbidden');
   const nonce = crypto.randomUUID().replaceAll('-','');
