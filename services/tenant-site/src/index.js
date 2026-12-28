@@ -521,7 +521,7 @@ export function createTenantSiteWorker({
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
-      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/'))) {
+      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || (hostname === 'play.t4bs.com' && pathname === '/api/play/access'))) {
         const registration = await registrationRoute(request, env, { store });
         if (registration) return registration;
       }
