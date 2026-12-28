@@ -67,7 +67,7 @@ import {
   twoLines,
   type TableColumn,
 } from '../shared/table.js';
-import { formatCurrency } from '../../lib/format.js';
+import { formatCurrency, formatCents } from '../../lib/format.js';
 import {
   buildPanel,
   buildPanelForm,
@@ -107,9 +107,14 @@ export const STATUS_LABELS: Record<JobStatus, string> = {
   in_progress: 'In progress',
   completed: 'Completed',
   invoiced: 'Invoiced',
-  paid: 'Paid',
+  paid: 'Marked paid',
   cancelled: 'Cancelled',
 };
+
+// Job value is an integer-cent record, not a receipt.
+export function jobValue({ total }: Job): string {
+  return total < 0 ? 'Unknown' : formatCents(total);
+}
 
 const JOBS_SHEET = defineSheet(`
 /* The dispatcher: a "ready to schedule" rail on the left and the week grid
@@ -1110,7 +1115,7 @@ function jobColumns(
     {
       key: 'total',
       label: 'Total',
-      value: (job) => formatCurrency(job.total / 100, { cents: true }),
+      value: jobValue,
       align: 'end',
     },
     {

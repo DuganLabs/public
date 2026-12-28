@@ -21,6 +21,18 @@ export function formatCurrency(
   return options.cents ? usdCents.format(value) : usd.format(value);
 }
 
+/** Preserve exact safe integer cents instead of rounding a fractional dollar. */
+export function formatCents(cents: number): string {
+  if (!Number.isSafeInteger(cents)) return 'Unknown';
+  const amount = BigInt(Math.abs(cents));
+  const dollars = formatCurrency(Number(amount / 100n));
+  return (
+    (cents < 0 ? '-' : '') +
+    dollars +
+    '.' +
+    String(amount % 100n).padStart(2, '0')
+  );
+}
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
