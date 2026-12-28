@@ -411,7 +411,7 @@ a[data-bn-variant="leave"]:hover { border-color: var(--color-tint); color: var(-
 
 /* Non-colour cues for the four keyboard states (WCAG 1.4.1 — state
    can't be conveyed by colour alone). Each state gets its own small
-   glyph badge, distinct from the other two, on top of its background
+   SVG state marker, distinct from the other two, on top of its background
    color; game.js's KEY_STATE_INFO keeps the matching aria-label
    suffixes in sync for screen-reader users (applied in play.js, since
    @basenative/keyboard's own hydrate() only ever toggles classes).
@@ -419,20 +419,17 @@ a[data-bn-variant="leave"]:hover { border-color: var(--color-tint); color: var(-
    which is itself the distinguishing signal (nothing has been said
    about that letter yet). */
 .bn-kb [data-bn="kb-key"] { position: relative; }
-.bn-kb-key--green::after,
-.bn-kb-key--yellow::after,
-.bn-kb-key--absent::after {
+.bn-kb [data-key-mark] {
   position: absolute;
-  top: 1px;
-  right: 2px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
+  inset-block-start: 1px;
+  inset-inline-end: 2px;
+  inline-size: .75rem;
+  block-size: .75rem;
   pointer-events: none;
 }
-.bn-kb-key--green::after  { content: "✓"; color: var(--kb-key-green-fg); }
-.bn-kb-key--yellow::after { content: "◆"; color: var(--kb-key-yellow-fg); }
-.bn-kb-key--absent::after { content: "✕"; color: var(--kb-key-absent-fg); }
+.bn-kb-key--green [data-key-mark]  { color: var(--kb-key-green-fg); }
+.bn-kb-key--yellow [data-key-mark] { color: var(--kb-key-yellow-fg); }
+.bn-kb-key--absent [data-key-mark] { color: var(--kb-key-absent-fg); }
 
 /* A key ruled out for the active word is disabled, not merely coloured
    (src/lib/game.js KEY_BLOCKED_STATUS) — the owner's father spent
@@ -440,7 +437,7 @@ a[data-bn-variant="leave"]:hover { border-color: var(--color-tint); color: var(-
    still took the press. @basenative/keyboard dims every disabled key to
    --kb-key-disabled-opacity (0.55), which would drag the absent pairing
    under its measured 4.80:1; the state already reads as unavailable
-   through its own background and ✕ badge, so hold it at full strength
+   through its own background and close badge, so hold it at full strength
    and let the cursor carry the "can't press this". */
 .bn-kb [data-bn="kb-key"].bn-kb-key--absent:disabled {
   opacity: 1;

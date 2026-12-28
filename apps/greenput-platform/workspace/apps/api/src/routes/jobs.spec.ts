@@ -1288,6 +1288,21 @@ describe('POST /api/jobs/:id/invoice and /paid over the real schema (GP-008)', (
       ).toEqual([]);
     };
 
+    it('preserves the invoice date and exact credited amount without creating a customer payment', async () => {
+      sqlite.raw.prepare('UPDATE jobs SET total=28001 WHERE id=?').run(JOB);
+      expect((await invoice()).status).toBe(200);
+      const body = review();
+      expect(body.total).toBe(28001);
+      const date = body.invoicedAt;
+      expect(typeof date).toBe('string');
+      expect((await mark(body)).status).toBe(200);
+      expectOneCredit(28001);
+      expect(
+        sqlite.raw
+          .prepare('SELECT total, invoiced_at FROM jobs WHERE id=?')
+          .get(JOB),
+      ).toEqual({ total: 28001, invoiced_at: date });
+    });
     it('requires a complete, exact JSON review and never falls back to an unchecked mark', async () => {
       expect((await invoice()).status).toBe(200);
       const body = review();

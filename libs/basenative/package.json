@@ -15,6 +15,7 @@
     "./render": "./src/render.js",
     "./revision-editor": "./src/revision-editor.js",
     "./evidence": "./src/evidence.js",
+    "./relationship": "./src/relationship.js",
     "./enrollment": "./src/enrollment.js",
     "./project-board": "./src/project-board.js",
     "./records": "./src/records.js",

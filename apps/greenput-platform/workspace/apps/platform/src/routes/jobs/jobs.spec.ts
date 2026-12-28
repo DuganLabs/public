@@ -194,15 +194,19 @@ describe('renderJobsRoute', () => {
     ).toContain('Technician');
   });
 
-  it('only shows invoice button on completed jobs and paid on invoiced', async () => {
+  it('shows exact job values and only offers invoice and paid actions at the right stages', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/jobs', () =>
       jsonResponse({
         data: [
-          job({ id: 'j1', status: 'scheduled' }),
-          job({ id: 'j2', status: 'completed' }),
-          job({ id: 'j3', status: 'invoiced' }),
-          job({ id: 'j4', status: 'paid' }),
+          job({ id: 'j1', status: 'scheduled', total: 0 }),
+          job({
+            id: 'j2',
+            status: 'completed',
+            total: Number.MAX_SAFE_INTEGER,
+          }),
+          job({ id: 'j3', status: 'invoiced', total: 28001 }),
+          job({ id: 'j4', status: 'paid', total: 28099 }),
         ],
         meta: { total: 4, page: 1, perPage: 25 },
       }),
@@ -229,6 +233,14 @@ describe('renderJobsRoute', () => {
     expect(
       view.element.querySelector('[data-testid="jobs-paid-j4"]'),
     ).toBeNull();
+    const rows = view.element.querySelectorAll('tbody tr');
+    expect(rows[2]?.textContent).toContain('$280.01');
+    expect(rows[3]?.textContent).toContain('$280.99');
+    expect(rows[0]?.textContent).toContain('$0.00');
+    expect(rows[1]?.textContent).toContain('$90,071,992,547,409.91');
+    expect(
+      view.element.querySelector('tbody [data-bn-status="paid"]')?.textContent,
+    ).toBe('Marked paid');
     // GP-047: the review request lives on the paid row, and only there.
     expect(
       view.element.querySelector('[data-testid="jobs-request-review-j4"]'),

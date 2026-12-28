@@ -534,35 +534,134 @@ adminRouter.get('/auth/me', async (req: IRequest, _env: Env) => {
 
 // ── Metrics ───────────────────────────────────────────────────
 
-adminRouter.get('/metrics', async (_req: IRequest, env: Env) => {
-  const [workspaces, users, leads, jobs, revenue] = await Promise.all([
-    env.DB.prepare('SELECT COUNT(*) AS cnt FROM workspaces').first<{
-      cnt: number;
-    }>(),
-    env.DB.prepare('SELECT COUNT(*) AS cnt FROM users').first<{
-      cnt: number;
-    }>(),
-    env.DB.prepare('SELECT COUNT(*) AS cnt FROM leads').first<{
-      cnt: number;
-    }>(),
-    env.DB.prepare('SELECT COUNT(*) AS cnt FROM jobs').first<{
-      cnt: number;
-    }>(),
-    env.DB.prepare('SELECT COALESCE(SUM(total), 0) AS total FROM jobs').first<{
-      total: number;
-    }>(),
-  ]);
+// These are independent recorded amounts, never revenue, settlement or a
+// balance. Aggregate each source before returning it so that payment attempts
+// cannot multiply job values or receiver fees. A NULL amount invalidates its
+// entire group. TOTAL returns zero for no rows and avoids integer overflow;
+// reject unsafe results before returning anything to the console.
+const metricTotals = `COUNT(*) AS n,
+  CASE WHEN COUNT(cents)=COUNT(*) THEN TOTAL(cents) END AS cents`;
 
-  return json({
-    data: {
-      workspaces: workspaces?.cnt ?? 0,
-      users: users?.cnt ?? 0,
-      leads: leads?.cnt ?? 0,
-      jobs: jobs?.cnt ?? 0,
-      revenue: revenue?.total ?? 0,
-    },
+type MetricTotal = { n: number; cents: number | null };
+
+function metricRecord(row: MetricTotal | null) {
+  if (
+    !row ||
+    !Number.isSafeInteger(row.n) ||
+    row.n < 0 ||
+    row.cents === null ||
+    !Number.isSafeInteger(row.cents) ||
+    row.cents < 0
+  )
+    return null;
+  return { count: row.n, cents: row.cents };
+}
+
+const jobValueSql = `SELECT ${metricTotals} FROM (
+  SELECT CASE WHEN total BETWEEN 0 AND 9007199254740991 AND total=CAST(total AS INTEGER)
+              THEN total END AS cents
+  FROM jobs WHERE status<>'cancelled'
+)`;
+
+// Keep inconsistent successes in the denominator. Filtering them out would
+// silently turn a missing customer link or another currency into a USD zero.
+const customerPaymentsSql = `SELECT ${metricTotals} FROM (
+  SELECT CASE WHEN lower(p.currency)='usd' AND typeof(p.amount)='integer'
+    AND p.amount BETWEEN 1 AND 9007199254740991
+    AND j.id IS NOT NULL AND c.id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM lead_meter_events WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM deposits WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM workspace_usage_ledger WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    THEN p.amount END AS cents
+  FROM payments p
+  LEFT JOIN jobs j ON j.id=p.job_id AND j.workspace_id=p.workspace_id AND j.customer_id=p.customer_id
+  LEFT JOIN customers c ON c.id=p.customer_id AND c.workspace_id=p.workspace_id
+  WHERE p.status='succeeded'
+)`;
+
+// Both fee buckets must use one snapshot: a payment transition between two
+// reads must never count the same booking twice. A direct booking has no
+// delivery_id. If one is recorded, require its exact job and receiving shop.
+// Migration 060 supplies the reversal evidence. Older databases can still
+// report counts, job values and linked merchant payments.
+const bookingFeesSql = `SELECT bucket, ${metricTotals} FROM (
+  SELECT CASE WHEN m.status='pending' THEN 'pending' ELSE 'paid' END AS bucket,
+    CASE WHEN m.price_usd BETWEEN 1 AND 90071992547409 AND m.price_usd=CAST(m.price_usd AS INTEGER)
+      AND l.id IS NOT NULL AND j.id IS NOT NULL AND o.id IS NOT NULL
+      AND (m.delivery_id IS NULL OR d.id IS NOT NULL)
+      AND m.refund_status IS NULL AND m.refund_reason IS NULL
+      AND m.refund_started_at IS NULL AND m.stripe_refund_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM payments WHERE stripe_payment_intent_id=m.stripe_payment_intent_id)
+      AND NOT EXISTS (SELECT 1 FROM deposits WHERE stripe_payment_intent_id=m.stripe_payment_intent_id)
+      AND NOT EXISTS (SELECT 1 FROM workspace_usage_ledger WHERE stripe_payment_intent_id=m.stripe_payment_intent_id)
+      AND ((m.status='invoiced' AND m.payment_status='paid')
+        OR (m.status='pending' AND m.invoiced_at IS NULL AND
+          (m.payment_status='failed' OR (m.stripe_payment_intent_id IS NULL AND m.charge_started_at IS NULL
+            AND (m.payment_status IS NULL OR m.payment_status IN ('unconfigured','preflight_failed','no_payment_method'))))))
+      THEN m.price_usd*100 END AS cents
+  FROM lead_meter_events m
+  LEFT JOIN leads l ON l.id=m.lead_id AND l.workspace_id=m.workspace_id
+  LEFT JOIN jobs j ON j.id=m.job_id AND j.workspace_id=m.workspace_id
+  LEFT JOIN opportunities o ON o.id=j.opportunity_id AND o.workspace_id=m.workspace_id AND o.lead_id=m.lead_id
+  LEFT JOIN lead_deliveries d ON d.id=m.delivery_id AND d.workspace_id=m.workspace_id
+    AND d.job_id=m.job_id AND d.lead_id=m.lead_id
+  WHERE (m.status IN ('pending','invoiced')
+      OR (m.status='waived' AND m.payment_status IN ('paid','captured_after_waiver'))
+      OR (m.status='refunded' AND (m.refund_status IS NOT 'succeeded' OR m.payment_status IS NOT 'refunded')))
+    AND NOT (m.status='pending' AND m.price_usd=0 AND m.stripe_payment_intent_id IS NULL
+      AND m.charge_started_at IS NULL AND m.refund_status IS NULL
+      AND (m.payment_status IS NULL OR m.payment_status IN ('below_minimum','unconfigured')))
+) GROUP BY bucket`;
+
+async function bookingFees(db: D1Database) {
+  const unavailable = { pendingFees: null, paidFees: null };
+  try {
+    const response = await db
+      .prepare(bookingFeesSql)
+      .all<MetricTotal & { bucket: 'pending' | 'paid' }>();
+    if ('success' in response && !response.success) return unavailable;
+    const record = (bucket: 'pending' | 'paid') =>
+      metricRecord(
+        response.results.find((r) => r.bucket === bucket) ?? { n: 0, cents: 0 },
+      );
+    return { pendingFees: record('pending'), paidFees: record('paid') };
+  } catch {
+    return unavailable;
+  }
+}
+
+adminRouter.get('/metrics', async (_req: IRequest, env: Env) => {
+  const amount = async (sql: string) =>
+    metricRecord(await env.DB.prepare(sql).first<MetricTotal>());
+  const [counts, jobValue, customerPayments, fees] = await Promise.all([
+    env.DB.prepare(
+      `SELECT
+      (SELECT COUNT(*) FROM workspaces) AS workspaces,
+      (SELECT COUNT(*) FROM users) AS users,
+      (SELECT COUNT(*) FROM leads) AS leads,
+      (SELECT COUNT(*) FROM jobs) AS jobs`,
+    ).first<{
+      workspaces: number;
+      users: number;
+      leads: number;
+      jobs: number;
+    }>(),
+    amount(jobValueSql).catch(() => null),
+    amount(customerPaymentsSql).catch(() => null),
+    bookingFees(env.DB),
+  ]);
+  return privateRecords({
+    data: { ...counts, records: { jobValue, customerPayments, ...fees } },
   });
 });
+
+// The operator tables consume a narrow projection. Keep provider settings,
+// billing identifiers and raw activity payloads out of the private console.
+function privateRecords(payload: unknown): Response {
+  const response = json(payload);
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+}
 
 // ── Workspaces ────────────────────────────────────────────────
 
@@ -582,7 +681,7 @@ adminRouter.get('/workspaces', async (req: IRequest, env: Env) => {
 
   const [rows, countRow] = await Promise.all([
     env.DB.prepare(
-      `SELECT w.*,
+      `SELECT w.id, w.name,
               (SELECT COUNT(*) FROM users u WHERE u.workspace_id = w.id) AS user_count,
               (SELECT COUNT(*) FROM leads l WHERE l.workspace_id = w.id) AS lead_count,
               (SELECT COUNT(*) FROM jobs j WHERE j.workspace_id = w.id) AS job_count
@@ -598,7 +697,7 @@ adminRouter.get('/workspaces', async (req: IRequest, env: Env) => {
       .first<{ total: number }>(),
   ]);
 
-  return json({
+  return privateRecords({
     data: rows.results,
     meta: { total: countRow?.total ?? 0, page, perPage: limit },
   });
@@ -606,7 +705,7 @@ adminRouter.get('/workspaces', async (req: IRequest, env: Env) => {
 
 adminRouter.get('/workspaces/:id', async (req: IRequest, env: Env) => {
   const workspace = await env.DB.prepare(
-    'SELECT * FROM workspaces WHERE id = ?',
+    'SELECT id, name, billing_status, created_at FROM workspaces WHERE id = ?',
   )
     .bind(req.params!['id'])
     .first();
@@ -620,7 +719,7 @@ adminRouter.get('/workspaces/:id', async (req: IRequest, env: Env) => {
     .bind(req.params!['id'])
     .all();
 
-  return json({ data: { ...workspace, users: users.results } });
+  return privateRecords({ data: { ...workspace, users: users.results } });
 });
 
 adminRouter.delete('/workspaces/:id', async (req: IRequest, env: Env) => {
@@ -672,7 +771,7 @@ adminRouter.get('/users', async (req: IRequest, env: Env) => {
       .first<{ total: number }>(),
   ]);
 
-  return json({
+  return privateRecords({
     data: rows.results,
     meta: { total: countRow?.total ?? 0, page, perPage: limit },
   });
@@ -686,9 +785,11 @@ adminRouter.get('/activity', async (req: IRequest, env: Env) => {
 
   const [rows, countRow] = await Promise.all([
     env.DB.prepare(
-      `SELECT a.*, u.first_name, u.last_name, w.name AS workspace_name
+      `SELECT a.action, a.created_at, a.entity_type,
+        CASE WHEN a.entity_type IN ('job','estimate','opportunity','campaign')
+          AND length(a.entity_id)=36 AND a.entity_id NOT GLOB '*[^0-9A-Fa-f-]*'
+          THEN a.entity_id END AS entity_id, w.name AS workspace_name
        FROM activity_log a
-       LEFT JOIN users u ON u.id = a.user_id
        LEFT JOIN workspaces w ON w.id = a.workspace_id
        ORDER BY a.created_at DESC
        LIMIT ? OFFSET ?`,
@@ -700,7 +801,7 @@ adminRouter.get('/activity', async (req: IRequest, env: Env) => {
     }>(),
   ]);
 
-  return json({
+  return privateRecords({
     data: rows.results,
     meta: { total: countRow?.total ?? 0, page, perPage: limit },
   });

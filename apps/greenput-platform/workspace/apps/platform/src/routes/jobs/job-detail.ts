@@ -41,7 +41,7 @@ import type { PlatformDeps } from '../../deps.js';
 import type { JobPatch } from '../../api/jobs.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
-import { formatCurrency } from '../../lib/format.js';
+import { formatCents } from '../../lib/format.js';
 import { dateTimeLocalToIso, toDateTimeLocal } from '../../lib/datetime.js';
 import { statusBadge } from '../shared/badge.js';
 import {
@@ -60,6 +60,7 @@ import type { RouteView } from '../types.js';
 import {
   SHARE_HEADING,
   STATUS_LABELS,
+  jobValue,
   isAssignable,
   userLabel,
 } from './jobs.js';
@@ -206,15 +207,16 @@ export function renderJobDetailRoute(
     {
       key: 'total',
       label: 'Total',
-      value: (job) => formatCurrency(job.total / 100, { cents: true }),
+      value: jobValue,
     },
     {
       key: 'invoicing',
       label: 'Invoicing',
-      value: (job) => {
-        if (job.paidAt) return `Paid ${dateLabel(job.paidAt)}`;
-        if (job.invoicedAt) return `Invoiced ${dateLabel(job.invoicedAt)}`;
-        return 'Not yet invoiced';
+      value: () => 'Not yet invoiced',
+      cell: (job, dd) => {
+        const facts = billingFacts(job);
+        dd.textContent = facts.length ? '' : 'Not yet invoiced';
+        dd.append(...facts);
       },
     },
     {
@@ -311,12 +313,76 @@ function addressLine(address: Address): string {
   return [line1, line3].filter(Boolean).join('\n') || '—';
 }
 
-function dateLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
+// Job actions stamp instants, never unzoned wall times. Check the original
+// calendar day as Date.parse can roll an impossible day into the next month.
+function jobInstant(raw?: string): number | null {
+  if (typeof raw !== 'string') return null;
+  const match = raw.match(
+    /^(\d{4}-\d\d-\d\d)T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/,
+  );
+  if (!match?.[1]) return null;
+  const instant = Date.parse(raw);
+  if (
+    !Number.isFinite(instant) ||
+    instant > Date.now() ||
+    new Date(match[1]).toISOString().slice(0, 10) !== match[1]
+  )
+    return null;
+  return instant;
+}
+
+// Legacy D1 datetime('now') billing values use UTC without an offset.
+function billingInstant(raw?: string): number | null {
+  return jobInstant(
+    typeof raw === 'string' && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(raw)
+      ? raw.replace(' ', 'T') + 'Z'
+      : raw,
+  );
+}
+
+function dateLabel(ms: number): string {
+  return new Date(ms).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
+}
+
+// Marking a job paid records a status change, without a payment receipt.
+function billingFacts(job: Job): HTMLElement[] {
+  const records: HTMLElement[] = [];
+  const fact = (label: string, value?: string) => {
+    const row = el('div', { 'data-bn': 'record-fact' }, el('span', {}, label));
+    if (value) row.append(' ', el('span', {}, value));
+    // Keep a separator for text-only copies of adjacent facts.
+    row.append('\n');
+    records.push(row);
+  };
+  const issued = billingInstant(job.invoicedAt);
+  if (job.status === 'invoiced' || job.status === 'paid') {
+    if (issued === null) fact('Invoice date unknown');
+    else fact('Invoiced', dateLabel(issued));
+  } else if (job.invoicedAt) {
+    fact('Invoice timestamp unverified');
+  }
+  if (job.status === 'paid') {
+    const marked = billingInstant(job.paidAt);
+    if (marked !== null && (issued === null || marked >= issued)) {
+      fact(STATUS_LABELS.paid, dateLabel(marked));
+    } else {
+      fact(STATUS_LABELS.paid, 'Date unknown');
+    }
+    records.push(
+      el(
+        'div',
+        { 'data-bn': 'record-caption' },
+        'This status does not confirm a customer payment.',
+      ),
+    );
+  } else if (job.paidAt) {
+    fact('Paid timestamp unverified');
+  }
+  return records;
 }
 
 /** "Apr 7, 2026, 9:30 AM – 11:30 AM"; the end carries its date when it differs. */
@@ -353,13 +419,13 @@ const LINE_ITEM_COLUMNS: readonly TableColumn<JobLineItem>[] = [
   {
     key: 'unitPrice',
     label: 'Unit price',
-    value: (li) => formatCurrency(li.unitPrice / 100, { cents: true }),
+    value: (li) => formatCents(li.unitPrice),
     align: 'end',
   },
   {
     key: 'total',
     label: 'Total',
-    value: (li) => formatCurrency(li.total / 100, { cents: true }),
+    value: (li) => formatCents(li.total),
     align: 'end',
   },
 ];

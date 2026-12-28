@@ -30,6 +30,7 @@ import {
 } from "../lib/game.js";
 import { PLAY_LAYOUT, normalizeKeyboardHtml } from "../lib/keyboard-layout.js";
 import { confetti } from "../lib/confetti.js";
+import { iconReference } from "../../../../../libs/basenative/src/icon-reference.js";
 
 export function createPlay({
   round,
@@ -673,6 +674,16 @@ export function createPlay({
            key comes back enabled — a letter ruled out for word 3 may be the
            right letter for word 1. */
         btn.disabled = isKeyBlocked(map, letter);
+        // Use the existing shared sprite, never inject a character or a
+        // new focusable element. Preserve the upstream key and its text.
+        const marker = btn.querySelector("[data-key-mark]");
+        if (!info) marker?.remove();
+        else if (marker?.getAttribute("data-key-mark") !== info.icon) {
+          marker?.remove();
+          const next = fromHTML(iconReference(info.icon, 12));
+          next.setAttribute("data-key-mark", info.icon);
+          btn.append(next);
+        }
       });
     });
   });
