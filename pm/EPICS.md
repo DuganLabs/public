@@ -2,6 +2,8 @@
 
 Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`. `node tools/pm/sync.mjs` rolls them into the root BOARD.md. Same lifecycle states as everything else in libs/pm.
 
+For E21, E22 and E23, Review carries forward local work awaiting independent checks. A reference marked `planned_doc` names its intended source and can be absent from this revision. Recheck the selected artifact, roles and rollout evidence for each affected release. Keep T940205 identity approval, T940102 portfolio acceptance and T940103 release authorization separate.
+
 ## Epics
 
 - [accepted] E14 — GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding
@@ -121,4 +123,10 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - priority: P0
   - apps: all
   - why: Use one domain policy and the existing BaseNative manifest plus D1. Keep preview data private and implicit signup privileges empty.
+  - doc: docs/architecture/ecosystem.md
+
+- [in_progress] E23 — Deliver the eleven tenant experiences
+  - priority: P0
+  - apps: all
+  - why: Use the shared configuration, editorial and access contracts. Preserve legacy workflows until the replacement passes the same journeys.
   - doc: docs/architecture/ecosystem.md
