@@ -15,6 +15,12 @@ for (const tenant of ['basenative', 'greenput']) {
 }
 const fonts = ['alata-latin', 'instrument-sans-latin-variable', 'red-hat-mono-latin-variable'];
 
+// Only messages built from the fixed probes and known reasons may survive a rollback.
+class TenantVerificationError extends Error {}
+export function tenantFailure(error) {
+  return error instanceof TenantVerificationError ? error.message : undefined;
+}
+
 function inspectHome(html) {
   const document = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
   const footer = document.match(/<footer\b[^>]*data-bn="site-footer"[^>]*>[\s\S]*?<\/footer>/i)?.[0];
@@ -36,7 +42,7 @@ async function check({ host, tenant, status, target }, fetchImpl, timeoutMs) {
       method: 'GET', redirect: 'manual', credentials: 'omit', signal: controller.signal,
       headers: { Accept: 'text/html', 'Cache-Control': 'no-cache', 'User-Agent': 'DuganLabs product release verification' },
     });
-    if (response.status !== status) return 'HTTP ' + response.status;
+    if (response.status !== status) return Number.isInteger(response.status) ? 'HTTP ' + response.status : 'invalid status';
     if (tenant && response.headers.get('x-greenput-tenant') !== tenant) return 'tenant';
     if (target) {
       const to = response.headers.get('location');
@@ -69,5 +75,5 @@ export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutM
     pending = failed;
   }
   // Do not copy response bodies, Location values or provider errors into release logs.
-  throw new Error('Tenant verification failed for ' + pending.map(p => p.host + ' (' + p.reason + ')').join(', '));
+  throw new TenantVerificationError('Tenant verification failed for ' + pending.map(p => p.host + ' (' + p.reason + ')').join(', '));
 }

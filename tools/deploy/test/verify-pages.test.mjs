@@ -104,6 +104,11 @@ test('public checks are fixed anonymous GETs and reject redirects, stale shells 
     const project = target.startsWith('https://app.') ? 'greenput-app' : 't4bs';
     await assert.rejects(verifyPublic(project, (url, opts) => url === target ? new Response('private') : request(url, opts)), /public check failed/);
   }
-  await assert.rejects(verifyPublic('t4bs', () => Response.redirect('https://elsewhere.invalid/login', 301)), /failed/);
+  await assert.rejects(verifyPublic('t4bs', () => Response.redirect('https://elsewhere.invalid/login', 301)),
+    { message: 'Pages public check failed for private.t4bs.com/login (redirect)' });
+  await assert.rejects(verifyPublic('t4bs', () => new Response('never-echo', { status: 503 })),
+    { message: 'Pages public check failed for private.t4bs.com/login (HTTP 503)' });
+  await assert.rejects(verifyPublic('greenput-app', () => { throw Error('never-echo'); }),
+    { message: 'Pages public check failed for app.greenput.com/login (request failed)' });
   await assert.rejects(verifyPublic('../t4bs', request), /Invalid/);
 });

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { tenantFailure } from './verify-tenant-sites.mjs';
 
 // Release only code. A different production resource or runtime needs its own review.
 const profiles = {
@@ -84,21 +85,39 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     throw new Error('Worker API request failed for ' + path);
   }
 
-  async function current(active, latest, deployment) {
-    const versions = await request('/versions');
-    check(Array.isArray(versions.items) && versions.items[0]?.id === latest, 'Latest Worker version changed');
-    const { deployments } = await request('/deployments');
-    const head = Array.isArray(deployments) && deployments[0];
-    check(uuid(head?.id) && (!deployment || head.id === deployment) && head.strategy === 'percentage'
-      && Array.isArray(head.versions) && head.versions.length === 1
-      && head.versions[0]?.version_id === active && head.versions[0].percentage === 100,
-    'Active Worker deployment changed');
-    return head.id;
+  function serving(entry, version) {
+    return uuid(entry?.id) && entry.strategy === 'percentage'
+      && Array.isArray(entry.versions) && entry.versions.length === 1
+      && entry.versions[0]?.version_id === version && entry.versions[0].percentage === 100;
   }
 
-  async function inspect(id, reference) {
+  async function current(active, latest, deployment, recovery) {
+    const { items } = await request('/versions');
+    const newest = Array.isArray(items) && items[0]?.id;
+    check(uuid(newest) && (newest === latest || recovery), 'Latest Worker version changed');
+    const { deployments } = await request('/deployments');
+    const head = Array.isArray(deployments) && deployments[0];
+    check(serving(head, active) && (!deployment || head.id === deployment), 'Active Worker deployment changed');
+    if (newest !== latest) {
+      // Initial preflight only. A rollback leaves the rejected upload as the inheritance source.
+      // Match its own release SHA, not that of a subsequent reviewed fix.
+      const [, rejected, prior] = deployments;
+      const failed = rejected?.annotations?.['workers/message'];
+      check(serving(rejected, newest) && serving(prior, active)
+        && new Set([head.id, rejected.id, prior.id]).size === 3
+        && typeof failed === 'string' && /^[a-f0-9]{40}$/.test(failed)
+        && head.annotations?.['workers/message'] === 'Rollback ' + failed,
+      'Unverified Worker rollback history');
+      await inspect(newest, recovery, failed);
+      return current(active, newest, head.id);
+    }
+    return { id: head.id, latest: newest };
+  }
+
+  async function inspect(id, reference, failed) {
     const details = await request('/versions/' + id);
     check(details.id === id, 'Unexpected Worker version');
+    if (failed) check(details.annotations?.['workers/message'] === failed, 'Unexpected rollback version annotation');
     const bindings = resources(project, details);
     if (reference) check(isDeepStrictEqual(bindings, reference), 'Worker bindings changed');
     const exposure = await request('/subdomain');
@@ -106,8 +125,19 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     return bindings;
   }
 
+  async function publicFailure() {
+    try {
+      if (await verify() !== false) return '';
+    } catch (error) {
+      return tenantFailure(error) ?? 'Public verification failed.';
+    }
+    return 'Public verification failed.';
+  }
+
+  const preflight = await publicFailure();
+  check(!preflight, 'Worker preflight failed. ' + preflight);
   const initial = await inspect(previous);
-  const original = await current(previous, previous);
+  const original = await current(previous, previous, null, project === 'gp-tenant-site' ? initial : null);
   const { date, flags } = profiles[project];
   const form = new FormData();
   // This endpoint inherits from latest. Do not allow an intervening upload to select new resources.
@@ -118,9 +148,9 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   }));
   form.set('index.js', new Blob([code], { type: 'application/javascript+module' }), 'index.js');
   const { id: version } = await request('/versions?bindings_inherit=strict', form);
-  check(uuid(version) && version !== previous, 'Invalid Worker candidate');
+  check(uuid(version) && version !== previous && version !== original.latest, 'Invalid Worker candidate');
   await inspect(version, initial);
-  await current(previous, version, original);
+  await current(previous, version, original.id);
 
   async function deploy(target) {
     const result = await request('/deployments', JSON.stringify({
@@ -132,11 +162,13 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   }
 
   const deployment = await deploy(version);
+  let diagnostic = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await current(version, version, deployment);
       await inspect(version, initial);
-      check(await verify() !== false, 'Worker public check failed');
+      diagnostic = await publicFailure();
+      check(!diagnostic, 'Worker public check failed');
       await current(version, version, deployment);
       return { version, deployment };
     } catch {
@@ -149,5 +181,5 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   const rollback = await deploy(previous);
   await current(previous, version, rollback);
   await inspect(previous, initial);
-  throw new Error('Worker postcheck failed. Previous deployment restored and checked.');
+  throw new Error('Worker postcheck failed. Previous deployment restored and checked.' + (diagnostic && ' ' + diagnostic));
 }
