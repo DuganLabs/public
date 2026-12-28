@@ -7,7 +7,7 @@ import deployment from '../deploy.json' with { type: 'json' };
 import { pendingBusinessAccess } from './pendingbusiness-access.js';
 import { fontResponse } from './font-response.js';
 import { preparationRoute } from '@duganlabs/greenput/preparation';
-import { registrationRoute, isT4bsRoute, roleReviewRequest } from './registration-routes.js';
+import { registrationRoute, isT4bsRoute, roleReviewRequest, accountStatusRequest } from './registration-routes.js';
 import { privateApplication } from './private-application.js';
 import { householdProjects } from './household-projects.js';
 import { engineeringRoute } from './engineering.js';
@@ -544,7 +544,7 @@ export function createTenantSiteWorker({
       if (enablePrivateApps && url.hostname === 'app.pendingbusiness.com') {
         return pendingBusinessAccess(request, env, { store, auth, nonce: newNonce() });
       }
-      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url) || roleReviewRequest(url, env))) {
+      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url) || roleReviewRequest(url, env) || accountStatusRequest(url, env))) {
         const registration = await registrationRoute(request, env, { store });
         if (registration) return registration;
       }
