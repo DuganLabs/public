@@ -1,13 +1,15 @@
 {
   "$schema": "https://basenative.dev/schemas/component-index.json",
   "generatedBy": "scripts/llms-txt.js (scripts/component-index.js)",
-  "generatedOn": "2026-12-18",
-  "contract": "Generated from source. Never hand-edit: `node scripts/llms-txt.js --check` fails CI when this file disagrees with packages/*/src. `variants` is the set of values a stylesheet actually declares a rule for, so a value outside it renders unstyled rather than erroring.",
+  "generatedOn": "2026-12-26",
+  "contract": "Generated from source. registeredComponents lists registered roots and variant names. components lists render functions and custom elements with CSS-derived axes. contractIndex maps data-bn values to retained export IDs.",
   "counts": {
+    "registeredComponents": 52,
     "components": 34,
     "renderFunctions": 28,
     "customElements": 6,
     "styledContracts": 38,
+    "registeredComponentsWithVariants": 52,
     "componentsWithVariants": 2
   },
   "stylesheets": [
@@ -182,6 +184,2137 @@
     ]
   },
   "extractionGaps": [],
+  "registeredComponents": [
+    {
+      "id": "@basenative/components#button",
+      "name": "button",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "button",
+      "subpath": "@basenative/components/button",
+      "file": "packages/components/src/button/index.js",
+      "template": "packages/components/src/button/index.html",
+      "stylesheet": "packages/components/src/button/styles.css",
+      "types": "packages/components/types/button.d.ts",
+      "signature": "button.create(props)",
+      "purpose": "The one action primitive — a native button, or a link carrying the variant when it navigates.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "button",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "size",
+          "state",
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "primary",
+            "ghost",
+            "destructive"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/button/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <button> with your own classes"
+    },
+    {
+      "id": "@basenative/components#input",
+      "name": "input",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "input",
+      "subpath": "@basenative/components/input",
+      "file": "packages/components/src/input/index.js",
+      "template": "packages/components/src/input/index.html",
+      "stylesheet": "packages/components/src/input/styles.css",
+      "types": "packages/components/types/input.d.ts",
+      "signature": "input.create(props)",
+      "purpose": "A native input whose bindings write the DOM property — value, checked, and friends are state, not attributes.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "input",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "sm",
+            "lg"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/input/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <input> with your own classes"
+    },
+    {
+      "id": "@basenative/components#field",
+      "name": "field",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "field",
+      "subpath": "@basenative/components/field",
+      "file": "packages/components/src/field/index.js",
+      "template": "packages/components/src/field/index.html",
+      "stylesheet": "packages/components/src/field/styles.css",
+      "types": "packages/components/types/field.d.ts",
+      "signature": "field.create(props)",
+      "purpose": "A label, a control, and its hint — the hint swaps for the error, and only the field reports it.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "field",
+            "inline",
+            "drop",
+            "code"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/field/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#dialog",
+      "name": "dialog",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "dialog",
+      "subpath": "@basenative/components/dialog",
+      "file": "packages/components/src/dialog/index.js",
+      "template": "packages/components/src/dialog/index.html",
+      "stylesheet": "packages/components/src/dialog/styles.css",
+      "types": "packages/components/types/dialog.d.ts",
+      "signature": "dialog.create(props)",
+      "purpose": "A native dialog — the platform owns its focus, its backdrop, and its dismissal.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "dialog",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "destructive"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/dialog/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <dialog> with your own classes"
+    },
+    {
+      "id": "@basenative/components#badge",
+      "name": "badge",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "badge",
+      "subpath": "@basenative/components/badge",
+      "file": "packages/components/src/badge/index.js",
+      "template": "packages/components/src/badge/index.html",
+      "stylesheet": "packages/components/src/badge/styles.css",
+      "types": "packages/components/types/badge.d.ts",
+      "signature": "badge.create(props)",
+      "purpose": "A compact status pill — a small element carrying its tone as a variant.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "small",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/badge/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <small> with your own classes"
+    },
+    {
+      "id": "@basenative/components#checkbox",
+      "name": "checkbox",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "checkbox",
+      "subpath": "@basenative/components/checkbox",
+      "file": "packages/components/src/checkbox/index.js",
+      "template": "packages/components/src/checkbox/index.html",
+      "stylesheet": "packages/components/src/checkbox/styles.css",
+      "types": "packages/components/types/checkbox.d.ts",
+      "signature": "checkbox.create(props)",
+      "purpose": "A native checkbox. Its onToggle callback receives the new checked state as a boolean.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "input",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "checkbox"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/checkbox/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <input> with your own classes"
+    },
+    {
+      "id": "@basenative/components#toggle",
+      "name": "toggle",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "toggle",
+      "subpath": "@basenative/components/toggle",
+      "file": "packages/components/src/toggle/index.js",
+      "template": "packages/components/src/toggle/index.html",
+      "stylesheet": "packages/components/src/toggle/styles.css",
+      "types": "packages/components/types/toggle.d.ts",
+      "signature": "toggle.create(props)",
+      "purpose": "A switch with role=\"switch\" over the same choice behavior.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "input",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "switch"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/toggle/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <input> with your own classes"
+    },
+    {
+      "id": "@basenative/components#radio",
+      "name": "radio",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "radio",
+      "subpath": "@basenative/components/radio",
+      "file": "packages/components/src/radio/index.js",
+      "template": "packages/components/src/radio/index.html",
+      "stylesheet": "packages/components/src/radio/styles.css",
+      "types": "packages/components/types/radio.d.ts",
+      "signature": "radio.create(props)",
+      "purpose": "Choice behavior over native radios in a fieldset, with a real legend.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "fieldset",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/radio/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <fieldset> with your own classes"
+    },
+    {
+      "id": "@basenative/components#textarea",
+      "name": "textarea",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "textarea",
+      "subpath": "@basenative/components/textarea",
+      "file": "packages/components/src/textarea/index.js",
+      "template": "packages/components/src/textarea/index.html",
+      "stylesheet": "packages/components/src/textarea/styles.css",
+      "types": "packages/components/types/textarea.d.ts",
+      "signature": "textarea.create(props)",
+      "purpose": "A native textarea that sizes to its content.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "textarea",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/textarea/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <textarea> with your own classes"
+    },
+    {
+      "id": "@basenative/components#select",
+      "name": "select",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "select",
+      "subpath": "@basenative/components/select",
+      "file": "packages/components/src/select/index.js",
+      "template": "packages/components/src/select/index.html",
+      "stylesheet": "packages/components/src/select/styles.css",
+      "types": "packages/components/types/select.d.ts",
+      "signature": "select.create(props)",
+      "purpose": "A select that renders as a positioned popover by default; the native control is the variant, not the other wa…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "select",
+            "native"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/select/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#alert",
+      "name": "alert",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "alert",
+      "subpath": "@basenative/components/alert",
+      "file": "packages/components/src/alert/index.js",
+      "template": "packages/components/src/alert/index.html",
+      "stylesheet": "packages/components/src/alert/styles.css",
+      "types": "packages/components/types/alert.d.ts",
+      "signature": "alert.create(props)",
+      "purpose": "An inline status box whose ARIA role follows its variant — status for information, alert for danger.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "aside",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/alert/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <aside> with your own classes"
+    },
+    {
+      "id": "@basenative/components#progress",
+      "name": "progress",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "progress",
+      "subpath": "@basenative/components/progress",
+      "file": "packages/components/src/progress/index.js",
+      "template": "packages/components/src/progress/index.html",
+      "stylesheet": "packages/components/src/progress/styles.css",
+      "types": "packages/components/types/progress.d.ts",
+      "signature": "progress.create(props)",
+      "purpose": "A native progress element, determinate or indeterminate.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "progress",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/progress/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <progress> with your own classes"
+    },
+    {
+      "id": "@basenative/components#card",
+      "name": "card",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "card",
+      "subpath": "@basenative/components/card",
+      "file": "packages/components/src/card/index.js",
+      "template": "packages/components/src/card/index.html",
+      "stylesheet": "packages/components/src/card/styles.css",
+      "types": "packages/components/types/card.d.ts",
+      "signature": "card.create(props)",
+      "purpose": "An article with header, body, and footer — and the substrate choice groups select over.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "article",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "floating"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/card/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <article> with your own classes"
+    },
+    {
+      "id": "@basenative/components#choiceGroup",
+      "name": "choice-group",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "choiceGroup",
+      "subpath": "@basenative/components/choice-group",
+      "file": "packages/components/src/choice-group/index.js",
+      "template": "packages/components/src/choice-group/index.html",
+      "stylesheet": "packages/components/src/choice-group/styles.css",
+      "types": "packages/components/types/choice-group.d.ts",
+      "signature": "choiceGroup.create(props)",
+      "purpose": "Choose-one (or several) over any substrate — cards, rows, buttons — with one telemetry event shape.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "fieldset",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "choice-group"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/choice-group/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <fieldset> with your own classes"
+    },
+    {
+      "id": "@basenative/components#avatar",
+      "name": "avatar",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "avatar",
+      "subpath": "@basenative/components/avatar",
+      "file": "packages/components/src/avatar/index.js",
+      "template": "packages/components/src/avatar/index.html",
+      "stylesheet": "packages/components/src/avatar/styles.css",
+      "types": "packages/components/types/avatar.d.ts",
+      "signature": "avatar.create(props)",
+      "purpose": "A figure that shows an image, or the initials where the image would be.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "figure",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "tone-0",
+            "tone-1",
+            "tone-2",
+            "tone-3",
+            "tone-4",
+            "tone-5",
+            "tone-6",
+            "tone-7"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/avatar/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <figure> with your own classes"
+    },
+    {
+      "id": "@basenative/components#accordion",
+      "name": "accordion",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "accordion",
+      "subpath": "@basenative/components/accordion",
+      "file": "packages/components/src/accordion/index.js",
+      "template": "packages/components/src/accordion/index.html",
+      "stylesheet": "packages/components/src/accordion/styles.css",
+      "types": "packages/components/types/accordion.d.ts",
+      "signature": "accordion.create(props)",
+      "purpose": "Native details and summary — disclosure the platform already knows how to run.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "details",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/accordion/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <details> with your own classes"
+    },
+    {
+      "id": "@basenative/components#breadcrumb",
+      "name": "breadcrumb",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "breadcrumb",
+      "subpath": "@basenative/components/breadcrumb",
+      "file": "packages/components/src/breadcrumb/index.js",
+      "template": "packages/components/src/breadcrumb/index.html",
+      "stylesheet": "packages/components/src/breadcrumb/styles.css",
+      "types": "packages/components/types/breadcrumb.d.ts",
+      "signature": "breadcrumb.create(props)",
+      "purpose": "An ordered trail in a nav; the last item is the current page and says so.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "nav",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "breadcrumb"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/breadcrumb/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <nav> with your own classes"
+    },
+    {
+      "id": "@basenative/components#pagination",
+      "name": "pagination",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "pagination",
+      "subpath": "@basenative/components/pagination",
+      "file": "packages/components/src/pagination/index.js",
+      "template": "packages/components/src/pagination/index.html",
+      "stylesheet": "packages/components/src/pagination/styles.css",
+      "types": "packages/components/types/pagination.d.ts",
+      "signature": "pagination.create(props)",
+      "purpose": "Previous, pages, and next — with the current page marked, not just styled.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "nav",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "pagination"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/pagination/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <nav> with your own classes"
+    },
+    {
+      "id": "@basenative/components#listGroup",
+      "name": "list-group",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "listGroup",
+      "subpath": "@basenative/components/list-group",
+      "file": "packages/components/src/list-group/index.js",
+      "template": "packages/components/src/list-group/index.html",
+      "stylesheet": "packages/components/src/list-group/styles.css",
+      "types": "packages/components/types/list-group.d.ts",
+      "signature": "listGroup.create(props)",
+      "purpose": "A list of rows, each a label or composed content with an optional trailing element.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "ul",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/list-group/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <ul> with your own classes"
+    },
+    {
+      "id": "@basenative/components#combobox",
+      "name": "combobox",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "combobox",
+      "subpath": "@basenative/components/combobox",
+      "file": "packages/components/src/combobox/index.js",
+      "template": "packages/components/src/combobox/index.html",
+      "stylesheet": "packages/components/src/combobox/styles.css",
+      "types": "packages/components/types/combobox.d.ts",
+      "signature": "combobox.create(props)",
+      "purpose": "Typing filters the list. Choosing an option stores its value separately and calls onSelect with its value and…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/combobox/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#multiselect",
+      "name": "multiselect",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "multiselect",
+      "subpath": "@basenative/components/multiselect",
+      "file": "packages/components/src/multiselect/index.js",
+      "template": "packages/components/src/multiselect/index.html",
+      "stylesheet": "packages/components/src/multiselect/styles.css",
+      "types": "packages/components/types/multiselect.d.ts",
+      "signature": "multiselect.create(props)",
+      "purpose": "The combobox popup with a set of selections, carried as dismissible chips.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "multiselect"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/multiselect/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#drawer",
+      "name": "drawer",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "drawer",
+      "subpath": "@basenative/components/drawer",
+      "file": "packages/components/src/drawer/index.js",
+      "template": "packages/components/src/drawer/index.html",
+      "stylesheet": "packages/components/src/drawer/styles.css",
+      "types": "packages/components/types/drawer.d.ts",
+      "signature": "drawer.create(props)",
+      "purpose": "The dialog skeleton at the edge of the screen — a detail panel that slides over the list.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "dialog",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "drawer"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/drawer/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <dialog> with your own classes"
+    },
+    {
+      "id": "@basenative/components#dropdownMenu",
+      "name": "dropdown-menu",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "dropdownMenu",
+      "subpath": "@basenative/components/dropdown-menu",
+      "file": "packages/components/src/dropdown-menu/index.js",
+      "template": "packages/components/src/dropdown-menu/index.html",
+      "stylesheet": "packages/components/src/dropdown-menu/styles.css",
+      "types": "packages/components/types/dropdown-menu.d.ts",
+      "signature": "dropdownMenu.create(props)",
+      "purpose": "A menu of actions, links and separators. Your app supplies the trigger and focuses the first item when the me…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "menu",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "tone",
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/dropdown-menu/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <menu> with your own classes"
+    },
+    {
+      "id": "@basenative/components#commandPalette",
+      "name": "command-palette",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "commandPalette",
+      "subpath": "@basenative/components/command-palette",
+      "file": "packages/components/src/command-palette/index.js",
+      "template": "packages/components/src/command-palette/index.html",
+      "stylesheet": "packages/components/src/command-palette/styles.css",
+      "types": "packages/components/types/command-palette.d.ts",
+      "signature": "commandPalette.create(props)",
+      "purpose": "A dialog with a search field and grouped options — the keyboard-first index of everything.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "dialog",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "command-palette"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/command-palette/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <dialog> with your own classes"
+    },
+    {
+      "id": "@basenative/components#tooltip",
+      "name": "tooltip",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "tooltip",
+      "subpath": "@basenative/components/tooltip",
+      "file": "packages/components/src/tooltip/index.js",
+      "template": "packages/components/src/tooltip/index.html",
+      "stylesheet": "packages/components/src/tooltip/styles.css",
+      "types": "packages/components/types/tooltip.d.ts",
+      "signature": "tooltip.create(props)",
+      "purpose": "A hint tied to its invoker — supplementary text, never the only place meaning lives.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "state",
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "tooltip"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/tooltip/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#toast",
+      "name": "toast",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "toast",
+      "subpath": "@basenative/components/toast",
+      "file": "packages/components/src/toast/index.js",
+      "template": "packages/components/src/toast/index.html",
+      "stylesheet": "packages/components/src/toast/styles.css",
+      "types": "packages/components/types/toast.d.ts",
+      "signature": "toast.create(props)",
+      "purpose": "A stack of status messages, toned by an SVG glyph and color — meaning never rides color alone.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "ol",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/toast/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <ol> with your own classes"
+    },
+    {
+      "id": "@basenative/components#table",
+      "name": "table",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "table",
+      "subpath": "@basenative/components/table",
+      "file": "packages/components/src/table/index.js",
+      "template": "packages/components/src/table/index.html",
+      "stylesheet": "packages/components/src/table/styles.css",
+      "types": "packages/components/types/table.d.ts",
+      "signature": "table.create(props)",
+      "purpose": "A real table — caption, column headers, row headers — that reflows instead of clipping on a phone.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "table",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "striped"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/table/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <table> with your own classes"
+    },
+    {
+      "id": "@basenative/components#datagrid",
+      "name": "datagrid",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "datagrid",
+      "subpath": "@basenative/components/datagrid",
+      "file": "packages/components/src/datagrid/index.js",
+      "template": "packages/components/src/datagrid/index.html",
+      "stylesheet": "packages/components/src/datagrid/styles.css",
+      "types": "packages/components/types/datagrid.d.ts",
+      "signature": "datagrid.create(props)",
+      "purpose": "A table with selection and sortable headers, composed from the catalog’s own checkbox and button.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "table",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "datagrid"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/datagrid/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <table> with your own classes"
+    },
+    {
+      "id": "@basenative/components#tree",
+      "name": "tree",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "tree",
+      "subpath": "@basenative/components/tree",
+      "file": "packages/components/src/tree/index.js",
+      "template": "packages/components/src/tree/index.html",
+      "stylesheet": "packages/components/src/tree/styles.css",
+      "types": "packages/components/types/tree.d.ts",
+      "signature": "tree.create(props)",
+      "purpose": "A hierarchical list with disclosure toggles — services, settings, file systems.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "ul",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "tree",
+            "treegrid"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/tree/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <ul> with your own classes"
+    },
+    {
+      "id": "@basenative/components#virtualizer",
+      "name": "virtualizer",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "virtualizer",
+      "subpath": "@basenative/components/virtualizer",
+      "file": "packages/components/src/virtualizer/index.js",
+      "template": "packages/components/src/virtualizer/index.html",
+      "stylesheet": "packages/components/src/virtualizer/styles.css",
+      "types": "packages/components/types/virtualizer.d.ts",
+      "signature": "virtualizer.create(props)",
+      "purpose": "A windowed list: ten thousand rows, a viewport’s worth of DOM.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "ol",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "virtualizer"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/virtualizer/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <ol> with your own classes"
+    },
+    {
+      "id": "@basenative/components#calendar",
+      "name": "calendar",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "calendar",
+      "subpath": "@basenative/components/calendar",
+      "file": "packages/components/src/calendar/index.js",
+      "template": "packages/components/src/calendar/index.html",
+      "stylesheet": "packages/components/src/calendar/styles.css",
+      "types": "packages/components/types/calendar.d.ts",
+      "signature": "calendar.create(props)",
+      "purpose": "A month grid or a schedule, over a real table — today and selection are cell states, not decorations.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "month",
+            "schedule"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/calendar/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#pipeline",
+      "name": "pipeline",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "pipeline",
+      "subpath": "@basenative/components/pipeline",
+      "file": "packages/components/src/pipeline/index.js",
+      "template": "packages/components/src/pipeline/index.html",
+      "stylesheet": "packages/components/src/pipeline/styles.css",
+      "types": "packages/components/types/pipeline.d.ts",
+      "signature": "pipeline.create(props)",
+      "purpose": "A board of columns and cards — quoted, scheduled, paid — as nested lists.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "ol",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "pipeline"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/pipeline/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <ol> with your own classes"
+    },
+    {
+      "id": "@basenative/components#themeToggle",
+      "name": "theme-toggle",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "themeToggle",
+      "subpath": "@basenative/components/theme-toggle",
+      "file": "packages/components/src/theme-toggle/index.js",
+      "template": "packages/components/src/theme-toggle/index.html",
+      "stylesheet": "packages/components/src/theme-toggle/styles.css",
+      "types": "packages/components/types/theme-toggle.d.ts",
+      "signature": "themeToggle.create(props)",
+      "purpose": "System, light, and dark as a segmented choice over one document attribute.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "fieldset",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "theme-toggle"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/theme-toggle/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <fieldset> with your own classes"
+    },
+    {
+      "id": "@basenative/components#form",
+      "name": "form",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "form",
+      "subpath": "@basenative/components/form",
+      "file": "packages/components/src/form/index.js",
+      "template": "packages/components/src/form/index.html",
+      "stylesheet": "packages/components/src/form/styles.css",
+      "types": "packages/components/types/form.d.ts",
+      "signature": "form.create(props)",
+      "purpose": "Supply rendered fields and an optional error summary. The form passes an object with its name to onSubmit.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "form",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/form/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <form> with your own classes"
+    },
+    {
+      "id": "@basenative/components#searchField",
+      "name": "search-field",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "searchField",
+      "subpath": "@basenative/components/search-field",
+      "file": "packages/components/src/search-field/index.js",
+      "template": "packages/components/src/search-field/index.html",
+      "stylesheet": "packages/components/src/search-field/styles.css",
+      "types": "packages/components/types/search-field.d.ts",
+      "signature": "searchField.create(props)",
+      "purpose": "A labelled search input with its submit, composed for toolbars and list heads.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "search",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/search-field/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <search> with your own classes"
+    },
+    {
+      "id": "@basenative/components#segmentedControl",
+      "name": "segmented-control",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "segmentedControl",
+      "subpath": "@basenative/components/segmented-control",
+      "file": "packages/components/src/segmented-control/index.js",
+      "template": "packages/components/src/segmented-control/index.html",
+      "stylesheet": "packages/components/src/segmented-control/styles.css",
+      "types": "packages/components/types/segmented-control.d.ts",
+      "signature": "segmentedControl.create(props)",
+      "purpose": "A radio group presented as segments — the iOS view switcher, with radio semantics intact.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "fieldset",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "segmented-control"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/segmented-control/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <fieldset> with your own classes"
+    },
+    {
+      "id": "@basenative/components#stepper",
+      "name": "stepper",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "stepper",
+      "subpath": "@basenative/components/stepper",
+      "file": "packages/components/src/stepper/index.js",
+      "template": "packages/components/src/stepper/index.html",
+      "stylesheet": "packages/components/src/stepper/styles.css",
+      "types": "packages/components/types/stepper.d.ts",
+      "signature": "stepper.create(props)",
+      "purpose": "A progress rail for a linear sequence — each step complete, current, or upcoming, the current step carrying a…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "ol",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "stepper"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/stepper/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <ol> with your own classes"
+    },
+    {
+      "id": "@basenative/components#tabs",
+      "name": "tabs",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "tabs",
+      "subpath": "@basenative/components/tabs",
+      "file": "packages/components/src/tabs/index.js",
+      "template": "packages/components/src/tabs/index.html",
+      "stylesheet": "packages/components/src/tabs/styles.css",
+      "types": "packages/components/types/tabs.d.ts",
+      "signature": "tabs.create(props)",
+      "purpose": "A tablist with real tab semantics; the panels are the page’s own sections.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "tabs"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/tabs/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#emptyState",
+      "name": "empty-state",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "emptyState",
+      "subpath": "@basenative/components/empty-state",
+      "file": "packages/components/src/empty-state/index.js",
+      "template": "packages/components/src/empty-state/index.html",
+      "stylesheet": "packages/components/src/empty-state/styles.css",
+      "types": "packages/components/types/empty-state.d.ts",
+      "signature": "emptyState.create(props)",
+      "purpose": "The nothing-here-yet surface: media, a title, a body, and one way forward.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "article",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "empty-state"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/empty-state/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <article> with your own classes"
+    },
+    {
+      "id": "@basenative/components#toolbar",
+      "name": "toolbar",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "toolbar",
+      "subpath": "@basenative/components/toolbar",
+      "file": "packages/components/src/toolbar/index.js",
+      "template": "packages/components/src/toolbar/index.html",
+      "stylesheet": "packages/components/src/toolbar/styles.css",
+      "types": "packages/components/types/toolbar.d.ts",
+      "signature": "toolbar.create(props)",
+      "purpose": "A labelled bar of actions with the overflow pattern: what does not fit rides behind More, in a menu.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "toolbar"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/toolbar/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#rating",
+      "name": "rating",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "rating",
+      "subpath": "@basenative/components/rating",
+      "file": "packages/components/src/rating/index.js",
+      "template": "packages/components/src/rating/index.html",
+      "stylesheet": "packages/components/src/rating/styles.css",
+      "types": "packages/components/types/rating.d.ts",
+      "signature": "rating.create(props)",
+      "purpose": "A star rating over radios — the lit range is pure CSS off the checked step.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "fieldset",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "rating"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/rating/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <fieldset> with your own classes"
+    },
+    {
+      "id": "@basenative/components#hero",
+      "name": "hero",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "hero",
+      "subpath": "@basenative/components/hero",
+      "file": "packages/components/src/hero/index.js",
+      "template": "packages/components/src/hero/index.html",
+      "stylesheet": "packages/components/src/hero/styles.css",
+      "types": "packages/components/types/hero.d.ts",
+      "signature": "hero.create(props)",
+      "purpose": "A figure: the media is the content, the eyebrow, title, lede, and actions are its figcaption. Stacked, split,…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "figure",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "stacked",
+            "overlay",
+            "split"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/hero/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <figure> with your own classes"
+    },
+    {
+      "id": "@basenative/components#sidebar",
+      "name": "sidebar",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "sidebar",
+      "subpath": "@basenative/components/sidebar",
+      "file": "packages/components/src/sidebar/index.js",
+      "template": "packages/components/src/sidebar/index.html",
+      "stylesheet": "packages/components/src/sidebar/styles.css",
+      "types": "packages/components/types/sidebar.d.ts",
+      "signature": "sidebar.create(props)",
+      "purpose": "The desktop form of a destination set: grouped sections in an aside, the current destination marked with aria…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "aside",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "sidebar",
+            "subnav"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/sidebar/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <aside> with your own classes"
+    },
+    {
+      "id": "@basenative/components#appBar",
+      "name": "app-bar",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "appBar",
+      "subpath": "@basenative/components/app-bar",
+      "file": "packages/components/src/app-bar/index.js",
+      "template": "packages/components/src/app-bar/index.html",
+      "stylesheet": "packages/components/src/app-bar/styles.css",
+      "types": "packages/components/types/app-bar.d.ts",
+      "signature": "appBar.create(props)",
+      "purpose": "The phone form of the same destinations: a glass bar on the bottom edge, the overflow behind a More popover.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "nav",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "app-bar"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/app-bar/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <nav> with your own classes"
+    },
+    {
+      "id": "@basenative/components#siteFooter",
+      "name": "site-footer",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "siteFooter",
+      "subpath": "@basenative/components/site-footer",
+      "file": "packages/components/src/site-footer/index.js",
+      "template": "packages/components/src/site-footer/index.html",
+      "stylesheet": "packages/components/src/site-footer/styles.css",
+      "types": "packages/components/types/site-footer.d.ts",
+      "signature": "siteFooter.create(props)",
+      "purpose": "The page’s one contentinfo: grouped link columns, each a labelled nav, and an optional closing note.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "footer",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/site-footer/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <footer> with your own classes"
+    },
+    {
+      "id": "@basenative/components#appShell",
+      "name": "app-shell",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "appShell",
+      "subpath": "@basenative/components/app-shell",
+      "file": "packages/components/src/app-shell/index.js",
+      "template": "packages/components/src/app-shell/index.html",
+      "stylesheet": "packages/components/src/app-shell/styles.css",
+      "types": "packages/components/types/app-shell.d.ts",
+      "signature": "appShell.create(props)",
+      "purpose": "The page frame, composed: a sidebar, the one main, and an app bar — it owns the layout between them, nothing…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "main",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/app-shell/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <main> with your own classes"
+    },
+    {
+      "id": "@basenative/components#codeBlock",
+      "name": "code-block",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "codeBlock",
+      "subpath": "@basenative/components/code-block",
+      "file": "packages/components/src/code-block/index.js",
+      "template": "packages/components/src/code-block/index.html",
+      "stylesheet": "packages/components/src/code-block/styles.css",
+      "types": "packages/components/types/code-block.d.ts",
+      "signature": "codeBlock.create(props)",
+      "purpose": "A figure for code: the caption is the header bar — a file name or language, plus any caller-rendered actions…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "figure",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "code"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/code-block/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <figure> with your own classes"
+    },
+    {
+      "id": "@basenative/components#spinner",
+      "name": "spinner",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "spinner",
+      "subpath": "@basenative/components/spinner",
+      "file": "packages/components/src/spinner/index.js",
+      "template": "packages/components/src/spinner/index.html",
+      "stylesheet": "packages/components/src/spinner/styles.css",
+      "types": "packages/components/types/spinner.d.ts",
+      "signature": "spinner.create(props)",
+      "purpose": "A busy indicator: an empty output live region whose ring is drawn by CSS, so the markup stays one semantic el…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "output",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "size",
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "spinner",
+            "inline"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/spinner/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <output> with your own classes"
+    },
+    {
+      "id": "@basenative/components#skeleton",
+      "name": "skeleton",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "skeleton",
+      "subpath": "@basenative/components/skeleton",
+      "file": "packages/components/src/skeleton/index.js",
+      "template": "packages/components/src/skeleton/index.html",
+      "stylesheet": "packages/components/src/skeleton/styles.css",
+      "types": "packages/components/types/skeleton.d.ts",
+      "signature": "skeleton.create(props)",
+      "purpose": "A loading placeholder: an empty, decorative figure that pulses while the real content is on its way.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "figure",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "size",
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "skeleton",
+            "skeleton-text",
+            "skeleton-circle",
+            "skeleton-rect"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/skeleton/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <figure> with your own classes"
+    },
+    {
+      "id": "@basenative/components#popover",
+      "name": "popover",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "popover",
+      "subpath": "@basenative/components/popover",
+      "file": "packages/components/src/popover/index.js",
+      "template": "packages/components/src/popover/index.html",
+      "stylesheet": "packages/components/src/popover/styles.css",
+      "types": "packages/components/types/popover.d.ts",
+      "signature": "popover.create(props)",
+      "purpose": "A trigger and the floating surface it opens, on the native popover API — the browser owns placement, light di…",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "section",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "popover"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/popover/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <section> with your own classes"
+    },
+    {
+      "id": "@basenative/components#divider",
+      "name": "divider",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "divider",
+      "subpath": "@basenative/components/divider",
+      "file": "packages/components/src/divider/index.js",
+      "template": "packages/components/src/divider/index.html",
+      "stylesheet": "packages/components/src/divider/styles.css",
+      "types": "packages/components/types/divider.d.ts",
+      "signature": "divider.create(props)",
+      "purpose": "A native hr, horizontal or vertical, toned by variant — the one rule that separates groups.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "hr",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "subtle",
+            "strong",
+            "vertical"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/divider/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <hr> with your own classes"
+    },
+    {
+      "id": "@basenative/components#tag",
+      "name": "tag",
+      "kind": "registry-component",
+      "package": "@basenative/components",
+      "aggregate": "tag",
+      "subpath": "@basenative/components/tag",
+      "file": "packages/components/src/tag/index.js",
+      "template": "packages/components/src/tag/index.html",
+      "stylesheet": "packages/components/src/tag/styles.css",
+      "types": "packages/components/types/tag.d.ts",
+      "signature": "tag.create(props)",
+      "purpose": "A dismissible chip of metadata: a data element with a value, an optional tone, and a remove button.",
+      "deprecated": false,
+      "emits": {
+        "rootTag": "data",
+        "primaryContract": null,
+        "contracts": [],
+        "dataAttributes": [
+          "variant"
+        ]
+      },
+      "variants": {
+        "variant": {
+          "contract": null,
+          "values": [
+            "default",
+            "info",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "openPatterns": [],
+          "matchesAnyValue": false,
+          "declaredIn": [
+            "packages/components/src/tag/index.js"
+          ],
+          "emittedByRenderer": true
+        }
+      },
+      "inertAxes": [],
+      "styled": true,
+      "useInsteadOf": "a bare <data> with your own classes"
+    }
+  ],
   "components": [
     {
       "id": "@basenative/admin#renderAdminQueueList",

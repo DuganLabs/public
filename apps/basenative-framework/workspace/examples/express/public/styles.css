@@ -2597,7 +2597,8 @@
         search,
         form,
         input:not([type='checkbox'], [type='radio'], [type='range']),
-        textarea
+        textarea,
+        label[for]
       ) {
       inline-size: 100%;
       max-inline-size: var(--measure-field);

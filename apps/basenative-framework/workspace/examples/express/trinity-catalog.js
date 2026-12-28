@@ -83,8 +83,8 @@ export const trinityCopy = {
   checkbox: C(
     'Checkbox',
     'inputs',
-    'Choice behavior over a native checkbox — the same telemetry shape as every choice in the catalog.',
-    "create({ label: 'Surge protection', name: 'addon', value: 'surge' })",
+    'A native checkbox. Its onToggle callback receives the new checked state as a boolean.',
+    "create({ label: 'Surge protection', checked: false })",
   ),
   radio: C(
     'Radio',
@@ -96,12 +96,12 @@ export const trinityCopy = {
     'Toggle',
     'inputs',
     'A switch with role="switch" over the same choice behavior.',
-    "create({ label: 'Email notifications', name: 'notify' })",
+    "create({ label: 'Email notifications', checked: true })",
   ),
   combobox: C(
     'Combobox',
     'inputs',
-    'A text field with a listbox: filtering is a pure function of the field text — there is no second, committed state.',
+    'Typing filters the list. Choosing an option stores its value separately and calls onSelect with its value and label.',
     "create({ id: 'county', label: 'County', inputHtml, options })",
   ),
   multiselect: C(
@@ -119,7 +119,7 @@ export const trinityCopy = {
   form: C(
     'Form',
     'inputs',
-    'A form that validates as a whole: invalid fields are reported by their fields, never by a banner alone.',
+    'Supply rendered fields and an optional error summary. The form passes an object with its name to onSubmit.',
     "create({ name: 'quote', heading: 'Request a quote', fieldsHtml, actionsHtml })",
   ),
   'choice-group': C(
@@ -222,7 +222,7 @@ export const trinityCopy = {
     'Tabs',
     'content',
     'A tablist with real tab semantics; the panels are the page’s own sections.',
-    "create({ label: 'Job', tabs })",
+    "create({ id: 'job', label: 'Job', tabs })",
   ),
   table: C(
     'Table',
@@ -300,12 +300,12 @@ export const trinityCopy = {
     'Drawer',
     'overlays',
     'The dialog skeleton at the edge of the screen — a detail panel that slides over the list.',
-    "create({ title: 'Garcia — panel upgrade', body: '…', footerHtml })",
+    "create({ title: 'Panel upgrade', body: '…', footerHtml })",
   ),
   'dropdown-menu': C(
     'Dropdown Menu',
     'overlays',
-    'A button and its menu of actions or links, with separators as first-class items.',
+    'A menu of actions, links and separators. Your app supplies the trigger and focuses the first item when the menu opens.',
     "create({ label: 'Lead actions', items })",
   ),
   'command-palette': C(
@@ -365,6 +365,7 @@ export const trinityCopy = {
 };
 
 const D = (title, html, note) => ({ title, html, ...(note ? { note } : {}) });
+const labelled = (title, controlId, html) => ({ title, controlId, html });
 
 function withTrigger(id, label, html) {
   const closed = html.replace(/\sopen(?=[\s>])/g, '');
@@ -402,10 +403,10 @@ export const trinityDemos = {
     ),
   ],
   input: (r) => [
-    D('Email', r('input', { id: 'demo-email', type: 'email', value: '' })),
-    D(
-      'Search',
-      r('input', { id: 'demo-search', type: 'search', value: 'panel', ariaLabel: 'Search' }),
+    labelled('Email', 'demo-email', r('input', { id: 'demo-email', type: 'email', value: '' })),
+    labelled(
+      'Search', 'demo-search',
+      r('input', { id: 'demo-search', type: 'search', value: 'panel' }),
     ),
 
     D(
@@ -781,13 +782,13 @@ export const trinityDemos = {
     D(
       'Add-ons',
       [
+        // Each checkbox tracks its own checked state. Apps can use
+        // onToggle to associate a change with the corresponding add-on.
         r('checkbox', {
           label: 'Permit handling',
-          name: 'demo-addon',
-          value: 'permit',
           checked: true,
         }),
-        r('checkbox', { label: 'Surge protection', name: 'demo-addon', value: 'surge' }),
+        r('checkbox', { label: 'Surge protection', checked: false }),
       ].join('\n'),
     ),
   ],
@@ -809,8 +810,8 @@ export const trinityDemos = {
     D(
       'Notifications',
       [
-        r('toggle', { label: 'Email notifications', name: 'demo-notify', checked: true }),
-        r('toggle', { label: 'Text notifications', name: 'demo-text' }),
+        r('toggle', { label: 'Email notifications', checked: true }),
+        r('toggle', { label: 'Text notifications', checked: false }),
       ].join('\n'),
     ),
   ],
@@ -831,13 +832,12 @@ export const trinityDemos = {
         id: 'demo-combo',
         type: 'search',
         value: 'Orange County',
-        ariaLabel: 'County',
       }),
       options,
       activeValue: 'orange',
     };
     live?.({ name: 'combobox', props });
-    return [D('County', r('combobox', props))];
+    return [labelled(props.label, props.id, r('combobox', props))];
   },
   multiselect: (r, _vm, live) => {
     // Every option carries its own chip dismiss control, named for the
@@ -855,12 +855,12 @@ export const trinityDemos = {
     const props = {
       id: 'demo-trades',
       label: 'Trades',
-      inputHtml: r('input', { id: 'demo-trades', type: 'search', value: '', ariaLabel: 'Trades' }),
+      inputHtml: r('input', { id: 'demo-trades', type: 'search', value: '' }),
       selected: [options[0]],
       options,
     };
     live?.({ name: 'multiselect', props });
-    return [D('Trades', r('multiselect', props))];
+    return [labelled(props.label, props.id, r('multiselect', props))];
   },
   'search-field': (r, _vm, live) => {
     const props = {
@@ -1161,7 +1161,7 @@ export const trinityDemos = {
   datagrid: (r, _vm, live) => {
     const props = {
       selectable: true,
-      selectAllHtml: r('checkbox', { label: 'Select all', name: 'demo-grid-all', value: 'all' }),
+      selectAllHtml: r('checkbox', { label: 'Select all' }),
       columns: [
         {
           key: 'lead',
@@ -1174,11 +1174,11 @@ export const trinityDemos = {
       rows: [
         {
           cells: ['Garcia', '$85'],
-          selectHtml: r('checkbox', { label: 'Select Garcia', name: 'demo-grid-sel', value: '1' }),
+          selectHtml: r('checkbox', { label: 'Select Garcia' }),
         },
         {
           cells: ['Nguyen', '$65'],
-          selectHtml: r('checkbox', { label: 'Select Nguyen', name: 'demo-grid-sel', value: '2' }),
+          selectHtml: r('checkbox', { label: 'Select Nguyen' }),
         },
       ],
     };
@@ -1417,7 +1417,6 @@ export const trinityDemos = {
           id: 'demo-palette-search',
           type: 'search',
           value: '',
-          ariaLabel: 'Search commands',
         }),
       }),
       groups: [

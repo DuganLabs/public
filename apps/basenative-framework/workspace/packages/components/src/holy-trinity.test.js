@@ -15,6 +15,17 @@ test('committed dist/trinity.css matches a fresh build (run `pnpm --filter @base
   assert.equal(committed, css, 'dist/trinity.css is stale; rebuild it and commit the result');
 });
 
+test('variant-only registrations remain usable without invoking a renderer', () => {
+  const registry = createRegistry();
+  registry.registerComponent({ name: 'plain', root: 'aside', create: () => assert.fail('missing template') });
+  registry.registerVariant('plain', 'plain');
+  assert.deepEqual(registry.listVariants('plain'), ['plain']);
+  assert.equal(assembleStyles(registry, ['plain']), assembleStyles(registry, []) + '\n\n');
+  assert.throws(() => renderComponent(registry, render, 'plain', {}), /template is required/);
+  registry.registerComponent({ name: 'empty', root: 'aside', template: '<aside></aside>', create: () => null });
+  assert.throws(() => renderComponent(registry, render, 'empty', {}), /expected a view model/);
+});
+
 const PILOT = [
   'button',
   'input',
@@ -704,14 +715,17 @@ test('site-footer renders its groups as nav columns', async () => {
 
 test('app-shell composes sidebar, main and app bar around the content', async () => {
   const registry = await loadRegistry();
-  const { html } = renderComponent(registry, render, 'app-shell', {
+  const props = {
     sidebarHtml: '<aside data-variant="sidebar"><nav aria-label="Sidebar"></nav></aside>',
     appBarHtml: '<nav data-variant="app-bar" aria-label="Primary"></nav>',
     contentHtml: '<p>Body</p>',
-  });
+  };
+  const { html } = renderComponent(registry, render, 'app-shell', props);
   assert.match(html, /<main data-variant="default">\s*<p>Body<\/p>\s*<\/main>/);
   assert.ok(html.indexOf('<aside') < html.indexOf('<main'), 'sidebar precedes main');
   assert.ok(html.indexOf('</main>') < html.indexOf('data-variant="app-bar"'), 'app bar follows main');
+  const linked = renderComponent(registry, render, 'app-shell', { ...props, mainId: 'content' });
+  assert.match(linked.html, /<main data-variant="default" id="content" tabindex="-1">/);
 });
 
 test('button with an href renders a link carrying the variant', async () => {

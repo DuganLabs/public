@@ -1,6 +1,7 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'toolbar';
 export const root = 'section';
@@ -62,8 +63,9 @@ export function create(props) {
     if (event.key !== 'Escape' || !overflowOpen()) return;
     event.preventDefault();
     closeOverflow();
-    const bar = (event.currentTarget ?? event.target)?.closest?.('section');
-    bar?.querySelector?.('button[aria-expanded]')?.focus();
+    const bar = eventElement(event.currentTarget ?? event.target)?.closest('section');
+    const button = bar?.querySelector?.('button[aria-expanded]');
+    if (button && 'focus' in button && typeof button.focus === 'function') button.focus();
   }
 
   return { label, actionsHtml, overflowHtml, overflowLabel, variant, overflowOpen, hasOverflow, expandedAttr, toggleOverflow, closeOverflow, onKeydown, raw };

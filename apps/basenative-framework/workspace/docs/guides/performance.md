@@ -111,52 +111,36 @@ pipeline.use(async (ctx, next) => {
 
 ## Virtual Scrolling
 
-For large datasets, use the virtualizer from `@basenative/components` to
-render only visible rows:
-
-```html
-<bn-virtualizer
-  :items="items"
-  :item-height="48"
-  :overscan="5"
-  style="height: 600px; overflow: auto;"
->
-  <template @for="item of visibleItems; track item.id">
-    <div class="row" style="height: 48px;">{{ item.name }}</div>
-  </template>
-</bn-virtualizer>
-```
+Use the virtualizer for a list of uniform rows. This server example renders the initial window without allocating 100,000 records.
 
 ```js
-import { signal } from '@basenative/runtime';
+import { loadRegistry, renderComponent } from '@basenative/components';
+import { render } from '@basenative/server';
 
-const items = signal(Array.from({ length: 100_000 }, (_, i) => ({
-  id: i,
-  name: `Row ${i}`,
-})));
-```
-
-The virtualizer renders only the visible rows plus an overscan buffer,
-keeping DOM node count constant regardless of dataset size.
-
-### DataGrid with Virtualization
-
-The `@basenative/components` datagrid uses virtualization by default:
-
-```js
-import { renderDataGrid } from '@basenative/components';
-
-const grid = renderDataGrid({
-  columns: [
-    { key: 'id', label: 'ID', width: 80 },
-    { key: 'name', label: 'Name', sortable: true },
-    { key: 'email', label: 'Email', sortable: true },
-  ],
-  rows: largeDataset,       // any size
-  virtualScroll: true,       // default
-  rowHeight: 48,
+const registry = loadRegistry();
+const list = renderComponent(registry, render, 'virtualizer', {
+  id: 'results', total: 100_000, rowHeight: 44, viewportRows: 8, overscan: 2,
+  labelFor: index => 'Result ' + (index + 1),
 });
 ```
+
+`list.html` contains an ordered list with twelve results and two spacers. The model renders eight visible rows plus four extra rows. When the scroll offset changes, the model recalculates the range. Keep the row height and viewport count in sync with the component tokens.
+
+For interactive scrolling, attach the client model to the list. Import `bindSpacerCounts` from `@basenative/components/virtualizer` and call it with the list element and its client model. This updates the spacer tokens as the window moves. Dispose of the returned effect on teardown if it was installed.
+
+### Data grid pagination
+
+The data grid renders every row you supply. For large tables, select a page of results on the server and pass those rows to the grid. The following example reuses the registry above.
+
+```js
+const grid = renderComponent(registry, render, 'datagrid', {
+  caption: 'Results 1 to 2',
+  columns: [{ key: 'name', label: 'Name' }],
+  rows: [{ cells: ['First result'] }, { cells: ['Second result'] }],
+});
+```
+
+`grid.html` contains a table with a caption and two body rows. The grid accepts rendered HTML in its cells. Escape plain text before composing cell markup. For sorting across pages, sort the full result set before selecting a page.
 
 ---
 

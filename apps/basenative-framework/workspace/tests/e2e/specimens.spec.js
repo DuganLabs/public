@@ -61,6 +61,14 @@ test.describe('Specimens — combobox', () => {
     await expect(listbox).toHaveCount(0);
     await expect(input).toHaveValue('Riverside');
     await expect(input).toHaveAttribute('aria-expanded', 'false');
+
+    // A pointer choice removes its own option synchronously during selection.
+    await input.blur();
+    await input.click();
+    await listbox.getByRole('option', { name: 'Los Angeles' }).click();
+    await expect(listbox).toHaveCount(0);
+    await expect(input).toHaveValue('Los Angeles');
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('an outside pointerdown closes the popup; Escape closes it too', async ({ page }) => {
@@ -445,7 +453,16 @@ test.describe('Specimens — combobox end control', () => {
         el.value = 'Orange County';
       });
       await page.addStyleTag({ content: '*{caret-color:transparent!important}' });
-      const before = await input.screenshot({ animations: 'disabled' });
+      // Focus and font painting can change the first frame without a CSS
+      // change. Require two identical captures before hiding the clear button.
+      await page.evaluate(() => document.fonts.ready);
+      let before = await input.screenshot({ animations: 'disabled' });
+      await expect.poll(async () => {
+        const next = await input.screenshot({ animations: 'disabled' });
+        const stable = before.equals(next);
+        before = next;
+        return stable;
+      }).toBe(true);
       await page.addStyleTag({
         content: 'input::-webkit-search-cancel-button{display:none!important}',
       });

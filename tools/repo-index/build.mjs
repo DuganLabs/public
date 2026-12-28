@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate the committed DuganLabs monorepo index:
+ * Generate the local, derived DuganLabs monorepo index:
  *   repo-index/INDEX.md      slim top level (read this first; under 600 lines and 14 KB)
  *   repo-index/{apps,routes,secrets,basenative}.md
  *                            sub-indexes: the detail, opened only when the task needs it
@@ -8,19 +8,21 @@
  *   repo-index/symbols.tsv   exported functions, classes, components, CSS vars
  *
  *   node tools/repo-index/build.mjs           write the files
- *   node tools/repo-index/build.mjs --check   exit 1 if any committed copy is stale
+ *   node tools/repo-index/build.mjs --check   exit 1 if any generated copy is missing or stale
  *
  * Extends AGENTS.md, the Nx graph, wrangler/deploy.json, and content.json.
  * Does not replace those sources. No timestamps (so --check is byte-identical).
  * Secret values are never written; only names.
  */
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { assertDerivedUntracked, validateIndexData } from './policy.mjs';
 import {
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
-  statSync,
+  lstatSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -318,23 +320,37 @@ function exists(p) {
   return existsSync(join(ROOT, p)) || existsSync(p);
 }
 
-function walk(dir, out = []) {
-  let entries;
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return out;
+// Enumerate Git-visible sources once. Ignored caches, generated PM views, local
+// secrets and scratch files are never indexed. Keep newly authored, untracked
+// (non-ignored) source discoverable before commit. Source reads are cached only
+// within this process, so separate generation and check passes are independent.
+let inventory;
+const sourceReads = new Map();
+function repoFiles() {
+  if (!inventory) {
+    const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
+    });
+    inventory = [...new Set(files.split('\0').filter(Boolean))]
+      .filter((f) => !f.split('/').some((part) => SKIP_DIRS.has(part)))
+      .sort()
+      .map((f) => join(ROOT, ...f.split('/')));
   }
-  for (const ent of entries) {
-    const p = join(dir, ent.name);
-    if (ent.isDirectory()) {
-      if (SKIP_DIRS.has(ent.name)) continue;
-      walk(p, out);
-    } else if (ent.isFile()) {
-      out.push(p);
+  return inventory;
+}
+function readIndexedFile(file) {
+  if (!sourceReads.has(file)) {
+    let text = null;
+    try {
+      const stat = lstatSync(file);
+      // Do not follow links or index oversized generated/minified artifacts.
+      if (stat.isFile() && stat.size <= 1_500_000) text = read(file);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
     }
+    sourceReads.set(file, text);
   }
-  return out;
+  return sourceReads.get(file);
 }
 
 function parseWrangler(text) {
@@ -407,10 +423,11 @@ function entryFromPkg(pkg, root) {
 function findWranglerFiles(root) {
   const abs = join(ROOT, root);
   if (!existsSync(abs)) return [];
-  return walk(abs)
+  return repoFiles()
+    .filter((f) => f.startsWith(abs + sep) || f === abs)
     .filter((f) => {
       const base = f.split(sep).pop();
-      return base === 'wrangler.toml' || base === 'wrangler.json' || base === 'wrangler.jsonc';
+      return (base === 'wrangler.toml' || base === 'wrangler.json' || base === 'wrangler.jsonc') && readIndexedFile(f) !== null;
     })
     .map(rel)
     .sort();
@@ -498,6 +515,7 @@ async function loadNxGraph() {
     const graph = await createProjectGraphAsync({ exitOnError: false });
     return graph;
   } catch (err) {
+    if (existsSync(join(ROOT, 'node_modules', 'nx')) || process.argv.includes('--check')) throw err;
     console.error(
       `Nx project graph unavailable (${err.message}). Falling back to project.json scan.`,
     );
@@ -506,7 +524,7 @@ async function loadNxGraph() {
 }
 
 function loadProjectsFromDisk() {
-  const files = walk(ROOT).filter((p) => p.endsWith(`${sep}project.json`));
+  const files = repoFiles().filter((p) => p.endsWith(`${sep}project.json`) && readIndexedFile(p) !== null);
   const projects = {};
   for (const f of files) {
     const r = rel(f);
@@ -571,7 +589,7 @@ function collectSecrets(projects) {
     if (p.wrangler?.vars) consider(p.name, p.wrangler.vars, 'var');
   }
 
-  const files = walk(ROOT);
+  const files = repoFiles();
   const projectFor = (r) => {
     let best = null;
     for (const p of projects) {
@@ -597,14 +615,7 @@ function collectSecrets(projects) {
     if (base === 'pnpm-lock.yaml' || base.endsWith('-lock.yaml') || base === 'package-lock.json') {
       continue;
     }
-    let st;
-    try {
-      st = statSync(f);
-    } catch {
-      continue;
-    }
-    if (st.size > 1_500_000) continue;
-    const text = tryRead(f);
+    const text = readIndexedFile(f);
     if (!text) continue;
     const project = projectFor(r);
     let names;
@@ -731,20 +742,13 @@ function extractSymbols(text, file) {
 
 function collectSymbols() {
   const rows = [];
-  const files = walk(ROOT);
+  const files = repoFiles();
   for (const f of files) {
     const r = rel(f);
     const ext = r.slice(r.lastIndexOf('.'));
     if (!SOURCE_EXTS.has(ext)) continue;
     if (r.endsWith('.min.js') || r.endsWith('.min.css')) continue;
-    let st;
-    try {
-      st = statSync(f);
-    } catch {
-      continue;
-    }
-    if (st.size > 1_500_000) continue;
-    const text = tryRead(f);
+    const text = readIndexedFile(f);
     if (!text) continue;
     rows.push(...extractSymbols(text, r));
   }
@@ -1017,7 +1021,7 @@ function renderIndex(data) {
   w('- Secret *names* only (never values): `repo-index/secrets.md`. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).');
   w('- BaseNative packages: `repo-index/basenative.md`; source in `apps/basenative-framework/workspace/packages/`.');
   w('- Design system (iOS-derived BaseNative styles, tokens, components, iOS posture, modern web guidance): `docs/design-system/README.md`.');
-  w('- Keep this current: `pnpm repo-index`. CI and the local Mac check: `pnpm repo-index --check`.');
+  w('- Keep this current: `pnpm repo-index`. CI independently verifies a fresh generated copy: `pnpm repo-index --check`.');
   w('- What to work on next: run `node tools/pm/sync.mjs` (`pnpm install` does it), then read the generated, uncommitted rollup `BOARD.md` and each app\u2019s `apps/<app>/pm/BOARD.md`. Sources: one file per card (`apps/<app>/pm/cards/<ID>.md`) and per brief (`pm/briefs/`). New items get collision-free ids (`T483920`); old T-numbers stay.');
   w('');
 
@@ -1197,9 +1201,10 @@ async function build() {
     basenativePackages: loadBasenativePackages(),
   };
 
-  // No boards and no symbol count in the committed index: both are functions of every PR (card counts, symbol totals), so
-  // two PRs would conflict on them. Boards: `node tools/pm/sync.mjs` (generated, uncommitted). Symbols: wc -l repo-index/symbols.tsv.
+  // Both this index and the PM boards are derived from the current checkout.
+  // Validate every emitted symbol against the one Git-visible source inventory.
   const symbols = collectSymbols();
+  validateIndexData(data, symbols, new Set(repoFiles().map(rel)));
 
   const json = `${JSON.stringify(
     {
@@ -1250,7 +1255,7 @@ function compareOrWrite({ md, subs, json, tsv, mdLines, mdBytes, symbolCount, pr
     if (stale.length) {
       for (const [name, current, expected] of stale) {
         console.error(
-          `${name} is stale (committed ${sha256(current).slice(0, 12)}, generated ${sha256(expected).slice(0, 12)})`,
+          `${name} is stale (local ${sha256(current).slice(0, 12)}, generated ${sha256(expected).slice(0, 12)})`,
         );
       }
       console.error('run: pnpm repo-index');
@@ -1272,6 +1277,7 @@ function compareOrWrite({ md, subs, json, tsv, mdLines, mdBytes, symbolCount, pr
 }
 
 const started = Date.now();
+assertDerivedUntracked(ROOT);
 const result = await build();
 compareOrWrite(result);
 console.log(`repo-index generated in ${Date.now() - started}ms`);

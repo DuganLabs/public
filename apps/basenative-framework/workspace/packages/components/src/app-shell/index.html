@@ -1,7 +1,7 @@
 <template>
   <template @if="headerHtml()"> {{ raw(headerHtml()) }} </template>
   {{ raw(sidebarHtml()) }}
-  <main :data-variant="variant()" :id="mainId()">
+  <main :data-variant="variant()" :id="mainId()" :tabindex="mainId() ? '-1' : false">
     {{ raw(contentHtml()) }}
   </main>
   {{ raw(appBarHtml()) }}

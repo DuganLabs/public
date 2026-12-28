@@ -137,24 +137,38 @@ app.get('*', (req, res) => {
 
 ## Components
 
-```js
-import { renderButton, renderInput, renderTable } from '@basenative/components';
+Load the component registry once on the server. Create a new view model for each button you render.
 
-// Server-side rendering
-const button = renderButton('Save', { variant: 'primary' });
-const input = renderInput({ name: 'email', label: 'Email', type: 'email' });
-const table = renderTable({
-  columns: [{ key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }],
-  rows: [{ name: 'Alice', role: 'Admin' }],
+```js
+import { loadRegistry, renderComponent } from '@basenative/components';
+import { render } from '@basenative/server';
+
+const registry = loadRegistry();
+const { html, viewModel } = renderComponent(registry, render, 'button', {
+  label: 'Save draft',
+  type: 'submit',
+  variant: 'primary',
 });
 ```
 
-Include the component styles:
+The returned `html` contains the button markup. To add a labeled field to the same form, reuse the registry and give the input a unique ID.
 
-```html
-<link rel="stylesheet" href="@basenative/components/tokens.css" />
-<link rel="stylesheet" href="@basenative/components/theme.css" />
+```js
+const input = renderComponent(registry, render, 'input', {
+  id: 'contact-email', name: 'email', type: 'email', required: true,
+});
+const field = renderComponent(registry, render, 'field', {
+  controlId: 'contact-email', label: 'Email', controlHtml: input.html, required: true,
+});
 ```
+
+Insert `field.html` in the form. Pass only trusted rendered markup to `controlHtml`. Import the component stylesheet through your CSS bundler.
+
+```js
+import '@basenative/components/css';
+```
+
+See the [component API](api/components.md) for client behavior, styling and the full directory.
 
 ## Browser Support
 

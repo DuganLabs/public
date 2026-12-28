@@ -5,10 +5,10 @@ the shared libraries, the standards, and the control plane.
 
 ## Start here
 - **This repository is PUBLIC.** Read `standards/public-repo.md` before your first commit.
-- **Read `repo-index/INDEX.md` first** before searching or editing.
-  Detail: `repo-index/index.json`, `repo-index/symbols.tsv`, sub-indexes.
-  Regenerate with `pnpm repo-index` (run `node tools/pm/sync.mjs` first);
-  CI fails if it is stale (`pnpm repo-index --check`).
+- **Read `repo-index/README.md` first** before searching or editing, then
+  generate the local index if needed with `pnpm repo-index` and read `repo-index/INDEX.md`.
+  Root install generates it. Detail: `repo-index/index.json`, `repo-index/symbols.tsv`, sub-indexes.
+  Never commit these derived views; CI generates and independently checks them.
 - **Design system knowledge base:** `docs/design-system/README.md` (iOS-foundation BaseNative tokens, posture, components, and modern web guidance).
 - `CLAUDE.md` points here; this file is the single source of agent rules.
 

@@ -561,8 +561,9 @@ describe('specimen behaviors — the patterns that moved in from the site boot',
       options: comboOptions(),
       open: true,
     });
-    const input = { value: '' };
-    const li = { closest: () => ({ querySelector: () => input }) };
+    const input = { value: 'Orange County' };
+    // Hydration synchronously removes the popup when open changes.
+    const li = { closest: () => vm.open() ? { querySelector: () => input } : null };
     vm.choose({ currentTarget: li, target: li }, vm.options()[1]);
     assert.equal(input.value, 'Los Angeles');
     assert.equal(vm.value(), 'la');
@@ -781,6 +782,10 @@ describe('specimen behaviors — the patterns that moved in from the site boot',
       },
     };
     const fromAside = { closest: () => aside };
+    for (const target of [null, new EventTarget(), { closest: true }]) {
+      vm.dismiss({ target, currentTarget: fromAside });
+      assert.equal(removed, false, 'a non-element event must leave the alert in place');
+    }
     vm.dismiss({ target: { closest: () => null }, currentTarget: fromAside });
     assert.equal(removed, false, 'a click off the button keeps the alert');
     vm.dismiss({ target: { closest: () => ({}) }, currentTarget: fromAside });

@@ -40,6 +40,10 @@ export function create(props = {}) {
   const isInvalid = signal(props.invalid ?? false);
   /* Constraint attributes: absent (null) unless the caller sets them,
      so the browser's own validity drives the field's report. */
+  /**
+   * @template {string | number} T
+   * @param {T | undefined} v
+   */
   const attr = (v) => signal(v ?? null);
   const name = attr(props.name);
   const placeholder = attr(props.placeholder);
