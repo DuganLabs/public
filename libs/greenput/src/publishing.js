@@ -1,7 +1,7 @@
 // The caller authenticates the actor and resolves the tenant from the exact
 // hostname. Never accept a tenant, policy, manifest or brand from the form.
 import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
-import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite, articleProfiles, profileFrom, validArticleCredits } from './editorial-collections.js';
+import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite, articleProfiles, profileFrom, validArticleCredits, articleCollections } from './editorial-collections.js';
 
 export class PublicationError extends Error {
   constructor(message, status = 422, field) {
@@ -24,6 +24,16 @@ function articlePage(fields, siteId) {
     const value=fields[key];
     if (value!==undefined && value!=='' && (typeof value!=='string'||!value.trim()||value.length>limit||/[<>\x00-\x1f\uFFFE\uFFFF]/.test(value)))
       throw new PublicationError('Use one line of plain text for '+(key==='searchTitle'?'the page title':'the search description')+', or leave it empty.',422,key);
+  }
+  // Do not silently discard a reviewed date or location when the collection changes.
+  if(fields.collection!==undefined) {
+    const config=articleCollections(siteId).find(c=>c.value===fields.collection);
+    const has=name=>typeof fields[name]==='string'&&fields[name].trim();
+    if(fields.collection && !config) throw new PublicationError('Choose an available collection.',422,'collection');
+    if(!config?.dated && has('subjectDate')) throw new PublicationError('Clear the source date before changing to this collection.',422,'subjectDate');
+    if(!config?.place && has('place')) throw new PublicationError('Clear the venue or service area before changing to this collection.',422,'place');
+    if(config?.value!=='event') for(const name of ['endDate','startTime','endTime','timeZone'])
+      if(has(name)) throw new PublicationError('Clear event timing before changing to this collection.',422,name);
   }
   const page = makeEditorialArticle(fields, siteId);
   check(page, 'Complete all article fields using plain text. Check the sourced collection date, venue, release and time zone.');
