@@ -101,7 +101,8 @@ main .btn[data-variant="ghost"]{color:var(--glass-ink);border:1px solid var(--gl
 .point h2{font:400 1.4rem/1.2 var(--glass-display);letter-spacing:-.025em}
 .point p{font:400 1.025rem/1.55 var(--glass-sans);text-wrap:pretty}
 [data-bn="feature-row"] h2,.wrap>.signup h2{font:400 clamp(2rem,3.2vw,3rem)/1.12 var(--glass-display);letter-spacing:-.04em;text-wrap:balance}
-[data-bn="feature-row"] .btn{margin-top:1.5rem}
+[data-bn="feature-row"]>*{min-inline-size:0}
+[data-bn="feature-row"] .btn{margin-top:1.5rem;white-space:normal;max-inline-size:100%;text-align:center}
 .wrap>.signup{max-width:none;margin:0 auto 3rem;padding:clamp(1.25rem,4.5vw,4rem);background:var(--glass-grid);border-radius:1.75rem;border:1px solid var(--glass-rim);text-align:center}
 .wrap>.signup .lede{margin:1rem auto 1.75rem}
 .wrap>.signup form{max-width:34rem;margin-inline:auto;text-align:start;scroll-margin-top:8rem}
@@ -131,5 +132,13 @@ main .btn[data-variant="ghost"]{color:var(--glass-ink);border:1px solid var(--gl
   .hero-ctas{margin-top:1.25rem}
   .wrap>.signup{padding-inline:.85rem}
 }
-@media(max-width:22rem){.nav{justify-content:center}.nav-links{justify-content:center;width:100%}}
+@media(max-width:22rem){
+  .nav{justify-content:center}
+  .nav-links{justify-content:center;width:100%}
+  .point{display:block}
+  .point svg{margin-block-end:.5rem}
+  .wrap>.signup{padding-inline:min(.85rem,3vw)}
+  .wrap>.signup .consent{padding-inline:0}
+  .wrap>.signup .field .btn{padding-inline:min(.75rem,3vw)}
+}
 `;

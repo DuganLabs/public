@@ -1,0 +1,148 @@
+// Shared gate for optional product adapters. Each client retains its own
+// application handler and data binding. Do not forward unmatched requests.
+import { baseSecurityHeaders, buildOwnerSessionCookie, htmlHeaders, json, withBrand } from '@duganlabs/basenative';
+import { login, actionPage, mountPaths, OWNER_PATHS } from '@duganlabs/basenative/render';
+import { canAccessExperience, resolveExperience, TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
+import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
+import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
+import { fontResponse } from './font-response.js';
+import { activeManifest, registrationContext } from './registration-routes.js';
+
+const headers = {
+  'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex, nofollow, noarchive',
+};
+function redirect(location, cookie) {
+  return new Response(null, {status:303, headers:{...baseSecurityHeaders(), ...headers, location,
+    ...(cookie ? {'set-cookie':cookie} : {})}});
+}
+function fail(status, error) {
+  const response = json({ok:false,error}, status);
+  for (const [key,value] of Object.entries(headers)) response.headers.set(key,value);
+  return response;
+}
+
+export function applicationKind(tenant, route, env) {
+  if (route.publication !== 'application' || route.access !== 'roles') return null;
+  if (route.surface === 'app' && tenant.siteId === 'theduganhouse'
+    && route.hostname === 'app.theduganhouse.com' && tenant.capabilities.includes('household')
+    && env.HOUSEHOLD_APP_ENABLED === 'true') return 'household';
+  return null;
+}
+
+// Use the parent domain for existing owner passkeys. Other products' stores
+// must never participate in the admin or household sign-in ceremony.
+function passkeyEnv(env, host) {
+  return {...env, PRIVATE_HOST:host, APP:undefined, OWNER_HANDLES:env.OWNER_HANDLES ?? ''};
+}
+
+function adminTools(tenant, env) {
+  const links = [];
+  if (env.GREENPUT_PROVISIONING_ENABLED === 'true' && tenant.siteId === 'greenput') {
+    links.push({href:'/provision',label:'Prepare site'});
+  }
+  if (env.GREENPUT_ENGINEERING_ENABLED === 'true' && tenant.projectMode === 'engineering') {
+    links.push({href:'/projects',label:'Projects'});
+  }
+  if (env.STUDIO_OPERATIONS_ENABLED === 'true') {
+    if (tenant === TENANT_EXPERIENCES.greenput && tenant.capabilities.includes('workspaces')) links.push({href:'/workspaces',label:'Workspaces'});
+    if (tenant.siteId === 'duganlabs') links.push({href:'/operations',label:'Operations'});
+    if (typeof env.STUDIO_USAGE?.getWithMetadata === 'function') links.push({href:'/costs',label:'Costs'});
+  }
+  if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
+    links.push({href:'/team',label:'Team'});
+  }
+  return links;
+}
+
+// Supplying an adapter is required in addition to the product's opt-in.
+// The caller provides only handlers shipped in this build. Session APIs
+// and invite redemption continue to use registrationRoute.
+export async function privateApplication(request, env, {store, auth, nonce, adapters = {}}) {
+  const url = new URL(request.url);
+  const match = resolveExperience(url.hostname);
+  if (!match) return null;
+  const {tenant,route} = match;
+  const admin = route.surface === 'admin' && route.access === 'roles' && route.publication === 'application';
+  const kind = admin ? 'admin' : applicationKind(tenant, route, env);
+  const links = admin ? adminTools(tenant,env) : [];
+  if (!kind || (admin ? !links.length : typeof adapters[kind] !== 'function')) return null;
+  if (admin && url.origin !== 'https://' + route.hostname) return fail(404,'not-found');
+  if (env.ALLOW_PREVIEW_HOST === 'true' || url.origin !== 'https://' + route.hostname) return fail(403,'forbidden');
+  const paths = admin ? OWNER_PATHS : mountPaths('/owner');
+  const read = request.method === 'GET' || request.method === 'HEAD';
+  const {pathname} = url;
+  if (admin && !['/',paths.login,paths.logout].includes(pathname)
+    && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
+  try {
+    if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
+    const manifest = await activeManifest(store, tenant);
+    if (!manifest) return fail(404,'unknown-site');
+    const brand = withBrand({brand:manifest.brand, name:manifest.siteName, domain:tenant.domain});
+    const assets = (!admin && fontResponse(request, '/owner')) || fontResponse(request);
+    if (assets) return assets;
+    const page = body => new Response(request.method === 'HEAD' ? null : body, {
+      headers:htmlHeaders(nonce,{allowScript:true,allowFonts:true,extra:headers}),
+    });
+    const context = async () => ({
+      ...await registrationContext(env,TENANT_EXPERIENCES), registry:TENANT_EXPERIENCES,
+      tenant, sessionKey:env.GREENPUT_HANDOFF_KEY, adminEnabled:env.GREENPUT_ADMIN_HANDOFF_ENABLED === 'true',
+    });
+    if (!admin && read && pathname === '/login') return redirect(paths.login);
+    if (read && pathname === paths.login) {
+      if (url.search && !(admin && url.searchParams.size === 1 && links.some(link => link.href === url.searchParams.get('next')))) {
+        return redirect(paths.login);
+      }
+      return page(login(brand,{nonce,host:url.hostname,enrolled:true,paths}));
+    }
+    if (read && pathname === paths.logout) return page(actionPage(brand,{
+      nonce,title:'Sign out',text:'End your session on this site.',home:'https://' + tenant.domain + '/',
+      action:{href:paths.logout,label:'Sign out'},
+    }));
+    const loginOptions = pathname === paths.auth + '/login/options';
+    const loginVerify = pathname === paths.auth + '/login/verify';
+    const logout = pathname === paths.logout || pathname === paths.auth + '/logout';
+    if (loginOptions || loginVerify || logout) {
+      if (request.method !== 'POST') return fail(405,'method-not-allowed');
+      if (request.headers.get('origin') !== url.origin || url.search) return fail(403,'forbidden');
+      if (logout) {
+        const response = redirect(paths.login,buildOwnerSessionCookie('',{maxAge:0}));
+        if (admin && tenant.registration === 'invite-only' && request.headers.get('cookie')?.includes('__Host-gp-tenant=')) {
+          const session = await tenantSessionRoutes(new Request(url.origin + '/api/session/logout',
+            {method:'POST',headers:request.headers}),await context());
+          if (!session?.headers.has('set-cookie')) return fail(503,'session-unavailable');
+          response.headers.append('set-cookie',session.headers.get('set-cookie'));
+        }
+        return response;
+      }
+      const scoped = passkeyEnv(env,url.hostname);
+      return loginOptions ? await auth.authLoginOptions(brand,url,scoped)
+        : await auth.authLoginVerify(brand,url,request,scoped);
+    }
+    if (admin && pathname === '/' && tenant.siteId === 'basenative' && env.GREENPUT_TEAM_REVIEW_ENABLED === 'true') {
+      return null; // The delegated team selector owns its dashboard and checks the live assignment.
+    }
+    if (pathname.startsWith(paths.auth + '/') || pathname === paths.setup) return fail(404,'not-found');
+    const principal = await resolveExperiencePrincipal(request,tenant,{
+      ownerEnv:env, ownerSubject:env.GREENPUT_OWNER_ID,
+    });
+    if (!canAccessExperience(tenant, url.hostname, principal)) {
+      if (!principal && !request.headers.get('cookie')?.includes('dl_owner_session=')) {
+        if (read && !pathname.startsWith('/api/')) return redirect(paths.login);
+        return fail(401,'sign-in-required');
+      }
+      return fail(403,'forbidden');
+    }
+    if (!principal.owner || principal.subject !== env.GREENPUT_OWNER_ID) return fail(403,'forbidden');
+    if (admin) {
+      if (!read || url.search) return fail(404,'not-found');
+      return page(actionPage(brand,{nonce,title:'Administration',text:'Choose a workspace.',links:[
+        ...links,{href:paths.logout,label:'Sign out'},
+      ],home:'https://' + tenant.domain + '/'}));
+    }
+    return await adapters[kind](request,env,{tenant,route,principal,manifest,nonce,registry:TENANT_EXPERIENCES})
+      ?? fail(404,'not-found');
+  } catch {
+    return fail(503,'unavailable');
+  }
+}

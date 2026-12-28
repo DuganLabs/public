@@ -1,13 +1,13 @@
 import { html, raw, esc } from './escape.js';
-import { CSS } from './styles.js';
+import { CSS, PAGE_CSS } from './styles.js';
 import { icon, iconSprite } from './icons.js';
 import { withIconSprite } from './document-icons.js';
 import { iconReference } from './icon-reference.js';
 import { bnAccordion } from './accordion.js';
-import { bnAppearance, APPEARANCE_CSS, bnAppearanceScript } from './appearance.js';
+import { bnAppearance, APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearanceScript } from './appearance.js';
 import { OWNER_PORTAL_CSS } from './owner-portal.js';
 import { GLASS_CSS, glassFontCss } from './liquid-glass.js';
-import { themeColors } from './brand.js';
+import { themeColors, emitBrandCss } from './brand.js';
 import { hasMark, inlineMark } from './logo.js';
 import { PRIVATE_FORM_PATH } from './auth/gate.js';
 import {
@@ -82,7 +82,7 @@ export function beaconTag(token, nonce) {
   return `<script defer nonce="${esc(nonce)}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
 }
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false }) {
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
@@ -96,7 +96,7 @@ export function layout(c, { title, description, nonce, body, path = '/', noindex
 ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="${tc.light}">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${tc.dark}">
-<meta name="color-scheme" content="light dark">${bodyClass === 'owner-portal' ? bnAppearanceScript(nonce) : ''}
+<meta name="color-scheme" content="light dark">${!pageOnly && bodyClass === 'owner-portal' ? bnAppearanceScript(nonce) : ''}
 ${minimal ? '' : html`<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-light.png" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
@@ -117,8 +117,8 @@ ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageU
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${ogUrl}">`}
-<style nonce="${nonce}">${raw(CSS)}${raw(themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}</style>
-${minimal ? '' : raw(orgJsonLd(c))}
+<style nonce="${nonce}">${raw(pageOnly ? PAGE_CSS + PAGE_APPEARANCE_CSS + emitBrandCss(c.brand, c.domain, { pageAppearance: true }) : CSS + themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}</style>
+${minimal || pageOnly ? '' : raw(orgJsonLd(c))}
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
@@ -145,7 +145,7 @@ function ownerBar(c, email, paths) {
     brandName: c.name,
     brandPill: 'Private',
     variant: 'bar',
-    trailing: html`<div class="who">${email ? html`<span>${email}</span>` : ''}<a href="${paths.logout}">Sign out</a></div>`,
+    trailing: paths.logout ? html`<div class="who">${email ? html`<span>${email}</span>` : ''}<a href="${paths.logout}">Sign out</a></div>` : '',
   });
 }
 
@@ -672,13 +672,13 @@ export const mountPaths = (prefix) => {
 const ownerIcons = ['inbox', 'lock', 'layers', 'spark', 'trend', 'shield', 'calendar', 'clock', 'card', 'check', 'outward', 'arrow', 'back', 'down', 'system', 'light', 'dark'];
 const ownerIcon = (name, size) => iconReference(ownerIcons.includes(name) ? name : 'spark', size);
 
-export function ownerPage(c, { nonce, email, paths, title, path, content }) {
+export function ownerPage(c, { nonce, email, context, paths, title, path, content, pageOnly = false }) {
   const body = html`${raw(iconSprite(ownerIcons))}
     ${ownerBar(c, null, paths)}
     <main id="main" tabindex="-1" class="wrap page">${content}</main>
-    ${bnFooter({ className: 'owner-footer', content: html`<span>Signed in as <bdi>${email}</bdi></span>${bnAppearance()}` })}`;
+    ${bnFooter({ className: 'owner-footer', content: html`<span>${context ?? html`Signed in as <bdi>${email}</bdi>`}</span>${bnAppearance(pageOnly)}` })}`;
   return layout(c, { title: `${title} · ${c.name}`, description: 'Private area.', nonce, body, path,
-    bodyClass: 'owner-portal', noindex: true, mountedOwner: paths.hub === '/owner' });
+    bodyClass: 'owner-portal', noindex: true, mountedOwner: paths.hub === '/owner', pageOnly });
 }
 
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {

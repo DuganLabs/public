@@ -6,9 +6,14 @@
 import deployment from '../deploy.json' with { type: 'json' };
 import { pendingBusinessAccess } from './pendingbusiness-access.js';
 import { fontResponse } from './font-response.js';
-import { registrationRoute, isT4bsRoute } from './registration-routes.js';
-import { publicationRoute } from './publication.js';
-import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite } from '@duganlabs/greenput/editorial-collections';
+import { preparationRoute } from '@duganlabs/greenput/preparation';
+import { registrationRoute, isT4bsRoute, roleReviewRequest } from './registration-routes.js';
+import { privateApplication } from './private-application.js';
+import { householdProjects } from './household-projects.js';
+import { engineeringRoute } from './engineering.js';
+import { studioRoute } from './studio-routes.js';
+import { publicationRoute, preview } from './publication.js';
+import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { householdPublic, householdComingSoon } from './household-public.js';
 import { documentationHost } from './documentation-host.js';
@@ -539,10 +544,24 @@ export function createTenantSiteWorker({
       if (enablePrivateApps && url.hostname === 'app.pendingbusiness.com') {
         return pendingBusinessAccess(request, env, { store, auth, nonce: newNonce() });
       }
-      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url))) {
+      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url) || roleReviewRequest(url, env))) {
         const registration = await registrationRoute(request, env, { store });
         if (registration) return registration;
       }
+      if (enablePrivateApps && (hostname?.startsWith('admin.') || hostname === 'app.theduganhouse.com')) {
+        const scoped = {store, auth, nonce:newNonce()};
+        const response = await privateApplication(request, env, { ...scoped, adapters: { household: householdProjects } });
+        if (response) return response;
+        if (hostname.startsWith('admin.')) {
+          const tools = pathname === '/projects' ? await engineeringRoute(request, env, scoped)
+            : await studioRoute(request, env, scoped);
+          if (tools) return tools;
+        }
+      }
+      if (enablePrivateApps && (
+        (hostname === 'admin.greenput.com' && (pathname === '/provision' || pathname.startsWith('/provision/'))) ||
+        (hostname === 'private.greenput.com' && pathname.startsWith('/preview/provision/'))
+      )) return preparationRoute(request, env, { store, preview, nonce: newNonce() });
       const entry = hostname && store ? await store.getActiveByHostname(hostname) : null;
 
       if (!entry || !entry.config?.manifest) {
@@ -936,16 +955,16 @@ export function createTenantSiteWorker({
             });
           }
         }
-        const releasedCollection = publishedCollections.get(pathname);
-        const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now });
+        const releasedCollection = publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
+        const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now, manifest });
         if (portfolio && !waitlist && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
         editorialPage = Boolean(releasedCollection || releasedArticle);
-        listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted);
-        directoryFilter = Boolean(releasedCollection && pathname === '/directory' && siteId === 'visitnorthwood');
-        let published = releasedCollection || (waitlist
+        listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted && !manifest.pages.find(page=>page.path==='/')?.meta?.noindex);
+        directoryFilter = Boolean(releasedCollection && ((pathname === '/directory' && siteId === 'visitnorthwood') || (pathname === '/articles' && siteId === 'boxsized')));
+        let published = releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
         if (publishedCollections.size && (waitlist || editorialPage)) {

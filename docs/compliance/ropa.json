@@ -564,6 +564,51 @@
       "lawyer_review_pending": true
     },
     {
+      "id": "private_site_preparation",
+      "purpose": "Private preparation and review of prospective sites. Proposed for review before real data is used.",
+      "lawfulBasis": "legitimate_interests",
+      "gdprArticle": "Pending assessment of proposed basis and necessity before activation",
+      "ccpaCategory": "Pending review of draft content and operator references",
+      "consentLink": null,
+      "dataSubjects": [
+        "owners",
+        "tenant_operators",
+        "people_identified_in_draft_copy"
+      ],
+      "dataCategories": [
+        "prospective_domain",
+        "draft_site_content",
+        "operator_reference",
+        "review_times"
+      ],
+      "recipients": [
+        "internal_owner_only",
+        "cloudflare_infrastructure"
+      ],
+      "transfers": "Proposed Cloudflare D1 storage subject to review",
+      "tables": [
+        "tenant_site_preparations"
+      ],
+      "retention": [
+        {
+          "categoryId": "tenant_site_preparations",
+          "table": "tenant_site_preparations",
+          "retentionDays": 365,
+          "trigger": "last_use",
+          "action": "documented_external",
+          "legalBasis": "Pending review of draft use, abandonment, review history and any applicable holds",
+          "lawyer_review_pending": true
+        }
+      ],
+      "securityMeasures": [
+        "primary_owner_gate",
+        "isolated_draft_table",
+        "sandboxed_preview",
+        "revision_checks"
+      ],
+      "lawyer_review_pending": true
+    },
+    {
       "id": "owner_authentication_and_security",
       "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
       "lawfulBasis": "legitimate_interests",

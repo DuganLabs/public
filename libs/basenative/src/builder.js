@@ -168,9 +168,10 @@ function eventWhen(item) {
 export const COMPOSITE_REGISTRY = Object.freeze({
   'article-list': composite('article-list', 'Linked editorial summaries in reading order', (props = {}, ctx = {}) => html`
     ${props.pageTitle ? bnSection({ heading: props.pageTitle, headingLevel: 1, content: html`<p>${props.description}</p>` }) : ''}
-    ${ctx.runtimeHooks?.directoryFilter && ctx.pagePath === '/directory' && ctx.siteId === 'visitnorthwood'
+    ${props.authorBio ? bnSection({heading:'Biography',content:html`${props.authorBio.paragraphs.map(text=>html`<p>${text}</p>`)}<p>${props.authorBio.sourcePreview ? props.authorBio.source : html`<a href="${safeHref(props.authorBio.source)}" rel="noreferrer noopener">${props.authorBio.citation||'View source'}</a>`}${props.authorBio.sourcePreview&&props.authorBio.citation?html` - ${props.authorBio.citation}`:''}</p>`}) : ''}
+    ${ctx.runtimeHooks?.directoryFilter && ((ctx.pagePath === '/directory' && ctx.siteId === 'visitnorthwood') || (ctx.pagePath==='/articles' && ctx.siteId==='boxsized'))
       ? bnFilterableList(props, {
-        section: 'listings', label: 'Find a business', placeholder: 'Name, service or area',
+        section: ctx.pagePath==='/articles'?'articles':'listings', label: ctx.pagePath==='/articles'?'Find an article':'Find a business', placeholder: ctx.pagePath==='/articles'?'Title, summary or credit':'Name, service or area',
         nonce: 'BN_DIRECTORY_NONCE', introduction: false,
         empty: 'Try a different name or area, or clear the filters to see all listings.',
       })
@@ -181,7 +182,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       })) })}`),
   article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}) =>
     bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
-      content: html`<p>${props.category} · By ${props.author}</p>
+      content: html`<p>${props.categoryHref?html`<a href="${safeHref(props.categoryHref)}">${props.category}</a>`:props.category} · By ${props.authorHref?html`<a href="${safeHref(props.authorHref)}">${props.author}</a>`:props.author}</p>
         <p class="lede">${props.summary}</p>
         ${props.subjectDate || props.place ? html`<p>${props.subjectDate ? eventWhen(props) : props.place}</p>` : ''}
         ${(props.paragraphs ?? []).map(text => html`<p>${text}</p>`)}
@@ -832,7 +833,7 @@ export function renderPublicPreview(source, path = '/', { draft = false } = {}) 
       sections.push({ ...section, props: { headline, heading, subheadline, description, eyebrow } });
     } else if (draft && section.type === 'article' && section.props?.source) {
       sections.push({ ...section, props: { ...section.props, previewSource: true } });
-    } else if (draft && section.type === 'article-list' && ['/events','/directory','/timeline','/projects','/articles'].includes(path)) {
+    } else if (draft && section.type === 'article-list' && (['/events','/directory','/timeline','/projects','/articles'].includes(path) || /^\/(authors|categories)\/[a-z0-9-]+$/.test(path))) {
       sections.push({ ...section, props: { ...section.props, items: (section.props.items ?? []).filter(
         item => /^\/preview\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.href)) } });
     } else if (section.type === 'points-grid' || section.type === 'legal-document' || (draft && section.type === 'article')) {
