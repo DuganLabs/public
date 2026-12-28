@@ -96,10 +96,12 @@ export async function documentLocation(
 ): Promise<string | null> {
   if (!isPublicDocumentPath(pathname)) return null;
   const domain = tenantDomainForHostname(hostname);
+  if (!domain) return null;
   const owner = await lookupOwner(pathname, asQueryDb(db));
   const origin =
     (owner ? publicSiteOrigin(owner, domain) : null) ??
     referenceTenantOrigin(hostname);
+  if (!origin) return null;
   const query = search && !search.startsWith('?') ? `?${search}` : search;
   return `${origin}${pathname}${query}`;
 }

@@ -83,12 +83,12 @@ until the pilot is ready for live charges).
    top-up, when the card changes.
    Copy the signing secret into Doppler as `STRIPE_WEBHOOK_SECRET`.
 
-   Contractor SMS (chat fallback and booking texts) also sets a Twilio
-   status callback when `ENVIRONMENT` is production or staging:
-   `https://api.greenput.com/api/webhooks/twilio/sms` or
-   `https://api.greenput.site/api/webhooks/twilio/sms`. That callback
-   adjusts the prepaid balance to Twilio's `Price`. Account-recovery
-   codes do not set it. Details: `docs/billing-lead-fees.md`.
+   In production, metered contractor SMS sets the Twilio status callback
+   to `https://api.greenput.com/api/webhooks/twilio/sms`. It adjusts the
+   prepaid balance to Twilio's `Price`. Account recovery codes do not use
+   this callback. Keep contractor SMS disabled in staging. It has no
+   verified callback and refuses sends before billing. See
+   `docs/billing-lead-fees.md`.
 
 5. **Receipt email.** Lead fees are off-session PaymentIntents, not
    invoices. The API does not set `receipt_email` and does not send an

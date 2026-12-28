@@ -213,12 +213,14 @@ the booking text (`sendConsumerSms`) — is paid from
 $0.0083 per segment (`TWILIO_US_SMS_SEGMENT_MICRO_USD` in
 `libs/shared/notifications`). Cents cannot represent that price.
 
-At send time the balance is debited that list price (`sms_estimate`, one
-row per MessageSid). `POST /api/webhooks/twilio/sms` (signed with the
-auth token against the canonical URL, production
-`https://api.greenput.com/api/webhooks/twilio/sms` or staging
-`https://api.greenput.site/api/webhooks/twilio/sms`) adjusts the reserve
-to Twilio's `Price` once (`sms_reconcile`). A second callback does
+Staging has no verified callback. It refuses contractor SMS before sending,
+reserving a balance or starting a top-up, even when billing is disabled.
+The staging webhook returns 503.
+
+In production, metered sends debit that list price (`sms_estimate`, one
+row per MessageSid). The API verifies the Twilio signature against
+`https://api.greenput.com/api/webhooks/twilio/sms` and adjusts the
+reserve to Twilio's `Price` once (`sms_reconcile`). A second callback does
 nothing. If the send itself fails, an `sms_reversal` credits the reserve
 back. The ledger is append-only.
 
@@ -235,8 +237,8 @@ A top-up whose `payment_status` is `failed` or `processing` blocks further
 contractor SMS (`409 USAGE_EXHAUSTED` on chat) and pauses lead delivery
 (`409 DELIVERY_PAUSED`), including when `STRIPE_SECRET_KEY` is unset.
 `payment_method.attached`, `customer.updated`, and `setup_intent.succeeded`
-retry that failed top-up along with pending lead fees. With no Stripe key,
-nothing is debited or blocked.
+retry that failed top-up along with pending lead fees. Without a Stripe
+key the send path skips billing. The staging restriction still applies.
 
 Account-recovery OTP (`apps/api/src/routes/otp.ts`) has its own sender. It
 is not debited, not gated, and does not set a status callback.

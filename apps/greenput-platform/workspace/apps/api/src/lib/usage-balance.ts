@@ -33,7 +33,8 @@ import {
  * blocks further contractor SMS and pauses lead delivery the same way a
  * failed lead fee does (lead-billing-gate.ts).
  *
- * With no STRIPE_SECRET_KEY nothing is debited, topped up, or blocked.
+ * Only production has a verified callback. Refuse contractor SMS elsewhere.
+ * With no STRIPE_SECRET_KEY the billing check itself does not block a send.
  * With a Stripe key but no Twilio sender (account, token, or from-number
  * missing), the send is refused before any top-up or debit, so a paused
  * Twilio registration cannot charge a card for a message that will not
@@ -80,13 +81,10 @@ export function smsEstimateMicroUsd(body: string): number {
   return smsSegmentCount(body) * TWILIO_US_SMS_SEGMENT_MICRO_USD;
 }
 
-/** Production and staging are the only hosts whose callback URL we can sign. */
+/** Only production has a verified contractor SMS callback address. */
 export function twilioSmsStatusCallbackUrl(env: Env): string | null {
   if (env.ENVIRONMENT === 'production') {
     return 'https://api.greenput.com/api/webhooks/twilio/sms';
-  }
-  if (env.ENVIRONMENT === 'staging') {
-    return 'https://api.greenput.site/api/webhooks/twilio/sms';
   }
   return null;
 }
@@ -95,7 +93,7 @@ export type ContractorSmsResult =
   | { readonly ok: true; readonly sid: string | null }
   | {
       readonly ok: false;
-      readonly reason: 'USAGE_EXHAUSTED' | 'SEND_FAILED';
+      readonly reason: 'USAGE_EXHAUSTED' | 'SEND_FAILED' | 'DELIVERY_DISABLED';
       readonly error?: string;
     };
 
@@ -125,6 +123,16 @@ export async function sendContractorSms(
   env: Env,
   params: { workspaceId: string; to: string; body: string },
 ): Promise<ContractorSmsResult> {
+  // Check before the unmetered send path and any balance or top-up work.
+  const callback = twilioSmsStatusCallbackUrl(env);
+  if (!callback) {
+    return {
+      ok: false,
+      reason: 'DELIVERY_DISABLED',
+      error: 'Contractor SMS is unavailable in this environment.',
+    };
+  }
+
   if (!env.STRIPE_SECRET_KEY) {
     const result = await sendSms(env, { to: params.to, body: params.body });
     if (!result.success) {
@@ -185,7 +193,6 @@ export async function sendContractorSms(
     )
     .run();
 
-  const callback = twilioSmsStatusCallbackUrl(env);
   const sent = await sendSms(env, {
     to: params.to,
     body: params.body,

@@ -60,7 +60,8 @@ async function serviceOperator(site, user) {
     createdAt: now, expiresAt: now + 3600000,
   })]]);
   const env = {
-    DB: site.env.GREENPUT_DB, ENVIRONMENT: 'test', SERVICE_AUTHORING_WORKSPACE_ID: user.workspaceId,
+    // Match the simulated portal address. All bindings are in memory.
+    DB: site.env.GREENPUT_DB, ENVIRONMENT: 'production', SERVICE_AUTHORING_WORKSPACE_ID: user.workspaceId,
     SESSIONS: {
       get: async key => sessions.get(key) ?? null,
       put: async (key, value) => sessions.set(key, value),
@@ -798,7 +799,9 @@ it.each(['confirm', 'manual', 'direct finish', 'credit', 'credit-payment', ...Ob
       expect(scheduled).toContain(number + ' · Scheduled');
       expect(scheduled).toContain(reference);
       expect(await (await jobs('requests')).text()).not.toContain(reference);
-      const env = { DB: site.env.GREENPUT_DB, ENVIRONMENT: 'test' };
+      // A public link requires the production address policy. This fixture
+      // has only local SQLite. The processor fixture has its own test mode.
+      const env = { DB: site.env.GREENPUT_DB, ENVIRONMENT: 'production' };
       // Query the protected route with the synthetic platform identity
       // supplied by its middleware. Job, payment and fee share one fixture.
       const adminRead = (path) =>
