@@ -53,6 +53,7 @@ import { TURNSTILE_WIDGETS, sitekeyAllows } from '@duganlabs/greenput/signup';
 import {
   OWNER_MOUNTS,
   portfolioContent,
+  siteIcon,
   handleGreenputPublicPlatformRoutes,
   handleInternalProbe,
   handlePrivateHost,
@@ -653,9 +654,15 @@ export function createTenantSiteWorker({
           }),
         });
 
+      // Only a registered canonical apex/private identity may select bundled
+      // public artwork. Independent tenant and alias fallback routes are unchanged.
+      const canonicalIconIdentity = manifest.brand?.mark === siteId
+        && Boolean(portfolioContent(siteId, tenantDescriptor.domain))
+        && ((entry.role === 'public_apex' && hostname === tenantDescriptor.domain) ||
+          (entry.role === 'private_owner' && hostname === `private.${tenantDescriptor.domain}`));
       // Branded favicon SVG/ICO and robots.txt parity.
       if (isRead && pathname === '/favicon.svg') {
-        return new Response(hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
+        return new Response(method === 'HEAD' ? null : hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
           headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
@@ -664,10 +671,11 @@ export function createTenantSiteWorker({
           },
         });
       }
-      if (isRead && pathname === '/favicon.ico') {
-        return new Response(faviconIco(branded), {
+      const icon = isRead && canonicalIconIdentity && !url.search && siteIcon(siteId, pathname);
+      if (icon || (isRead && pathname === '/favicon.ico')) {
+        return new Response(method === 'HEAD' ? null : icon || faviconIco(branded), {
           headers: {
-            'content-type': 'image/x-icon',
+            'content-type': pathname.endsWith('.ico') ? 'image/x-icon' : 'image/png',
             'cache-control': 'public, max-age=86400',
             ...baseSecurityHeaders(),
           },

@@ -90,6 +90,24 @@ export function portfolioContent(siteId, hostname) {
   return PORTFOLIO_APPS.find(({ app, content }) => app === siteId && content.domain === hostname)?.content;
 }
 
+// Only public brand files are served before sign-in. Never forward the
+// request or credentials to a mounted product just to obtain a favicon.
+const brands = new Map([
+  ['basenative', basenativeBrand], ['boxsized', boxsizedBrand], ['duganlabs', duganlabsBrand],
+  ['greenput', greenputBrand], ['hipowerinc', hipowerincBrand], ['pendingbusiness', pendingbusinessBrand],
+  ['t4bs', t4bsBrand], ['theduganhouse', theduganhouseBrand], ['visitnorthwood', visitnorthwoodBrand],
+  ['warrendugan', warrenduganBrand], ['warrenmd', warrenmdBrand],
+]);
+const iconKeys = new Map([
+  ['/favicon.ico', 'faviconIco'], ['/favicon-light.png', 'faviconLight'],
+  ['/favicon-dark.png', 'faviconDark'], ['/apple-touch-icon.png', 'appleTouchIcon'],
+]);
+export function siteIcon(siteId, path) {
+  const key = iconKeys.get(path);
+  const encoded = key && brands.get(siteId)?.[key];
+  return encoded ? Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0)) : null;
+}
+
 // Admin reads the same generated repository boards as /pm. A tenant gets
 // its own board only. Never infer portfolio access from a URL parameter.
 const ENGINEERING_BOARDS = Object.freeze(Object.fromEntries(PORTFOLIO_APPS.map(
