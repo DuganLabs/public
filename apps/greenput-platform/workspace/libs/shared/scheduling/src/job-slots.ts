@@ -66,17 +66,25 @@ export interface SlotInsertArgs {
   slotStarts: readonly string[];
 }
 
+// An edit may move slots only when its activity row was claimed in this batch.
+const claimed = 'EXISTS (SELECT 1 FROM activity_log WHERE id = ?)';
+
 /** One INSERT per slot row, to go in the same batch as the job's own write. */
 export function slotInsertStatements(
   db: D1Database,
   { workspaceId, jobId, lane, slotStarts }: SlotInsertArgs,
+  activityId?: string,
 ): D1PreparedStatement[] {
+  const insert =
+    'INSERT INTO job_slots (workspace_id, slot_start, lane, job_id)';
   return slotStarts.map((slotStart) =>
-    db
-      .prepare(
-        'INSERT INTO job_slots (workspace_id, slot_start, lane, job_id) VALUES (?, ?, ?, ?)',
-      )
-      .bind(workspaceId, slotStart, lane, jobId),
+    activityId === undefined
+      ? db
+          .prepare(insert + ' VALUES (?, ?, ?, ?)')
+          .bind(workspaceId, slotStart, lane, jobId)
+      : db
+          .prepare(insert + ' SELECT ?, ?, ?, ? WHERE ' + claimed)
+          .bind(workspaceId, slotStart, lane, jobId, activityId),
   );
 }
 
@@ -84,8 +92,12 @@ export function slotInsertStatements(
 export function slotDeleteStatement(
   db: D1Database,
   jobId: string,
+  activityId?: string,
 ): D1PreparedStatement {
-  return db.prepare('DELETE FROM job_slots WHERE job_id = ?').bind(jobId);
+  const remove = 'DELETE FROM job_slots WHERE job_id = ?';
+  return activityId === undefined
+    ? db.prepare(remove).bind(jobId)
+    : db.prepare(remove + ' AND ' + claimed).bind(jobId, activityId);
 }
 
 /**

@@ -226,6 +226,177 @@ describe('POST /api/change-orders (propose)', () => {
 });
 
 describe('POST /api/change-orders/:id/approve', () => {
+  it('requires a fresh review if the job changed before approval reached the server', async () => {
+    const { json: first } = await propose({
+      jobId: JOB,
+      title: 'Material credit',
+      lineItems: [{ description: 'Conduit', quantity: 1.5, unitPrice: -1333 }],
+    });
+    const { json: pending } = await propose({
+      jobId: JOB,
+      title: 'Labor credit',
+      lineItems: [{ description: 'Unused time', quantity: 1, unitPrice: -500 }],
+    });
+    const approve = (expectedJobTotal: number, note: string) =>
+      co(`/${pending.data.id}/approve/reviewed`, {
+        method: 'POST',
+        body: { expectedJobTotal, note },
+      });
+    const changes = () =>
+      sqlite.raw.prepare('SELECT total_changes() AS n').get();
+    const reviewed = jobTotal();
+    expect(reviewed).toBe(245000);
+    expect(
+      (await co(`/${first.data.id}/approve`, { method: 'POST', body: {} }))
+        .status,
+    ).toBe(200);
+
+    // The second credit still fits. Approval against the old price must
+    // leave every row untouched, including decision notes and activity.
+    const before = changes();
+    const url = `/${pending.data.id}/approve/reviewed`;
+    const missing = await co(url, {
+      method: 'POST',
+      body: { note: 'Missing price' },
+    });
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', field: 'expectedJobTotal' },
+    });
+    const denied = await co(url, {
+      method: 'POST',
+      role: 'tech',
+      body: { expectedJobTotal: jobTotal() },
+    });
+    expect(denied.status).toBe(403);
+    const stale = await approve(reviewed, 'Old total');
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      error: { code: 'PARENT_CHANGED' },
+    });
+    expect((await approve(0, 'Reviewed as zero')).status).toBe(409);
+    expect(changes()).toEqual(before);
+    expect(jobTotal()).toBe(243001);
+    const refreshed = await approve(jobTotal(), 'Reviewed the revised total');
+    expect(refreshed.status).toBe(200);
+    expect(await refreshed.json()).toMatchObject({
+      data: {
+        status: 'approved',
+        totalBefore: reviewed,
+        decisionNote: 'Reviewed the revised total',
+        events: [
+          { action: 'proposed' },
+          { action: 'approved', totalAfter: 242501 },
+        ],
+      },
+    });
+    const after = changes();
+    const repeated = await approve(243001, 'Repeat');
+    expect(repeated.status).toBe(409);
+    expect(await repeated.json()).toMatchObject({
+      error: { code: 'ALREADY_DECIDED' },
+    });
+    expect(changes()).toEqual(after);
+    expect(jobTotal()).toBe(242501);
+    expect(sqlite.rows('job_line_items')).toHaveLength(4);
+  });
+
+  it.each(['approve', 'approve/reviewed', 'reject'])(
+    'refuses a job total on estimate %s even when the amounts match',
+    async (action) => {
+      const { json: order } = await propose({
+        estimateId: EST_SENT,
+        ...ADD_SUBPANEL,
+      });
+      const before = sqlite.raw.prepare('SELECT total_changes() AS n').get();
+      const res = await co(`/${order.data.id}/${action}`, {
+        method: 'POST',
+        body: { expectedJobTotal: order.data.totalBefore },
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        error: { code: 'VALIDATION_ERROR' },
+      });
+      expect(sqlite.raw.prepare('SELECT total_changes() AS n').get()).toEqual(
+        before,
+      );
+    },
+  );
+
+  it.each([-200000, -500])(
+    'rechecks the job total when a different credit wins the approval race (%i cents)',
+    async (delta) => {
+      const credit = (quantity: number, unitPrice: number) =>
+        propose({
+          jobId: JOB,
+          title: 'Adjust labor',
+          lineItems: [{ description: 'Labor credit', quantity, unitPrice }],
+        });
+      const { json: winner } = await credit(1.5, -133333);
+      const { json: other } = await credit(1, delta);
+      // Race both generations of client. The legacy client omits the price.
+      const approve = (id: string) =>
+        delta === -500
+          ? co(`/${id}/approve/reviewed`, {
+              method: 'POST',
+              body: { expectedJobTotal: jobTotal() },
+            })
+          : co(`/${id}/approve`, { method: 'POST', body: {} });
+
+      // Both readers see 245000. Commit the other transaction immediately
+      // before the paused decision reaches its own atomic D1 batch.
+      const batch = env.DB.batch.bind(env.DB);
+      env.DB.batch = async (statements) => {
+        env.DB.batch = batch;
+        expect((await approve(winner.data.id)).status).toBe(200);
+        return batch(statements);
+      };
+      const stale = await approve(other.data.id);
+      expect(stale.status).toBe(409);
+      const conflict = (await stale.json()) as Body<CO>;
+      expect(conflict.error?.code).toBe('PARENT_CHANGED');
+      // Math.round(-199999.5) is -199999, including on the signed line.
+      expect(jobTotal()).toBe(45001);
+      const lines = sqlite.rows('job_line_items');
+      expect(lines).toHaveLength(3);
+      expect(lines).toContainEqual(
+        expect.objectContaining({
+          description: 'CO-1001: Labor credit',
+          total: -199999,
+        }),
+      );
+      const approvals = sqlite
+        .rows('change_order_events')
+        .filter((e) => e['action'] === 'approved');
+      expect(approvals).toMatchObject([
+        { change_order_id: winner.data.id, total_after: 45001 },
+      ]);
+      const log = sqlite
+        .rows('activity_log')
+        .filter((e) => e['action'] === 'change_order_approved');
+      expect(log).toHaveLength(1);
+      const pendingOrder = await co(`/${other.data.id}`);
+      const pending = (await pendingOrder.json()) as Body<CO>;
+      expect(pending.data.status).toBe('proposed');
+      expect(pending.data.totalBefore).toBe(245000);
+      expect(pending.data.events?.map((e) => e.action)).toEqual(['proposed']);
+
+      // A fresh request can only apply a credit that still fits.
+      const retry = await approve(other.data.id);
+      if (delta === -200000) {
+        expect(retry.status).toBe(422);
+        const refused = (await retry.json()) as Body<CO>;
+        expect(refused.error?.code).toBe('NEGATIVE_TOTAL');
+        expect(jobTotal()).toBe(45001);
+      } else {
+        expect(retry.status).toBe(200);
+        expect(jobTotal()).toBe(44501);
+        expect((await approve(other.data.id)).status).toBe(409);
+        expect(jobTotal()).toBe(44501);
+      }
+    },
+  );
+
   it('applies the lines to the job and moves its total by exactly the delta', async () => {
     const { json: p } = await propose(
       { jobId: JOB, ...ADD_SUBPANEL },

@@ -353,6 +353,24 @@ async function decide(
     estimateId: co['estimate_id'] as string | null,
   });
   if (!parent) return notFound('Job or estimate');
+  // A different adjustment may have landed since the contractor reviewed
+  // this job. The batch guard below covers changes after this read.
+  if (body.expectedJobTotal !== undefined) {
+    if (parent.kind !== 'job') {
+      return error(
+        'A reviewed job total cannot be used for an estimate.',
+        400,
+        'VALIDATION_ERROR',
+      );
+    }
+    if (action === 'approved' && parent.total !== body.expectedJobTotal) {
+      return error(
+        'The job total changed. Reload and review the new total before approving.',
+        409,
+        'PARENT_CHANGED',
+      );
+    }
+  }
   if (action === 'approved') {
     const refused = parentRefusal(parent);
     if (refused) return refused;
@@ -379,8 +397,12 @@ async function decide(
   let parentGuard = '';
   const parentBinds: unknown[] = [];
   if (action === 'approved' && parent.kind === 'job') {
-    parentGuard = ` AND EXISTS (SELECT 1 FROM jobs WHERE id = ? AND status NOT IN (${CLOSED_JOB_STATUSES.map(() => '?').join(', ')}))`;
-    parentBinds.push(parent.id, ...CLOSED_JOB_STATUSES);
+    // Another order may have changed the price without closing the job.
+    // Match the exact, still-open snapshot used to check the credit and
+    // compute total_after. A stale decision must reload before retrying.
+    parentGuard = ` AND EXISTS (SELECT 1 FROM jobs
+      WHERE id = ? AND workspace_id = ? AND status = ? AND total = ?)`;
+    parentBinds.push(parent.id, c.workspaceId, parent.status, parent.total);
   } else if (action === 'approved' && parent.kind === 'estimate') {
     parentGuard =
       ' AND EXISTS (SELECT 1 FROM estimates WHERE id = ? AND updated_at = ?)';
@@ -504,8 +526,17 @@ async function decide(
   return readWithEvents(env, c.workspaceId, id);
 }
 
+// Do not let an older API silently strip a required price review. Keep the
+// original decision route for clients that do not send an expected total.
+changeOrdersRouter.post<IRequest, [Env]>(
+  '/:id/approve/reviewed',
+  requireRole('office'),
+  validate(DecideChangeOrderSchema.required({ expectedJobTotal: true })),
+  (req: IRequest, env: Env) => decide(req, env, 'approved'),
+);
+
 // POST /api/change-orders/:id/approve
-changeOrdersRouter.post(
+changeOrdersRouter.post<IRequest, [Env]>(
   '/:id/approve',
   requireRole('office'),
   validate(DecideChangeOrderSchema),
@@ -513,7 +544,7 @@ changeOrdersRouter.post(
 );
 
 // POST /api/change-orders/:id/reject
-changeOrdersRouter.post(
+changeOrdersRouter.post<IRequest, [Env]>(
   '/:id/reject',
   requireRole('office'),
   validate(DecideChangeOrderSchema),
