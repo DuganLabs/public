@@ -6,6 +6,7 @@
 import { getContractorTermsStatus } from './compliance.js';
 import { recordReviewedHold } from './hold-audit.js';
 import { singleCookie } from './portal-session.js';
+import { readerChoices } from './reader-choices.js';
 
 // A form nonce only. The tenant session and verified customer link establish authority.
 export function requestAccountToken(request) {
@@ -67,7 +68,7 @@ const activePolicy = `
   ${linkedAccount}
   WHERE l.consumer_id = ? AND (? IS NULL OR l.workspace_id = ?)
     AND b.suspended_at IS NULL AND p.approved_at <= ? AND p.retired_at IS NULL`;
-export function createGovernance({ db, leads, now = Date.now, resolveHoldReview }) {
+export function createGovernance({ db, leads, now = Date.now, resolveHoldReview, resolveReaderPublication }) {
   const query = (sql, ...args) => db.prepare(sql).bind(...args);
   const rows = async (...args) => (await query(...args).all()).results;
 
@@ -220,7 +221,12 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview 
       return { revokedAt: at };
     }
 
-    return { overview, grant, revoke };
+    // No HTTP route provisions this core. Only an explicitly verified universal
+    // account and server-owned publication resolver can use it; a tenant
+    // workspace or relationship must never read unrelated reader choices.
+    const readers = workspaceId === null && relationship === null && verifiedIdentity && resolveReaderPublication
+      ? readerChoices({ db, consumerId, verifiedIdentity, resolvePublication: resolveReaderPublication }) : undefined;
+    return { overview, grant, revoke, ...(readers ? { readers } : {}) };
   }
 
   // The first-party operator can review one known ordinary permission.
