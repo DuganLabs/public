@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
 import type { Env } from '../env';
+import { INVOICE_CSP } from '@greenput/shared/documents';
 import { jobsRouter } from './jobs';
 
 function makeEnv() {
@@ -1429,6 +1430,86 @@ describe('POST /api/jobs/:id/invoice and /paid over the real schema (GP-008)', (
       expect((await paid()).status).toBe(400);
       expectOneCredit(265213);
     });
+  });
+
+  it('keeps edits to team notes on the job and off the contractor invoice', async () => {
+    const edit = async (notes: string) => {
+      const req = makeReq(
+        `/${JOB}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notes }),
+        },
+        WS,
+      );
+      Object.assign(req, { user: { id: OWNER, role: 'owner' } });
+      const result = await jobsRouter.fetch(req, env);
+      expect(result.status).toBe(200);
+      expect(await result.json()).toMatchObject({ data: { id: JOB, notes } });
+    };
+    const view = async () => {
+      const res = await jobsRouter.fetch(
+        makeReq(`/${JOB}/invoice`, {}, WS),
+        env,
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('private, no-store');
+      expect(res.headers.get('content-security-policy')).toBe(INVOICE_CSP);
+      expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(res.headers.get('x-robots-tag')).toContain('noindex');
+      return res.text();
+    };
+    await edit('Team note A');
+    expect((await invoice()).status).toBe(200);
+    const issued = await view();
+    expect(issued).toContain('$2,652.13');
+    expect(issued).not.toContain('Team note');
+    await edit('Team note B');
+    expect(await view()).toBe(issued);
+    expect(
+      sqlite.raw.prepare('SELECT notes FROM jobs WHERE id=?').get(JOB),
+    ).toEqual({ notes: 'Team note B' });
+  });
+
+  it('keeps the invoice amount separate from the manual job status even if timestamps drift', async () => {
+    expect((await invoice()).status).toBe(200);
+    const view = async () => {
+      const response = await jobsRouter.fetch(
+        makeReq(`/${JOB}/invoice`, {}, WS),
+        env,
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      return response.text();
+    };
+    sqlite.raw
+      .prepare("UPDATE jobs SET paid_at='2026-03-18T14:00:00Z' WHERE id=?")
+      .run(JOB);
+    expect(await view()).not.toMatch(/Job marked paid|PAID|Total Due/);
+    expect((await paid()).status).toBe(200);
+    sqlite.raw.prepare('UPDATE jobs SET paid_at=NULL WHERE id=?').run(JOB);
+    const html = await view();
+    expect(html).toContain('Job marked paid');
+    expect(html).toContain('This job status does not confirm a payment.');
+    expect(html).toContain(
+      '<dt>Invoice total</dt><dd><strong>$2,652.13</strong>',
+    );
+    expect(html).not.toMatch(/PAID|Total Due|Payment is due/);
+  });
+
+  it('withholds the invoice if its customer no longer belongs to this workspace', async () => {
+    expect((await invoice()).status).toBe(200);
+    const view = () =>
+      jobsRouter.fetch(makeReq(`/${JOB}/invoice`, {}, WS), env);
+    expect((await view()).status).toBe(200);
+    sqlite.raw.exec(
+      "INSERT INTO workspaces (id, name) VALUES ('other', 'Other')",
+    );
+    sqlite.raw
+      .prepare("UPDATE customers SET workspace_id = 'other' WHERE id = ?")
+      .run(CUSTOMER);
+    expect((await view()).status).toBe(404);
   });
 
   it('rolls back the job and audit if the customer update fails', async () => {
