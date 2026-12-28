@@ -14,7 +14,7 @@ import { bnAccordion } from './accordion.js';
 import { bnFilterableList, LIST_FILTER_CSS, listFilterCategories } from './list-filter.js';
 import { bnPickerSource, PICKER_CSS } from './picker.js';
 import { iconSprite, pickerIcons } from './icons.js';
-import { photo, kicker, symbol, featureRow, buttonPreview, SHOWCASE_CSS, PREVIEW_CSS } from './showcase.js';
+import { photo, kicker, symbol, featureRow, buttonPreview, showcaseArt, portfolioGrid, SHOWCASE_CSS, PREVIEW_CSS, PORTFOLIO_CSS } from './showcase.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
 import { bnIdentityIllustration, IDENTITY_CSS } from './identity-art.js';
@@ -245,7 +245,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     })),
   hero: composite('hero', 'Primary page hero with optional eyebrow, CTAs, and feature panel', (props = {}, ctx = {}) => {
     const showcase = ctx.runtimeHooks?.showcase;
-    const picture = photo(showcase?.hero, true);
+    const picture = photo(showcase?.hero, true) || showcaseArt(showcase?.identityMark, ctx.siteId);
     if (picture) {
       props = {
         ...props,
@@ -791,7 +791,7 @@ main .prose a{color:inherit;text-decoration:underline;text-underline-offset:.2em
 function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false, showcase, directoryFilter = false } = {}) {
   const palette = emitBrandCss(manifest.brand, manifest.siteId, { pageAppearance });
   const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure
-    + (pageAppearance && publicGlass ? publicMaterial + (showcase ? SHOWCASE_CSS : '') + (showcase?.buttonPreview ? PREVIEW_CSS : '') : '');
+    + (pageAppearance && publicGlass ? publicMaterial + (showcase ? SHOWCASE_CSS : '') + (showcase?.buttonPreview ? PREVIEW_CSS : '') + (showcase?.portfolio ? PORTFOLIO_CSS : '') : '');
   if (/<\/style/i.test(css)) {
     throw new Error('Generated CSS must not contain </style');
   }
@@ -823,8 +823,8 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     const entry = COMPOSITE_REGISTRY[section.type];
     const output = entry.render(section.props ?? {}, ctx);
     if (section.type !== 'lead-capture-form' || !runtimeHooks.showcase) return output;
-    const { feature, buttonPreview: preview } = runtimeHooks.showcase;
-    return html`${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
+    const { feature, buttonPreview: preview, portfolio } = runtimeHooks.showcase;
+    return html`${portfolioGrid(portfolio)}${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
   });
 
   // Only the trusted renderer may opt into the first-party identity stage.
