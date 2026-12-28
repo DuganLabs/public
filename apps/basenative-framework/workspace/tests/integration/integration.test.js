@@ -566,6 +566,8 @@ describe('every published route is reachable from the navigation', () => {
 
     const previewCsp = playgroundPreviewCsp();
     assert.ok(previewCsp.includes("frame-ancestors 'self'"), 'preview allows same-origin framing');
+    assert.equal(previewCsp.split('; ').find(d => d.startsWith('img-src ')), 'img-src data:');
+    assert.equal(csp.split('; ').find(d => d.startsWith('img-src ')), "img-src 'self' data:");
 
     const notFound = renderNotFoundPage();
     assert.ok(
@@ -1278,6 +1280,9 @@ describe('the contents navs have a working scrollspy', () => {
     const html = renderPlaygroundPreview();
     const version = /src="\/playground-preview\.js\?v=([0-9a-f]+)"/.exec(html)?.[1];
     assert.ok(version, 'the preview script is not versioned');
+    const icons = [...html.matchAll(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)" \/>/g)];
+    assert.equal(icons.length, 1, 'exactly one embedded tab mark');
+    assert.deepEqual(Buffer.from(icons[0][1], 'base64'), readFileSync(repo('examples/express/public/favicon.svg')));
     const map = /<script type="importmap">([^<]*)<\/script>/.exec(html);
     assert.ok(map, 'the preview has no import map');
     assert.deepEqual(JSON.parse(map[1]), {
