@@ -1886,6 +1886,35 @@ CREATE UNIQUE INDEX IF NOT EXISTS tenant_invitation_outstanding
 CREATE INDEX IF NOT EXISTS tenant_invitation_history
   ON tenant_invitations(site_id, created_at DESC);
 
+-- GreenPut operational boards. Engineering project history stays in git.
+CREATE TABLE IF NOT EXISTS business_projects (
+  site_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+  created_at INTEGER NOT NULL,
+  created_by TEXT NOT NULL,
+  PRIMARY KEY (site_id, id)
+);
+
+-- Each edit inserts a new revision. The primary key arbitrates concurrent
+-- changes and the composite foreign key scopes every card to a single tenant.
+CREATE TABLE IF NOT EXISTS business_project_cards (
+  site_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version > 0),
+  title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 160),
+  status TEXT NOT NULL CHECK (status IN ('idea','proposed','accepted','in_progress','blocked','review','done','dropped')),
+  priority TEXT NOT NULL CHECK (priority IN ('P0','P1','P2','P3')),
+  assignee TEXT,
+  updated_at INTEGER NOT NULL,
+  updated_by TEXT NOT NULL,
+  PRIMARY KEY (site_id, project_id, id, version),
+  FOREIGN KEY (site_id, project_id) REFERENCES business_projects(site_id, id)
+);
+CREATE INDEX IF NOT EXISTS business_project_assignments
+  ON business_project_cards(site_id, assignee, project_id, id, version);
+
 -- Single-use tenant handoffs, bound to both authorized site and exact host.
 -- No global cookie, one-time proof or local cookie is stored in plaintext.
 CREATE TABLE IF NOT EXISTS tenant_handoffs (
@@ -2053,6 +2082,38 @@ CREATE TABLE IF NOT EXISTS consumer_data_events (
 );
 CREATE INDEX IF NOT EXISTS idx_consumer_events_grant ON consumer_data_events(grant_id, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_consumer_events_rate ON consumer_data_events(workspace_id, occurred_at DESC);
+
+-- F15 remains the verification and deadline authority. The receipt binds an
+-- account-originated request to its verified identity at intake. No codes,
+-- addresses, names, correction payloads or export files are stored here.
+CREATE TABLE IF NOT EXISTS consumer_data_requests (
+  request_uid TEXT PRIMARY KEY,
+  consumer_id TEXT NOT NULL,
+  verified_at TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  account_check TEXT NOT NULL,
+  request_type TEXT NOT NULL CHECK (request_type IN ('access','export','correction','erasure')),
+  received_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_consumer_requests
+  ON consumer_data_requests(consumer_id, received_at DESC);
+
+-- Single-use operations. Only an owner review can authorize a download.
+-- Review evidence references are opaque. The underlying case stays private.
+CREATE TABLE IF NOT EXISTS consumer_data_request_events (
+  id TEXT PRIMARY KEY,
+  request_uid TEXT NOT NULL REFERENCES consumer_data_requests(request_uid),
+  action TEXT NOT NULL CHECK (action IN ('link','release','download','correct','erase')),
+  actor_id TEXT NOT NULL,
+  review_id TEXT,
+  occurred_at INTEGER NOT NULL,
+  expires_at INTEGER,
+  UNIQUE (request_uid, action),
+  CHECK ((action = 'download' AND actor_id = 'self' AND review_id IS NULL)
+    OR (action <> 'download' AND review_id IS NOT NULL)),
+  CHECK ((action = 'release' AND expires_at IS NOT NULL AND expires_at > occurred_at)
+    OR (action <> 'release' AND expires_at IS NULL))
+);
 
 -- Restricted operator receipts. The external review reference points to
 -- the approved reason. Keep personal details, case notes and documents out.
