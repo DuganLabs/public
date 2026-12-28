@@ -108,7 +108,7 @@ test('T278216 override: table, JSON and sheet show the override ring with its co
     mkdirSync(join(dir, 'services/tenant-site/tenants/basenative'), { recursive: true });
     for (const f of [
       'tools/brand/fill-report.mjs', 'tools/brand/color-metrics.mjs', 'tools/deploy/app-dir.mjs',
-      'libs/basenative/src/brand.js',
+      'libs/basenative/src/brand.js', 'libs/basenative/src/identity.js',
       'libs/basenative/src/appearance.js', 'libs/basenative/src/icon-reference.js', 'libs/basenative/src/escape.js',
     ]) {
       writeFileSync(join(dir, f), readFileSync(join(root, f)));

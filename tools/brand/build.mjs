@@ -10,10 +10,17 @@ import { emitBrandCss, emitBrandTokens, validateBrand, withBrand } from '../../l
 
 const platform = 'apps/greenput-platform/workspace/apps/platform';
 const PRIVATE_CSS_MIRRORS = Object.freeze({
+  greenput: [platform + '/src/brand/brand.greenput.css'],
   duganlabs: ['apps/duganlabs/private/pages/brand/brand.duganlabs.css'],
   t4bs: ['apps/t4bs/private/public/brand/brand.t4bs.css'],
   warrendugan: ['apps/warrendugan/private/pages/brand/brand.warrendugan.css'],
 });
+
+// The nested contractor workspace formats CSS attribute selectors with single quotes.
+// Preserve its formatter convention without introducing a separate token source.
+const privateCss = (app, css) => app === 'greenput'
+  ? css.replace(/\[data-theme="(light|dark)"\]/g, "[data-theme='$1']")
+  : css;
 
 // These private shells serve the same icons and social card at legacy paths.
 const privateDirectories = {
@@ -102,7 +109,7 @@ if (check) {
     for (const mirrorPath of PRIVATE_CSS_MIRRORS[app] ?? []) {
       if (!existsSync(mirrorPath)) {
         errors.push(`${app}: missing private mirror ${mirrorPath}`);
-      } else if (readFileSync(mirrorPath, 'utf8').replaceAll('\r\n', '\n') !== expectedCss) {
+      } else if (readFileSync(mirrorPath, 'utf8').replaceAll('\r\n', '\n') !== privateCss(app, expectedCss)) {
         errors.push(`${app}: ${mirrorPath} is out of date`);
       }
     }
@@ -148,7 +155,7 @@ for (const app of apps) {
   writeFileSync(`${dir}/brand.${app}.css`, expectedCss);
   for (const mirrorPath of PRIVATE_CSS_MIRRORS[app] ?? []) {
     mkdirSync(dirname(mirrorPath), { recursive: true });
-    writeFileSync(mirrorPath, expectedCss);
+    writeFileSync(mirrorPath, privateCss(app, expectedCss));
   }
   writeFileSync(`${dir}/brand.${app}.json`, JSON.stringify(emitBrandTokens(raw.brand, app), null, 2) + '\n');
   const kb = (n) => (files[n].length / 1024).toFixed(0);
