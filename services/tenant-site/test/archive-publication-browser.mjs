@@ -43,3 +43,40 @@ test('actual primary owner reviews synthetic scan by keyboard or touch without s
     }finally{await context.close();await publicContext.close();}
   });
 });
+
+test('owner compares conflicting sources, corrects the linked draft, publishes and separately approves the scan',async t=>{
+  const browser=await launchBrowser(chromium);t.after(()=>browser.close());
+  for(const [width,colorScheme,touch] of [[320,'dark',true],[1440,'light',false]])await t.test(width+'-'+colorScheme,async t=>{
+    const x=await setup(t,{source:'https://example.org/conflicting-source'});
+    const owner='https://'+admin,editor='https://private.'+apex,publicOrigin='https://'+apex;
+    const context=await browser.newContext({viewport:{width,height:900},colorScheme,hasTouch:touch,offline:true,serviceWorkers:'block',javaScriptEnabled:false,bypassCSP:false});
+    t.after(()=>context.close());
+    const [name,value]=x.owner.split('=');
+    await context.addCookies([owner,editor].map(url=>({url,name,value,httpOnly:true,secure:true})));
+    const page=await context.newPage(),failures=[];
+    await interceptRenewal(page,x,{owner:[owner,editor],failures},async(req)=>x.worker.fetch(req,x.env));
+    const activate=async control=>{const nav=page.waitForNavigation();if(touch)await control.tap();else{await control.focus();await page.keyboard.press('Enter');}await nav;};
+    assert.equal((await page.goto(owner+'/archive')).status(),200);
+    assert.ok(await page.getByText('https://example.org/conflicting-source',{exact:true}).isVisible());
+    assert.ok(await page.getByText('https://example.org/sample',{exact:true}).isVisible());
+    assert.equal(await page.getByRole('button',{name:/Publish scan/}).count(),0);
+    await activate(page.getByRole('link',{name:/Check source link/}));
+    assert.match(page.url(),/\/publish\/articles\?edit=sample#source$/);
+    const source=page.getByLabel('Source URL',{exact:true});assert.equal(await source.inputValue(),'https://example.org/conflicting-source');
+    await source.fill(x.media.item.source);
+    await activate(page.getByRole('button',{name:'Save article',exact:true}));
+    assert.doesNotMatch(await x.publicText(),/archive\/media/);
+    assert.equal((await page.goto(editor+'/publish')).status(),200);
+    await activate(page.getByRole('button',{name:/Publish revision/}));
+    assert.doesNotMatch(await x.publicText(),/archive\/media/);
+    assert.equal((await page.goto(owner+'/archive/review/sample')).status(),200);
+    await activate(page.getByRole('button',{name:/Publish scan/}));
+    assert.deepEqual(x.rows(),['release']);
+    const image=(await x.publicText()).match(/<img src="(\/archive\/media\/[^"]+)"/)?.[1];assert.ok(image);
+    assert.equal((await x.run(apex+image)).status,200);
+    assert.equal((await x.send('rollback',{version:x.version})).status,303);
+    assert.equal((await x.run(apex+image)).status,404);
+    assert.match(await x.publicText(),/https:\/\/example.org\/conflicting-source/);
+    assert.deepEqual(failures,[]);
+  });
+});
