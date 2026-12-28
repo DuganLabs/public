@@ -297,6 +297,29 @@ export function collectionManifest(manifest, path, { registry, now = Date.now(),
   }] };
 }
 
+// Owner-only aggregate from the same canonical article validation. No titles,
+// authors, source URLs, body text or reader information leave this function.
+export function articleAvailability(manifest, {now = Date.now()} = {}) {
+  if(!isEditorialSite(manifest?.siteId) || !Array.isArray(manifest.pages) || !Number.isFinite(now)) return null;
+  const counts={listed:0,direct:0,scheduled:0,held:0,withheld:0,next:null};
+  const siteNoindex=Boolean(manifest.pages.find(page=>page.path==='/')?.meta?.noindex);
+  const paths=new Set();
+  for(const page of manifest.pages) {
+    if(!page.path?.startsWith('/articles/') || !page.sections?.some(section=>section.type==='article'))continue;
+    // An ambiguous structural record means this release cannot be counted reliably.
+    if(paths.has(page.path)||page.sections.length!==1||!articlePath.test(page.path))return null;
+    paths.add(page.path);
+    const record=editorialRecord(page,manifest.siteId,{inspect:true,manifest,now});
+    if(!record){counts.withheld++;continue;}
+    if(articleHeld(page)){counts.held++;continue;}
+    const release=record.releaseAt&&Date.parse(record.releaseAt);
+    if(release>now){counts.scheduled++;counts.next=counts.next===null?release:Math.min(counts.next,release);continue;}
+    if(!editorialRecord(page,manifest.siteId,{manifest,now})){counts.withheld++;continue;}
+    if(record.unlisted||siteNoindex)counts.direct++;else counts.listed++;
+  }
+  return counts;
+}
+
 // Reader choices are derived from the published homepage and its actual
 // reviewed feed. Never synthesize an email relationship from an article.
 export function publicationChannels(manifest, origin, {registry,now=Date.now()}={}) {

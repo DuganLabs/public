@@ -1,6 +1,7 @@
-import { bnButton, bnStatGrid, html, htmlHeaders } from '@duganlabs/basenative';
+import { bnButton, bnGroupedList, bnStatGrid, html, htmlHeaders, validateSiteManifest } from '@duganlabs/basenative';
 import { bnWorkspaceDirectory, bnWorkspaceSection, evidencePage } from '@duganlabs/basenative/evidence';
 import { readBoundedText } from '@duganlabs/greenput/tenant-request';
+import { articleAvailability, isEditorialSite } from '@duganlabs/greenput/editorial-collections';
 import { OWNER_MOUNTS } from './private-hosts.js';
 
 // The owner has already been verified against this tenant.
@@ -28,7 +29,7 @@ async function confirmedLeads(binding, siteId) {
 // Read the configured pointers for this exact apex, never draft content.
 // Promotion and launch are separate operations, and neither proves deployment.
 async function publicationState(db, tenant) {
-  const row = await db.prepare(`SELECT t.coming_soon, t.marketing_version, t.draft_version, t.signup_version,
+  const row = await db.prepare(`SELECT t.coming_soon, t.site_generation, t.marketing_version, t.draft_version, t.signup_version,
       a.version AS active, d.version AS draft, m.version AS published
     FROM tenants t JOIN tenant_hostnames h ON h.tenant_id=t.id AND h.role='public_apex'
     JOIN tenant_site_configs a ON a.tenant_id=t.id AND a.status='published'
@@ -43,7 +44,40 @@ async function publicationState(db, tenant) {
       || row.signup_version === row.draft || row.signup_version === row.published
       || (row.coming_soon === 1 ? row.active !== row.signup_version
           : row.coming_soon !== 0 || row.active !== row.published))) return null;
-  return { comingSoon: !!row.coming_soon, published: row.published, draft: row.draft };
+  return { comingSoon: !!row.coming_soon, generation:row.site_generation, published: row.published, draft: row.draft };
+}
+
+// Verify the immutable release independently of the draft, cached entry and
+// lead aggregate. Check the exact release again after the asynchronous digest.
+const activePublication=`FROM tenants t JOIN tenant_hostnames h ON h.tenant_id=t.id AND h.role='public_apex'
+  JOIN tenant_site_configs c ON c.tenant_id=t.id AND c.version=t.marketing_version
+  WHERE t.id=? AND t.slug=? AND h.hostname=? AND h.ssl_status='active'
+  AND t.coming_soon=0 AND c.version<>t.signup_version AND c.status='published' AND c.published_at IS NOT NULL`;
+async function verifiedArticleAvailability(db,tenant,entry,state){
+  if(!Number.isSafeInteger(entry?.tenantId)||entry.config?.version!==state.published||!Number.isSafeInteger(state.generation))return null;
+  const sql=`SELECT t.site_generation,c.version,c.manifest_json,c.manifest_sha256 ${activePublication}`;
+  const read=()=>db.prepare(sql).bind(entry.tenantId,tenant.siteId,tenant.domain).first();
+  const row=await read();
+  if(!row||row.site_generation!==state.generation||row.version!==state.published)return null;
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(row.manifest_json))),n=>n.toString(16).padStart(2,'0')).join('');
+  if(digest!==row.manifest_sha256)return null;
+  const manifest=JSON.parse(row.manifest_json);
+  if(manifest.siteId!==tenant.siteId||JSON.stringify(manifest)!==JSON.stringify(entry.config.manifest)||!validateSiteManifest(manifest).valid)return null;
+  const final=await read();
+  if(!final||final.site_generation!==row.site_generation||final.version!==row.version||final.manifest_sha256!==digest||final.manifest_json!==row.manifest_json)return null;
+  return articleAvailability(manifest,{now:Date.now()});
+}
+function articleSection(tenant,state,counts,editor,enabled){
+  const manage=bnButton({href:editor+'/articles',label:'Manage articles',variant:'ghost'});
+  if(state.comingSoon||!enabled)return bnWorkspaceSection('Article availability',html`<p>Articles stay offline until publication and launch are enabled.</p>${manage}`);
+  if(!counts)return bnWorkspaceSection('Article availability',html`<p>Article counts are unavailable. Reload to check the published revision.</p>${bnButton({href:'/overview',label:'Retry article counts',variant:'ghost'})}${manage}`);
+  const quantity=n=>n+(n===1?' article':' articles');
+  const rows=[{title:'Readable now',detail:quantity(counts.listed+counts.direct)},
+    {title:'Listed now',detail:quantity(counts.listed)}, {title:'Direct link only now',detail:quantity(counts.direct)},
+    {title:'Scheduled',detail:quantity(counts.scheduled)},
+    ...(counts.next===null?[]:[{title:'Next scheduled release',detail:new Date(counts.next).toISOString().slice(0,16).replace('T',' ')+' UTC'}]),
+    {title:'On hold',detail:quantity(counts.held)}, {title:'Withheld from discovery or reading',detail:quantity(counts.withheld)}];
+  return bnWorkspaceSection('Article availability',html`<p>Counts use the current marketing release. Saving a private draft does not withdraw or publish articles.</p>${bnGroupedList({ariaLabel:'Article availability',items:rows})}${manage}`);
 }
 
 function publishingSection(tenant, { comingSoon, published, draft }, editor, householdReady) {
@@ -71,7 +105,7 @@ function publishingSection(tenant, { comingSoon, published, draft }, editor, hou
 }
 
 // Called only after the primary owner and active apex have been verified.
-export async function tenantOverview(tenant, env, { links, brand, nonce, head }) {
+export async function tenantOverview(tenant, env, { links, brand, nonce, head, entry }) {
   const state = await publicationState(env.DB, tenant);
   const extra = {
     'cache-control': 'private, no-store, no-transform', 'x-robots-tag': 'noindex, nofollow, noarchive',
@@ -112,10 +146,13 @@ export async function tenantOverview(tenant, env, { links, brand, nonce, head })
     ${stats ? html`<p>Counts use the signup date. Withdrawn leads no longer count.</p>`
       : html`<p>Lead counts are unavailable.</p>
         ${bnButton({ href: '/overview', label: 'Retry lead counts', variant: 'ghost' })}`}`);
+  const editorial = editor && isEditorialSite(tenant.siteId);
+  const launchEnabled = env.TENANT_LAUNCH_SITE===tenant.siteId;
+  const counts = editorial && !state.comingSoon && launchEnabled ? await verifiedArticleAvailability(env.DB,tenant,entry,state).catch(()=>null) : null;
   const body = evidencePage(brand, {
     nonce, path: '/overview', title: 'Site overview', context: 'Administration · ' + tenant.domain,
     links: [{ href: '/', label: 'Administration' }, { href: workspace + '/leads', label: 'Leads' }],
-    content: [publishingSection(tenant, state, editor, householdReady), leadsPanel],
+    content: [publishingSection(tenant, state, editor, householdReady), leadsPanel, ...(editorial?[articleSection(tenant,state,counts,editor,launchEnabled)]:[])],
     sidebar,
   });
   return new Response(body, { headers });
