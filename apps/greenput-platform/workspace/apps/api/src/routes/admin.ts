@@ -614,7 +614,7 @@ adminRouter.get('/workspaces/:id', async (req: IRequest, env: Env) => {
   if (!workspace) return notFound('Workspace');
 
   const users = await env.DB.prepare(
-    `SELECT id, first_name, last_name, email, role, avatar_initials, last_seen_at, created_at
+    `SELECT id, first_name, last_name, email, role, last_seen_at, created_at
      FROM users WHERE workspace_id = ?`,
   )
     .bind(req.params!['id'])
@@ -657,7 +657,7 @@ adminRouter.get('/users', async (req: IRequest, env: Env) => {
   const [rows, countRow] = await Promise.all([
     env.DB.prepare(
       `SELECT u.id, u.first_name, u.last_name, u.email, u.role,
-              u.avatar_initials, u.last_seen_at, u.created_at,
+              u.last_seen_at, u.created_at,
               w.name AS workspace_name
        FROM users u
        LEFT JOIN workspaces w ON w.id = u.workspace_id

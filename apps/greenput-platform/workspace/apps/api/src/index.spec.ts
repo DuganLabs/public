@@ -233,6 +233,61 @@ describe('admin auth mount ordering', () => {
     expect(del.status).toBe(401);
   });
 
+  describe('admin user projections against schema.sql', () => {
+    beforeEach(() => {
+      sqlite.raw.exec(`
+        INSERT INTO workspaces (id, name) VALUES ('ws-a', 'Example Repairs'), ('ws-b', 'Other Fixture');
+        INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash, last_seen_at, created_at)
+        VALUES ('user-a', 'ws-a', 'Example', 'Operator', 'operator@example.com', 'owner', '', '2026-01-02', '2026-01-01'),
+               ('user-b', 'ws-b', 'Other', 'Fixture', 'other@example.com', 'tech', '', NULL, '2026-01-03');
+      `);
+    });
+
+    it('returns only members of the requested workspace with their timestamps', async () => {
+      const res = await call('/api/admin/workspaces/ws-a', {
+        headers: { cookie: await signIn() },
+      });
+      expect(res.status).toBe(200);
+      const { data } = (await res.json()) as {
+        data: { id: string; users: unknown[] };
+      };
+      expect(data.id).toBe('ws-a');
+      expect(data.users).toEqual([
+        {
+          id: 'user-a',
+          first_name: 'Example',
+          last_name: 'Operator',
+          email: 'operator@example.com',
+          role: 'owner',
+          last_seen_at: '2026-01-02',
+          created_at: '2026-01-01',
+        },
+      ]);
+    });
+
+    it('filters users with workspace names, nullable last seen and matching totals', async () => {
+      const res = await call('/api/admin/users?q=Fixture&perPage=5', {
+        headers: { cookie: await signIn() },
+      });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        data: [
+          {
+            id: 'user-b',
+            first_name: 'Other',
+            last_name: 'Fixture',
+            email: 'other@example.com',
+            role: 'tech',
+            last_seen_at: null,
+            created_at: '2026-01-03',
+            workspace_name: 'Other Fixture',
+          },
+        ],
+        meta: { total: 1, page: 1, perPage: 5 },
+      });
+    });
+  });
+
   it('lets an admin reach /api/admin/* with a session', async () => {
     const cookie = await signIn();
     const res = await call('/api/admin/metrics', { headers: { cookie } });
