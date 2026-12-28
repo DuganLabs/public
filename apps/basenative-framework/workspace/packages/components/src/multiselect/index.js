@@ -1,6 +1,7 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'multiselect';
 export const root = 'section';
@@ -23,6 +24,7 @@ export const root = 'section';
  * @typedef {object} MultiselectOption
  * @property {string} value
  * @property {string} label
+ * @property {string} [dismissHtml] Rendered dismiss control for the chip when selected.
  *
  * @typedef {object} MultiselectProps
  * @property {string} id Base id; the listbox and option ids derive from it.
@@ -32,7 +34,7 @@ export const root = 'section';
  * @property {{ value: string, label: string, dismissHtml: string }[]} [selected]
  * @property {boolean} [open]
  * @property {(event: { values: string[] }) => void} [onChange]
- * @property {string} [data-variant] A registered variant name.
+ * @property {string} [variant] A registered variant name.
  */
 
 /** @param {MultiselectProps} props */
@@ -84,7 +86,7 @@ export function create(props) {
   const activate = (/** @type {MultiselectOption} */ option) => {
     activeValue.set(option.value);
   };
-  const toggle = (/** @type {MultiselectOption & { dismissHtml: string }} */ option) => {
+  const toggle = (/** @type {MultiselectOption} */ option) => {
     const current = selected();
     const next = current.some((item) => item.value === option.value)
       ? current.filter((item) => item.value !== option.value)
@@ -99,7 +101,7 @@ export function create(props) {
   const addValue = (/** @type {string} */ value) => {
     const option = options().find((item) => item.value === value);
     if (!option || selected().some((item) => item.value === value)) return false;
-    selected.set([...selected(), { value: option.value, label: option.label, dismissHtml: /** @type {{ dismissHtml?: string }} */ (option).dismissHtml ?? '' }]);
+    selected.set([...selected(), { value: option.value, label: option.label, dismissHtml: option.dismissHtml ?? '' }]);
     return true;
   };
   const removeValue = (/** @type {string} */ value) => {
@@ -147,10 +149,10 @@ export function create(props) {
    * @param {Event} event
    */
   function onChipsClick(event) {
-    const button = (event.target)?.closest?.('button');
+    const button = eventElement(event.target)?.closest('button');
     if (!button) return;
     const li = button.closest?.('li');
-    const list = (event.currentTarget ?? event.target)?.closest?.('ul');
+    const list = eventElement(event.currentTarget ?? event.target)?.closest('ul');
     if (!li || !list) return;
     const index = [...list.children].indexOf(li);
     const item = selected()[index];

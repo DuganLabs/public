@@ -39,6 +39,7 @@ import {
   injectLoaderIntoResponse,
   resolveLoaderConfig,
 } from '@duganlabs/greenput/loader';
+import { tenantExperience } from '@duganlabs/greenput/experiences';
 import { TURNSTILE_WIDGETS, sitekeyAllows } from '@duganlabs/greenput/signup';
 import {
   OWNER_MOUNTS,
@@ -207,7 +208,8 @@ function withStyleNonce(renderedHtml, nonce) {
 }
 
 function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '' } = {}) {
-  const body = withStyleNonce(rendered.html, nonce);
+  const body = withStyleNonce(rendered.html, nonce)
+    .replace('<script data-bn="signup">', '<script data-bn="signup" nonce="' + nonce + '">');
   const extra = {
     'cache-control': cacheControl,
     ...(tenantId ? { 'x-greenput-tenant': tenantId } : {}),
@@ -582,6 +584,7 @@ export function createTenantSiteWorker({
       }
 
       const tenantDescriptor = manifestToTenantDescriptor(manifest, entry, hostname);
+      if (portfolio) tenantDescriptor.registration = tenantExperience(siteId)?.registration ?? 'owner-only';
       const branded = withBrand({ ...tenantDescriptor, name: siteName, brand: manifest.brand });
       const turnstileSiteKey = resolveTurnstileSiteKey(tenantDescriptor.domain, env);
       const nonce = newNonce();
@@ -730,16 +733,18 @@ export function createTenantSiteWorker({
 
       // Lead submission endpoint — forwards to dl-leads via env.LEADS service binding.
       if (pathname === '/api/lead' && method === 'POST') {
+        // Verify with the widget rendered on this host, not the default for a different site.
+        const leadEnv = { ...env, TURNSTILE_SITE_KEY: turnstileSiteKey };
         if (ownerHost) {
           const who = await requireOwner(request, env);
           if (who.deny) {
             return json({ ok: false, error: 'unauthorized', message: 'Sign in again to send a lead.' }, 401);
           }
           const normalizedReq = await normalizeLeadRequest(request);
-          return submitLead(tenantDescriptor, normalizedReq, env, PRIVATE_FORM_PATH, undefined, activeMailer);
+          return submitLead(tenantDescriptor, normalizedReq, leadEnv, PRIVATE_FORM_PATH, undefined, activeMailer);
         }
         const normalizedReq = await normalizeLeadRequest(request, Boolean(portfolio));
-        const result = await submitLead(tenantDescriptor, normalizedReq, env, '/', portfolio ? null : undefined, activeMailer);
+        const result = await submitLead(tenantDescriptor, normalizedReq, leadEnv, '/', portfolio ? null : undefined, activeMailer);
         // A successful HTML signup needs the existing code entry screen. Keep
         // the recorded source page at / and leave JSON and error replies alone.
         if (portfolio && tenantDescriptor.signup.doubleOptIn?.enabled && result.status === 303 &&
@@ -844,6 +849,9 @@ export function createTenantSiteWorker({
       const ownerMount = OWNER_MOUNTS[siteId] ?? '';
       const notice = (pathname === '/privacy' || pathname === '/terms') && portfolio;
       const waitlist = portfolio && pathname === '/' && homePage?.template === 'LandingPage';
+      const joinedNote = waitlist && turnstileSiteKey && tenantDescriptor.signup.doubleOptIn?.enabled
+        ? { title: 'Check your inbox', text: 'If you received a 6-digit code, enter it below to confirm your email.', code: true }
+        : null;
       const showcase = waitlist && !isNoindex && campaign?.showcase;
       const error = url.searchParams.get('error');
       const leadError = waitlist && ['email', 'consent', 'verify', 'rate', 'server'].includes(error) ? ERRORS[error] : '';
@@ -861,7 +869,7 @@ export function createTenantSiteWorker({
         pageAppearance: !ownerHost,
         publicGlass,
         ...(notice ? { legalBody: key => publishedNotice(notice, key) } : {}),
-        ...(waitlist ? { privacyLinkPrefix: 'See our ', showcase, leadError } : {}),
+        ...(waitlist ? { privacyLinkPrefix: 'See our ', showcase, leadError, joinedNote } : {}),
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },

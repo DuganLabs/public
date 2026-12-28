@@ -18,7 +18,7 @@
       background-color: var(--color-scrim);
     }
 
-    & > search, & > form, & > p {
+    & > search, & > form, & > section[data-variant="field"], & > p {
       padding: var(--spacing-3);
       border-block-end-width: var(--size-hairline);
       border-block-end-style: solid;

@@ -13,7 +13,7 @@
     "build": "nx run-many -t build",
     "affected": "nx affected -t check test build",
     "new-app": "node tools/scripts/new-app.mjs",
-    "postinstall": "node tools/pm/sync.mjs",
+    "postinstall": "node tools/pm/sync.mjs && node tools/repo-index/build.mjs",
     "pm": "node tools/pm/sync.mjs",
     "repo-index": "node tools/repo-index/build.mjs",
     "compliance:ropa": "node tools/compliance/generate-ropa.mjs",

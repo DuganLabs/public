@@ -2,6 +2,7 @@
 import { signal } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
 import { nextId } from '../ids.js';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'toast';
 export const root = 'ol';
@@ -22,6 +23,7 @@ export const root = 'ol';
  * @property {(paused: boolean) => void} [onPauseChange]
  */
 
+/** @type {{ info: string, [tone: string]: string | undefined }} */
 const ICON_PATHS = {
   success: '<circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.4-3.8"/>',
   info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.4v3.4"/><path d="M8 5v.1"/>',
@@ -69,10 +71,10 @@ export function create(props) {
   /** @param {KeyboardEvent} event */
   function onKeydown(event) {
     if (event.key === 'Escape') {
-      const current = items();
-      if (current.length > 0) {
+      const last = items().at(-1);
+      if (last) {
         event.preventDefault();
-        dismissItem(current[current.length - 1]);
+        dismissItem(last);
       }
     }
   }
@@ -85,7 +87,7 @@ export function create(props) {
    * @param {ToastItem} item
    */
   function onItemClick(event, item) {
-    if ((event.target)?.closest?.('button')) dismissItem(item);
+    if (eventElement(event.target)?.closest('button')) dismissItem(item);
   }
 
   return { items, label, live, variant, paused, pause, resume, iconFor, dismissItem, onItemClick, onKeydown, raw };
@@ -104,9 +106,9 @@ export function create(props) {
  */
 export function createToaster(options = {}) {
   const defaultDuration = options.duration ?? 5000;
-  const items = signal(/** @type {ToastItem[]} */ ([]));
+  const items = signal(/** @type {(ToastItem & { id?: string, duration?: number })[]} */ ([]));
   const dismiss = (/** @type {string} */ id) => {
-    items.set(items().filter((item) => (/** @type {ToastItem & { id?: string }} */ (item).id) !== id));
+    items.set(items().filter((item) => item.id !== id));
   };
   const push = (/** @type {ToastItem & { id?: string, duration?: number }} */ item) => {
     const id = item.id ?? nextId('toast');

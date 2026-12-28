@@ -5,7 +5,25 @@
       "cache": true,
       "command": "node --test",
       "inputs": [
-        "{projectRoot}/src/**/*.js"
+        "{projectRoot}/src/**/*.js",
+        "{projectRoot}/src/**/*.html",
+        "{projectRoot}/src/**/*.css",
+        "{projectRoot}/scripts/*.mjs",
+        "{projectRoot}/types/**/*.ts",
+        "{projectRoot}/types/**/*.test.js",
+        "{projectRoot}/reference.test.js",
+        "{projectRoot}/README.md",
+        "{projectRoot}/package.json",
+        "{workspaceRoot}/examples/express/trinity-catalog.js",
+        "{workspaceRoot}/examples/express/page.js",
+        "{workspaceRoot}/examples/express/views/component.html",
+        "{workspaceRoot}/docs/api/components.md",
+        "{workspaceRoot}/docs/getting-started.md",
+        "{workspaceRoot}/docs/guides/performance.md",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/packages/runtime/package.json",
+        "{workspaceRoot}/packages/runtime/types/**/*.ts",
+        "{workspaceRoot}/packages/server/src/**/*.js"
       ],
       "options": {
         "cwd": "{projectRoot}"

@@ -3,7 +3,7 @@
   "targets": {
     "bundle": {
       "cache": true,
-      "command": "npx esbuild basenative-entry.js --bundle --format=esm --outfile=public/basenative.js && npx esbuild builder-entry.js --bundle --format=esm --outfile=public/builder.js",
+      "command": "pnpm exec esbuild basenative-entry.js --bundle --format=esm --outfile=public/basenative.js && pnpm exec esbuild builder-entry.js --bundle --format=esm --outfile=public/builder.js",
       "options": { "cwd": "{projectRoot}" },
       "inputs": [
         "{workspaceRoot}/packages/runtime/src/**/*.js",

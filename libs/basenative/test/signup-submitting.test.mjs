@@ -33,7 +33,7 @@ function element(props = {}) {
 }
 
 // Runs the real inline client script against a minimal DOM; `respond` decides the fetch outcome.
-function harness(respond) {
+function harness(respond, options = {}) {
   const { src, label } = clientScript();
   const status = element({ className: 'status', textContent: '' });
   status.classList = { contains: (c) => String(status.className).split(/\s+/).includes(c) };
@@ -57,17 +57,49 @@ function harness(respond) {
   const sandbox = {
     document: doc,
     FormData: class { constructor() { this.d = {}; } set(k, v) { this.d[k] = v; } },
-    fetch: async (url, init) => { calls.push({ url, init }); await gate; return respond(); },
+    fetch: async (url, init) => { calls.push({ url, init }); await gate; return respond(init); },
+    AbortController,
     setInterval, clearInterval, setTimeout, clearTimeout,
+    ...options,
   };
   sandbox.window = sandbox;
   vm.runInNewContext(src, sandbox);
   const submit = () => form.fire('submit', { preventDefault() {} });
-  return { status, button, label, submit, release, calls };
+  return { status, email, consent, button, label, submit, release, calls };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+for (const stage of ['request', 'response body']) {
+  test('a stalled ' + stage + ' releases the form and never resends on its own', async () => {
+    const timers = new Map();
+    const h = harness(({signal}) => {
+      const block = () => new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+      return stage === 'request' ? block() : { ok: true, json: block };
+    }, {
+      setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
+      clearTimeout(fn) { timers.delete(fn); },
+    });
+    h.release();
+    const sent = h.submit();
+    await tick();
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.button.disabled, true);
+    assert.deepEqual([...timers.values()], [30000]);
+    for (const fire of timers.keys()) fire();
+    await sent;
+    assert.equal(timers.size, 0);
+    assert.equal(h.email.disabled, false);
+    assert.equal(h.consent.disabled, false);
+    assert.equal(h.button.disabled, false);
+    assert.match(h.status.textContent, /could not confirm your request/i);
+    assert.doesNotMatch(h.status.textContent, /inbox/);
+    assert.equal(h.calls.length, 1);
+  });
+}
 
 test('T21: submitting shows "Requesting…" on the disabled button and in the status', async () => {
   const h = harness(() => json(200, { ok: true }));
@@ -109,6 +141,26 @@ test('T21: a network failure restores the original button label and re-enables i
   assert.equal(h.button.textContent, h.label);
   assert.equal(h.button.disabled, false);
   assert.equal(h.status.getAttribute('role'), 'alert');
+  assert.match(h.status.textContent, /could not confirm.*request/i);
+  assert.doesNotMatch(h.status.textContent, /human|JavaScript/);
+});
+
+test('a pending contact request has one submit and restores its own controls after a failed send', async () => {
+  const h = harness(() => json(503, { ok: false }));
+  const first = h.submit();
+  const repeat = h.submit();
+  await tick();
+  try {
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.email.disabled, true);
+    assert.equal(h.consent.disabled, true);
+  } finally {
+    h.release();
+    await Promise.all([first, repeat]);
+  }
+  assert.equal(h.email.disabled, false);
+  assert.equal(h.consent.disabled, false);
+  assert.equal(h.button.disabled, false);
 });
 
 // Production bug (greenput.com, Dec 14 2026): when Cloudflare Turnstile shows its interactive
@@ -117,7 +169,7 @@ test('T21: a network failure restores the original button label and re-enables i
 // client script against a mocked window.turnstile.
 const PROMPT = 'Complete the check above to continue.';
 
-function tsHarness() {
+function tsHarness({ late = false, ...options } = {}) {
   const { src, label } = clientScript();
   const status = element({ className: 'status', textContent: '' });
   status.classList = { contains: (c) => String(status.className).split(/\s+/).includes(c) };
@@ -134,7 +186,7 @@ function tsHarness() {
     querySelector: () => ({ focus() {} }),
     createElement: () => element({}),
     // Turnstile's api.js calls the onload callback once it has loaded.
-    head: { append() { setTimeout(() => sandbox.window.__ts(), 0); } },
+    head: { append() { if (!late) setTimeout(() => sandbox.window.__ts(), 0); } },
   };
   const calls = [];
   const mock = { opts: null, response: '', resets: 0 };
@@ -144,20 +196,61 @@ function tsHarness() {
     reset() { mock.resets++; mock.response = ''; },
   };
   const sandbox = {
-    document: doc, turnstile,
+    document: doc, turnstile, AbortController,
     FormData: class { constructor() { this.d = {}; } set(k, v) { this.d[k] = v; } get(k) { return this.d[k]; } },
     fetch: async (url, init) => { calls.push({ url, token: init?.body?.get?.('cf-turnstile-response') }); return json(200, { ok: true }); },
     setInterval, clearInterval, setTimeout, clearTimeout,
+    ...options,
   };
   sandbox.window = sandbox;
   vm.runInNewContext(src, sandbox);
   const submit = () => form.fire('submit', { preventDefault() {} });
   const focus = () => form.fire('focusin');
   const cb = (name) => { assert.equal(typeof mock.opts?.[name], 'function', 'turnstile is rendered with ' + name); mock.opts[name](); };
-  return { status, button, label, submit, focus, cb, mock, calls };
+  return { status, email, consent, button, label, submit, focus, cb, mock, calls, loaded: () => sandbox.window.__ts() };
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+test('late widget load after the deadline waits for a new user submit', async () => {
+  let timeout;
+  const h = tsHarness({ late: true, setTimeout(fn) { timeout = fn; return fn; }, clearTimeout() {} });
+  const pending = h.submit();
+  await flush();
+  timeout();
+  await pending;
+  assert.equal(h.button.disabled, false);
+  assert.match(h.status.textContent, /confirm you are human/);
+  h.loaded();
+  h.mock.response = 'local';
+  await flush();
+  assert.equal(h.calls.length, 0);
+  await h.submit();
+  assert.equal(h.calls.length, 1);
+});
+
+for (const field of ['email', 'consent']) {
+  test('changing ' + field + ' during the interactive check requires a fresh submission', async () => {
+    const h = tsHarness();
+    await h.focus();
+    await flush();
+    const pending = h.submit();
+    await flush();
+    if (field === 'email') h.email.value = 'correction@example.com';
+    else h.consent.checked = false;
+    h.mock.response = 'local';
+    await pending;
+    assert.equal(h.calls.length, 0);
+    assert.equal(h.button.disabled, false);
+    assert.match(h.status.textContent, /nothing was sent/i);
+    assert.equal(h.status.getAttribute('role'), 'alert');
+    h.consent.checked = true;
+    h.mock.response = 'fresh';
+    await h.submit();
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.calls[0].token, 'fresh');
+  });
+}
 
 test('Turnstile: an interactive check that appears before submit keeps its prompt after submit', async () => {
   const h = tsHarness();

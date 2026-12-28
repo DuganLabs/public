@@ -46,6 +46,17 @@ test('script-free catalog links and all available native presets work with keybo
         const box=await el.boundingBox();
         assert.ok(box && box.x>=-1 && box.x+box.width<=width+1 && box.y>=-1 && box.y+box.height<=901,'focused control is in viewport');
       };
+      const paintedFocus = async locator => {
+        assert.ok(await locator.evaluate(el => {
+          if (!el.matches(':focus-visible') || document.activeElement !== el) return false;
+          const style=getComputedStyle(el), rect=el.getBoundingClientRect();
+          const header=document.querySelector('header').getBoundingClientRect();
+          const painted=style.outlineStyle!=='none' && parseFloat(style.outlineWidth)>=2 &&
+            !['transparent','rgba(0, 0, 0, 0)'].includes(style.outlineColor);
+          return painted && rect.top>=Math.max(0,header.bottom) && rect.bottom<=innerHeight+1 &&
+            rect.left>=-1 && rect.right<=innerWidth+1;
+        }), 'visible keyboard focus: '+await locator.evaluate(el=>el.id||el.textContent.trim()));
+      };
       // Open each reference in a fresh document on both smallest and largest viewport.
       if(width===320||width===1440) for(const [,url,type] of links){
         await page.goto('about:blank');
@@ -58,7 +69,7 @@ test('script-free catalog links and all available native presets work with keybo
         const toggle=target.locator('xpath=..').locator('summary').filter({hasText:'Select JSON for copying'});
         await page.waitForLoadState('networkidle');
         const before=calls;
-        if(touch)await toggle.tap();else{await page.keyboard.press('Tab');await page.keyboard.press('Enter');}
+        if(touch)await toggle.tap();else{await page.keyboard.press('Tab');await paintedFocus(toggle);await page.keyboard.press('Enter');}
         const field=page.locator('#json-'+type);
         if(touch)await field.tap();else await page.keyboard.press('Tab');
         assert.equal(await field.evaluate(el=>document.activeElement===el&&el.readOnly&&el.form===null&&el.name===''),true);
@@ -73,20 +84,21 @@ test('script-free catalog links and all available native presets work with keybo
         const toggle=page.locator('summary').filter({hasText:'Select JSON for copying'});
         await page.waitForLoadState('networkidle');
         const before=calls;
-        if(touch)await toggle.tap();else await toggle.press('Enter');
+        if(touch)await toggle.tap();else { await toggle.press('Enter'); await paintedFocus(toggle); }
         const field=page.locator('#section-json');
         if(touch)await field.tap();else await page.keyboard.press('Tab');
         assert.equal(await field.evaluate(el=>document.activeElement===el&&el.readOnly&&el.form===null&&!el.name),true);
-        if(!touch)assert.ok(await field.evaluate(el=>el.matches(':focus-visible')));
+        if(!touch)await paintedFocus(field);
         await visible(field);
         await page.keyboard.press('ControlOrMeta+a');
         assert.equal(await field.evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd)),expected);
         const back=page.getByRole('link',{name:'Back to preview options'});
-        if(touch)await back.tap();else {await page.keyboard.press('Tab');await page.keyboard.press('Enter');}
+        if(touch)await back.tap();else {await page.keyboard.press('Tab');await paintedFocus(back);await page.keyboard.press('Enter');}
         await page.locator('h2#options:focus').waitFor();
-        if(!touch)assert.ok(await page.locator('h2#options').evaluate(el=>el.matches(':focus-visible')));
+        if(!touch)await paintedFocus(page.locator('h2#options'));
         await page.keyboard.press('Tab');
         assert.equal(await page.locator('#state-'+key).evaluate(el=>el.checked&&document.activeElement===el),true);
+        if(!touch)await paintedFocus(page.locator('#state-'+key));
         assert.equal(calls,before,'copy, return, focus require no network: '+JSON.stringify(requested.slice(before)));
         await fit();
       }
