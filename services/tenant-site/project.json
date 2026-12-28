@@ -37,6 +37,7 @@
         "commands": [
           "node --test services/tenant-site/test/signup-browser.mjs",
           "node --test services/tenant-site/test/portfolio-browser.mjs",
+          "node --test services/tenant-site/test/signin-reflow-browser.mjs",
           "node services/tenant-site/test/_portfolio-evidence.mjs"
         ],
         "parallel": false
