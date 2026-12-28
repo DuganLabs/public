@@ -1544,7 +1544,7 @@ portalRouter.post(
         rpID,
         env,
         req: req as unknown as Request,
-        surface: 'contractor',
+        surface: 'customer',
       });
       if (refusal) return refusal;
       throw err;
@@ -1684,7 +1684,7 @@ portalRouter.post('/webauthn/login/verify', async (req: IRequest, env: Env) => {
       rpID,
       env,
       req: req as unknown as Request,
-      surface: 'contractor',
+      surface: 'customer',
     });
     if (refusal) return refusal;
     throw err;

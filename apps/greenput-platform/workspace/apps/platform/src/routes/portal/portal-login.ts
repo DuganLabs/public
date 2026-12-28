@@ -3,6 +3,10 @@
 import { effect, signal } from '@basenative/runtime';
 import { resolveGreenPutApiBase } from '@basenative/fetch';
 import {
+  customerPasskeyError,
+  customerPasskeyGuidance,
+} from './customer-passkey.js';
+import {
   browserSupportsWebAuthn,
   startAuthentication,
   WebAuthnAbortService,
@@ -132,6 +136,12 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     }),
   );
 
+  async function reportPasskeyFailure(response: Response, fallback: string) {
+    const failure = await customerPasskeyError(response);
+    if (lifetime.signal.aborted) return;
+    errorMsg.set(customerPasskeyGuidance(failure, fallback));
+  }
+
   async function handlePasskeyLogin(): Promise<void> {
     if (lifetime.signal.aborted || busy.peek()) return;
     noticeMsg.set(null);
@@ -157,7 +167,10 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
         },
       );
       if (!optRes.ok) {
-        errorMsg.set('Could not start passkey sign-in. Please try again.');
+        await reportPasskeyFailure(
+          optRes,
+          'Could not start passkey sign-in. Please try again.',
+        );
         return;
       }
       const optBody = (await optRes.json()) as {
@@ -181,7 +194,8 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
         },
       );
       if (!verifyRes.ok) {
-        errorMsg.set(
+        await reportPasskeyFailure(
+          verifyRes,
           verifyRes.status === 404
             ? 'Choose a customer passkey. For a business or owner account, use the matching sign-in below.'
             : 'That passkey could not be verified. Try signing in again.',

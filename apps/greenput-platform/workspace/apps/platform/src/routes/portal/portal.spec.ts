@@ -84,14 +84,25 @@ describe('consumer portal routes', () => {
     expect(browser.authenticate).not.toHaveBeenCalled();
   });
 
-  it('loads the customer workspace without provider discovery or self-link controls', async () => {
+  async function enrollCustomer(status: number) {
     const requested: string[] = [];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const path = new URL(String(input), window.location.origin).pathname;
       requested.push(path);
       if (path.endsWith('/register/options'))
         return reply({ challenge: 'fixture' });
-      if (path.endsWith('/register/verify')) return reply({ verified: true });
+      if (path.endsWith('/register/verify')) {
+        if (status === 200) return reply({ verified: true });
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 'RP_ORIGIN_UNSUPPORTED',
+              message: 'Service detail',
+            },
+          }),
+          { status },
+        );
+      }
       return path === '/api/portal/me'
         ? reply({
             consumer: {
@@ -124,10 +135,26 @@ describe('consumer portal routes', () => {
       ?.click();
     await tick();
     expect(browser.register).toHaveBeenCalledOnce();
-    expect(view.element.textContent).toContain(
+    return view.element.textContent;
+  }
+
+  it('loads the customer workspace without provider discovery or self-link controls', async () => {
+    expect(await enrollCustomer(200)).toContain(
       'Passkey saved to your account.',
     );
   });
+
+  it.each([
+    [400, 'Reopen your original customer portal'],
+    [429, 'Wait a few minutes'],
+  ] as const)(
+    'explains customer enrollment failure %i without leaking details',
+    async (status, message) => {
+      const text = await enrollCustomer(status);
+      expect(text).toContain(message);
+      expect(text).not.toMatch(/Passkey saved|Service detail|RP_ORIGIN/);
+    },
+  );
 
   it('distinguishes an unavailable list from a genuinely empty one while preserving valid invoices', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
@@ -242,6 +269,56 @@ describe('consumer portal routes', () => {
       expect(button.disabled).toBe(false);
       expect(navigate).not.toHaveBeenCalled();
       expect(fetch).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each([
+    [
+      'options',
+      400,
+      'RP_ORIGIN_UNSUPPORTED',
+      'Reopen your original customer portal',
+    ],
+    [
+      'verify',
+      400,
+      'RP_ORIGIN_UNSUPPORTED',
+      'Reopen your original customer portal',
+    ],
+    ['options', 429, 'RATE_LIMITED', 'Wait a few minutes'],
+    ['verify', 429, '', 'Wait a few minutes'],
+    ['options', 400, 'INVALID_REQUEST', 'Could not start passkey sign-in'],
+    [
+      'verify',
+      500,
+      'RP_ORIGIN_UNSUPPORTED',
+      'That passkey could not be verified',
+    ],
+  ] as const)(
+    'explains %s failure (%s, %s) without exposing service details',
+    async (step, status, code, guidance) => {
+      const fetch = vi.spyOn(globalThis, 'fetch');
+      if (step === 'verify')
+        fetch.mockResolvedValueOnce(reply({ challenge: 'fixture' }));
+      const body = code
+        ? JSON.stringify({
+            error: { code, message: 'Internal detail https://service.invalid' },
+          })
+        : 'Unavailable';
+      fetch.mockResolvedValue(new Response(body, { status }));
+      const { root, button, navigate } = mount();
+      button.click();
+      const alert = root.querySelector('[role="alert"]');
+      await vi.waitFor(() => expect(alert?.textContent).toContain(guidance));
+      expect(alert?.textContent).not.toMatch(
+        /Internal detail|https:|RP_ORIGIN|RATE_LIMITED/,
+      );
+      expect(button.disabled).toBe(false);
+      expect(browser.authenticate).toHaveBeenCalledTimes(
+        step === 'verify' ? 1 : 0,
+      );
+      expect(fetch).toHaveBeenCalledTimes(step === 'verify' ? 2 : 1);
+      expect(navigate).not.toHaveBeenCalled();
     },
   );
 

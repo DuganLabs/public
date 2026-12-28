@@ -8,7 +8,7 @@
 //
 // This file mocks NOTHING. It drives the real handlers, through the real
 // withErrorHandler, against the real schema.sql in SQLite, with the real
-// library doing the verification — on both passkey surfaces. It is the file
+// library doing the verification on all three passkey surfaces. It is the file
 // that fails when the premise stops being true.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { join } from 'node:path';
@@ -19,6 +19,7 @@ import {
 } from '@simplewebauthn/server';
 import { webauthnRouter } from './webauthn';
 import { adminRouter } from './admin';
+import { portalRouter } from './customer-portal';
 import { withErrorHandler } from '../middleware/error-handler';
 import type { Env } from '../env';
 
@@ -127,10 +128,11 @@ async function send(
   url: string,
   body: unknown,
   attach: Record<string, unknown> = {},
+  headers: Record<string, string> = {},
 ): Promise<Response> {
   const req = new Request(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
   Object.assign(req as unknown as Record<string, unknown>, attach);
@@ -318,6 +320,54 @@ describe('POST /api/auth/webauthn/login/verify, real library', () => {
     );
     expect(res.status).toBe(500);
   });
+});
+
+describe('Customer portal passkey diagnostics', () => {
+  it.each(['register', 'login'] as const)(
+    'records a %s origin refusal as customer without changing the passkey',
+    async (operation) => {
+      sqlite.raw.exec(`
+        INSERT INTO consumer_accounts (id, email, first_name, last_name)
+          VALUES ('customer', 'customer@example.com', 'Sample', 'Customer');
+        INSERT INTO consumer_passkeys (id, consumer_id, credential_id, public_key)
+          VALUES ('existing', 'customer', 'dGVzdC1jcmVkZW50aWFs', 'AAAA');
+      `);
+      const register = operation === 'register';
+      if (register) {
+        kv.set('portal:fixture', JSON.stringify({ consumerId: 'customer' }));
+        kv.set('challenge:portal-reg:customer', CHALLENGE);
+      } else {
+        kv.set(`challenge:portal-auth:${CHALLENGE}`, 'pending');
+      }
+      const before = sqlite.rows('consumer_passkeys');
+      const path = `/api/portal/webauthn/${operation}/verify`;
+      const res = await send(
+        portalRouter,
+        'https://api.greenput.com' + path,
+        responseBody(
+          'https://acme.greenput.com',
+          register ? 'webauthn.create' : 'webauthn.get',
+          CHALLENGE,
+        ),
+        {},
+        register ? { Cookie: 'gp_portal=fixture' } : {},
+      );
+      expect(res.status).toBe(400);
+      expect(res.headers.has('set-cookie')).toBe(false);
+      expect(await res.json()).toMatchObject({
+        error: { code: 'RP_ORIGIN_UNSUPPORTED' },
+      });
+      expect(sqlite.rows('consumer_passkeys')).toEqual(before);
+      const rows = errorLogs();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].path).toBe(path);
+      expect(JSON.parse(rows[0].metadata ?? '{}')).toMatchObject({
+        surface: 'customer',
+        expectedOrigins: ['https://app.greenput.com'],
+        rpID: 'greenput.com',
+      });
+    },
+  );
 });
 
 // ── The admin surface: apps/api/src/routes/admin.ts ──────────────────────────
