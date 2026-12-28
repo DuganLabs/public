@@ -33,6 +33,14 @@ async function checkFocus(page, suffix, heading, history, field, screenshot) {
   }
   assert.notEqual(top, null);
   assert.equal(await visibleTop(), top);
+  // An inline target's focus ring extends beyond the heading's line box.
+  const clearance = await heading.locator('span:target:focus').evaluate(target => {
+    const style = getComputedStyle(target);
+    const ring = Math.max(0, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset));
+    const edge = Math.max(0, document.querySelector('header').getBoundingClientRect().bottom);
+    return target.getBoundingClientRect().top - ring - edge;
+  });
+  assert.ok(clearance >= 0, `Renewal focus outline obscured by ${-clearance}px`);
   if (screenshot) await page.screenshot({ path: screenshot });
   await page.keyboard.press('Tab');
   assert.ok(await history.evaluate(el => el.matches(':focus-visible')));
