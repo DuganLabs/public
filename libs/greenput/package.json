@@ -37,7 +37,8 @@
     "./editorial-collections": "./src/editorial-collections.js",
     "./invitations": "./src/invitations.js",
     "./handoff": "./src/handoff.js",
-    "./projects": "./src/projects.js"
+    "./projects": "./src/projects.js",
+    "./project-page": "./src/project-page.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"

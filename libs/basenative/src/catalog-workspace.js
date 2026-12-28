@@ -163,7 +163,7 @@ const workspaceCss = `@layer components {
 export const documentationStyles = workspaceCss + APPEARANCE_CSS + PAGE_APPEARANCE_CSS +
   GLASS_FONTS + GLASS_CSS + WORKSPACE_GLASS + CATALOG_CSS;
 
-export function bnWorkspace({ manifest, nonce, title, context, links, content, sidebar, publicDescription }) {
+export function bnWorkspace({ manifest, nonce, title, context, links, content, sidebar, publicDescription, privateApp = false, notice, error }) {
   const { siteId, brand, siteName = siteId } = manifest;
   const brandMark = hasMark(manifest)
     ? html`<span class="mark mark-svg" aria-hidden="true">${raw(inlineMark(manifest))}</span>` : '';
@@ -177,10 +177,11 @@ ${publicDescription ? html`<meta name="description" content="${publicDescription
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style nonce="${nonce}">${raw(emitBrandCss(brand, siteId, { pageAppearance: true }))}${raw(PAGE_CSS)}</style>
-<link rel="stylesheet" nonce="${nonce}" href="/_bn/glass.css"></head>
+${privateApp ? html`<style nonce="${nonce}">${raw(workspaceCss + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + GLASS_CSS + WORKSPACE_GLASS)}</style>` : html`<link rel="stylesheet" nonce="${nonce}" href="/_bn/glass.css">`}</head>
 <body data-bn-docs><a class="skip" href="#main">Skip to content</a>${navbar}
 <main class="wrap workspace" id="main" tabindex="-1" data-bn="workspace" data-template="AdminConsolePage">
 ${context ? html`<p class="workspace-kicker">${context}</p>` : ''}<h1>${title}</h1>
+${error ? html`<div class="workspace-note" id="workspace-note" role="alert">${error}</div>` : notice ? html`<div class="workspace-note" role="status">${notice}</div>` : ''}
 <div class="${sidebar ? 'workspace-grid' : 'workspace-stack'}"><div class="workspace-stack">${content}</div>
 ${sidebar ? html`<aside class="workspace-stack">${sidebar}</aside>` : ''}</div>
 </main>${bnFooter({ appearance: 'page', copyright: siteName + ' - Theme for this page' })}</body></html>`.s);

@@ -11,6 +11,7 @@ import { publicationRoute } from './publication.js';
 import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { householdPublic, householdComingSoon } from './household-public.js';
+import { householdAccess } from './household-access.js';
 import { documentationHost } from './documentation-host.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
@@ -538,6 +539,9 @@ export function createTenantSiteWorker({
       const store = resolveStore(injectedStore, env);
       if (enablePrivateApps && url.hostname === 'app.pendingbusiness.com') {
         return pendingBusinessAccess(request, env, { store, auth, nonce: newNonce() });
+      }
+      if (enablePrivateApps && url.hostname === 'app.theduganhouse.com') {
+        return householdAccess(request, env, { store, auth, nonce: newNonce() });
       }
       if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url))) {
         const registration = await registrationRoute(request, env, { store });
