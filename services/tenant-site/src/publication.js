@@ -5,8 +5,9 @@ import { allowedOwners, requireOwner } from '@duganlabs/basenative/auth/access';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
 import { mountPaths, OWNER_PATHS } from '@duganlabs/basenative/render';
 import { revisionEditor } from '@duganlabs/basenative/revision-editor';
-import { ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublisher } from '@duganlabs/greenput/publishing';
+import { ARTICLE_LIMITS, EVENT_ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublisher } from '@duganlabs/greenput/publishing';
 import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
+import { eventCollectionManifest } from '@duganlabs/greenput/visitnorthwood-events';
 import { OWNER_MOUNTS, portfolioContent } from './private-hosts.js';
 
 const privateHeaders = {
@@ -25,7 +26,7 @@ function formCookies(request) {
     .filter(s => s.startsWith(cookieName + '='));
 }
 
-async function command(request, articleEditor) {
+async function command(request, articleEditor, limits) {
   const origin = new URL(request.url).origin;
   const tokens = formCookies(request);
   if (request.headers.get('origin') !== origin || tokens.length !== 1)
@@ -39,7 +40,7 @@ async function command(request, articleEditor) {
     throw new PublicationError('Reload the editor to verify this request.', 403);
   const action = params.get('action');
   const fields = articleEditor
-    ? action === 'article' && ['editing', ...Object.keys(ARTICLE_LIMITS)]
+    ? action === 'article' && ['editing', ...Object.keys(limits)]
     : action === 'save' ? ['headline', 'summary']
       : ['publish', 'rollback'].includes(action) ? ['version']
         : ['launch', 'pause'].includes(action) && [];
@@ -51,9 +52,10 @@ async function command(request, articleEditor) {
   return { ...Object.fromEntries(params), generation: Number(generation), version: Number(params.get('version')) };
 }
 
-function preview(state, path, nonce, head) {
+function preview(state, path, nonce, head, registry) {
   if (!state.draft || !state.manifest) return fail(404, 'no-draft');
-  const rendered = renderPublicPreview(state.manifest, path, { draft: true });
+  const source = path === '/events' ? eventCollectionManifest(state.manifest, { registry, preview: true }) : state.manifest;
+  const rendered = source && renderPublicPreview(source, path, { draft: true });
   if (!rendered) return fail(404, 'not-found');
   const headers = htmlHeaders(nonce, { extra: {
     ...privateHeaders, 'referrer-policy': 'no-referrer',
@@ -63,7 +65,7 @@ function preview(state, path, nonce, head) {
   return new Response(head ? null : rendered.html.replace('<style>', '<style nonce="' + nonce + '">'), { headers });
 }
 
-export async function publicationRoute(request, env, entry, branded, nonce) {
+export async function publicationRoute(request, env, entry, branded, nonce, { registry } = {}) {
   const siteId = entry.config.manifest.siteId;
   if (env.TENANT_PUBLICATION_SITE !== siteId) return null;
   const mount = OWNER_MOUNTS[siteId] ?? '';
@@ -73,11 +75,13 @@ export async function publicationRoute(request, env, entry, branded, nonce) {
   const url = new URL(request.url);
   const action = url.pathname;
   const articleEditor = action === articles;
-  const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/');
+  const eventEditor = siteId === 'visitnorthwood';
+  const limits = articleEditor ? eventEditor ? EVENT_ARTICLE_LIMITS : ARTICLE_LIMITS : COPY_LIMITS;
+  const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/') || (eventEditor && action === previewHref + '/events');
   if (action !== editorPath && !articleEditor && !isPreview) return null;
   if (entry.role !== 'private_owner' || entry.hostname !== url.hostname || entry.slug !== siteId ||
       entry.config.status !== 'published' || url.origin !== 'https://private.' + branded.domain ||
-      !portfolioContent(siteId, branded.domain) || (articleEditor && siteId !== 'boxsized'))
+      !portfolioContent(siteId, branded.domain) || (articleEditor && siteId !== 'boxsized' && !eventEditor))
     return fail(404, 'not-found');
   const head = request.method === 'HEAD';
   if (!head && request.method !== 'GET' && (request.method !== 'POST' || isPreview)) return fail(405, 'read-only');
@@ -89,12 +93,12 @@ export async function publicationRoute(request, env, entry, branded, nonce) {
     const launchEnabled = env.TENANT_LAUNCH_SITE === siteId;
     const publisher = tenantPublisher(env.DB, { tenantId: entry.tenantId, siteId,
       authority: { owner: true, siteId, launch: launchEnabled } });
-    if (isPreview) return preview(await publisher.read(), action.slice(previewHref.length) || '/', nonce, head);
+    if (isPreview) return preview(await publisher.read(), action.slice(previewHref.length) || '/', nonce, head, registry);
 
     let submitted, error, status = 200;
     let editing = url.searchParams.get('edit');
     if (request.method === 'POST') {
-      submitted = await command(request, articleEditor);
+      submitted = await command(request, articleEditor, limits);
       editing = submitted.editing;
       try {
         await publisher.change(submitted);
@@ -139,8 +143,8 @@ export async function publicationRoute(request, env, entry, branded, nonce) {
     const page = revisionEditor(branded, {
       nonce, email: who.email, paths: mount ? mountPaths(mount) : OWNER_PATHS,
       action, previewHref, token, state, article, error, launchEnabled,
-      articlesHref: siteId === 'boxsized' && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
-      notice: Object.hasOwn(notices, result) ? notices[result] : null, limits: articleEditor ? ARTICLE_LIMITS : COPY_LIMITS,
+      articlesHref: (siteId === 'boxsized' || eventEditor) && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
+      notice: Object.hasOwn(notices, result) ? notices[result] : null, limits, eventEditor,
     });
     const headers = htmlHeaders(nonce, { allowScript: true, allowFonts: true, extra: {
       ...privateHeaders, 'set-cookie': cookieName + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict',

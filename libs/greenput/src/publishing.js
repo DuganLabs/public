@@ -1,6 +1,7 @@
 // The caller authenticates the actor and resolves the tenant from the exact
 // hostname. Never accept a tenant, policy, manifest or brand from the form.
 import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
+import { EVENT_LIMITS, eventDetails } from './visitnorthwood-events.js';
 
 export class PublicationError extends Error {
   constructor(message, status = 422, field) {
@@ -18,9 +19,11 @@ export const COPY_LIMITS = Object.freeze({ headline: 120, summary: 360 });
 const conflict = 'This site changed in another window. Reload the latest revision before continuing.';
 export const ARTICLE_LIMITS = Object.freeze({ slug: 72, title: 120, author: 80, category: 60, summary: 260, body: 6000 });
 
-// Only the plain article editor is active here. Never reinterpret a scheduled,
-// held, referenced or collection record as an immediately public article.
-function articlePage(fields) {
+export const EVENT_ARTICLE_LIMITS = Object.freeze({ ...ARTICLE_LIMITS, ...EVENT_LIMITS });
+
+// The scoped VisitNorthwood event editor and the plain BoxSized article editor
+// share validation without reinterpreting other collections or held records.
+function articlePage(fields, siteId) {
   const data = {};
   for (const [key, limit] of Object.entries(ARTICLE_LIMITS)) {
     const text = fields[key]?.replace(/\r\n/g, '\n').trim();
@@ -29,11 +32,13 @@ function articlePage(fields) {
     data[key] = text;
   }
   const { slug, title, author, category, summary, body } = data;
+  const event = siteId === 'visitnorthwood' ? eventDetails(fields) : {};
+  check(event, 'Enter a sourced event date and venue. Review date ranges, times and the organizer zone.');
   check(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug), 'Use lowercase letters, numbers and single hyphens for the URL.');
   return {
     path: '/articles/' + slug, template: 'LandingPage', meta: { title, description: summary },
     sections: [{ id: 'article', type: 'article', props: {
-      title, author, category, summary, source: '', paragraphs: body.split(/\n+/).filter(Boolean),
+      title, author, category, summary, source: '', paragraphs: body.split(/\n+/).filter(Boolean), ...event,
     } }],
   };
 }
@@ -45,10 +50,10 @@ function validate(manifest, siteId) {
   for (const page of manifest.pages) {
     if (!page.sections.some(s => s.type === 'article')) continue;
     const article = page.sections[0]?.props;
-    check(siteId === 'boxsized' && Array.isArray(article?.paragraphs)
+    check(['boxsized', 'visitnorthwood'].includes(siteId) && Array.isArray(article?.paragraphs)
       && JSON.stringify(page) === JSON.stringify(articlePage({
         ...article, slug: page.path.slice('/articles/'.length), body: article.paragraphs.join('\n'),
-      })), 'This revision requires the full editorial workspace.');
+      }, siteId)), 'This revision requires the full editorial workspace.');
   }
   const home = manifest.pages.find(page => page.path === '/');
   const hero = home?.sections.find(section => section.type === 'hero');
@@ -163,8 +168,15 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
       const manifest = state.manifest;
       const props = validate(manifest, siteId);
       if (action === 'article') {
-        check(siteId === 'boxsized', 'Articles are unavailable.', 403);
-        const page = articlePage(fields);
+        check(['boxsized', 'visitnorthwood'].includes(siteId), 'Articles are unavailable.', 403);
+        const edit = { ...fields };
+        if (siteId === 'visitnorthwood' && fields.editing === fields.slug) {
+          const saved = manifest.pages.find(p => p.path === '/articles/' + fields.slug)?.sections[0]?.props;
+          if (saved?.collection === 'event') for (const key of Object.keys(EVENT_LIMITS)) {
+            if (Object.hasOwn(saved, key) && !Object.hasOwn(edit, key)) edit[key] = saved[key];
+          }
+        }
+        const page = articlePage(edit, siteId);
         const index = manifest.pages.findIndex(item => item.path === page.path);
         if (index === -1) {
           check(!fields.editing, 'This article has changed.', 409);

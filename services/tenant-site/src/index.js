@@ -7,6 +7,8 @@ import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
 import { registrationRoute } from './registration-routes.js';
 import { publicationRoute } from './publication.js';
+import { eventCollectionManifest, visitNorthwoodEvent } from '@duganlabs/greenput/visitnorthwood-events';
+import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
   renderPublicPreview,
@@ -466,10 +468,12 @@ async function publicPreview(url, method, env, injectedStore) {
 export function createTenantSiteWorker({
   store: injectedStore = null,
   renderHooks = {},
+  eventPolicyInputs, // trusted construction-time override for reviewed calendar policy
   cmp: cmpOption = { enabled: true },
   mailer,
   enablePrivateApps = !injectedStore,
 } = {}) {
+  const registry = eventPolicyInputs === undefined ? undefined : createExperienceRegistry(eventPolicyInputs);
   const cmpConfig = resolveCmpConfig(cmpOption ?? { enabled: true });
   const loaderContent = { loader: cmpOption?.loader };
   const gtmOptIn = resolveLoaderConfig(loaderContent, cmpOption).gtm.enabled;
@@ -633,7 +637,7 @@ export function createTenantSiteWorker({
 
       // Full private-host hubs (/pm, /scorecard, /admin, /owner, GAME_DB, upstreams).
       if (enablePrivateApps && ownerHost) {
-        const publication = await publicationRoute(request, env, entry, branded, nonce);
+        const publication = await publicationRoute(request, env, entry, branded, nonce, { registry });
         if (publication) return publication;
         const privateRes = await handlePrivateHost(siteId, request, env, ctx);
         if (privateRes) return privateRes;
@@ -871,18 +875,22 @@ export function createTenantSiteWorker({
         // Dedicated consent, verification and owner handlers have already run.
         // Only an explicitly enabled, published plain article can leave the
         // prelaunch allowlist. Neither flag is set by the Worker configuration.
-        const releasedArticle = siteId === 'boxsized' && env.TENANT_PUBLICATION_SITE === siteId &&
-          env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' &&
+        const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && env.TENANT_PUBLICATION_SITE === siteId &&
+          env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published';
+        const releasedCalendar = releasedSite && siteId === 'visitnorthwood' && pathname === '/events'
+          ? eventCollectionManifest(manifest, { registry }) : null;
+        const releasedArticle = releasedSite &&
           /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname) &&
           manifest.pages.some(page => page.path === pathname && page.sections.length === 1 &&
-            page.sections[0].type === 'article');
-        if (portfolio && !waitlist && !releasedArticle && !(notice && manifest.pages.some(page =>
+            (siteId === 'boxsized' && page.sections[0].type === 'article' ||
+             siteId === 'visitnorthwood' && visitNorthwoodEvent(page)));
+        if (portfolio && !waitlist && !releasedArticle && !releasedCalendar && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
-        const published = waitlist
+        const published = releasedCalendar || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
-          : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest;
+          : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
         rendered = renderSitePage(published, pathname, hooks);
       } catch {
         const notFound = renderNotFoundHtml({
@@ -903,6 +911,7 @@ export function createTenantSiteWorker({
           status: 304,
           headers: {
             etag: rendered.etag,
+            ...(siteId === 'visitnorthwood' && pathname === '/events' ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
             'x-greenput-tenant': siteId,
             ...baseSecurityHeaders(),
           },
@@ -913,7 +922,7 @@ export function createTenantSiteWorker({
         status: 200,
         allowTurnstile: Boolean(turnstileSiteKey),
         allowFonts: publicGlass,
-        cacheControl: ownerHost ? 'no-store' : 'public, max-age=60',
+        cacheControl: ownerHost ? 'no-store' : pathname === '/events' && siteId === 'visitnorthwood' ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
         tenantId: siteId,
         etag: rendered.etag,
       });
