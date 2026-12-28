@@ -28,7 +28,7 @@ Reconcile the retired Workers, app boundaries and review gates. Use the matrix t
 
 - [x] Map the eleven seeded tenants, preserved upstreams, product changes and missing bindings to source files. Route each milestone through review.
 - [ ] Verify each affected product and role through its own release and rollback procedure.
-- [ ] Complete the portfolio journey checks before accepting the overall launch.
+- [x] Complete the portfolio journey checks before accepting the overall launch.
 
 ## Metrics
 
