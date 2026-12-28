@@ -20,7 +20,7 @@ const setup = () => {
   return x;
 };
 const pilot = (o = {}) => ({ email: 'synthetic+t25-pilot@example.com', name: 'Synthetic', source: 'hipowerinc', host: 'private.hipowerinc.com', consentVersion: 'v1', consentChecked: true, token: 'tok', siteKey: 'k', ip: '203.0.113.7', phone: '+15555550100', service: 'Panel upgrade', zip: '92101', ...o });
-const signup = (o = {}) => ({ email: 'synthetic+t25-doi@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', consentChecked: true, token: 'tok', siteKey: 'k', ip: '203.0.113.8', doi: DOI, ...o });
+const signup = (o = {}) => ({ email: 'synthetic+t25-doi@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', consentText: 'Yes, email me news.', consentChecked: true, token: 'tok', siteKey: 'k', ip: '203.0.113.8', doi: DOI, ...o });
 
 test('migration 0009 is additive: leads gains turnstile and turnstile_verified_at, older columns stay', () => {
   const cols = setup().db.prepare('PRAGMA table_info(leads)').all().map((c) => c.name);

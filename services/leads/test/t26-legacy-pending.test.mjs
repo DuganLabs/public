@@ -26,7 +26,7 @@ const setup = () => {
   const x = d1();
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: 't26-secret-for-tests', TURNSTILE_SECRET_KEY: 's', IP_SALT: 'salt' };
   x.post = (path, body) => worker.fetch(new Request('https://leads.internal' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), x.env, { waitUntil() {} });
-  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v2', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
+  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v2', consentChecked: true, consentText: 'Yes, email me news.', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
   x.list = async () => (await worker.fetch(new Request('https://leads.internal/leads?format=json'), x.env, { waitUntil() {} })).json();
   x.row = (email) => x.db.prepare('SELECT * FROM leads WHERE email = ?').get(email);
   x.status = (email) => x.row(email)?.status;

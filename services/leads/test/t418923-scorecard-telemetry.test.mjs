@@ -19,7 +19,7 @@ const setup = () => {
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: 'doi-secret-for-tests', TURNSTILE_SECRET_KEY: 's' };
   x.req = (path, method = 'GET', body, host = 'leads.internal') => worker.fetch(new Request('https://' + host + path, { method, headers: { 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) }), x.env, { waitUntil() {} });
   x.post = (path, body) => x.req(path, 'POST', body);
-  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
+  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', consentChecked: true, consentText: 'Yes, email me news.', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
   x.scoreRes = () => x.req('/scorecard');
   return x;
 };
@@ -56,13 +56,13 @@ test('firstSendAt per domain is the earliest recorded send, null for a domain wi
 test('unsubscribe failures: a POST /unsubscribe that throws is counted for its domain and still answers 500', async () => {
   const x = setup();
   const { doi } = await (await x.signup()).json();
-  await x.post('/doi', { token: doi.token, act: true, doi: DOI });
+  await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI });
   let r = await x.scoreRes();
   assert.equal(hdr(r, 'x-dl-unsubscribe-failures'), '0');
   assert.equal((await r.json())[0].unsubscribeFailures, 0);
   // Break the consent ledger write so the unsubscribe action throws after the token resolved to the demo.com lead.
   x.db.exec('DROP TABLE consent_events');
-  const bad = await x.post('/unsubscribe', { token: doi.unsub, act: true, doi: DOI });
+  const bad = await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true, doi: DOI });
   assert.equal(bad.status, 500);
   r = await x.scoreRes();
   assert.equal(hdr(r, 'x-dl-unsubscribe-failures'), '1');
@@ -75,10 +75,10 @@ test('unsubscribe failures: a POST /unsubscribe that throws is counted for its d
 test('unsubscribe failures: invalid tokens and successful unsubscribes are not failures', async () => {
   const x = setup();
   const { doi } = await (await x.signup()).json();
-  await x.post('/doi', { token: doi.token, act: true, doi: DOI });
-  assert.equal((await x.post('/unsubscribe', { token: 'not-a-token', act: true, doi: DOI })).status, 404);
-  assert.equal((await x.post('/unsubscribe', { token: doi.unsub, act: true, doi: DOI })).status, 200);
-  assert.equal((await x.post('/unsubscribe', { token: doi.unsub, act: true, doi: DOI })).status, 200);
+  await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI });
+  assert.equal((await x.post('/unsubscribe', { source: 'demo', token: 'not-a-token', act: true, doi: DOI })).status, 404);
+  assert.equal((await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true, doi: DOI })).status, 200);
+  assert.equal((await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true, doi: DOI })).status, 200);
   const r = await x.scoreRes();
   assert.equal(hdr(r, 'x-dl-unsubscribe-failures'), '0');
   assert.equal(x.db.prepare('SELECT COUNT(*) AS n FROM dogfood_events').get().n, 0);
@@ -116,7 +116,7 @@ test('Sev-1 incidents: POST /sev1 records one (binding only), GET /scorecard rep
 test('GET /scorecard JSON stays an array buildScorecard accepts, with the new fields, and leaks nothing', async () => {
   const x = setup();
   const { doi } = await (await x.signup()).json();
-  await x.post('/doi', { token: doi.token, act: true, doi: DOI });
+  await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI });
   await x.post('/mail-sent', { result: 'sent', domain: 'demo.com' });
   await x.post('/sev1', {});
   const rows = await (await x.scoreRes()).json();
@@ -140,7 +140,7 @@ test('unmigrated DB (no 0013 table): /scorecard still answers, new fields and he
   assert.equal(typeof row.firstSendAt, 'string');
   assert.equal('unsubscribeFailures' in row, false);
   const { doi } = await (await x.signup({ email: 'b@example.com', ip: '4.4.4.4' })).json();
-  assert.equal((await x.post('/unsubscribe', { token: doi.unsub, act: true, doi: DOI })).status, 200);
+  assert.equal((await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true, doi: DOI })).status, 200);
 });
 
 test('unmigrated DB (no 0011 mail_counters): /scorecard still answers without firstSendAt', async () => {

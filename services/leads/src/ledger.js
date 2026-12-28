@@ -63,10 +63,20 @@ export async function recordConsentText(env, version, text, now) {
   return h;
 }
 
-/** Latest submit event for a lead (the consent a confirm or unsubscribe belongs to). */
-export async function lastSubmitId(env, leadId) {
+// Follow the issuance that produced the code/link. A throttled duplicate also
+// records a submit but must never change the evidence for an existing grant.
+// Older issuances lack ref_event_id so retain the pre-migration fallback.
+export async function lastSubmitId(env, leadId, nonce = null) {
   if (!leadId) return null;
-  const r = await env.DB.prepare("SELECT id FROM consent_events WHERE lead_id = ? AND event = 'submit' ORDER BY id DESC LIMIT 1").bind(leadId).first();
+  const r = await env.DB.prepare(`
+    SELECT COALESCE(
+      (SELECT ref_event_id FROM consent_events WHERE lead_id = ?
+        AND event IN ('request', 'resend', 'confirm') AND (? IS NULL OR nonce = ?)
+        ORDER BY id DESC LIMIT 1),
+      (SELECT id FROM consent_events WHERE lead_id = ? AND event = 'submit'
+        AND checkbox = 1 AND turnstile = 'pass' ORDER BY id DESC LIMIT 1)
+    ) AS id
+  `).bind(leadId, nonce, nonce, leadId).first();
   return r?.id ?? null;
 }
 
