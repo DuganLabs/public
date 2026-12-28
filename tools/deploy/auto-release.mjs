@@ -76,7 +76,11 @@ export function eligible(target, files) {
 // name only for public staging. Never guess membership of a generic archive.
 export function retainedArtifact(context, target, artifacts) {
   check(context.root === rootTargets.has(target), 'Wrong artifact family');
-  if (target === 'gp-tenant-site' && artifacts.some(a => a.name.startsWith('t4bs-review-'))) return null;
+  if (target === 'gp-tenant-site') {
+    if (artifacts.some(a => a.name.startsWith('t4bs-review-'))) return null;
+    const proofs=artifacts.filter(a=>a.name==='tenant-product-review-'+context.source+'-1');
+    if(proofs.length!==1||proofs[0].expired||!/^sha256:[a-f0-9]{64}$/.test(proofs[0].digest)) return null;
+  }
   const label = target === 'gp-tenant-site-staging' ? 'public-stage-' + context.source : context.root ? 'dist-' + context.source : target === 'greenput-api' ? 'worker-bundle' : 'platform-dist';
   const matches = artifacts.filter(a => a.name === label);
   if (matches.length !== 1 || matches[0].expired || !/^sha256:[a-f0-9]{64}$/.test(matches[0].digest)) return null;
