@@ -1,4 +1,4 @@
-/// <reference types="@cloudflare/workers-types" />
+import type { R2Bucket, R2ObjectBody } from '@cloudflare/workers-types';
 import { createR2Storage } from '@basenative/upload';
 import { sessionAnswers, type D1Like, type QuoteSessionRow } from './store.ts';
 import type { Answers, Json } from './types.ts';
@@ -535,7 +535,7 @@ export async function recordReview(
 export async function readPhoto(
   bucket: R2Bucket,
   r2Key: string,
-): Promise<{ body: ReadableStream; contentType: string } | null> {
+): Promise<{ body: R2ObjectBody['body']; contentType: string } | null> {
   const object = await bucket.get(r2Key);
   if (!object) return null;
   return {

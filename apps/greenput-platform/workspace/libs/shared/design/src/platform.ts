@@ -127,7 +127,12 @@ export interface BnButtonOptions {
   href?: string;
   type?: 'button' | 'submit' | 'reset';
   variant?:
-    'prominent' | 'bordered' | 'borderless' | 'glass' | 'glass-prominent';
+    | 'prominent'
+    | 'bordered'
+    | 'borderless'
+    | 'glass'
+    | 'glass-prominent'
+    | 'ink';
   size?: 'small' | 'medium' | 'large';
   labelStyle?: 'title' | 'icon' | 'titleAndIcon';
   text?: string;

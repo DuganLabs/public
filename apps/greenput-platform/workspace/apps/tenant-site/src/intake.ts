@@ -685,7 +685,7 @@ export function renderIntakeQuotePage(
     : '';
 
   const lines = (result.lines ?? []).length
-    ? renderTable<PricedLine & Record<string, unknown>>({
+    ? renderTable({
         caption: "What's in the price",
         columns: [
           {

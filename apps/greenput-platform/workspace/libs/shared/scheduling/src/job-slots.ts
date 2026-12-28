@@ -1,4 +1,7 @@
-/// <reference types="@cloudflare/workers-types" />
+import type {
+  D1Database,
+  D1PreparedStatement,
+} from '@cloudflare/workers-types';
 import { SLOT_GRID_MINUTES } from './slots.ts';
 
 /**
