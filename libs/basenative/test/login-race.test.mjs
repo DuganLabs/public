@@ -19,13 +19,12 @@ function clientScript() {
   return s;
 }
 
-const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
-
 /** A fake page and a browser that enforces one pending WebAuthn request. */
-function harness({ condOptionsDelay = 0, modalOptionsDelay = 0, modal = 'ok', ignoreAbort = false } = {}) {
+async function harness(t, { beforeGet = false, modal = 'ok', ignoreAbort = false } = {}) {
   const log = [];
   let pending = null;
   let optionsCalls = 0;
+  const options = Promise.withResolvers();
   const label = { textContent: 'Sign in with passkey' };
   const classes = new Set();
   const btn = {
@@ -56,18 +55,18 @@ function harness({ condOptionsDelay = 0, modalOptionsDelay = 0, modal = 'ok', ig
           if (!ignoreAbort) opts.signal?.addEventListener('abort', () => settle(reject)(new DOMException('aborted', 'AbortError')));
           return; // waits for the user to pick from autofill: never, here
         }
-        setTimeout(() => {
+        setImmediate(() => {
           if (modal === 'dismiss') return settle(reject)(new DOMException('dismissed', 'NotAllowedError'));
           const b = new Uint8Array([1, 2, 3]).buffer;
           settle(resolve)({ id: 'cred', response: { clientDataJSON: b, authenticatorData: b, signature: b } });
-        }, 5);
+        });
       });
     },
   };
   const fetch = async (url) => {
     if (url.endsWith('/login/options')) {
       optionsCalls += 1;
-      await tick(optionsCalls === 1 ? condOptionsDelay : modalOptionsDelay);
+      if (beforeGet && optionsCalls === 1) await options.promise;
       return { ok: true, json: async () => ({ ok: true, challenge: 'AAAA', rpId: 't4bs.com', allowCredentials: [] }) };
     }
     if (url.endsWith('/login/verify')) return { ok: true, json: async () => ({ ok: true, redirect: '/owner' }) };
@@ -77,61 +76,57 @@ function harness({ condOptionsDelay = 0, modalOptionsDelay = 0, modal = 'ok', ig
   const window = { PublicKeyCredential, matchMedia: () => ({ matches: true }) };
   const run = new Function('window', 'document', 'navigator', 'location', 'fetch', 'PublicKeyCredential', 'matchMedia', clientScript());
   run(window, document, { credentials }, location, fetch, PublicKeyCredential, window.matchMedia);
+  // Choose the race boundary explicitly: options still in flight or autofill already pending.
+  await t.waitFor(() => beforeGet ? assert.equal(optionsCalls, 1) : assert.deepEqual(log, ['get conditional']));
   return {
     log, st, location, label,
-    click: () => submit({ preventDefault() {} }),
+    click: () => { submit({ preventDefault() {} }); options.resolve(); },
   };
 }
 
-test('a click while autofill is waiting signs in (the conditional request is aborted first)', async () => {
-  const h = harness();
-  for (let i = 0; i < 200 && !h.log.includes('get conditional'); i++) await tick(5); // autofill request is pending
+test('a click while autofill is waiting signs in (the conditional request is aborted first)', async (t) => {
+  const h = await harness(t);
   assert.deepEqual(h.log, ['get conditional']);
   h.click();
-  await tick(40);
+  await t.waitFor(() => assert.equal(h.location.assigned, '/owner'));
   assert.equal(h.st.textContent.includes('didn’t complete'), false, h.st.textContent);
-  assert.equal(h.location.assigned, '/owner');
   assert.deepEqual(h.log, ['get conditional', 'get optional']);
 });
 
-test('a click before autofill has asked never lets autofill start a second request', async () => {
-  const h = harness({ condOptionsDelay: 20 });
-  await tick(1);
+test('a click before autofill has asked never lets autofill start a second request', async (t) => {
+  const h = await harness(t, { beforeGet: true });
   h.click();
-  await tick(60);
-  assert.equal(h.location.assigned, '/owner');
+  await t.waitFor(() => assert.equal(h.location.assigned, '/owner'));
   assert.deepEqual(h.log, ['get optional']);
 });
 
-test('five sign-ins in a row with the click racing autofill all succeed', async () => {
+test('five sign-ins in a row with the click racing autofill all succeed', async (t) => {
   for (let i = 0; i < 5; i++) {
-    const h = harness({ condOptionsDelay: i % 2 ? 0 : 3, modalOptionsDelay: i });
-    await tick(i);
+    const beforeGet = i % 2 === 0;
+    const h = await harness(t, { beforeGet });
     h.click();
-    await tick(60);
-    assert.equal(h.location.assigned, '/owner', 'run ' + (i + 1) + ': ' + h.st.textContent);
+    await t.waitFor(() => assert.equal(h.location.assigned, '/owner', 'run ' + (i + 1) + ': ' + h.st.textContent));
+    assert.deepEqual(h.log, beforeGet ? ['get optional'] : ['get conditional', 'get optional']);
   }
 });
 
-test('a dismissed prompt says so, resets the button and restarts autofill', async () => {
-  const h = harness({ modal: 'dismiss' });
-  for (let i = 0; i < 200 && !h.log.includes('get conditional'); i++) await tick(5);
+test('a dismissed prompt says so, resets the button and restarts autofill', async (t) => {
+  const h = await harness(t, { modal: 'dismiss' });
   h.click();
-  for (let i = 0; i < 40 && h.log.length < 3; i++) await tick(10);
+  await t.waitFor(() => assert.equal(h.log.length, 3));
   assert.equal(h.st.textContent, 'Passkey prompt was dismissed.');
   assert.equal(h.label.textContent, 'Sign in with passkey');
   assert.equal(h.location.assigned, null);
   assert.deepEqual(h.log, ['get conditional', 'get optional', 'get conditional']);
 });
 
-test("a click does not hang when the browser ignores the abort of the autofill request", async () => {
-  const h = harness({ ignoreAbort: true });
-  for (let i = 0; i < 200 && !h.log.includes('get conditional'); i++) await tick(5);
+test("a click does not hang when the browser ignores the abort of the autofill request", async (t) => {
+  const h = await harness(t, { ignoreAbort: true });
   assert.deepEqual(h.log, ['get conditional']);
-  const t = Date.now();
+  const start = Date.now();
   h.click();
-  await tick(2600);
-  assert.ok(Date.now() - t < 3500);
+  await t.waitFor(() => assert.equal(h.st.textContent, 'Sign-in didn’t complete. Try again.'), { timeout: 3500 });
+  assert.ok(Date.now() - start < 3500);
   // The wait ended: the click went ahead (here the stuck autofill request refuses the modal
   // get, so the page reports it and the button is usable again), instead of hanging forever.
   assert.ok(h.log.includes('get optional'), h.log.join(','));

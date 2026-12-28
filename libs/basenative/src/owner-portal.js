@@ -11,7 +11,30 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
   color:var(--glass-ink);background:var(--glass-pane);box-shadow:var(--glass-shadow)}
 .workspace-section :is(h2,h3,p){margin:0}
 .workspace-section :is(input,textarea){font-family:var(--glass-sans);min-inline-size:0;max-inline-size:100%}
+.evidence{display:grid;gap:var(--spacing-5);min-inline-size:0;overflow-wrap:anywhere}
+.evidence .revision-workspace{margin-block:0}
+.evidence .workspace-section{min-inline-size:0;container-type:inline-size}
+.evidence :is(h2,a){scroll-margin-block:calc(var(--owner-bar-size) + var(--spacing-4))}
+.evidence .grouped-detail{margin-block-start:var(--spacing-1);color:var(--color-text-label-2)}
+.evidence .stats{margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+.evidence .stat{min-inline-size:0}
+.evidence .stat .stat-detail{font:var(--font-footnote);color:var(--color-text-label-2)}
+.evidence [data-layout="directory"] .grouped-link>svg{flex:none;color:var(--color-text-label-2)}
+.evidence [data-layout="directory"] .grouped-link:dir(rtl)>svg{scale:-1 1}
+.evidence .grouped-link:focus-visible{outline-offset:2px}
+.evidence [data-bn="grouped-list"]:not([data-layout="directory"]) .grouped-link b{
+  color:var(--color-tint-strong);text-decoration:underline;text-decoration-thickness:var(--size-hairline);text-underline-offset:.22em}
+@container(max-width:19rem){
+  .evidence .grouped-row{padding:var(--spacing-3)}
+  .evidence .grouped-row,.evidence .grouped-link{flex-wrap:wrap;gap:var(--spacing-2)}
+  .evidence .grouped-copy{flex-basis:100%}
+  .evidence .grouped-copy b{font:var(--font-subheadline);font-weight:var(--font-weight-semibold)}
+  .evidence [data-layout="directory"] .grouped-link{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .evidence [data-layout="directory"] .grouped-link>strong{grid-column:1}
+  .evidence [data-layout="directory"] .grouped-link>svg{grid-column:2;grid-row:1/-1;align-self:center}
+}
 .workspace-actions{display:flex;flex-wrap:wrap;gap:var(--spacing-3)}
+.workspace-section .btn{min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 @media(max-width:48rem){.revision-workspace{grid-template-columns:minmax(0,1fr)}.workspace-section{padding:var(--spacing-4)}}
 .owner-portal,.owner-portal :is(a,button,input,summary,h2,p,dt,th,td,span,b){font-family:var(--glass-sans);font-size-adjust:from-font}
 .owner-portal .mark span{font-family:inherit}
@@ -45,6 +68,15 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
 .owner-portal .stats+h2{margin-block-start:var(--spacing-6)}
 .owner-states{font:var(--font-subheadline);border-block-end:var(--size-hairline) solid var(--color-border-separator)}
 .owner-states summary{cursor:pointer;min-block-size:var(--size-target-min);padding-block:var(--spacing-3);font-weight:var(--font-weight-medium);color:var(--color-tint-strong)}
+.workspace-summary{display:grid;gap:var(--spacing-1);min-width:0;overflow-wrap:anywhere}
+.workspace-summary>span{color:var(--color-text-label-2);font:var(--font-footnote)}
+.workspace-options{min-inline-size:0;margin:0;padding:0;border:0}
+.workspace-options legend{padding:0;font:var(--font-footnote);font-weight:var(--font-weight-semibold)}
+.workspace-options>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.5rem,100%),1fr));gap:var(--spacing-1) var(--spacing-2);margin-block-start:var(--spacing-1)}
+.workspace-options .consent{position:relative;align-items:center;min-height:var(--size-target-min);gap:var(--spacing-2);margin:0;color:var(--color-text-label)}
+.workspace-options .consent input[type=radio]{flex:none;inline-size:1.125rem;block-size:1.125rem;margin:0;accent-color:var(--color-tint-strong)}
+.workspace-options .consent-text{padding:0;overflow-wrap:anywhere}
+.workspace-options label::after{content:"";position:absolute;inset:0}
 .owner-states dl,.owner-states dl div{display:flex;gap:var(--spacing-2);flex-wrap:wrap}
 .owner-states dl{margin:0 0 var(--spacing-4);gap:var(--spacing-2) var(--spacing-5)}
 .owner-states dt,.owner-states p{color:var(--color-text-label-2)}
