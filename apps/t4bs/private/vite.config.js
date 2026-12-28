@@ -1,7 +1,10 @@
 import { gameIconSprite } from "./src/lib/icon-sprite.js";
 import { defineConfig } from "vite";
+import { Buffer } from "node:buffer";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createMockApi } from "./server/mock.js";
+import { GLASS_CSS, GLASS_FONTS, glassFonts } from "../../../libs/basenative/src/liquid-glass.js";
 import { DANGER_CSS } from "../../../libs/basenative/src/danger.js";
 import { NATIVE_CONTROL_CSS } from "../../../libs/basenative/src/native-controls.js";
 import { bnPickerSource, PICKER_CSS } from "../../../libs/basenative/src/picker.js";
@@ -12,9 +15,13 @@ const bnHydrateEntry = fileURLToPath(new URL("./src/bn/client/hydrate.js",   imp
 
 // Pages permits same-origin files. Supply the same BaseNative controller
 // as the nonce-based Worker shell, before paint, without relaxing CSP.
+const fontAssets = JSON.parse(readFileSync(new URL("../../../services/tenant-site/src/font-assets.json", import.meta.url)));
 const appearanceFiles = [
   ["bn-appearance.js", "text/javascript", bnAppearanceSource() + bnPickerSource()],
-  ["bn-appearance.css", "text/css", APPEARANCE_CSS + NATIVE_CONTROL_CSS + PICKER_CSS + DANGER_CSS],
+  ["bn-appearance.css", "text/css", APPEARANCE_CSS + NATIVE_CONTROL_CSS + PICKER_CSS + DANGER_CSS + GLASS_FONTS + GLASS_CSS],
+  ...[...glassFonts.map(([, file]) => file), "OFL.txt"].map(file => [
+    "_bn/fonts/" + file, file === "OFL.txt" ? "text/plain" : "font/woff2", Buffer.from(fontAssets[file], "base64"),
+  ]),
 ];
 
 export default defineConfig({
