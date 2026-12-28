@@ -32,7 +32,12 @@
     <template @for="example of examples; track example.title">
       <section data-bn-component-example>
         <header>
-          <h3>{{ example.title }}</h3>
+          <h3>
+            <template @if="example.controlId">
+              <label :for="example.controlId">{{ example.title }}</label>
+            </template>
+            <template @else>{{ example.title }}</template>
+          </h3>
           <template @if="example.description">
             <p>{{ example.description }}</p>
           </template>

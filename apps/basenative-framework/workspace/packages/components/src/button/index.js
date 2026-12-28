@@ -38,6 +38,7 @@ export function create(props) {
   const hrefAttr = computed(() => (isDisabled() ? false : href()));
   const disabledAttr = computed(() => (isDisabled() ? 'true' : false));
 
+  /** @param {MouseEvent} event */
   function activate(event) {
     if (isDisabled.peek()) return;
     props.onActivate?.(event);

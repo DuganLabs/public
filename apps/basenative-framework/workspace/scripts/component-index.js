@@ -12,6 +12,10 @@
  *
  * WHAT IS DERIVED FROM WHAT
  *
+ * Registered components use loadRegistry() for the root, template and
+ * variant names, package exports for imports and the demo catalog for copy.
+ * The following extraction applies to the separate retained exports:
+ *
  *   name / package / file / signature   package.json exports + the declaring file
  *   purpose                             the function's own JSDoc first paragraph
  *   emits.rootTag / emits.contracts     `scanTags` over the function's OWN body
@@ -36,8 +40,11 @@
  */
 
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
-import { join, relative, extname } from 'node:path';
+import { dirname, join, relative, extname } from 'node:path';
 
+import { trinityCopy } from '../examples/express/trinity-catalog.js';
+import { identifier } from '../packages/components/scripts/build-catalog.mjs';
+import { loadRegistry } from '../packages/components/src/loader.js';
 import { scanTags } from '../packages/validate/src/scan.js';
 import {
   nonCodeRanges,
@@ -330,7 +337,7 @@ function embeddedStylesheets(root) {
   const out = [];
   for (const file of walkFiles(join(root, 'packages'), '.js')) {
     if (file.includes('.test.') || file.includes('/templates/')) continue;
-    const src = readFileSync(file, 'utf8');
+    const src = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
     if (!src.includes('[data-bn=')) continue;
     const { templates } = findStringLiterals(src);
     for (const t of templates) {
@@ -351,7 +358,7 @@ function embeddedStylesheets(root) {
 function buildCssModel(root) {
   const cssFiles = walkFiles(join(root, 'packages'), '.css').sort();
   const sheets = cssFiles
-    .map((f) => ({ rel: relFile(root, f), text: readFileSync(f, 'utf8') }))
+    .map((f) => ({ rel: relFile(root, f), text: readFileSync(f, 'utf8').replaceAll('\r\n', '\n') }))
     .concat(embeddedStylesheets(root).sort((a, b) => a.rel.localeCompare(b.rel)));
   const files = [...new Set(sheets.map((s) => s.rel))];
   const model = new Map();   // contract -> Map(axis -> record)
@@ -396,7 +403,7 @@ function discoverCustomElements(root, packageDirs) {
 
   for (const file of files) {
     if (file.includes('.test.') || file.includes('/templates/')) continue;
-    const src = readFileSync(file, 'utf8');
+    const src = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
     if (!src.includes('customElements.define')) continue;
     const nonCode = nonCodeRanges(src);
     const re = new RegExp(defineRe.source, 'g');
@@ -429,7 +436,7 @@ function discoverCustomElements(root, packageDirs) {
 
 function packageOf(root, file, packageDirs) {
   for (const [name, dir] of packageDirs) {
-    if (file.startsWith(dir + '/')) return name;
+    if (relFile(root, file).startsWith(relFile(root, dir) + '/')) return name;
   }
   return null;
 }
@@ -460,6 +467,65 @@ function useInsteadOf({ rootTag, primaryContract, kind, name }) {
 
 /* --------------------------------------------------------------------- build */
 
+// Registry variants are reserved names on a native element. They are distinct
+// from the CSS selector evidence for data-bn renderers and custom elements.
+function registeredComponents(root, entry) {
+  if (!entry) return [];
+  const { pkg, dirPath } = entry;
+  const registry = loadRegistry();
+  return registry.listComponents().map((name) => {
+    const definition = registry.getComponent(name);
+    const subpath = pkg.exports['./' + name];
+    if (!subpath?.default || !subpath.types) throw new Error(`Missing component export for ${name}`);
+    const model = join(dirPath, subpath.default);
+    const file = relFile(root, model);
+    const template = relFile(root, join(dirname(model), 'index.html'));
+    const stylesheet = relFile(root, join(dirname(model), 'styles.css'));
+    const aggregate = identifier(name);
+    const data = new Set();
+    for (const tag of scanTags(definition.template)) {
+      for (const attr of tag.attrs) {
+        const axis = /^:?data-(.+)$/.exec(attr.name);
+        if (axis) data.add(axis[1]);
+      }
+    }
+    return {
+      id: `${pkg.name}#${aggregate}`,
+      name,
+      kind: 'registry-component',
+      package: pkg.name,
+      aggregate,
+      subpath: `${pkg.name}/${name}`,
+      file,
+      template,
+      stylesheet,
+      types: relFile(root, join(dirPath, subpath.types)),
+      signature: `${aggregate}.create(props)`,
+      purpose: purposeFrom(trinityCopy[name]?.summary),
+      deprecated: false,
+      emits: {
+        rootTag: definition.root,
+        primaryContract: null,
+        contracts: [],
+        dataAttributes: [...data].sort(),
+      },
+      variants: {
+        variant: {
+          contract: null,
+          values: registry.listVariants(name),
+          openPatterns: [],
+          matchesAnyValue: false,
+          declaredIn: [file],
+          emittedByRenderer: data.has('variant'),
+        },
+      },
+      inertAxes: [],
+      styled: Boolean(definition.styles.trim()),
+      useInsteadOf: useInsteadOf({ rootTag: definition.root }),
+    };
+  });
+}
+
 /**
  * @param {object} args
  * @param {string} args.root                    repo root
@@ -467,6 +533,7 @@ function useInsteadOf({ rootTag, primaryContract, kind, name }) {
  * @param {string} args.generatedOn             YYYY-MM-DD (stripped by --check)
  */
 export function buildComponentIndex({ root, packages, generatedOn }) {
+  const registry = registeredComponents(root, packages.find((p) => p.pkg.name === '@basenative/components'));
   const packageDirs = new Map(packages.map((p) => [p.pkg.name, p.dirPath]));
   const css = buildCssModel(root);
   const gaps = [];
@@ -475,7 +542,7 @@ export function buildComponentIndex({ root, packages, generatedOn }) {
   const fileCache = new Map();
   const readSource = (abs) => {
     if (!fileCache.has(abs)) {
-      const src = readFileSync(abs, 'utf8');
+      const src = readFileSync(abs, 'utf8').replaceAll('\r\n', '\n');
       fileCache.set(abs, { src, nonCode: nonCodeRanges(src) });
     }
     return fileCache.get(abs);
@@ -621,19 +688,21 @@ export function buildComponentIndex({ root, packages, generatedOn }) {
     generatedBy: 'scripts/llms-txt.js (scripts/component-index.js)',
     generatedOn,
     contract:
-      'Generated from source. Never hand-edit: `node scripts/llms-txt.js --check` fails CI when this file ' +
-      'disagrees with packages/*/src. `variants` is the set of values a stylesheet actually declares a rule ' +
-      'for, so a value outside it renders unstyled rather than erroring.',
+      'Generated from source. registeredComponents lists registered roots and variant names. components lists ' +
+      'render functions and custom elements with CSS-derived axes. contractIndex maps data-bn values to retained export IDs.',
     counts: {
+      registeredComponents: registry.length,
       components: out.length,
       renderFunctions: out.filter((c) => c.kind === 'render-function').length,
       customElements: out.filter((c) => c.kind === 'custom-element').length,
       styledContracts: css.contracts.size,
+      registeredComponentsWithVariants: registry.filter((c) => c.variants.variant.values.length > 0).length,
       componentsWithVariants: out.filter((c) => Object.keys(c.variants).length > 0).length,
     },
     stylesheets: css.files,
     contractIndex: Object.fromEntries([...contractIndex].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => [k, v.sort()])),
     extractionGaps: gaps.sort(),
+    registeredComponents: registry,
     components: out,
   };
 
@@ -654,13 +723,22 @@ function variantLine(axis, v) {
 export function renderMarkdown(json) {
   let md = '# BaseNative component index\n\n';
   md += '<!-- GENERATED by scripts/llms-txt.js — do not edit. Run `node scripts/llms-txt.js`. -->\n\n';
-  md += `Generated ${json.generatedOn} · ${json.counts.components} components `;
-  md += `(${json.counts.renderFunctions} render functions, ${json.counts.customElements} custom elements) · `;
+  md += `Generated ${json.generatedOn} · ${json.counts.registeredComponents} registered components · `;
+  md += `${json.counts.renderFunctions} render functions · ${json.counts.customElements} custom elements · `;
   md += `${json.counts.styledContracts} styled \`data-bn\` contracts.\n\n`;
-  md += 'Allowed variants below are read out of the stylesheets that declare them, not out of docstrings: ';
-  md += 'a value outside the listed set does **not** error, it renders with the base rule only and no styling. ';
-  md += 'Every axis also has one unnamed implicit default (the state with no `data-*` attribute).\n\n';
-  md += 'Machine form, including the `data-bn` → component reverse index: `.agents/component-index.json`.\n\n';
+  md += 'See `.agents/component-index.json` for source files, type declarations and the `data-bn` reverse index.\n\n';
+  md += '## Registered components\n\n';
+  md += 'Import the named aggregate from `@basenative/components` or `create` from its subpath. ';
+  md += 'The factory creates a view model. For HTML, use `renderComponent(registry, render, name, props)` ';
+  md += 'with `loadRegistry()` and `render` from `@basenative/server`. ';
+  md += 'Root tags and `data-variant` names come from the registry. Props may select alternate markup.\n\n';
+  for (const c of json.registeredComponents) {
+    md += `### \`${c.name}\` · \`${c.signature}\`\n`;
+    if (c.purpose) md += `${c.purpose}\n`;
+    md += `\`${c.subpath}\` · registered root \`<${c.emits.rootTag}>\` · ${variantLine('variant', c.variants.variant)}\n\n`;
+  }
+  md += '## Retained exports\n\n';
+  md += 'The following renderer and custom element axes describe stylesheet rules for `data-bn` contracts.\n\n';
 
   const byPackage = new Map();
   for (const c of json.components) {
@@ -670,10 +748,10 @@ export function renderMarkdown(json) {
   }
 
   for (const [pkg, list] of [...byPackage].sort((a, b) => a[0].localeCompare(b[0]))) {
-    md += `## \`${pkg}\`\n\n`;
+    md += `### \`${pkg}\`\n\n`;
     for (const c of list) {
       const dep = c.deprecated ? ' **[DEPRECATED]**' : '';
-      md += `### \`${c.signature}\`${dep}\n`;
+      md += `#### \`${c.signature}\`${dep}\n`;
       if (c.purpose) md += `${c.purpose}\n`;
       md += `\`${c.file}\``;
       if (c.emits.rootTag) {

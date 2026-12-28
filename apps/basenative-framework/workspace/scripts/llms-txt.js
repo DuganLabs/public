@@ -1,8 +1,11 @@
-import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync as readFile, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, relative, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { buildComponentIndex, MARKDOWN_TOKEN_BUDGET } from './component-index.js';
+
+// Produce the same text on LF and CRLF checkouts.
+const readFileSync = (path, encoding) => readFile(path, encoding).replaceAll('\r\n', '\n');
 
 // Generates llms.txt (package index), llms-full.txt (complete public API
 // surface) and the component index from packages/*/package.json,
@@ -773,7 +776,7 @@ function main() {
     writeFileSync(OUT_COMPONENT_MD, componentMd);
     console.log(`wrote ${OUT_INDEX} (${index.length} chars, ~${Math.ceil(index.length / 4)} tokens)`);
     console.log(`wrote ${OUT_FULL} (${full.length} chars, ~${Math.ceil(full.length / 4)} tokens)`);
-    console.log(`wrote ${OUT_COMPONENT_JSON} (${component.json.counts.components} components)`);
+    console.log(`wrote ${OUT_COMPONENT_JSON} (${component.json.counts.registeredComponents} registered components)`);
     console.log(`wrote ${OUT_COMPONENT_MD} (${componentMd.length} chars, ~${componentTokens} tokens, budget ${MARKDOWN_TOKEN_BUDGET})`);
   }
 }

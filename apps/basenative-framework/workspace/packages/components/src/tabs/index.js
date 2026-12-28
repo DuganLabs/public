@@ -128,8 +128,8 @@ export function create(props) {
     event.preventDefault();
     focused.set(next.value);
     if (activation() === 'automatic') select(next);
-    const doc = (event.currentTarget ?? event.target)?.ownerDocument;
-    doc?.getElementById(tabId(next))?.focus();
+    const button = /** @type {HTMLButtonElement | null} */ (event.currentTarget ?? event.target);
+    button?.ownerDocument?.getElementById(tabId(next))?.focus();
   }
 
   return {

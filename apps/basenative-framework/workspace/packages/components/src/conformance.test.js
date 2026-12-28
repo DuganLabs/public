@@ -38,6 +38,12 @@ const rules = (css) => {
   return out;
 };
 
+it('limits the app shell masthead to the visible header, sidebar and main sequence', () => {
+  const css = read('app-shell/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /body\s*>\s*header\s*\{/);
+  assert.ok(css.includes('header:where(:not([hidden]):has(+ aside[data-variant="sidebar"]:not([hidden]) + main[data-variant="default"]))'));
+});
+
 describe('conformance — the stack primitive (component pages stacked cards with no gap)', () => {
   const shell = rules(read('app-shell/styles.css'));
   const stack = shell.find((r) => /margin-block-start:\s*var\(--spacing-app-shell-stack-gap\)/.test(r.body));
