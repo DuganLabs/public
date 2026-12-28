@@ -11,15 +11,16 @@
 import { layout, monogram } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { withBrand } from '@duganlabs/basenative/brand';
+import { RECORDS_CSS as ADMIN_CSS } from '@duganlabs/basenative/records';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
-import { isPrivateHost, requireOwner } from '@duganlabs/basenative';
+import { bnAppearance, bnButton, bnCard, bnFooter, bnNavbar, bnStatGrid, iconReference, isPrivateHost, requireOwner } from '@duganlabs/basenative';
 
 export const ADMIN_PATH = '/admin';
 export const ADMIN_LINK = {
   href: ADMIN_PATH,
   icon: 'shield',
   title: 'Admin',
-  text: 'Metrics, workspaces, users, activity and flags',
+  text: 'Site workspaces, business accounts and activity',
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -45,71 +46,7 @@ export function resolveAdminApiOrigin(hostname, env = {}) {
   return 'https://api.greenput.com';
 }
 
-export const ADMIN_CSS = String.raw`
-.gp-admin{min-inline-size:0}
-.gp-admin h1{overflow-wrap:anywhere}
-.gp-admin h2{font-size:1.125rem;letter-spacing:-.01em;margin:32px 0 12px}
-.gp-admin section{scroll-margin-top:72px;min-inline-size:0}
-.gp-admin .sec-nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 20px}
-.gp-admin .sec-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bn-border,var(--control-border));background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));text-decoration:none;font-size:.875rem;font-weight:600}
-.gp-admin .sec-nav a:focus-visible,.gp-admin .btn:focus-visible,.gp-admin input:focus-visible,.gp-admin .table-wrap:focus-visible{outline:2px solid var(--bn-accent,var(--accent));outline-offset:2px;scroll-margin-top:72px}
-.gp-admin .panel-box{background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);margin:0 0 20px;min-inline-size:0}
-.gp-admin .auth-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.gp-admin .auth-actions{display:flex;flex-wrap:wrap;gap:8px}
-.gp-admin .btn{font:inherit;font-size:.875rem;font-weight:600;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--bn-border,var(--control-border));background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.gp-admin .btn:disabled{opacity:.6;cursor:not-allowed}
-.gp-admin .btn-primary{background:var(--bn-accent,var(--accent));color:var(--bn-accent-ink,var(--accent-ink));border-color:var(--bn-accent,var(--accent))}
-.gp-admin .btn-danger{color:var(--err);border-color:var(--err)}
-.gp-admin .btn-confirm{border-width:2px;font-weight:700}
-.gp-admin .notice,.gp-admin .alert,.gp-admin .empty{margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bn-surface,var(--surface));font-size:.9375rem;overflow-wrap:anywhere}
-.gp-admin .alert{border-color:var(--err);color:var(--err);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
-.gp-admin .ok-msg{border-color:var(--ok);color:var(--ok);font-weight:600}
-.gp-admin .muted{color:var(--muted);font-size:.875rem;margin:4px 0 0}
-.gp-admin .sec-body{min-height:72px;min-inline-size:0}
-.gp-admin .sec-body[aria-busy="true"]{opacity:.75}
-.gp-admin .search-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:0 0 12px}
-.gp-admin .field{display:grid;gap:6px;flex:1 1 220px;min-inline-size:0}
-.gp-admin .field label{font-size:.875rem;font-weight:600;color:var(--bn-fg,var(--fg))}
-.gp-admin .field input{font:inherit;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--bn-border,var(--control-border));background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));min-inline-size:0;width:100%}
-.gp-admin .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--bn-surface,var(--surface));max-width:100%}
-.gp-admin table{width:100%;border-collapse:collapse;font-size:.875rem}
-.gp-admin caption{text-align:start;padding:12px 14px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)}
-.gp-admin th,.gp-admin td{text-align:start;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}
-.gp-admin thead th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--bn-bg,var(--bg))}
-.gp-admin tbody tr:last-child th,.gp-admin tbody tr:last-child td{border-bottom:none}
-.gp-admin .row-acts{display:flex;flex-wrap:wrap;gap:6px}
-.gp-admin .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
-.gp-admin .pager-info{font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.gp-admin .pager-btns{display:flex;flex-wrap:wrap;gap:8px}
-.gp-admin .ws-detail{margin-top:14px;padding:14px 16px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--bn-surface,var(--surface))}
-.gp-admin .flag-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.gp-admin .flag-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bn-surface,var(--surface))}
-.gp-admin .flag-info{flex:1 1 260px;min-inline-size:0}
-.gp-admin .flag-name{font-weight:700;font-size:.9375rem}
-.gp-admin .flag-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.gp-admin .switch-label{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600;font-size:.875rem}
-.gp-admin .switch-label input[type="checkbox"]{width:24px;height:24px;accent-color:var(--bn-accent,var(--accent));cursor:pointer}
-.gp-admin .state-pill{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--line-strong);font-size:.75rem;font-weight:700}
-.gp-admin .state-on{color:var(--ok);border-color:var(--ok)}
-.gp-admin .state-off{color:var(--muted);border-color:var(--line-strong)}
-dialog.gp-dialog{max-width:min(440px,calc(100vw - 32px));width:100%;padding:20px;border-radius:var(--radius);border:1px solid var(--line-strong);background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));box-shadow:var(--shadow)}
-dialog.gp-dialog::backdrop{background:color-mix(in srgb,var(--fg) 45%,transparent)}
-dialog.gp-dialog h2{margin:0 0 8px;font-size:1.0625rem}
-dialog.gp-dialog p{margin:0 0 16px;color:var(--muted);font-size:.9375rem;overflow-wrap:anywhere}
-dialog.gp-dialog .dlg-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-@media (max-width:640px){
-  .gp-admin .table-wrap{border:none;background:transparent;overflow:visible}
-  .gp-admin table,.gp-admin thead,.gp-admin tbody,.gp-admin tr,.gp-admin th,.gp-admin td{display:block;width:100%}
-  .gp-admin thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .gp-admin tbody{display:grid;gap:10px}
-  .gp-admin tbody tr{border:1px solid var(--line);border-radius:var(--radius);background:var(--bn-surface,var(--surface));padding:8px 12px}
-  .gp-admin tbody th,.gp-admin tbody td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
-  .gp-admin tbody th::before,.gp-admin tbody td::before{content:attr(data-label);font-size:.75rem;font-weight:600;color:var(--muted);flex:0 0 auto}
-  .gp-admin tbody td:last-child{border-bottom:none}
-}
-@media (prefers-reduced-motion:reduce){.gp-admin *,.gp-admin *::before,.gp-admin *::after{transition:none!important;animation:none!important}}
-@media (forced-colors:active){.gp-admin .btn:focus-visible,.gp-admin .sec-nav a:focus-visible{outline:2px solid Highlight}}
-`;
+export { ADMIN_CSS };
 
 export const ADMIN_JS = String.raw`
 (() => {
@@ -165,7 +102,9 @@ export const ADMIN_JS = String.raw`
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  let sessionGeneration = 0;
   async function apiFetch(path, init = {}) {
+    const generation = sessionGeneration;
     const method = (init.method || 'GET').toUpperCase();
     if (!CAN_WRITE && method !== 'GET' && method !== 'HEAD') {
       return { ok: false, status: 403, error: 'Read-only session cannot perform write actions.' };
@@ -178,6 +117,7 @@ export const ADMIN_JS = String.raw`
       });
       let json = null;
       try { json = await res.json(); } catch { json = null; }
+      if (generation !== sessionGeneration) return { ok: false, authRequired: true, error: 'Session changed.' };
       if (res.status === 401 || res.status === 403) {
         return { ok: false, status: res.status, authRequired: true, error: 'Admin sign-in required' };
       }
@@ -215,6 +155,9 @@ export const ADMIN_JS = String.raw`
     const page = Number(meta?.page ?? 1);
     const perPage = Number(meta?.perPage ?? 20) || 20;
     const pages = Math.max(1, Math.ceil(total / perPage));
+    if (pages === 1 && page === 1 && Number.isSafeInteger(meta?.total) && total > 0) {
+      return el('p', { class: 'pager-info', text: total === 1 ? '1 result' : total.toLocaleString('en-US') + ' results' });
+    }
     return el('nav', { class: 'pager', 'aria-label': label },
       el('span', { class: 'pager-info', 'aria-current': 'page', text: 'Page ' + page + ' of ' + pages + ' (' + total + ' total)' }),
       el('div', { class: 'pager-btns' },
@@ -224,67 +167,133 @@ export const ADMIN_JS = String.raw`
     );
   }
 
+  // Only bind explicit, integer-cent amounts. An older API sent a job
+  // subtotal as "revenue". Missing evidence must never look like zero.
+  const whole = n => Number.isSafeInteger(n) && n >= 0;
+  const amount = cents => '$' + Math.floor(cents / 100).toLocaleString('en-US') + '.' +
+    String(cents % 100).padStart(2, '0');
+  let metricRead = 0;
   async function loadMetrics() {
     const box = document.getElementById('metrics-body');
-    renderLoading(box, 'Loading metrics\u2026');
-    const r = await apiFetch('/api/admin/metrics');
-    if (!r.ok) return renderError(box, r.error, loadMetrics);
-    box.setAttribute('aria-busy', 'false');
-    const d = r.json?.data || {};
-    const items = [
-      ['Workspaces', String(d.workspaces ?? 0)],
-      ['Users', String(d.users ?? 0)],
-      ['Leads', String(d.leads ?? 0)],
-      ['Jobs', String(d.jobs ?? 0)],
-      ['Revenue', '$' + Number(d.revenue ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
-    ];
-    box.replaceChildren(
-      el('dl', { class: 'stats', 'aria-label': 'Platform metrics' },
-        ...items.map(([k, v]) => el('div', { class: 'stat' }, el('dt', { text: k }), el('dd', { text: v }))),
-      ),
+    const read = ++metricRead;
+    const retry = box.contains(document.activeElement);
+    renderLoading(box, 'Loading platform records…');
+    const r = await apiFetch('/api/admin/metrics', { cache: 'no-store' });
+    if (read !== metricRead) return;
+    const data = r.json?.data;
+    if (!r.ok || !data || typeof data !== 'object' || Array.isArray(data)) {
+      renderError(box, r.authRequired ? r.error : 'Platform records are unavailable.', loadMetrics);
+    } else {
+      const view = document.getElementById('metric-template').content.cloneNode(true);
+      // The current API includes a job subtotal only. Never present that as a payment.
+      if (!data.records) {
+        view.querySelector('[data-commercial]').replaceChildren(
+          el('p', { class: 'sub', text: 'Payment and fee totals are unavailable for these counts.' }),
+        );
+      }
+      for (const field of view.querySelectorAll('[data-count]')) {
+        const count = data[field.dataset.count];
+        field.textContent = whole(count) ? count.toLocaleString('en-US') : 'Unknown';
+      }
+      for (const field of view.querySelectorAll('[data-record]')) {
+        const key = field.dataset.record;
+        const record = data.records?.[key];
+        if (!whole(record?.count) || !whole(record?.cents) || (!record.count && record.cents)) continue;
+        field.textContent = amount(record.cents);
+        const count = view.querySelector('[data-detail="' + key + '"]');
+        const noun = count.dataset.unit;
+        count.textContent = record.count.toLocaleString('en-US') + ' ' + noun + (record.count === 1 ? '' : 's');
+      }
+      box.replaceChildren(view);
+      box.setAttribute('aria-busy', 'false');
+    }
+    if (retry && document.activeElement === document.body) document.getElementById('h-metrics').focus();
+  }
+
+  const displayName = user => ((user.first_name || '') + ' ' + (user.last_name || '')).trim();
+  function displayLabel(value) {
+    if (typeof value !== 'string') return '';
+    const label = value.replace(/[_-]+/g, ' ').trim();
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
+  const calendar = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  function recordTime(raw) {
+    // D1's datetime('now') and the API's ISO timestamps both represent UTC.
+    if (typeof raw !== 'string') return null;
+    const iso = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(raw) ? raw.replace(' ', 'T') + 'Z' : raw;
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(iso)) return null;
+    const date = new Date(iso);
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 19) !== iso.slice(0, 19)) return null;
+    return { iso, day: calendar.format(date), clock: iso.slice(11, 19) };
+  }
+
+  // Keep table relationships when BaseNative stacks cells at phone widths.
+  function recordTable(title, columns, rows) {
+    return el('table', { role: 'table' },
+      el('caption', { text: title }),
+      el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' },
+        ...columns.map(text => el('th', { role: 'columnheader', scope: 'col', text })))),
+      el('tbody', { role: 'rowgroup' }, ...rows.map(cells => el('tr', { role: 'row' },
+        ...cells.map((value, i) => el(i ? 'td' : 'th', {
+          role: i ? 'cell' : 'rowheader', scope: i ? undefined : 'row', 'data-label': columns[i],
+        }, value))))),
     );
   }
 
+  let workspaceRead = 0, userRead = 0, detailRead = 0;
   async function openWorkspaceDetail(id, detailBox) {
+    const read = ++detailRead;
     renderLoading(detailBox, 'Loading workspace details\u2026');
     const r = await apiFetch('/api/admin/workspaces/' + encodeURIComponent(id));
-    if (!r.ok) return renderError(detailBox, r.error, () => openWorkspaceDetail(id, detailBox));
+    if (read !== detailRead || !detailBox.isConnected) return;
+    if (!r.ok || r.json?.data?.id !== id || !Array.isArray(r.json?.data?.users)) {
+      return renderError(detailBox, r.error || 'Workspace details are unavailable.', () => openWorkspaceDetail(id, detailBox));
+    }
     detailBox.setAttribute('aria-busy', 'false');
-    const w = r.json?.data || {};
-    const users = Array.isArray(w.users) ? w.users : [];
+    const w = r.json.data;
+    const users = w.users;
+    const billing = new Map([['trialing','Trial'],['active','Active'],['past_due','Past due'],
+      ['canceled','Canceled'],['trial_expired','Trial expired']]);
+    const created = recordTime(w.created_at);
+    const detail = (label, value) => el('div', null, el('dt', { text: label }), el('dd', null, value));
     detailBox.replaceChildren(
-      el('div', { class: 'ws-detail', role: 'region', 'aria-label': 'Workspace details' },
-        el('h3', { text: (w.name || id) + ' (' + id + ')' }),
-        el('p', { class: 'muted', text: 'Plan: ' + (w.plan || 'default') + ' · Created: ' + (w.created_at || 'unknown') }),
+      el('div', { class: 'ws-detail', 'data-bn': 'record-detail', role: 'region', 'aria-label': 'Workspace details' },
+        el('h3', { tabindex: '-1', text: w.name || 'Workspace details' }),
+        el('dl', null,
+          detail('Workspace ID', String(id)),
+          detail('Billing', billing.get(w.billing_status) || 'Unknown'),
+          detail('Created', created ? el('time', { datetime: created.iso, text: created.day + ' · ' + created.clock + ' UTC' }) : 'Unknown'),
+        ),
         users.length
-          ? el('ul', null, ...users.map((u) => el('li', { text: (u.first_name || '') + ' ' + (u.last_name || '') + ' · ' + (u.email || '') + ' (' + (u.role || 'member') + ')' })))
+          ? el('ul', { 'aria-label': 'Workspace users' }, ...users.map((u) => el('li', {
+            text: [displayName(u), u.email, displayLabel(u.role)].filter(Boolean).join(' · ') || 'User details unknown',
+          })))
           : el('p', { class: 'muted', text: 'No users in this workspace.' }),
       ),
     );
+    detailBox.querySelector('h3').focus({ preventScroll: true });
+    detailBox.querySelector('[data-bn="record-detail"]').scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 
   async function loadWorkspaces() {
+    const read = ++workspaceRead;
+    detailRead++;
     const box = document.getElementById('workspaces-body');
     renderLoading(box, 'Loading workspaces\u2026');
     const qs = new URLSearchParams({ page: String(state.wsPage), per_page: '20' });
     if (state.wsQuery) qs.set('q', state.wsQuery);
     const r = await apiFetch('/api/admin/workspaces?' + qs.toString());
+    if (read !== workspaceRead) return;
     if (!r.ok) return renderError(box, r.error, loadWorkspaces);
     const rows = Array.isArray(r.json?.data) ? r.json.data : [];
     if (!rows.length) return renderEmpty(box, state.wsQuery ? 'No workspaces match that search.' : 'No workspaces found.');
     box.setAttribute('aria-busy', 'false');
     const detailBox = el('div', { id: 'ws-detail-slot' });
     const statusBox = el('p', { id: 'ws-action-status', class: 'notice', role: 'status', 'aria-live': 'polite', hidden: true });
-    const table = el('table', null,
-      el('caption', { text: 'Workspaces' }),
-      el('thead', null, el('tr', null,
-        el('th', { scope: 'col', text: 'Workspace' }),
-        el('th', { scope: 'col', text: 'Users' }),
-        el('th', { scope: 'col', text: 'Leads' }),
-        el('th', { scope: 'col', text: 'Jobs' }),
-        el('th', { scope: 'col', text: 'Actions' }),
-      )),
-      el('tbody', null, ...rows.map((w) => {
+    const count = value => whole(value) ? value.toLocaleString('en-US') : 'Unknown';
+    const table = recordTable('Workspaces', ['Workspace', 'Users', 'Leads', 'Jobs', 'Actions'],
+      rows.map((w) => {
         const name = w.name || w.id;
         const acts = el('div', { class: 'row-acts' },
           el('button', { type: 'button', class: 'btn', text: 'Details', 'aria-label': 'View details for ' + name, onclick: () => openWorkspaceDetail(w.id, detailBox) }),
@@ -296,53 +305,35 @@ export const ADMIN_JS = String.raw`
             onclick: (ev) => openDeleteDialog({ id: w.id, name, trigger: ev.currentTarget, statusBox }),
           }) : null,
         );
-        return el('tr', null,
-          el('th', { scope: 'row', 'data-label': 'Workspace', text: name }),
-          el('td', { 'data-label': 'Users', text: String(w.user_count ?? 0) }),
-          el('td', { 'data-label': 'Leads', text: String(w.lead_count ?? 0) }),
-          el('td', { 'data-label': 'Jobs', text: String(w.job_count ?? 0) }),
-          el('td', { 'data-label': 'Actions' }, acts),
-        );
-      })),
+        return [name, count(w.user_count), count(w.lead_count), count(w.job_count), acts];
+      }),
     );
     box.replaceChildren(
       statusBox,
-      el('div', { class: 'table-wrap', role: 'region', 'aria-labelledby': 'h-workspaces', tabindex: '0' }, table),
+      el('div', { class: 'table-wrap', role: 'region', 'aria-labelledby': 'h-workspaces' }, table),
       renderPager(r.json?.meta, 'Workspaces', (p) => { state.wsPage = p; loadWorkspaces(); }),
       detailBox,
     );
   }
 
   async function loadUsers() {
+    const read = ++userRead;
     const box = document.getElementById('users-body');
     renderLoading(box, 'Loading users\u2026');
     const qs = new URLSearchParams({ page: String(state.usersPage), per_page: '20' });
     if (state.usersQuery) qs.set('q', state.usersQuery);
     const r = await apiFetch('/api/admin/users?' + qs.toString());
+    if (read !== userRead) return;
     if (!r.ok) return renderError(box, r.error, loadUsers);
     const rows = Array.isArray(r.json?.data) ? r.json.data : [];
     if (!rows.length) return renderEmpty(box, state.usersQuery ? 'No users match that search.' : 'No users found.');
     box.setAttribute('aria-busy', 'false');
-    const table = el('table', null,
-      el('caption', { text: 'Users' }),
-      el('thead', null, el('tr', null,
-        el('th', { scope: 'col', text: 'Name' }),
-        el('th', { scope: 'col', text: 'Email' }),
-        el('th', { scope: 'col', text: 'Role' }),
-        el('th', { scope: 'col', text: 'Workspace' }),
-      )),
-      el('tbody', null, ...rows.map((u) => {
-        const fullName = ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.id;
-        return el('tr', null,
-          el('th', { scope: 'row', 'data-label': 'Name', text: fullName }),
-          el('td', { 'data-label': 'Email', text: u.email || '' }),
-          el('td', { 'data-label': 'Role', text: u.role || '' }),
-          el('td', { 'data-label': 'Workspace', text: u.workspace_name || 'None' }),
-        );
-      })),
+    const table = recordTable('Users', ['Name', 'Email', 'Role', 'Workspace'],
+      rows.map(u => [displayName(u) || 'Name unavailable', u.email || 'Unknown',
+        displayLabel(u.role) || 'Unknown', u.workspace_name || 'None']),
     );
     box.replaceChildren(
-      el('div', { class: 'table-wrap', role: 'region', 'aria-labelledby': 'h-users', tabindex: '0' }, table),
+      el('div', { class: 'table-wrap', role: 'region', 'aria-labelledby': 'h-users' }, table),
       renderPager(r.json?.meta, 'Users', (p) => { state.usersPage = p; loadUsers(); }),
     );
   }
@@ -353,29 +344,35 @@ export const ADMIN_JS = String.raw`
     const qs = new URLSearchParams({ page: String(state.actPage), per_page: '20' });
     const r = await apiFetch('/api/admin/activity?' + qs.toString());
     if (!r.ok) return renderError(box, r.error, loadActivity);
-    const rows = Array.isArray(r.json?.data) ? r.json.data : [];
+    const rows = r.json?.data;
+    if (!Array.isArray(rows)) return renderError(box, 'Activity is unavailable.', loadActivity);
     if (!rows.length) return renderEmpty(box, 'No recent activity recorded.');
     box.setAttribute('aria-busy', 'false');
-    const table = el('table', null,
-      el('caption', { text: 'Recent activity' }),
-      el('thead', null, el('tr', null,
-        el('th', { scope: 'col', text: 'Action' }),
-        el('th', { scope: 'col', text: 'Workspace' }),
-        el('th', { scope: 'col', text: 'Actor' }),
-        el('th', { scope: 'col', text: 'When' }),
-      )),
-      el('tbody', null, ...rows.map((a) => {
-        const actor = ((a.first_name || '') + ' ' + (a.last_name || '')).trim() || a.user_id || 'System';
-        return el('tr', null,
-          el('th', { scope: 'row', 'data-label': 'Action', text: a.action || a.type || a.id || 'Event' }),
-          el('td', { 'data-label': 'Workspace', text: a.workspace_name || 'None' }),
-          el('td', { 'data-label': 'Actor', text: actor }),
-          el('td', { 'data-label': 'When', text: a.created_at || '' }),
-        );
-      })),
-    );
+    // Keep the API's order and page boundaries, including ties. Only group adjacent days.
+    const groups = [];
+    let day, list;
+    for (const row of rows) {
+      const stamp = recordTime(row.created_at);
+      const heading = stamp ? stamp.day + ' · UTC' : 'Date unavailable';
+      if (heading !== day) {
+        day = heading;
+        const id = 'activity-day-' + groups.length;
+        list = el('ul', { 'data-grouped': 'true', 'aria-labelledby': id, role: 'list' });
+        groups.push(el('div', { class: 'grouped-list inset activity-log', 'data-bn': 'grouped-list', 'data-variant': 'inset' },
+          el('h3', { id, class: 'grouped-heading', text: heading }), list));
+      }
+      const actor = displayName(row);
+      const action = row.action === 'paid' ? 'Marked paid' : displayLabel(row.action) || 'Activity recorded';
+      list.appendChild(el('li', { class: 'grouped-row', 'data-bn': 'list-row' },
+        el('div', { class: 'grouped-copy' },
+          el('b', { text: action }),
+          el('span', { class: 'grouped-detail', text: (row.workspace_name || 'Workspace unknown') + ' · ' +
+            (actor ? 'By ' + actor : 'Actor unknown') })),
+        stamp ? el('time', { class: 'grouped-detail', datetime: stamp.iso, text: stamp.clock }) : null,
+      ));
+    }
     box.replaceChildren(
-      el('div', { class: 'table-wrap', role: 'region', 'aria-labelledby': 'h-activity', tabindex: '0' }, table),
+      ...groups,
       renderPager(r.json?.meta, 'Activity', (p) => { state.actPage = p; loadActivity(); }),
     );
   }
@@ -419,15 +416,17 @@ export const ADMIN_JS = String.raw`
       const ctrl = CAN_WRITE
         ? el('div', { class: 'flag-ctrl' },
             pill,
-            el('label', { class: 'switch-label', for: id },
+            el('label', { class: 'record-switch', for: id },
               el('input', {
                 id,
                 type: 'checkbox',
                 role: 'switch',
+                'data-bn': 'checkbox',
+                'data-variant': 'switch',
+                'aria-label': f.name,
                 checked: Boolean(f.enabled),
                 onchange: (ev) => patchFlag(f.name, Boolean(ev.target.checked), statusEl, loadFlags),
               }),
-              el('span', { text: f.enabled ? 'Turn off' : 'Turn on' }),
             ),
           )
         : el('div', { class: 'flag-ctrl' }, pill);
@@ -543,9 +542,30 @@ export const ADMIN_JS = String.raw`
     }
   }
 
+  function clearRecords() {
+    sessionGeneration++;
+    workspaceRead++;
+    userRead++;
+    detailRead++;
+    metricRead++;
+    state.wsQuery = state.usersQuery = '';
+    state.wsPage = state.usersPage = state.actPage = 1;
+    for (const field of main.querySelectorAll('input[type=search]')) field.value = '';
+    for (const section of main.querySelectorAll('section')) {
+      section.hidden = true;
+      const box = section.querySelector('.sec-body');
+      if (box) box.replaceChildren();
+    }
+    main.querySelector('nav[aria-label="Admin sections"]').hidden = true;
+  }
+
   async function adminLogout() {
-    await apiFetch('/api/admin/auth/logout', { method: 'POST' });
-    authMsg.textContent = 'Signed out of GreenPut Admin.';
+    clearRecords();
+    const result = await apiFetch('/api/admin/auth/logout', { method: 'POST' });
+    if (!result.ok && !result.authRequired) {
+      authMsg.textContent = 'Could not confirm sign-out. Try signing out again.';
+      return;
+    }
     await initSession();
   }
 
@@ -554,26 +574,28 @@ export const ADMIN_JS = String.raw`
   }
 
   async function initSession() {
+    clearRecords();
     authActions.replaceChildren();
     const me = await apiFetch('/api/admin/auth/me');
     if (me.ok && me.json?.data?.user) {
       const u = me.json.data.user;
-      authMsg.textContent = 'Admin API session active (' + (u.email || 'admin') + ').';
+      authMsg.textContent = 'Signed in to GreenPut Admin as ' + (u.email || 'admin') + '.';
       if (CAN_WRITE) {
         authActions.appendChild(el('button', { type: 'button', class: 'btn', text: 'Sign out admin', onclick: adminLogout }));
       }
+      for (const section of main.querySelectorAll('section')) section.hidden = false;
+      main.querySelector('nav[aria-label="Admin sections"]').hidden = false;
       await loadAllSections();
       return;
     }
     authMsg.textContent = CAN_WRITE
       ? 'Admin sign-in required to load GreenPut API data.'
-      : 'Admin sign-in required (read-only preview session cannot sign in or mutate data).';
+      : 'Admin sign-in required. This read-only preview cannot start an admin session.';
     if (CAN_WRITE) {
       const signInBtn = el('button', { type: 'button', class: 'btn btn-primary', text: 'Sign in with admin passkey' });
       signInBtn.addEventListener('click', () => adminPasskeySignIn(signInBtn));
       authActions.appendChild(signInBtn);
     }
-    await loadAllSections();
   }
 
   const wsForm = document.getElementById('ws-search-form');
@@ -600,61 +622,107 @@ const brandEl = (c) => (hasMark(c)
   ? raw(`<span class="mark mark-svg" aria-hidden="true">${inlineMark(c)}</span>`)
   : html`<span class="mark" aria-hidden="true">${monogram(c)}</span>`);
 
-export function adminPage(content, { nonce, email = '', role = 'reader', apiOrigin = 'https://api.greenput.com', home = '/', logout = '/logout' }) {
+function platformMetrics() {
+  const counts = [['workspaces', 'Workspaces'], ['users', 'Users'], ['leads', 'Leads'], ['jobs', 'Jobs']];
+  const records = [
+    ['jobValue', 'Job value', 'non-cancelled job'],
+    ['customerPayments', 'Customer payments', 'successful payment'],
+    ['pendingFees', 'Pending GreenPut fees', 'pending booking fee'],
+    ['paidFees', 'Paid GreenPut fees', 'paid booking fee'],
+  ];
+  return html`<template id="metric-template">
+    ${bnStatGrid({ ariaLabel: 'Platform counts', stats: counts.map(([key, label]) => ({
+      label, value: html`<span data-count="${key}">Unknown</span>`,
+    })) })}
+    <div data-commercial><h3>Commercial records</h3>
+    <p class="sub">All workspaces · USD · Settlement and net revenue are unverified.</p>
+    ${bnStatGrid({ ariaLabel: 'Commercial records in USD', attrs: { 'data-layout': 'detailed' },
+      stats: records.map(([key, label, unit]) => ({
+        label, value: html`<span data-record="${key}">Unknown</span>`,
+        detail: html`<span data-detail="${key}" data-unit="${unit}">Records unavailable</span>`,
+      })),
+    })}
+    <p class="sub">Job value includes scheduled work. Customer payments exclude refunded records. GreenPut fees are billed separately to the business.</p></div>
+  </template>`;
+}
+
+function searchRecords(key, label, hint) {
+  return html`<div class="tools"><search aria-label="${label}">
+    <form id="${key}-search-form" class="search">
+      <label class="sr-only" for="${key}-q">${label}</label>
+      <input id="${key}-q" type="search" placeholder="${hint}" autocapitalize="off" autocomplete="off">
+      ${bnButton({ variant: 'ghost', type: 'submit', label: 'Search', ariaLabel: label })}
+    </form>
+  </search></div>`;
+}
+
+function siteDirectory(sites) {
+  return html`<nav data-bn="directory" aria-labelledby="h-sites">
+    <h2 id="h-sites">Site workspaces</h2>
+    <div class="hub">${sites.map(({ content, mount }) => bnCard({
+      variant: 'hub', title: content.name, subtitle: content.domain,
+      href: 'https://private.' + content.domain + (mount || '/'),
+      trailingIcon: raw(iconReference('outward')), rel: 'noreferrer',
+    }))}</div>
+  </nav>`;
+}
+
+export function adminPage(content, { nonce, email = '', role = 'reader', apiOrigin = 'https://api.greenput.com', home = '/', logout = '/logout', sites = [] }) {
   const c = withBrand(content);
   const canWrite = role === 'owner';
   const body = html`<div class="app">
-<header class="bar"><div class="wrap">
-  <a class="brand" href="${home}">${brandEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who">${email ? html`<span>${email}</span>` : ''}<a href="${home}">Hub</a><a href="${logout}">Sign out</a></div>
-</div></header>
+${bnNavbar({
+  brandName: c.name, brandMark: brandEl(c), brandPill: 'Private', brandHref: home, variant: 'bar',
+  trailing: html`<div class="who"><a href="${home}">Hub</a><a href="${logout}">Sign out</a></div>`,
+})}
 <style nonce="${nonce}">${raw(ADMIN_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page gp-admin" data-api-origin="${apiOrigin}" data-can-write="${String(canWrite)}">
-  <h1>Admin</h1>
-  <p class="sub">Platform admin for GreenPut via <code>${apiOrigin}/api/admin/*</code>. Owner passkey gate and admin API session stay separate.</p>
-  <noscript><p class="notice" role="status">JavaScript is required to load live admin data from api.greenput.com. Enable scripts to sign in with your admin passkey.</p></noscript>
-  <nav class="sec-nav" aria-label="Admin sections">
-    <a href="#sec-metrics">Metrics</a>
-    <a href="#sec-workspaces">Workspaces</a>
-    <a href="#sec-users">Users</a>
-    <a href="#sec-activity">Activity</a>
-    <a href="#sec-flags">Flags</a>
-  </nav>
+<main id="main" tabindex="-1" class="wrap page gp-admin" data-bn="records" data-api-origin="${apiOrigin}" data-can-write="${String(canWrite)}">
+  <div class="bar-inline">
+    <h1>Admin</h1>
+    ${canWrite ? html`<nav class="chips" aria-label="GreenPut portals">
+      ${bnButton({ href: 'https://app.greenput.com/login', label: 'Business portal', variant: 'ghost', iconEnd: raw(iconReference('outward')), rel: 'noreferrer' })}
+      ${bnButton({ href: 'https://app.greenput.com/portal/login', label: 'Customer portal', variant: 'ghost', iconEnd: raw(iconReference('outward')), rel: 'noreferrer' })}
+    </nav>` : ''}
+  </div>
+  ${canWrite && sites.length ? siteDirectory(sites) : ''}
+  <div class="bar-inline">
+    <h2>Business accounts</h2>
+    <nav aria-label="Admin sections" hidden><div class="chips">
+      ${['Workspaces', 'Users', 'Activity', 'Flags'].map(label =>
+        bnButton({ href: '#sec-' + label.toLowerCase(), label, variant: 'chip' }))}
+    </div></nav>
+  </div>
+  <noscript><p class="notice" role="status">Enable JavaScript to load platform records and sign in with your admin passkey.</p></noscript>
   <div class="panel-box" role="region" aria-label="Admin API session">
     <div class="auth-row">
       <p id="admin-auth-msg" role="status" aria-live="polite">Checking admin API session…</p>
       <div id="admin-auth-actions" class="auth-actions"></div>
     </div>
   </div>
-  <section id="sec-metrics" aria-labelledby="h-metrics">
-    <h2 id="h-metrics">Metrics</h2>
+  <section hidden id="sec-metrics" aria-labelledby="h-metrics">
+    <h2 id="h-metrics" tabindex="-1">Platform metrics</h2>
+    ${platformMetrics()}
     <div id="metrics-body" class="sec-body"></div>
   </section>
-  <section id="sec-workspaces" aria-labelledby="h-workspaces">
+  <section hidden id="sec-workspaces" aria-labelledby="h-workspaces">
     <h2 id="h-workspaces">Workspaces</h2>
-    <form id="ws-search-form" class="search-bar" role="search" aria-label="Search workspaces">
-      <div class="field"><label for="ws-q">Search workspaces</label><input id="ws-q" name="q" type="search" autocomplete="off" placeholder="Name or email"></div>
-      <button type="submit" class="btn">Search</button>
-    </form>
+    ${searchRecords('ws', 'Search workspaces', 'Workspace name or email')}
     <div id="workspaces-body" class="sec-body"></div>
   </section>
-  <section id="sec-users" aria-labelledby="h-users">
+  <section hidden id="sec-users" aria-labelledby="h-users">
     <h2 id="h-users">Users</h2>
-    <form id="usr-search-form" class="search-bar" role="search" aria-label="Search users">
-      <div class="field"><label for="usr-q">Search users</label><input id="usr-q" name="q" type="search" autocomplete="off" placeholder="Name or email"></div>
-      <button type="submit" class="btn">Search</button>
-    </form>
+    ${searchRecords('usr', 'Search users', 'User name or email')}
     <div id="users-body" class="sec-body"></div>
   </section>
-  <section id="sec-activity" aria-labelledby="h-activity">
+  <section hidden id="sec-activity" aria-labelledby="h-activity">
     <h2 id="h-activity">Activity</h2>
     <div id="activity-body" class="sec-body"></div>
   </section>
-  <section id="sec-flags" aria-labelledby="h-flags">
+  <section hidden id="sec-flags" aria-labelledby="h-flags">
     <h2 id="h-flags">Flags</h2>
     <div id="flags-body" class="sec-body"></div>
   </section>
-  ${canWrite ? html`<dialog id="gp-delete-dialog" class="gp-dialog" aria-labelledby="gp-delete-title" aria-describedby="gp-delete-desc">
+  ${canWrite ? html`<dialog id="gp-delete-dialog" class="gp-dialog" data-bn="record-dialog" aria-labelledby="gp-delete-title" aria-describedby="gp-delete-desc">
     <h2 id="gp-delete-title">Delete workspace?</h2>
     <p id="gp-delete-desc">Permanently delete this workspace?</p>
     <div class="dlg-actions">
@@ -662,7 +730,7 @@ export function adminPage(content, { nonce, email = '', role = 'reader', apiOrig
       <button type="button" class="btn btn-danger btn-confirm" data-dlg-confirm>Delete workspace</button>
     </div>
   </dialog>` : ''}
-</main></div>`;
+</main>${bnFooter({ className: 'owner-footer', content: html`<span>GreenPut · ${email || 'Private admin'}</span>${bnAppearance()}` })}</div>`;
 
   return layout(c, {
     title: `Admin · ${c.name}`,
@@ -670,6 +738,7 @@ export function adminPage(content, { nonce, email = '', role = 'reader', apiOrig
     nonce,
     body,
     path: ADMIN_PATH,
+    bodyClass: 'owner-portal',
     noindex: true,
     scripts: `<script nonce="${nonce}">${ADMIN_JS}</script>`,
   });
@@ -679,7 +748,7 @@ export function adminPage(content, { nonce, email = '', role = 'reader', apiOrig
  * Route handler for private.greenput.com/admin behind requireOwner.
  * Returns a Response if the request targets /admin on the private host, or null otherwise.
  */
-export async function adminRoute(request, env, { content, login = '/login', home = '/', logout = '/logout' }) {
+export async function adminRoute(request, env, { content, login = '/login', home = '/', logout = '/logout', sites = [] }) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (path !== ADMIN_PATH) return null;
@@ -706,7 +775,7 @@ export async function adminRoute(request, env, { content, login = '/login', home
 
   const nonce = nonceOf();
   const apiOrigin = resolveAdminApiOrigin(url.hostname, env);
-  const page = adminPage(content, { nonce, email: who.email ?? '', role: who.role, apiOrigin, home, logout });
+  const page = adminPage(content, { nonce, email: who.email ?? '', role: who.role, apiOrigin, home, logout, sites });
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'content-security-policy': [
@@ -714,6 +783,7 @@ export async function adminRoute(request, env, { content, login = '/login', home
       `script-src 'nonce-${nonce}'`,
       `style-src 'nonce-${nonce}'`,
       "img-src 'self' data:",
+      "font-src 'self'",
       `connect-src 'self' ${apiOrigin}`,
       "frame-src 'none'",
       "form-action 'self'",
