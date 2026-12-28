@@ -22,6 +22,20 @@ function domError(name: string): Error {
 }
 
 describe('classifyAuthError', () => {
+  it('identifies an unsupported portal address only by its exact API status and code', () => {
+    const code = 'RP_ORIGIN_UNSUPPORTED';
+    expect(classifyAuthError(apiError({ status: 400, code }))).toBe(
+      'wrong-origin',
+    );
+    expect(classifyAuthError(apiError({ status: 400, message: code }))).toBe(
+      'unknown',
+    );
+    expect(classifyAuthError(apiError({ status: 403, code }))).toBe(
+      'no-credential',
+    );
+    expect(classifyAuthError(apiError({ status: 500, code }))).toBe('server');
+  });
+
   it('calls a 429 a rate limit, not a network problem', () => {
     // The case /login got wrong in production: authRateLimit allows five
     // requests a minute across all of /api/auth/*, and /login fires

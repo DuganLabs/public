@@ -15,6 +15,8 @@ export type AuthErrorKind =
   | 'rate-limited'
   /** No response at all — offline, DNS, CORS, timeout. */
   | 'offline'
+  /** This portal address cannot use the configured relying party. */
+  | 'wrong-origin'
   /** The server rejected the credential, or has none for this user. */
   | 'no-credential'
   /** The user dismissed the prompt, or the device offered nothing to pick. */
@@ -74,6 +76,9 @@ export function classifyAuthError(err: unknown): AuthErrorKind {
     // status 0 is the client's own "no response arrived" — network_error or
     // timeout. It is the only case where "check your connection" is honest.
     if (failure.status === 0) return 'offline';
+    if (failure.status === 400 && failure.code === 'RP_ORIGIN_UNSUPPORTED') {
+      return 'wrong-origin';
+    }
     if (
       failure.status === 401 ||
       failure.status === 403 ||

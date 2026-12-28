@@ -81,6 +81,41 @@ describe('renderLoginRoute', () => {
     expect(errorBanner?.textContent?.length).toBeGreaterThan(20);
   });
 
+  it('uses the sign-in response code to explain the address problem without retrying', async () => {
+    const fake = createFakeFetch();
+    const path = '/api/auth/webauthn/login/options';
+    fake.respond(path, () =>
+      jsonResponse(
+        {
+          error: {
+            code: 'RP_ORIGIN_UNSUPPORTED',
+            message: 'Internal address details',
+          },
+        },
+        { status: 400 },
+      ),
+    );
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    const view = renderLoginRoute(deps);
+    dispose = view.dispose;
+    const submit = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid="login-passkey-button"]',
+    );
+    if (!submit) throw new Error('Missing business passkey button');
+    submit.click();
+    await tick();
+
+    expect(deps.auth.errorKind()).toBe('wrong-origin');
+    const banner = view.element.querySelector('[data-bn-error]');
+    expect(banner?.hasAttribute('hidden')).toBe(false);
+    expect(banner?.textContent).toBe(LOGIN_MESSAGES['wrong-origin']);
+    expect(banner?.textContent).toContain('original business portal address');
+    expect(view.element.textContent).not.toMatch(
+      /Internal address details|RP_ORIGIN_UNSUPPORTED/,
+    );
+    expect(fake.calls.map((call) => call.url)).toEqual([path]);
+  });
+
   it('tells a rate limit apart from a network failure', () => {
     // The bug this replaces: one sentence — "Check your connection and try
     // again." — for every failure. It was a lie for a 429, and worse, the

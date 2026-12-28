@@ -12,7 +12,10 @@
 import { effect, signal } from '@basenative/runtime';
 import { resolveGreenPutApiBase } from '@basenative/fetch';
 import { platformMark } from '../../brand.generated.js';
-import { enrollCustomerPasskey } from './customer-passkey.js';
+import {
+  customerPasskeyGuidance,
+  enrollCustomerPasskey,
+} from './customer-passkey.js';
 import {
   CommsSyncEngine,
   type CommsEngineStatus,
@@ -849,7 +852,12 @@ export function renderPortalHomeRoute(
       if (err instanceof Error && err.name === 'NotAllowedError') {
         headerNotice.set('Passkey enrollment cancelled.');
       } else {
-        errorMsg.set('Failed to enroll passkey on this device.');
+        errorMsg.set(
+          customerPasskeyGuidance(
+            err,
+            'Failed to enroll passkey on this device.',
+          ),
+        );
       }
     } finally {
       enrollPasskeyBtn.disabled = false;

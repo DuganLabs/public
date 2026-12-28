@@ -1,9 +1,6 @@
 // ── WebAuthn relying-party origin refusal ─────────────────────
-// Shared by BOTH passkey surfaces: routes/webauthn.ts (the contractor app) and
-// routes/admin.ts (the admin app). Each builds its own near-identical RP config
-// — rpConfig and adminRpConfig — and each calls the same two library functions,
-// so each had the same unhandled throw. One helper, so fixing one cannot leave
-// the other behind again.
+// Registration and sign-in use the same refusal handler. Keep customer,
+// contractor and admin diagnostics distinct even when the RP ID is shared.
 
 import { decodeUtf8 } from './base64url';
 import type { Env } from '../env';
@@ -11,7 +8,7 @@ import { error } from './response';
 import { trackError } from './error-tracker';
 
 /** Which passkey surface asked — recorded on the log line and the D1 row. */
-export type RpSurface = 'contractor' | 'admin';
+export type RpSurface = 'contractor' | 'customer' | 'admin';
 
 export interface RpOriginRefusalInput {
   /** The error the library threw. Rethrown by the caller if this returns null. */

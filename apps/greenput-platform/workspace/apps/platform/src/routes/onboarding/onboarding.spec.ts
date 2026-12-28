@@ -912,6 +912,27 @@ describe('onboarding — passkey enrolment step', () => {
     expect(primary(root).textContent).toBe(PASSKEY_BUTTON_LABELS.enrolled);
   });
 
+  it('directs setup back to the original business portal without retrying registration', async () => {
+    const failure = Object.assign(new Error('Internal address details'), {
+      name: 'ApiError',
+      status: 400,
+      code: 'RP_ORIGIN_UNSUPPORTED',
+    });
+    const { root, webauthn } = await mountAtPasskeyStep({
+      register: () => Promise.reject(failure),
+    });
+    await clickPrimary(root);
+    await tick();
+
+    const note = q(root, 'onboarding-passkey-note').textContent;
+    expect(note).toBe(PASSKEY_STEP_MESSAGES['wrong-origin']);
+    expect(note).toContain('original business portal address');
+    expect(root.textContent).not.toMatch(
+      /Internal address details|RP_ORIGIN_UNSUPPORTED/,
+    );
+    expect(webauthn.registerCalls).toHaveLength(1);
+  });
+
   it('says what a rate limit is, rather than blaming the network', async () => {
     const limited = Object.assign(new Error('Too many requests'), {
       name: 'ApiError',
@@ -986,6 +1007,7 @@ describe('onboarding — passkey enrolment step', () => {
     const kinds: AuthErrorKind[] = [
       'rate-limited',
       'offline',
+      'wrong-origin',
       'no-credential',
       'cancelled',
       'no-prompt',

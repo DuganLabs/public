@@ -43,6 +43,8 @@ export const LOGIN_MESSAGES: Record<AuthErrorKind, string> = {
   'rate-limited':
     'Too many sign-in attempts from this network. Wait a minute, then try again — or use the recovery link below if you cannot wait.',
   offline: "We couldn't reach Greenput. Check your connection and try again.",
+  'wrong-origin':
+    'Passkey sign-in is unavailable here. Use your original business portal address to sign in.',
   'no-credential':
     'This passkey did not match a business account. Choose your business passkey or switch to the customer or owner sign-in below.',
   cancelled:

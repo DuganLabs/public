@@ -167,6 +167,8 @@ export const PASSKEY_STEP_MESSAGES: Record<AuthErrorKind, string> = {
     'Too many attempts from this network in the last minute. Wait a minute and try again — you are still signed in, so nothing is lost.',
   offline:
     "We couldn't reach Greenput to save the passkey. Check your connection and try again.",
+  'wrong-origin':
+    'You cannot add a passkey here. Use your original business portal address to continue setup.',
   'no-credential':
     "Greenput couldn't confirm who you are, so it wouldn't save a passkey. Reload this page and try again.",
   cancelled:
@@ -665,11 +667,8 @@ export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
         tone: 'good',
         text: 'Passkey saved. That is how you will sign in from now on.',
       });
-    } catch (err) {
-      // The raw message is a DOMException string or a bare HTTP status and is
-      // not for a contractor to read. Log it, show the sentence that matches
-      // what actually went wrong.
-      console.error('Passkey enrolment failed:', err);
+    } catch {
+      // The store has classified the failure. Keep raw transport details private.
       // Do not overturn a decision the user already made while this was
       // pending. Chromium takes the better part of a minute to give up on an
       // authenticator that never answers — measured at 57s — so "I can't do
