@@ -38,6 +38,9 @@ function passkeyEnv(env, host) {
 
 function adminTools(tenant, env) {
   const links = [];
+  if (env.GREENPUT_GRANT_REVIEW_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.greenput) {
+    links.push({href:'/grant-review',label:'Grant activity'});
+  }
   if (env.GREENPUT_PROVISIONING_ENABLED === 'true' && tenant.siteId === 'greenput') {
     links.push({href:'/provision',label:'Prepare site'});
   }
