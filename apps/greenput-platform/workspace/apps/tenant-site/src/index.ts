@@ -22,6 +22,7 @@ import {
 } from '@greenput/shared/utils';
 import {
   generateInvoiceHtml,
+  INVOICE_CSP,
   type InvoiceCustomerRow,
   type InvoiceJobRow,
   type InvoiceLineItemRow,
@@ -826,7 +827,9 @@ const site = {
       const token = pathname.slice(INVOICE_PATH.length);
       const job = /^[a-f0-9-]{36}$/.test(token)
         ? await env.DB.prepare(
-            `SELECT * FROM jobs
+            `SELECT id, customer_id, status, job_number, title, invoiced_at, paid_at,
+                    total, street, city, state, zip
+             FROM jobs
              WHERE invoice_token = ? AND workspace_id = ? AND status IN ('invoiced', 'paid')`,
           )
             .bind(token, workspace.id)
@@ -841,8 +844,10 @@ const site = {
         env.DB.prepare('SELECT * FROM job_line_items WHERE job_id = ?')
           .bind(job['id'] as string)
           .all<Record<string, unknown>>(),
-        env.DB.prepare('SELECT * FROM customers WHERE id = ?')
-          .bind(job['customer_id'] as string)
+        env.DB.prepare(
+          'SELECT * FROM customers WHERE id = ? AND workspace_id = ?',
+        )
+          .bind(job['customer_id'] as string, workspace.id)
           .first<Record<string, unknown>>(),
         env.DB.prepare(
           'SELECT name, slug, phone, email, street, city, state, zip, license_num, logo_url FROM workspaces WHERE id = ?',
@@ -856,13 +861,13 @@ const site = {
       }
 
       const invoiceJob: InvoiceJobRow = {
+        status: job['status'] === 'paid' ? 'paid' : 'invoiced',
         id: job['id'] as string,
         job_number: job['job_number'] as string,
         title: job['title'] as string,
         invoiced_at: (job['invoiced_at'] as string | null) ?? null,
         paid_at: (job['paid_at'] as string | null) ?? null,
         total: job['total'] as number,
-        notes: job['notes'] as string,
         street: job['street'] as string,
         city: job['city'] as string,
         state: job['state'] as string,
@@ -903,6 +908,8 @@ const site = {
             'Cache-Control': 'no-store',
             'X-Robots-Tag': 'noindex, nofollow',
             ...securityHeaders(),
+            'Content-Security-Policy': INVOICE_CSP,
+            'Referrer-Policy': 'no-referrer',
           },
         },
       );

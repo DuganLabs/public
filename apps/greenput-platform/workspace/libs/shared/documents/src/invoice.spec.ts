@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
 import { generatedIdentityFor } from '@greenput/shared/design';
 import {
   generateInvoiceHtml,
+  INVOICE_CSP,
   InvoiceData,
   InvoiceJobRow,
   InvoiceLineItemRow,
@@ -19,6 +21,7 @@ function makeJob(overrides: Partial<InvoiceJobRow> = {}): InvoiceJobRow {
     id: 'job-1',
     job_number: '#1001',
     title: 'Panel Upgrade',
+    status: 'invoiced',
     invoiced_at: '2026-03-15T10:00:00Z',
     paid_at: null,
     total: 250000, // $2,500.00
@@ -129,6 +132,13 @@ describe('generateInvoiceHtml', () => {
     );
     expect(html).toContain('<img');
     expect(html).toContain('https://example.com/logo.png');
+    // Keep the issuer readable on paper and if a logo fails to load.
+    const header = html.slice(
+      html.indexOf('<header>'),
+      html.indexOf('</header>'),
+    );
+    expect(header).toContain('<strong>Spark Electric LLC</strong>');
+    expect(header).toContain('alt=""');
   });
 
   it('draws the generated mark, not just text, when logo_url is null', () => {
@@ -213,6 +223,39 @@ describe('generateInvoiceHtml', () => {
     expect(html).toContain('$700.00');
   });
 
+  it('names each price table with its service and keeps the three numeric columns together', () => {
+    const lineItems = makeLineItems();
+    lineItems[0].description = 'Testing <A> & adjustment';
+    const html = generateInvoiceHtml(makeInvoiceData({ lineItems }));
+    const tables = html.match(/<table>[\s\S]*?<\/table>/g) ?? [];
+    expect(tables).toHaveLength(2);
+    for (const table of tables) {
+      expect(table).toMatch(/<caption[^>]*>.+<\/caption>/);
+      expect(table.match(/<th scope="col">/g)).toHaveLength(3);
+    }
+    expect(tables[0]).toContain('Testing &lt;A&gt; &amp; adjustment');
+    expect(tables[0]).toMatch(
+      /<td>1<\/td>\s*<td>\$1,800\.00<\/td>\s*<td>\$1,800\.00<\/td>/,
+    );
+    expect(tables[1]).toContain('Labor (4 hrs)');
+    expect(tables[1]).toMatch(
+      /<td>4<\/td>\s*<td>\$175\.00<\/td>\s*<td>\$700\.00<\/td>/,
+    );
+  });
+
+  it('omits a blank site address without losing customer details or partial site details', () => {
+    const empty = makeJob({ street: '  ', city: '', state: '', zip: ' ' });
+    const html = generateInvoiceHtml(makeInvoiceData({ job: empty }));
+    expect(html).not.toContain('Job Address');
+    expect(html).toContain('Bill To');
+    expect(html).toContain('jane@example.com');
+    const partial = generateInvoiceHtml(
+      makeInvoiceData({ job: { ...empty, city: 'Example Town' } }),
+    );
+    expect(partial).toContain('Job Address');
+    expect(partial).toContain('Example Town');
+  });
+
   it('shows correct subtotal from line items', () => {
     const html = generateInvoiceHtml(makeInvoiceData());
     // Subtotal = 180000c + 70000c = 250000c = $2,500.00
@@ -223,6 +266,44 @@ describe('generateInvoiceHtml', () => {
     const data = makeInvoiceData({ job: makeJob({ total: 300000 }) });
     const html = generateInvoiceHtml(data);
     expect(html).toContain('$3,000.00');
+    expect(html).toContain('The line subtotal and invoice total differ.');
+  });
+
+  it('shows signed credits and an exact zero when the charges cancel', () => {
+    const [charge] = makeLineItems();
+    const credit = {
+      ...charge,
+      id: 'credit',
+      unit_price: -180000,
+      total: -180000,
+    };
+    const html = generateInvoiceHtml(
+      makeInvoiceData({
+        job: makeJob({ total: 0 }),
+        lineItems: [charge, credit],
+      }),
+    );
+    expect(html).toContain('<td>-$1,800.00</td>');
+    expect(html).toContain('<dt>Subtotal</dt><dd>$0.00</dd>');
+    expect(html).toContain('<dt>Invoice total</dt><dd><strong>$0.00</strong>');
+    expect(html).not.toContain('differ');
+  });
+
+  it('withholds unsupported totals instead of printing a zero balance', () => {
+    const [line] = makeLineItems();
+    for (const invalid of [NaN, 0.1, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      const html = generateInvoiceHtml(
+        makeInvoiceData({
+          lineItems: [{ ...line, unit_price: invalid, total: 0 }],
+          job: makeJob({ total: invalid }),
+        }),
+      );
+      expect(html).toContain('<td>Unavailable</td>');
+      expect(html).toContain('<dt>Subtotal</dt><dd>Unavailable</dd>');
+      expect(html).toContain(
+        '<dt>Invoice total</dt><dd><strong>Unavailable</strong>',
+      );
+    }
   });
 
   // The regression guard for the unit itself: a cents value must never be
@@ -255,44 +336,98 @@ describe('generateInvoiceHtml', () => {
   it('handles empty line items gracefully', () => {
     const html = generateInvoiceHtml(makeInvoiceData({ lineItems: [] }));
     expect(html).toContain('No line items');
+    expect(html).toContain('<dt>Subtotal</dt><dd>Unavailable</dd>');
   });
 
-  it('shows PAID stamp when paid_at is set', () => {
+  it('labels a manual job mark without claiming settlement or directing a second payment', () => {
     const html = generateInvoiceHtml(
-      makeInvoiceData({ job: makeJob({ paid_at: '2026-03-18T14:00:00Z' }) }),
+      makeInvoiceData({
+        job: makeJob({ status: 'paid', paid_at: '2026-03-18T14:00:00Z' }),
+      }),
     );
-    expect(html).toContain('PAID');
-  });
-
-  it('does not show PAID stamp when not paid', () => {
-    const html = generateInvoiceHtml(makeInvoiceData());
+    expect(html).toContain('Job marked paid');
+    expect(html).toContain('Mar 18, 2026');
+    expect(html).toContain('This job status does not confirm a payment.');
+    expect(html).toContain(
+      '<dt>Invoice total</dt><dd><strong>$2,500.00</strong>',
+    );
+    expect(html).not.toMatch(
+      /Total Due|make checks payable|due within 30 days/i,
+    );
     expect(html).not.toContain('PAID');
   });
 
-  it('includes notes when present', () => {
+  it('ignores a stray paid timestamp while the job is still invoiced', () => {
     const html = generateInvoiceHtml(
-      makeInvoiceData({ job: makeJob({ notes: 'Please pay promptly.' }) }),
+      makeInvoiceData({ job: makeJob({ paid_at: '2026-03-18T14:00:00Z' }) }),
     );
-    expect(html).toContain('Please pay promptly.');
+    expect(html).not.toMatch(/PAID|Job marked paid|Mar(ch)? 18, 2026/);
+    expect(html).toContain('Invoice total');
   });
 
-  it('omits notes section when notes are empty', () => {
-    const html = generateInvoiceHtml(
-      makeInvoiceData({ job: makeJob({ notes: '' }) }),
+  it.each([null, 'invalid'])(
+    'retains the job mark without inventing a date for %s',
+    (paid_at) => {
+      const html = generateInvoiceHtml(
+        makeInvoiceData({ job: makeJob({ status: 'paid', paid_at }) }),
+      );
+      expect(html).toContain('Job marked paid');
+      expect(html).not.toMatch(/Invalid Date|Total Due|PAID/);
+    },
+  );
+
+  it('never puts team notes on either invoice or invents terms of payment', () => {
+    const initial = generateInvoiceHtml(makeInvoiceData());
+    const changed = generateInvoiceHtml(
+      makeInvoiceData({ job: makeJob({ notes: 'Team copy only' }) }),
     );
-    // The notes section heading should not appear
-    expect(html).not.toContain('Notes</div>');
+    expect(changed).toEqual(initial);
+    expect(changed).toContain('Confirm the balance with');
+    expect(changed).not.toMatch(
+      /Team copy only|<h2>Notes|Total Due|due within|make checks payable|PAID/,
+    );
   });
 
-  it('includes payment terms footer', () => {
-    const html = generateInvoiceHtml(makeInvoiceData());
-    expect(html).toContain('Payment is due within 30 days');
+  it('uses the writer’s signed rounding for fractional service credits', () => {
+    const [item] = makeLineItems();
+    const lineItems = [
+      { ...item, unit_price: 30000, total: 30000 },
+      {
+        id: 'credit',
+        description: 'Approved labor credit',
+        quantity: 1.5,
+        unit_price: -1333,
+        total: -1999,
+      },
+    ];
+    const data = makeInvoiceData({ lineItems, job: makeJob({ total: 28001 }) });
+    const html = generateInvoiceHtml(data);
+    expect(html).toContain('<td>-$19.99</td>');
+    expect(html).toContain('<dt>Subtotal</dt><dd>$280.01</dd>');
+    expect(html).toContain(
+      '<dt>Invoice total</dt><dd><strong>$280.01</strong>',
+    );
+    lineItems[1].total = -2000;
+    const inconsistent = generateInvoiceHtml(data);
+    expect(inconsistent).toContain('<dt>Subtotal</dt><dd>Unavailable</dd>');
+    expect(inconsistent).toContain(
+      'Some invoice amounts could not be verified.',
+    );
   });
 
-  it('includes print button', () => {
+  it('allows only the fixed print action under the shared policy', () => {
     const html = generateInvoiceHtml(makeInvoiceData());
-    expect(html).toContain('window.print()');
     expect(html).toContain('Print / Save as PDF');
+    expect(html).toContain('id="print-invoice"');
+    expect(html).not.toMatch(/\bonclick=/i);
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    expect(scripts).toHaveLength(1);
+    const script = scripts[0][1];
+    expect(script).toContain('window.print()');
+    const hash = createHash('sha256').update(script).digest('base64');
+    expect(
+      INVOICE_CSP.split('; ').filter((s) => s.startsWith('script-src')),
+    ).toEqual(["script-src 'sha256-" + hash + "'"]);
   });
 
   it('escapes HTML entities in user-provided strings', () => {
@@ -301,8 +436,36 @@ describe('generateInvoiceHtml', () => {
         customer: makeCustomer({ first_name: '<script>alert("xss")</script>' }),
       }),
     );
-    expect(html).not.toContain('<script>');
+    expect(html.match(/<script>/g)).toHaveLength(1);
     expect(html).toContain('&lt;script&gt;');
+  });
+
+  it('uses the recorded UTC day for issue and manual mark dates', () => {
+    const html = generateInvoiceHtml(
+      makeInvoiceData({
+        job: makeJob({
+          status: 'paid',
+          invoiced_at: '2026-01-01T00:00:00Z',
+          paid_at: '2026-01-02T22:30:00-06:00',
+        }),
+      }),
+    );
+    expect(html).toContain('<dt>Date</dt><dd>January 1, 2026</dd>');
+    expect(html).toContain('Job marked paid · Jan 3, 2026');
+  });
+
+  it('does not normalize an impossible calendar date into another month', () => {
+    const html = generateInvoiceHtml(
+      makeInvoiceData({
+        job: makeJob({
+          status: 'paid',
+          invoiced_at: '2026-02-30T00:00:00Z',
+          paid_at: '2026-02-29T00:00:00Z',
+        }),
+      }),
+    );
+    expect(html).toContain('<dt>Date</dt><dd>—</dd>');
+    expect(html).toContain('Job marked paid</b>');
   });
 
   it('formats invoice date correctly', () => {

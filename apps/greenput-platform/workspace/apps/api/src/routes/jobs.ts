@@ -27,6 +27,7 @@ import {
 } from '../lib/job-slots';
 import {
   generateInvoiceHtml,
+  INVOICE_CSP,
   InvoiceJobRow,
   InvoiceLineItemRow,
   InvoiceCustomerRow,
@@ -579,7 +580,9 @@ jobsRouter.get('/:id/invoice', async (req: IRequest, env: Env) => {
   const jobId = req.params!['id'];
 
   const job = await env.DB.prepare(
-    'SELECT * FROM jobs WHERE id = ? AND workspace_id = ?',
+    `SELECT id, customer_id, status, job_number, title, invoiced_at, paid_at,
+            total, street, city, state, zip
+     FROM jobs WHERE id = ? AND workspace_id = ?`,
   )
     .bind(jobId, workspaceId)
     .first<Record<string, unknown>>();
@@ -597,8 +600,8 @@ jobsRouter.get('/:id/invoice', async (req: IRequest, env: Env) => {
     env.DB.prepare('SELECT * FROM job_line_items WHERE job_id = ?')
       .bind(jobId)
       .all(),
-    env.DB.prepare('SELECT * FROM customers WHERE id = ?')
-      .bind(job['customer_id'] as string)
+    env.DB.prepare('SELECT * FROM customers WHERE id = ? AND workspace_id = ?')
+      .bind(job['customer_id'] as string, workspaceId)
       .first<Record<string, unknown>>(),
     env.DB.prepare('SELECT * FROM workspaces WHERE id = ?')
       .bind(workspaceId)
@@ -610,13 +613,13 @@ jobsRouter.get('/:id/invoice', async (req: IRequest, env: Env) => {
   if (!workspace) return error('Workspace not found', 404, 'NOT_FOUND');
 
   const invoiceJob: InvoiceJobRow = {
+    status,
     id: job['id'] as string,
     job_number: job['job_number'] as string,
     title: job['title'] as string,
     invoiced_at: (job['invoiced_at'] as string | null) ?? null,
     paid_at: (job['paid_at'] as string | null) ?? null,
     total: job['total'] as number,
-    notes: job['notes'] as string,
     street: job['street'] as string,
     city: job['city'] as string,
     state: job['state'] as string,
@@ -668,6 +671,10 @@ jobsRouter.get('/:id/invoice', async (req: IRequest, env: Env) => {
   return new Response(html, {
     status: 200,
     headers: {
+      'Cache-Control': 'private, no-store',
+      'Content-Security-Policy': INVOICE_CSP,
+      'Referrer-Policy': 'no-referrer',
+      'X-Robots-Tag': 'noindex, nofollow',
       'Content-Type': 'text/html; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
     },
