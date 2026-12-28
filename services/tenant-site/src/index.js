@@ -7,6 +7,7 @@ import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
 import { registrationRoute } from './registration-routes.js';
 import { publicationRoute } from './publication.js';
+import { documentationHost } from './documentation-host.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
   renderPublicPreview,
@@ -516,6 +517,9 @@ export function createTenantSiteWorker({
           },
         });
       }
+
+      const documentation = await documentationHost(request, env);
+      if (documentation) return documentation;
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
