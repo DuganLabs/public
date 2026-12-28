@@ -1,7 +1,7 @@
 // The caller authenticates the actor and resolves the tenant from the exact
 // hostname. Never accept a tenant, policy, manifest or brand from the form.
 import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
-import { EVENT_LIMITS, eventDetails } from './visitnorthwood-events.js';
+import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite } from './editorial-collections.js';
 
 export class PublicationError extends Error {
   constructor(message, status = 422, field) {
@@ -17,43 +17,20 @@ function check(condition, message, status) {
 
 export const COPY_LIMITS = Object.freeze({ headline: 120, summary: 360 });
 const conflict = 'This site changed in another window. Reload the latest revision before continuing.';
-export const ARTICLE_LIMITS = Object.freeze({ slug: 72, title: 120, author: 80, category: 60, summary: 260, body: 6000 });
+export { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS };
 
-export const EVENT_ARTICLE_LIMITS = Object.freeze({ ...ARTICLE_LIMITS, ...EVENT_LIMITS });
-
-// The scoped VisitNorthwood event editor and the plain BoxSized article editor
-// share validation without reinterpreting other collections or held records.
 function articlePage(fields, siteId) {
-  const data = {};
-  for (const [key, limit] of Object.entries(ARTICLE_LIMITS)) {
-    const text = fields[key]?.replace(/\r\n/g, '\n').trim();
-    check(text && text.length <= limit && !/[<>\x00-\x09\x0b-\x1f\uFFFE\uFFFF]/.test(text)
-      && (key === 'body' || !text.includes('\n')), 'Complete all article fields using plain text.');
-    data[key] = text;
-  }
-  const { slug, title, author, category, summary, body } = data;
-  const event = siteId === 'visitnorthwood' ? eventDetails(fields) : {};
-  check(event, 'Enter a sourced event date and venue. Review date ranges, times and the organizer zone.');
-  check(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug), 'Use lowercase letters, numbers and single hyphens for the URL.');
-  return {
-    path: '/articles/' + slug, template: 'LandingPage', meta: { title, description: summary },
-    sections: [{ id: 'article', type: 'article', props: {
-      title, author, category, summary, source: '', paragraphs: body.split(/\n+/).filter(Boolean), ...event,
-    } }],
-  };
+  const page = makeEditorialArticle(fields, siteId);
+  check(page, 'Complete all article fields using plain text. Check the sourced collection date, venue, release and time zone.');
+  return page;
 }
-
 function validate(manifest, siteId) {
   check(manifest.siteId === siteId && validateSiteManifest(manifest).valid,
     'This revision does not match the site or contains unsupported content.');
   check(!manifest.editorial, 'This revision requires the full editorial workspace.');
   for (const page of manifest.pages) {
     if (!page.sections.some(s => s.type === 'article')) continue;
-    const article = page.sections[0]?.props;
-    check(['boxsized', 'visitnorthwood'].includes(siteId) && Array.isArray(article?.paragraphs)
-      && JSON.stringify(page) === JSON.stringify(articlePage({
-        ...article, slug: page.path.slice('/articles/'.length), body: article.paragraphs.join('\n'),
-      }, siteId)), 'This revision requires the full editorial workspace.');
+    check(editorialRecord(page, siteId, { inspect: true }), 'This revision contains an unsupported or invalid editorial record.');
   }
   const home = manifest.pages.find(page => page.path === '/');
   const hero = home?.sections.find(section => section.type === 'hero');
@@ -164,19 +141,32 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
     check(!state.invalidDraft || action === 'rollback' || action === 'pause',
       'Revision integrity check failed. Editing and publishing are unavailable.');
     let result;
-    if (action === 'save' || action === 'article') {
+    if (action === 'save' || action === 'article' || action === 'hold' || action === 'resume') {
       const manifest = state.manifest;
       const props = validate(manifest, siteId);
-      if (action === 'article') {
-        check(['boxsized', 'visitnorthwood'].includes(siteId), 'Articles are unavailable.', 403);
+      if (action === 'hold' || action === 'resume') {
+        check(isEditorialSite(siteId), 'Articles are unavailable.', 403);
+        check(typeof fields.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fields.slug), 'Choose an article.', 400);
+        const page = manifest.pages.find(item => item.path === '/articles/' + fields.slug);
+        check(page?.sections[0]?.type === 'article', 'Article unavailable.', 404);
+        check(articleHeld(page) === (action === 'resume'), conflict, 409);
+        if (action === 'hold') page.meta.editorialHold = true;
+        else delete page.meta.editorialHold;
+      } else if (action === 'article') {
+        check(isEditorialSite(siteId), 'Articles are unavailable.', 403);
         const edit = { ...fields };
-        if (siteId === 'visitnorthwood' && fields.editing === fields.slug) {
-          const saved = manifest.pages.find(p => p.path === '/articles/' + fields.slug)?.sections[0]?.props;
-          if (saved?.collection === 'event') for (const key of Object.keys(EVENT_LIMITS)) {
-            if (Object.hasOwn(saved, key) && !Object.hasOwn(edit, key)) edit[key] = saved[key];
+        const saved = fields.editing === fields.slug
+          ? manifest.pages.find(page => page.path === '/articles/' + fields.slug) : null;
+        if (saved?.sections[0]?.type === 'article') {
+          const props = saved.sections[0].props;
+          for (const key of Object.keys(COLLECTION_ARTICLE_LIMITS)) {
+            if (!Object.hasOwn(edit, key) && Object.hasOwn(props, key)) edit[key] = props[key];
           }
+          if (saved.meta.releaseAt && !Object.hasOwn(edit, 'release')) edit.release = saved.meta.releaseAt.slice(0,16);
+          if (saved.meta.noindex && !Object.hasOwn(edit, 'listing')) edit.listing = 'unlisted';
         }
         const page = articlePage(edit, siteId);
+        if (saved && articleHeld(saved)) page.meta.editorialHold = true;
         const index = manifest.pages.findIndex(item => item.path === page.path);
         if (index === -1) {
           check(!fields.editing, 'This article has changed.', 409);

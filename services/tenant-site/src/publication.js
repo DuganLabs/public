@@ -5,9 +5,9 @@ import { allowedOwners, requireOwner } from '@duganlabs/basenative/auth/access';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
 import { mountPaths, OWNER_PATHS } from '@duganlabs/basenative/render';
 import { revisionEditor } from '@duganlabs/basenative/revision-editor';
-import { ARTICLE_LIMITS, EVENT_ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublisher } from '@duganlabs/greenput/publishing';
+import { COLLECTION_ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublisher } from '@duganlabs/greenput/publishing';
 import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
-import { eventCollectionManifest } from '@duganlabs/greenput/visitnorthwood-events';
+import { articleCollections, isEditorialSite, collectionManifest, articleHeld } from '@duganlabs/greenput/editorial-collections';
 import { OWNER_MOUNTS, portfolioContent } from './private-hosts.js';
 
 const privateHeaders = {
@@ -40,7 +40,7 @@ async function command(request, articleEditor, limits) {
     throw new PublicationError('Reload the editor to verify this request.', 403);
   const action = params.get('action');
   const fields = articleEditor
-    ? action === 'article' && ['editing', ...Object.keys(limits)]
+    ? action === 'article' ? ['editing', ...Object.keys(limits)] : ['hold', 'resume'].includes(action) && ['slug']
     : action === 'save' ? ['headline', 'summary']
       : ['publish', 'rollback'].includes(action) ? ['version']
         : ['launch', 'pause'].includes(action) && [];
@@ -54,7 +54,8 @@ async function command(request, articleEditor, limits) {
 
 function preview(state, path, nonce, head, registry) {
   if (!state.draft || !state.manifest) return fail(404, 'no-draft');
-  const source = path === '/events' ? eventCollectionManifest(state.manifest, { registry, preview: true }) : state.manifest;
+  const source = ['/events','/directory','/timeline','/projects','/articles'].includes(path)
+    ? collectionManifest(state.manifest, path, { registry, preview: true }) : state.manifest;
   const rendered = source && renderPublicPreview(source, path, { draft: true });
   if (!rendered) return fail(404, 'not-found');
   const headers = htmlHeaders(nonce, { extra: {
@@ -75,13 +76,14 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
   const url = new URL(request.url);
   const action = url.pathname;
   const articleEditor = action === articles;
-  const eventEditor = siteId === 'visitnorthwood';
-  const limits = articleEditor ? eventEditor ? EVENT_ARTICLE_LIMITS : ARTICLE_LIMITS : COPY_LIMITS;
-  const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/') || (eventEditor && action === previewHref + '/events');
+  const editorial = isEditorialSite(siteId);
+  const choices = articleCollections(siteId, registry);
+  const limits = articleEditor ? COLLECTION_ARTICLE_LIMITS : COPY_LIMITS;
+  const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/') || (editorial && ['/articles', ...choices.map(choice => choice.path)].some(path => action === previewHref + path));
   if (action !== editorPath && !articleEditor && !isPreview) return null;
   if (entry.role !== 'private_owner' || entry.hostname !== url.hostname || entry.slug !== siteId ||
       entry.config.status !== 'published' || url.origin !== 'https://private.' + branded.domain ||
-      !portfolioContent(siteId, branded.domain) || (articleEditor && siteId !== 'boxsized' && !eventEditor))
+      !portfolioContent(siteId, branded.domain) || (articleEditor && !editorial))
     return fail(404, 'not-found');
   const head = request.method === 'HEAD';
   if (!head && request.method !== 'GET' && (request.method !== 'POST' || isPreview)) return fail(405, 'read-only');
@@ -125,7 +127,8 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
         const page = state.manifest.pages.find(p => p.path === '/articles/' + editing && p.sections[0]?.type === 'article');
         if (!page) return fail(404, 'not-found');
         const props = page.sections[0].props;
-        article = { ...props, editing, body: props.paragraphs.join('\n') };
+        article = { ...props, editing, body: props.paragraphs.join('\n'),
+          release: page.meta.releaseAt?.slice(0,16), listing: page.meta.noindex ? 'unlisted' : 'listed', held: articleHeld(page) };
       }
       if (retry) article = submitted;
     } else {
@@ -139,13 +142,15 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
     const saved = cookies.length === 1 ? cookies[0].slice(cookieName.length + 1) : '';
     const token = /^[a-f0-9]{32}$/.test(saved) ? saved : crypto.randomUUID().replaceAll('-', '');
     const notices = { save: 'Private draft saved.', article: 'Article saved to the private draft.',
+      hold: 'Article held in the draft. Publish to withdraw it.', resume: 'Hold lifted in the draft.',
       publish: 'Revision published.', rollback: 'Revision restored.', launch: 'Revision is visible.', pause: 'Coming-soon page restored.' };
     const result = url.searchParams.get('result');
     const page = revisionEditor(branded, {
       nonce, email: who.email, paths: mount ? mountPaths(mount) : OWNER_PATHS,
       action, previewHref, token, state, article, error, launchEnabled,
-      articlesHref: (siteId === 'boxsized' || eventEditor) && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
-      notice: Object.hasOwn(notices, result) ? notices[result] : null, limits, eventEditor,
+      articlesHref: editorial && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
+      notice: Object.hasOwn(notices, result) ? notices[result] : null, limits, collectionChoices: choices,
+      sourceRequired: siteId === 'warrenmd',
     });
     const headers = htmlHeaders(nonce, { allowScript: true, allowFonts: true, extra: {
       ...privateHeaders, 'set-cookie': cookieName + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict',

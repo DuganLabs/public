@@ -10,6 +10,7 @@ import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
 import { withIconSprite } from './document-icons.js';
 import { bnAccordion } from './accordion.js';
+import { bnFilterableList, LIST_FILTER_CSS } from './list-filter.js';
 import { photo, kicker, symbol, featureRow, buttonPreview, SHOWCASE_CSS, PREVIEW_CSS } from './showcase.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
@@ -165,21 +166,28 @@ function eventWhen(item) {
 }
 
 export const COMPOSITE_REGISTRY = Object.freeze({
-  'article-list': composite('article-list', 'Grouped article links with source-precise event details', (props = {}) => html`
+  'article-list': composite('article-list', 'Linked editorial summaries in reading order', (props = {}, ctx = {}) => html`
     ${props.pageTitle ? bnSection({ heading: props.pageTitle, headingLevel: 1, content: html`<p>${props.description}</p>` }) : ''}
-    ${bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: (props.items ?? []).map(item => ({
-      title: item.title, href: item.href, detail: item.subjectDate
-        ? html`${eventWhen(item)} · ${item.summary}` : item.summary,
-    })) })}`),
+    ${ctx.runtimeHooks?.directoryFilter && ctx.pagePath === '/directory' && ctx.siteId === 'visitnorthwood'
+      ? bnFilterableList(props, {
+        section: 'listings', label: 'Find a business', placeholder: 'Name, service or area',
+        nonce: 'BN_DIRECTORY_NONCE', introduction: false,
+        empty: 'Try a different name or area, or clear the filters to see all listings.',
+      })
+      : bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: (props.items ?? []).map(item => ({
+        title: item.title, href: item.href, detail: item.subjectDate
+          ? html`${eventWhen(item)} · ${item.summary}`
+          : html`${item.place || item.detail ? html`${item.category ?? ''} · ${item.detail ?? item.place} · ` : ''}${item.summary}`,
+      })) })}`),
   article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}) =>
     bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
       content: html`<p>${props.category} · By ${props.author}</p>
         <p class="lede">${props.summary}</p>
-        ${props.collection === 'event' ? html`<p>${eventWhen(props)}</p>` : ''}
+        ${props.subjectDate || props.place ? html`<p>${props.subjectDate ? eventWhen(props) : props.place}</p>` : ''}
         ${(props.paragraphs ?? []).map(text => html`<p>${text}</p>`)}
-        ${props.collection === 'event' && props.source ? props.previewSource
-          ? html`<p>Organizer source: ${props.source}</p>`
-          : html`<p><a href="${safeHref(props.source)}" rel="noreferrer noopener">Organizer source</a></p>` : ''}`,
+        ${props.source ? props.previewSource
+          ? html`<p>${props.collection === 'event' ? 'Organizer source' : 'Source preview'}: ${props.source}</p>`
+          : html`<p><a href="${safeHref(props.source)}" rel="noreferrer noopener">View source</a></p>` : ''}`,
     })),
   hero: composite('hero', 'Primary page hero with optional eyebrow, CTAs, and feature panel', (props = {}, ctx = {}) => {
     const showcase = ctx.runtimeHooks?.showcase;
@@ -726,14 +734,14 @@ main .prose :is(p,li){margin-block:1.25rem;color:var(--glass-ink);font:400 1.125
 main .prose a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
 `;
 
-function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false, showcase } = {}) {
+function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false, showcase, directoryFilter = false } = {}) {
   const palette = emitBrandCss(manifest.brand, manifest.siteId, { pageAppearance });
   const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure
     + (pageAppearance && publicGlass ? publicMaterial + (showcase ? SHOWCASE_CSS : '') + (showcase?.buttonPreview ? PREVIEW_CSS : '') : '');
   if (/<\/style/i.test(css)) {
     throw new Error('Generated CSS must not contain </style');
   }
-  return css;
+  return css + (directoryFilter ? LIST_FILTER_CSS : '');
 }
 
 function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
@@ -822,9 +830,9 @@ export function renderPublicPreview(source, path = '/', { draft = false } = {}) 
     if (section.type === 'hero') {
       const { headline, heading, subheadline, description, eyebrow } = section.props ?? {};
       sections.push({ ...section, props: { headline, heading, subheadline, description, eyebrow } });
-    } else if (draft && section.type === 'article' && section.props?.collection === 'event') {
+    } else if (draft && section.type === 'article' && section.props?.source) {
       sections.push({ ...section, props: { ...section.props, previewSource: true } });
-    } else if (draft && section.type === 'article-list' && path === '/events' && source.siteId === 'visitnorthwood') {
+    } else if (draft && section.type === 'article-list' && ['/events','/directory','/timeline','/projects','/articles'].includes(path)) {
       sections.push({ ...section, props: { ...section.props, items: (section.props.items ?? []).filter(
         item => /^\/preview\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.href)) } });
     } else if (section.type === 'points-grid' || section.type === 'legal-document' || (draft && section.type === 'article')) {

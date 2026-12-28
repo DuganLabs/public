@@ -47,12 +47,12 @@ export function visitNorthwoodEvent(page) {
   return { href: page.path, title: props.title, summary: props.summary, ...details };
 }
 
-export function eventCollectionManifest(manifest, { registry, now = Date.now(), preview = false } = {}) {
+export function eventCollectionManifest(manifest, { registry, now = Date.now(), preview = false, records } = {}) {
   const tenant = tenantExperience('visitnorthwood', registry);
   if (manifest?.siteId !== 'visitnorthwood' || !tenant || tenant.domain !== 'visitnorthwood.com' ||
       !tenant.capabilities.includes('editorial') || !tenant.capabilities.includes('events') ||
       manifest.pages.some(page => page.path === '/events')) return null;
-  const events = manifest.pages.map(visitNorthwoodEvent).filter(Boolean);
+  const events = records ?? manifest.pages.map(visitNorthwoodEvent).filter(Boolean);
   if (!events.length) return null;
   const zone = tenant.eventTimeZone ?? 'UTC';
   const description = events.some(item => item.timeZone)
