@@ -62,33 +62,27 @@
     margin-block-start: var(--spacing-7);
   }
 
-  /* The phone masthead. Where the rail is hidden it is the page's top
-     bar, the brand at the start and its actions at the end; past the
-     phone the rail carries its own and this one is hidden. */
-  body > header {
+  /* Only the masthead immediately preceding the shell's sidebar and main
+     trades places with the rail. A host can import the package and keep
+     its own document header at every width. */
+  body > header:where(:not([hidden]):has(+ aside[data-variant="sidebar"]:not([hidden]) + main[data-variant="default"])) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     min-block-size: var(--size-target-min);
     padding-block-start: var(--spacing-app-shell-header-padding-block-start);
     padding-inline: var(--spacing-4);
-  }
 
-  body > header + aside + main[data-variant="default"] {
-    padding-block-start: var(--spacing-2);
-  }
-
-  @media (min-width: 48rem) {
-    body > header {
+    @media (min-width: 48rem) {
       display: none;
-    }
-
-    body > header + aside + main[data-variant="default"] {
-      padding-block-start: var(--spacing-6);
     }
   }
 
   @media (max-width: 47.9375rem) {
+    body > header:not([hidden]) + aside[data-variant="sidebar"]:not([hidden]) + main[data-variant="default"] {
+      padding-block-start: var(--spacing-2);
+    }
+
     body > aside[data-variant="sidebar"] {
       display: none;
     }

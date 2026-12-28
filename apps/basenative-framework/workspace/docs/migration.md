@@ -241,9 +241,8 @@ res.send(html);
 
 ### Breaking Changes
 
-- The legacy string renderers are removed: every `render*` function
-  (buttons, tables, dialogs, trees, calendars, pipelines, toasts and
-  the rest of the flat module files) is gone. Each component has
+- Catalog components no longer use the old string renderers. The
+  standalone utilities `renderSkeleton` and `renderLayoutGrid` remain. Each component has
   exactly one implementation — its Holy Trinity directory
   (`index.html` template, `styles.css`, `index.js` view model).
 - The client initialisers are removed: every `init*` function
@@ -267,9 +266,9 @@ res.send(html);
   calendar-state helpers, and the retained utilities
   `renderSkeleton` and `renderLayoutGrid`.
 
-### Migration Steps
+### Component migration steps
 
-1. Replace renderer calls with the loader:
+1. Replace renderer calls with the loader.
 
    ```js
    import { loadRegistry, renderComponent } from '@basenative/components';
@@ -281,7 +280,7 @@ res.send(html);
 
    Or import a component directly from its subpath —
    `@basenative/components/table`, `@basenative/components/tabs`,
-   and likewise for all 47 components — plus
+   and likewise for each [registered component](api/components.md#component-directory), plus
    `@basenative/components/registry`, `/loader` and `/ids`.
 
 2. Replace initialiser calls with the component's view model.
