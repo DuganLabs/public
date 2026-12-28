@@ -108,6 +108,11 @@ export function fingerprint(app, root = process.cwd()) {
       if (!existsSync(p)) return null;
       add(label, dirname(p), [p]);
     }
+    if (app === 'tenant-site-worker') {
+      const guard = resolve(root, 'tools/deploy/stage-public-preview.mjs');
+      if (!existsSync(guard)) return null;
+      add('public-stage', dirname(guard), [guard]);
+    }
     for (const d of assetDirs(root, cfg)) add('asset', d, listFiles(d));
     for (const d of migrationDirs(root, cfg)) add('migration', d, listFiles(d));
     for (const s of seedFiles(root, cfg)) add('seed', dirname(s), listFiles(s));

@@ -28,6 +28,18 @@ if [[ -n "$blocked" ]]; then
 fi
 [[ -e "$artifact" ]] || { echo "artifact $artifact missing: run 'nx run ${app}:build' (CI downloads it)" >&2; exit 1; }
 
+# Public projection has its own explicit version upload. Never run the generic
+# secret, D1, route or TLS paths for this staging target.
+if [[ "$app" == "tenant-site-worker" && "$stage" == "staging" ]]; then
+  [[ "$kind" == "worker" && "$env_name" == "staging" && "$url" == "https://gp-tenant-site-staging.greenput.workers.dev" && "$artifact" == "dist/apps/tenant-site-worker/index.js" ]] || { echo "unexpected public staging manifest" >&2; exit 1; }
+  if [[ "$dry" == "--dry-run" ]]; then
+    echo "[dry-run] isolated public staging version (no inherited bindings or runtime secrets, no D1 writes)"
+    exit 0
+  fi
+  node tools/deploy/stage-public-preview.mjs
+  exit 0
+fi
+
 WR=(npx --yes wrangler@4)
 if [[ "$dry" == "--dry-run" ]]; then WR=(echo "[dry-run] wrangler"); fi
 

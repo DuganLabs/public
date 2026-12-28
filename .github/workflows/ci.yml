@@ -42,6 +42,11 @@ on:
         required: false
         default: ''
         type: string
+      public_stage_previous:
+        description: 'Serving public staging Worker version UUID (staging-only tenant-site-worker release)'
+        type: string
+        required: false
+        default: ''
       force_deploy:
         description: 'Include unchanged bundles within the selected release scope'
         required: false
@@ -307,6 +312,8 @@ jobs:
       - name: Check actual selection, stage subsets and fingerprint records
         env:
           REQUESTED: ${{ inputs.deploy_apps }}
+          RELEASE_TARGET: ${{ inputs.release_target }}
+          PUBLIC_STAGE_PREVIOUS: ${{ inputs.public_stage_previous }}
           SELECTED: ${{ needs.verify.outputs.deploy_apps }}
           STAGING: ${{ needs.verify.outputs.staging_apps }}
           PRODUCTION: ${{ needs.verify.outputs.production_apps }}
@@ -317,6 +324,11 @@ jobs:
           const apps = process.env.REQUESTED.split(',');
           const selected = JSON.parse(process.env.SELECTED);
           assert.deepEqual(selected.sort(), apps.sort());
+          if (JSON.parse(process.env.STAGING).includes('tenant-site-worker')) {
+            assert.deepEqual(apps, ['tenant-site-worker'], 'public preview requires an isolated release');
+            assert.equal(process.env.RELEASE_TARGET, 'staging');
+            assert.match(process.env.PUBLIC_STAGE_PREVIOUS, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+          }
           const keys = JSON.parse(process.env.KEYS);
           for (const stage of ['staging', 'production']) {
             const matrix = JSON.parse(process.env[stage.toUpperCase()]);
@@ -349,9 +361,19 @@ jobs:
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
+      - name: Deploy isolated public projection
+        if: matrix.app == 'tenant-site-worker'
+        run: bash tools/deploy/deploy.sh tenant-site-worker staging
+        env:
+          RELEASE_TARGET: ${{ inputs.release_target }}
+          PUBLIC_STAGE_PREVIOUS: ${{ inputs.public_stage_previous }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Install Doppler CLI
+        if: matrix.app != 'tenant-site-worker'
         uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
-      - run: |
+      - if: matrix.app != 'tenant-site-worker'
+        run: |
           if [[ -n "${DOPPLER_TOKEN:-}" ]]; then
             doppler run -- bash tools/deploy/deploy.sh "$APP" staging
           else
