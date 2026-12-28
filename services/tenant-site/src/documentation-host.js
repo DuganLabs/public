@@ -27,7 +27,7 @@ const iconFiles = Object.freeze({
 function readOnly(request, body, headers, status = 200) {
   return new Response(request.method === 'HEAD' ? null : body, { status, headers });
 }
-const publicHeaders = type => ({ ...baseSecurityHeaders(), 'content-type': type, 'cache-control': cache,
+const publicHeaders = (type, cacheControl = cache) => ({ ...baseSecurityHeaders(), 'content-type': type, 'cache-control': cacheControl,
   'cross-origin-resource-policy': 'same-origin' });
 
 export async function documentationHost(request, env) {
@@ -39,10 +39,10 @@ export async function documentationHost(request, env) {
   const path = url.pathname;
   if (path.startsWith('/_bn/fonts/')) return fontResponse(request);
   if (path === '/_bn/glass.css' && !url.search) return readOnly(request, documentationStyles, publicHeaders('text/css; charset=utf-8'));
-  if (path === '/favicon.svg' && !url.search) return readOnly(request, faviconSvg(manifest), publicHeaders('image/svg+xml'));
+  if (path === '/favicon.svg' && !url.search) return readOnly(request, faviconSvg(manifest), publicHeaders('image/svg+xml', 'public, max-age=86400, no-transform'));
   if (Object.hasOwn(iconFiles, path) && !url.search) {
     const [asset, type] = iconFiles[path];
-    return readOnly(request, Uint8Array.from(atob(assets[asset]), c => c.charCodeAt(0)), publicHeaders(type));
+    return readOnly(request, Uint8Array.from(atob(assets[asset]), c => c.charCodeAt(0)), publicHeaders(type, 'public, max-age=86400, no-transform'));
   }
   if (path === '/llms.txt') {
     if (url.search) return held(request, 400, 'unexpected-parameter');

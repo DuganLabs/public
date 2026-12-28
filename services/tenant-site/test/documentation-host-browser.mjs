@@ -27,11 +27,15 @@ test('script-free catalog links and all available native presets work with keybo
         offline:true,javaScriptEnabled:false,serviceWorkers:'block',reducedMotion:'reduce',hasTouch:touch});
       t.after(()=>page.close());
       page.setDefaultTimeout(5000);
-      let calls=0; const blocked=[];
+      let calls=0; const blocked=[], requested=[];
       await page.route('**/*',async route=>{
         const req=route.request(), url=new URL(req.url());
         if(url.origin!==origin||req.method()!=='GET'){blocked.push(req.url()); return route.abort();}
-        calls++;
+        // Browsers independently refresh their tab icons on fragment navigation.
+        // Those browser-UI asset requests are not a page action or form submission.
+        if (!(req.resourceType()==='other' && /^\/favicon(?:\.ico|\.svg|-(?:light|dark)\.png)$/.test(url.pathname))) {
+          calls++; requested.push([req.resourceType(),url.pathname]);
+        }
         const headers=url.pathname==='/playground'?{cookie}:{};
         const response=await worker.fetch(new Request(req.url(),{headers}),env);
         return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
@@ -83,7 +87,7 @@ test('script-free catalog links and all available native presets work with keybo
         if(!touch)assert.ok(await page.locator('h2#options').evaluate(el=>el.matches(':focus-visible')));
         await page.keyboard.press('Tab');
         assert.equal(await page.locator('#state-'+key).evaluate(el=>el.checked&&document.activeElement===el),true);
-        assert.equal(calls,before,'copy, return, focus require no network');
+        assert.equal(calls,before,'copy, return, focus require no network: '+JSON.stringify(requested.slice(before)));
         await fit();
       }
       assert.deepEqual(blocked,[]);

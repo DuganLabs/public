@@ -120,3 +120,18 @@ test('each playground preset uses matching JSON and the real renderer without li
   assert.equal(render('lead-capture-form'), null);
   assert.equal(render('faq-accordion', 'failed'), null);
 });
+test('the inert component directory and exact factory reference share one supplied catalog record', () => {
+  const factories = [{ slug: 'button', title: 'Button', root:'button', group:'Actions',
+    summary: 'Submit or navigate from a labeled native control.', usage:"create({ label: 'Continue' })",
+    variants:['default'], inputs:[{name:'label',type:'string',optional:false}] }];
+  const text=builderReference(factories);
+  const index=builderCatalog({manifest:site,nonce:'test',factories,component:''});
+  const detail=builderCatalog({manifest:site,nonce:'test',factories,component:'button'});
+  assert.match(index,/href="\/components\/button"/);
+  assert.match(text,/https:\/\/docs\.basenative\.com\/components\/button/);
+  assert.match(detail,/Read-only Button JavaScript/);
+  assert.match(detail,/Inputs and variants/);
+  assert.match(detail,/Registered root element <code>&lt;button&gt;/);
+  assert.doesNotMatch(detail,/<script|<iframe|method="post"/);
+  assert.equal(builderCatalog({manifest:site,nonce:'test',factories,component:'unregistered'}),null);
+});
