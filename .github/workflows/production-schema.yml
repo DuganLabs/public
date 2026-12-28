@@ -1,0 +1,51 @@
+name: Apply reviewed production schema only
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact current reviewed main SHA
+        required: true
+      approval:
+        description: Explicit owner authorization for fifteen rehearsed additive migrations only
+        type: choice
+        required: true
+        options:
+          - hold
+          - apply-reviewed-15-schema-only
+        default: hold
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  schema-only:
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && inputs.source == github.sha && inputs.approval == 'apply-reviewed-15-schema-only'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: node --test tools/deploy/test/production-schema.test.mjs
+      - name: Apply only the fifteen successfully rehearsed schema additions
+        env:
+          RELEASE_SOURCE: ${{ inputs.source }}
+          PRODUCTION_SCHEMA_APPROVAL: ${{ inputs.approval }}
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node tools/deploy/production-schema.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: production-schema-${{ github.sha }}
+          path: production-schema-receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
