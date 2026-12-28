@@ -106,3 +106,58 @@ test('owner maintenance UI and scoped API share history, reject stale forms and 
   assert.equal(writes(db), after);
   assert.equal(writes(catalog), initial);
 });
+
+test('verified owner transfer and restoration retain separate maintenance projects and histories', async t => {
+  const { env, run, get, owner, signed, db, catalog, writes } = await householdFixture(t);
+  const formerEmails = env.OWNER_EMAILS;
+  const second = await signed('second');
+  const root = '/api/projects';
+  const send = (cookie, path, data, method = 'POST') => run(path, {
+    method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(data),
+  });
+  const create = async (cookie, title, task) => {
+    const created = await send(cookie, root, { title });
+    assert.equal(created.status, 201);
+    const { project } = await created.json();
+    const cards = `${root}/${project.id}/cards`;
+    const added = await send(cookie, cards, { title: task });
+    assert.equal(added.status, 201);
+    const { card } = await added.json();
+    const detail = `${cards}/${card.id}`;
+    assert.equal((await send(cookie, detail, { version: 1, title: task + ' revised' }, 'PATCH')).status, 200);
+    return { project, cards, detail, history: detail + '/history' };
+  };
+  const assertOwn = async (cookie, record, task) => {
+    assert.deepEqual((await (await get(root, cookie)).json()).projects.map(row => row.id), [record.project.id]);
+    assert.equal((await (await get(record.cards, cookie)).json()).cards.length, 1);
+    assert.deepEqual((await (await get(record.history, cookie)).json()).history.map(row => row.title), [task, task + ' revised']);
+  };
+  const assertOther = async (cookie, record) => {
+    const before = writes(db);
+    for (const path of [record.cards, record.history, '/projects?project=' + record.project.id]) {
+      assert.equal((await get(path, cookie)).status, 404);
+    }
+    assert.equal((await send(cookie, record.cards, { title: 'Unauthorized addition' })).status, 404);
+    assert.equal((await send(cookie, record.detail, { version: 2, title: 'Unauthorized change' }, 'PATCH')).status, 404);
+    assert.equal(writes(db), before);
+  };
+  const siteWrites = writes(catalog);
+  const firstRecord = await create(owner, 'First home project', 'First task');
+  assert.equal((await get(root, second)).status, 403);
+  env.OWNER_EMAILS = 'second@example.com,primary@example.com';
+  env.GREENPUT_OWNER_ID = 'replacement';
+  assert.equal((await get(root, owner)).status, 403);
+  assert.deepEqual((await (await get(root, second)).json()).projects, []);
+  await assertOther(second, firstRecord);
+  const nextRecord = await create(second, 'Second home project', 'Second task');
+  await assertOwn(second, nextRecord, 'Second task');
+  await assertOther(second, firstRecord);
+  env.OWNER_EMAILS = formerEmails;
+  env.GREENPUT_OWNER_ID = 'primary';
+  assert.equal((await get(root, second)).status, 403);
+  await assertOwn(owner, firstRecord, 'First task');
+  await assertOther(owner, nextRecord);
+  assert.equal(writes(catalog), siteWrites);
+  assert.equal(db.prepare('SELECT count(*) n FROM business_projects').get().n, 2);
+  assert.equal(db.prepare('SELECT count(*) n FROM business_project_cards').get().n, 4);
+});
