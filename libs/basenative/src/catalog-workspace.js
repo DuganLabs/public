@@ -156,6 +156,9 @@ const workspaceCss = `@layer components {
   @media(width > 64rem) and (height > 30rem){
     main.workspace,
     .workspace-section details > summary + .grouped-list[tabindex="-1"]{scroll-margin-block-start:calc(var(--spacing-20) + var(--spacing-12))}
+    /* A compact sticky masthead still needs clearance for the full heading,
+       including font metrics and its focus outline. */
+    .workspace-section h2>span[id][tabindex="-1"]{display:block;scroll-margin-block-start:calc(var(--spacing-20) + var(--spacing-8) + var(--spacing-safe-top))}
   }
   @container (min-width:46rem){.workspace-grid{grid-template-columns:minmax(0,1.65fr) minmax(18rem,1fr);align-items:start}}
 }`.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '');
