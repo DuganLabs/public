@@ -161,8 +161,16 @@ const composite = (id, description, render) => Object.freeze({ id, description, 
 
 // Display source-local date and clock text without inventing an offset,
 // duration or time. These are semantic, BaseNative grouped-list details.
-function eventWhen(item) {
-  const date = html`<time datetime="${item.subjectDate}">${item.subjectDate}</time>`;
+// Source precision is the literal YYYY[-MM[-DD]], never a timezone-converted
+// browser date. Only the historical timeline uses a more readable caption.
+function sourceDateLabel(value) {
+  const match=/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value);
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  if(!match || !match[2] || !months[Number(match[2])-1])return value;
+  return months[Number(match[2])-1] + (match[3] ? ' '+Number(match[3])+', ' : ' ') + match[1];
+}
+function eventWhen(item, historical = false) {
+  const date = html`<time datetime="${item.subjectDate}">${historical ? sourceDateLabel(item.subjectDate) : item.subjectDate}</time>`;
   const range = item.endDate && item.endDate !== item.subjectDate
     ? html` through <time datetime="${item.endDate}">${item.endDate}</time>` : '';
   const time = item.startTime ? html` · ${item.startTime}${item.endTime ? '–' + item.endTime : ''} (${item.timeZone})` : '';
@@ -172,15 +180,44 @@ function eventWhen(item) {
 // Preserve published date, time, venue and summary in the accessible link.
 // If every visible field is identical, expose the public path for just the
 // tied destinations (never an author-supplied private or external link).
-function articleListRows(items) {
+function articleListRows(items, historical = false) {
   const normalize=value=>String(value??'').normalize().trim().replace(/\s+/g,' ').toLowerCase();
   const key=item=>JSON.stringify([item.title,item.subjectDate,item.endDate,item.startTime,item.endTime,item.timeZone,
     item.place,item.category,item.detail,item.summary].map(normalize));
   const counts=new Map();
   for(const item of items) counts.set(key(item),(counts.get(key(item))??0)+1);
   return items.map(item=>({title:item.title,href:item.href,detail:html`
-    ${item.subjectDate?html`${eventWhen(item)} · `:item.place||item.detail?html`${item.category??''} · ${item.detail??item.place} · `:''}${item.summary}
+    ${item.subjectDate?html`${eventWhen(item,historical)} · `:item.place||item.detail?html`${item.category??''} · ${item.detail??item.place} · `:''}${item.summary}
     ${counts.get(key(item))>1 && /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.href)?html` · ${item.href}`:''}` }));
+}
+
+// This index consumes the existing released, source-checked timeline items.
+// Only the trusted public/preview projection enables it; no stored manifest
+// fields create anchors, groups, extra routes or discovery scope.
+const TIMELINE_INDEX_CSS = `@layer components {
+  .timeline-index :is(h2,a){scroll-margin-block-start:calc(var(--spacing-safe-top) + var(--spacing-20))}
+  .timeline-index h2{margin-block:var(--spacing-6) var(--spacing-3)}
+  .timeline-index h2:focus{outline:2px solid var(--color-focus-ring);outline-offset:4px}
+  .timeline-index .grouped-link{color:var(--color-text-label)}
+  .timeline-index>.quiet{display:flex;width:fit-content;margin-inline-start:auto;min-block-size:var(--size-target-min)}
+  @media(max-width:48rem){.timeline-index :is(h2,a){scroll-margin-block-start:calc(var(--spacing-safe-top) + 2 * var(--spacing-20) + var(--spacing-7))}}
+}`;
+function timelineIndex(props) {
+  const items=Array.isArray(props.items)?props.items:[];
+  const groups=new Map();
+  for(const item of items) {
+    if(!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(item.subjectDate))return bnGroupedList({heading:props.heading,ariaLabel:props.heading,items:articleListRows(items)});
+    const decade=item.subjectDate.slice(0,3)+'0';
+    if(!groups.has(decade))groups.set(decade,[]);
+    groups.get(decade).push(item);
+  }
+  if(groups.size<=1)return bnGroupedList({heading:props.heading,ariaLabel:props.heading,items:articleListRows(items,true)});
+  const keys=[...groups.keys()].sort();
+  const heading=(id,label)=>html`<h2 id="${id}" tabindex="-1">${label}</h2>`;
+  return html`<div class="timeline-index">${heading('decades','Browse by decade')}
+    <nav class="nav-links" aria-labelledby="decades">${keys.map(key=>bnButton({href:'#decade-'+key,label:key+'s',variant:'ghost'}))}</nav>
+    ${keys.map(key=>html`${heading('decade-'+key,key+'s')}${bnGroupedList({ariaLabel:key+'s',items:articleListRows(groups.get(key),true)})}${bnButton({href:'#decades',label:'Back to decades',variant:'quiet'})}`)}
+  </div>`;
 }
 
 export const COMPOSITE_REGISTRY = Object.freeze({
@@ -193,12 +230,13 @@ export const COMPOSITE_REGISTRY = Object.freeze({
         nonce: 'BN_DIRECTORY_NONCE', introduction: false,
         empty: 'Try a different name or area, or clear the filters to see all listings.',
       })
+      : ctx.runtimeHooks?.timelineIndex && ctx.siteId==='warrenmd' && ctx.pagePath==='/timeline' ? timelineIndex(props)
       : bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: articleListRows(props.items ?? []) })}`),
   article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}, ctx = {}) =>
     bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
       content: html`<p>${props.categoryHref?html`<a href="${safeHref(props.categoryHref)}">${props.category}</a>`:props.category} · By ${props.authorHref?html`<a href="${safeHref(props.authorHref)}">${props.author}</a>`:props.author}</p>
         <p class="lede">${props.summary}</p>${bnDocumentFigure(ctx.runtimeHooks?.documentFigure)}
-        ${props.subjectDate || props.place ? html`<p>${props.subjectDate ? eventWhen(props) : props.place}</p>` : ''}
+        ${props.subjectDate || props.place ? html`<p>${props.subjectDate ? eventWhen(props,ctx.siteId==='warrenmd'&&props.collection==='timeline') : props.place}</p>` : ''}
         ${(props.paragraphs ?? []).map(text => html`<p>${text}</p>`)}
         ${props.source && props.citation ? html`<p><cite>${props.citation}</cite></p>` : ''}
         ${props.source ? props.previewSource
@@ -823,6 +861,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     listFilterCategories(section.props.items).length > 1);
   if(categoryPicker) css += PICKER_CSS;
   if(runtimeHooks.documentFigure) css += DOCUMENT_FIGURE_CSS;
+  if(runtimeHooks.timelineIndex && manifest.siteId==='warrenmd' && page.path==='/timeline') css += TIMELINE_INDEX_CSS;
   const footerProps = {
     siteName: ctx.siteName,
     links: runtimeHooks.legalDocs ?? manifest.navigation?.footer,
@@ -898,7 +937,7 @@ export function renderPublicPreview(source, path = '/', { draft = false } = {}) 
   return renderSitePage({
     schemaVersion, siteId, siteName, lang, brand, header: { homeHref: '#main' },
     pages: [{ path, template: page.template, meta: { ...page.meta, noindex: true }, sections }],
-  }, path);
+  }, path, {timelineIndex:draft && source.siteId==='warrenmd' && path==='/timeline'});
 }
 
 export function compileSiteManifest(manifest, runtimeHooks = {}) {

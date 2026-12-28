@@ -1014,7 +1014,7 @@ export function createTenantSiteWorker({
         }
         if(archive?.hasApproved && (pathname==='/timeline' || archive.shelf || archive.documentFigure)) published={...published,header:{...published.header,links:[...(published.header?.links??[]).filter(link=>link.href!=='/archive'),{href:'/archive',label:'Archive'}]}};
         rendered = renderSitePage(published, pathname, {
-          ...hooks, ...(archive?.documentFigure?{documentFigure:archive.documentFigure}:{}), ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
+          ...hooks, ...(releasedCollection && siteId==='warrenmd' && pathname==='/timeline'?{timelineIndex:true}:{}), ...(archive?.documentFigure?{documentFigure:archive.documentFigure}:{}), ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
           ...(editorialPage || publishChannels && !email ? {turnstileSiteKey:'',joinedNote:null,directoryFilter}:{}),
         });
       } catch {
