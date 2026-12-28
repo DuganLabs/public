@@ -26,6 +26,17 @@ The [route configuration](../../services/tenant-site/wrangler.toml) and [private
 
 [Staging](../../services/tenant-site/deploy.json) has its own `dl-leads-staging` database. It lacks the production service bindings, game database and delivery binding. Keep this preview public-page-only. Test missing dependencies with synthetic data in isolation. Do not substitute production resources or infer private-route acceptance from a public probe.
 
+## Milestone reviews
+
+| Milestone | Evidence to review before advancing |
+| --- | --- |
+| 1. Inventory | Compare all eleven seeds, host mappings, upstreams and missing stage bindings against the Worker sources above. |
+| 2. BaseNative | Check shared component reuse, keyboard operation, responsive layout and both themes in the [design system](../design-system/README.md). |
+| 3. GreenPut tenancy | Trace identity, invitation, revocation, immutable publication and rollback through [site rendering](../../libs/greenput/src/site.js) and the [platform](../../apps/greenput-platform/workspace/apps/platform/src/main.ts). |
+| 4. Product journeys | Test each row with the correct owner, member and unauthenticated roles. Verify private administration separately from product access. |
+| 5. Portfolio | Review the affected journeys, performance, cost, isolation and recovery before portfolio acceptance. Record each rollout decision independently. |
+| 6. Commercial validation and Experience Intelligence | Require a completed merchant journey and a separately consented, measured learning loop before claiming either outcome. |
+
 ## Review and promotion
 
 1. CAO compares the seed registry, published host and private handler with the inventory. Review the shared Worker changes independently of downstream portal and API changes.
