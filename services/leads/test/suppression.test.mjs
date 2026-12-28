@@ -51,7 +51,10 @@ test('unsubscribe tokens are not interchangeable with confirmation or booking to
   assert.equal(await verifyUnsub(x.env, await signDoi(x.env, id, 'n', 7)), null);
   assert.equal(await verifyUnsub({ BOOKING_LINK_SECRET: 'other' }, doi.unsub), null);
   const [b, s] = doi.unsub.split('.');
-  assert.equal(await verifyUnsub(x.env, b + '.' + s.slice(0, -2) + 'AA'), null);
+  // A fixed replacement could leave the synthetic sample unchanged.
+  const changed = (s.startsWith('A') ? 'B' : 'A') + s.slice(1);
+  assert.notEqual(changed, s);
+  assert.equal(await verifyUnsub(x.env, b + '.' + changed), null);
   assert.equal((await x.post('/unsubscribe', { source: 'demo', token: doi.token, act: true })).status, 404);
 });
 
