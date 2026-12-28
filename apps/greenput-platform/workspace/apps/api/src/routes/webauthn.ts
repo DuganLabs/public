@@ -1,3 +1,13 @@
+import type {
+  RegistrationResponseJSON,
+  AuthenticationResponseJSON,
+} from '@simplewebauthn/server';
+import {
+  base64UrlEncode,
+  base64UrlDecode,
+  decodeUtf8,
+  utf8Bytes,
+} from '../lib/base64url';
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
 import { json, error, unauthorized, newId } from '../lib/response';
@@ -128,7 +138,7 @@ webauthnRouter.get('/credentials', async (req: IRequest, env: Env) => {
   return json({
     data: {
       rpId: rpID,
-      userId: Buffer.from(user.id, 'utf-8').toString('base64url'),
+      userId: base64UrlEncode(utf8Bytes(user.id)),
       userName: user.email ?? '',
       displayName: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim(),
       count: credentials.length,
@@ -265,7 +275,7 @@ webauthnRouter.post('/register/options', async (req: IRequest, env: Env) => {
   const options = await generateRegistrationOptions({
     rpID,
     rpName,
-    userID: new TextEncoder().encode(user.id),
+    userID: utf8Bytes(user.id),
     userName: user.email,
     userDisplayName: `${user.firstName} ${user.lastName}`,
     attestationType: 'none',
@@ -296,7 +306,7 @@ webauthnRouter.post('/register/verify', async (req: IRequest, env: Env) => {
   const user = (req as unknown as { user?: { id: string } }).user;
   if (!user) return unauthorized();
 
-  const body = await req.json();
+  const body = await req.json<RegistrationResponseJSON>();
   const storedRaw = await env.SESSIONS.get(`challenge:reg:${user.id}`);
 
   if (!storedRaw) {
@@ -368,7 +378,7 @@ webauthnRouter.post('/register/verify', async (req: IRequest, env: Env) => {
       newId(),
       user.id,
       credential.id,
-      Buffer.from(credential.publicKey).toString('base64url'),
+      base64UrlEncode(credential.publicKey),
       credential.counter,
       credentialDeviceType,
       credentialBackedUp ? 1 : 0,
@@ -390,7 +400,7 @@ webauthnRouter.post('/register/verify', async (req: IRequest, env: Env) => {
       verified: true,
       credentialId: credential.id,
       rpId: rpID,
-      userId: Buffer.from(user.id, 'utf-8').toString('base64url'),
+      userId: base64UrlEncode(utf8Bytes(user.id)),
       acceptedCredentialIds: (remaining.results ?? []).map(
         (r) => r.credential_id,
       ),
@@ -421,7 +431,7 @@ webauthnRouter.post('/login/options', async (req: IRequest, env: Env) => {
 // ── Login: verify response ──────────────────────────────────────
 
 webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
-  const body = await req.json();
+  const body = await req.json<AuthenticationResponseJSON>();
   const credentialId = body.id;
 
   if (!credentialId) {
@@ -449,9 +459,7 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
   }
 
   // Retrieve the challenge from body
-  const clientData = JSON.parse(
-    Buffer.from(body.response.clientDataJSON, 'base64url').toString('utf-8'),
-  );
+  const clientData = JSON.parse(decodeUtf8(body.response.clientDataJSON));
   const expectedChallenge = clientData.challenge;
 
   const challengeExists = await env.SESSIONS.get(
@@ -464,9 +472,7 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
   const origin = req.headers.get('origin') ?? undefined;
   const { rpID, origins } = rpConfig(env, origin);
 
-  const publicKeyBytes = Uint8Array.from(
-    Buffer.from(cred.public_key, 'base64url'),
-  );
+  const publicKeyBytes = base64UrlDecode(cred.public_key);
 
   // Same throw-not-false failure as register/verify, one handler down: an
   // origin outside rpConfig's cases cannot sign in either, and 500 was the
@@ -563,7 +569,7 @@ webauthnRouter.post('/login/verify', async (req: IRequest, env: Env) => {
         role: user.role,
       },
       rpId: rpID,
-      userId: Buffer.from(user.id, 'utf-8').toString('base64url'),
+      userId: base64UrlEncode(utf8Bytes(user.id)),
       acceptedCredentialIds: (acceptedRows.results ?? []).map(
         (r) => r.credential_id,
       ),

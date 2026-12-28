@@ -1,3 +1,13 @@
+import type {
+  RegistrationResponseJSON,
+  AuthenticationResponseJSON,
+} from '@simplewebauthn/server';
+import {
+  base64UrlEncode,
+  base64UrlDecode,
+  decodeUtf8,
+  utf8Bytes,
+} from '../lib/base64url';
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
 import { json, error, notFound, newId, paginate } from '../lib/response';
@@ -221,7 +231,7 @@ adminRouter.post(
     const options = await generateRegistrationOptions({
       rpID,
       rpName,
-      userID: new TextEncoder().encode(adminUser.id),
+      userID: utf8Bytes(adminUser.id),
       userName: adminUser.email,
       userDisplayName: adminUser.display_name || adminUser.email,
       attestationType: 'none',
@@ -251,7 +261,7 @@ adminRouter.post(
       .adminSession;
     if (!session) return error('Unauthorized', 401, 'UNAUTHORIZED');
 
-    const body = await req.json();
+    const body = await req.json<RegistrationResponseJSON>();
     const expectedChallenge = await env.SESSIONS.get(
       `challenge:admin_reg:${session.adminId}`,
     );
@@ -315,7 +325,7 @@ adminRouter.post(
         newId(),
         session.adminId,
         credential.id,
-        Buffer.from(credential.publicKey).toString('base64url'),
+        base64UrlEncode(credential.publicKey),
         credential.counter,
         credentialDeviceType,
         credentialBackedUp ? 1 : 0,
@@ -356,7 +366,7 @@ adminRouter.post(
 adminRouter.post(
   '/auth/webauthn/login/verify',
   async (req: IRequest, env: Env) => {
-    const body = await req.json();
+    const body = await req.json<AuthenticationResponseJSON>();
     const credentialId = body.id;
 
     if (!credentialId) {
@@ -380,9 +390,7 @@ adminRouter.post(
       return error('Unauthorized', 401, 'UNAUTHORIZED');
     }
 
-    const clientData = JSON.parse(
-      Buffer.from(body.response.clientDataJSON, 'base64url').toString('utf-8'),
-    );
+    const clientData = JSON.parse(decodeUtf8(body.response.clientDataJSON));
     const expectedChallenge = clientData.challenge;
 
     const challengeExists = await env.SESSIONS.get(
@@ -397,9 +405,7 @@ adminRouter.post(
       req.headers.get('origin') ?? undefined,
     );
 
-    const publicKeyBytes = Uint8Array.from(
-      Buffer.from(cred.public_key, 'base64url'),
-    );
+    const publicKeyBytes = base64UrlDecode(cred.public_key);
 
     // Same refusal on the admin sign-in half — see the note in
     // register/verify above.

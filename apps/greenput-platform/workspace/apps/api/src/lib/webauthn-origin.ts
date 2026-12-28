@@ -5,6 +5,7 @@
 // so each had the same unhandled throw. One helper, so fixing one cannot leave
 // the other behind again.
 
+import { decodeUtf8 } from './base64url';
 import type { Env } from '../env';
 import { error } from './response';
 import { trackError } from './error-tracker';
@@ -38,9 +39,9 @@ export function signedOrigin(body: unknown): string | null {
     const clientDataJSON = (body as { response?: { clientDataJSON?: unknown } })
       ?.response?.clientDataJSON;
     if (typeof clientDataJSON !== 'string') return null;
-    const decoded = JSON.parse(
-      Buffer.from(clientDataJSON, 'base64url').toString('utf-8'),
-    ) as { origin?: unknown };
+    const decoded = JSON.parse(decodeUtf8(clientDataJSON)) as {
+      origin?: unknown;
+    };
     return typeof decoded.origin === 'string' ? decoded.origin : null;
   } catch {
     return null;

@@ -299,7 +299,24 @@ describe('GreenPut foundation (MSW integration)', () => {
       expect(aliceRow?.phone_verified_at).toBeTruthy();
       expect(aliceRow?.sms_otp_consent_at).toBeTruthy();
 
-      // 2. Bob tries to verify the SAME U.S. mobile number — blocked (anti-Sybil)
+      // Consent belongs to the requesting account. The second account
+      // must start its own verification before checking number ownership.
+      const secondStart = await otpRouter.fetch(
+        makeAuthedReq(
+          'https://api.greenput.com/api/auth/otp/verify/start',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              phone: '(949) 555-0199',
+              smsOtpConsent: true,
+            }),
+          },
+          bob,
+        ),
+        env,
+      );
+      expect(secondStart.status).toBe(200);
       const dupRes = await otpRouter.fetch(
         makeAuthedReq(
           'https://api.greenput.com/api/auth/otp/verify/check',

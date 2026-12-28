@@ -45,13 +45,9 @@
  *
  * ── Enumeration and abuse ───────────────────────────────────────────────
  *
- * `/send` answers `{sent:true}` whether or not a code went out, so the
- * response cannot be used to test whether a number has a GreenPut account.
- * A code is only generated when a recovery number actually matches, so the
- * endpoint cannot be used to fire SMS at arbitrary phones either. When the
- * send is suppressed the reason is logged to the Worker tail — invisible to
- * the caller, one `wrangler tail` line away for whoever is debugging a
- * mistyped number.
+ * An unavailable transport is a deployment-wide condition. Refuse the
+ * request before a lookup or write. Otherwise the public response is
+ * identical for all accounts, including when the transport fails.
  *
  * Codes are single-use, expire in 5 minutes, and are burned after 5 wrong
  * guesses so the 6-digit space cannot be walked from rotating IPs.
@@ -72,6 +68,8 @@ import { toE164, maskPhone } from '@greenput/shared/utils';
 import {
   checkTwilioVerification,
   normalizeUsMobileE164,
+  otpTransport,
+  phoneVerificationMode,
   startTwilioVerification,
 } from '../lib/twilio-verify';
 
@@ -168,69 +166,68 @@ function attemptsKey(key: string): string {
  * un-brick instructions pointed at a channel whose only reader was
  * `wrangler tail`. Every one of those sentences was false in production.
  */
-function twilioVerifyConfigured(env: Env): boolean {
-  return Boolean(
-    env.TWILIO_VERIFY_SERVICE_SID &&
-    ((env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET) ||
-      (env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN)),
+function smsUnavailable(): Response {
+  return error(
+    'Text message recovery is unavailable. Use a passkey instead.',
+    503,
+    'SMS_UNAVAILABLE',
   );
 }
 
-function smsConfigured(env: Env): boolean {
-  return (
-    twilioVerifyConfigured(env) ||
-    Boolean(
-      env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM_NUMBER,
-    )
+function verificationUnavailable(): Response {
+  return error(
+    'Phone verification is unavailable. Please try again later.',
+    503,
+    'TWILIO_VERIFY_UNAVAILABLE',
   );
 }
 
 async function sendSms(
   env: Env,
   phone: string,
-  code: string,
-  context: string,
+  key: string,
 ): Promise<Response | null> {
-  if (twilioVerifyConfigured(env)) {
+  const transport = otpTransport(env);
+  if (transport === 'unavailable') return smsUnavailable();
+  // Verify issues its own challenge. Only Messages uses a local code.
+  if (transport === 'verify') {
     const result = await startTwilioVerification(env, phone);
-    if (!result.ok) {
-      console.error('Twilio Verify SMS failed:', result.error);
-      return error('Failed to send verification code', 500, 'SMS_FAILED');
-    }
-    return null;
+    return result.ok
+      ? null
+      : error('Failed to send verification code', 500, 'SMS_FAILED');
   }
-
-  if (!smsConfigured(env)) {
-    // No Twilio configured. The code goes to the Worker tail instead of a
-    // handset — which is what makes this path usable in development, and the
-    // last-resort channel for whoever holds `wrangler tail` in production.
-    console.log(`[OTP] ${context} code for ${maskPhone(phone)}: ${code}`);
-    return null;
+  const code = generateOtp();
+  await env.SESSIONS.put(key, code, { expirationTtl: OTP_TTL_SECONDS });
+  await env.SESSIONS.delete(attemptsKey(key));
+  try {
+    const {
+      TWILIO_ACCOUNT_SID: account,
+      TWILIO_AUTH_TOKEN: token,
+      TWILIO_FROM_NUMBER: from,
+    } = env;
+    if (!account || !token || !from) return smsUnavailable();
+    const smsRes = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${account}/Messages.json`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${btoa(`${account}:${token}`)}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          To: phone,
+          From: from,
+          Body: `Your Greenput verification code is: ${code}. It expires in 5 minutes. Greenput will never ask you for this code.`,
+        }).toString(),
+      },
+    );
+    if (smsRes.ok) return null;
+  } catch {
+    // Provider errors can include the destination or message. Keep the
+    // same public outcome for provider rejection and a lost response.
   }
-
-  const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`;
-  const twilioAuth = btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
-
-  const smsBody = new URLSearchParams({
-    To: phone,
-    From: env.TWILIO_FROM_NUMBER,
-    Body: `Your Greenput verification code is: ${code}. It expires in 5 minutes. Greenput will never ask you for this code.`,
-  });
-
-  const smsRes = await fetch(twilioUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${twilioAuth}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: smsBody.toString(),
-  });
-
-  if (!smsRes.ok) {
-    console.error('Twilio SMS failed:', await smsRes.text());
-    return error('Failed to send verification code', 500, 'SMS_FAILED');
-  }
-  return null;
+  console.error('Recovery SMS request failed.');
+  return error('Failed to send verification code', 500, 'SMS_FAILED');
 }
 
 /**
@@ -300,38 +297,22 @@ otpRouter.post(
       );
     }
 
+    if (otpTransport(env) === 'unavailable') return smsUnavailable();
     const user = await findByRecoveryPhone(env, phone);
 
     // Same answer either way: the response must not tell a caller whether a
     // number has an account, and no SMS is fired at a number that does not.
     if (!user) {
-      console.log(
-        `[OTP] No account has ${maskPhone(phone)} as its recovery number — send suppressed.`,
-      );
       return json({
-        data: { sent: true, delivery: smsConfigured(env) ? 'sms' : 'log' },
+        data: { sent: true, delivery: 'sms' },
       });
     }
 
-    const code = generateOtp();
-    const key = codeKey('signin', phone);
-    await env.SESSIONS.put(key, code, { expirationTtl: OTP_TTL_SECONDS });
-    await env.SESSIONS.delete(attemptsKey(key));
-
-    // A failed send is logged and swallowed, NOT returned. Answering 500 here
-    // while an unmatched number answers 200 would hand back exactly the
-    // distinction the identical-response rule exists to hide — a live account
-    // enumeration oracle, available for as long as Twilio is unhappy. The
-    // caller simply gets no code and can try again; the reason is in the tail.
-    const failure = await sendSms(env, phone, code, 'Sign-in');
-    if (failure) {
-      console.error(
-        `[OTP] Sign-in code for ${maskPhone(phone)} could not be sent.`,
-      );
-    }
+    // This public acknowledgement does not establish delivery.
+    await sendSms(env, phone, codeKey('signin', phone));
 
     return json({
-      data: { sent: true, delivery: smsConfigured(env) ? 'sms' : 'log' },
+      data: { sent: true, delivery: 'sms' },
     });
   },
 );
@@ -355,11 +336,14 @@ otpRouter.post(
       );
     }
 
-    const outcome = twilioVerifyConfigured(env)
-      ? (await checkTwilioVerification(env, phone, body.code)).approved
-        ? 'ok'
-        : 'invalid'
-      : await consumeCode(env, codeKey('signin', phone), body.code);
+    const transport = otpTransport(env);
+    if (transport === 'unavailable') return smsUnavailable();
+    const outcome =
+      transport === 'verify'
+        ? (await checkTwilioVerification(env, phone, body.code)).approved
+          ? 'ok'
+          : 'invalid'
+        : await consumeCode(env, codeKey('signin', phone), body.code);
     if (outcome === 'locked') {
       return error(
         'Too many incorrect codes. Request a new one.',
@@ -461,6 +445,8 @@ otpRouter.post(
       );
     }
 
+    if (otpTransport(env) === 'unavailable') return smsUnavailable();
+
     // The guard that makes the whole design hold. Nothing stops an owner from
     // typing their company number here, and if we accepted it the recovery
     // channel would be published on their own micro-site again — the exact
@@ -524,18 +510,14 @@ otpRouter.post(
       );
     }
 
-    const code = generateOtp();
     // Keyed by user AND number: a code proves possession of one specific
     // number, so it must not be usable to confirm a different one.
     const key = codeKey('enroll', `${session.id}:${phone}`);
-    await env.SESSIONS.put(key, code, { expirationTtl: OTP_TTL_SECONDS });
-    await env.SESSIONS.delete(attemptsKey(key));
-
-    const failure = await sendSms(env, phone, code, 'Recovery-number');
+    const failure = await sendSms(env, phone, key);
     if (failure) return failure;
 
     return json({
-      data: { sent: true, delivery: smsConfigured(env) ? 'sms' : 'log' },
+      data: { sent: true, delivery: 'sms' },
     });
   },
 );
@@ -560,15 +542,18 @@ otpRouter.post(
       );
     }
 
-    const outcome = twilioVerifyConfigured(env)
-      ? (await checkTwilioVerification(env, phone, body.code)).approved
-        ? 'ok'
-        : 'invalid'
-      : await consumeCode(
-          env,
-          codeKey('enroll', `${session.id}:${phone}`),
-          body.code,
-        );
+    const transport = otpTransport(env);
+    if (transport === 'unavailable') return smsUnavailable();
+    const outcome =
+      transport === 'verify'
+        ? (await checkTwilioVerification(env, phone, body.code)).approved
+          ? 'ok'
+          : 'invalid'
+        : await consumeCode(
+            env,
+            codeKey('enroll', `${session.id}:${phone}`),
+            body.code,
+          );
     if (outcome === 'locked') {
       return error(
         'Too many incorrect codes. Request a new one.',
@@ -628,6 +613,26 @@ otpRouter.delete('/recovery', async (req: IRequest, env: Env) => {
 // unchecked-by-default SMS OTP consent and enforces one unique U.S. mobile
 // number per GreenPut account to prevent multi-accounting.
 
+const CONSENT_TTL_SECONDS = 600;
+
+function consentTime(receipt: string | null): string | null {
+  if (!receipt) return null;
+  try {
+    const value: unknown = JSON.parse(receipt)?.consentedAt;
+    if (typeof value !== 'string') return null;
+    const time = Date.parse(value);
+    const age = Date.now() - time;
+    return Number.isFinite(time) &&
+      new Date(time).toISOString() === value &&
+      age >= 0 &&
+      age < CONSENT_TTL_SECONDS * 1000
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 otpRouter.post('/verify/start', async (req: IRequest, env: Env) => {
   const session = (req as unknown as { user?: { id: string } }).user;
   if (!session) return error('Unauthorized', 401, 'UNAUTHORIZED');
@@ -657,6 +662,10 @@ otpRouter.post('/verify/start', async (req: IRequest, env: Env) => {
     );
   }
 
+  if (phoneVerificationMode(env, phone) === 'unavailable') {
+    return verificationUnavailable();
+  }
+  const consentedAt = new Date().toISOString();
   const result = await startTwilioVerification(env, phone);
   if (!result.ok) {
     return error(
@@ -668,8 +677,8 @@ otpRouter.post('/verify/start', async (req: IRequest, env: Env) => {
 
   await env.SESSIONS.put(
     `verify_consent:${session.id}:${phone}`,
-    JSON.stringify({ consentedAt: new Date().toISOString() }),
-    { expirationTtl: 600 },
+    JSON.stringify({ consentedAt }),
+    { expirationTtl: CONSENT_TTL_SECONDS },
   );
 
   return json({
@@ -702,6 +711,13 @@ otpRouter.post('/verify/check', async (req: IRequest, env: Env) => {
     );
   }
 
+  const mode = phoneVerificationMode(env, phone);
+  if (mode === 'unavailable') return verificationUnavailable();
+  const consentKey = `verify_consent:${session.id}:${phone}`;
+  const consentedAt = consentTime(await env.SESSIONS.get(consentKey));
+  if (!consentedAt) {
+    return error('Invalid or expired verification code.', 401, 'INVALID_OTP');
+  }
   const check = await checkTwilioVerification(env, phone, code);
   if (!check.ok) {
     return error(
@@ -730,19 +746,7 @@ otpRouter.post('/verify/check', async (req: IRequest, env: Env) => {
   }
 
   const now = new Date().toISOString();
-  const consentRaw = await env.SESSIONS.get(
-    `verify_consent:${session.id}:${phone}`,
-  );
-  let consentedAt = now;
-  if (consentRaw) {
-    try {
-      const parsed = JSON.parse(consentRaw) as { consentedAt?: string };
-      if (parsed.consentedAt) consentedAt = parsed.consentedAt;
-    } catch {
-      consentedAt = now;
-    }
-    await env.SESSIONS.delete(`verify_consent:${session.id}:${phone}`);
-  }
+  await env.SESSIONS.delete(consentKey);
 
   await env.DB.prepare(
     'UPDATE users SET verified_phone = ?, phone_verified_at = ?, sms_otp_consent_at = ?, updated_at = ? WHERE id = ?',

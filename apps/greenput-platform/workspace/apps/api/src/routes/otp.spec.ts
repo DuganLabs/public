@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Router } from 'itty-router';
 import { otpRouter } from './otp';
 
@@ -19,6 +19,11 @@ function makeEnv(
   const kv = new Map<string, string>();
 
   function run(sql: string, params: unknown[]): unknown {
+    if (sql.startsWith('UPDATE users SET verified_phone =')) {
+      const user = users.find((u) => u['id'] === params[4]);
+      if (user) user['sms_otp_consent_at'] = params[2];
+      return null;
+    }
     if (/FROM users WHERE recovery_phone = \?/.test(sql)) {
       return users.find((u) => u['recovery_phone'] === params[0]) ?? null;
     }
@@ -82,10 +87,10 @@ function makeEnv(
         return Promise.resolve();
       },
     },
-    // No Twilio creds → dev mode, code goes to the log rather than a handset.
-    TWILIO_ACCOUNT_SID: '',
-    TWILIO_AUTH_TOKEN: '',
-    TWILIO_FROM_NUMBER: '',
+    // In-process fake transport only. No credentials or provider calls.
+    TWILIO_ACCOUNT_SID: 'offline',
+    TWILIO_AUTH_TOKEN: 'offline',
+    TWILIO_FROM_NUMBER: '+15550000000',
     ENVIRONMENT: 'development',
   };
 }
@@ -140,12 +145,228 @@ async function bodyOf<T>(res: Response): Promise<T> {
 let logSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 202 })),
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('otpRouter', () => {
   it('exports otpRouter with fetch', () => {
     expect(otpRouter).toBeDefined();
     expect(typeof otpRouter.fetch).toBe('function');
+  });
+});
+
+describe('phone verification transport', () => {
+  const phone = '+12025550143';
+  const session = { id: OWNER.id };
+  const code = phone.slice(-6);
+  const start = () =>
+    post('/verify/start', { phone, smsOtpConsent: true }, session);
+  const check = () => post('/verify/check', { phone, code }, session);
+
+  function offline(environment: string | undefined) {
+    return {
+      ...makeEnv(),
+      ENVIRONMENT: environment,
+      TWILIO_ACCOUNT_SID: undefined,
+      TWILIO_AUTH_TOKEN: undefined,
+      TWILIO_FROM_NUMBER: undefined,
+    };
+  }
+
+  it.each(['production', 'staging', 'preview', undefined])(
+    'refuses incomplete Verify configuration in %s before state or delivery',
+    async (environment) => {
+      const empty = offline(environment);
+      const messages = { ...makeEnv(), ENVIRONMENT: environment };
+      for (const env of [
+        empty,
+        messages,
+        { ...empty, TWILIO_VERIFY_SERVICE_SID: 'fixture-service' },
+        { ...messages, TWILIO_API_KEY_SID: 'fixture-key' },
+        { ...messages, TWILIO_VERIFY_SERVICE_SID: '' },
+        { ...messages, TWILIO_VERIFY_SERVICE_SID: ' ' },
+        {
+          ...messages,
+          TWILIO_VERIFY_SERVICE_SID: 'fixture-service',
+          TWILIO_API_KEY_SECRET: 'fixture-only',
+        },
+      ]) {
+        const db = vi.spyOn(env.DB, 'prepare');
+        for (const request of [start(), check()]) {
+          const res = await otpRouter.fetch(request, env);
+          expect(res.status).toBe(503);
+          expect(await res.json()).toMatchObject({
+            error: { code: 'TWILIO_VERIFY_UNAVAILABLE' },
+          });
+        }
+        expect(db).not.toHaveBeenCalled();
+        expect(env.kv.size).toBe(0);
+      }
+      expect(fetch).not.toHaveBeenCalled();
+      expect(logSpy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('never switches incomplete Verify to a Messages send or a cached code', async () => {
+    const env = {
+      ...makeEnv([{ ...OWNER }]),
+      ENVIRONMENT: 'production',
+      TWILIO_API_KEY_SID: 'fixture-key',
+    };
+    const db = vi.spyOn(env.DB, 'prepare');
+    for (const request of [
+      post('/send', { phone }),
+      post('/verify', { phone, code }),
+      post('/recovery/start', { phone }, session),
+      post('/recovery/confirm', { phone, code }, session),
+    ]) {
+      expect((await otpRouter.fetch(request, env)).status).toBe(503);
+    }
+    expect(db).not.toHaveBeenCalled();
+    expect(env.kv.size).toBe(0);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('simulates only fictional development numbers after consent and consumes the challenge', async () => {
+    const env = offline('development');
+    const other = post(
+      '/verify/start',
+      { phone: '+12025550201', smsOtpConsent: true },
+      session,
+    );
+    expect((await otpRouter.fetch(other, env)).status).toBe(503);
+    expect((await otpRouter.fetch(check(), env)).status).toBe(401);
+    expect((await otpRouter.fetch(start(), env)).status).toBe(200);
+    const wrong = post(
+      '/verify/check',
+      { phone, code: phone.slice(-7, -1) },
+      session,
+    );
+    expect((await otpRouter.fetch(wrong, env)).status).toBe(401);
+    expect((await otpRouter.fetch(check(), env)).status).toBe(200);
+    expect((await otpRouter.fetch(check(), env)).status).toBe(401);
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['scoped', 'account'])(
+    'uses configured %s Verify credentials with an isolated provider stub',
+    async (auth) => {
+      const env = {
+        ...offline('staging'),
+        TWILIO_VERIFY_SERVICE_SID: 'fixture-service',
+        ...(auth === 'scoped'
+          ? {
+              TWILIO_API_KEY_SID: 'fixture-key',
+              TWILIO_API_KEY_SECRET: 'fixture-only',
+            }
+          : {
+              TWILIO_ACCOUNT_SID: 'fixture-account',
+              TWILIO_AUTH_TOKEN: 'fixture-only',
+            }),
+      };
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(Response.json({ status: 'pending' }))
+        .mockResolvedValueOnce(Response.json({ status: 'approved' }));
+      expect((await otpRouter.fetch(start(), env)).status).toBe(200);
+      expect((await otpRouter.fetch(check(), env)).status).toBe(200);
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.map(([url]) =>
+            new URL(String(url)).pathname.split('/').pop(),
+          ),
+      ).toEqual(['Verifications', 'VerificationCheck']);
+      expect(logSpy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('uses only a recent consent receipt for this verification and keeps its original time', async () => {
+    const env = {
+      ...makeEnv([{ ...OWNER }]),
+      ENVIRONMENT: 'staging',
+      TWILIO_VERIFY_SERVICE_SID: 'fixture-service',
+    };
+    const key = `verify_consent:${session.id}:${phone}`;
+    for (const record of [
+      null,
+      'not a receipt',
+      '{}',
+      JSON.stringify({ consentedAt: 'unknown' }),
+      JSON.stringify({
+        consentedAt: new Date(Date.now() - 610_000).toISOString(),
+      }),
+      JSON.stringify({
+        consentedAt: new Date(Date.now() + 60_000).toISOString(),
+      }),
+    ]) {
+      if (record) env.kv.set(key, record);
+      expect((await otpRouter.fetch(check(), env)).status).toBe(401);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    const consentedAt = new Date(Date.now() - 90_000).toISOString();
+    env.kv.set(key, JSON.stringify({ consentedAt }));
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ status: 'approved' }),
+    );
+    expect((await otpRouter.fetch(check(), env)).status).toBe(200);
+    expect(env.users[0]?.['sms_otp_consent_at']).toBe(consentedAt);
+    expect(env.kv.has(key)).toBe(false);
+    expect((await otpRouter.fetch(check(), env)).status).toBe(401);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires a consistent approval and never stores a local recovery code for Verify', async () => {
+    const env = {
+      ...makeEnv([{ ...OWNER }]),
+      ENVIRONMENT: 'production',
+      TWILIO_VERIFY_SERVICE_SID: 'fixture-service',
+    };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ status: 'pending' }))
+      .mockResolvedValueOnce(Response.json({ status: 'pending', valid: true }))
+      .mockResolvedValueOnce(
+        Response.json({ status: 'approved', valid: false }),
+      );
+    const response = await otpRouter.fetch(
+      post('/send', { phone: OWNER.recovery_phone }),
+      env,
+    );
+    expect(response.status).toBe(200);
+    expect(env.kv.size).toBe(0);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const request = post('/verify', { phone: OWNER.recovery_phone, code });
+      expect((await otpRouter.fetch(request, env)).status).toBe(401);
+    }
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(env.kv.size).toBe(0);
+  });
+
+  it('keeps provider failures out of logs and public responses', async () => {
+    const env = {
+      ...makeEnv(),
+      ENVIRONMENT: 'production',
+      TWILIO_VERIFY_SERVICE_SID: 'fixture-service',
+    };
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(phone, { status: 400 }))
+      .mockRejectedValueOnce(new Error(phone));
+    for (const request of [start(), start()]) {
+      const res = await otpRouter.fetch(request, env);
+      expect(res.status).toBe(502);
+      expect(await res.text()).not.toContain(phone);
+    }
+    expect(err).not.toHaveBeenCalled();
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(env.kv.size).toBe(0);
   });
 });
 
@@ -323,19 +544,60 @@ describe('recovery binds to the personal number, never the published one', () =>
     errSpy.mockRestore();
   });
 
-  it('records the suppressed send where an operator can see it', async () => {
-    const env = makeEnv([], []);
-    await otpRouter.fetch(post('/send', { phone: '9495550199' }), env);
-    expect(logSpy).toHaveBeenCalled();
+  it('declines recovery and enrollment without a sender before creating any state', async () => {
+    for (const missing of [
+      'TWILIO_ACCOUNT_SID',
+      'TWILIO_AUTH_TOKEN',
+      'TWILIO_FROM_NUMBER',
+    ] as const) {
+      for (const users of [[], [{ ...OWNER }]]) {
+        const env = makeEnv(users, [{ ...WORKSPACE }]);
+        env[missing] = '';
+        for (const response of [
+          await otpRouter.fetch(post('/send', { phone: '9495550199' }), env),
+          await otpRouter.fetch(
+            post('/recovery/start', { phone: '9495550199' }, { id: OWNER.id }),
+            env,
+          ),
+        ]) {
+          expect(response.status).toBe(503);
+          expect(await response.json()).toMatchObject({
+            error: { code: 'SMS_UNAVAILABLE' },
+          });
+        }
+        expect(env.kv.size).toBe(0);
+      }
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(logSpy).not.toHaveBeenCalled();
   });
 
-  it('never writes a full phone number to the log', async () => {
-    const env = makeEnv([{ ...OWNER }], [{ ...WORKSPACE }]);
-    await otpRouter.fetch(post('/send', { phone: '9495550199' }), env);
+  it('keeps account and delivery details out of logs', async () => {
+    for (const users of [[], [{ ...OWNER }]]) {
+      await otpRouter.fetch(
+        post('/send', { phone: '9495550199' }),
+        makeEnv(users, []),
+      );
+    }
+    expect(logSpy).not.toHaveBeenCalled();
+  });
 
-    const logged = logSpy.mock.calls.flat().join(' ');
-    expect(logged).not.toContain('9495550199');
-    expect(logged).toContain('0199');
+  it('acknowledges a configured request even if transport throws, without logging provider text', async () => {
+    vi.mocked(globalThis.fetch).mockRejectedValue(
+      new Error('private provider details'),
+    );
+    const errors = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const res = await otpRouter.fetch(
+      post('/send', { phone: '9495550199' }),
+      makeEnv([{ ...OWNER }], []),
+    );
+    expect(await res.json()).toEqual({ data: { sent: true, delivery: 'sms' } });
+    expect(errors).toHaveBeenCalled();
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(
+      /private provider details|0199/,
+    );
   });
 });
 
