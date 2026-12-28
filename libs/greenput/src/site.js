@@ -206,36 +206,61 @@ async function unsubscribeRoute({ c, request, env, doi, token, resubscribe, act,
   return page(actionPage(c, { nonce, title: v.title(c), text: v.text(c), path, home, action, links: [{ href: '/preferences', label: 'Manage preferences' }, { href: '/privacy', label: 'Privacy policy' }] }), v.status, { cache: 'no-store' });
 }
 
+// A failed read is unknown. Never manufacture zeros or an empty register.
+function validCounts(stats) {
+  return stats && [stats.total, stats.last7, stats.last1].every(Number.isSafeInteger)
+    && stats.last1 >= 0 && stats.last1 <= stats.last7 && stats.last7 <= stats.total;
+}
+
+async function readSignups(env, params) {
+  try {
+    const response = await env.LEADS.fetch(`https://leads.internal/leads?${new URLSearchParams(params)}`);
+    if (response.status !== 200) return null;
+    if (params.format === 'csv') {
+      const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+      return mime === 'text/csv' && response.body ? response : null;
+    }
+    const result = await response.json();
+    return result?.ok !== false && validCounts(result?.stats) ? result : null;
+  } catch {
+    return null;
+  }
+}
+
 /** options.hubStats: lead counts for the owner hub. */
 export async function hubStats({ c, env }) {
-  const r = await env.LEADS.fetch(`https://leads.internal/leads?${new URLSearchParams({ source: c.leadsScope === 'all' ? '' : c.source, format: 'json' })}`);
-  return r.ok ? (await r.json()).stats : { total: 0, last7: 0, last1: 0 };
+  const data = await readSignups(env, { source: c.leadsScope === 'all' ? '' : c.source, format: 'json' });
+  return data?.stats ?? { unavailable: true };
 }
 
 /** options.ownerRoutes: the leads view and CSV export, behind the owner login. */
-export async function ownerRoutes({ c, env, url, path, nonce, home, page, paths, who }) {
-  if (path === '/app/leads' || path === '/app/leads.csv') {
-    const scopeAll = c.leadsScope === 'all';
-    const source = scopeAll ? url.searchParams.get('source') || '' : c.source;
-    const q = url.searchParams.get('q') || '';
-    const csv = path.endsWith('.csv');
-  const r = await env.LEADS.fetch(`https://leads.internal/leads?${new URLSearchParams({ source, q, format: csv ? 'csv' : 'json' })}`);
-    if (!r.ok) return page(message(c, { nonce, title: 'Leads unavailable', text: 'The leads service did not respond. Try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
-    if (csv) {
-      const safeSource = (source || 'all').replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'all';
-      return new Response(r.body, {
-        headers: {
-          'content-type': 'text/csv; charset=utf-8',
-          'content-disposition': `attachment; filename="leads-${safeSource}.csv"`,
-          'cache-control': 'no-store',
-          ...baseSecurityHeaders(),
-        },
-      });
-    }
-    const data = await r.json();
-    return page(leadsView(c, { nonce, data, email: who.email, source: scopeAll ? source : '', q, sources: data.sourceList ?? [], paths }), 200, { cache: 'no-store' });
+export async function ownerRoutes({ c, env, url, path, nonce, page, paths, who }) {
+  if (path !== '/app/leads' && path !== '/app/leads.csv') return undefined;
+  const scopeAll = c.leadsScope === 'all';
+  const source = scopeAll ? url.searchParams.get('source') || '' : c.source;
+  const q = url.searchParams.get('q') || '';
+  const csv = path.endsWith('.csv');
+  const data = await readSignups(env, { source, q, format: csv ? 'csv' : 'json' });
+  const view = { nonce, email: who.email, source: scopeAll ? source : '', q, paths };
+  const policy = { cache: 'no-store', allowScript: true, allowFonts: true };
+  if (csv && data) {
+    const safeSource = (source || 'all').replace(/[^a-z0-9-]/gi, '').slice(0, 40) || 'all';
+    return new Response(data.body, {
+      headers: {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': `attachment; filename="leads-${safeSource}.csv"`,
+        'cache-control': 'no-store',
+        ...baseSecurityHeaders(),
+      },
+    });
   }
-  return undefined;
+  if (!data || !Array.isArray(data.leads) || data.leads.some(row =>
+    typeof row?.email !== 'string' || typeof row.source !== 'string' || (source && row.source !== source))
+    || (scopeAll && (!Array.isArray(data.sourceList) || !data.sourceList.every(site => typeof site === 'string')
+      || (!source && (!Number.isSafeInteger(data.stats.sources) || data.stats.sources < 0))))) {
+    return page(leadsView(c, { ...view, unavailable: csv ? 'csv' : 'leads' }), 502, policy);
+  }
+  return page(leadsView(c, { ...view, data, sources: data.sourceList ?? [] }), 200, policy);
 }
 
 export async function submitLead(c, request, env, back = '/', lf = c.leadForm, mailer = noopMailer) {

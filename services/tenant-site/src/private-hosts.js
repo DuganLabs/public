@@ -1,3 +1,4 @@
+import { fontResponse } from './font-response.js';
 // Private-host & Wave 2 platform route handlers for gp-tenant-site.
 // Serves all 11 domains' private.<domain> owner hubs (including /pm boards,
 // duganlabs /scorecard + portfolio, greenput /admin + compliance/mailtest routes,
@@ -292,5 +293,5 @@ export function getPrivateHandler(siteId) {
 export async function handlePrivateHost(siteId, request, env, ctx) {
   const handler = getPrivateHandler(siteId);
   if (!handler) return null;
-  return handler.fetch(request, env, ctx);
+  return fontResponse(request, OWNER_MOUNTS[siteId] ?? '') ?? handler.fetch(request, env, ctx);
 }

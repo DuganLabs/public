@@ -36,6 +36,54 @@ async function ownerCookie(email = OWNER_EMAIL) {
 }
 
 describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
+  it('limits appearance and local type to owner views at each registered mount', async t => {
+    const external = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const cookie = await ownerCookie();
+    const env = {
+      OWNER_AUTH_SECRET: OWNER_SECRET, OWNER_EMAILS: OWNER_EMAIL,
+      LEADS: { fetch: async () => Response.json({
+        leads: [], stats: { total: 0, last7: 0, last1: 0, sources: 0 }, sourceList: [], passkeys: [],
+      }) },
+    };
+    for (const { slug, domain } of loadAllDomainConfigs()) {
+      const mount = ['pendingbusiness', 't4bs'].includes(slug) ? '/owner' : '';
+      const get = (path, method = 'GET', headers = {}) =>
+        worker.fetch(new Request('https://private.' + domain + mount + path, { method, headers }), env);
+      for (const suffix of ['', '/leads']) {
+        assert.equal((await get(suffix)).status, 302);
+        const res = await get(suffix, 'GET', { cookie });
+        assert.equal(res.status, 200, domain + suffix);
+        const html = await res.text();
+        const nonce = html.match(/<script data-bn="appearance" nonce="([^"]+)">/)[1];
+        const csp = res.headers.get('content-security-policy');
+        assert.equal(csp.match(/script-src [^;]+/)[0], "script-src 'nonce-" + nonce + "'");
+        assert.equal(csp.match(/font-src [^;]+/)[0], "font-src 'self'");
+        assert.match(res.headers.get('cache-control'), /no-store/);
+        const files = [...html.matchAll(/@font-face\{[^}]+?url\("([^"]+)"\)/g)].map(m => m[1]);
+        assert.equal(files.length, 3);
+        for (const file of files) {
+          assert.ok(file.startsWith(mount + '/_bn/fonts/'));
+          const font = await get(file.slice(mount.length));
+          assert.equal(font.status, 200);
+          assert.equal(font.headers.get('set-cookie'), null);
+          assert.equal(font.headers.get('cross-origin-resource-policy'), 'same-origin');
+          assert.equal(font.headers.get('content-type'), 'font/woff2');
+          assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0,4).toString(), 'wOF2');
+        }
+      }
+      assert.equal((await get('/_bn/fonts/alata-latin.woff2', 'HEAD')).body, null);
+      assert.equal((await get('/_bn/fonts/alata-latin.woff2', 'POST')).status, 404);
+      assert.equal((await get('/_bn/fonts/alata-latin.woff2?extra=1')).status, 404);
+      assert.equal((await get('/_bn/fonts/unknown')).status, 404);
+      const license = await (await get('/_bn/fonts/OFL.txt')).text();
+      for (const name of ['Alata', 'Instrument Sans', 'Red Hat Mono', 'SIL OPEN FONT LICENSE']) assert.ok(license.includes(name));
+      const login = await get('/login');
+      assert.doesNotMatch(login.headers.get('content-security-policy') ?? '', /font-src/);
+    }
+    assert.equal(external.mock.callCount(), 0);
+  });
+
   it('resolveTurnstileSiteKey picks the right production widget per domain', () => {
     assert.equal(TURNSTILE_WIDGETS[WAVE1_KEY].includes('hipowerinc.com'), true);
     assert.equal(TURNSTILE_WIDGETS[WAVE2_KEY].includes('greenput.com'), true);

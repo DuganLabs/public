@@ -3,7 +3,9 @@
 // declarative builder (ADR 0008, ADR 0011, ADR 0012).
 //
 // Zero custom HTML/CSS outside BaseNative; zero secrets; zero Node-only builtins.
+import deployment from '../deploy.json' with { type: 'json' };
 import {
+  renderPublicPreview,
   renderSitePage,
   validateSiteManifest,
 } from '@duganlabs/basenative';
@@ -41,6 +43,8 @@ import {
 } from './private-hosts.js';
 
 const PRIVATE_AUTH_PATHS = new Set(['/app', '/lead-form', '/leads', '/leads.csv']);
+const previewOrigin = new URL(deployment.stages.staging.url).origin;
+const workersHost = /\.workers\.dev\.?$/;
 const HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 function normalizeHostname(raw) {
@@ -406,6 +410,47 @@ function apexRedirectTarget(siteId, domain, pathname, search) {
   return `https://private.${domain}${dest}${search}`;
 }
 
+// Dispatch preview requests before login, private upstreams, redirects, or
+// loader injection. An absent staging database cannot fall back to LEADS.
+async function publicPreview(url, method, env, injectedStore) {
+  const head = method === 'HEAD';
+  const deny = status => new Response(null, { status, headers: {
+    ...baseSecurityHeaders(), 'cache-control': 'no-store', 'x-robots-tag': 'noindex',
+  } });
+  if (url.origin !== previewOrigin) return deny(workersHost.test(url.hostname) ? 404 : 403);
+  if ((!head && method !== 'GET') || env.ALLOW_PREVIEW_HOST !== 'true') return deny(403);
+  if (url.pathname === '/healthz' && !url.search) {
+    const response = json({ ok: true, service: 'tenant-site' });
+    return head ? new Response(null, { headers: response.headers }) : response;
+  }
+  if (!['/', '/privacy', '/terms'].includes(url.pathname)) return deny(404);
+  const hosts = url.searchParams.getAll('host');
+  if (hosts.length > 1 || url.searchParams.size !== hosts.length) return deny(403);
+  const hostname = normalizeHostname(hosts[0] ?? env.DEFAULT_PREVIEW_HOST);
+  if (!hostname || hostname.startsWith('private.') || hostname.endsWith('.internal')) return deny(403);
+  const store = injectedStore ?? (env.DB?.prepare ? createD1TenantConfigStore(env.DB) : null);
+  if (!store) return deny(503);
+  try {
+    const entry = await store.getActiveByHostname(hostname);
+    if (!entry?.config?.manifest || entry.hostname !== hostname ||
+        entry.config.status !== 'published' || entry.config.slug !== entry.config.manifest.siteId ||
+        !['public_apex', 'public_www', 'subdomain'].includes(entry.role)) return deny(404);
+    const rendered = renderPublicPreview(entry.config.manifest, url.pathname);
+    if (!rendered) return deny(404);
+    const nonce = newNonce();
+    const headers = htmlHeaders(nonce, { extra: {
+      'cache-control': 'no-store, no-transform',
+      'x-greenput-tenant': entry.config.manifest.siteId,
+      'x-robots-tag': 'noindex',
+      'content-security-policy': "default-src 'none'; style-src 'nonce-" + nonce +
+        "'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; sandbox",
+    } });
+    return new Response(head ? null : withStyleNonce(rendered.html, nonce), { headers });
+  } catch {
+    return deny(503);
+  }
+}
+
 /**
  * Create the multi-tenant GreenPut site Worker.
  * Dependencies are injectable for deterministic testing without network or D1.
@@ -427,12 +472,17 @@ export function createTenantSiteWorker({
 
   return {
     async fetch(request, env = {}, ctx) {
+      const url = new URL(request.url);
+      // Production has no workers.dev route. Never let a missing or malformed
+      // preview flag turn a Workers hostname into an ordinary tenant request.
+      if (env.ALLOW_PREVIEW_HOST === 'true' || workersHost.test(url.hostname)) {
+        return publicPreview(url, request.method, env, injectedStore);
+      }
       if (enablePrivateApps) {
         const probeRes = handleInternalProbe(request, env);
         if (probeRes) return probeRes;
       }
 
-      const url = new URL(request.url);
       const pathname = url.pathname || '/';
       const method = request.method.toUpperCase();
       const isRead = method === 'GET' || method === 'HEAD';
@@ -459,16 +509,7 @@ export function createTenantSiteWorker({
         });
       }
 
-      let rawHost = url.hostname;
-      if (env?.ALLOW_PREVIEW_HOST === 'true') {
-        const previewParam = url.searchParams.get('host');
-        if (previewParam && previewParam.trim()) {
-          rawHost = previewParam.trim();
-        } else if (url.hostname.toLowerCase().endsWith('.workers.dev')) {
-          rawHost = env.DEFAULT_PREVIEW_HOST || 'greenput.com';
-        }
-      }
-      const hostname = normalizeHostname(rawHost);
+      const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
       const entry = hostname && store ? await store.getActiveByHostname(hostname) : null;
 
@@ -490,7 +531,7 @@ export function createTenantSiteWorker({
       const ownerHost = isPrivateRole(entry, hostname);
 
       // Canonical 301 redirect from www.<domain> to apex domain in production.
-      if (entry.role === 'public_www' && entry.canonicalOrigin && isRead && env?.ALLOW_PREVIEW_HOST !== 'true') {
+      if (entry.role === 'public_www' && entry.canonicalOrigin && isRead) {
         const target = new URL(`${pathname}${url.search}`, entry.canonicalOrigin);
         return new Response(null, {
           status: 301,
@@ -528,6 +569,7 @@ export function createTenantSiteWorker({
           headers: htmlHeaders(nonce, {
             allowTurnstile: Boolean(opts.allowTurnstile),
             allowScript: Boolean(opts.allowScript),
+            allowFonts: Boolean(opts.allowFonts),
             extra: {
               'cache-control': opts.cache ?? 'no-store',
               'x-greenput-tenant': siteId,
@@ -761,7 +803,7 @@ export function createTenantSiteWorker({
         }
         if (isRead && pathname === '/app') {
           const stats = await hubStats({ c: branded, request, env, url, method, isRead, path: '/app', prefix: '', ownerHost, paths: OWNER_PATHS, nonce, home: '/', page: pageFn });
-          return pageFn(hub(branded, { nonce, email: who.email, total: stats.total, stats, links: [], paths: OWNER_PATHS }), 200, { cache: 'no-store' });
+          return pageFn(hub(branded, { nonce, email: who.email, total: stats.total, stats, links: [], paths: OWNER_PATHS }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
         }
       }
 
