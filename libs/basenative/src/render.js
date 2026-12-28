@@ -272,26 +272,49 @@ const consentLabel = (c, text) => c.consentText
   : html`<label for="consent">${text}</label> <a href="/privacy">Privacy policy</a>.`;
 
 /** The 6-digit verification code step (a host that confirms signups by emailed code). */
-function codeForm(c, { email = '', error = '' } = {}) {
-  return html`<form id="verify" class="signup verify" method="post" action="/verify" novalidate>
-  ${bnField({ id: 'v-email', name: 'email', label: 'Email', type: 'email', inputmode: 'email', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: 254, value: email })}
-  ${bnField({ id: 'v-code', name: 'code', label: '6-digit code', type: 'text', inputmode: 'numeric', pattern: '[0-9]{6}', autocomplete: 'one-time-code', enterkeyhint: 'done', required: true, minlength: 6, maxlength: 6, ariaInvalid: Boolean(error), ariaDescribedBy: error ? 'v-status' : undefined })}
-  ${bnButton({ type: 'submit', label: 'Verify', variant: 'primary' })}
+function codeForm({ email = '', error = '', errorField = 'code', inline = false } = {}) {
+  const feedback = name => {
+    const invalid = Boolean(error) && errorField === name;
+    return {
+      ariaInvalid: invalid,
+      ariaDescribedBy: invalid || (error && !errorField) ? 'v-status' : inline && name === 'code' ? 'signup-note' : undefined,
+      attrs: { autofocus: invalid },
+    };
+  };
+  return html`<form id="verify" class="signup verify lf" method="post" action="/verify">
   ${error ? html`<p id="v-status" class="status err" role="alert">${error}</p>` : ''}
+  ${bnField({
+    id: 'v-email', name: 'email', label: 'Email', type: 'email', inputmode: 'email',
+    autocomplete: 'email', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false',
+    required: true, maxlength: 254, value: email, ...feedback('email'),
+  })}
+  ${bnField({
+    id: 'v-code', name: 'code', label: '6-digit code', type: 'text', inputmode: 'numeric',
+    pattern: ' *(?:[0-9] *){6}', autocomplete: 'one-time-code', enterkeyhint: 'done',
+    required: true, minlength: 6, maxlength: 32, ...feedback('code'),
+  })}
+  ${bnButton({ type: 'submit', label: 'Confirm email', variant: 'primary' })}
+  ${inline ? bnButton({ href: '/', label: 'Start signup again', variant: 'back' }) : ''}
 </form>`;
 }
 
 /** /verify: enter the emailed code. */
-export function codePage(c, { nonce, path = '/verify', home = '/', title = 'Enter your code', text = '', email = '', error = '' }) {
+export function codePage(c, { nonce, path = '/verify', home = '/', title = 'Enter your code', text = '', email = '', error = '', errorField }) {
   const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
     variant: 'default',
     mark: markEl(c),
     title,
     subtitle: text || undefined,
-    content: codeForm(c, { email, error }),
-    back: bnButton({ href: home, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
+    content: codeForm({ email, error, errorField }),
+    back: bnButton({ href: home, icon: raw(iconReference('back')), label: 'Start signup again', variant: 'back' }),
   })}</main>`;
   return layout(c, { title: title + ' · ' + c.name, description: title, nonce, body, path, noindex: true });
+}
+
+// The builder and the original tenant template share one signup client and
+// code entry form. The caller supplies only confirmation copy, never script.
+export function signupEnhancement(joinedNote) {
+  return html`<template id="joined-tpl">${joined({ joinedNote })}</template><script data-bn="signup">${raw(CLIENT)}</script>`;
 }
 
 function joined(c, priv = false) {
@@ -310,11 +333,12 @@ function joined(c, priv = false) {
     return html`${bnAlert({
       tone: 'ok',
       role: 'status',
-      tabindex: -1,
+      id: c.joinedNote.code ? 'signup-note' : undefined,
+      tabindex: c.joinedNote.code ? undefined : -1,
       icon: raw(icon('check', 22)),
       title: c.joinedNote.title,
       message: c.joinedNote.text,
-    })}${c.joinedNote.code ? codeForm(c) : ''}`;
+    })}${c.joinedNote.code ? codeForm({ inline: true }) : ''}`;
   }
   return bnAlert({
     tone: 'ok',
@@ -336,6 +360,9 @@ export const ERRORS = {
   verify: 'We could not confirm you are human. If a “Verify you are human” box appears, tick it, then send again. JavaScript must be on.',
   // Shown while Turnstile needs a tap (interactive challenge, common in privacy browsers such as Brave).
   verifyPrompt: 'Complete the check above to continue.',
+  edited: 'Your details changed during the check. Nothing was sent. Review the form and submit again.',
+  interrupted: 'We could not confirm your request. It may have reached us.',
+  checkInbox: 'Check your inbox before trying again.',
   rate: 'Too many attempts. Please try again in a few minutes.',
   server: 'Something went wrong on our side. Please try again.',
 };
@@ -585,7 +612,7 @@ export function message(c, { nonce, title, text, status = 'Not found', path = '/
 const ACTION_LABEL = { confirm_contractor: 'Accept this booking', confirm_homeowner: 'Confirm my booking', cancel_contractor: 'Cancel this booking', cancel_homeowner: 'Cancel this booking', spam: 'Flag as spam' };
 /** Signed booking-link page. d is dl-leads' /booking answer: GET shows what the link does, POST shows the result. */
 /** A notice page with at most one POST button (e.g. confirm your email, send a new link). Nothing happens on GET. */
-export function actionPage(c, { nonce, title, text, path = '/', home = '/', action = null, links = [] }) {
+export function actionPage(c, { nonce, title, text, path = '/', home = '/', homeAction, action = null, links = [] }) {
   const form = action ? html`<form method="post" action="${action.href}">${bnButton({ type: 'submit', label: action.label, variant: 'primary' })}</form>` : '';
   const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
     variant: 'default',
@@ -593,7 +620,9 @@ export function actionPage(c, { nonce, title, text, path = '/', home = '/', acti
     title,
     subtitle: text,
     content: html`${form}${links.length ? html`<p class="muted">${links.map((l) => html`<a href="${l.href}">${l.label}</a> `)}</p>` : ''}`,
-    back: bnButton({ href: home, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
+    back: homeAction
+      ? bnButton({ href: home, label: homeAction, variant: 'primary' })
+      : bnButton({ href: home, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
   })}</main>`;
   return layout(c, { title: title + ' · ' + c.name, description: text, nonce, body, path, noindex: true });
 }
@@ -857,21 +886,51 @@ const vRes=await fetch(AUTH+'/register/verify',{method:'POST',headers:{'content-
 const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(back()||v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
 })();`;
 
-const CLIENT = `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(ERRORS)};if(!f)return;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='Requesting…',VERIFY='Verifying…';const label=(t)=>{if(btn)btn.textContent=t};const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth=Math.ceil(w)+'px'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
+const CLIENT = `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(ERRORS)};if(!f)return;f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='Requesting…',VERIFY='Verifying…';const label=(t)=>{if(btn)btn.textContent=t};const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
 const say=(msg,isErr)=>{s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
 const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){label(BUSY);say(BUSY,false)}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
 const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if(tsBad){rej(new Error('verify'));return}const stop=()=>{clearInterval(t);abortWait=null};abortWait=()=>{stop();rej(new Error('verify'))};t=setInterval(()=>{const v=turnstile.getResponse(wid);if(v){stop();res(v)}else if(tsErr||tsBad||++n>(inter?1200:150)){stop();rej(new Error('verify'))}else promptCheck()},100);promptCheck()});
 em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
 co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
 f.addEventListener('focusin',()=>{load().catch(()=>{})},{once:true});btn=f.querySelector('button[type="submit"]');btnLabel=btn?btn.textContent:'';const arm=()=>{try{reserve()}catch{}};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(arm);else arm();
-f.addEventListener('submit',async(e)=>{e.preventDefault();em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
+f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
 if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();return}
 for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?(d.length===10||(d.length===11&&d[0]==='1')):n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
 if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();return}
 const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}waiting=true;tsBad=false;
-try{await load();promptCheck();const tk=await token();waiting=false;label(BUSY);say(BUSY,false);const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
-const r=await fetch(f.action,{method:'POST',body:fd,headers:{accept:'application/json'}});const j=await r.json().catch(()=>({}));
-if(r.ok&&j.ok){const tpl=document.getElementById('joined-tpl');const addr=em.value;f.replaceWith(tpl.content.cloneNode(true));const ve=document.getElementById('v-email');if(ve)ve.value=addr;document.querySelector('.joined').focus();return}
-if(f.elements[j.error]&&j.error!=='consent')f.elements[j.error].setAttribute('aria-invalid','true');if(j.error==='consent')co.setAttribute('aria-invalid','true');
-say(j.message||${JSON.stringify(ERRORS.server)},true);if(key&&wid!==undefined)turnstile.reset(wid)}
-catch{waiting=false;say(${JSON.stringify(ERRORS.verify)},true);if(key&&wid!==undefined){tsErr=false;try{turnstile.reset(wid)}catch{}}}finally{waiting=false;abortWait=null;restore()}});})();`;
+const fields=[em,co,...['name','phone','service','zip','sms_consent'].map(n=>f.elements[n])].filter(el=>el&&!el.disabled);
+const values=fields.map(el=>[el.value,el.checked]);
+const tpl=document.getElementById('joined-tpl');
+const reset=()=>{if(key&&wid!==undefined){tsErr=false;try{turnstile.reset(wid)}catch{}}};
+let sending=false,timer;
+try{
+  await Promise.race([load(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('widget')),15000)})]);
+  clearTimeout(timer);promptCheck();const tk=await token();waiting=false;
+  if(fields.some((el,i)=>el.value!==values[i][0]||el.checked!==values[i][1])){
+    reset();say(MSG.edited,true);return
+  }
+  label(BUSY);say(BUSY,false);
+  const addr=em.value;const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
+  sending=true;
+  for(const el of fields)el.disabled=true;
+  const request=new AbortController();
+  timer=setTimeout(()=>request.abort(),30000);
+  const r=await fetch(f.action,{method:'POST',body:fd,signal:request.signal,headers:{accept:'application/json'}});
+  const j=await r.json();
+  if(r.ok&&j.ok){
+    f.replaceWith(tpl.content.cloneNode(true));
+    const ve=document.getElementById('v-email');if(ve)ve.value=addr;
+    (document.getElementById('v-code')||document.querySelector('.joined')).focus();return
+  }
+  const field=fields.find(el=>el.name===j.error);
+  if(field)field.setAttribute('aria-invalid','true');
+  reset();say(j.message||MSG.server,true);
+}catch{
+  waiting=false;reset();
+  const hint=tpl.content.querySelector?.('#verify')?' '+MSG.checkInbox:'';
+  say(sending?MSG.interrupted+hint:MSG.verify,true)
+}finally{
+  clearTimeout(timer);waiting=false;abortWait=null;
+  if(sending)for(const el of fields)el.disabled=false;
+  restore()
+}});})();`;

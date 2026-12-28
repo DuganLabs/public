@@ -19,7 +19,7 @@ function setup() {
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: 'spam-dedup-secret-for-tests', TURNSTILE_SECRET_KEY: 's' };
   x.post = async (body) => {
     const pending = [];
-    const res = await worker.fetch(new Request('https://leads.internal/lead', { method: 'POST', body: JSON.stringify({ source: 'hipowerinc', host: 'hipowerinc.com', token: 't', consentVersion: 'v1', ...body }) }), x.env, { waitUntil: (p) => pending.push(p) });
+    const res = await worker.fetch(new Request('https://leads.internal/lead', { method: 'POST', body: JSON.stringify({ source: 'hipowerinc', host: 'hipowerinc.com', token: 't', consentVersion: 'v1', consentChecked: true, consentText: 'Yes, email me news.', ...body }) }), x.env, { waitUntil: (p) => pending.push(p) });
     await Promise.all(pending);
     return { status: res.status, body: await res.json() };
   };

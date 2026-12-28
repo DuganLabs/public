@@ -16,13 +16,13 @@ const setup = (extra = {}) => {
   const x = d1();
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: 'doi-secret-for-tests', TURNSTILE_SECRET_KEY: 's', ...extra };
   x.post = (path, body, headers = {}) => worker.fetch(new Request('https://leads.internal' + path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }), x.env, { waitUntil() {} });
-  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
+  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', consentChecked: true, consentText: 'Yes, email me news.', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
   x.row = (email = 'a@example.com', source = 'demo') => x.db.prepare('SELECT * FROM leads WHERE email = ? AND source = ?').get(email, source);
   x.events = (id) => x.db.prepare('SELECT event FROM consent_events WHERE lead_id = ? ORDER BY id').all(id).map((e) => e.event);
   x.age = () => x.db.prepare("UPDATE leads SET doi_last_sent_at = '2020-01-01T00:00:00.000Z'").run();
   x.confirmed = async (email = 'a@example.com') => {
     const { doi } = await (await x.signup({ email })).json();
-    await x.post('/doi', { token: doi.token, act: true, doi: DOI });
+    await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI });
     return doi;
   };
   return x;
@@ -52,23 +52,23 @@ test('unsubscribe tokens are not interchangeable with confirmation or booking to
   assert.equal(await verifyUnsub({ BOOKING_LINK_SECRET: 'other' }, doi.unsub), null);
   const [b, s] = doi.unsub.split('.');
   assert.equal(await verifyUnsub(x.env, b + '.' + s.slice(0, -2) + 'AA'), null);
-  assert.equal((await x.post('/unsubscribe', { token: doi.token, act: true })).status, 404);
+  assert.equal((await x.post('/unsubscribe', { source: 'demo', token: doi.token, act: true })).status, 404);
 });
 
 test('act=false only describes; act=true unsubscribes immediately, is idempotent and is written to the ledger', async () => {
   const x = setup();
   const { unsub } = await x.confirmed();
-  const view = await (await x.post('/unsubscribe', { token: unsub, act: false, doi: DOI })).json();
+  const view = await (await x.post('/unsubscribe', { source: 'demo', token: unsub, act: false, doi: DOI })).json();
   assert.deepEqual(view, { ok: true, state: 'ready', site: 'demo' });
   assert.equal(x.row().status, 'confirmed');
-  const done = await x.post('/unsubscribe', { token: unsub, act: true, doi: DOI, ip: '9.9.9.9', ua: 'Mail UA', page: 'https://demo.com/' });
+  const done = await x.post('/unsubscribe', { source: 'demo', token: unsub, act: true, doi: DOI, ip: '9.9.9.9', ua: 'Mail UA', page: 'https://demo.com/' });
   assert.equal(done.status, 200);
   assert.deepEqual(await done.json(), { ok: true, state: 'unsubscribed', site: 'demo' });
   assert.equal(x.row().status, 'unsubscribed');
-  const again = await (await x.post('/unsubscribe', { token: unsub, act: true, doi: DOI })).json();
+  const again = await (await x.post('/unsubscribe', { source: 'demo', token: unsub, act: true, doi: DOI })).json();
   assert.equal(again.state, 'unsubscribed');
   assert.deepEqual(x.events(x.row().id), ['submit', 'request', 'confirm', 'unsubscribe'], 'one unsubscribe event, not two');
-  const view2 = await (await x.post('/unsubscribe', { token: unsub, act: false })).json();
+  const view2 = await (await x.post('/unsubscribe', { source: 'demo', token: unsub, act: false })).json();
   assert.equal(view2.state, 'unsubscribed');
   const list = await (await worker.fetch(new Request('https://leads.internal/leads?source=demo&format=json'), x.env, {})).json();
   assert.equal(list.stats.total, 0);
@@ -78,33 +78,33 @@ test('act=false only describes; act=true unsubscribes immediately, is idempotent
 test('unsubscribing a pending signup kills its confirmation link', async () => {
   const x = setup();
   const { doi } = await (await x.signup()).json();
-  await x.post('/unsubscribe', { token: doi.unsub, act: true });
+  await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true });
   assert.equal(x.row().status, 'unsubscribed');
   assert.equal(x.row().doi_nonce, null);
-  assert.equal((await x.post('/doi', { token: doi.token, act: true })).status, 409);
+  assert.equal((await x.post('/doi', { source: 'demo', token: doi.token, act: true })).status, 409);
 });
 
 test('resubscribe starts a fresh double opt-in and never re-adds silently', async () => {
   const x = setup();
   const { unsub } = await x.confirmed();
-  await x.post('/unsubscribe', { token: unsub, act: true });
+  await x.post('/unsubscribe', { source: 'demo', token: unsub, act: true });
   x.age();
-  const re = await (await x.post('/unsubscribe', { token: unsub, resubscribe: true, doi: DOI, ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/' })).json();
+  const re = await (await x.post('/unsubscribe', { source: 'demo', token: unsub, resubscribe: true, doi: DOI, ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/' })).json();
   assert.ok(re.doi.token && re.doi.unsub);
   assert.equal(x.row().status, 'pending');
   assert.equal((await (await worker.fetch(new Request('https://leads.internal/leads?source=demo&format=json'), x.env, {})).json()).stats.total, 0);
-  assert.equal((await (await x.post('/doi', { token: re.doi.token, act: true })).json()).state, 'confirmed');
+  assert.equal((await (await x.post('/doi', { source: 'demo', token: re.doi.token, act: true })).json()).state, 'confirmed');
 });
 
 test('resubscribe is throttled, and says nothing for a live or suppressed address', async () => {
   const x = setup();
   const { unsub } = await x.confirmed();
-  assert.deepEqual(await (await x.post('/unsubscribe', { token: unsub, resubscribe: true, doi: DOI })).json(), { ok: true }, 'still subscribed: nothing to send');
-  await x.post('/unsubscribe', { token: unsub, act: true });
+  assert.deepEqual(await (await x.post('/unsubscribe', { source: 'demo', token: unsub, resubscribe: true, doi: DOI })).json(), { ok: true }, 'still subscribed: nothing to send');
+  await x.post('/unsubscribe', { source: 'demo', token: unsub, act: true });
   x.db.prepare("UPDATE leads SET doi_last_sent_at = ?").run(new Date().toISOString());
-  assert.deepEqual(await (await x.post('/unsubscribe', { token: unsub, resubscribe: true, doi: DOI })).json(), { ok: true }, 'inside the throttle');
+  assert.deepEqual(await (await x.post('/unsubscribe', { source: 'demo', token: unsub, resubscribe: true, doi: DOI })).json(), { ok: true }, 'inside the throttle');
   x.age();
-  assert.ok((await (await x.post('/unsubscribe', { token: unsub, resubscribe: true, doi: DOI })).json()).doi.token);
+  assert.ok((await (await x.post('/unsubscribe', { source: 'demo', token: unsub, resubscribe: true, doi: DOI })).json()).doi.token);
 });
 
 test('hard bounces, complaints and repeated soft bounces suppress globally by hash; the list holds no addresses', async () => {
@@ -138,11 +138,11 @@ test('a suppressed address is never mailed: no token on signup, resend, resubscr
   const { doi } = await (await x.signup({ email: 'p@example.com' })).json();
   await x.post('/mail-event', { type: 'complaint', email: 'p@example.com' }, EVENTS);
   assert.equal(x.row('p@example.com').status, 'suppressed');
-  assert.equal((await x.post('/doi', { token: doi.token, act: true })).status, 409, 'the pending link died');
+  assert.equal((await x.post('/doi', { source: 'demo', token: doi.token, act: true })).status, 409, 'the pending link died');
   assert.deepEqual(await (await x.signup({ email: 'p@example.com' })).json(), { ok: true });
   x.age();
-  assert.deepEqual(await (await x.post('/doi', { token: doi.token, resend: true, doi: DOI })).json(), { ok: true });
-  assert.deepEqual(await (await x.post('/unsubscribe', { token: doi.unsub, resubscribe: true, doi: DOI })).json(), { ok: true });
+  assert.deepEqual(await (await x.post('/doi', { source: 'demo', token: doi.token, resend: true, doi: DOI })).json(), { ok: true });
+  assert.deepEqual(await (await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, resubscribe: true, doi: DOI })).json(), { ok: true });
   const fresh = await (await x.signup({ email: 'never@example.com' })).json();
   await x.post('/mail-event', { type: 'hard_bounce', email: 'never@example.com' }, EVENTS);
   assert.deepEqual(await (await x.signup({ email: 'never@example.com', source: 'second' })).json(), { ok: true });

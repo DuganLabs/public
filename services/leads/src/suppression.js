@@ -22,7 +22,7 @@ export async function suppress(env, email, reason, source, now = Date.now()) {
   await env.DB.prepare('INSERT OR IGNORE INTO suppressions (email_hash, reason, source, created_at) VALUES (?, ?, ?, ?)').bind(h, reason, source ?? null, iso(now)).run();
   const { results } = await env.DB.prepare("SELECT * FROM leads WHERE lower(email) = ? AND status != 'suppressed'").bind(String(email).trim().toLowerCase()).all();
   for (const row of results ?? []) {
-    await env.DB.prepare("UPDATE leads SET status = 'suppressed', doi_nonce = NULL WHERE id = ?").bind(row.id).run();
+    await env.DB.prepare("UPDATE leads SET status = 'suppressed', doi_nonce = NULL, doi_code_hash = NULL, doi_code_expires_at = NULL WHERE id = ?").bind(row.id).run();
     await ledger(env, row, 'suppress', null, { refEventId: await lastSubmitId(env, row.id) }, now);
   }
   await recordF21Event(env, { email, eventType: 'suppression', sellerId: '', reason, source: source ?? null }, now);
@@ -59,8 +59,13 @@ export async function mailEvent(env, request, now = Date.now()) {
   return json({ ok: true, suppressed: true, changed: await suppress(env, b.email, 'soft_bounce_limit', b.source, now) });
 }
 
+// Shared by the signed link and the verified account withdrawal transaction.
+export function stopSignup(db, id) {
+  return db.prepare("UPDATE leads SET status = 'unsubscribed', doi_nonce = NULL, doi_code_hash = NULL, doi_code_expires_at = NULL WHERE id = ? AND status IN ('confirmed', 'pending')").bind(id);
+}
+
 /**
- * POST /unsubscribe { token, act?, resubscribe?, doi, ip hash via ctx }. The token names one lead and is not single-use,
+ * POST /unsubscribe { source, token, act?, resubscribe?, doi, ip hash via ctx }. The token names one lead and is not single-use,
  * so repeats are harmless and the link keeps working for unsubscribeTtlDays (>= 30) after each send.
  * act=false describes, act=true unsubscribes at once, resubscribe=true starts the double opt-in again (never silently).
  */
@@ -69,7 +74,7 @@ export async function unsubscribeAction(env, b, ipHash, now = Date.now()) {
   const v = await verifyUnsub(env, b.token, now);
   if (!v) return json({ ok: false, code: 'invalid' }, 404);
   const row = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(v.leadId).first();
-  if (!row) return json({ ok: false, code: 'invalid' }, 404);
+  if (!row || row.source !== b.source) return json({ ok: false, code: 'invalid' }, 404);
   const ctx = { ipHash, ip: typeof b.ip === 'string' && b.ip ? b.ip.slice(0, 64) : null, ua: typeof b.ua === 'string' ? b.ua.slice(0, 300) : null, page: typeof b.page === 'string' ? b.page.slice(0, 300) : null };
   if (b.resubscribe === true) {
     if (row.status !== 'unsubscribed' || (await isSuppressed(env, row.email))) return json({ ok: true }); // same answer, nothing sent
@@ -79,7 +84,8 @@ export async function unsubscribeAction(env, b, ipHash, now = Date.now()) {
   const live = row.status === 'confirmed' || row.status === 'pending';
   if (b.act !== true) return json({ ok: true, state: live ? 'ready' : 'unsubscribed', site: row.source });
   if (live) {
-    await env.DB.prepare("UPDATE leads SET status = 'unsubscribed', doi_nonce = NULL WHERE id = ? AND status IN ('confirmed', 'pending')").bind(row.id).run();
+    const changed = await stopSignup(env.DB, row.id).run();
+    if (!changed.meta?.changes) return json({ ok: true, state: 'unsubscribed', site: row.source });
     await ledger(env, row, 'unsubscribe', null, { ...ctx, refEventId: await lastSubmitId(env, row.id) }, now);
     await recordF21Event(env, { email: row.email, eventType: 'unsubscribe', sellerId: row.source ?? '', reason: 'one_click_unsubscribe', ipHash, ip: ctx.ip, ua: ctx.ua, pageUrl: ctx.page, source: row.source ?? null }, now);
     await latencyFor(env, row, 'unsubscribe', Date.now() - t0, now);

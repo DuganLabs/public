@@ -64,7 +64,7 @@ async function postLead(env, ctx, extra = {}) {
   try {
     const req = new Request('https://leads.internal/lead', {
       method: 'POST',
-      body: JSON.stringify({ email: 'a@b.co', source: 'demo', token: 't', consentVersion: 'v1', ...extra }),
+      body: JSON.stringify({ email: 'a@b.co', source: 'demo', token: 't', consentVersion: 'v1', consentChecked: true, consentText: 'Yes, email me news.', ...extra }),
     });
     const res = await worker.fetch(req, env, ctx);
     return { res, calls };

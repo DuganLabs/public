@@ -18,7 +18,7 @@ const setup = (extra = {}) => {
   x.env = { DB: x.DB, BOOKING_LINK_SECRET: 'doi-secret-for-tests', TURNSTILE_SECRET_KEY: 's', ...extra };
   x.req = (path, method = 'GET', body, host = 'leads.internal', headers = {}) => worker.fetch(new Request('https://' + host + path, { method, headers: { 'content-type': 'application/json', ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), x.env, { waitUntil() {} });
   x.post = (path, body, headers) => x.req(path, 'POST', body, 'leads.internal', headers);
-  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
+  x.signup = (o = {}) => x.post('/lead', { email: 'a@example.com', source: 'demo', host: 'demo.com', consentVersion: 'v1', consentChecked: true, consentText: 'Yes, email me news.', token: 'tok', siteKey: 'k', ip: '1.2.3.4', ua: 'UA', page: 'https://demo.com/', doi: DOI, ...o });
   x.score = async () => (await x.req('/scorecard')).json();
   x.counters = () => x.db.prepare('SELECT domain, kind, ms FROM mail_counters ORDER BY id').all().map((r) => ({ ...r }));
   return x;
@@ -49,10 +49,10 @@ test('pending, confirmed, unsubscribed and suppressed are counted per domain fro
   const x = setup();
   await x.signup({ email: 'p@example.com' });
   const { doi } = await (await x.signup({ email: 'c@example.com' })).json();
-  await x.post('/doi', { token: doi.token, act: true, doi: DOI });
+  await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI });
   const u = await (await x.signup({ email: 'u@example.com' })).json();
-  await x.post('/doi', { token: u.doi.token, act: true, doi: DOI });
-  await x.post('/unsubscribe', { token: u.doi.unsub, act: true, doi: DOI });
+  await x.post('/doi', { source: 'demo', token: u.doi.token, act: true, doi: DOI });
+  await x.post('/unsubscribe', { source: 'demo', token: u.doi.unsub, act: true, doi: DOI });
   await x.signup({ email: 'w@example.com', source: 'other', host: 'www.other.com', ip: '5.5.5.5' });
   x.db.prepare("UPDATE leads SET status = 'suppressed' WHERE email = 'w@example.com'").run();
   const rows = await x.score();
@@ -113,10 +113,10 @@ test('intake latency is recorded per accepted submit, and not for a rejected one
 test('unsubscribe latency is recorded once per real unsubscribe, not for a repeat or a view', async () => {
   const x = setup();
   const { doi } = await (await x.signup()).json();
-  await x.post('/doi', { token: doi.token, act: true, doi: DOI });
-  await x.post('/unsubscribe', { token: doi.unsub, act: false, doi: DOI });
-  await x.post('/unsubscribe', { token: doi.unsub, act: true, doi: DOI });
-  await x.post('/unsubscribe', { token: doi.unsub, act: true, doi: DOI });
+  await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI });
+  await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: false, doi: DOI });
+  await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true, doi: DOI });
+  await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true, doi: DOI });
   const [row] = await x.score();
   assert.equal(row.unsubscribed, 1);
   assert.equal(row.unsubscribeMs.length, 1);
@@ -126,7 +126,7 @@ test('unsubscribe latency is recorded once per real unsubscribe, not for a repea
 test('the real /scorecard output goes through buildScorecard unchanged; rates are null (no data) without a denominator', async () => {
   const x = setup({ MAIL_EVENTS_SECRET: 'events-secret' });
   const { doi } = await (await x.signup()).json();
-  await x.post('/doi', { token: doi.token, act: true, doi: DOI });
+  await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI });
   await x.post('/mail-sent', { result: 'sent', domain: 'demo.com' });
   await x.post('/mail-sent', { result: 'sent', domain: 'demo.com' });
   await x.post('/mail-event', { type: 'hard_bounce', email: 'a@example.com' }, EVENTS);

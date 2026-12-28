@@ -79,8 +79,33 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
 
 const doiPayload = (doi) => ({ ttlDays: doi.ttlDays, resendMinSeconds: doi.resendMinSeconds, maxSendsPerAddress: doi.maxSendsPerAddress, unsubscribeTtlDays: doi.unsubscribeTtlDays });
 
+// Consent to updates never creates an identity, grants access or opts into another tenant.
+// Use the current policy on the verifying host, even if the sender's policy has changed.
+function confirmationText(c) {
+  // Confirming the address does not lift a previous withdrawal or guarantee delivery.
+  const updates = `Your email address is confirmed for ${c.name}. Existing email preferences and delivery restrictions still apply. Unsubscribe anytime. `;
+  const account = 'An optional GreenPut account is designed to help you manage your data, permissions and subscriptions. ';
+  const policy = c.registration === 'open'
+    ? `You can register separately for ${c.name}.`
+    : c.registration === 'invite-only'
+      ? `${c.name} accounts require an invitation.`
+      : `Account registration for ${c.name} is not yet available.`;
+  return updates + account + policy;
+}
+
+// Only successful verification may lead into the separately authenticated
+// enrollment flow. No email, code, invite or session crosses in the URL.
+function enrollmentLinks(c, env) {
+  if (env?.GREENPUT_ENROLLMENT !== 'true') return [];
+  if (c.domain === 'basenative.com' && c.source === 'basenative' && c.registration === 'invite-only')
+    return [{ href: 'https://account.greenput.com/join/basenative', label: 'Use a BaseNative invitation' }];
+  if (c.domain === 't4bs.com' && c.source === 't4bs' && c.registration === 'invite-only')
+    return [{ href: 'https://account.greenput.com/join/t4bs', label: 'Use a T4BS invitation' }];
+  return [];
+}
+
 const CONFIRM_PAGES = {
-  confirmed: { title: "You're confirmed", text: (c) => 'Thanks. ' + c.name + " can now email you. You can unsubscribe from any email.", status: 200 },
+  confirmed: { title: "You're confirmed", text: confirmationText, status: 200 },
   expired: { title: 'This link has expired', text: () => 'Confirmation links work for a limited time. Ask for a new one below.', status: 410, resend: true },
   used: { title: 'This link was already used', text: () => 'It has been used, or a newer link replaced it. Ask for a new one below if you still need to confirm.', status: 409, resend: true },
   invalid: { title: 'Link not valid', text: () => 'This link is not valid. Sign up again from the home page.', status: 404 },
@@ -93,7 +118,7 @@ const CONFIRM_PAGES = {
 async function confirmRoute({ c, request, env, doi, token, resend, act, mailer, nonce, path, home, page }) {
   const send = async (b) => {
     const r = await env.LEADS.fetch('https://leads.internal/doi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      token, act, resend, doi: doiPayload(doi),
+      token, act, resend, source: c.source, doi: doiPayload(doi),
       ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/', ...b,
     }) }).catch(() => null);
     return r ? r.json().catch(() => null) : null;
@@ -107,7 +132,8 @@ async function confirmRoute({ c, request, env, doi, token, resend, act, mailer, 
   }
   const v = CONFIRM_PAGES[key] ?? CONFIRM_PAGES.invalid;
   const action = key === 'ready' ? { href: '/confirm/' + token, label: 'Confirm my email' } : v.resend ? { href: '/confirm/' + token + '/resend', label: 'Send a new link' } : null;
-  return page(actionPage(c, { nonce, title: v.title, text: v.text(c), path, home, action }), v.status, { cache: 'no-store' });
+  return page(actionPage(c, { nonce, title: v.title, text: v.text(c), path, home, action,
+    links: key === 'confirmed' ? enrollmentLinks(c, env) : [] }), v.status, { cache: 'no-store' });
 }
 
 /** Is this address on the global suppression list? Anything but an explicit "no" counts as yes (fail closed). */
@@ -155,7 +181,7 @@ async function mailDoi({ c, request, env, doi, mailer, d }) {
 
 const CODE_ERRORS = {
   invalid: 'That code does not match. Check the latest email and try again.',
-  expired: 'That code has expired or was tried too many times. Sign up again on the home page to get a new one.',
+  expired: 'That code has expired or was tried too many times. Return to the signup form to request a new one.',
   rate: 'Too many attempts. Please try again in a few minutes.',
 };
 
@@ -164,16 +190,26 @@ async function verifyRoute({ c, request, env, isRead, nonce, path, home, page })
   if (isRead) return page(codePage(c, { nonce, path, home, text: 'Enter the 6-digit code we emailed you.' }), 200, { cache: 'no-store' });
   let form;
   try { form = await request.formData(); } catch { form = new FormData(); }
-  const email = String(form.get('email') ?? '').trim().toLowerCase().slice(0, 254);
+  const address = String(form.get('email') ?? '').trim().toLowerCase();
+  const email = address.slice(0, 254);
   const code = String(form.get('code') ?? '').replace(/\s+/g, '').slice(0, 12);
+  const retry = (error, errorField, status = 400) =>
+    page(codePage(c, { nonce, path, home, email, error, errorField }), status, { cache: 'no-store' });
+  if (address.length > 254 || !EMAIL.test(email)) return retry(ERRORS.email, 'email');
+  if (!/^[0-9]{6}$/.test(code)) return retry('Enter all 6 digits from the email.', 'code');
   const r = await env.LEADS.fetch('https://leads.internal/doi/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
     email, code, source: c.source, ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/verify',
   }) }).catch(() => null);
   const d = r ? await r.json().catch(() => null) : null;
-  if (!d) return page(message(c, { nonce, title: 'Try again later', text: 'We could not reach the signup service.', status: 'Error', path, home }), 502, { cache: 'no-store' });
-  if (d.ok) return page(actionPage(c, { nonce, title: CONFIRM_PAGES.confirmed.title, text: CONFIRM_PAGES.confirmed.text(c), path, home }), 200, { cache: 'no-store' });
-  const key = CODE_ERRORS[d.code] ? d.code : 'invalid';
-  return page(codePage(c, { nonce, path, home, email, error: CODE_ERRORS[key] }), key === 'rate' ? 429 : 400, { cache: 'no-store' });
+  if (!d || r.status >= 500) return retry('We could not confirm your email. Try again in a few minutes.', null, 502);
+  if (d.ok) return page(actionPage(c, { nonce, title: CONFIRM_PAGES.confirmed.title, text: CONFIRM_PAGES.confirmed.text(c), path, home, links: enrollmentLinks(c, env) }), 200, { cache: 'no-store' });
+  const key = Object.hasOwn(CODE_ERRORS, d.code) ? d.code : 'invalid';
+  if (key === 'expired') {
+    return page(actionPage(c, {
+      nonce, path, home, title: 'Request a new code', text: CODE_ERRORS.expired, homeAction: 'Start signup again',
+    }), 400, { cache: 'no-store' });
+  }
+  return key === 'rate' ? retry(CODE_ERRORS.rate, null, 429) : retry(CODE_ERRORS[key], 'code');
 }
 
 const UNSUB_PAGES = {
@@ -192,7 +228,7 @@ const UNSUB_PAGES = {
 async function unsubscribeRoute({ c, request, env, doi, token, resubscribe, act, mailer, nonce, path, home, page }) {
   const oneClick = act && !resubscribe && isOneClickBody(await request.clone().text().catch(() => ''));
   const r = await env.LEADS.fetch('https://leads.internal/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-    token, act, resubscribe, doi: doiPayload(doi), ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/',
+    token, act, resubscribe, source: c.source, doi: doiPayload(doi), ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/',
   }) }).catch(() => null);
   const d = r ? await r.json().catch(() => null) : null;
   if (!d) return page(message(c, { nonce, title: 'Try again later', text: 'We could not reach the signup service.', status: 'Error', path, home }), 502, { cache: 'no-store' });
@@ -303,8 +339,8 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
   const body = {
     ...extra,
     email,
-    name: String(form.get('name') ?? '').trim().slice(0, 120) || null,
-    interest: String(form.get('interest') ?? '').trim().slice(0, 280) || null,
+    name: doi.enabled ? null : String(form.get('name') ?? '').trim().slice(0, 120) || null,
+    interest: doi.enabled ? null : String(form.get('interest') ?? '').trim().slice(0, 280) || null,
     // Consent facts come from the server-rendered form, never from the browser: the version and the exact statement
     // this site showed next to the checkbox (dl-leads hashes and keeps it, migration 0008).
     consentVersion: c.consentVersion ?? CONSENT_VERSION,

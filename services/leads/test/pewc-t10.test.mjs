@@ -272,7 +272,7 @@ test('regression: existing v2 lead submissions still ingest, are linked to no PE
 
   // A malformed pewc payload never breaks ingestion; the lead stays blocked.
   const res3 = await x.req('POST', '/lead', {
-    email: 'bad-pewc@example.com', source: 'greenput', host: 'example.com', consentVersion: 'v2', token: 'tok',
+    email: 'bad-pewc@example.com', source: 'greenput', host: 'example.com', consentVersion: 'v2', consentChecked: true, consentText: 'Yes, email me news.', token: 'tok',
     pewc: { consented: false },
   });
   assert.equal(res3.status, 200);
