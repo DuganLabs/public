@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autoContext, eligible, runAutomatic } from '../auto-release.mjs';
+import { autoContext, eligible, retainedArtifact, runAutomatic } from '../auto-release.mjs';
 const source = 'a'.repeat(40), previous = 'b'.repeat(40), archive = 'c'.repeat(64);
 const repo = 'DuganLabs/public';
 const env = { GITHUB_EVENT_NAME:'workflow_run', GITHUB_REF:'refs/heads/main', GITHUB_REPOSITORY:repo, GITHUB_SHA:source };
@@ -67,4 +67,28 @@ test('ordinary Messages and customer UI views are eligible, not route registrati
   assert.equal(eligible('greenput-api',[base+'api/src/routes/chat.ts']),'hold');
   assert.equal(eligible('greenput-api',[base+'api/src/routes/auth.ts']),'hold');
   assert.equal(eligible('greenput-app',[...views,'apps/greenput-platform/workspace/migrations/060.sql']),'hold');
+});
+
+test('dedicated stage-only archive never enters production or independent T4BS review', () => {
+  const context = {source,root:true};
+  const stage = {name:'public-stage-'+source,digest:'sha256:'+archive,expired:false};
+  const ordinary = {name:'dist-'+source,digest:'sha256:'+'d'.repeat(64),expired:false};
+  assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[stage,ordinary]),archive);
+  assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[ordinary]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary]),'d'.repeat(64));
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary,{name:'t4bs-review-'+source+'-1'}]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[stage,stage,ordinary]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[{...stage,expired:true},ordinary]),null);
+});
+
+test('actual serving source distinguishes unchanged, held changes and eligible missing artifact', async () => {
+  const context={source,root:true};
+  const base={context,mode:'production',artifact:async()=>null,current:async()=>true,
+    pin:async()=>({previous:'uuid',source:previous}),
+    health:async()=>assert.fail('unexpected health'),release:async()=>assert.fail('unexpected release')};
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>['services/tenant-site/src/layout.js']}),[{target:'gp-tenant-site',status:'held: eligible source has no verified artifact'}]);
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>['services/leads/migrations/0100.sql']}),[{target:'gp-tenant-site',status:'hold'}]);
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>['docs/test.md']}),[{target:'gp-tenant-site',status:'unchanged'}]);
+  assert.deepEqual(await runAutomatic({...base,pin:async()=>({previous:'uuid',source}),changes:async()=>assert.fail('no diff')}),[{target:'gp-tenant-site',status:'unchanged'}]);
 });
