@@ -7,6 +7,8 @@ import { account, targets, plan, ledgerQuery, schemaQuery } from './schema-rehea
 
 const rehearsalSource = '6d965b3f190a0843eadc3510f8bf7f8cc8f1bc78';
 const rehearsalRun = '52402247996';
+const approvalPath = 'tools/deploy/reviewed-schema-approval-20261228.json';
+const approvalManifestSha256 = '9c9cb5e00cbd60edc70530ad2dfed51b25834b5475a3697c219e5c71d18cbbd0';
 const rehearsalDigest = 'sha256:cc02986f717724e1c7859d8ee39591ec145663b2d8469d60ea70377f858ae147';
 export const production = Object.freeze([
   Object.freeze({ id: '18f13f55-ba7d-4323-ac39-0b67e5703d79', name: 'dl-leads', contract: targets[0] }),
@@ -17,7 +19,7 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 
 export function approve(env, gitRead = git) {
   assert.equal(env.GITHUB_ACTIONS, 'true');
-  assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
+  assert(['workflow_dispatch','push'].includes(env.GITHUB_EVENT_NAME));
   assert.equal(env.GITHUB_REPOSITORY, 'DuganLabs/public');
   assert.equal(env.GITHUB_REF, 'refs/heads/main');
   assert.equal(env.GITHUB_ACTOR_ID, '23459839');
@@ -26,6 +28,15 @@ export function approve(env, gitRead = git) {
   assert.equal(env.RELEASE_SOURCE, env.GITHUB_SHA);
   assert.match(env.RELEASE_SOURCE, /^[a-f0-9]{40}$/);
   assert.equal(env.RELEASE_SOURCE, gitRead('rev-parse', 'HEAD').trim());
+  if (env.GITHUB_EVENT_NAME === 'push') {
+    assert.equal(env.GITHUB_RUN_ATTEMPT, '1');
+    assert.match(env.APPROVAL_BEFORE, /^[a-f0-9]{40}$/);
+    assert.notEqual(env.APPROVAL_BEFORE, '0'.repeat(40));
+    gitRead('merge-base', '--is-ancestor', env.APPROVAL_BEFORE, env.RELEASE_SOURCE);
+    assert.equal(gitRead('diff','--diff-filter=A','--name-only',env.APPROVAL_BEFORE,env.RELEASE_SOURCE,'--',approvalPath).trim(),approvalPath,'Approval manifest must be newly added on this main push');
+    const manifest = JSON.parse(gitRead('show',env.RELEASE_SOURCE+':'+approvalPath));
+    assert.equal(hash(JSON.stringify(manifest)),approvalManifestSha256,'Exact approved manifest differs');
+  }
   return env.RELEASE_SOURCE;
 }
 
@@ -83,6 +94,13 @@ async function main() {
   assert.equal(run.actor.id, 23459839);
   const { artifacts } = await gh('/artifacts');
   assert(artifacts.some(a => a.name === 'schema-rehearsal-'+rehearsalSource && a.digest === rehearsalDigest && !a.expired), 'Exact successful rehearsal receipt missing');
+  // The separate one-shot concurrency group avoids pending-run replacement. It
+  // must nevertheless never overlap an existing code promotion. All active
+  // Promote workflow runs (including queued, waiting and pending) hold writes.
+  const promotionRuns = await fetch('https://api.github.com/repos/DuganLabs/public/actions/workflows/promote.yml/runs?per_page=100',{headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error'});
+  assert(promotionRuns.ok,'Cannot establish promotion concurrency state');
+  const promotions = (await promotionRuns.json()).workflow_runs;
+  assert(Array.isArray(promotions) && promotions.every(r=>r.status==='completed'),'Another promotion run is active; hold schema without writes');
   // Do not migrate against an unexpected serving revision or a superseded approval.
   const readMetadata = async path => {
     const response = await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+path,{headers:{Authorization:'Bearer '+token},redirect:'error'});

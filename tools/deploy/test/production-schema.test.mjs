@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { production, approve, applyReviewed } from '../production-schema.mjs';
 import { plan, account } from '../schema-rehearsal.mjs';
@@ -35,8 +36,19 @@ test('unexpected second DB ledger prevents any write in both databases',async()=
   await assert.rejects(applyReviewed({source,request,receipt:{databases:{}}}),/Unexpected production baseline/);
   assert.equal(writes(),0);
 });
-test('production requires explicit owner main dispatch, exact source and approval; never push',()=>{
+test('manual production requires explicit owner main dispatch, exact source and approval; unscoped push fails',()=>{
   const env={GITHUB_ACTIONS:'true',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:'DuganLabs/public',GITHUB_REF:'refs/heads/main',GITHUB_ACTOR_ID:'23459839',PRODUCTION_SCHEMA_APPROVAL:'apply-reviewed-15-schema-only',CLOUDFLARE_ACCOUNT_ID:account,RELEASE_SOURCE:source,GITHUB_SHA:source};
   assert.equal(approve(env),source);
   for(const [key,bad] of Object.entries({GITHUB_EVENT_NAME:'push',GITHUB_ACTOR_ID:'42',GITHUB_REF:'refs/heads/branch',PRODUCTION_SCHEMA_APPROVAL:'hold',CLOUDFLARE_ACCOUNT_ID:'wrong',GITHUB_SHA:'a'.repeat(40)})) assert.throws(()=>approve({...env,[key]:bad}));
+});
+
+test('owner push must introduce the exact one-shot approval manifest; modified or repeated runs fail closed',()=>{
+  const path='tools/deploy/reviewed-schema-approval-20261228.json';
+  const env={GITHUB_ACTIONS:'true',GITHUB_EVENT_NAME:'push',GITHUB_REPOSITORY:'DuganLabs/public',GITHUB_REF:'refs/heads/main',GITHUB_ACTOR_ID:'23459839',PRODUCTION_SCHEMA_APPROVAL:'apply-reviewed-15-schema-only',CLOUDFLARE_ACCOUNT_ID:account,RELEASE_SOURCE:source,GITHUB_SHA:source,GITHUB_RUN_ATTEMPT:'1',APPROVAL_BEFORE:'b'.repeat(40)};
+  const git=(cmd,...args)=>cmd==='rev-parse'?source:cmd==='diff'?path:cmd==='show'?readFileSync(path,'utf8'):'';
+  assert.equal(approve(env,git),source);
+  assert.throws(()=>approve({...env,GITHUB_RUN_ATTEMPT:'2'},git));
+  assert.throws(()=>approve({...env,GITHUB_ACTOR_ID:'42'},git));
+  assert.throws(()=>approve(env,(cmd,...args)=>cmd==='diff'?'':git(cmd,...args)),/newly added/);
+  assert.throws(()=>approve(env,(cmd,...args)=>cmd==='show'?'{}':git(cmd,...args)),/manifest differs/);
 });

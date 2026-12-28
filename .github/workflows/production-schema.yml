@@ -1,5 +1,8 @@
 name: Apply reviewed production schema only
 on:
+  push:
+    branches: [main]
+    paths: ['tools/deploy/reviewed-schema-approval-20261228.json']
   workflow_dispatch:
     inputs:
       source:
@@ -17,11 +20,11 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: approved-production-schema-20261228
   cancel-in-progress: false
 jobs:
   schema-only:
-    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && inputs.source == github.sha && inputs.approval == 'apply-reviewed-15-schema-only'
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && ((github.event_name == 'workflow_dispatch' && inputs.source == github.sha && inputs.approval == 'apply-reviewed-15-schema-only') || (github.event_name == 'push' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 10
@@ -36,8 +39,9 @@ jobs:
       - run: node --test tools/deploy/test/production-schema.test.mjs
       - name: Apply only the fifteen successfully rehearsed schema additions
         env:
-          RELEASE_SOURCE: ${{ inputs.source }}
-          PRODUCTION_SCHEMA_APPROVAL: ${{ inputs.approval }}
+          RELEASE_SOURCE: ${{ github.event_name == 'push' && github.sha || inputs.source }}
+          PRODUCTION_SCHEMA_APPROVAL: ${{ github.event_name == 'push' && 'apply-reviewed-15-schema-only' || inputs.approval }}
+          APPROVAL_BEFORE: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
