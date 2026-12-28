@@ -5,7 +5,7 @@
 // Zero custom HTML/CSS outside BaseNative; zero secrets; zero Node-only builtins.
 import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
-import { matchShowcase, photoResponse } from './showcase.js';
+import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
   renderPublicPreview,
   renderSitePage,
@@ -19,7 +19,7 @@ import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
 import { createPasskeyAuth } from '@duganlabs/basenative/auth/passkeys';
 import { buildOwnerSessionCookie } from '@duganlabs/basenative/auth/webauthn';
-import { ownerSetup, hub, OWNER_PATHS, publishedNotice } from '@duganlabs/basenative/render';
+import { ownerSetup, hub, OWNER_PATHS, publishedNotice, ERRORS } from '@duganlabs/basenative/render';
 import {
   CONSENT_VERSION,
   consentTexts,
@@ -356,17 +356,18 @@ function resolveStore(injectedStore, env) {
  * flag expected by @duganlabs/greenput's submitLead(), without ever forging an
  * unchecked consent box.
  */
-async function normalizeLeadRequest(request) {
+async function normalizeLeadRequest(request, waitlistOnly = false) {
   const ct = request.headers.get('content-type') ?? '';
   if (!ct.includes('application/x-www-form-urlencoded') && !ct.includes('multipart/form-data')) {
     return request;
   }
   const form = await request.clone().formData().catch(() => null);
   if (!form) return request;
-  if (form.get('consent') !== '1') return request;
+  if (!waitlistOnly && form.get('consent') !== '1') return request;
 
   const normalized = new FormData();
   for (const [k, v] of form.entries()) {
+    if (waitlistOnly && !['email', 'consent', 'cf-turnstile-response'].includes(k)) continue;
     normalized.append(k, k === 'consent' && v === '1' ? 'yes' : v);
   }
   const headers = new Headers(request.headers);
@@ -560,6 +561,7 @@ export function createTenantSiteWorker({
       }
 
       const publicGlass = !ownerHost && entry.role === 'public_apex';
+      const portfolio = publicGlass && portfolioContent(siteId, hostname);
       const campaign = publicGlass && matchShowcase(siteId, hostname);
       if (campaign && pathname.startsWith('/_bn/media/')) return photoResponse(request, campaign.photos);
       if (publicGlass && pathname.startsWith('/_bn/fonts/')) {
@@ -722,8 +724,15 @@ export function createTenantSiteWorker({
           const normalizedReq = await normalizeLeadRequest(request);
           return submitLead(tenantDescriptor, normalizedReq, env, PRIVATE_FORM_PATH, undefined, activeMailer);
         }
-        const normalizedReq = await normalizeLeadRequest(request);
-        return submitLead(tenantDescriptor, normalizedReq, env, '/', undefined, activeMailer);
+        const normalizedReq = await normalizeLeadRequest(request, Boolean(portfolio));
+        const result = await submitLead(tenantDescriptor, normalizedReq, env, '/', portfolio ? null : undefined, activeMailer);
+        // A successful HTML signup needs the existing code entry screen. Keep
+        // the recorded source page at / and leave JSON and error replies alone.
+        if (portfolio && tenantDescriptor.signup.doubleOptIn?.enabled && result.status === 303 &&
+            result.headers.get('location') === url.origin + '/?joined=1') {
+          return Response.redirect(new URL('/verify', url), 303);
+        }
+        return result;
       }
 
       // Private host passkey login page, owner-setup, logout, and WebAuthn API.
@@ -819,8 +828,11 @@ export function createTenantSiteWorker({
       }
 
       const ownerMount = OWNER_MOUNTS[siteId] ?? '';
-      const notice = publicGlass && (pathname === '/privacy' || pathname === '/terms')
-        ? portfolioContent(siteId, hostname) : undefined;
+      const notice = (pathname === '/privacy' || pathname === '/terms') && portfolio;
+      const waitlist = portfolio && pathname === '/' && homePage?.template === 'LandingPage';
+      const showcase = waitlist && !isNoindex && campaign?.showcase;
+      const error = url.searchParams.get('error');
+      const leadError = waitlist && ['email', 'consent', 'verify', 'rate', 'server'].includes(error) ? ERRORS[error] : '';
       const ownerFooterHref = !ownerHost
         ? `https://private.${tenantDescriptor.domain}${ownerMount || '/'}`
         : undefined;
@@ -835,8 +847,7 @@ export function createTenantSiteWorker({
         pageAppearance: !ownerHost,
         publicGlass,
         ...(notice ? { legalBody: key => publishedNotice(notice, key) } : {}),
-        ...(campaign && pathname === '/' && homePage?.template === 'LandingPage' && !isNoindex
-          ? { headerLinks: campaign.headerLinks, showcase: campaign.showcase } : {}),
+        ...(waitlist ? { privacyLinkPrefix: 'See our ', showcase, leadError } : {}),
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },
@@ -846,7 +857,16 @@ export function createTenantSiteWorker({
 
       let rendered;
       try {
-        rendered = renderSitePage(manifest, pathname, hooks);
+        // A newly published product page must not open a public route during prelaunch.
+        // Dedicated consent, verification and owner handlers have already run.
+        if (portfolio && !waitlist && !(notice && manifest.pages.some(page =>
+          page.path === pathname && page.template === 'LegalProsePage'))) {
+          throw new Error('Unavailable during prelaunch');
+        }
+        const published = waitlist
+          ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
+          : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest;
+        rendered = renderSitePage(published, pathname, hooks);
       } catch {
         const notFound = renderNotFoundHtml({
           manifest,

@@ -188,7 +188,7 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     assert.equal(other.status, 404);
   });
 
-  it('serves all 6 Wave 2 apexes with Wave 2 Turnstile key and PB/T4BS CTA + signin link', async () => {
+  it('serves all 6 Wave 2 waitlists with Wave 2 Turnstile and separate owner redirects', async () => {
     const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
     const env = { TURNSTILE_SITE_KEY: WAVE1_KEY };
 
@@ -196,19 +196,12 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
       const res = await worker.fetch(new Request(`https://${domain}/`), env);
       assert.equal(res.status, 200, `${domain} apex status`);
       const html = await res.text();
+      assert.ok(html.includes('>Join waitlist</button>'));
+      assert.ok(!html.includes('<p class="signin">'));
       assert.ok(html.includes(`data-sitekey="${WAVE2_KEY}"`), `${domain} uses Wave 2 Turnstile widget`);
     }
 
-    const pbHtml = await (await worker.fetch(new Request('https://pendingbusiness.com/'), env)).text();
-    assert.ok(pbHtml.includes('>Notify me</button>'));
-    assert.ok(pbHtml.includes('<p class="signin"><a href="https://private.pendingbusiness.com/">Sign in</a></p>'));
-
-    const t4bsHtml = await (await worker.fetch(new Request('https://t4bs.com/'), env)).text();
-    assert.ok(t4bsHtml.includes('>Notify me</button>'));
-    assert.ok(t4bsHtml.includes('<p class="signin"><a href="https://private.t4bs.com/">Sign in and play</a></p>'));
-
     const gpHtml = await (await worker.fetch(new Request('https://greenput.com/'), env)).text();
-    assert.ok(gpHtml.includes('>Request access</button>'));
     assert.ok(gpHtml.includes('placeholder="you@company.com"'));
 
     // Apex /app and /login redirect cleanly to /owner/* on PB and T4BS.
@@ -415,7 +408,7 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     assert.doesNotMatch(await missing.text(), /@font-face/);
   });
 
-  it('renders subtle footer Owner sign in on all 11 apexes while preserving PB/T4BS hero links', async () => {
+  it('reserves private links for footer Owner sign in on all 11 apexes', async () => {
     const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
     const env = { TURNSTILE_SITE_KEY: WAVE1_KEY };
     const configs = loadAllDomainConfigs();
@@ -437,12 +430,7 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
         footerMatch[0].includes(`<a href="${expectedHref}">Owner sign in</a>`),
         `${cfg.domain} footer missing Owner sign in link to ${expectedHref}`,
       );
-      if (cfg.slug === 'pendingbusiness') {
-        assert.ok(html.includes('<p class="signin"><a href="https://private.pendingbusiness.com/">Sign in</a></p>'));
-      }
-      if (cfg.slug === 't4bs') {
-        assert.ok(html.includes('<p class="signin"><a href="https://private.t4bs.com/">Sign in and play</a></p>'));
-      }
+      assert.equal(html.match(/<a [^>]*href="https:\/\/private\./g)?.length, 1, cfg.domain);
     }
   });
 });

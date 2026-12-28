@@ -4,49 +4,69 @@ import layers from '../tenants/basenative/photos.json' with { type: 'json' };
 
 // Only first-party public assets. Nothing in a tenant manifest selects a host,
 // configures a redirect or grants access to another tenant's media.
-const customer = { label: 'Customer portal', href: 'https://app.greenput.com/portal/login' };
-const business = { label: 'Business sign in', href: 'https://app.greenput.com/login' };
+const waitlist = { label: 'Join the waitlist', href: '#lead' };
 const greenput = {
   photos,
-  headerLinks: [customer, business],
   showcase: {
-    category: 'Field service software',
+    category: 'Coming soon',
     hero: { src: '/_bn/media/field-d8942336af0107a0.webp', alt: 'A contractor checking his phone beside a service van' },
     icons: ['inbox', 'calendar', 'card'],
     feature: {
       src: '/_bn/media/doorstep-9223764bfb10fbe4.webp', alt: 'A contractor and homeowner reviewing a job together',
       category: 'For homeowners', title: 'Your job, in one place.',
-      text: 'Message your contractor, check an estimate or find an invoice from your last visit.',
-      link: customer,
+      text: 'A shared space for messages, estimates and invoices, from the first call to the final payment.',
+      link: waitlist,
     },
-    signup: { title: 'Bring your crew to GreenPut', text: 'Enter your work email to request access to the private beta.' },
   },
 };
 
-const guide = {
-  label: 'Get started',
-  href: 'https://github.com/DuganLabs/public/blob/main/apps/basenative-framework/workspace/docs/getting-started.md',
-};
 const basenative = {
   photos: layers,
-  headerLinks: [{ label: 'GitHub', href: 'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace' }, guide],
   showcase: {
-    category: 'Open-source UI library',
+    category: 'Coming soon',
     hero: {
       src: '/_bn/media/layers-75ab3e5071e48dd8.webp', smallSrc: '/_bn/media/layers-36d6079739f8f0dc.webp',
       square: true, alt: 'Three floating layers of frosted glass, amber and graphite',
     },
-    action: { label: 'Try a component', href: '#preview' },
-    secondary: { label: 'Starter code', href: 'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace/examples/starter' },
     icons: ['layers', 'spark', 'shield'],
-    buttonPreview: { source: 'https://github.com/DuganLabs/public/blob/main/libs/basenative/src/components.js#L61' },
-    signup: { title: 'Follow BaseNative', text: 'Get an email when new components and examples are ready.' },
   },
 };
 
 export function matchShowcase(siteId, hostname) {
   if (siteId === 'basenative' && hostname === 'basenative.com') return basenative;
   return siteId === 'greenput' && hostname === 'greenput.com' ? greenput : null;
+}
+
+// Only for known portfolio apexes. Reuse published branding and descriptive
+// content without carrying over app actions, sign-in links or inquiry fields.
+export function waitlistManifest(manifest, home, consentText, showcase) {
+  const hero = home.sections.find(section => section.type === 'hero')?.props ?? {};
+  const signup = home.sections.find(section => section.type === 'lead-capture-form')?.props;
+  const points = home.sections.filter(section => section.type === 'points-grid');
+  const sections = [
+    { id: 'hero-1', type: 'hero', props: {
+      headline: hero.headline ?? hero.heading,
+      subheadline: hero.subheadline ?? hero.description,
+      ...(!showcase ? { eyebrow: 'Coming soon' } : {}),
+      ...(showcase || points.length ? { primaryCta: waitlist } : {}),
+    } },
+    ...points,
+    { id: 'signup-1', type: 'lead-capture-form', props: {
+      mode: 'email-signup',
+      doubleOptIn: signup?.doubleOptIn,
+      emailPlaceholder: signup?.emailPlaceholder,
+      consentText,
+      ...(showcase ? { heading: 'Get launch updates' } : {}),
+      description: 'Get an email when we launch. Early access is by invitation only.',
+      submitLabel: 'Join waitlist',
+    } },
+  ];
+  return {
+    ...manifest,
+    header: { links: [] },
+    footer: {},
+    pages: manifest.pages.map(page => page === home ? { ...page, sections } : page),
+  };
 }
 
 export function photoResponse(request, photos) {

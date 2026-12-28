@@ -23,8 +23,14 @@ export function tenantFailure(error) {
   return error instanceof TenantVerificationError ? error.message : undefined;
 }
 
-function inspectHome(html) {
+function inspectHome(html, waitlist) {
   const document = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  if (waitlist) {
+    const visible = document.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    if (!/coming soon/i.test(visible) || !/by invitation only/i.test(visible) || !/join waitlist/i.test(visible)) return 'waitlist copy';
+    if (!/<form\b[^>]*\baction="\/api\/lead"/i.test(document) || !/<input\b[^>]*\btype="email"/i.test(document)) return 'waitlist form';
+    if (/<a\b[^>]*\bhref="https:\/\/(?:app|play|admin|customer|provider)\.[^"]+/i.test(document)) return 'public product link';
+  }
   const footer = document.match(/<footer\b[^>]*data-bn="site-footer"[^>]*>[\s\S]*?<\/footer>/i)?.[0];
   const group = footer?.match(/<fieldset data-bn="appearance" data-scope="page">[\s\S]*?<\/fieldset>/)?.[0];
   const choices = [...(group ?? '').matchAll(/<input type="radio" name="bn-appearance" value="([^"]+)"/g)];
@@ -49,7 +55,7 @@ function inspectLegal(html, path) {
   return 'legal body';
 }
 
-async function check({ host, tenant, status, target, path = '/' }, fetchImpl, timeoutMs) {
+async function check({ host, tenant, status, target, path = '/' }, fetchImpl, timeoutMs, waitlist) {
   const url = 'https://' + host + path;
   const controller = new AbortController();
   let response;
@@ -67,7 +73,7 @@ async function check({ host, tenant, status, target, path = '/' }, fetchImpl, ti
     }
     if (!/^text\/html\b/i.test(response.headers.get('content-type') ?? '')) return 'content type';
     const html = await response.text();
-    return path === '/' ? inspectHome(html) : inspectLegal(html, path);
+    return path === '/' ? inspectHome(html, waitlist) : inspectLegal(html, path);
   } catch {
     return controller.signal.aborted ? 'timeout' : 'request failed';
   } finally {
@@ -77,7 +83,7 @@ async function check({ host, tenant, status, target, path = '/' }, fetchImpl, ti
 }
 
 // Opt into legal checks after promotion. The previous release may still have title-only documents.
-export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutMs = 6000, retryMs = 2000, includeLegal = false } = {}) {
+export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutMs = 6000, retryMs = 2000, includeLegal = false, waitlist = false } = {}) {
   const selected = includeLegal ? probes.concat(legalProbes) : probes;
   let pending = selected;
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -85,7 +91,7 @@ export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutM
     const failed = [];
     for (let i = 0; i < pending.length; i += 5) {
       const batch = pending.slice(i, i + 5);
-      const results = await Promise.all(batch.map(probe => check(probe, fetchImpl, timeoutMs)));
+      const results = await Promise.all(batch.map(probe => check(probe, fetchImpl, timeoutMs, waitlist)));
       batch.forEach((probe, j) => {
         if (results[j]) failed.push({ ...probe, reason: results[j] });
       });
