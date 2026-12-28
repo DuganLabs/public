@@ -59,15 +59,19 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
   adoptSheet(AUTH_CARD_SHEET);
 
   const { root, card } = buildAuthCard({
-    heading: 'Greenput',
-    lede: 'Sign in with your passkey to continue.',
+    heading: 'GreenPut',
+    illustration: {
+      src: '/images/field.webp',
+      caption: 'Your day in the field.',
+    },
+    lede: 'Sign in with your passkey to manage your jobs, estimates and invoices.',
     testId: 'login',
   });
 
   const usernameHint = el(
     'p',
     { id: 'login-passkey-hint', 'data-bn-secondary': '' },
-    'Select a saved passkey from browser autofill or use the button below.',
+    'Use autofill to find a saved passkey.',
   );
 
   const usernameInput = el('input', {
@@ -103,8 +107,8 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
   const passkeyForm = el(
     'form',
     { 'data-bn-auth-actions': '', 'data-testid': 'login-passkey-form' },
-    usernameHint,
     usernameField,
+    usernameHint,
     button,
   );
 
@@ -168,17 +172,17 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     el(
       'p',
       {},
-      'New to Greenput? ',
+      'New to GreenPut? ',
       el('a', { href: '/onboarding' }, 'Create a provider account'),
     ),
     el(
       'p',
       {},
-      'Homeowner or customer? ',
+      'Need service? ',
       el(
         'a',
         { href: '/portal/login', 'data-testid': 'login-consumer-link' },
-        'Customer sign-in & portal',
+        'Customer portal',
       ),
     ),
   );

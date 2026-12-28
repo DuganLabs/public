@@ -221,7 +221,8 @@ describe("t4bs/T186518 derived theme-color, color-scheme, and tokenised shell (b
     const brandCss = readFileSync(join(brand, "brand.t4bs.css"), "utf8");
     const styles = readFileSync(join(game, "src/styles.css"), "utf8");
     const defs = new Set();
-    for (const m of (brandCss + "\n" + styles).matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defs.add(m[1]);
+    const tokens = readFileSync(fileURLToPath(import.meta.resolve("@basenative/components/tokens.css")), "utf8");
+    for (const m of [brandCss, styles, tokens].join("\n").matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defs.add(m[1]);
     // Upstream @basenative/components tokens referenced by styles.css (none should be undefined)
     for (const tok of ["--color-surface", "--color-surface-raised", "--color-border", "--color-text-on-primary"]) defs.add(tok);
     const missing = [];

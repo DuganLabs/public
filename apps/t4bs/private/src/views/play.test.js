@@ -200,8 +200,8 @@ describe("shareResult shares the /s/{id} link and nothing else", () => {
       });
 
       it("keeps the clipboard fallback's status strings", () => {
-        assert.match(fn, /status === "shared"[\s\S]*?"\u2713 Shared"/);
-        assert.match(fn, /status === "copied"[\s\S]*?"\u2713 Link copied"/);
+        assert.match(fn, /status === "shared"[\s\S]*?"Shared"/);
+        assert.match(fn, /status === "copied"[\s\S]*?"Link copied"/);
       });
     });
   }

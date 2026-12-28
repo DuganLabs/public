@@ -12,7 +12,7 @@
 
 import { effect, signal } from '@basenative/runtime';
 import { resolveGreenPutApiBase } from '@basenative/fetch';
-import { greenputMark } from '@greenput/shared/design';
+import { platformMark } from '../../brand.generated.js';
 import { startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/types';
 import {
@@ -21,6 +21,7 @@ import {
   type CommsEvent,
   type PeerMessage,
 } from '@greenput/shared/comms';
+import { multilinePicker } from '@greenput/shared/design';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
@@ -312,7 +313,7 @@ export function renderPortalHomeRoute(
   let engine: CommsSyncEngine | null = null;
 
   const brandMark = el('span', { 'aria-hidden': 'true' });
-  brandMark.innerHTML = greenputMark({ size: 22 });
+  brandMark.innerHTML = platformMark(26);
 
   const userLabel = el('span', { 'data-testid': 'portal-user-label' }, '');
   const headerNoticeBox = el('output', {
@@ -350,7 +351,7 @@ export function renderPortalHomeRoute(
       'a',
       { href: '/portal', 'data-gp-portal-brand': '' },
       brandMark,
-      el('span', {}, 'Greenput Customer Portal'),
+      el('span', {}, 'GreenPut Customer Portal'),
     ),
     el(
       'div',
@@ -374,6 +375,8 @@ export function renderPortalHomeRoute(
     'data-bn-input': '',
     'data-testid': 'portal-connect-select',
   }) as HTMLSelectElement;
+  const providerChoice = multilinePicker(connectSelect);
+  cleanups.push(providerChoice.dispose);
 
   const connectBtn = el(
     'button',
@@ -388,11 +391,15 @@ export function renderPortalHomeRoute(
 
   const providersCard = el(
     'aside',
-    { 'data-gp-portal-card': '', 'aria-label': 'Connected providers' },
+    {
+      'data-gp-portal-card': '',
+      'data-bn-entry-panel': '',
+      'aria-label': 'Connected providers',
+    },
     el(
       'div',
       { 'data-gp-portal-card-head': '' },
-      el('h2', {}, 'Your Providers'),
+      el('h2', {}, 'Your providers'),
     ),
     roomsList,
     el(
@@ -401,8 +408,8 @@ export function renderPortalHomeRoute(
       el(
         'label',
         { for: 'portal-connect-provider', 'data-bn-field': '' },
-        'Add another service provider',
-        connectSelect,
+        'Add a service provider',
+        providerChoice.element,
       ),
       connectBtn,
     ),
@@ -418,6 +425,7 @@ export function renderPortalHomeRoute(
     'span',
     {
       'data-gp-portal-pill': '',
+      'data-bn-entry-state': '',
       'data-testid': 'portal-transport-status',
     },
     'Select a provider',
@@ -458,7 +466,11 @@ export function renderPortalHomeRoute(
 
   const chatCard = el(
     'section',
-    { 'data-gp-portal-card': '', 'aria-label': 'Messages with your provider' },
+    {
+      'data-gp-portal-card': '',
+      'data-bn-entry-panel': '',
+      'aria-label': 'Messages with your provider',
+    },
     el('div', { 'data-gp-portal-card-head': '' }, chatHeading, transportPill),
     errorBanner,
     messagesBox,
@@ -484,19 +496,19 @@ export function renderPortalHomeRoute(
     { 'data-gp-portal-side': '' },
     el(
       'section',
-      { 'data-gp-portal-card': '' },
-      el('div', { 'data-gp-portal-card-head': '' }, el('h2', {}, 'Your Jobs')),
+      { 'data-gp-portal-card': '', 'data-bn-entry-panel': '' },
+      el('div', { 'data-gp-portal-card-head': '' }, el('h2', {}, 'Your jobs')),
       jobsList,
     ),
     el(
       'section',
-      { 'data-gp-portal-card': '' },
+      { 'data-gp-portal-card': '', 'data-bn-entry-panel': '' },
       el('div', { 'data-gp-portal-card-head': '' }, el('h2', {}, 'Estimates')),
       estimatesList,
     ),
     el(
       'section',
-      { 'data-gp-portal-card': '' },
+      { 'data-gp-portal-card': '', 'data-bn-entry-panel': '' },
       el('div', { 'data-gp-portal-card-head': '' }, el('h2', {}, 'Invoices')),
       invoicesList,
     ),
@@ -504,7 +516,11 @@ export function renderPortalHomeRoute(
 
   const root = el(
     'section',
-    { 'data-gp-portal-shell': '', 'data-testid': 'portal-home' },
+    {
+      'data-gp-portal-shell': '',
+      'data-bn-inbox': '',
+      'data-testid': 'portal-home',
+    },
     header,
     el(
       'main',
@@ -527,11 +543,13 @@ export function renderPortalHomeRoute(
       const room = activeRoom();
       userLabel.textContent = me ? `${me.firstName} ${me.lastName}` : '';
       enrollPasskeyBtn.hidden = Boolean(me && !me.isGlobal);
+      composer.hidden = !room;
+      messagesBox.toggleAttribute('data-bn-entry-empty', !room);
       chatHeading.textContent = room?.providerName
         ? `Chat with ${room.providerName}`
         : room
           ? `Chat: ${room.name}`
-          : 'Connect with a service provider to message';
+          : 'Messages';
     }).dispose,
     effect(() => {
       const msg = headerNotice();
@@ -573,11 +591,7 @@ export function renderPortalHomeRoute(
       clear(roomsList);
       if (list.length === 0) {
         roomsList.append(
-          el(
-            'li',
-            { 'data-bn-secondary': '' },
-            'No provider conversations yet. Add a provider below.',
-          ),
+          el('li', { 'data-bn-secondary': '' }, 'No conversations yet.'),
         );
         return;
       }
@@ -647,7 +661,7 @@ export function renderPortalHomeRoute(
             { 'data-bn-secondary': '' },
             activeRoom()
               ? 'No messages yet. Say hello to start a live WebRTC conversation.'
-              : 'Connect with a service provider on the left to start messaging.',
+              : 'Choose a provider to start a conversation.',
           ),
         );
         return;

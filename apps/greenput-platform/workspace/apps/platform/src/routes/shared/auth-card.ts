@@ -9,7 +9,7 @@
  * Every hook is a `data-bn-*` attribute on semantic HTML — no classes.
  */
 
-import { greenputMark } from '@greenput/shared/design';
+import { platformMark } from '../../brand.generated.js';
 import { defineSheet } from '../../styles/sheet.js';
 import { el } from '../../lib/dom.js';
 
@@ -170,6 +170,7 @@ export interface AuthCardArgs {
   /** One sentence under it saying what this screen is for. */
   readonly lede: string;
   readonly testId: string;
+  readonly illustration?: { src: string; caption: string };
 }
 
 export interface AuthCard {
@@ -192,8 +193,7 @@ export function buildAuthCard(args: AuthCardArgs): AuthCard {
     el(
       'header',
       { 'data-bn-auth-brand': '' },
-      // The org leaf, on paper — the same mark the shell behind it carries.
-      htmlFragment(greenputMark({ size: 34, cut: 'var(--gp-surface)' })),
+      htmlFragment(platformMark(34)),
       heading,
     ),
     lede,
@@ -202,11 +202,30 @@ export function buildAuthCard(args: AuthCardArgs): AuthCard {
   const root = el(
     'section',
     {
-      'data-bn-auth-screen': '',
+      'data-bn-auth-screen': !args.illustration,
+      'data-bn-entry': Boolean(args.illustration),
       'data-bn-route': args.testId,
       'aria-labelledby': headingId,
     },
-    card,
+    args.illustration
+      ? el(
+          'div',
+          { 'data-bn-entry-frame': '' },
+          el(
+            'figure',
+            { 'data-bn-entry-photo': '' },
+            el('img', {
+              src: args.illustration.src,
+              alt: '',
+              width: '1440',
+              height: '960',
+              fetchpriority: 'high',
+            }),
+            el('figcaption', {}, args.illustration.caption),
+          ),
+          card,
+        )
+      : card,
   );
 
   return { root, card, lede };

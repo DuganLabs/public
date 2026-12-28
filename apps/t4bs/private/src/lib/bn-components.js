@@ -5,7 +5,7 @@
  * Trinity component definitions ({ name, root, create, template, styles }).
  * This module delegates state, defaults, and accessibility roles to the 3.x
  * component create() view models while emitting the [data-bn="..."] hooks
- * styled by @basenative/components/components.css and src/styles.css,
+ * styled by the imported component styles and src/styles.css,
  * keeping the browser bundle small (no node-html-parser in client chunks).
  */
 
@@ -43,11 +43,12 @@ const extra = (attrs) => (attrs ? " " + String(attrs).trim() : "");
 export function renderButton(label, opts = {}) {
   const vm = button.create({
     label: label || " ",
-    variant: opts.variant ?? "primary",
+    // Both SSR and interactive callers still use the legacy secondary name.
+    variant: opts.variant === "secondary" ? "default" : opts.variant ?? "primary",
     type: opts.type ?? "button",
     disabled: Boolean(opts.disabled),
   });
-  const size = opts.size ?? "default";
+  const size = opts.size ?? "md";
   const dis = vm.isDisabled() ? " disabled" : "";
   return `<button data-bn="button" data-variant="${escapeAttr(vm.variant())}" data-size="${escapeAttr(size)}" type="${escapeAttr(vm.type())}"${dis}${extra(opts.attrs)}>${label}</button>`;
 }

@@ -52,10 +52,7 @@ export function createHome({ daily, error, starting, onShareLast, onSubmit }) {
   const streakB = h("strong");
   const bestB   = h("strong");
   const playedB = h("strong");
-  bindText(streakB, () => {
-    const n = d()?.streak || 0;
-    return n > 0 ? `🔥${n}` : "0";
-  });
+  bindText(streakB, () => String(d()?.streak || 0));
   bindText(bestB,   () => String(d()?.bestStreak || 0));
   bindText(playedB, () => String(d()?.daysPlayed || 0));
   const statsSection = h("section", { "aria-labelledby": "home-stats-title", "data-bn-region": "stats" },

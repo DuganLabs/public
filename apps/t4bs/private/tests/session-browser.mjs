@@ -230,6 +230,18 @@ for (const [name, mobile, preview] of [["desktop daily", false, false], ["guest 
     assert.equal(x.rounds().length, 1);
     assert.ok(x.requests.some(([p, status]) => p.startsWith("/api/session/") && status === 200));
     await x.guess(round, true);
+    if (!preview) {
+      const dialog = x.page.getByRole("dialog", { name: "Solved" });
+      await dialog.getByText(/1-day streak/).waitFor();
+      if (process.env.T4BS_DIALOG_SHOTS) await x.page.screenshot({
+        path: process.env.T4BS_DIALOG_SHOTS + "/" + (mobile ? "phone-dark" : "desktop-light") + "-daily.png",
+      });
+      const done = dialog.getByRole("button", { name: "Done for today" });
+      if (mobile) await done.tap();
+      else await done.press("Enter");
+      await x.page.locator('[data-bn-region="daily-done"]').waitFor();
+      assert.equal(x.rounds().length, 1);
+    }
   });
 }
 
@@ -270,3 +282,102 @@ it("signed-out browser cannot resume or credit the previous player's daily", asy
   await x.guess(guest, true);
   assert.deepEqual(x.rounds()[0], prior);
 });
+
+// The native share handler is a spy. This exercises the existing minted
+// share card without opening a system sheet or accessing the clipboard.
+for (const mobile of [false, true]) for (const theme of ["light", "dark"]) {
+  const name = (mobile ? "phone" : "desktop") + "-" + theme;
+  it("solved dialog " + name, async t => {
+    const x = await play(t, mobile, true);
+    const { page } = x;
+    await page.emulateMedia({ colorScheme: theme });
+    await page.addInitScript(() => {
+      window.shared = [];
+      Object.defineProperty(navigator, "share", { value: async payload => { window.shared.push(payload); } });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw Error("Unexpected copy"); } } });
+    });
+    await x.visit("/play?play=501");
+    await x.guess(x.rounds()[0], true);
+    const dialog = page.getByRole("dialog", { name: "Solved" });
+    const share = dialog.getByRole("button", { name: "Share result", exact: true });
+    const done = dialog.getByRole("button", { name: "Done", exact: true });
+    await share.waitFor({ timeout: 4000 });
+    await done.waitFor({ timeout: 4000 });
+    await page.evaluate(() => document.fonts.ready);
+    const capture = async state => {
+      if (process.env.T4BS_DIALOG_SHOTS) await page.screenshot({
+        path: process.env.T4BS_DIALOG_SHOTS + "/" + name + "-" + state + ".png", animations: "disabled",
+      });
+    };
+    const measure = button => button.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const label = document.createRange();
+      label.selectNodeContents(el);
+      const r = label.getBoundingClientRect();
+      function luminance([r, g, b]) {
+        const [x, y, z] = [r, g, b].map(n => n / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+        return .2126*x + .7152*y + .0722*z;
+      }
+      // Resolve mixed colors and transparent fills over the actual card.
+      const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const layers = [];
+      for (let node = el; node; node = node.parentElement) layers.unshift(getComputedStyle(node).backgroundColor);
+      const pixel = () => paint.getImageData(0, 0, 1, 1).data;
+      for (const color of layers) {
+        paint.fillStyle = color;
+        paint.fillRect(0, 0, 1, 1);
+      }
+      const bg = pixel();
+      paint.fillStyle = getComputedStyle(el).color;
+      paint.fillRect(0, 0, 1, 1);
+      const fg = pixel();
+      const pair = [luminance(bg), luminance(fg)].sort((a, b) => a - b);
+      return { height: rect.height, width: rect.width, dx: (r.left+r.right-rect.left-rect.right)/2,
+        dy: (r.top+r.bottom-rect.top-rect.bottom)/2, inView: rect.left >= 0 && rect.right <= innerWidth &&
+          rect.top >= 0 && rect.bottom <= innerHeight, contrast: bg[3] < 255 ? null : (pair[1]+.05)/(pair[0]+.05) };
+    });
+    const checks = { share: await measure(share), done: await measure(done) };
+    await capture("solved");
+    assert.equal(await done.getAttribute("data-variant"), "default");
+    const hasRing = el => el.matches(":focus-visible") && parseFloat(getComputedStyle(el).outlineWidth) >= 2;
+    if (!mobile) {
+      for (const action of [share, done]) {
+        await action.hover();
+        await action.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+        checks[await action.textContent() + " hover"] = await measure(action);
+      }
+      await page.mouse.move(0, 0);
+    }
+    if (process.env.T4BS_DIALOG_SHOTS) console.log(name, JSON.stringify(checks));
+    if (mobile) await share.tap();
+    else {
+      await share.focus();
+      await page.keyboard.press("Tab");
+      assert.ok(await done.evaluate(hasRing));
+      await page.keyboard.press("Shift+Tab");
+      assert.ok(await share.evaluate(hasRing));
+      await page.keyboard.press("Enter");
+    }
+    await page.waitForFunction(() => window.shared.length === 1, null, { timeout: 3000 });
+    const [payload] = await page.evaluate(() => window.shared);
+    assert.match(payload.text, /Solved/);
+    assert.match(payload.url, /\/s\//);
+    assert.equal(x.requests.filter(([p]) => p === "/api/share-cards").length, 1);
+    await dialog.getByRole("button", { name: "Shared", exact: true }).waitFor({ timeout: 3000 });
+    await capture("shared");
+    if (mobile) await done.tap();
+    else {
+      await page.keyboard.press("Tab");
+      assert.ok(await done.evaluate(hasRing));
+      await page.keyboard.press("Space");
+    }
+    await dialog.waitFor({ state: "hidden", timeout: 3000 });
+    await page.waitForURL(origin + "/", { timeout: 3000 });
+    await page.locator('main[data-bn-view="home"]').waitFor();
+    assert.equal(x.rounds().length, 1);
+    for (const [action, m] of Object.entries(checks)) {
+      assert.ok(m.inView && m.height >= 44 && m.width >= 44 && Math.abs(m.dx) <= 2 && Math.abs(m.dy) <= 2 && m.contrast >= 4.5,
+        name + " " + action + " " + JSON.stringify(m));
+    }
+  });
+}

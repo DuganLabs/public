@@ -17,6 +17,7 @@
  */
 
 import {
+  BN_ENTRY_CSS,
   GP_BASE_CSS,
   GP_PLATFORM_CSS,
   GP_TOKENS_CSS,
@@ -30,6 +31,7 @@ import tenantBrand from '../brand/brand.greenput.css?raw';
 export const TOKEN_CSS = `${GP_PLATFORM_CSS}
 ${GP_TOKENS_CSS}
 ${tenantBrand}
+${BN_ENTRY_CSS}
 
 /* ── Platform density ──────────────────────────────────────────────────── */
 :root {

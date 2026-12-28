@@ -43,6 +43,7 @@ import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 
 import { renderPage } from "../src/bn/server/render.js";
+import { renderButton } from "../src/lib/bn-components.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, "..", p), "utf8");
@@ -313,13 +314,29 @@ describe("no component renders with an undeclared variant", () => {
     "src/bn/views/moderate.js", "src/bn/views/admin.js", "src/bn/views/not_found.js",
   ];
 
+  const buttonStyles = "@basenative/components/button/styles.css";
+  const buttonCss = readFileSync(require_.resolve(buttonStyles), "utf8");
+  it("loads the actual button rules after the reset in both entry points", () => {
+    for (const entry of ["src/main.js", "src/bn/client/hydrate.js"]) {
+      const src = stripComments(read(entry));
+      const reset = src.indexOf('/styles.css"');
+      assert.ok(reset >= 0 && src.indexOf('import "' + buttonStyles + '"') > reset, entry);
+    }
+    for (const variant of ["primary", "secondary", "destructive", "ghost"]) {
+      const emitted = renderButton("Action", { variant }).match(/data-variant="([\w-]+)"/)[1];
+      assert.ok(buttonCss.includes('button[data-variant="' + emitted + '"]'), variant);
+    }
+  });
+
   it("declares every @basenative/components variant the app asks for", () => {
     /** @type {string[]} */
     const undeclared = [];
     for (const file of VIEW_SOURCES) {
       const src = stripComments(read(file));
       for (const m of src.matchAll(/\bvariant:\s*["']([\w-]+)["']/g)) {
-        if (!declaredPackage.has(m[1])) undeclared.push(`${file}: variant "${m[1]}"`);
+        const variant = m[1] === "secondary"
+          ? renderButton("Action", { variant: m[1] }).match(/data-variant="([\w-]+)"/)[1] : m[1];
+        if (!declaredPackage.has(variant)) undeclared.push(`${file}: variant "${variant}"`);
       }
     }
     assert.deepEqual(undeclared, [],
