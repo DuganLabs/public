@@ -844,27 +844,21 @@ describe('double booking against schema.sql (GP-104)', () => {
       if (action !== 'no-show') {
         expect((await patch(id, { status: 'in_progress' })).status).toBe(200);
       }
-      const apply = vi
-        .spyOn(deposits, 'applyDeposit')
-        .mockResolvedValue({
-          settled: false,
-          deposit: null,
-          reason: 'no_deposit',
-        });
-      const release = vi
-        .spyOn(deposits, 'releaseDeposit')
-        .mockResolvedValue({
-          settled: false,
-          deposit: null,
-          reason: 'no_deposit',
-        });
-      const forfeit = vi
-        .spyOn(deposits, 'forfeitDeposit')
-        .mockResolvedValue({
-          settled: false,
-          deposit: null,
-          reason: 'no_deposit',
-        });
+      const apply = vi.spyOn(deposits, 'applyDeposit').mockResolvedValue({
+        settled: false,
+        deposit: null,
+        reason: 'no_deposit',
+      });
+      const release = vi.spyOn(deposits, 'releaseDeposit').mockResolvedValue({
+        settled: false,
+        deposit: null,
+        reason: 'no_deposit',
+      });
+      const forfeit = vi.spyOn(deposits, 'forfeitDeposit').mockResolvedValue({
+        settled: false,
+        deposit: null,
+        reason: 'no_deposit',
+      });
       const snapshot = () =>
         ['jobs', 'job_slots', 'activity_log'].map((table) =>
           sqlite.rows(table),
@@ -989,13 +983,11 @@ describe('double booking against schema.sql (GP-104)', () => {
 
   it('does not record a no-show or call settlement after the job disappears', async () => {
     const id = await bookedId('Repair', NINE, ELEVEN);
-    const forfeit = vi
-      .spyOn(deposits, 'forfeitDeposit')
-      .mockResolvedValue({
-        settled: false,
-        deposit: null,
-        reason: 'no_deposit',
-      });
+    const forfeit = vi.spyOn(deposits, 'forfeitDeposit').mockResolvedValue({
+      settled: false,
+      deposit: null,
+      reason: 'no_deposit',
+    });
     const history = sqlite.rows('activity_log');
     const batch = env.DB.batch.bind(env.DB);
     env.DB.batch = async (statements) => {
