@@ -275,6 +275,9 @@ async function exercisePayment(site, job, user, checkHistories) {
     db.exec('ROLLBACK TO historical_refund; RELEASE historical_refund');
   }
   await histories('Succeeded');
+  const receipt = read();
+  expect(receipt).toEqual({ ...record, status: 'succeeded' });
+  return () => expect(read()).toEqual(receipt);
 }
 
 // Replay the three booking views and public tab icons from the fixture.
@@ -392,7 +395,7 @@ async function inspectInvoices(frames, site) {
         for (const { state, reference, number, invoiceNumber, issuedLabel, views, work } of frames)
           for (const [key, response] of Object.entries(views)) {
             const label = [state, width, colorScheme, key].join('-');
-            const credited = state === 'credit';
+            const credited = state === 'credit' || state === 'credit-payment';
             next = { ...response, url: root + state + '/' + key };
             const displayed = await page.goto(next.url);
             {
@@ -612,7 +615,8 @@ function isolatedBusiness(cleanup) {
   );
 }
 
-if (process.env.GREENPUT_CONTRACTOR_BROWSER === '1') {
+const contractorBrowser = process.env.GREENPUT_CONTRACTOR_BROWSER === '1';
+if (contractorBrowser) {
   it.each([390, 1440])(
     'links a private service to a confirmed appointment and reviewed invoice at %i',
     async (width) => {
@@ -694,12 +698,15 @@ if (process.env.GREENPUT_CONTRACTOR_BROWSER === '1') {
   );
 }
 
-it.each(['confirm', 'manual', 'direct finish', 'credit'])(
+const paidReviews = contractorBrowser ? { 'paid-review-390': 390, 'paid-review-1440': 1440 } : {};
+it.each(['confirm', 'manual', 'direct finish', 'credit', 'credit-payment', ...Object.keys(paidReviews)])(
   'merchant and customer evidence for one linked booking, %s',
   async (action) => {
     const cleanup = [];
-    const credited = action === 'credit',
-      withPayment = action === 'confirm';
+    const operatorWidth = paidReviews[action];
+    const paired = action === 'credit-payment' || operatorWidth > 0;
+    const credited = action === 'credit' || paired;
+    const withPayment = action === 'confirm' || paired;
     const workspaceId = 'test-business';
     const user = { workspaceId, id: 'tester', role: 'owner' };
     try {
@@ -724,7 +731,8 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
 
       await site.grant();
       const original = (await site.estimate()).target;
-      const revision = await publishReplacement(site, user, withPayment ? 390 : credited ? 1440 : undefined);
+      const width = action === 'confirm' ? 390 : action === 'credit' ? 1440 : undefined;
+      const revision = await publishReplacement(site, user, width);
       expect((await site.open(original)).response.status).toBe(409);
       const path = await submit(site);
       const list = await site.open(path);
@@ -1032,6 +1040,9 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
           expect(finished.split('Recorded duration')).toHaveLength(2);
         }
         expect((await invoice()).status).toBe(400);
+        // Use the reviewed Worker endpoints for approval, issue and the staff mark.
+        // Retain the older client's manual credit as an independent control.
+        const staff = paired ? await serviceOperator(site, user) : null;
         if (credited) {
           // A separate booking returns unused materials. The original estimate
           // stays on file while an approved, signed line revises the invoice.
@@ -1062,7 +1073,10 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
             priceDelta: -1999,
           });
           await platformRecords(null, 30000);
-          const approve = () => change(order.id + '/approve');
+          const approve = () =>
+            staff
+              ? staff('/api/change-orders/' + order.id + '/approve/reviewed', { expectedJobTotal: job.total })
+              : change(order.id + '/approve');
           expect((await approve()).status).toBe(200);
           expect((await approve()).status).toBe(409);
           expect(
@@ -1099,23 +1113,50 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
           ).toBe(note);
         };
         if (action === 'credit') await saveNote(jobNote);
+        let checkReceipt, invoicedAt;
         for (const [operation, status] of [
           ['invoice', 'invoiced'],
           ['paid', 'paid'],
         ]) {
           vi.setSystemTime(Date.now() + 60000);
-          const attempt = () => transition('/' + operation);
+          let attempt = () => transition('/' + operation);
+          if (staff) {
+            const jobPath = '/api/jobs/' + job.id;
+            const review = await staff(jobPath + '/billing-review');
+            expect(review.status).toBe(200);
+            const { data } = await review.json();
+            expect(data).toMatchObject({
+              id: job.id,
+              jobNumber: job.job_number,
+              customerId: job.customer_id,
+              customerName: 'Sample Client',
+              total: 28001,
+              status: operation === 'invoice' ? 'completed' : 'invoiced',
+              invoicedAt: invoicedAt ?? null,
+            });
+            const { jobNumber, customerId, total } = data;
+            const body = { jobNumber, customerId, total };
+            if (operation === 'paid') body.invoicedAt = data.invoicedAt;
+            if (operatorWidth && operation === 'paid') {
+              // This client must read back a lost reply without repeating the mark.
+              const { confirmWork } = await import('./_contractor-journey.mjs');
+              await confirmWork({ width: operatorWidth, api, portal, job, read: staff, paidReview: body });
+              continue;
+            }
+            attempt = () => staff(jobPath + '/' + operation + '/reviewed', body);
+          }
           const results = await Promise.all([attempt(), attempt()]);
           expect(results.map((r) => r.status).sort(), operation).toEqual([200, 409]);
           const accepted = await results.find((r) => r.ok).json();
           expect(accepted.data.status).toBe(status);
           {
             const refused = await results.find((r) => !r.ok).json();
-            expect(refused.error.code).toBe('INVALID_TRANSITION');
+            expect(refused.error.code).toBe(staff ? 'JOB_CHANGED' : 'INVALID_TRANSITION');
           }
-          expect((await attempt()).status).toBe(400);
+          expect((await attempt()).status).toBe(staff ? 409 : 400);
           if (operation === 'invoice') {
             const issued = site.portal.prepare('SELECT * FROM jobs WHERE id=?').get(job.id);
+            invoicedAt = issued.invoiced_at;
             expect(Date.parse(issued.invoiced_at)).toBeGreaterThan(Date.parse(issued.actual_end));
             issuedLabel =
               'Issued ' +
@@ -1147,7 +1188,7 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
             await histories(null);
             vi.setSystemTime(Date.now() + 60000);
             if (withPayment) {
-              await exercisePayment(site, issued, user, async (status) => {
+              checkReceipt = await exercisePayment(site, issued, user, async (status) => {
                 // One case changes the customer link on a succeeded row.
                 const mismatched =
                   !status && site.portal.prepare("SELECT id FROM payments WHERE status='succeeded'").get();
@@ -1199,6 +1240,9 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
             }
           }
         }
+        // The operator's mark credits the customer once. It must never replace
+        // the processor record or fabricate one for an unpaired manual mark.
+        if (withPayment) checkReceipt();
         if (action === 'confirm') {
           const marked = await review('retried', 'Succeeded');
           site.portal.exec('SAVEPOINT after_mark');
@@ -1220,7 +1264,7 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
               .get(requestId).revoke_source,
           ).toBe('consumer_account');
         } else if (credited) {
-          await review('credit', null);
+          await review(paired ? 'credit-payment' : 'credit', paired ? 'Succeeded' : null);
         } else {
           await review('manual', null);
           // Keep the same job and total. Roll back the two-line layout fixture.
@@ -1245,7 +1289,7 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
       } finally {
         vi.useRealTimers();
       }
-      if (browserReview) await inspectInvoices(frames, site);
+      if (browserReview && !operatorWidth) await inspectInvoices(frames, site);
       expect(
         site.portal
           .prepare('SELECT total_job_value,job_count FROM customers WHERE workspace_id=? AND id=?')
@@ -1275,5 +1319,5 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
       for (const close of cleanup) await close();
     }
   },
-  browserReview || serviceBrowser ? 120000 : 10000,
+  browserReview || serviceBrowser || contractorBrowser ? 120000 : 10000,
 );

@@ -23,6 +23,7 @@ Build the GreenPut platform in its workspace with the existing Vite configuratio
 
 ```sh
 (cd apps/greenput-platform/workspace && pnpm exec vite build --config apps/platform/vite.config.ts)
+node --test services/tenant-site/test/calendar-geometry-browser.mjs
 GREENPUT_SERVICE_BROWSER=1 GREENPUT_CONTRACTOR_BROWSER=1 HIPOWER_INVOICE_BROWSER=1 pnpm exec nx run tenant-site-worker:commercial-journey
 GREENPUT_SERVICE_BROWSER=1 GREENPUT_CONTRACTOR_BROWSER=1 GREENPUT_REVERSE_SCHEMES=1 pnpm exec nx run tenant-site-worker:commercial-journey
 ```
@@ -30,6 +31,10 @@ GREENPUT_SERVICE_BROWSER=1 GREENPUT_CONTRACTOR_BROWSER=1 GREENPUT_REVERSE_SCHEME
 The browser uses the compiled app, its declared content security policy and local Worker dispatch. Each synthetic operator has an isolated session and in-memory database. The checks cover first publication, a lost save response, withdrawal, replacement, separate site approval and booking. A simulated payment exercises record matching only. It does not establish settlement or merchant adoption.
 
 The contractor cases follow one replacement service through the owner-gated HiPower estimate, permission grant, appointment selection and job history. The GreenPut operator uses a separate synthetic workspace session. The operator starts and finishes the visit in Today, then checks the customer and amount before issuing an invoice in Jobs. The phone drops the response after the write. Reopening the invoice must recover the original link with exactly one job, one invoice, one pending platform fee and zero customer payments. The test never shares the link.
+
+The calendar check moves 15, 30, 60 and 180-minute visits to 08:15 by touch and keyboard. Each move must preserve the end time relative to the new start, leave the next appointment reachable and write only once. Both themes must keep the event label, time, focus ring and drop target legible.
+
+A separate synthetic booking tests a credit followed by a $280.01 invoice. A simulated processor success and its replay produce one payment record before staff mark the job paid. On a phone, the reply to the staff action is lost. Jobs must recover the saved status without writing again. Check that the customer history counts one job and the $5 platform fee stays pending. The control case marks the job paid without any payment record. These checks establish record handling only. Independent merchant delivery and settlement evidence are still required.
 
 ### Job review compatibility
 

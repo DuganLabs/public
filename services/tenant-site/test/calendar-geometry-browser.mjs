@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
+import { checkReschedules } from './_reschedule-browser.mjs';
 
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
 const build = new URL('../../../apps/greenput-platform/workspace/dist/apps/platform/', import.meta.url);
@@ -249,6 +250,12 @@ async function checkShortVisits(page, touch, name) {
   assert.ok(service.x >= sensor.x + sensor.width);
   return results;
 }
+
+test('Jobs preserves visit duration and keeps the next appointment reachable', async () => {
+  const { assets, policy } = platform();
+  const results = await checkReschedules({ assets, csp: policy });
+  assert.equal(results.length, 16);
+});
 
 test('GreenPut calendar keeps measured event edges after week changes and cancels moves locally', async t => {
   const bundle = platform();

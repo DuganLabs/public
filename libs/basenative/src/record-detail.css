@@ -85,7 +85,12 @@
     position: sticky;
     inset-inline: 4.5rem .5rem;
   }
-  [data-bn="calendar-grid"][data-density="quarters"] [data-bn="calendar-slot"]:not([data-drop-target]) {
+  /* Mark the target at its edge so quarter-hour guides remain visible. */
+  [data-bn="calendar"] [data-bn="calendar-slot"][data-drop-target] {
+    background-color: var(--glass-low);
+    border-inline-end: 3px solid var(--glass-live);
+  }
+  [data-bn="calendar-grid"][data-density="quarters"] [data-bn="calendar-slot"] {
     background-image: linear-gradient(transparent calc(100% - 1px), var(--glass-rim) 0);
     background-size: 100% 25%;
   }
@@ -107,6 +112,7 @@
     opacity: 1;
   }
   [data-bn="calendar"] [data-bn="calendar-event"]:is(:focus-visible, [data-picked]) {
+    box-shadow: none;
     outline: 2px solid var(--glass-primary);
     outline-offset: -2px;
   }
