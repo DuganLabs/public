@@ -1,9 +1,16 @@
 # Runs automatically on pushes to main and PRs touching apps/pendingbusiness/private/workspace,
-# plus manual workflow_dispatch. Deploy is gated to main + the production environment.
+# plus manual workflow_dispatch. Push and PR runs are checks-only; deployment and migrations require explicit owner dispatch from main.
+# Re-runs never authorize deployment.
 name: PendingBusiness app (apps/pendingbusiness/private)
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy_worker:
+        description: 'Authorize PendingBusiness Worker deployment and database migrations from main'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [main]
     paths:
@@ -168,7 +175,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1 && github.ref == 'refs/heads/main' && inputs.deploy_worker == true
     # production environment: deploys only from main (environment branch policy).
     runs-on: ubuntu-latest
     environment: production
