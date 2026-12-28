@@ -408,6 +408,8 @@ export async function currentOffer(env, entry, slug) {
     || !slugPattern.test(slug) || entry?.hostname !== 'hipowerinc.com' || entry.role !== 'public_apex'
     || entry.canonicalOrigin !== 'https://hipowerinc.com' || entry.config?.status !== 'published'
     || entry.config.manifest?.siteId !== 'hipowerinc' || entry.slug !== 'hipowerinc'
-    || !entry.tenantId || entry.tenantId !== entry.config.tenantId) return null;
+    || !entry.customDomainActive || !Number.isSafeInteger(entry.tenantId) || entry.tenantId < 1
+    || !Number.isSafeInteger(entry.config.version) || entry.config.version < 1
+    || entry.tenantId !== entry.config.tenantId) return null;
   return (await offers(env, entry, slug))[0] ?? null;
 }

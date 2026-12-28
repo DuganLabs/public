@@ -544,6 +544,27 @@ test('a disabled contractor cannot book a reviewed time or prevent contact withd
   assert.deepEqual(totals(s),pending);
 });
 
+test('a paused domain prevents a new request and booking while withdrawal stays available', async t => {
+  const s = await requestFixture(t);
+  const {target} = await s.estimate();
+  const first = await s.open(target);
+  const suspend = "UPDATE tenant_hostnames SET ssl_status='pending' WHERE hostname='hipowerinc.com'";
+  s.db.exec('SAVEPOINT domain');
+  s.db.exec(suspend);
+  assert.equal((await first.post('request',consent)).status,409);
+  assert.deepEqual(totals(s),none);
+  s.db.exec('ROLLBACK TO domain; RELEASE domain');
+  const path = await submit(s);
+  const {book} = await choose(s,path);
+  s.db.exec(suspend);
+  assert.equal((await book()).status,409);
+  const screen = await s.open(path);
+  assert.match(screen.html,/Scheduling unavailable/);
+  assert.equal((await screen.post('withdraw')).status,303);
+  assert.ok(s.portal.prepare('SELECT revoked_at FROM consent_records').get().revoked_at);
+  assert.deepEqual(totals(s),pending);
+});
+
 test('a lost service or unavailable terms binding cannot prevent a scoped withdrawal',async t=>{
   const s=await requestFixture(t);
   const path=await submit(s);
