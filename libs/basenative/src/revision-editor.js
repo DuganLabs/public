@@ -7,6 +7,25 @@ export { bnWorkspaceSection } from './workspace-section.js';
 
 const hidden = (name, value) => bnField({ type: 'hidden', name, value });
 
+// Keep all changes accessible, including groups after the first eight.
+function bnRevisionVisibility({ visibility, version }, published, comingSoon) {
+  if (!visibility) return bnWorkspaceSection('Article visibility', html`<p>The two revisions could not be compared. Check article holds and release dates before restoring.</p>`);
+  const { changes, gained, lost } = visibility;
+  const groups = [];
+  for (let start = 0; start < changes.length; start += 8) {
+    const label = 'Changes ' + (start + 1) + '-' + Math.min(start + 8, changes.length) + ' of ' + changes.length;
+    const list = bnGroupedList({ ariaLabel: label, items: changes.slice(start,start+8).map(row => ({
+      title: row.title + ' - ' + row.path,
+      detail: html`<strong>Before - ${row.before}</strong>${row.beforeDetail ? html`<br>${row.beforeDetail}` : ''}<br><strong>After restore - ${row.after}</strong>${row.afterDetail ? html`<br>${row.afterDetail}` : ''}`,
+    })) });
+    groups.push(start ? html`<details><summary>${label}</summary>${list}</details>` : list);
+  }
+  return bnWorkspaceSection('Article visibility and details', html`
+    <p><strong>${changes.length ? changes.length + ' article visibility, timing or detail changes.' : 'No changes to current visibility or upcoming releases.'}</strong>
+    ${gained || lost ? html`<br>Newly readable - ${gained}<br>No longer readable - ${lost}` : ''}</p>
+    <p>Comparing revision ${published} with revision ${version} ${comingSoon ? 'as if live now. Visitors still see the coming-soon page.' : 'at the time of this review. Reload before restoring if a release time passes.'} Article text may also change.</p>${groups}`);
+}
+
 export function bnRevisionEditor({ state, limits, previewHref, action, token, launchEnabled }) {
   const { generation, draft, published, comingSoon, history = [], older, newer, cursor, review } = state;
   const fields = html`${hidden('generation', generation)}${hidden('token', token)}`;
@@ -17,16 +36,17 @@ export function bnRevisionEditor({ state, limits, previewHref, action, token, la
       attrs: { 'aria-describedby': description } })}</form>`;
   const historyUrl = action + (cursor ? '?history=' + cursor : '');
   if (review) return {
-    content: bnWorkspaceSection('Home page', html`
+    content: html`${review.visibility !== undefined ? bnRevisionVisibility(review,published,comingSoon) : ''}${bnWorkspaceSection('Home page', html`
       <p>First published on ${review.publishedAt.slice(0, 10)} (UTC).</p>
       <h3>${review.headline}</h3>
       <p>${review.summary}</p>
       <p>This revision contains ${review.pages} saved ${review.pages === 1 ? 'page' : 'pages'}.</p>
+      ${review.holds ? html`<p>Articles on hold in this revision - ${review.holds}</p>` : ''}
       ${review.articles ? html`
         <h3>Articles in this revision</h3>
         ${review.articles > review.titles.length ? html`<p>Showing the last ${review.titles.length} of ${review.articles} entries.</p>` : ''}
         ${bnGroupedList({ ariaLabel: 'Saved articles', items: review.titles })}` : ''}
-      <div class="workspace-actions">${bnButton({ href: historyUrl + '#history', label: 'Back to revisions', variant: 'ghost' })}</div>`),
+      <div class="workspace-actions">${bnButton({ href: historyUrl + '#history', label: 'Back to revisions', variant: 'ghost' })}</div>`)}`,
     sidebar: !comingSoon && !launchEnabled ? '' : bnWorkspaceSection('Restore this revision', html`
       <p id="restore-help">This replaces revision ${published} across the entire site.
       ${comingSoon ? 'Visitors will still see the coming-soon page.' : 'Visitors will see the restored site immediately.'}
@@ -77,17 +97,28 @@ export function bnRevisionEditor({ state, limits, previewHref, action, token, la
   return { content: html`${copy}${revisions}`, sidebar: html`${visibility}${publishing}` };
 }
 
-function bnArticleEditor({ state, article, limits, action, previewHref, token, collectionChoices = [], sourceRequired = false }) {
+function bnArticleEditor({ state, article, limits, action, previewHref, token, collectionChoices = [], sourceRequired = false, publicOrigin, savedArticle, invalidField, profileKind, profiles = {}, articlesPath }) {
   const { editing, ...values } = article;
   const entries = state.manifest.pages.filter(page => page.sections[0]?.type === 'article');
+  if(profileKind) {
+    const group=profileKind==='author'?'authors':'categories';
+    const fields=Object.entries(limits);
+    return { content:bnWorkspaceSection(editing?'Edit '+profileKind:'New '+profileKind,html`
+      <form method="post" action="${action}" aria-label="${profileKind} editor">
+      ${hidden('token',token)}${hidden('generation',state.generation)}${editing?html`${hidden('editing',editing)}${hidden('slug',editing)}`:''}
+      ${fields.map(([name,maxlength])=>name==='slug'&&editing?'':bnField({id:name,name,label:({slug:'URL ending',title:'Name',summary:'Public summary',biography:'Reviewed biography',source:'Source URL',citation:'Source citation'})[name],maxlength,required:['slug','title','summary'].includes(name),value:values[name]??'',multiline:name==='biography',rows:5,type:name==='source'?'url':'text'}))}
+      ${bnButton({type:'submit',name:'action',value:profileKind,label:'Save '+profileKind})}
+      ${editing?bnButton({href:previewHref+'/'+group+'/'+editing,label:'Preview profile',variant:'ghost'}):''}</form>`),
+      sidebar:bnWorkspaceSection('Profiles',html`${bnButton({href:articlesPath,label:'Articles',variant:'ghost'})}${(profiles[group]??[]).map(item=>bnButton({href:action+'?edit='+item.slug,label:item.title,variant:'ghost'}))}${bnButton({href:action,label:'New '+profileKind,variant:'ghost'})}`) };
+  }
   const labels = { slug: 'URL ending', title: 'Title', author: 'Byline', category: 'Category', summary: 'Summary', body: 'Article text',
     collection: 'Collection', subjectDate: 'Source date', place: 'Public venue or service area', source: 'Source URL',
-    citation: 'Source citation', release: 'Earliest release in UTC', listing: 'Discovery',
+    citation: 'Source citation', release: 'Earliest release in UTC', listing: 'Discovery', authorSlug:'Linked author (optional)', categorySlug:'Linked category (optional)', searchTitle: 'Page title (optional)', searchDescription: 'Search description (optional)',
     endDate: 'End date', startTime: 'Start time', endTime: 'End time', timeZone: 'Time zone for these times' };
-  const optional = ['collection','subjectDate','place','source','citation','release','listing','endDate','startTime','endTime','timeZone'];
-  const inputType = name => ['collection','listing'].includes(name) ? 'select' : name === 'release' ? 'datetime-local'
+  const optional = ['collection','subjectDate','place','source','citation','release','listing','searchTitle','searchDescription','authorSlug','categorySlug','endDate','startTime','endTime','timeZone'];
+  const inputType = name => ['collection','listing','authorSlug','categorySlug'].includes(name) ? 'select' : name === 'release' ? 'datetime-local'
     : name === 'endDate' ? 'date' : ['startTime','endTime'].includes(name) ? 'time' : name === 'source' ? 'url' : 'text';
-  const options = name => name === 'collection'
+  const options = name => name==='authorSlug'||name==='categorySlug' ? [{value:'',label:'Plain text'},...(profiles[name==='authorSlug'?'authors':'categories']??[]).map(item=>({value:item.slug,label:item.title}))] : name === 'collection'
     ? [{ value: '', label: 'Regular article' }, ...collectionChoices.map(({ value, label }) => ({ value, label }))]
     : name === 'listing' ? [{ value: 'listed', label: 'Listed' }, { value: 'unlisted', label: 'Direct link only' }] : [];
   return {
@@ -97,21 +128,23 @@ function bnArticleEditor({ state, article, limits, action, previewHref, token, c
         ${editing ? html`${hidden('editing', editing)}${hidden('slug', editing)}<p>Article URL · /articles/${editing}</p>` : ''}
         ${Object.entries(limits).map(([name, maxlength]) => name === 'slug' && editing ? '' : bnField({
           id: name, name, label: labels[name], type: inputType(name), maxlength,
-          required: !optional.includes(name) || name === 'source' && sourceRequired,
+          required: (!optional.includes(name) && !(['author','category'].includes(name) && (profiles[name==='author'?'authors':'categories']??[]).length)) || name === 'source' && sourceRequired,
+          ...(name===invalidField?{ariaInvalid:true,attrs:{autofocus:true}}:{}),
           value: values[name] ?? (name === 'listing' ? 'listed' : ''), options: options(name),
           hint: name === 'slug' ? 'Use lowercase letters, numbers and single hyphens. This URL will stay fixed.'
             : name === 'collection' ? 'Clear incompatible date and venue fields before switching collection.'
             : name === 'subjectDate' ? 'Use YYYY, YYYY-MM or YYYY-MM-DD; an event needs a full date.'
             : name === 'timeZone' ? 'Use the organizer IANA region or UTC. For date-only events leave both times and zone blank.' : undefined,
-          multiline: name === 'body' || name === 'summary', rows: name === 'body' ? 10 : 3,
+          multiline: name === 'body' || name === 'summary' || name === 'searchDescription', rows: name === 'body' ? 10 : 3,
         }))}
+        ${editing && savedArticle?.editing ? html`<section aria-label="Saved page details"><h3>Saved page details</h3><p>${publicOrigin}/articles/${editing}</p><p>${savedArticle.searchTitle || savedArticle.title}</p><p>${savedArticle.searchDescription || savedArticle.summary}</p><p>${savedArticle.listing === 'unlisted' ? 'Unlisted. Direct link only after release.' : 'Listed on publication.'}</p></section>` : ''}
         <p>Saving updates the private draft. Publish the whole revision from Site publishing when ready.</p>
         <div class="workspace-actions">
           ${bnButton({ type: 'submit', name: 'action', value: 'article', label: 'Save article' })}
           ${editing ? bnButton({ href: previewHref + '/articles/' + editing, label: 'Preview saved article', variant: 'ghost' }) : ''}
         </div>
       </form>`),
-    sidebar: bnWorkspaceSection('Draft articles', html`
+    sidebar: bnWorkspaceSection('Draft articles', html`${bnButton({href:articlesPath+'/authors',label:'Authors',variant:'ghost'})}${bnButton({href:articlesPath+'/categories',label:'Categories',variant:'ghost'})}
       ${entries.length ? bnGroupedList({ ariaLabel: 'Edit a draft article', items: entries.map(page => ({
         title: page.sections[0].props.title, detail: page.path, href: action + '?edit=' + page.path.slice('/articles/'.length),
       })) }) : html`<p>Save an article to see it here.</p>`}
