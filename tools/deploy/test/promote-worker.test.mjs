@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { promoteWorker } from '../promote-worker.mjs';
+import { runAutomatic } from '../auto-release.mjs';
 import { verifyTenantSites } from '../verify-tenant-sites.mjs';
 
 // Inert fixtures, in the test process only. No request leaves the stub below.
@@ -263,4 +264,27 @@ test('a public failure survives automatic rollback without logging raw diagnosti
     return true;
   });
   assert.deepEqual(f.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
+});
+
+test('trusted eligible automatic merge reaches the real mocked Worker promotion and verifies traffic', async () => {
+  const f = fixture('greenput-api');
+  const result = await runAutomatic({ context: { source, root: false }, mode: 'production',
+    artifact: async target => target === 'greenput-api' ? 'c'.repeat(64) : null,
+    pin: async () => ({ source: 'b'.repeat(40), previous }),
+    changes: async () => ['apps/greenput-platform/workspace/apps/api/src/lib/format.ts'],
+    current: async () => true, health: async () => assert.fail('unexpected Pages release'),
+    release: async ({ target, previous: pin, archive }) => {
+      assert.equal(target, 'greenput-api'); assert.equal(pin, previous); assert.equal(archive, 'c'.repeat(64));
+      await f.run();
+    },
+  });
+  assert.equal(result[0].status, 'verified');
+  assert.deepEqual(f.traffic.map(t => t.versions), [[{ version_id: candidate, percentage: 100 }]]);
+  assert.equal(f.checks, 2);
+});
+
+test('a stale-main guard prevents candidate activation even after verified upload', async () => {
+  const f = fixture();
+  await assert.rejects(f.run({ beforeActivate: async () => { throw new Error('Main advanced'); } }), /Main advanced/);
+  assert.equal(f.traffic.length, 0);
 });

@@ -1,7 +1,7 @@
 # CI
 
 `.github/workflows/ci.yml`. The repo is public, so standard runners cost $0.
-The root workflow verifies pull requests and pushes. Only explicit manual runs can deploy.
+The root workflow verifies pull requests and pushes; its generic deployment jobs remain manual only. `Promote verified build` may automatically promote narrowly eligible code-only artifacts after a successful owner main push, with the existing production environment, exact digest, serving-version pin, compatibility checks and rollback. Migrations, configuration, blocked targets and uncertain inputs retain independent review.
 
 - **Triggers:**
   - PRs and pushes to `main`;
@@ -41,7 +41,7 @@ affected. The deploy plan narrows that to what would really change on Cloudflare
   any exception in the plan step selects deployment subject to the Pages hold below. Stages marked `blocked` in `deploy.json` are
   not in the matrices (they were no-ops).
 - **Release selection** requires a manual run on `main`. Set `release_revision` to the full lowercase commit SHA and `deploy_apps` to exact, unique, comma-separated Nx deployable names. Choose `staging` or `staging-and-production`. The latter can proceed to production in the same run without another prompt. Blocked stages remain excluded. Confirm the scope of migrations, seeds, runtime secrets and rollback before dispatch.
-- **Check-only** is the default on every ref. Leave the other inputs empty and force off. A push can produce a plan and review artifacts but cannot authorize deployment. No commit message, label, marker expiry or repository variable grants release permission.
+- **Check-only** is the default on every ref. Leave the other inputs empty and force off. A push can produce a plan and review artifacts but does not authorize the generic deployment jobs. Only the separately constrained verified-build promotion can consume eligible artifacts automatically. No commit message, label, marker expiry or repository variable grants release permission.
 - **Overrides** such as `force_deploy` include unchanged bundles only inside an explicitly authorized release. A plan missing fingerprint records for selected deployments cannot release.
 - **Not in the fingerprint:** secret values. A deploy is what re-pushes a Doppler-synced secret to a
   Worker (`docs/org/DOPPLER.md`), so after rotating a secret use `force_deploy` (or

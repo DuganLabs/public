@@ -29,7 +29,7 @@ export function assertPreviewVersion(version, id) {
   }
 }
 
-export async function stagePublicPreview({ previous, source, bytes, account, token, fetcher = fetch }) {
+export async function stagePublicPreview({ previous, source, bytes, account, token, beforeActivate = async () => {}, fetcher = fetch }) {
   require(uuid(previous) && /^[a-f0-9]{40}$/.test(source ?? '')
     && /^[a-f0-9]{32}$/.test(account ?? '') && token?.trim() && bytes instanceof Uint8Array && bytes.length > 0,
   'Missing reviewed public staging pins or artifact');
@@ -80,6 +80,7 @@ export async function stagePublicPreview({ previous, source, bytes, account, tok
   assertPreviewVersion(await request(endpoint + '/versions/' + candidate), candidate);
   await exposure();
   await serving(previous, original, candidate);
+  await beforeActivate();
   const deployed = await request(endpoint + '/deployments', JSON.stringify({ strategy: 'percentage',
     versions: [{ version_id: candidate, percentage: 100 }], annotations: { 'workers/message': source } }));
   require(uuid(deployed.id), 'Invalid public staging deployment');
