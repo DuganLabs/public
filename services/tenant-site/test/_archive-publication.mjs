@@ -25,4 +25,3 @@ export async function setup(t,{citation='Example record',source='https://example
   const rows=()=>x.db.prepare('SELECT action FROM tenant_archive_decisions ORDER BY id').all().map(x=>x.action);
   return {...x,media,tenant,item,version,inspect,release,publicText,rows};
 }
-

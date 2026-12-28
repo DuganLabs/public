@@ -59,4 +59,3 @@ test('rights expiry, altered catalog and withdrawal race suppress bytes and disc
   x.media.bucket.get=async key=>{const object=await originalGet(key);if(key.includes('/objects/')&&!injected){injected=true;x.media.item.review.withdrawnAt=Date.now();}return object;};
   assert.equal((await x.run(apex+next)).status,404);assert.ok(injected);assert.doesNotMatch(await x.publicText(),/archive\/media/);
 });
-
