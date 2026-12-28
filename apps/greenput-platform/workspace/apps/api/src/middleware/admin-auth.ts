@@ -28,7 +28,7 @@ export async function requireAdmin(
   try {
     const session: AdminSession = JSON.parse(raw);
     if (!session.isAdmin) return unauthorized();
-    (request as Record<string, unknown>)['adminSession'] = session;
+    request['adminSession'] = session;
   } catch {
     return unauthorized();
   }

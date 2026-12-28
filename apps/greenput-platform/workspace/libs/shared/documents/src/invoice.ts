@@ -5,7 +5,7 @@ import {
   GP_PLATFORM_CSS,
   GP_TOKENS_CSS,
   SURFACE_CSS,
-} from '@greenput/shared/design';
+} from '../../design/src/server.js';
 import { STANDALONE_DOCUMENT_CSS } from '../../../../../../../libs/basenative/src/standalone-document.js';
 import { formatPhone } from '@greenput/shared/utils';
 

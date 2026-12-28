@@ -5,7 +5,14 @@
   "sourceRoot": "apps/api/src",
   "tags": ["scope:api", "type:app"],
   "targets": {
+    "typecheck-commercial": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec tsc -p apps/api/tsconfig.commercial.json --noEmit"
+      }
+    },
     "test": {
+      "dependsOn": ["typecheck-commercial"],
       "executor": "nx:run-commands",
       "options": {
         "command": "pnpm exec vitest run --config apps/api/vitest.config.ts"

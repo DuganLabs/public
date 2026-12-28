@@ -95,7 +95,7 @@ export {
   renderBnButton,
   type BnButtonOptions,
 } from './platform.js';
-export { initPlatform } from './platform.js';
+export { initPlatform } from './platform-browser.js';
 
 export {
   contrastRatio,

@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { unauthorized } from '../lib/response';
-import type { SessionUser } from './auth';
+import type { SessionRequest, SessionUser } from './auth';
 
 /** Prefix added to all generated API keys */
 const API_KEY_PREFIX = 'gp_';
@@ -13,10 +13,8 @@ export interface ApiKeyInfo {
   scopes: string[];
 }
 
-declare module 'itty-router' {
-  interface IRequest {
-    apiKey?: ApiKeyInfo;
-  }
+interface ApiKeyRequest extends SessionRequest {
+  apiKey?: ApiKeyInfo;
 }
 
 /**
@@ -51,11 +49,7 @@ export function extractPrefix(rawKey: string): string {
  * handle authentication.
  */
 export async function apiKeyAuth(
-  request: Request & {
-    user?: SessionUser;
-    workspaceId?: string;
-    apiKey?: ApiKeyInfo;
-  },
+  request: ApiKeyRequest,
   env: Env,
 ): Promise<Response | void> {
   const authHeader = request.headers.get('authorization');
