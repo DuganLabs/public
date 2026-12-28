@@ -4,19 +4,25 @@ import { createRegistrationStore, invitationLeadSource, registrationRoutes, reso
 import { singleCookie } from '../../../libs/greenput/src/portal-session.js';
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { administrationPage, enrollmentPage, roleReviewRequest, teamPage } from '@duganlabs/greenput/enrollment';
+import { accountStatus, accountStatusRequest } from '../../../libs/greenput/src/account-status.js';
 import { fontResponse } from './font-response.js';
 
+import { invitedPlayerClaim } from './t4bs-player-claim.js';
+import { isT4bsMembershipPath, t4bsMembership } from './t4bs-membership.js';
+import { isT4bsWaitlistPath, t4bsWaitlist } from './t4bs-waitlist.js';
 import { t4bsEnrollment } from './t4bs-enrollment.js';
 import { t4bsOwnerLogin, t4bsOwnerPaths } from './t4bs-owner-login.js';
 
 export function isT4bsRoute(url) {
   return (url.hostname === 'account.greenput.com' && ['/join/t4bs', '/join/t4bs/invitations'].includes(url.pathname)) ||
+    (url.hostname === 'admin.t4bs.com' && isT4bsWaitlistPath(url.pathname)) ||
+    (url.hostname === 'account.t4bs.com' && isT4bsMembershipPath(url.pathname)) ||
     (url.hostname === 'play.t4bs.com' && (url.pathname === '/api/play/access' || t4bsOwnerPaths.has(url.pathname)));
 }
 
 const fail = (status, error) => json({ ok: false, error }, status);
 
-export { roleReviewRequest };
+export { roleReviewRequest, accountStatusRequest };
 
 async function roleReview(request, env, options) {
   const url = new URL(request.url);
@@ -63,9 +69,10 @@ export async function registrationRoute(request, env, { store, registry = TENANT
   const url = new URL(request.url);
   const registration = url.pathname.startsWith('/api/registration/');
   const review = roleReviewRequest(url, env);
+  const status = accountStatusRequest(url, env);
   const playAccess = url.pathname === '/api/play/access';
   const t4bs = isT4bsRoute(url);
-  if (!review && !registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
+  if (!status && !review && !registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
   const match = resolveExperience(url.hostname, registry);
   if (!match || !['account', 'admin', 'play', 'api'].includes(match.route.surface)) return null;
   const { tenant, route } = match;
@@ -79,8 +86,17 @@ export async function registrationRoute(request, env, { store, registry = TENANT
     const manifest = await activeManifest(store, tenant);
     if (!manifest) return fail(404, 'unknown-site');
     const context = await registrationContext(env, registry);
+    if (status) {
+      if (url.pathname.startsWith('/_bn/fonts/')) return fontResponse(request) ?? fail(404, 'not-found');
+      const identity = await resolveExperiencePrincipal(request, tenant, {
+        ...context, ownerEnv: env, ownerSubject: env.GREENPUT_OWNER_ID,
+      });
+      return await accountStatus(request, env, { tenant, identity, manifest, nonce: crypto.randomUUID().replaceAll('-', '') });
+    }
     if (t4bs && env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
     if (t4bs && url.hostname === 'account.greenput.com') return await t4bsEnrollment(request, { ...context, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
+    if (t4bs && url.hostname === 'admin.t4bs.com') return await t4bsWaitlist(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
+    if (t4bs && url.hostname === 'account.t4bs.com') return await t4bsMembership(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
     if (t4bs && !playAccess) return await t4bsOwnerLogin(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
     if (playAccess) {
       if (tenant.siteId !== 't4bs' || route.hostname !== 'play.t4bs.com' || env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
@@ -126,18 +142,7 @@ async function playPrincipal(request, env, tenant, context) {
   };
   if (identity.owner === true && identity.subject === env.GREENPUT_OWNER_ID) return respond({ access: 'owner' });
   if (!env.GREENPUT_DB?.prepare) return fail(503, 'unavailable');
-  if (!identity.memberships?.some(m => m.siteId === 't4bs' && m.role === 'player' && m.active === true)) return fail(403, 'forbidden');
-  const grant = await env.GREENPUT_DB.prepare(
-    `SELECT i.claim_id FROM (
-       SELECT claim_id, accepted_at, approved_by, accepted_by FROM tenant_invitations
-       WHERE site_id='t4bs' AND role='player' AND accepted_by=? AND status='accepted'
-       ORDER BY accepted_at, id LIMIT 1
-     ) i JOIN tenant_memberships m ON m.consumer_id=i.accepted_by
-       AND m.granted_at=i.accepted_at AND m.granted_by=i.approved_by
-     JOIN consumer_accounts a ON a.id=m.consumer_id
-     WHERE m.site_id='t4bs' AND m.role='player' AND m.source='invitation'
-       AND m.revoked_at IS NULL AND m.granted_at<=? AND a.email_verified_at IS NOT NULL`
-  ).bind(identity.subject, Date.now()).first();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(grant?.claim_id)) return fail(403, 'forbidden');
-  return respond({ access: 'player', player: grant.claim_id });
+  const claim = await invitedPlayerClaim(env, identity);
+  if (!claim) return fail(403, 'forbidden');
+  return respond({ access: 'player', player: claim });
 }

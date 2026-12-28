@@ -173,7 +173,7 @@ main:focus{outline:none}
 .mk{display:block;width:100%;height:100%}
 .mk-t{fill:var(--color-tint)}
 .mk-g{color:var(--color-text-on-tint)}
-.navlink{display:inline-flex;align-items:center;justify-content:center;min-height:var(--size-target-min);font:var(--font-subheadline);font-weight:var(--font-weight-medium);color:var(--color-tint-strong,var(--color-tint));text-decoration:none;padding:0 var(--spacing-4);border-radius:var(--size-radius-pill);background:var(--color-fill-3);transition:background var(--motion-spring-stiff),transform var(--motion-spring-stiff)}
+.navlink{display:inline-flex;align-items:center;justify-content:center;min-height:var(--size-target-min);font:var(--font-subheadline);font-weight:var(--font-weight-medium);color:var(--color-text-label);text-decoration:none;padding:0 var(--spacing-4);border-radius:var(--size-radius-pill);background:var(--color-fill-3);transition:background var(--motion-spring-stiff),transform var(--motion-spring-stiff)}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spacing-2) var(--spacing-4);font:var(--font-footnote);color:var(--color-text-label-2)}
 .who a{display:inline-flex;align-items:center;min-height:var(--size-target-min);color:var(--color-tint-strong,var(--color-tint));text-decoration:none;font-weight:var(--font-weight-medium)}
 .back-link{display:inline-flex;align-items:center;min-height:var(--size-target-min);margin-bottom:var(--spacing-2);font:var(--font-subheadline);font-weight:var(--font-weight-medium);color:var(--color-tint-strong,var(--color-tint));text-decoration:none}
@@ -239,11 +239,11 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 .status.ok{color:var(--color-success-strong)}
 .status.err{color:var(--color-danger-strong)}
 /* Capsule buttons (minimum 44x44px touch targets) */
-.btn{appearance:none;border:1px solid var(--accent-ring,transparent);cursor:pointer;font:var(--font-callout);font-weight:var(--font-weight-semibold);letter-spacing:var(--font-callout-tracking);padding:var(--spacing-2) var(--spacing-5);border-radius:var(--size-radius-pill);background:var(--accent-fill,var(--accent));color:var(--color-text-on-tint);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--spacing-2);min-height:var(--size-target-min);transition:transform var(--motion-spring-stiff),filter var(--motion-fade)}
+.btn{appearance:none;border:1px solid var(--accent-ring,var(--color-tint-ring,transparent));cursor:pointer;font:var(--font-callout);font-weight:var(--font-weight-semibold);letter-spacing:var(--font-callout-tracking);padding:var(--spacing-2) var(--spacing-5);border-radius:var(--size-radius-pill);background:var(--accent-fill,var(--color-tint));color:var(--color-text-on-tint);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--spacing-2);min-height:var(--size-target-min);transition:transform var(--motion-spring-stiff),filter var(--motion-fade)}
 .btn.ghost{background:var(--color-fill-3);color:var(--color-tint-strong,var(--color-tint));border-color:transparent}
 .btn.borderless{background:transparent;color:var(--color-tint-strong,var(--color-tint));border-color:transparent;padding-inline:var(--spacing-3)}
 .btn.glass{background:var(--material-thin-tint);color:var(--color-text-label);border-color:var(--color-border-separator);-webkit-backdrop-filter:blur(var(--material-thin-blur)) saturate(var(--material-thin-saturate));backdrop-filter:blur(var(--material-thin-blur)) saturate(var(--material-thin-saturate));box-shadow:var(--material-thin-highlight),var(--material-thin-shadow)}
-.btn.glass-prominent{background:var(--accent-fill,var(--accent));color:var(--color-text-on-tint);border-color:var(--accent-ring,transparent);box-shadow:var(--material-thin-highlight),var(--shadow-raised)}
+.btn.glass-prominent{background:var(--accent-fill,var(--color-tint));color:var(--color-text-on-tint);border-color:var(--accent-ring,var(--color-tint-ring,transparent));box-shadow:var(--material-thin-highlight),var(--shadow-raised)}
 .btn.destructive{background:color-mix(in srgb,var(--color-danger-strong) 14%,transparent);color:var(--color-danger-strong);border-color:transparent}
 .btn[data-size="small"]{min-height:var(--size-target-min);padding:var(--spacing-1) var(--spacing-3);font:var(--font-footnote);font-weight:var(--font-weight-semibold)}
 .btn[data-size="medium"]{min-height:var(--size-target-min);padding:var(--spacing-2) var(--spacing-4);font:var(--font-subheadline);font-weight:var(--font-weight-semibold)}
@@ -397,6 +397,18 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 .card.auth .noscript-note{margin:var(--spacing-3) 0 0;font:var(--font-footnote);font-weight:var(--font-weight-medium);text-align:center;color:var(--color-text-label)}
 .quiet{display:inline-flex;align-items:center;justify-content:center;min-height:var(--size-target-min);margin-top:var(--spacing-1);padding:0 var(--spacing-3);font:var(--font-subheadline);color:var(--color-tint-strong,var(--color-tint));text-decoration:none;border-radius:var(--size-radius-pill)}
 .card.auth .meta{margin-top:var(--spacing-5);flex-wrap:wrap;justify-content:center;text-align:center}
+/* Passkey sign-in reflows at narrow widths, including 200% browser text.
+   Keep the focusable native button and every label visible: no clipping or ellipsis. */
+@media(max-width:22.5rem){
+  .center:has(>.card.auth #passkey-login){grid-template-columns:minmax(0,1fr);padding-inline:max(min(var(--spacing-4),4vw),var(--spacing-safe-left)) max(min(var(--spacing-4),4vw),var(--spacing-safe-right))}
+  .card.auth:has(#passkey-login){min-inline-size:0;max-inline-size:min(100%,28rem);padding-inline:min(var(--spacing-7),6vw);overflow-wrap:anywhere}
+  .card.auth:has(#passkey-login) .eyebrow{max-inline-size:100%}
+  .card.auth #passkey-login{grid-template-columns:minmax(0,1fr);min-inline-size:0}
+  .card.auth #passkey-btn{min-inline-size:0;max-inline-size:100%;white-space:normal;padding-inline:min(var(--spacing-3),3vw)}
+  .card.auth #passkey-btn .btn-label{min-inline-size:0;overflow-wrap:anywhere}
+  .card.auth:has(#passkey-login) .meta>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+  .card.auth:has(#passkey-login) .back{white-space:normal;max-inline-size:100%;padding-inline:min(var(--spacing-3),3vw);overflow-wrap:anywhere}
+}
 }
 @layer states{
 :focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
@@ -409,10 +421,11 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 .btn:hover:not([disabled]){filter:brightness(.92)}
 .btn:active:not([disabled]){transform:scale(.98)}
 .btn[disabled]{opacity:.6;cursor:progress}
-.btn[disabled]:where(:not(.ghost,.ok)){opacity:var(--btn-disabled-opacity,.6);background:color-mix(in srgb,var(--accent-fill,var(--accent)) var(--btn-disabled-mute,100%),transparent);color:color-mix(in srgb,var(--color-text-on-tint) var(--btn-disabled-mute,100%),transparent)}
+.btn[disabled]:where(:not(.ghost,.ok)){opacity:var(--btn-disabled-opacity,.6);background:color-mix(in srgb,var(--accent-fill,var(--color-tint)) var(--btn-disabled-mute,100%),transparent);color:color-mix(in srgb,var(--color-text-on-tint) var(--btn-disabled-mute,100%),transparent)}
 .btn.ghost:hover:not([disabled]){filter:none;background:var(--color-fill-2)}
 .btn[aria-busy=true]{cursor:progress}
-.signup .btn[disabled]{opacity:1;background:var(--accent-fill,var(--accent));color:var(--color-text-on-tint)}
+.signup .btn[disabled]{opacity:1;background:var(--accent-fill,var(--color-tint));color:var(--color-text-on-tint)}
+.btn.destructive[disabled]{opacity:1;background:transparent;color:var(--color-danger-strong);border-color:currentColor}
 .card.auth #passkey-btn[aria-disabled=true],.card.auth #passkey-btn[aria-disabled=true]:hover{cursor:not-allowed;filter:none}
 @media (hover:hover){
   .navlink:hover{background:var(--color-fill-2)}

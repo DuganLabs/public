@@ -4,7 +4,7 @@
 // Zero GreenPut imports, zero Node-only builtins (runs identically in Node and Workers).
 import { html, raw, esc } from './escape.js';
 import { validateBrand, emitBrandCss } from './brand.js';
-import { signupEnhancement } from './render.js';
+import { signupEnhancement, siteIconLinks } from './render.js';
 import { CSS, PAGE_CSS } from './styles.js';
 import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
@@ -14,6 +14,7 @@ import { bnFilterableList, LIST_FILTER_CSS } from './list-filter.js';
 import { photo, kicker, symbol, featureRow, buttonPreview, SHOWCASE_CSS, PREVIEW_CSS } from './showcase.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
+import { bnIdentityIllustration, IDENTITY_CSS } from './identity-art.js';
 import {
   bnNavbar,
   bnHero,
@@ -774,6 +775,32 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     return html`${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
   });
 
+  // Only the trusted renderer may opt into the first-party identity stage.
+  // Keep existing showcases and custom compositions on their reviewed layout.
+  if (runtimeHooks.identityIllustration === true && !runtimeHooks.showcase
+      && ctx.pagePath === '/' && ctx.brand.mark === ctx.siteId
+      && !page.sections[0]?.props?.visualItems?.length
+      && /^hero,(points-grid,)?lead-capture-form$/.test(page.sections.map(s => s.type).join(','))) {
+    const illustration = bnIdentityIllustration(ctx.brand.mark);
+    if (illustration) {
+      const intro = mainSections.shift();
+      const signup = mainSections.pop();
+      mainSections.unshift(html`<div class="wrap identity-stage">
+        <div class="identity-intro">${intro}${signup}</div>${illustration}
+      </div>`);
+      css += IDENTITY_CSS;
+    }
+  }
+
+  // A trusted released publication may add a simple reader choice. This is
+  // not a manifest control and never creates an account, embeds a widget,
+  // personalizes the page or starts a network request.
+  const publication = runtimeHooks.publication?.feed === 'https://' + ctx.siteId + '.com/feed.xml' && !page.meta.noindex
+    ? runtimeHooks.publication : null;
+  if(publication) mainSections.push(bnSection({heading:'Follow this publication', content:html`
+    <p><a href="/feed.xml" type="application/rss+xml">RSS feed</a></p>
+    ${publication.email && page.path!=='/' ? html`<p><a href="/#lead">Choose email updates</a>. Confirm your own address; this does not create an account. Use the unsubscribe link in any email to opt out.</p>` : ''}` }));
+
   const footerProps = {
     siteName: ctx.siteName,
     links: runtimeHooks.legalDocs ?? manifest.navigation?.footer,
@@ -796,7 +823,8 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     : '';
   const doc = html`<!doctype html>
 <html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}<style>${raw(css)}</style></head>
+${publication ? html`<link rel="alternate" type="application/rss+xml" title="${ctx.siteName}" href="${publication.feed}">` : ''}
+<title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${runtimeHooks.siteIcons === true ? siteIconLinks : ''}<style>${raw(css)}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}</body></html>`;
 
   const docHtml = withIconSprite(doc.s);

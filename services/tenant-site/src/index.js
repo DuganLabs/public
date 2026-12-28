@@ -7,13 +7,13 @@ import deployment from '../deploy.json' with { type: 'json' };
 import { pendingBusinessAccess } from './pendingbusiness-access.js';
 import { fontResponse } from './font-response.js';
 import { preparationRoute } from '@duganlabs/greenput/preparation';
-import { registrationRoute, isT4bsRoute, roleReviewRequest } from './registration-routes.js';
+import { registrationRoute, isT4bsRoute, roleReviewRequest, accountStatusRequest } from './registration-routes.js';
 import { privateApplication } from './private-application.js';
 import { householdProjects } from './household-projects.js';
 import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
 import { publicationRoute, preview } from './publication.js';
-import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView } from '@duganlabs/greenput/editorial-collections';
+import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView, publicationChannels } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { householdPublic, householdComingSoon } from './household-public.js';
 import { documentationHost } from './documentation-host.js';
@@ -53,6 +53,7 @@ import { TURNSTILE_WIDGETS, sitekeyAllows } from '@duganlabs/greenput/signup';
 import {
   OWNER_MOUNTS,
   portfolioContent,
+  siteIcon,
   handleGreenputPublicPlatformRoutes,
   handleInternalProbe,
   handlePrivateHost,
@@ -171,7 +172,7 @@ function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'P
   });
 }
 
-function renderPasskeyLoginHtml({ manifest, siteName, backHref = '/' }) {
+function renderPasskeyLoginHtml({ manifest, siteName, backHref = '/', siteIcons = false }) {
   const loginManifest = {
     schemaVersion: 1,
     siteId: manifest.siteId,
@@ -203,7 +204,7 @@ function renderPasskeyLoginHtml({ manifest, siteName, backHref = '/' }) {
     ],
   };
   return renderSitePage(loginManifest, '/login', {
-    legalDocs: [],
+    legalDocs: [], siteIcons,
   });
 }
 
@@ -544,7 +545,7 @@ export function createTenantSiteWorker({
       if (enablePrivateApps && url.hostname === 'app.pendingbusiness.com') {
         return pendingBusinessAccess(request, env, { store, auth, nonce: newNonce() });
       }
-      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url) || roleReviewRequest(url, env))) {
+      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url) || roleReviewRequest(url, env) || accountStatusRequest(url, env))) {
         const registration = await registrationRoute(request, env, { store });
         if (registration) return registration;
       }
@@ -653,9 +654,15 @@ export function createTenantSiteWorker({
           }),
         });
 
+      // Only a registered canonical apex/private identity may select bundled
+      // public artwork. Independent tenant and alias fallback routes are unchanged.
+      const canonicalIconIdentity = manifest.brand?.mark === siteId
+        && Boolean(portfolioContent(siteId, tenantDescriptor.domain))
+        && ((entry.role === 'public_apex' && hostname === tenantDescriptor.domain) ||
+          (entry.role === 'private_owner' && hostname === `private.${tenantDescriptor.domain}`));
       // Branded favicon SVG/ICO and robots.txt parity.
       if (isRead && pathname === '/favicon.svg') {
-        return new Response(hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
+        return new Response(method === 'HEAD' ? null : hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
           headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
@@ -664,10 +671,11 @@ export function createTenantSiteWorker({
           },
         });
       }
-      if (isRead && pathname === '/favicon.ico') {
-        return new Response(faviconIco(branded), {
+      const icon = isRead && canonicalIconIdentity && !url.search && siteIcon(siteId, pathname);
+      if (icon || (isRead && pathname === '/favicon.ico')) {
+        return new Response(method === 'HEAD' ? null : icon || faviconIco(branded), {
           headers: {
-            'content-type': 'image/x-icon',
+            'content-type': pathname.endsWith('.ico') ? 'image/x-icon' : 'image/png',
             'cache-control': 'public, max-age=86400',
             ...baseSecurityHeaders(),
           },
@@ -804,7 +812,7 @@ export function createTenantSiteWorker({
 
       // Private host passkey login page, owner-setup, logout, and WebAuthn API.
       if (ownerHost && isRead && pathname === '/login') {
-        const loginRendered = renderPasskeyLoginHtml({ manifest, siteName, backHref: '/' });
+        const loginRendered = renderPasskeyLoginHtml({ manifest, siteName, backHref: '/', siteIcons: canonicalIconIdentity });
         return htmlResponse(loginRendered, nonce, {
           status: 200,
           cacheControl: 'no-store',
@@ -916,6 +924,7 @@ export function createTenantSiteWorker({
         ownerFooterHref,
         pageAppearance: !ownerHost,
         publicGlass,
+        siteIcons: canonicalIconIdentity,
         ...(notice ? { legalBody: key => publishedNotice(notice, key) } : {}),
         ...(waitlist ? { privacyLinkPrefix: 'See our ', showcase, leadError, joinedNote } : {}),
         legalDocs: [
@@ -925,7 +934,7 @@ export function createTenantSiteWorker({
         ...renderHooks,
       };
 
-      let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false;
+      let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false, publicationLink = null;
       try {
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
@@ -935,6 +944,7 @@ export function createTenantSiteWorker({
           env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' && isEditorialSite(siteId);
         const now = Date.now();
         const choices = releasedSite ? articleCollections(siteId, registry) : [];
+        const channels = releasedSite ? publicationChannels(manifest,url.origin,{registry,now}) : null;
         const publishedCollections = new Map();
         if (releasedSite) for (const path of ['/articles', ...choices.map(choice => choice.path)]) {
           const collection = collectionManifest(manifest, path, { registry, now });
@@ -942,7 +952,7 @@ export function createTenantSiteWorker({
         }
         if (releasedSite && ['/feed.xml', '/sitemap.xml'].includes(pathname) &&
             !manifest.pages.some(page => page.path === pathname)) {
-          const feed = editorialFeed(manifest, url.origin, { registry, now });
+          const feed = channels?.feed ?? (pathname === '/sitemap.xml' ? editorialFeed(manifest,url.origin,{registry,now}) : null);
           if (feed) {
             const content = pathname === '/feed.xml' ? feed.rss : feed.sitemap;
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
@@ -967,12 +977,30 @@ export function createTenantSiteWorker({
         let published = releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
+        const publishChannels=channels && (listedEditorial || waitlist);
+        const email=!!(publishChannels && channels.email && tenantDescriptor.signup.doubleOptIn?.enabled);
+        if (publishChannels && waitlist) {
+          published={...published,pages:published.pages.map(page=>page.path==='/'?{...page,sections:page.sections.flatMap(section=>{
+            if(section.type==='hero') {
+              const {eyebrow,primaryCta,...props}=section.props;
+              return [{...section,props}];
+            }
+            if(section.type==='lead-capture-form')return [
+              ...(channels.recent.length?[{id:'latest-articles',type:'article-list',props:{heading:'Latest articles',items:channels.recent}}]:[]),
+              ...(email?[{...section,props:{...section.props,heading:'Email updates',description:'Choose updates from this publication. Confirm your email; this does not create an account. Use the unsubscribe link in any email to stop.',submitLabel:'Get updates'}}]:[]),
+            ];
+            return [section];
+          })}:page)};
+        }
+        if(listedEditorial) publicationLink='<'+url.origin+pathname+'>; rel="canonical"';
+        if(publishChannels) publicationLink='<'+url.origin+pathname+'>; rel="canonical", <'+url.origin+'/feed.xml>; rel="alternate"; type="application/rss+xml"';
         if (publishedCollections.size && (waitlist || editorialPage)) {
           published = { ...published, header: { ...published.header, links: [...publishedCollections.keys()].map(path =>
             ({ href: path, label: path === '/articles' ? 'Articles' : choices.find(choice => choice.path === path).title })) } };
         }
         rendered = renderSitePage(published, pathname, {
-          ...hooks, ...(editorialPage ? { turnstileSiteKey: '', directoryFilter } : {}),
+          ...hooks, ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
+          ...(editorialPage || publishChannels && !email ? {turnstileSiteKey:'',joinedNote:null,directoryFilter}:{}),
         });
       } catch {
         const notFound = renderNotFoundHtml({
@@ -993,7 +1021,8 @@ export function createTenantSiteWorker({
           status: 304,
           headers: {
             etag: rendered.etag,
-            ...(editorialPage ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
+            ...(editorialPage || publicationLink ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
+            ...(publicationLink?{link:publicationLink}:{}),
             'x-greenput-tenant': siteId,
             ...baseSecurityHeaders(),
           },
@@ -1005,13 +1034,12 @@ export function createTenantSiteWorker({
         allowTurnstile: !editorialPage && Boolean(turnstileSiteKey),
         allowScript: directoryFilter,
         allowFonts: publicGlass,
-        cacheControl: ownerHost ? 'no-store' : editorialPage ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
+        cacheControl: ownerHost ? 'no-store' : editorialPage || publicationLink ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
         tenantId: siteId,
         etag: rendered.etag,
       });
 
-      if (listedEditorial) res.headers.set('link', '<' + url.origin + pathname + '>; rel="canonical", <' +
-        url.origin + '/feed.xml>; rel="alternate"; type="application/rss+xml"');
+      if(publicationLink) res.headers.set('link',publicationLink);
       if (method === 'HEAD' || ownerHost || (!cmpConfig.enabled && !gtmOptIn)) {
         return res;
       }

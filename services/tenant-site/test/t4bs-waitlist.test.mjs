@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { waitlistFixture, choices } from './_t4bs-waitlist.mjs';
+const email=id=>`fixture-player-${id}@example.com`;
+const idFrom=html=>html.match(/name="id"[^>]*value="([a-f0-9-]{36})"/)?.[1];
+
+test('owner-only chooser is opt-in, paginated, masked and separate from approval/withdrawal',async t=>{
+  const x=await waitlistFixture(t);t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected network traffic'));
+  x.env.T4BS_WAITLIST_REVIEW_ENABLED='false';assert.equal((await x.read()).status,404);x.env.T4BS_WAITLIST_REVIEW_ENABLED='true';
+  for(const token of ['',x.manager.cookie,await x.signed('secondary@example.com'),await x.signed('reader@example.com')])assert.equal((await x.read(token)).status,403);
+  const f=await x.open();assert.match(f.html,/Browse waitlist/);
+  assert.equal((await f.submit('browse',{before:'latest'},'https://example.com')).status,403);
+  const first=await f.submit('browse',{before:'latest'});assert.equal(first.status,200);assert.match(first.headers.get('cache-control'),/no-store/);
+  const list=await first.text(),options=choices(list);assert.equal(options.length,6);assert.deepEqual(options.map(c=>Number(c.split('.')[0])),[8,7,6,5,4,3]);
+  for(let i=1;i<=10;i++)assert.ok(!list.includes(email(i)));
+  assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,0);
+  const next=list.match(/name="before"[^>]*value="(\d+)"/)?.[1];assert.equal(next,'3');
+  const older=await (await f.submit('browse',{before:next})).text();assert.deepEqual(choices(older).map(c=>Number(c.split('.')[0])),[2,1]);assert.match(older,/Newest signups/);
+  x.source.db.prepare("UPDATE leads SET status='unsubscribed' WHERE id=?").run(8);
+  assert.equal((await f.submit('choose',{choice:options[0]})).status,409);
+  assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,0);
+  const reviewed=await f.submit('choose',{choice:options[1]});assert.equal(reviewed.status,200);
+  const review=await reviewed.text(),id=idFrom(review);assert.ok(id);assert.match(review,/Check recipients/);assert.ok(review.includes(email(7)));assert.ok(!review.includes(email(6)));
+  assert.equal(x.portal.db.prepare('SELECT status FROM tenant_invitations WHERE id=?').get(id).status,'review');
+  assert.equal((await f.submit('approve',{id,email:email(6)})).status,409);
+  const approved=await f.submit('approve',{id,email:email(7)});assert.equal(approved.status,200);
+  const code=(await approved.text()).match(/role="status"><code>(.*?)<\/code>/)?.[1]?.replaceAll('<wbr>','');assert.match(code,/^[A-Za-z0-9_-]{43}$/);
+  assert.equal(x.portal.db.prepare('SELECT status FROM tenant_invitations WHERE id=?').get(id).status,'approved');
+  assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_memberships WHERE role=\'player\'').get().n,0);
+  assert.ok(!(await (await x.read()).text()).includes(code));
+  assert.equal((await f.submit('approve',{id,email:email(7)})).status,409);
+  const cancelled=await f.submit('revoke',{id});assert.equal(cancelled.status,200);assert.equal(x.portal.db.prepare('SELECT status FROM tenant_invitations WHERE id=?').get(id).status,'revoked');
+  const pending=await f.submit('choose',{choice:options[2]});assert.equal(pending.status,200);
+  const pendingId=idFrom(await pending.text());assert.ok(pendingId);
+  x.source.db.prepare("UPDATE leads SET status='unsubscribed' WHERE id=?").run(6);
+  assert.equal((await f.submit('approve',{id:pendingId,email:email(6)})).status,409);
+  assert.equal(x.portal.db.prepare('SELECT status FROM tenant_invitations WHERE id=?').get(pendingId).status,'review');
+  const pendingCancelled=await f.submit('revoke',{id:pendingId});assert.equal(pendingCancelled.status,200);
+  assert.equal(x.portal.db.prepare('SELECT status FROM tenant_invitations WHERE id=?').get(pendingId).status,'revoked');
+});
+
+test('pending reference beyond bounded activity is recovered from verified waitlist selection and cancels independently',async t=>{
+  const x=await waitlistFixture(t),f=await x.open();
+  const old=await (await f.submit('browse',{before:'3'})).text();const option=choices(old).find(c=>c.startsWith('2.'));assert.ok(option);
+  const first=await (await f.submit('choose',{choice:option})).text();const id=idFrom(first);assert.ok(id);
+  const row=x.portal.db.prepare('SELECT created_at FROM tenant_invitations WHERE id=?').get(id);
+  const add=x.portal.db.prepare("INSERT INTO tenant_invitations(id,site_id,role,recipient_hash,source,status,created_at,created_by) VALUES(?,'t4bs','player',?,'import','review',?,?)");
+  for(let n=0;n<101;n++)add.run(crypto.randomUUID(),String(n).padStart(64,'0'),row.created_at+n+1,'fixture-owner');
+  const home=await (await x.read()).text();assert.ok(!home.includes(id));assert.equal((home.match(/data-bn="list-row"/g)||[]).length,100);
+  const again=await (await f.submit('browse',{before:'3'})).text();const recovered=await (await f.submit('choose',{choice:choices(again).find(c=>c.startsWith('2.'))})).text();assert.equal(idFrom(recovered),id);
+  assert.equal((await f.submit('approve',{id,email:email(2)})).status,200);
+  assert.equal((await f.submit('revoke',{id})).status,200);assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations WHERE id=? AND status=\'revoked\'').get(id).n,1);
+  assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,102);
+});

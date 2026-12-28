@@ -6,6 +6,7 @@ import { canAccessExperience, resolveExperience, TENANT_EXPERIENCES } from '@dug
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { fontResponse } from './font-response.js';
+import { tenantOverview } from './overview.js';
 import { activeManifest, registrationContext } from './registration-routes.js';
 
 const headers = {
@@ -38,6 +39,9 @@ function passkeyEnv(env, host) {
 
 function adminTools(tenant, env) {
   const links = [];
+  if (env.GREENPUT_GRANT_REVIEW_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.greenput) {
+    links.push({href:'/grant-review',label:'Grant activity'});
+  }
   if (env.GREENPUT_PROVISIONING_ENABLED === 'true' && tenant.siteId === 'greenput') {
     links.push({href:'/provision',label:'Prepare site'});
   }
@@ -52,8 +56,11 @@ function adminTools(tenant, env) {
   if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
     links.push({href:'/team',label:'Team'});
   }
+  if (env.GREENPUT_OVERVIEW_ENABLED === 'true') links.unshift({href:'/overview',label:'Overview'});
   return links;
 }
+
+export { adminTools };
 
 // Supplying an adapter is required in addition to the product's opt-in.
 // The caller provides only handlers shipped in this build. Session APIs
@@ -72,7 +79,8 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const paths = admin ? OWNER_PATHS : mountPaths('/owner');
   const read = request.method === 'GET' || request.method === 'HEAD';
   const {pathname} = url;
-  if (admin && !['/',paths.login,paths.logout].includes(pathname)
+  const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
+  if (admin && !overview && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -135,6 +143,10 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     }
     if (!principal.owner || principal.subject !== env.GREENPUT_OWNER_ID) return fail(403,'forbidden');
     if (admin) {
+      if (overview && !url.search) {
+        if (!read) return fail(405,'method-not-allowed');
+        return await tenantOverview(tenant,env,{links,brand,nonce,head:request.method === 'HEAD'});
+      }
       if (!read || url.search) return fail(404,'not-found');
       return page(actionPage(brand,{nonce,title:'Administration',text:'Choose a workspace.',links:[
         ...links,{href:paths.logout,label:'Sign out'},
