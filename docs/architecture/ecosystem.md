@@ -1,0 +1,36 @@
+# DuganLabs platform delivery matrix
+
+## Ground truth and milestones
+
+This inventory covers the shared tenant Worker as of main `8504ff4`. [The seed registry](../../tools/greenput/seed-all-domains.mjs) reads one `content.json` per slug under [tenants](../../services/tenant-site/tenants). The [Worker](../../services/tenant-site/src/index.js) resolves configured hostnames and published site manifests. [BaseNative](../../libs/basenative/src/builder.js) renders those manifests. Updating a seed file alone does not change the published revision.
+
+The intended public experience is a branded coming-soon page. Waitlist consent grants no product role. Each product requires its own invitation and current authorization. The owner route remains independent. This inventory records the rollout dependencies. It does not certify product access.
+
+| Domain | Owner path on the private subdomain | Product boundary and follow-up review |
+| --- | --- | --- |
+| basenative.com | `/` | The docs upstream serves the private docs mount. Review developer invitations and interactive documentation separately. |
+| boxsized.com | `/` | Shared owner hub. Verify editorial approval, preview and rollback before publication. |
+| duganlabs.com | `/` | The portfolio and scorecard precede the preserved private upstream. Verify owner-only reporting. |
+| greenput.com | `/` | The private site mount uses the marketing upstream. Platform administration has a separate API session. Review the business and customer portals independently of site publication. |
+| hipowerinc.com | `/` | Shared hub. Review the merchant service, pricing, qualification and booking journey in an isolated workspace. |
+| pendingbusiness.com | `/owner` | The product keeps the private root. Verify membership and the application binding separately from the owner mount. |
+| t4bs.com | `/owner` | The game keeps the private root. Review player invitations, moderation and operator access separately. |
+| theduganhouse.com | `/` | Shared hub. Verify household membership and private record ownership. |
+| visitnorthwood.com | `/` | Shared hub. Review scoped directory claims and editorial publication. |
+| warrendugan.com | `/` | The private site keeps its upstream. Review author and publishing rights. |
+| warrenmd.com | `/` | Shared hub. Verify archive source attribution and publishing rights. |
+
+## Runtime and isolation
+
+The [route configuration](../../services/tenant-site/wrangler.toml) and [private handlers](../../services/tenant-site/src/private-hosts.js) are authoritative for this Worker. The production name is `gp-tenant-site`. `DB` resolves tenant data, `LEADS` routes to `dl-leads`, and `EMAIL` provides delivery. Preserve `UPSTREAM_DUGANLABS` → `duganlabs-private`, `UPSTREAM_WARRENDUGAN` → `warrendugan-private`, `UPSTREAM_GREENPUT` → `greenput-marketing`, `APP_PENDINGBUSINESS` → `pending-business` and `GAME_DB` → `tabs-db`. The BaseNative docs origin is an HTTP upstream. Changes to the shared Worker cannot update the separate GreenPut Pages bundle or API.
+
+[Staging](../../services/tenant-site/deploy.json) has its own `dl-leads-staging` database. It lacks the production service bindings, game database and delivery binding. Keep this preview public-page-only. Test missing dependencies with synthetic data in isolation. Do not substitute production resources or infer private-route acceptance from a public probe.
+
+## Review and promotion
+
+1. CAO compares the seed registry, published host and private handler with the inventory. Review the shared Worker changes independently of downstream portal and API changes.
+2. SEM checks the exact candidate for the affected roles and routes, the compiled browser experience and the rollback version. [PR 566](https://github.com/DuganLabs/public/pull/566) separated verified artifact promotion from seeding. [PR 568](https://github.com/DuganLabs/public/pull/568) added public route checks and rollback validation.
+3. CTO compares active version and bindings with the reviewed target. Only a separately authorized promotion changes traffic. Check the public apexes, aliases, legal pages and private entry points. Roll back the affected artifact on failed acceptance. [PR 571](https://github.com/DuganLabs/public/pull/571) provides the legal page checks and [its release](https://github.com/DuganLabs/public/actions/runs/52330529876) provides a Worker receipt.
+4. The product owner verifies the invited journey and separate owner access. A green build of [the sign-in client](https://github.com/DuganLabs/public/pull/572) proves neither that the API enforces invitation eligibility nor that an existing device passkey works.
+
+Keep cross-portfolio acceptance open until the common journeys and each applicable product journey are independently verified.
