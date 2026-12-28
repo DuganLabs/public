@@ -10,7 +10,9 @@ import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
 import { withIconSprite } from './document-icons.js';
 import { bnAccordion } from './accordion.js';
-import { bnFilterableList, LIST_FILTER_CSS } from './list-filter.js';
+import { bnFilterableList, LIST_FILTER_CSS, listFilterCategories } from './list-filter.js';
+import { bnPickerSource, PICKER_CSS } from './picker.js';
+import { iconSprite, pickerIcons } from './icons.js';
 import { photo, kicker, symbol, featureRow, buttonPreview, SHOWCASE_CSS, PREVIEW_CSS } from './showcase.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
@@ -811,6 +813,13 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     <p><a href="/feed.xml" type="application/rss+xml">RSS feed</a></p>
     ${publication.email && page.path!=='/' ? html`<p><a href="/#lead">Choose email updates</a>. Confirm your own address; this does not create an account. Use the unsubscribe link in any email to opt out.</p>` : ''}` }));
 
+  // Only the trusted generated public index can enhance its one category
+  // select. The native select remains the wire value and no category is
+  // persisted or transmitted by the picker.
+  const categoryPicker = runtimeHooks.directoryFilter === true && page.sections.some(section =>
+    section.type === 'article-list' && (section.props?.items?.length ?? 0) > 1 &&
+    listFilterCategories(section.props.items).length > 1);
+  if(categoryPicker) css += PICKER_CSS;
   const footerProps = {
     siteName: ctx.siteName,
     links: runtimeHooks.legalDocs ?? manifest.navigation?.footer,
@@ -835,7 +844,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
 <html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${publication ? html`<link rel="alternate" type="application/rss+xml" title="${ctx.siteName}" href="${publication.feed}">` : ''}
 <title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${runtimeHooks.siteIcons === true ? siteIconLinks : ''}<style>${raw(css)}</style></head>
-<body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}</body></html>`;
+<body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}${categoryPicker ? html`<script nonce="BN_DIRECTORY_NONCE" data-bn-picker-runtime>${raw(bnPickerSource())}</script>${raw(iconSprite(pickerIcons))}` : ''}</body></html>`;
 
   const docHtml = withIconSprite(doc.s);
   const etag = makeEtag(docHtml);
