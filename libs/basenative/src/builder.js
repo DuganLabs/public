@@ -14,6 +14,7 @@ import { bnFilterableList, LIST_FILTER_CSS } from './list-filter.js';
 import { photo, kicker, symbol, featureRow, buttonPreview, SHOWCASE_CSS, PREVIEW_CSS } from './showcase.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
+import { bnIdentityIllustration, IDENTITY_CSS } from './identity-art.js';
 import {
   bnNavbar,
   bnHero,
@@ -773,6 +774,23 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     const { feature, buttonPreview: preview } = runtimeHooks.showcase;
     return html`${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
   });
+
+  // Only the trusted renderer may opt into the first-party identity stage.
+  // Keep existing showcases and custom compositions on their reviewed layout.
+  if (runtimeHooks.identityIllustration === true && !runtimeHooks.showcase
+      && ctx.pagePath === '/' && ctx.brand.mark === ctx.siteId
+      && !page.sections[0]?.props?.visualItems?.length
+      && /^hero,(points-grid,)?lead-capture-form$/.test(page.sections.map(s => s.type).join(','))) {
+    const illustration = bnIdentityIllustration(ctx.brand.mark);
+    if (illustration) {
+      const intro = mainSections.shift();
+      const signup = mainSections.pop();
+      mainSections.unshift(html`<div class="wrap identity-stage">
+        <div class="identity-intro">${intro}${signup}</div>${illustration}
+      </div>`);
+      css += IDENTITY_CSS;
+    }
+  }
 
   const footerProps = {
     siteName: ctx.siteName,
