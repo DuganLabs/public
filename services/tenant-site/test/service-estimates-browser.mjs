@@ -16,6 +16,9 @@ test('HiPower owner sees a price or a review outcome without sending contact or 
   for (const width of [320, 390, 1440]) for (const colorScheme of ['light', 'dark']) {
     await t.test(width + '-' + colorScheme, async t => {
       const site = await estimateFixture(t, { durationMinutes: 75 });
+      site.env.GREENPUT_PROVIDER_OPERATOR = {
+        subject: site.env.GREENPUT_OWNER_ID, workspaceId: 'test-business', actorId: 'tester',
+      };
       const before = site.changes();
       const touch = width < 768;
       const page = await browser.newPage({
@@ -31,7 +34,7 @@ test('HiPower owner sees a price or a review outcome without sending contact or 
       await page.route('**/*', async route => {
         const req = route.request(), url = new URL(req.url());
         const post = req.method() === 'POST' && url.pathname === path;
-        const get = req.method() === 'GET' && (['/services', path].includes(url.pathname)
+        const get = req.method() === 'GET' && (['/services', '/service-readiness', path].includes(url.pathname)
           || /^\/(?:_bn\/fonts\/[\w.-]+|favicon[\w.-]*)$/.test(url.pathname));
         if (url.origin !== origin || url.search || !(get || post)) {
           refused.push(req.resourceType());
@@ -63,6 +66,26 @@ test('HiPower owner sees a price or a review outcome without sending contact or 
         if (!touch) assert.ok(await radio.evaluate(el => el.matches(':focus-visible')));
         await activate(page.getByRole('button', { name: new RegExp('^' + label) }));
       };
+      const readiness = await page.goto(origin + '/service-readiness');
+      assert.equal(readiness.status(), 200);
+      const disclosure = page.locator('summary').filter({ hasText: 'Qualification preview' });
+      const panel = page.locator('details').filter({ has: disclosure });
+      assert.equal(await panel.getAttribute('open'), null);
+      assert.ok((await disclosure.boundingBox()).height >= 44);
+      await capture('readiness');
+      if (!touch) {
+        for (let count = 0; count < 14 && !await disclosure.evaluate(el => el.matches(':focus-visible')); count++) {
+          await page.keyboard.press('Tab');
+        }
+        assert.ok(await disclosure.evaluate(el => el.matches(':focus-visible')));
+      }
+      await activate(disclosure);
+      await panel.getByText('Estimated price · $118.75 to $131.25', { exact: true }).waitFor();
+      assert.match(await panel.innerText(), /90 minutes for the appointment/);
+      assert.equal(await panel.locator('form, input, button, a').count(), 0);
+      await capture('qualification');
+      await activate(disclosure);
+      assert.equal(await panel.getAttribute('open'), null);
       const response = await page.goto(origin + '/services');
       assert.equal(response.status(), 200);
       assert.match(response.headers()['cache-control'], /no-store/);
