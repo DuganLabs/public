@@ -4,6 +4,7 @@
  * principal. The LEADS binding remains authoritative for current terms.
  */
 import { getContractorTermsStatus } from './compliance.js';
+import { recordReviewedHold } from './hold-audit.js';
 
 const PROFILE = Object.freeze({
   firstName: 'first_name', lastName: 'last_name', email: 'email', phone: 'verified_phone',
@@ -59,7 +60,7 @@ const activePolicy = `
   ${linkedAccount}
   WHERE l.consumer_id = ? AND (? IS NULL OR l.workspace_id = ?)
     AND b.suspended_at IS NULL AND p.approved_at <= ? AND p.retired_at IS NULL`;
-export function createGovernance({ db, leads, now = Date.now }) {
+export function createGovernance({ db, leads, now = Date.now, resolveHoldReview }) {
   const query = (sql, ...args) => db.prepare(sql).bind(...args);
   const rows = async (...args) => (await query(...args).all()).results;
 
@@ -119,7 +120,17 @@ export function createGovernance({ db, leads, now = Date.now }) {
       return {
         // A tenant context never receives the universal personal profile.
         ...(workspaceId ? {} : { profile }),
-        connections, transactions, policies: policies.map(policyDetails),
+        connections, transactions, policies: policies.map(row => {
+          const policy = policyDetails(row);
+          if (policy.retentionTrigger !== 'job_completed') return policy;
+          const eligibleJobs = transactions.filter(job => {
+            const completion = Date.parse(job.completedAt);
+            return job.workspaceId === policy.workspaceId && ['completed','invoiced','paid'].includes(job.status)
+              && Number.isSafeInteger(completion) && completion <= at
+              && completion + policy.retentionMs >= at + policy.accessMs;
+          }).map(({jobId,jobNumber,completedAt})=>({jobId,jobNumber,completedAt}));
+          return { ...policy, eligibleJobs };
+        }),
         grants: grants.map(withFields), retention, history: history.map(withFields),
       };
     }
@@ -140,13 +151,15 @@ export function createGovernance({ db, leads, now = Date.now }) {
       const at = now();
       const keep = row.mode === 'grant_keep';
       let triggerAt = keep ? at : null;
+      let actualEnd = null;
       if (row.retention_trigger === 'job_completed') {
         requireValue(validId(jobId), 400, 'job-required');
         const job = await query(`SELECT j.actual_end FROM jobs j JOIN consumer_provider_links l
           ON l.customer_id = j.customer_id AND l.workspace_id = j.workspace_id
           WHERE l.id = ? AND j.id = ? AND j.status IN ('completed','invoiced','paid')`,
           row.link_id, jobId).first();
-        triggerAt = Date.parse(job?.actual_end);
+        actualEnd = job?.actual_end;
+        triggerAt = Date.parse(actualEnd);
         requireValue(Number.isSafeInteger(triggerAt) && triggerAt <= at);
       } else requireValue(jobId === null, 400, 'unexpected-job');
       const expires = at + row.access_ms;
@@ -165,12 +178,14 @@ export function createGovernance({ db, leads, now = Date.now }) {
           ${activePolicy} AND p.id = ? AND p.version = ? AND p.fields_json = ? AND p.explanation = ?
           AND p.purpose = ? AND p.mode = ? AND p.access_ms = ? AND p.retention_ms IS ?
           AND p.retention_trigger IS ? AND l.id = ? AND b.tenant_id = ? AND b.contractor_id = ?
+          AND (? IS NULL OR EXISTS (SELECT 1 FROM jobs j WHERE j.id=? AND j.workspace_id=l.workspace_id
+            AND j.customer_id=l.customer_id AND j.status IN ('completed','invoiced','paid') AND j.actual_end=?))
           AND NOT EXISTS (SELECT 1 FROM consumer_data_grants existing
             WHERE existing.consumer_id = l.consumer_id AND existing.policy_id = p.id
             AND existing.revoked_at IS NULL AND existing.expires_at > ?)`,
           id, JSON.stringify(fields), at, expires, triggerAt, jobId, until, ...scope, at,
           policyId, version, row.fields_json, row.explanation, row.purpose, row.mode,
-          row.access_ms, row.retention_ms, row.retention_trigger, row.link_id, row.tenant_id, row.contractor_id, at),
+          row.access_ms, row.retention_ms, row.retention_trigger, row.link_id, row.tenant_id, row.contractor_id, jobId, jobId, actualEnd, at),
         query(`INSERT INTO consumer_data_events
           SELECT ?, workspace_id, id, consumer_id, 'grant', fields_json, granted_at
           FROM consumer_data_grants WHERE id = ?`, crypto.randomUUID(), id),
@@ -304,5 +319,17 @@ export function createGovernance({ db, leads, now = Date.now }) {
     return JSON.parse(outcome.selected);
   }
 
-  return { account, provider };
+  // No route supplies this resolver and this service never erases records.
+  // The count is an administrative rehearsal, not an erasure operation.
+  async function eraseExpired({ dryRun = true } = {}) {
+    requireValue(dryRun === true);
+    const at = now();
+    const due = `g.snapshot_json IS NOT NULL AND g.retain_until <= ? AND NOT EXISTS (
+      SELECT 1 FROM consumer_data_obligations o WHERE o.grant_id=g.id AND o.released_at IS NULL
+      AND o.triggered_at<=? AND (o.retain_until IS NULL OR o.retain_until>?))`;
+    const result = await query('SELECT count(*) AS count FROM consumer_data_grants g WHERE ' + due, at, at, at).first();
+    return { dryRun: true, count: result.count };
+  }
+  const recordHold = reviewId => recordReviewedHold({ db, resolveHoldReview, now }, reviewId);
+  return { account, provider, eraseExpired, recordHold };
 }
