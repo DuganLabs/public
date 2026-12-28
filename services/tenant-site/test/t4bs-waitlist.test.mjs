@@ -11,7 +11,10 @@ test('owner-only chooser is opt-in, paginated, masked and separate from approval
   const f=await x.open();assert.match(f.html,/Browse waitlist/);
   assert.equal((await f.submit('browse',{before:'latest'},'https://example.com')).status,403);
   const first=await f.submit('browse',{before:'latest'});assert.equal(first.status,200);assert.match(first.headers.get('cache-control'),/no-store/);
-  const list=await first.text(),options=choices(list);assert.equal(options.length,6);assert.deepEqual(options.map(c=>Number(c.split('.')[0])),[8,7,6,5,4,3]);
+  const policy=first.headers.get('content-security-policy'), nonce=policy.match(/script-src 'nonce-([a-f0-9]{32})'/)?.[1];
+  assert.ok(nonce);assert.ok(policy.includes("style-src 'nonce-"+nonce+"'"));assert.match(policy,/form-action 'self'/);
+  const list=await first.text();assert.ok(list.includes('<script nonce="'+nonce+'">'));assert.equal((list.match(/data-bn="icon-sprite"/g)||[]).length,1);
+  const options=choices(list);assert.equal(options.length,6);assert.deepEqual(options.map(c=>Number(c.split('.')[0])),[8,7,6,5,4,3]);
   for(let i=1;i<=10;i++)assert.ok(!list.includes(email(i)));
   assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,0);
   const next=list.match(/name="before"[^>]*value="(\d+)"/)?.[1];assert.equal(next,'3');

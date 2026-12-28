@@ -13,7 +13,7 @@ import { householdProjects } from './household-projects.js';
 import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
 import { publicationRoute, preview } from './publication.js';
-import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView } from '@duganlabs/greenput/editorial-collections';
+import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView, publicationChannels } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { householdPublic, householdComingSoon } from './household-public.js';
 import { documentationHost } from './documentation-host.js';
@@ -130,7 +130,7 @@ function fallbackBrand(manifest, fallbackName = 'GreenPut') {
   };
 }
 
-function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'Page not found', message = 'We could not find a site or page at this address.' } = {}) {
+function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'Page not found', message = 'We could not find a site or page at this address.', recovery } = {}) {
   const errorManifest = {
     schemaVersion: 1,
     siteId: manifest?.siteId ?? 'greenput-not-found',
@@ -156,7 +156,7 @@ function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'P
               eyebrow: '404',
               headline: title,
               subheadline: message,
-              primaryCta: { label: 'Back to home', href: '/' },
+              primaryCta: recovery ?? { label: 'Back to home', href: '/' },
               solo: true,
             },
           },
@@ -217,7 +217,7 @@ function withStyleNonce(renderedHtml, nonce) {
   return renderedHtml.replace('<style>', `<style nonce="${nonce}">`);
 }
 
-function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, allowScript = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '' } = {}) {
+function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, allowScript = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '', head = false } = {}) {
   const body = withStyleNonce(rendered.html, nonce)
     .replace('<script data-bn="signup">', '<script data-bn="signup" nonce="' + nonce + '">')
     .replace('<script data-bn="list-filter" nonce="BN_DIRECTORY_NONCE">', '<script data-bn="list-filter" nonce="' + nonce + '">');
@@ -226,7 +226,7 @@ function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, a
     ...(tenantId ? { 'x-greenput-tenant': tenantId } : {}),
     ...(etag ? { etag } : {}),
   };
-  return new Response(body, {
+  return new Response(head ? null : body, {
     status,
     headers: htmlHeaders(nonce, { allowTurnstile, allowFonts, allowScript, extra }),
   });
@@ -934,7 +934,7 @@ export function createTenantSiteWorker({
         ...renderHooks,
       };
 
-      let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false;
+      let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false, publicationLink = null, editorialRecovery = null;
       try {
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
@@ -944,14 +944,24 @@ export function createTenantSiteWorker({
           env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' && isEditorialSite(siteId);
         const now = Date.now();
         const choices = releasedSite ? articleCollections(siteId, registry) : [];
+        const channels = releasedSite ? publicationChannels(manifest,url.origin,{registry,now}) : null;
         const publishedCollections = new Map();
         if (releasedSite) for (const path of ['/articles', ...choices.map(choice => choice.path)]) {
           const collection = collectionManifest(manifest, path, { registry, now });
           if (collection) publishedCollections.set(path, collection);
         }
+        // Bookmarks can outlive the final listed event or business. Keep
+        // the 404 and offer only an actually generated public article index.
+        if(releasedSite && siteId==='visitnorthwood' && publishedCollections.has('/articles') &&
+            ['/events','/directory'].includes(pathname) && !publishedCollections.has(pathname) &&
+            !manifest.pages.some(page=>page.path===pathname)) editorialRecovery={
+          title:pathname==='/events'?'No events listed':'No businesses listed',
+          message:pathname==='/events'?'Check the latest articles for schedule changes or cancellations.':'Check the latest articles for local news and updates.',
+          recovery:{label:'Browse all articles',href:'/articles'},
+        };
         if (releasedSite && ['/feed.xml', '/sitemap.xml'].includes(pathname) &&
             !manifest.pages.some(page => page.path === pathname)) {
-          const feed = editorialFeed(manifest, url.origin, { registry, now });
+          const feed = channels?.feed ?? (pathname === '/sitemap.xml' ? editorialFeed(manifest,url.origin,{registry,now}) : null);
           if (feed) {
             const content = pathname === '/feed.xml' ? feed.rss : feed.sitemap;
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
@@ -976,12 +986,30 @@ export function createTenantSiteWorker({
         let published = releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
+        const publishChannels=channels && (listedEditorial || waitlist);
+        const email=!!(publishChannels && channels.email && tenantDescriptor.signup.doubleOptIn?.enabled);
+        if (publishChannels && waitlist) {
+          published={...published,pages:published.pages.map(page=>page.path==='/'?{...page,sections:page.sections.flatMap(section=>{
+            if(section.type==='hero') {
+              const {eyebrow,primaryCta,...props}=section.props;
+              return [{...section,props}];
+            }
+            if(section.type==='lead-capture-form')return [
+              ...(channels.recent.length?[{id:'latest-articles',type:'article-list',props:{heading:'Latest articles',items:channels.recent}}]:[]),
+              ...(email?[{...section,props:{...section.props,heading:'Email updates',description:'Choose updates from this publication. Confirm your email; this does not create an account. Use the unsubscribe link in any email to stop.',submitLabel:'Get updates'}}]:[]),
+            ];
+            return [section];
+          })}:page)};
+        }
+        if(listedEditorial) publicationLink='<'+url.origin+pathname+'>; rel="canonical"';
+        if(publishChannels) publicationLink='<'+url.origin+pathname+'>; rel="canonical", <'+url.origin+'/feed.xml>; rel="alternate"; type="application/rss+xml"';
         if (publishedCollections.size && (waitlist || editorialPage)) {
           published = { ...published, header: { ...published.header, links: [...publishedCollections.keys()].map(path =>
             ({ href: path, label: path === '/articles' ? 'Articles' : choices.find(choice => choice.path === path).title })) } };
         }
         rendered = renderSitePage(published, pathname, {
-          ...hooks, ...(editorialPage ? { turnstileSiteKey: '', directoryFilter } : {}),
+          ...hooks, ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
+          ...(editorialPage || publishChannels && !email ? {turnstileSiteKey:'',joinedNote:null,directoryFilter}:{}),
         });
       } catch {
         const notFound = renderNotFoundHtml({
@@ -989,9 +1017,10 @@ export function createTenantSiteWorker({
           siteName,
           title: 'Page not found',
           message: 'That page does not exist on this site.',
+          ...editorialRecovery,
         });
         return htmlResponse(notFound, nonce, {
-          status: 404,
+          status: 404, head: method === 'HEAD',
           cacheControl: 'no-store',
           tenantId: siteId,
         });
@@ -1002,7 +1031,8 @@ export function createTenantSiteWorker({
           status: 304,
           headers: {
             etag: rendered.etag,
-            ...(editorialPage ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
+            ...(editorialPage || publicationLink ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
+            ...(publicationLink?{link:publicationLink}:{}),
             'x-greenput-tenant': siteId,
             ...baseSecurityHeaders(),
           },
@@ -1014,13 +1044,12 @@ export function createTenantSiteWorker({
         allowTurnstile: !editorialPage && Boolean(turnstileSiteKey),
         allowScript: directoryFilter,
         allowFonts: publicGlass,
-        cacheControl: ownerHost ? 'no-store' : editorialPage ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
+        cacheControl: ownerHost ? 'no-store' : editorialPage || publicationLink ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
         tenantId: siteId,
         etag: rendered.etag,
       });
 
-      if (listedEditorial) res.headers.set('link', '<' + url.origin + pathname + '>; rel="canonical", <' +
-        url.origin + '/feed.xml>; rel="alternate"; type="application/rss+xml"');
+      if(publicationLink) res.headers.set('link',publicationLink);
       if (method === 'HEAD' || ownerHost || (!cmpConfig.enabled && !gtmOptIn)) {
         return res;
       }

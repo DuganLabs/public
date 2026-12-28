@@ -166,6 +166,20 @@ function eventWhen(item) {
   return html`${date}${range}${time}${item.place ? ' · ' + item.place : ''}`;
 }
 
+// Preserve published date, time, venue and summary in the accessible link.
+// If every visible field is identical, expose the public path for just the
+// tied destinations (never an author-supplied private or external link).
+function articleListRows(items) {
+  const normalize=value=>String(value??'').normalize().trim().replace(/\s+/g,' ').toLowerCase();
+  const key=item=>JSON.stringify([item.title,item.subjectDate,item.endDate,item.startTime,item.endTime,item.timeZone,
+    item.place,item.category,item.detail,item.summary].map(normalize));
+  const counts=new Map();
+  for(const item of items) counts.set(key(item),(counts.get(key(item))??0)+1);
+  return items.map(item=>({title:item.title,href:item.href,detail:html`
+    ${item.subjectDate?html`${eventWhen(item)} · `:item.place||item.detail?html`${item.category??''} · ${item.detail??item.place} · `:''}${item.summary}
+    ${counts.get(key(item))>1 && /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.href)?html` · ${item.href}`:''}` }));
+}
+
 export const COMPOSITE_REGISTRY = Object.freeze({
   'article-list': composite('article-list', 'Linked editorial summaries in reading order', (props = {}, ctx = {}) => html`
     ${props.pageTitle ? bnSection({ heading: props.pageTitle, headingLevel: 1, content: html`<p>${props.description}</p>` }) : ''}
@@ -176,11 +190,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
         nonce: 'BN_DIRECTORY_NONCE', introduction: false,
         empty: 'Try a different name or area, or clear the filters to see all listings.',
       })
-      : bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: (props.items ?? []).map(item => ({
-        title: item.title, href: item.href, detail: item.subjectDate
-          ? html`${eventWhen(item)} · ${item.summary}`
-          : html`${item.place || item.detail ? html`${item.category ?? ''} · ${item.detail ?? item.place} · ` : ''}${item.summary}`,
-      })) })}`),
+      : bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: articleListRows(props.items ?? []) })}`),
   article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}) =>
     bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
       content: html`<p>${props.categoryHref?html`<a href="${safeHref(props.categoryHref)}">${props.category}</a>`:props.category} · By ${props.authorHref?html`<a href="${safeHref(props.authorHref)}">${props.author}</a>`:props.author}</p>
@@ -792,6 +802,15 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     }
   }
 
+  // A trusted released publication may add a simple reader choice. This is
+  // not a manifest control and never creates an account, embeds a widget,
+  // personalizes the page or starts a network request.
+  const publication = runtimeHooks.publication?.feed === 'https://' + ctx.siteId + '.com/feed.xml' && !page.meta.noindex
+    ? runtimeHooks.publication : null;
+  if(publication) mainSections.push(bnSection({heading:'Follow this publication', content:html`
+    <p><a href="/feed.xml" type="application/rss+xml">RSS feed</a></p>
+    ${publication.email && page.path!=='/' ? html`<p><a href="/#lead">Choose email updates</a>. Confirm your own address; this does not create an account. Use the unsubscribe link in any email to opt out.</p>` : ''}` }));
+
   const footerProps = {
     siteName: ctx.siteName,
     links: runtimeHooks.legalDocs ?? manifest.navigation?.footer,
@@ -814,6 +833,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     : '';
   const doc = html`<!doctype html>
 <html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${publication ? html`<link rel="alternate" type="application/rss+xml" title="${ctx.siteName}" href="${publication.feed}">` : ''}
 <title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${runtimeHooks.siteIcons === true ? siteIconLinks : ''}<style>${raw(css)}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}</body></html>`;
 
