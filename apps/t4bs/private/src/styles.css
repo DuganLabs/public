@@ -189,6 +189,7 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
 [data-bn-region="toast"][data-tone="good"]    { background: var(--color-background-grouped-2); color: var(--color-tint); border: 1px solid var(--color-tint); }
 [data-bn-region="toast"][data-tone="bad"]     { background: var(--color-background-grouped-2); color: var(--color-danger-strong); border: 1px solid var(--color-danger-strong); }
 [data-bn-region="toast"][data-tone="great"]   { background: var(--color-background-grouped-2); color: var(--color-warning-strong); border: 1px solid var(--color-warning-strong); box-shadow: 0 0 28px color-mix(in srgb, var(--color-warning-strong) 25%, transparent); }
+[data-bn-region="toast"][data-tone="cascade"] { display: inline-flex; align-items: center; gap: 4px; }
 [data-bn-region="toast"][data-tone="cascade"] { background: var(--color-background-grouped-2); color: var(--color-success-strong); border: 1px solid var(--color-success-strong); }
 
 /* MODAL CARD — every dialog in T4BS (help, auth, end-of-round) is now
@@ -766,7 +767,7 @@ main[data-bn-view] [data-bn-region="history"] { display: flex; flex-direction: c
 main[data-bn-view] [data-bn-region="history-strip"] { display: flex; flex-direction: column; gap: 2px; }
 main[data-bn-view] [data-bn-region="past-mini"] { display: flex; gap: 2px; }
 main[data-bn-view] [data-bn-region="past-mini"] [data-bn-region="tile"] {
-  width: 10px; height: 6px; border-radius: 2px; font-size: 0; border: none;
+  width: 14px; height: 14px; border-radius: 2px; font-size: 0;
 }
 
 main[data-bn-view] [data-bn-region="tile"] {
@@ -798,7 +799,14 @@ main[data-bn-view] [data-bn-region="tile"][data-casc-drop] { transform: translat
 /* Frozen feedback on a past row. */
 main[data-bn-view] [data-bn-region="tile"][data-feedback="green"]  { background: var(--color-success-strong); color: var(--color-background); border-color: var(--color-success-strong); }
 main[data-bn-view] [data-bn-region="tile"][data-feedback="yellow"] { background: var(--color-warning-strong); color: var(--color-background); border-color: var(--color-warning-strong); }
-main[data-bn-view] [data-bn-region="tile"][data-feedback="absent"] { background: var(--color-border-separator-opaque); color: var(--color-text-label-2); border-color: var(--color-border-separator-opaque); }
+main[data-bn-view] [data-bn-region="tile"][data-feedback="absent"] { background: var(--color-background); color: var(--color-text-label-2); border-color: var(--color-border-separator-opaque); }
+main[data-bn-view] [data-bn-region="past"] [data-history-mark] {
+  position: absolute; inset-block-start: 1px; inset-inline-start: 1px; pointer-events: none;
+  inline-size: 12px; block-size: 12px;
+}
+main[data-bn-view] [data-bn-region="past-mini"] [data-history-mark] {
+  inline-size: 10px; block-size: 10px;
+}
 main[data-bn-view] [data-bn-region="past"] [data-bn-region="tile"][data-staked]::before {
   content: "2×"; position: absolute; top: -7px; right: -5px;
   font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 700;
@@ -843,6 +851,7 @@ main[data-bn-view] [data-bn-region="know-stat"] {
 main[data-bn-view] [data-bn-region="know-stat"] > strong {
   font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 1.5px; color: var(--color-text-label); font-weight: 400;
 }
+main[data-bn-view] [data-bn-region="know-stat"] > strong:has(> svg) { display: inline-flex; align-items: center; gap: 2px; }
 main[data-bn-view] [data-bn-region="know-stat"] > small {
   font-size: 8px; letter-spacing: 1.1px; color: var(--color-text-label-2); text-transform: uppercase; text-align: center;
 }
@@ -882,6 +891,7 @@ main[data-bn-view] button[data-bn-action="reveal"] {
   color: var(--color-tint-strong); background: transparent; border: 1.5px solid var(--color-tint-strong); border-radius: 100px;
   padding: 6px 14px; min-height: var(--size-target-min); cursor: pointer; transition: background .15s, transform .1s;
 }
+main[data-bn-view] button[data-bn-action="reveal"] { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 main[data-bn-view] button[data-bn-action="reveal"]:hover { background: color-mix(in srgb, var(--color-tint) 14%, transparent); }
 main[data-bn-view] button[data-bn-action="reveal"][data-on] { background: var(--color-tint); color: var(--color-text-on-tint); border-color: var(--color-tint-strong); }
 main[data-bn-view] button[data-bn-action="reveal"]:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }

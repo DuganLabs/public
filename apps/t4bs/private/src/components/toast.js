@@ -20,7 +20,8 @@
 
 import { effect } from "@basenative/runtime";
 import { createToaster } from "@basenative/components/toast";
-import { h } from "../lib/dom.js";
+import { h, fromHTML } from "../lib/dom.js";
+import { iconReference } from "../../../../../libs/basenative/src/icon-reference.js";
 
 /* Matches the previous hand-rolled implementation's timing exactly.
    @basenative/components' showToast()/createToaster() both accept an
@@ -43,8 +44,10 @@ export function createToast(toastSignal) {
       "aria-live": "polite",
       "data-bn-region": "toast",
       "data-tone": t.type || "good",
-      text: t.text,
+
     });
+    if (t.type === "cascade") el.append(fromHTML(iconReference("bolt", 16)));
+    el.append(document.createTextNode(t.text));
     wrap.replaceChildren(el);
   });
 
