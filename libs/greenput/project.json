@@ -16,6 +16,11 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*",
+        "{workspaceRoot}/apps/greenput-platform/workspace/migrations/*.sql",
+        "{workspaceRoot}/services/leads/src/**/*.js",
+        "{workspaceRoot}/services/leads/test/_d1.mjs",
+        "{workspaceRoot}/services/leads/migrations/*.sql",
+        "{workspaceRoot}/libs/basenative/src/**/*.js",
         "{workspaceRoot}/services/tenant-site/tenants/*/content.json",
         "{workspaceRoot}/services/tenant-site/wrangler.toml",
         "{workspaceRoot}/services/tenant-site/deploy.json",

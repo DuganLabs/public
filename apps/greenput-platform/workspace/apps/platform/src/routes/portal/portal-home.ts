@@ -4,7 +4,6 @@
  * Supports first-class global consumers (`consumer_accounts`) connected to zero,
  * one, or many service providers via `consumer_provider_links`:
  *   - Enroll a consumer Passkey (`/api/portal/webauthn/register/*`)
- *   - Connect with additional service providers (`/api/portal/providers/:id/connect`)
  *   - Switch across all connected provider conversations backed by live WebRTC
  *     `RTCDataChannel` P2P + IndexedDB sync (`CommsSyncEngine`)
  *   - View Jobs, Estimates, and Invoices across all linked providers
@@ -20,7 +19,6 @@ import {
   type CommsEvent,
   type PeerMessage,
 } from '@greenput/shared/comms';
-import { multilinePicker } from '@greenput/shared/design';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
@@ -33,19 +31,6 @@ interface PortalIdentity {
   readonly firstName: string;
   readonly lastName: string;
   readonly isGlobal: boolean;
-}
-
-interface ConnectedProvider {
-  readonly workspaceId: string;
-  readonly name: string;
-}
-
-interface ProviderDirectoryItem {
-  readonly id: string;
-  readonly name: string;
-  readonly trade: string;
-  readonly city: string;
-  readonly state: string;
 }
 
 interface PortalRoom {
@@ -203,12 +188,6 @@ const PORTAL_HOME_SHEET = defineSheet(`
   color: var(--gp-text-muted);
   font-size: var(--gp-text-xs);
 }
-[data-gp-portal-connect] {
-  display: grid;
-  gap: var(--gp-space-2);
-  padding: var(--gp-space-3) var(--gp-space-4);
-  border-top: 1px solid var(--gp-rule);
-}
 [data-gp-portal-messages] {
   min-height: 22rem;
   max-height: 55dvh;
@@ -292,8 +271,6 @@ export function renderPortalHomeRoute(
 
   const apiBase = resolveGreenPutApiBase();
   const identity = signal<PortalIdentity | null>(null);
-  const connectedProviders = signal<ConnectedProvider[]>([]);
-  const directoryProviders = signal<ProviderDirectoryItem[]>([]);
   const rooms = signal<PortalRoom[]>([]);
   const activeRoom = signal<PortalRoom | null>(null);
   const messages = signal<DisplayMessage[]>([]);
@@ -362,31 +339,11 @@ export function renderPortalHomeRoute(
     ),
   );
 
-  // ── Left Sidebar: Provider conversations & "Connect with a provider" ──
+  // ── Left Sidebar: Provider conversations ──
   const roomsList = el('ul', {
     'data-gp-portal-rooms': '',
     'data-testid': 'portal-rooms-list',
   });
-
-  const connectSelect = el('select', {
-    id: 'portal-connect-provider',
-    'aria-label': 'Choose a service provider to connect',
-    'data-bn-input': '',
-    'data-testid': 'portal-connect-select',
-  }) as HTMLSelectElement;
-  const providerChoice = multilinePicker(connectSelect);
-  cleanups.push(providerChoice.dispose);
-
-  const connectBtn = el(
-    'button',
-    {
-      type: 'button',
-      'data-bn-button': '',
-      'data-bn-variant': 'secondary',
-      'data-testid': 'portal-connect-button',
-    },
-    'Connect provider',
-  ) as HTMLButtonElement;
 
   const providersCard = el(
     'aside',
@@ -401,17 +358,6 @@ export function renderPortalHomeRoute(
       el('h2', {}, 'Your providers'),
     ),
     roomsList,
-    el(
-      'div',
-      { 'data-gp-portal-connect': '', 'data-testid': 'portal-connect-panel' },
-      el(
-        'label',
-        { for: 'portal-connect-provider', 'data-bn-field': '' },
-        'Add a service provider',
-        providerChoice.element,
-      ),
-      connectBtn,
-    ),
   );
 
   // ── Center: Live WebRTC / Offline-First Chat ───────────────────
@@ -616,27 +562,6 @@ export function renderPortalHomeRoute(
       }
     }).dispose,
     effect(() => {
-      const all = directoryProviders();
-      const linkedIds = new Set(connectedProviders().map((p) => p.workspaceId));
-      clear(connectSelect);
-      const available = all.filter((p) => !linkedIds.has(p.id));
-      if (available.length === 0) {
-        connectSelect.append(
-          el('option', { value: '' }, 'All listed providers connected'),
-        );
-        connectBtn.disabled = true;
-        return;
-      }
-      connectBtn.disabled = false;
-      for (const p of available) {
-        const loc = [p.city, p.state].filter(Boolean).join(', ');
-        const label = [p.name, p.trade ? `(${p.trade})` : '', loc]
-          .filter(Boolean)
-          .join(' — ');
-        connectSelect.append(el('option', { value: p.id }, label));
-      }
-    }).dispose,
-    effect(() => {
       const msg = errorMsg();
       if (msg) {
         errorBanner.textContent = msg;
@@ -813,10 +738,9 @@ export function renderPortalHomeRoute(
 
   async function hydrate(): Promise<void> {
     try {
-      const [meRes, dirRes] = await Promise.all([
-        fetch(`${apiBase}/api/portal/me`, { credentials: 'include' }),
-        fetch(`${apiBase}/api/portal/providers`, { credentials: 'include' }),
-      ]);
+      const meRes = await fetch(`${apiBase}/api/portal/me`, {
+        credentials: 'include',
+      });
       if (meRes.status === 401) {
         await deps.router.navigate('/portal/login', { replace: true });
         return;
@@ -828,9 +752,7 @@ export function renderPortalHomeRoute(
       const meBody = (await meRes.json()) as {
         data: {
           consumer?: Omit<PortalIdentity, 'isGlobal'>;
-          providers?: ConnectedProvider[];
           customer?: Omit<PortalIdentity, 'isGlobal'>;
-          provider?: { id: string; name: string };
         };
       };
 
@@ -839,70 +761,9 @@ export function renderPortalHomeRoute(
         : { ...meBody.data.customer!, isGlobal: false };
       identity.set(me);
 
-      if (meBody.data.providers) {
-        connectedProviders.set(meBody.data.providers);
-      } else if (meBody.data.provider) {
-        connectedProviders.set([
-          {
-            workspaceId: meBody.data.provider.id,
-            name: meBody.data.provider.name,
-          },
-        ]);
-      }
-
-      if (dirRes.ok) {
-        const d = (await dirRes.json()) as { data?: ProviderDirectoryItem[] };
-        directoryProviders.set(d.data ?? []);
-      }
-
       await refreshSummaryAndRooms(me);
     } catch {
       errorMsg.set('Unable to reach GreenPut. Check your connection.');
-    }
-  }
-
-  async function connectSelectedProvider(): Promise<void> {
-    const workspaceId = connectSelect.value;
-    const me = identity();
-    if (!workspaceId || !me) return;
-    errorMsg.set(null);
-    connectBtn.disabled = true;
-    try {
-      const res = await fetch(
-        `${apiBase}/api/portal/providers/${encodeURIComponent(workspaceId)}/connect`,
-        { method: 'POST', credentials: 'include' },
-      );
-      const body = (await res.json().catch(() => ({}))) as {
-        data?: {
-          provider: { id: string; name: string };
-          roomId: string;
-        };
-        error?: { message?: string };
-      };
-      if (!res.ok || !body.data) {
-        errorMsg.set(
-          body.error?.message ?? 'Could not connect to that service provider.',
-        );
-        return;
-      }
-      connectedProviders.set([
-        ...connectedProviders.peek(),
-        {
-          workspaceId: body.data.provider.id,
-          name: body.data.provider.name,
-        },
-      ]);
-      await refreshSummaryAndRooms(me);
-      const createdRoom = rooms.peek().find((r) => r.id === body.data!.roomId);
-      if (createdRoom) {
-        messages.set([]);
-        activeRoom.set(createdRoom);
-        startComms(createdRoom, me);
-      }
-    } catch {
-      errorMsg.set('Network error while connecting to provider.');
-    } finally {
-      connectBtn.disabled = false;
     }
   }
 
@@ -942,9 +803,6 @@ export function renderPortalHomeRoute(
       ]);
       input.value = '';
       void engine.enqueueMessage(text);
-    }),
-    on(connectBtn, 'click', () => {
-      void connectSelectedProvider();
     }),
     on(enrollPasskeyBtn, 'click', () => {
       void enrollPasskey();

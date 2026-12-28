@@ -17,6 +17,7 @@ const EXPECTED_TEMPLATES = [
 ];
 
 const EXPECTED_COMPOSITES = [
+  'article',
   'hero',
   'lead-capture-form',
   'legal-document',

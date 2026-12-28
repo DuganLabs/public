@@ -116,3 +116,9 @@ Cross-app work, hand-written. App cards and briefs join an epic with `epic: E#`.
   - apps: all
   - why: Reconcile the retired Workers, app boundaries and review gates. Use the matrix to verify each launch.
   - doc: docs/architecture/ecosystem.md
+
+- [in_progress] E22 — Separate publication, registration and access
+  - priority: P0
+  - apps: all
+  - why: Use one domain policy and the existing BaseNative manifest plus D1. Keep preview data private and implicit signup privileges empty.
+  - doc: docs/architecture/ecosystem.md

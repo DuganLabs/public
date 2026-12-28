@@ -61,7 +61,12 @@ import {
   type InvitationsApi,
 } from './api/invitations.js';
 import { appDocumentHref } from '@greenput/shared/utils';
-import { ROUTE_TABLE, LOGIN_ROUTE, HOME_ROUTE } from './routes/table.js';
+import {
+  ROUTE_TABLE,
+  LOGIN_ROUTE,
+  HOME_ROUTE,
+  signupRedirect,
+} from './routes/table.js';
 
 export interface PlatformDeps {
   readonly api: ApiClient;
@@ -137,6 +142,10 @@ export function createDeps(options: CreateDepsOptions = {}): PlatformDeps {
             /* The browser is leaving for the contractor's site. */
           });
         }
+      }
+      if (to.name === 'not-found') {
+        const redirect = signupRedirect(to.params['path']);
+        if (redirect) return { redirect, replace: true };
       }
       const route = ROUTE_TABLE.find((r) => r.name === to.name);
       if (!route?.meta?.requiresAuth) return;

@@ -132,10 +132,6 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
   const footer = el(
     'footer',
     { 'data-bn-auth-footer': '' },
-    // The un-brick door. It has to be on this screen and it has to be
-    // reachable without a session, because someone whose passkey is gone has
-    // neither. It sits above the signup link on purpose: an owner who cannot
-    // get in must not conclude that making a second account is the answer.
     el(
       'a',
       { href: '/recover', 'data-testid': 'login-recover-link' },
@@ -144,8 +140,7 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     el(
       'p',
       {},
-      'New to GreenPut? ',
-      el('a', { href: '/onboarding' }, 'Create a provider account'),
+      'Access is by invitation only. New team members can use the link from their workspace administrator.',
     ),
     el(
       'nav',

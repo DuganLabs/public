@@ -1,4 +1,5 @@
 import { createSite } from '@duganlabs/basenative/site';
+import { allowedOwners } from '@duganlabs/basenative/auth/access';
 import { footerCredit, footerBadge, CREDIT_TEXT, CREDIT_LINKS } from './footer.js';
 import { assertContent } from './content.js';
 import { CONSENT_VERSION, consentTexts } from './consent.js';
@@ -117,6 +118,10 @@ export function createTenant(rawContent, brandAssets, options = {}) {
     ...siteOptions,
     routes: async (ctx) => (cmpConfig.enabled ? await cmpRoutes(ctx, cmpConfig) : undefined) ?? leadRoutes({ ...ctx, mailer: mailer ?? envMailer(ctx.env, content.name) }),
     ownerRoutes,
+    ownerLinks: ({ env, url, who, prefix }) => env.DB?.prepare && env.TENANT_PUBLICATION_SITE === content.source
+      && url.origin === 'https://private.' + content.domain && who.role === 'owner'
+      && who.email.toLowerCase() === allowedOwners(env)[0]
+      ? [{ href: (prefix || '') + '/publish', title: 'Site publishing', text: 'Edit, preview and restore revisions' }] : [],
     hubStats,
     passkeyStore,
     passkeyStoreLabel: 'LEADS (service binding)',

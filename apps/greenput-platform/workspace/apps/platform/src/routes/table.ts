@@ -92,7 +92,7 @@ export const ROUTE_TABLE: readonly PlatformRoute[] = [
   {
     path: '/onboarding',
     name: 'onboarding',
-    meta: { bareLayout: true, title: 'Onboarding' },
+    meta: { requiresAuth: true, bareLayout: true, title: 'Finish setup' },
   },
   {
     path: '/dashboard',
@@ -210,3 +210,17 @@ export const ROUTE_TABLE: readonly PlatformRoute[] = [
 
 export const HOME_ROUTE = '/dashboard';
 export const LOGIN_ROUTE = '/login';
+
+/** Catch-all paths from old bookmarks. Never carry signup query data forward. */
+export function signupRedirect(path?: string): string | undefined {
+  switch (path?.replace(/\/$/, '')) {
+    case 'signup':
+    case 'register':
+      return LOGIN_ROUTE;
+    case 'portal/signup':
+    case 'portal/register':
+      return '/portal/login';
+    default:
+      return undefined;
+  }
+}
