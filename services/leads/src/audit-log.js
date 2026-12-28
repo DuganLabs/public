@@ -210,6 +210,10 @@ function parseOptionalInt(v) {
  * Fails closed on invalid category/action, raw PII in any field, or retention_until < 24 months.
  */
 export async function appendAuditEntry(env, body, now = Date.now()) {
+  return writeAuditEntry(env, body, now);
+}
+
+async function writeAuditEntry(env, body, now, batch) {
   if (!body || typeof body !== 'object') return { status: 400, body: { error: 'invalid-body' } };
 
   const eventCategory = typeof body.eventCategory === 'string' ? body.eventCategory.trim().toLowerCase() : '';
@@ -303,7 +307,7 @@ export async function appendAuditEntry(env, body, now = Date.now()) {
     const entryHash = await computeAuditEntryHash(rowFields);
 
     try {
-      const res = await env.DB.prepare(
+      const insert = env.DB.prepare(
         `INSERT INTO compliance_audit_log (
           event_category, event_action, subject_id, actor_type, actor_id,
           channel, seller_id, consent_record_id, lead_id, contractor_id,
@@ -326,7 +330,8 @@ export async function appendAuditEntry(env, body, now = Date.now()) {
         rowFields.retention_until,
         rowFields.prev_hash,
         entryHash,
-      ).run();
+      );
+      const res = batch ? (await env.DB.batch([...batch, insert])).at(-1) : await insert.run();
 
       const id = res?.meta?.last_row_id ?? null;
       return {
@@ -375,32 +380,42 @@ const CONSENT_EVENT_TO_CATEGORY = Object.freeze({
 
 /** Hook for consent_ledger writes (F7/F8/F9/F15/F21). */
 export async function recordConsentAudit(env, rec, now = Date.now()) {
+  return appendAuditEntrySafe(env, consentAuditBody(rec), now);
+}
+
+// A withdrawal must roll back if the required audit is unavailable. A chain
+// conflict retries the complete batch with a freshly computed entry.
+export async function commitAuditedConsent(env, rec, now, statements) {
+  if (rec?.eventType !== 'unsubscribe' || rec.reason !== 'reader_account_unsubscribe' ||
+      rec.channel !== 'email' || rec.purpose !== '*' || rec.sellerId !== rec.source ||
+      !['boxsized','visitnorthwood','warrendugan','warrenmd'].includes(rec.source) ||
+      !Array.isArray(statements) || statements.length !== 3) throw new Error('Invalid reader withdrawal batch');
+  return writeAuditEntry(env, consentAuditBody(rec), now, statements);
+}
+
+function consentAuditBody(rec) {
   const eventCategory = CONSENT_EVENT_TO_CATEGORY[rec.eventType] ?? 'consent_revoke';
   const eventAction = rec.eventType === 'erasure'
     ? 'dsar_erasure'
     : (rec.reason || rec.eventType || 'consent_event').replace(/[^a-z0-9_.:-]/gi, '_').toLowerCase().slice(0, 64);
-  return appendAuditEntrySafe(
-    env,
-    {
-      eventCategory,
-      eventAction,
-      subjectId: rec.subjectId,
-      actorType: rec.captureMethod === 'admin' ? 'admin' : rec.captureMethod === 'mail_event' ? 'webhook' : 'system',
-      channel: rec.channel ?? null,
-      sellerId: rec.sellerId ?? '',
-      consentRecordId: rec.consentRecordId ?? null,
-      source: rec.source ?? null,
-      retentionUntil: rec.retentionUntil ?? undefined,
-      details: {
-        ledgerEventType: rec.eventType,
-        purpose: rec.purpose ?? null,
-        captureMethod: rec.captureMethod ?? null,
-        disclosureVersionId: rec.disclosureVersionId ?? null,
-        reason: rec.reason ?? null,
-      },
+  return {
+    eventCategory,
+    eventAction,
+    subjectId: rec.subjectId,
+    actorType: rec.captureMethod === 'admin' ? 'admin' : rec.captureMethod === 'mail_event' ? 'webhook' : 'system',
+    channel: rec.channel ?? null,
+    sellerId: rec.sellerId ?? '',
+    consentRecordId: rec.consentRecordId ?? null,
+    source: rec.source ?? null,
+    retentionUntil: rec.retentionUntil ?? undefined,
+    details: {
+      ledgerEventType: rec.eventType,
+      purpose: rec.purpose ?? null,
+      captureMethod: rec.captureMethod ?? null,
+      disclosureVersionId: rec.disclosureVersionId ?? null,
+      reason: rec.reason ?? null,
     },
-    now,
-  );
+  };
 }
 
 /** Hook for outbound gate decisions (F8 PEWC gate & F10 quiet-hours/DNC pre-contact gate). */

@@ -6,7 +6,7 @@
 //   (F15) can irreversibly purge contact fields while retaining the append-only proof-of-consent stub.
 // - No raw PII is ever logged or returned by read endpoints.
 import { iso, seal, sha256 } from './ledger.js';
-import { recordConsentAudit, recordDsarStepAudit } from './audit-log.js';
+import { recordConsentAudit, recordDsarStepAudit, commitAuditedConsent } from './audit-log.js';
 
 export const CONSENT_CHANNELS = Object.freeze(['call', 'sms', 'email']);
 export const CONSENT_EVENT_TYPES = Object.freeze([
@@ -319,6 +319,29 @@ export async function appendConsentRecord(env, body, now = Date.now()) {
       retentionUntil,
     },
   };
+}
+
+// The dormant reader-account path appends exactly one seller-scoped email
+// withdrawal. The caller supplies the two server-built signup statements;
+// all three ledgers and signup are committed together or not at all.
+export async function appendReaderWithdrawal(env, subjectId, source, statements, now = Date.now()) {
+  if (!/^sub_[a-f0-9]{64}$/.test(subjectId) || !['boxsized','visitnorthwood','warrendugan','warrenmd'].includes(source) ||
+      !Array.isArray(statements) || statements.length !== 2 || !Number.isSafeInteger(now)) throw new Error('Invalid reader withdrawal');
+  const recordedAt = iso(now), retentionUntil = iso(now + DEFAULT_RETENTION_DAYS * 86400000);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { id } = await env.DB.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS id FROM consent_ledger').first();
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid consent record ID');
+    const insert = env.DB.prepare(`INSERT INTO consent_ledger
+      (id,subject_id,channel,purpose,seller_id,event_type,recorded_at,retention_until,capture_method,source,reason)
+      VALUES (?,?,'email','*',?,'unsubscribe',?,?,'web_form',?,'reader_account_unsubscribe')`)
+      .bind(id,subjectId,source,recordedAt,retentionUntil,source);
+    try {
+      return await commitAuditedConsent(env,{subjectId,channel:'email',purpose:'*',sellerId:source,eventType:'unsubscribe',
+        consentRecordId:id,captureMethod:'web_form',source,reason:'reader_account_unsubscribe',retentionUntil},now,[...statements,insert]);
+    } catch(error) {
+      if (attempt === 4 || !/UNIQUE constraint failed: consent_ledger\.id\b/i.test(error.message)) throw error;
+    }
+  }
 }
 
 /**

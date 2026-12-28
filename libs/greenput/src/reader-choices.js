@@ -67,6 +67,13 @@ export function readerChoices({ db, consumerId, verifiedIdentity, resolvePublica
       return evidence ? readerPublicationProjection(evidence.entry, site, evidence) : null;
     } catch { return null; }
   };
+  async function browse(site) {
+    check(publishers.has(site), 400);
+    await current();
+    const publication = await readPublication(site);
+    await current();
+    return publication;
+  }
   async function list() {
     const rows = await raw();
     const projections = new Map();
@@ -116,5 +123,5 @@ export function readerChoices({ db, consumerId, verifiedIdentity, resolvePublica
     check(result.meta.changes === 1, 409);
     return { removed: true };
   }
-  return { list, add, remove };
+  return { list, browse, add, remove };
 }
