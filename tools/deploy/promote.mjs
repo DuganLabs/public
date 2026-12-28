@@ -90,7 +90,8 @@ async function promote() {
   const sha256 = sha(bytes);
   console.log('Worker SHA-256', sha256);
   return promoteWorker({ project, source, previous, bytes, sha256,
-    verify: project === 'greenput-api' ? verifyApi : publicChecks(project, source, verifyTenantSites) });
+    verify: project === 'greenput-api' ? verifyApi : publicChecks(project, source,
+      phase => verifyTenantSites({ includeLegal: phase === 'post' })) });
 }
 
 if (import.meta.main) console.log(await promote());

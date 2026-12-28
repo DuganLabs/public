@@ -12,12 +12,13 @@ export function receipt(input) {
     throw new Error('Invalid public proof coordinates');
   }
   const record = ['duganlabs-public-proof-v1', project, run, phase, version, source];
+  if (project === 'gp-tenant-site' && phase === 'post') record.push('legal-pages-v1');
   return createHash('sha256').update(JSON.stringify(record)).digest('hex');
 }
 
 export async function verifyExternal({ project, run, phase, version, source } = {}) {
   const digest = receipt({ project, run, phase, version, source });
-  if (project === 'gp-tenant-site') await verifyTenantSites();
+  if (project === 'gp-tenant-site') await verifyTenantSites({ includeLegal: phase === 'post' });
   else await verifyPublic('t4bs');
   console.log(digest);
   return digest;

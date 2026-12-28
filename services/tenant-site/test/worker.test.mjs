@@ -363,6 +363,47 @@ describe('services/tenant-site Worker (T920101)', () => {
     }
   });
 
+  async function legalBody(worker, { domain, slug }, path) {
+    const url = 'https://' + domain + path;
+    const res = await worker.fetch(new Request(url));
+    assert.equal(res.status, 200, url);
+    assert.equal(res.headers.get('x-greenput-tenant'), slug, url);
+    const main = (await res.text()).match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+    const prose = main.match(/<article\b[^>]*data-variant="prose"[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
+    assert.match(prose, path === '/privacy' ? /<h1>Privacy/ : /<h1>Terms/, url);
+    // Ignore navigation, consent, the title and any date line when checking the document itself.
+    const text = [...prose.matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)]
+      .map(([, , body]) => body.replace(/<[^>]+>/g, '').trim())
+      .filter(line => line && !line.startsWith('Last updated:')).join(' ');
+    assert.ok(text, url + ' has no policy text');
+    return text;
+  }
+
+  it('serves substantive public privacy and terms bodies on every seeded domain', async () => {
+    const configs = loadAllDomainConfigs();
+    assert.equal(configs.length, 11);
+    const worker = createTenantSiteWorker({ store: makeSeededStore(configs) });
+    for (const cfg of configs) {
+      const privacy = await legalBody(worker, cfg, '/privacy');
+      const terms = await legalBody(worker, cfg, '/terms');
+      assert.notEqual(privacy, terms, cfg.domain);
+    }
+  });
+
+  it('resolves published title-only legal references without replacing explicit tenant sections', async () => {
+    const [legacy, authored] = loadAllDomainConfigs().filter(cfg => ['basenative', 'greenput'].includes(cfg.slug));
+    for (const [docKey, title] of [['privacy', 'Privacy Policy'], ['terms', 'Terms of Service']]) {
+      const section = cfg => cfg.manifest.pages.find(page => page.path === '/' + docKey).sections[0];
+      section(legacy).props = { title, docKey };
+      section(authored).props = { title, docKey, sections: [{ paragraphs: ['Fixture ' + docKey] }] };
+    }
+    const worker = createTenantSiteWorker({ store: makeSeededStore([legacy, authored]) });
+    for (const key of ['privacy', 'terms']) {
+      assert.doesNotMatch(await legalBody(worker, legacy, '/' + key), /Fixture/);
+      assert.equal(await legalBody(worker, authored, '/' + key), 'Fixture ' + key);
+    }
+  });
+
   it('keeps campaign media and portal links on the matching home, with the published signup', async () => {
     const worker = createTenantSiteWorker({ store: makeSeededStore(loadAllDomainConfigs()) });
     const read = (path, method = 'GET') => worker.fetch(new Request('https://greenput.com' + path, { method }));

@@ -84,8 +84,9 @@ export const RECORDS_CSS = DANGER_CSS + String.raw`
   [data-bn="records"] tbody tr:hover,[data-bn="records"] tbody tr:focus-within{background:var(--color-fill-4)}
 }
 [data-bn="records"] .flag-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-[data-bn="records"] .flag-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid var(--color-border-separator);border-radius:var(--size-radius-xl);background:var(--color-background-grouped-2)}
-[data-bn="records"] .flag-info{flex:1 1 260px;min-inline-size:0}
+[data-bn="records"] .flag-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px;padding:16px;border:1px solid var(--color-border-separator);border-radius:var(--size-radius-xl);background:var(--color-background-grouped-2)}
+[data-bn="records"] .flag-info{min-inline-size:0;overflow-wrap:anywhere}
+[data-bn="records"] .flag-info p{max-width:60ch;margin:.35rem 0 0;text-wrap:pretty}
 [data-bn="records"] .flag-name{font-weight:700;font-size:.9375rem}
 [data-bn="records"] .flag-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 [data-bn="records"] .record-switch{display:inline-flex;align-items:center;cursor:pointer}

@@ -84,6 +84,12 @@ const PORTFOLIO_APPS = [
   { app: 'warrenmd', content: warrenmdContent, pm: warrenmdPm },
 ];
 
+// Bind the existing notice to both the registered first-party host and the
+// published site. Independent businesses must supply their own legal content.
+export function portfolioContent(siteId, hostname) {
+  return PORTFOLIO_APPS.find(({ app, content }) => app === siteId && content.domain === hostname)?.content;
+}
+
 const pbInvitedMember = (env, email) => invitedMember({ APP: env?.APP_PENDINGBUSINESS ?? env?.APP }, email);
 
 export const OWNER_MOUNTS = Object.freeze({
@@ -225,6 +231,7 @@ const PRIVATE_HANDLERS = {
       pm: greenputPm,
       createSite: createTenant,
       links: [
+        { href: 'https://app.greenput.com/login', icon: 'layers', title: 'Business portal', text: 'Manage leads, jobs and invoices with your provider passkey' },
         ADMIN_LINK,
         { href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Full marketing site (BaseNative) · behind the same login' },
       ],

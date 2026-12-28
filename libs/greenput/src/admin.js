@@ -19,8 +19,8 @@ export const ADMIN_PATH = '/admin';
 export const ADMIN_LINK = {
   href: ADMIN_PATH,
   icon: 'shield',
-  title: 'Admin',
-  text: 'Site workspaces, business accounts and activity',
+  title: 'Platform administration',
+  text: 'Manage sites, accounts and platform features',
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -338,6 +338,38 @@ export const ADMIN_JS = String.raw`
     );
   }
 
+  // The admin feed contains no record titles or job numbers. Surface only
+  // known events, workspace scope and a short reference for work records.
+  // Raw metadata, actor names and arbitrary IDs can contain personal data.
+  const objects = new Set(['asset', 'branding', 'campaign', 'customer', 'estimate', 'file',
+    'inventory_item', 'job', 'lead', 'opportunity', 'review', 'user', 'vehicle', 'workspace']);
+  const actions = new Set(['accepted', 'converted', 'created', 'created_from_quote', 'deleted',
+    'delivered', 'invoiced', 'qualified', 'sent', 'subscribed', 'updated', 'uploaded']);
+  const events = new Map([
+    ['availability_updated', 'Availability updated'], ['change_order_approved', 'Change order approved'],
+    ['change_order_proposed', 'Change order proposed'], ['change_order_rejected', 'Change order rejected'],
+    ['checkout_completed', 'Checkout completed'], ['custom_domain_requested', 'Custom domain requested'],
+    ['custom_domain_removed', 'Custom domain removed'], ['deletion_requested', 'Deletion requested'],
+    ['delivery_undone', 'Delivery reversed'], ['dispute_created', 'Dispute opened'],
+    ['invite_accepted', 'Team invitation accepted'], ['job_created', 'Job created'],
+    ['no_show', 'No-show recorded'], ['payment_created', 'Payment created'],
+    ['request_created', 'Review request created'], ['transaction', 'Inventory transaction'],
+    ['usage_balance_updated', 'Usage balance updated'],
+  ]);
+  function activitySummary(row) {
+    const kind = objects.has(row.entity_type) ? displayLabel(row.entity_type) : '';
+    const verb = row.action === 'paid' ? 'marked paid' : actions.has(row.action) ? row.action.replaceAll('_', ' ') : '';
+    const action = events.get(row.action) || (verb
+      ? (kind || 'Record') + ' ' + verb : kind ? kind + ' activity' : 'Activity recorded');
+    const workspace = typeof row.workspace_name === 'string' ? row.workspace_name.trim() : '';
+    const scope = workspace && !/@|\d{7}/.test(workspace) ? workspace : 'Workspace unknown';
+    const ref = ['job', 'estimate', 'opportunity', 'campaign'].includes(row.entity_type) &&
+      typeof row.entity_id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(row.entity_id)
+      ? 'ref ' + row.entity_id.slice(-6).toUpperCase() : '';
+    const subject = kind && (!verb || ref) ? [kind, ref].filter(Boolean).join(' ') : '';
+    return { action, detail: [scope, subject].filter(Boolean).join(' · ') };
+  }
+
   async function loadActivity() {
     const box = document.getElementById('activity-body');
     renderLoading(box, 'Loading activity\u2026');
@@ -361,13 +393,11 @@ export const ADMIN_JS = String.raw`
         groups.push(el('div', { class: 'grouped-list inset activity-log', 'data-bn': 'grouped-list', 'data-variant': 'inset' },
           el('h3', { id, class: 'grouped-heading', text: heading }), list));
       }
-      const actor = displayName(row);
-      const action = row.action === 'paid' ? 'Marked paid' : displayLabel(row.action) || 'Activity recorded';
+      const { action, detail } = activitySummary(row);
       list.appendChild(el('li', { class: 'grouped-row', 'data-bn': 'list-row' },
         el('div', { class: 'grouped-copy' },
           el('b', { text: action }),
-          el('span', { class: 'grouped-detail', text: (row.workspace_name || 'Workspace unknown') + ' · ' +
-            (actor ? 'By ' + actor : 'Actor unknown') })),
+          el('span', { class: 'grouped-detail', text: detail })),
         stamp ? el('time', { class: 'grouped-detail', datetime: stamp.iso, text: stamp.clock }) : null,
       ));
     }
@@ -377,28 +407,53 @@ export const ADMIN_JS = String.raw`
     );
   }
 
-  async function patchFlag(name, enabled, statusEl, reload) {
-    const r = await apiFetch('/api/admin/feature-flags/' + encodeURIComponent(name), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ enabled }),
-    });
-    if (!r.ok) {
-      statusEl.hidden = false;
-      statusEl.className = 'alert';
-      statusEl.setAttribute('role', 'alert');
-      statusEl.replaceChildren(el('span', { text: r.error }));
-      await reload();
-      return;
+  function featureRow(feature, index) {
+    // Only the API's registered panel-photo feature supports a write.
+    const photos = feature.name === 'intake_panel_photo';
+    const title = photos ? 'Electrical panel photos' : displayLabel(feature.name) || 'Platform feature';
+    const id = 'feature-' + index;
+    const detail = el('p', { id: id + '-detail', class: 'muted' });
+    const info = el('div', { class: 'flag-info' }, el('div', { class: 'flag-name', text: title }), detail);
+    const row = el('li', { class: 'flag-item' }, info);
+    let current = feature.enabled;
+    function describe() {
+      const scope = typeof current === 'boolean' ? (current ? 'On' : 'Off') + ' for all workspaces.' : 'Status unavailable.';
+      detail.textContent = scope + ' ' + (photos
+        ? 'Allow homeowners to attach a photo to a quote request for contractor review. Quotes still work without photos.'
+        : feature.description || 'No description available.');
     }
-    statusEl.hidden = false;
-    statusEl.className = 'notice ok-msg';
-    statusEl.setAttribute('role', 'status');
-    statusEl.replaceChildren(
-      el('span', { text: name + ' is now ' + (enabled ? 'On' : 'Off') + '. ' }),
-      el('button', { type: 'button', class: 'btn', text: 'Undo', onclick: () => patchFlag(name, !enabled, statusEl, reload) }),
-    );
-    await reload();
+    describe();
+    if (!CAN_WRITE || !photos || typeof current !== 'boolean') return row;
+    const notice = el('div', { role: 'status', 'aria-live': 'polite' });
+    info.appendChild(notice);
+    const control = el('input', {
+      id, type: 'checkbox', role: 'switch', 'data-bn': 'checkbox', 'data-variant': 'switch',
+      'aria-label': title, 'aria-describedby': id + '-detail', checked: current,
+      onchange: () => save(control.checked),
+    });
+    row.appendChild(el('div', { class: 'flag-ctrl' }, el('label', { class: 'record-switch', for: id }, control)));
+
+    async function save(enabled) {
+      if (control.disabled || enabled === current) return;
+      control.disabled = true;
+      notice.replaceChildren();
+      const r = await apiFetch('/api/admin/feature-flags/' + encodeURIComponent(feature.name), {
+        method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled }),
+      });
+      if (r.ok && r.json?.data?.name === feature.name && r.json.data.enabled === enabled) {
+        const previous = current;
+        current = enabled;
+        describe();
+        notice.replaceChildren(el('span', { text: title + (current ? ' enabled. ' : ' disabled. ') }),
+          el('button', { type: 'button', class: 'btn', text: 'Undo', onclick: () => save(previous) }));
+      } else {
+        notice.textContent = r.authRequired ? 'Admin sign-in required.' : 'Could not confirm the change. Reload to check the current setting.';
+      }
+      control.checked = current;
+      control.disabled = false;
+      if (document.activeElement === document.body && control.isConnected) control.focus({ preventScroll: true });
+    }
+    return row;
   }
 
   async function loadFlags() {
@@ -406,39 +461,11 @@ export const ADMIN_JS = String.raw`
     renderLoading(box, 'Loading feature flags\u2026');
     const r = await apiFetch('/api/admin/feature-flags');
     if (!r.ok) return renderError(box, r.error, loadFlags);
-    const flags = Array.isArray(r.json?.data) ? r.json.data : [];
-    if (!flags.length) return renderEmpty(box, 'No feature flags are defined.');
+    const flags = r.json?.data;
+    if (!Array.isArray(flags) || flags.some(f => !f || typeof f.name !== 'string')) return renderError(box, 'Platform features are unavailable.', loadFlags);
+    if (!flags.length) return renderEmpty(box, 'No platform features are available.');
     box.setAttribute('aria-busy', 'false');
-    const statusEl = el('div', { class: 'notice', role: 'status', 'aria-live': 'polite', hidden: true });
-    const list = el('ul', { class: 'flag-list' }, ...flags.map((f) => {
-      const id = 'flag-' + f.name;
-      const pill = el('span', { class: 'state-pill ' + (f.enabled ? 'state-on' : 'state-off'), text: f.enabled ? 'On' : 'Off' });
-      const ctrl = CAN_WRITE
-        ? el('div', { class: 'flag-ctrl' },
-            pill,
-            el('label', { class: 'record-switch', for: id },
-              el('input', {
-                id,
-                type: 'checkbox',
-                role: 'switch',
-                'data-bn': 'checkbox',
-                'data-variant': 'switch',
-                'aria-label': f.name,
-                checked: Boolean(f.enabled),
-                onchange: (ev) => patchFlag(f.name, Boolean(ev.target.checked), statusEl, loadFlags),
-              }),
-            ),
-          )
-        : el('div', { class: 'flag-ctrl' }, pill);
-      return el('li', { class: 'flag-item' },
-        el('div', { class: 'flag-info' },
-          el('div', { class: 'flag-name', text: f.name }),
-          el('p', { class: 'muted', text: f.description || 'No description.' }),
-        ),
-        ctrl,
-      );
-    }));
-    box.replaceChildren(statusEl, list);
+    box.replaceChildren(el('ul', { class: 'flag-list' }, ...flags.map(featureRow)));
   }
 
   function closeDeleteDialog(restoreFocus) {
@@ -579,7 +606,7 @@ export const ADMIN_JS = String.raw`
     const me = await apiFetch('/api/admin/auth/me');
     if (me.ok && me.json?.data?.user) {
       const u = me.json.data.user;
-      authMsg.textContent = 'Signed in to GreenPut Admin as ' + (u.email || 'admin') + '.';
+      authMsg.textContent = 'Platform administrator signed in' + (u.email ? ' as ' + u.email : '') + '.';
       if (CAN_WRITE) {
         authActions.appendChild(el('button', { type: 'button', class: 'btn', text: 'Sign out admin', onclick: adminLogout }));
       }
@@ -588,8 +615,12 @@ export const ADMIN_JS = String.raw`
       await loadAllSections();
       return;
     }
+    if (!me.authRequired) {
+      authMsg.textContent = 'Could not check administrator access. Reload the page to try again.';
+      return;
+    }
     authMsg.textContent = CAN_WRITE
-      ? 'Admin sign-in required to load GreenPut API data.'
+      ? 'You’re signed in to the owner hub. Platform records require a separate administrator passkey.'
       : 'Admin sign-in required. This read-only preview cannot start an admin session.';
     if (CAN_WRITE) {
       const signInBtn = el('button', { type: 'button', class: 'btn btn-primary', text: 'Sign in with admin passkey' });
@@ -678,24 +709,25 @@ ${bnNavbar({
 <style nonce="${nonce}">${raw(ADMIN_CSS)}</style>
 <main id="main" tabindex="-1" class="wrap page gp-admin" data-bn="records" data-api-origin="${apiOrigin}" data-can-write="${String(canWrite)}">
   <div class="bar-inline">
-    <h1>Admin</h1>
+    <h1>Platform administration</h1>
     ${canWrite ? html`<nav class="chips" aria-label="GreenPut portals">
       ${bnButton({ href: 'https://app.greenput.com/login', label: 'Business portal', variant: 'ghost', iconEnd: raw(iconReference('outward')), rel: 'noreferrer' })}
       ${bnButton({ href: 'https://app.greenput.com/portal/login', label: 'Customer portal', variant: 'ghost', iconEnd: raw(iconReference('outward')), rel: 'noreferrer' })}
     </nav>` : ''}
   </div>
+  ${canWrite ? html`<p class="sub">Manage sites and platform access here. Use the Business portal for jobs, estimates and invoices.</p>` : ''}
   ${canWrite && sites.length ? siteDirectory(sites) : ''}
   <div class="bar-inline">
-    <h2>Business accounts</h2>
+    <h2>Platform records</h2>
     <nav aria-label="Admin sections" hidden><div class="chips">
       ${['Workspaces', 'Users', 'Activity', 'Flags'].map(label =>
-        bnButton({ href: '#sec-' + label.toLowerCase(), label, variant: 'chip' }))}
+        bnButton({ href: '#sec-' + label.toLowerCase(), label: label === 'Flags' ? 'Features' : label, variant: 'chip' }))}
     </div></nav>
   </div>
-  <noscript><p class="notice" role="status">Enable JavaScript to load platform records and sign in with your admin passkey.</p></noscript>
-  <div class="panel-box" role="region" aria-label="Admin API session">
+  <noscript><p class="notice" role="status">Enable JavaScript to check administrator access and load platform records.</p></noscript>
+  <div class="panel-box" role="region" aria-label="Platform administrator access">
     <div class="auth-row">
-      <p id="admin-auth-msg" role="status" aria-live="polite">Checking admin API session…</p>
+      <p id="admin-auth-msg" role="status" aria-live="polite">Checking administrator access…</p>
       <div id="admin-auth-actions" class="auth-actions"></div>
     </div>
   </div>
@@ -715,11 +747,11 @@ ${bnNavbar({
     <div id="users-body" class="sec-body"></div>
   </section>
   <section hidden id="sec-activity" aria-labelledby="h-activity">
-    <h2 id="h-activity">Activity</h2>
+    <h2 id="h-activity">Workspace activity</h2>
     <div id="activity-body" class="sec-body"></div>
   </section>
   <section hidden id="sec-flags" aria-labelledby="h-flags">
-    <h2 id="h-flags">Flags</h2>
+    <h2 id="h-flags">Platform features</h2>
     <div id="flags-body" class="sec-body"></div>
   </section>
   ${canWrite ? html`<dialog id="gp-delete-dialog" class="gp-dialog" data-bn="record-dialog" aria-labelledby="gp-delete-title" aria-describedby="gp-delete-desc">
@@ -733,8 +765,8 @@ ${bnNavbar({
 </main>${bnFooter({ className: 'owner-footer', content: html`<span>GreenPut · ${email || 'Private admin'}</span>${bnAppearance()}` })}</div>`;
 
   return layout(c, {
-    title: `Admin · ${c.name}`,
-    description: c.brand?.description || 'Private GreenPut platform admin.',
+    title: `Platform administration · ${c.name}`,
+    description: 'Manage GreenPut sites and platform access.',
     nonce,
     body,
     path: ADMIN_PATH,

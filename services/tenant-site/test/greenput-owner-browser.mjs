@@ -30,8 +30,8 @@ const responses = {
   metrics: { workspaces: 2, users: 4, jobs: 10, leads: 19, revenue: 999999 },
   workspaces: [workspace, { ...workspace, id: 'garden', name: 'Garden & Stone', user_count: 3, lead_count: 7, job_count: 3 }],
   'workspaces/example': { ...workspace, users }, users,
-  activity: [{ created_at, action: 'job_created', ...users[0] }],
-  'feature-flags': [{ name: 'calendar_preview', enabled: false, description: 'Preview the new schedule.' }],
+  activity: [{ created_at, action: 'created', entity_type: 'job', ...users[0] }],
+  'feature-flags': [{ name: 'intake_panel_photo', enabled: false, description: 'Allow panel photos.' }],
 };
 
 mkdirSync(output, { recursive: true });
@@ -89,10 +89,17 @@ try {
       }
       return false;
     }), 'brand stays on one line');
-    const flag = page.getByRole('switch', { name: 'calendar_preview' });
+    assert.match(await page.locator('#activity-body').innerText(), /job/i);
+    const flag = page.getByRole('switch', { name: 'Electrical panel photos' });
     assert.equal(await flag.isChecked(), false);
     assert.equal(await flag.evaluate(el => getComputedStyle(el).appearance), 'none');
-    assert.equal(await page.locator('footer [data-bn=appearance]').isVisible(), true);
+    const theme = page.locator('footer [data-bn=appearance]');
+    assert.equal(await theme.isVisible(), true);
+    if (touch) assert.ok((await theme.boundingBox()).width < 170, 'compact appearance switcher');
+    for (const name of ['System', 'Light', 'Dark']) {
+      const box = await theme.getByRole('radio', { name, exact: true }).boundingBox();
+      assert.ok(box.width >= 44 && box.height >= 44, 'preserve touch targets');
+    }
     assert.deepEqual(await page.locator('[data-count]').allTextContents(), ['2', '4', '19', '10']);
     assert.doesNotMatch(await page.locator('#metrics-body').innerText(), /999|revenue/i);
     await capture('overview');
