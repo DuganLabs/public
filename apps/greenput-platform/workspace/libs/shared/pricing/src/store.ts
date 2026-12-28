@@ -1,4 +1,6 @@
 import { inlineFragments } from './graph.ts';
+// Direct module path keeps the Node seed tooling independent of bundler aliases.
+import { OUTSTANDING_LEAD_FEES_SQL } from '../../models/src/lead-receive-gate.ts';
 import { coerceScreenAnswers } from './session.ts';
 import type {
   Answers,
@@ -88,6 +90,58 @@ export interface LoadedFlow {
 
 const FSM_COLUMNS =
   'id, workspace_id, slug, vertical, name, description, current_version_id';
+
+/**
+ * Readiness for online quotes with homeowner self-booking. Never treat a
+ * placeholder rate as an approved fee. Booking still applies its own live
+ * capacity and payment checks. No enrolment in automatic lead delivery here.
+ * Alias workspaces as w and workspace_service_revisions as r. The longest
+ * recurring window must fit the service on the same half-hour booking grid.
+ */
+export const SERVICE_READY_SQL = `
+  w.billing_status = 'active' AND length(trim(w.stripe_customer_id)) > 0
+  AND typeof(w.lead_fee_override_usd) = 'integer' AND w.lead_fee_override_usd > 0
+  AND length(trim(w.timezone)) > 0
+  AND EXISTS (SELECT 1 FROM users u WHERE u.workspace_id=w.id AND u.role='owner')
+  AND EXISTS (
+    SELECT 1 FROM workspace_availability a WHERE a.workspace_id=w.id
+      AND a.is_open=1 AND a.opens_at < a.closes_at
+      AND a.opens_at GLOB '[0-2][0-9]:[0-5][0-9]' AND a.opens_at < '24:00'
+      AND a.closes_at GLOB '[0-2][0-9]:[0-5][0-9]' AND a.closes_at <= '24:00'
+      AND ((substr(a.closes_at,1,2)-substr(a.opens_at,1,2))*60
+          + substr(a.closes_at,4,2)-substr(a.opens_at,4,2))
+        >= ((json_extract(r.definition_json,'$.durationMinutes') + 29) / 30) * 30
+  )`;
+
+/** Resolve only an explicitly published pair owned by the same workspace. */
+export const ELIGIBLE_SERVICES_SQL = `
+  SELECT f.id, f.workspace_id, f.slug, f.vertical, f.name, f.description,
+         f.current_version_id, r.rate_card_version_id, r.revision, w.timezone
+    FROM workspace_service_revisions r
+    JOIN workspaces w ON w.id=r.workspace_id
+    JOIN pricing_fsm_versions v ON v.id=r.id AND v.status='published'
+    JOIN pricing_fsms f ON f.id=v.fsm_id AND f.current_version_id=v.id
+      AND f.workspace_id=w.id AND f.slug=r.slug
+    JOIN rate_card_versions rv ON rv.id=r.rate_card_version_id AND rv.status='published'
+    JOIN rate_cards c ON c.id=rv.rate_card_id AND c.workspace_id=w.id
+   WHERE r.workspace_id=? AND r.published_at IS NOT NULL AND r.withdrawn_at IS NULL
+     AND ${SERVICE_READY_SQL} AND (${OUTSTANDING_LEAD_FEES_SQL})=0`;
+
+export interface EligibleService extends FsmRow {
+  revision: number;
+  rate_card_version_id: string;
+  current_version_id: string;
+  timezone: string;
+}
+
+export function validZone(service: EligibleService): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: service.timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Published flows a tenant's site can offer, the workspace's own first.

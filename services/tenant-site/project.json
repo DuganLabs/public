@@ -5,6 +5,14 @@
   "sourceRoot": "services/tenant-site/src",
   "implicitDependencies": ["basenative-kit", "greenput-kit", "pm"],
   "tags": ["scope:greenput", "type:worker"],
+  "namedInputs": {
+    "serviceEngine": [
+      "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/pricing/src/*.ts",
+      "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/models/src/*.ts",
+      "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/scheduling/src/*.ts",
+      "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/utils/src/*.ts"
+    ]
+  },
   "targets": {
     "check": {
       "executor": "nx:run-commands",
@@ -16,6 +24,11 @@
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
+      "inputs": [
+        "default", "^production", "serviceEngine",
+        "{workspaceRoot}/apps/greenput-platform/workspace/schema.sql",
+        "{workspaceRoot}/apps/greenput-platform/workspace/migrations/052-service-authoring.sql"
+      ],
       "options": {
         "command": "node --test 'services/tenant-site/test/*.test.mjs'"
       }
@@ -23,7 +36,7 @@
     "build": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["production", "^production"],
+      "inputs": ["production", "^production", "serviceEngine"],
       "outputs": ["{workspaceRoot}/dist/apps/tenant-site-worker"],
       "options": {
         "command": "node tools/deploy/build-worker.mjs tenant-site-worker"
