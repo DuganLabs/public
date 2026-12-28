@@ -8,6 +8,7 @@ import { revisionEditor } from '@duganlabs/basenative/revision-editor';
 import { COLLECTION_ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublisher } from '@duganlabs/greenput/publishing';
 import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
 import { articleCollections, isEditorialSite, collectionManifest, articleHeld, articleProfiles, articleView, AUTHOR_BIO_LIMIT } from '@duganlabs/greenput/editorial-collections';
+import { draftReturn, libraryView } from './draft-library.js';
 import { OWNER_MOUNTS, portfolioContent } from './private-hosts.js';
 
 const privateHeaders = {
@@ -19,7 +20,8 @@ const privateHeaders = {
 const cookieName = '__Host-site-form';
 const fail = (status, error) => json({ error }, status);
 const editorBytes = 8192;
-const articleBytes = 65536;
+// URL-encoded UTF-8 may require nine bytes per UTF-16 code unit.
+const articleBytes = 9 * Object.values(COLLECTION_ARTICLE_LIMITS).reduce((sum,n)=>sum+n,0) + 2048;
 
 function formCookies(request) {
   return (request.headers.get('cookie') ?? '').split(';').map(s => s.trim())
@@ -40,7 +42,7 @@ async function command(request, articleEditor, limits) {
     throw new PublicationError('Reload the editor to verify this request.', 403);
   const action = params.get('action');
   const fields = articleEditor
-    ? ['article','author','category'].includes(action) ? ['editing', ...Object.keys(limits)] : ['hold', 'resume'].includes(action) && ['slug']
+    ? ['article','author','category'].includes(action) ? ['editing', 'returnList', ...Object.keys(limits)] : ['hold', 'resume'].includes(action) && ['slug','returnList']
     : action === 'save' ? ['headline', 'summary']
       : ['publish', 'rollback'].includes(action) ? ['version']
         : ['launch', 'pause'].includes(action) && [];
@@ -100,15 +102,20 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
       authority: { owner: true, siteId, launch: launchEnabled } });
     if (isPreview) return preview(await publisher.read(), action.slice(previewHref.length) || '/', nonce, head, registry);
 
-    let submitted, error, invalidField, status = 200;
+    let submitted, error, invalidField, returnContext, status = 200;
     let editing = url.searchParams.get('edit');
     if (request.method === 'POST') {
       submitted = await command(request, articleEditor, limits);
       editing = submitted.editing;
       if (profileKind ? submitted.action !== profileKind : ['author','category'].includes(submitted.action)) return fail(400,'invalid-command');
       try {
+        if(articleEditor && submitted.returnList) {
+          returnContext=draftReturn(submitted.returnList,profileKind,choices,submitted.slug,await publisher.read(),submitted.generation);
+        }
         await publisher.change(submitted);
-        const location = action + '?result=' + submitted.action + (articleEditor ? '&edit=' + submitted.slug : '');
+        const latest=returnContext?await publisher.read():null;
+        const list=returnContext&&latest?.manifest?libraryView(latest,profileKind,choices,new URLSearchParams(returnContext),action,{retry:true}):null;
+        const location = list&&!list.status?list.current+'&result='+submitted.action: action + '?result=' + submitted.action + (articleEditor ? '&edit=' + submitted.slug : '');
         return new Response(null, { status: 303, headers: { ...baseSecurityHeaders(), ...privateHeaders, location } });
       } catch (err) {
         if (!(err instanceof PublicationError) || ![409, 422].includes(err.status)) throw err;
@@ -124,10 +131,13 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
       error = 'This site changed in another window. Review the latest draft before continuing.';
     }
     const retry = status === 422 && !state.invalidDraft;
-    let article, savedArticle;
+    let article, savedArticle, library;
     if (articleEditor) {
       if (state.invalidDraft) return fail(409, 'draft-unavailable');
       article = {};
+      const params=submitted?new URLSearchParams(retry&&returnContext?{...returnContext,edit:editing}:editing?{edit:editing}:{}):url.searchParams;
+      library=libraryView(state,profileKind,choices,params,action,{retry});
+      if(library.status){status=library.status;error=library.error;editing=null;}
       if (editing && profileKind) {
         const profile = articleProfiles(state.manifest)[profileKind==='author'?'authors':'categories'].find(item=>item.slug===editing);
         if (!profile) return fail(404,'not-found');
@@ -159,7 +169,7 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
     const result = url.searchParams.get('result');
     const page = revisionEditor(branded, {
       nonce, email: who.email, paths: mount ? mountPaths(mount) : OWNER_PATHS,
-      action, previewHref, token, state, article, savedArticle, error, invalidField, launchEnabled, profileKind, profiles:state.manifest ? articleProfiles(state.manifest) : {}, articlesPath:articles,
+      action, previewHref, token, state, article, savedArticle, error, invalidField, launchEnabled, profileKind, profiles:state.manifest ? articleProfiles(state.manifest) : {}, articlesPath:articles, library,
       articlesHref: editorial && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
       notice: Object.hasOwn(notices, result) ? notices[result] : null, limits, collectionChoices: choices,
       publicOrigin: 'https://' + branded.domain, sourceRequired: siteId === 'warrenmd',
