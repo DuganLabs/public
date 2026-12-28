@@ -4,17 +4,25 @@ import { createRequire } from 'node:module';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
 import { interceptRenewal } from './_renewal-navigation.mjs';
 import { setup, admin, apex, review, article } from './_archive-publication.mjs';
+import { fingerprint } from './_compiled-worker.mjs';
+import { trackDocument, observeJourney } from './_journeys.mjs';
+import { layouts } from './_portfolio-evidence.mjs';
 const {chromium}=createRequire(new URL('../../../tools/audit/package.json',import.meta.url))('playwright');
 
 test('actual primary owner reviews synthetic scan by keyboard or touch without script; public scan remains independent',async t=>{
   const browser=await launchBrowser(chromium);t.after(()=>browser.close());
-  for(const [width,colorScheme,hasTouch] of [[320,'dark',true],[1440,'light',false]])await t.test(width+'-'+colorScheme,async t=>{
-    const x=await setup(t);const owner='https://'+admin,publicOrigin='https://'+apex;
+  const selected=process.env.TENANT_JOURNEY==='warrenmd';
+  const artifact=selected?fingerprint():null;
+  if(selected)assert.equal(artifact.sha256,process.env.TENANT_WORKER_SHA256);
+  const cases=selected?layouts.map(({width,colorScheme})=>[width,colorScheme,width<768]):[[320,'dark',true],[1440,'light',false]];
+  for(const [width,colorScheme,hasTouch] of cases)await t.test(width+'-'+colorScheme,async t=>{
+    const x=await setup(t);if(selected)x.worker=trackDocument(x.worker,artifact.sha256,'warrenmd');const owner='https://'+admin,publicOrigin='https://'+apex;
     const options={offline:true,serviceWorkers:'block',javaScriptEnabled:false,bypassCSP:false,colorScheme,hasTouch,viewport:{width,height:900}};
     const context=await browser.newContext(options),publicContext=await browser.newContext(options);
     const [name,value]=x.owner.split('=');await context.addCookies([{url:owner,name,value,httpOnly:true,secure:true}]);
     try{
       const page=await context.newPage(),reader=await publicContext.newPage(),failures=[],posts=[];
+      const capture=observeJourney(t,reader,x.worker);
       await interceptRenewal(page,x,{owner,failures},async(req)=>{if(req.method==='POST')posts.push(req.url);return x.worker.fetch(req,x.env);});
       await interceptRenewal(reader,x,{owner:publicOrigin,failures},async req=>{assert.equal(req.method,'GET');assert.ok(!req.headers.get('cookie')?.includes(name+'='));return x.worker.fetch(req,x.env);});
       const response=await page.goto(owner+review);assert.equal(response.status(),200);
@@ -31,7 +39,7 @@ test('actual primary owner reviews synthetic scan by keyboard or touch without s
       await page.goto(owner+review);const withdraw=page.getByRole('button',{name:/Withdraw scan/});
       if(hasTouch)await Promise.all([page.waitForURL(owner+'/archive'),withdraw.tap()]);else{await withdraw.focus();await Promise.all([page.waitForURL(owner+'/archive'),page.keyboard.press('Enter')]);}
       assert.equal(posts.length,2);assert.deepEqual(x.rows(),['release','withdraw']);
-      await reader.reload();assert.equal(await publicImage.count(),0);assert.equal(await reader.getByRole('link',{name:'View source'}).isVisible(),true);assert.deepEqual(failures,[]);
+      await reader.reload();assert.equal(await publicImage.count(),0);assert.equal(await reader.getByRole('link',{name:'View source'}).isVisible(),true);await capture();assert.deepEqual(failures,[]);
     }finally{await context.close();await publicContext.close();}
   });
 });

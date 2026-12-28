@@ -5,9 +5,14 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { run } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { fingerprint } from './_compiled-worker.mjs';
-import { checkProductJourney, checkProductReceipt, checkCompleteJourneys, output } from './_journeys.mjs';
+import { checkProductJourney, checkProductReceipt, checkCompleteJourneys, treasurySite, output } from './_journeys.mjs';
 
 const executable = {
+  pendingbusiness: ['treasury-history-browser.mjs','native treasury dashboard and account','TENANT_WORKER_PATH'],
+  hipowerinc: ['product-guides-studio-browser.mjs','a separate account request','TENANT_WORKER_PATH'],
+  warrendugan: ['project-inquiry-browser.mjs','compiled inquiry and owner review','TEST_COLLECTION_WORKER'],
+  warrenmd: ['archive-publication-browser.mjs','actual primary owner reviews synthetic scan','TEST_COLLECTION_WORKER'],
+  greenput: ['product-guides-studio-browser.mjs','owner can reach scoped tools','TENANT_WORKER_PATH'],
   t4bs: ['t4bs-player-history-browser.mjs', 'member history appears', 'TEST_HISTORY_WORKER'],
   theduganhouse: ['renewals-browser.mjs', 'owner tracks a date', 'TEST_RENEWAL_WORKER'],
   visitnorthwood: ['editorial-directory-browser.mjs', 'directory search and category', 'TEST_COLLECTION_WORKER'],
@@ -27,6 +32,8 @@ async function execute(slug) {
   process.env.TENANT_WORKER_SHA256 = artifact.sha256;
   process.env.TENANT_JOURNEY = slug;
   process.env[workerVariable] = fileURLToPath(new URL('../../../dist/apps/tenant-site-worker/index.js', import.meta.url));
+  const upstream = slug==='pendingbusiness'?treasurySite():null;
+  if(upstream)process.env.TENANT_TREASURY_FINGERPRINT=JSON.stringify(upstream);
   const rows = [], passed = new Set();
   let summary;
   for await (const { type, data } of run({ files: [fileURLToPath(new URL(file, import.meta.url))], testNamePatterns: [new RegExp('^' + prefix)] })) {
@@ -45,7 +52,8 @@ async function execute(slug) {
   const total = checkProductJourney(rows, slug, artifact.sha256, read);
   assert.equal(total, 6);
   assert.deepEqual(fingerprint(), artifact, 'Worker changed during selected product');
-  const receipt = { status: 'passed', scope: 'single-product-offline', slug, ...artifact, total, rows };
+  if(upstream)assert.deepEqual(treasurySite(),upstream,'PendingBusiness upstream changed during selected product');
+  const receipt = { status: 'passed', scope: 'single-product-offline', slug, ...artifact, total, rows, ...(upstream?{treasurySite:upstream}:{}) };
   checkProductReceipt(receipt, artifact, slug, read);
   write(receipt);
   console.log('Verified partial offline product', slug, total, 'workflows,', total*2, 'page/focus captures:', artifact.sha256);

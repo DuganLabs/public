@@ -2,6 +2,8 @@
 // matrix. All pages use synthetic stores and the selected local Worker.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { digest, layouts } from './_portfolio-evidence.mjs';
 import { loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
 import { fingerprint } from './_compiled-worker.mjs';
@@ -12,14 +14,14 @@ export const tasks = {
   basenative: ['package-guides', 'package tutorials support', 'docs.basenative.com/packages/components'],
   boxsized: ['editorial-review-discovery', 'generated BoxSized index', 'boxsized.com/articles'],
   duganlabs: ['studio', 'owner operations separates', 'admin.duganlabs.com/operations'],
-  greenput: ['workspaces', 'owner can reach scoped tools', 'app.greenput.com/'],
+  greenput: ['workspaces', 'owner can reach scoped tools', 'admin.greenput.com/workspaces'],
   hipowerinc: ['service-requests', 'a separate account request', 'admin.hipowerinc.com/jobs'],
   pendingbusiness: ['treasury', 'native treasury dashboard and account', 'app.pendingbusiness.com/app'],
   t4bs: ['t4bs-player-history', 'member history appears', 'account.t4bs.com/membership'],
   theduganhouse: ['renewals', 'owner tracks a date', 'app.theduganhouse.com/renewals'],
   visitnorthwood: ['editorial-directory', 'directory search and category', 'visitnorthwood.com/directory'],
-  warrendugan: ['inquiries', 'offline project inquiries reach owner review', 'warrendugan.com/inquiries/sample'],
-  warrenmd: ['archive', 'offline owner reviews and withdraws a scan', 'warrenmd.com/articles/sample'],
+  warrendugan: ['inquiries', 'compiled inquiry and owner review', 'warrendugan.com/inquiries/sample'],
+  warrenmd: ['archive', 'actual primary owner reviews synthetic scan', 'warrenmd.com/articles/sample'],
 };
 export const output = 'dist/audit/tenant-journeys';
 const documentUrl = slug => 'https://' + tasks[slug][2];
@@ -215,11 +217,18 @@ export function checkProductJourney(rows, slug, sha256, read) {
 
 // This upstream is a separate local app. Pin its rendered site inputs as
 // well as the tenant Worker. No source maps, private configuration or data.
+export function treasuryBundle() {
+  const root = new URL('../../../apps/pendingbusiness/private/workspace/', import.meta.url);
+  const { buildSync } = createRequire(new URL('apps/site/package.json', root))('esbuild');
+  const {outputFiles} = buildSync({entryPoints:[fileURLToPath(new URL('worker/src/index.ts',root))],
+    bundle:true,platform:'node',format:'esm',write:false});
+  return outputFiles[0].contents;
+}
 export function treasurySite() {
   const root = new URL('../../../apps/pendingbusiness/private/workspace/dist/site/', import.meta.url);
   const files = ['app.html', 'account.html', 'manifest.json', 'main.js', 'account.js', 'styles.css',
     'brand.pendingbusiness.css', 'bn-appearance.css', 'bn-appearance.js'];
-  return Object.fromEntries(files.map(name => [name, digest(readFileSync(new URL(name, root)))]));
+  return {...Object.fromEntries(files.map(name => [name, digest(readFileSync(new URL(name, root)))])), workerBundle:digest(treasuryBundle())};
 }
 
 // Explicitly distinguish a complete 66-case receipt from a single verified

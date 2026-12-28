@@ -4,7 +4,7 @@ import { buildSeedSql } from '../../../tools/greenput/seed-all-domains.mjs';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative';
 import { createTenantSiteWorker } from '../src/index.js';
 
-export async function fixture() {
+export async function fixture(selectedWorker) {
   const { db, DB } = d1();
   db.exec(buildSeedSql());
   const site = 'boxsized';
@@ -12,7 +12,7 @@ export async function fixture() {
     TEST_OWNER_EMAILS: 'reader@example.com', GREENPUT_OWNER_ID: 'synthetic-owner',
     GREENPUT_ENGINEERING_ENABLED: 'true', STUDIO_OPERATIONS_ENABLED: 'true', TENANT_PUBLICATION_SITE: site, TENANT_LAUNCH_SITE: site };
   const editor = 'private.' + site + '.com/publish';
-  const worker = createTenantSiteWorker();
+  const worker = selectedWorker ?? createTenantSiteWorker();
   const signed = async (email) => OWNER_SESSION_COOKIE + '=' + await signOwnerSession(email, env.OWNER_AUTH_SECRET);
   const owner = await signed('owner@example.com');
   const run = (url, init) => worker.fetch(new Request('https://' + url, init), env);
