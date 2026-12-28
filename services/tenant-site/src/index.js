@@ -7,7 +7,7 @@ import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
 import { registrationRoute } from './registration-routes.js';
 import { publicationRoute } from './publication.js';
-import { eventCollectionManifest, visitNorthwoodEvent } from '@duganlabs/greenput/visitnorthwood-events';
+import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
@@ -208,9 +208,10 @@ function withStyleNonce(renderedHtml, nonce) {
   return renderedHtml.replace('<style>', `<style nonce="${nonce}">`);
 }
 
-function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '' } = {}) {
+function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, allowScript = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '' } = {}) {
   const body = withStyleNonce(rendered.html, nonce)
-    .replace('<script data-bn="signup">', '<script data-bn="signup" nonce="' + nonce + '">');
+    .replace('<script data-bn="signup">', '<script data-bn="signup" nonce="' + nonce + '">')
+    .replace('<script data-bn="list-filter" nonce="BN_DIRECTORY_NONCE">', '<script data-bn="list-filter" nonce="' + nonce + '">');
   const extra = {
     'cache-control': cacheControl,
     ...(tenantId ? { 'x-greenput-tenant': tenantId } : {}),
@@ -218,7 +219,7 @@ function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, a
   };
   return new Response(body, {
     status,
-    headers: htmlHeaders(nonce, { allowTurnstile, allowFonts, extra }),
+    headers: htmlHeaders(nonce, { allowTurnstile, allowFonts, allowScript, extra }),
   });
 }
 
@@ -877,29 +878,55 @@ export function createTenantSiteWorker({
         ...renderHooks,
       };
 
-      let rendered;
+      let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false;
       try {
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
         // Only an explicitly enabled, published plain article can leave the
         // prelaunch allowlist. Neither flag is set by the Worker configuration.
         const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && env.TENANT_PUBLICATION_SITE === siteId &&
-          env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published';
-        const releasedCalendar = releasedSite && siteId === 'visitnorthwood' && pathname === '/events'
-          ? eventCollectionManifest(manifest, { registry }) : null;
-        const releasedArticle = releasedSite &&
-          /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname) &&
-          manifest.pages.some(page => page.path === pathname && page.sections.length === 1 &&
-            (siteId === 'boxsized' && page.sections[0].type === 'article' ||
-             siteId === 'visitnorthwood' && visitNorthwoodEvent(page)));
-        if (portfolio && !waitlist && !releasedArticle && !releasedCalendar && !(notice && manifest.pages.some(page =>
+          env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' && isEditorialSite(siteId);
+        const now = Date.now();
+        const choices = releasedSite ? articleCollections(siteId, registry) : [];
+        const publishedCollections = new Map();
+        if (releasedSite) for (const path of ['/articles', ...choices.map(choice => choice.path)]) {
+          const collection = collectionManifest(manifest, path, { registry, now });
+          if (collection) publishedCollections.set(path, collection);
+        }
+        if (releasedSite && ['/feed.xml', '/sitemap.xml'].includes(pathname) &&
+            !manifest.pages.some(page => page.path === pathname)) {
+          const feed = editorialFeed(manifest, url.origin, { registry, now });
+          if (feed) {
+            const content = pathname === '/feed.xml' ? feed.rss : feed.sitemap;
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
+            const etag = '"' + Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2,'0')).join('') + '"';
+            const unchanged = request.headers.get('if-none-match') === etag;
+            return new Response(method === 'HEAD' || unchanged ? null : content, {
+              status: unchanged ? 304 : 200,
+              headers: { ...baseSecurityHeaders(), etag, 'cache-control': 'public, max-age=0, must-revalidate',
+                'content-type': pathname === '/feed.xml' ? 'application/rss+xml; charset=utf-8' : 'application/xml; charset=utf-8' },
+            });
+          }
+        }
+        const releasedCollection = publishedCollections.get(pathname);
+        const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now });
+        if (portfolio && !waitlist && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
-        const published = releasedCalendar || (waitlist
+        editorialPage = Boolean(releasedCollection || releasedArticle);
+        listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted);
+        directoryFilter = Boolean(releasedCollection && pathname === '/directory' && siteId === 'visitnorthwood');
+        let published = releasedCollection || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
-        rendered = renderSitePage(published, pathname, hooks);
+        if (publishedCollections.size && (waitlist || editorialPage)) {
+          published = { ...published, header: { ...published.header, links: [...publishedCollections.keys()].map(path =>
+            ({ href: path, label: path === '/articles' ? 'Articles' : choices.find(choice => choice.path === path).title })) } };
+        }
+        rendered = renderSitePage(published, pathname, {
+          ...hooks, ...(editorialPage ? { turnstileSiteKey: '', directoryFilter } : {}),
+        });
       } catch {
         const notFound = renderNotFoundHtml({
           manifest,
@@ -919,7 +946,7 @@ export function createTenantSiteWorker({
           status: 304,
           headers: {
             etag: rendered.etag,
-            ...(siteId === 'visitnorthwood' && pathname === '/events' ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
+            ...(editorialPage ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
             'x-greenput-tenant': siteId,
             ...baseSecurityHeaders(),
           },
@@ -928,13 +955,16 @@ export function createTenantSiteWorker({
 
       const res = htmlResponse(rendered, nonce, {
         status: 200,
-        allowTurnstile: Boolean(turnstileSiteKey),
+        allowTurnstile: !editorialPage && Boolean(turnstileSiteKey),
+        allowScript: directoryFilter,
         allowFonts: publicGlass,
-        cacheControl: ownerHost ? 'no-store' : pathname === '/events' && siteId === 'visitnorthwood' ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
+        cacheControl: ownerHost ? 'no-store' : editorialPage ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
         tenantId: siteId,
         etag: rendered.etag,
       });
 
+      if (listedEditorial) res.headers.set('link', '<' + url.origin + pathname + '>; rel="canonical", <' +
+        url.origin + '/feed.xml>; rel="alternate"; type="application/rss+xml"');
       if (method === 'HEAD' || ownerHost || (!cmpConfig.enabled && !gtmOptIn)) {
         return res;
       }
