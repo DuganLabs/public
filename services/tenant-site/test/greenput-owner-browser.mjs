@@ -16,7 +16,8 @@ const origin = 'https://private.greenput.com';
 const api = 'https://api.greenput.com/api/admin/';
 const env = { OWNER_EMAILS: 'owner@example.com', OWNER_AUTH_SECRET: crypto.randomUUID() };
 const store = memoryTenantConfigStore();
-const gp = loadAllDomainConfigs().find(site => site.slug === 'greenput');
+const domains = loadAllDomainConfigs();
+const gp = domains.find(site => site.slug === 'greenput');
 store.publishVersion(1, gp.manifest, { slug: gp.slug });
 for (const h of gp.hostnames) store.registerHostname({ hostname: h.hostname, tenantId: 1, role: h.role, customDomainActive: true });
 const worker = createTenantSiteWorker({ store, enablePrivateApps: true });
@@ -79,6 +80,16 @@ try {
     assert.ok(await page.evaluate(() => [...document.fonts].some(f => f.status === 'loaded' && f.family.includes('Instrument Sans'))));
     const sites = page.getByRole('navigation', { name: 'Site workspaces' }).getByRole('link');
     assert.equal(await sites.count(), 11);
+    for (const { domain, slug } of domains) {
+      const mount = ['pendingbusiness', 't4bs'].includes(slug) ? '/owner' : '/';
+      const site = sites.filter({ hasText: domain });
+      assert.equal(await site.getAttribute('href'), 'https://private.' + domain + mount);
+    }
+    const portals = page.getByRole('navigation', { name: 'GreenPut portals' });
+    for (const [name, path] of [['Business portal', '/login'], ['Customer portal', '/portal/login']]) {
+      const link = portals.getByRole('link', { name, exact: true });
+      assert.equal(await link.getAttribute('href'), 'https://app.greenput.com' + path);
+    }
     assert.ok(await page.locator('.bar .brand').evaluate(el => {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let node; (node = walker.nextNode());) if (node.textContent.trim() === 'GreenPut') {
@@ -88,7 +99,15 @@ try {
       }
       return false;
     }), 'brand stays on one line');
-    assert.match(await page.locator('#activity-body').innerText(), /job/i);
+    const workspaces = page.getByRole('table', { name: 'Workspaces', exact: true });
+    const members = page.getByRole('table', { name: 'Users', exact: true });
+    await members.getByRole('rowheader', { name: 'Sample Owner' }).waitFor();
+    assert.deepEqual(await workspaces.getByRole('rowheader').allInnerTexts(), ['North Shore Services', 'Garden & Stone']);
+    assert.deepEqual(await members.getByRole('cell').allInnerTexts(), ['staff@example.com', 'Owner', 'North Shore Services']);
+    const activity = page.locator('#activity-body');
+    await activity.getByText('Job created', { exact: true }).waitFor();
+    await activity.getByText('North Shore Services', { exact: true }).waitFor();
+    assert.doesNotMatch(await activity.innerText(), /Sample Owner|staff@example/);
     assert.equal(await page.locator('#sec-flags, a[href="#sec-flags"]').count(), 0);
     assert.doesNotMatch(await page.locator('main').innerText(), /electrical panel|intake_panel_photo/i);
     const theme = page.locator('footer [data-bn=appearance]');
@@ -144,6 +163,8 @@ try {
     await page.getByRole('button', { name: 'Sign in with admin passkey' }).waitFor();
     assert.equal(await sites.count(), 11);
     assert.equal(await details.count(), 0);
+    assert.equal(await page.getByRole('table').count(), 0);
+    assert.equal(await activity.getByText('Job created', { exact: true }).count(), 0);
     assert.deepEqual(errors.filter(e => !e.includes('401')), []);
     await capture('api-signed-out');
     await page.close();
