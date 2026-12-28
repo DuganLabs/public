@@ -10,6 +10,8 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
 /* A long option at 200% text must not expand the editor's implicit grid track. */
 .revision-workspace .workspace-section form{grid-template-columns:minmax(0,1fr)}
 .revision-workspace .lf-row{min-inline-size:0}
+.revision-workspace .editorial-discovery{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--spacing-4);min-inline-size:0;padding:0;margin:0;border:0}
+.revision-workspace .editorial-discovery legend{font:var(--font-headline);padding:0;margin-block-end:var(--spacing-2)}
 .workspace-section{padding:var(--spacing-5);border-radius:var(--size-radius-lg);
   color:var(--glass-ink);background:var(--glass-pane);box-shadow:var(--glass-shadow)}
 .workspace-section :is(h2,h3,p){margin:0}
