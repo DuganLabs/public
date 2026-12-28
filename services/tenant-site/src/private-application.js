@@ -221,7 +221,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       });
       if (overview && !url.search) {
         if (!read) return fail(405,'method-not-allowed');
-        return await tenantOverview(tenant,env,{links,brand,nonce,head:request.method === 'HEAD'});
+        return await tenantOverview(tenant,env,{links,brand,nonce,entry,head:request.method === 'HEAD'});
       }
       if (!read || url.search) return fail(404,'not-found');
       return page(actionPage(brand,{nonce,title:'Administration',text:'Choose a workspace.',links:[
