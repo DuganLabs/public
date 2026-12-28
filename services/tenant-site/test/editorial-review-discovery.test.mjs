@@ -200,3 +200,18 @@ for(const site of ['boxsized','visitnorthwood','warrenmd','warrendugan'])test('r
   assert.equal((await x.run(x.domain+'/articles/held')).status,200);assert.equal((await x.run(x.domain+'/articles/added')).status,404);
   clock.mock.restore();
 });
+
+// The server rejects a multiline search description without losing the
+// submitted choice; a stale retry displays only the newer saved revision.
+test('metadata correction keeps the raw leading newline and does not replay a stale draft',async t=>{
+  const x=await editorialFixture(t,'boxsized');assert.equal((await x.article(entry)).status,303);const first=await x.publish();await x.launch();
+  const edit=x.editor+'/articles';const rejected=await x.article({...entry,editing:entry.slug,searchTitle:'Review title',searchDescription:'\nPasted summary.\nAnother line.',listing:'unlisted'});
+  assert.equal(rejected.status,422);const html=await rejected.text();
+  assert.match(html,/aria-describedby="revision-error search-discovery-help" aria-invalid="true" autofocus/);
+  assert.match(html,/<textarea[^>]*name="searchDescription"[^>]*>\n\nPasted summary\.\nAnother line\.<\/textarea>/);
+  assert.match(html,/id="revision-error"/);assert.match(html,/value="unlisted" selected/);assert.match(html,/value="Review title"/);assert.equal(x.draftVersion(),first);
+  const stale=await x.form(edit+'?edit='+entry.slug);
+  assert.equal((await x.article({...entry,editing:entry.slug,searchTitle:'Newer saved title'})).status,303);
+  const conflict=await stale('article',{...entry,editing:entry.slug,searchDescription:'\nUnsubmitted older text',searchTitle:'Stale title',listing:'unlisted'});
+  assert.equal(conflict.status,409);const current=await conflict.text();assert.match(current,/Newer saved title/);assert.doesNotMatch(current,/Stale title|Unsubmitted older text|autofocus|aria-invalid="true"/);
+});

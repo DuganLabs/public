@@ -120,6 +120,7 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
     const state = await publisher.read();
     if (submitted && submitted.generation !== state.generation) {
       status = 409;
+      invalidField = undefined;
       error = 'This site changed in another window. Review the latest draft before continuing.';
     }
     const retry = status === 422 && !state.invalidDraft;

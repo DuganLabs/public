@@ -123,7 +123,7 @@ test('drift check fails when a form collects an undeclared field', () => {
 test('CLI --check fails on a real source edit that adds a form field, and on artifact drift', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'f12-'));
   try {
-    for (const rel of ['apps', 'libs/basenative/src/render.js', 'libs/greenput/src', 'services/leads/src', 'services/tenant-site/src/private-hosts.js', 'services/tenant-site/src/archive.js', 'services/tenant-site/tenants', 'docs/compliance/privacy']) {
+    for (const rel of ['apps', 'libs/basenative/src/render.js', 'libs/basenative/src/project-inquiry.js', 'libs/greenput/src', 'services/leads/src', 'services/tenant-site/src/private-hosts.js', 'services/tenant-site/src/archive.js', 'services/tenant-site/tenants', 'docs/compliance/privacy']) {
       cpSync(resolve(ROOT, rel), resolve(tmp, rel), {
         recursive: true,
         filter: (p) => !/(?:^|[\\/])(node_modules|\.git|dist)(?:[\\/]|$)/.test(p),

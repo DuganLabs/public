@@ -62,6 +62,20 @@ describe('CreateChangeOrderSchema', () => {
 });
 
 describe('DecideChangeOrderSchema', () => {
+  it('keeps an optional reviewed job total in nonnegative whole cents, including zero', () => {
+    expect(DecideChangeOrderSchema.parse({ expectedJobTotal: 0 })).toEqual({
+      note: '',
+      expectedJobTotal: 0,
+    });
+    const decision = { note: 'Reviewed', expectedJobTotal: 28001 };
+    expect(DecideChangeOrderSchema.parse(decision)).toEqual(decision);
+    for (const total of [-1, 1.5, '28001', null, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(
+        DecideChangeOrderSchema.safeParse({ expectedJobTotal: total }).success,
+      ).toBe(false);
+    }
+  });
+
   it('note is optional and bounded', () => {
     expect(DecideChangeOrderSchema.parse({})).toEqual({ note: '' });
     expect(

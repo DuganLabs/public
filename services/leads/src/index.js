@@ -27,6 +27,7 @@ import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
 import { requestDoi, doiAction, confirmCode } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
+import { projectInquiries } from './project-inquiries.js';
 import { handleConsentRoute } from './consent-ledger.js';
 import { invitationCandidates } from './invitation-candidates.js';
 import { handleOptOutRoute } from './opt-out.js';
@@ -65,7 +66,7 @@ export function secretFor(env, siteKey) {
   return env.TURNSTILE_SECRET_KEY || '';
 }
 
-export async function verifyTurnstile(env, token, ip, fetchImpl = fetch, siteKey = '') {
+export async function verifyTurnstile(env, token, ip, fetchImpl = fetch, siteKey = '', expected = null) {
   const secret = secretFor(env, siteKey);
   if (!secret) return false; // fail closed
   if (!token) return false;
@@ -75,7 +76,7 @@ export async function verifyTurnstile(env, token, ip, fetchImpl = fetch, siteKey
   if (ip) body.set('remoteip', ip);
   const r = await fetchImpl(SITEVERIFY, { method: 'POST', body });
   const j = await r.json().catch(() => ({}));
-  return j.success === true;
+  return j.success === true && (!expected || (j.hostname === expected.hostname && j.action === expected.action));
 }
 
 // Non-blocking new-lead ping. Both vars must be set (Doppler duganlabs/prd_leads
@@ -364,6 +365,9 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.startsWith('/project-inquiries/')) {
+        return await projectInquiries(request, env, url, { secretFor, verifyTurnstile });
+      }
       if (request.method === 'POST' && url.pathname === '/lead') {
         // T32: intake latency per accepted submit (a stored or duplicate signup), attributed to the site's domain.
         const t0 = Date.now();

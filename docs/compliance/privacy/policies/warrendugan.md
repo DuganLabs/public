@@ -16,7 +16,8 @@ DuganLabs (GreenPut) (Controller / Business (CCPA)).
 - owner_credentials: Owner account identifier (passkey login); Owner enrollment token (fields: setupToken, username)
 - owner_search: Owner search filter (lead source); Owner search query (lead email or name) (fields: q, source)
 - security_signals: Internet activity (bot-check token) (fields: cf-turnstile-response)
-- verification: Verification code (double opt-in) (fields: code)
+- service_request: Project correspondence (fields: question)
+- verification: Published project reference; Request verification; Verification code (double opt-in) (fields: code, csrf, digest, version)
 
 ## Sources
 
@@ -28,6 +29,7 @@ DuganLabs (GreenPut) (Controller / Business (CCPA)).
 - Consumer lead intake, spam/dedup screening, and routing to a matched service contractor (lawful basis: consent, GDPR Art. 6(1)(a))
 - Email subscription double opt-in verification and transactional/marketing email delivery (lawful basis: consent, GDPR Art. 6(1)(a))
 - Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle (lawful basis: legitimate_interests, GDPR Art. 6(1)(f) & Art. 32)
+- Review a question about a published WarrenDugan project and respond only to that inquiry (lawful basis: consent, Proposed consent basis pending review before activation)
 - Immutable proof of consumer consent grants, PEWC disclosure versions, and revocations (lawful basis: legal_obligation, GDPR Art. 6(1)(c) & Art. 7(1))
 
 ## Sale or sharing
@@ -43,11 +45,13 @@ No sensitive personal information category is collected by these forms; pending 
 - cloudflare_email_sending
 - cloudflare_infrastructure
 - internal_compliance_only
+- internal_owner_only
 - matched_contractor_under_terms
 - regulators_on_lawful_request
 
 ## International transfers
 
+- Proposed Cloudflare processing pending review
 - US / Cloudflare D1
 - US / Cloudflare D1 managed backups
 - US / Cloudflare global edge
@@ -64,6 +68,7 @@ No sensitive personal information category is collected by these forms; pending 
 | Exact consent wording versions shown on forms | 4 years | after last use | kept unchanged (append-only record) for the stated period |
 | Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent) | 4 years | after the lead is closed or the last contact, whichever is later | personal details removed; consent-proof stub kept |
 | Owner passkey credentials (owner email, public key) | 1 year | after last use | managed outside the retention job (documented separately) |
+| Project questions, contact details and review evidence (draft subject to approval) | 1 year | after last use | managed outside the retention job (documented separately) |
 
 ## Your California rights (CCPA/CPRA)
 

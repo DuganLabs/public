@@ -156,6 +156,13 @@
     padding-inline: 1.25rem;
     text-transform: none;
   }
+  /* Keep the primary destinations visible in a compact desktop rail.
+     Tighten only the surrounding space. Shorter windows still scroll. */
+  @media (max-height: 60rem) {
+    [data-bn-shell] [data-bn-shell-rail] [data-bn-rail-brand] { padding-block: var(--gp-space-2); }
+    [data-bn-shell-rail] [data-bn-nav-group-label] { padding-block: var(--gp-space-2) 0; }
+    [data-bn-shell-rail] [data-bn-rail-foot] { padding-block: var(--gp-space-2); }
+  }
   [data-bn-shell] [data-bn-nav-group] a {
     border-inline-start: none;
     margin-inline: .5rem;

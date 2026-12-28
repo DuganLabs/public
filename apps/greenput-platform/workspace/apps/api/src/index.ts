@@ -14,6 +14,8 @@ import { jobsRouter } from './routes/jobs';
 import { customersRouter } from './routes/customers';
 import { campaignsRouter } from './routes/campaigns';
 import { workspaceRouter } from './routes/workspace';
+import { servicesRoute } from './routes/services';
+import { serviceAuthoringEnabled } from './lib/service-authoring';
 import { otpRouter } from './routes/otp';
 import { chatRouter } from './routes/chat';
 import { adminRouter } from './routes/admin';
@@ -59,7 +61,10 @@ import { applySessionRenewal } from './lib/session';
 
 export { ChatRoom } from './durable-objects/chat-room';
 
-const router = Router();
+// Middleware may use fewer arguments than the route it protects. Keep the
+// Worker call signature when the first handler only consumes the request.
+type WorkerArgs = [env: Env, ctx: ExecutionContext];
+const router = Router<IRequest, WorkerArgs, Response>();
 
 // ── CORS preflight ────────────────────────────────────────────
 // Exactly the static policy in middleware/auth.ts, preflight included.
@@ -109,85 +114,96 @@ router.post('/api/portal/providers/:workspaceId/connect', invitationRequired);
 //
 // Both ride the general 60-a-minute budget instead. Passkey verification
 // and invitation acceptance stay under authRateLimit.
-router.post(
+router.post<IRequest, WorkerArgs>(
   '/api/auth/webauthn/login/options',
   generalRateLimit,
   (req: IRequest, env: Env) =>
     webauthnRouter.fetch(req as unknown as Request, env),
 );
-router.post('/api/auth/logout', generalRateLimit, (req: IRequest, env: Env) =>
-  authRouter.fetch(req as unknown as Request, env),
+router.post<IRequest, WorkerArgs>(
+  '/api/auth/logout',
+  generalRateLimit,
+  (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
 );
 
 // WebAuthn register & credential management need auth; login is public
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/auth/webauthn/register/*',
   requireAuth,
   (req: IRequest, env: Env) =>
     webauthnRouter.fetch(req as unknown as Request, env),
 );
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/auth/webauthn/credentials*',
   generalRateLimit,
   requireAuth,
   (req: IRequest, env: Env) =>
     webauthnRouter.fetch(req as unknown as Request, env),
 );
-router.all('/api/auth/webauthn/*', authRateLimit, (req: IRequest, env: Env) =>
-  webauthnRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/auth/webauthn/*',
+  authRateLimit,
+  (req: IRequest, env: Env) =>
+    webauthnRouter.fetch(req as unknown as Request, env),
 );
 // Managing your own recovery number and anti-Sybil onboarding phone verification
 // require an authenticated session; account recovery itself is public.
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/auth/otp/recovery*',
   otpRateLimit,
   requireAuth,
   (req: IRequest, env: Env) => otpRouter.fetch(req as unknown as Request, env),
 );
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/auth/otp/verify/*',
   otpRateLimit,
   requireAuth,
   (req: IRequest, env: Env) => otpRouter.fetch(req as unknown as Request, env),
 );
-router.all('/api/auth/otp/*', otpRateLimit, (req: IRequest, env: Env) =>
-  otpRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/auth/otp/*',
+  otpRateLimit,
+  (req: IRequest, env: Env) => otpRouter.fetch(req as unknown as Request, env),
 );
 // Teammate invitations (GP-008). Both public — the holder has no session
 // yet — and both ahead of the /api/auth/* catch-all. The preview is fired on
 // mount by the accept screen, so like login/options it rides the general
 // budget; accepting burns a token and mints a session, which is a
 // credential submission and spends the auth budget.
-router.get(
+router.get<IRequest, WorkerArgs>(
   '/api/auth/invite/:token',
   generalRateLimit,
   (req: IRequest, env: Env) =>
     invitationsRouter.fetch(req as unknown as Request, env),
 );
-router.post(
+router.post<IRequest, WorkerArgs>(
   '/api/auth/invite/:token/accept',
   authRateLimit,
   (req: IRequest, env: Env) =>
     invitationsRouter.fetch(req as unknown as Request, env),
 );
 // Email verification endpoints (public token verify + authenticated resend)
-router.get(
+router.get<IRequest, WorkerArgs>(
   '/api/auth/email/verify',
   generalRateLimit,
   (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
 );
-router.post(
+router.post<IRequest, WorkerArgs>(
   '/api/auth/email/send-verification',
   generalRateLimit,
   requireAuth,
   (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
 );
 // /me requires auth middleware to populate req.user — must be before the catch-all
-router.get('/api/auth/me', requireAuth, (req: IRequest, env: Env) =>
-  authRouter.fetch(req as unknown as Request, env),
+router.get<IRequest, WorkerArgs>(
+  '/api/auth/me',
+  requireAuth,
+  (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
 );
-router.all('/api/auth/*', authRateLimit, (req: IRequest, env: Env) =>
-  authRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/auth/*',
+  authRateLimit,
+  (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
 );
 // WebSocket upgrade for chat rooms (GP-055). Session-cookie authenticated
 // like every other /api/chat route: the browser sends `gp_session` on the
@@ -195,8 +211,10 @@ router.all('/api/auth/*', authRateLimit, (req: IRequest, env: Env) =>
 // the cookie is SameSite=Lax with Domain=.greenput.com. Registered ahead of
 // the requireAuth catch-all below because the DO's 101 must not pass through
 // the sub-router dispatch that wraps every other response.
-router.get('/api/chat/rooms/:id/ws', requireAuth, (req: IRequest, env: Env) =>
-  chatRouter.fetch(req as unknown as Request, env),
+router.get<IRequest, WorkerArgs>(
+  '/api/chat/rooms/:id/ws',
+  requireAuth,
+  (req: IRequest, env: Env) => chatRouter.fetch(req as unknown as Request, env),
 );
 
 // ── Admin routes ──────────────────────────────────────────────
@@ -216,7 +234,7 @@ router.get('/api/chat/rooms/:id/ws', requireAuth, (req: IRequest, env: Env) =>
 // alone among the auth mounts.
 //
 // Admin passkey registration requires an admin session
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/admin/auth/webauthn/register/*',
   generalRateLimit,
   requireAdmin,
@@ -224,14 +242,14 @@ router.all(
     adminRouter.fetch(req as unknown as Request, env),
 );
 // Mints a challenge, fired on mount by the sign-in screen — not a submission
-router.post(
+router.post<IRequest, WorkerArgs>(
   '/api/admin/auth/webauthn/login/options',
   generalRateLimit,
   (req: IRequest, env: Env) =>
     adminRouter.fetch(req as unknown as Request, env),
 );
 // /me requires admin session — must be before the catch-all
-router.get(
+router.get<IRequest, WorkerArgs>(
   '/api/admin/auth/me',
   generalRateLimit,
   requireAdmin,
@@ -240,13 +258,13 @@ router.get(
 );
 // Public reads/teardown of the caller's own session — must be before the
 // catch-all so they do not spend the credential budget
-router.get(
+router.get<IRequest, WorkerArgs>(
   '/api/admin/auth/status',
   generalRateLimit,
   (req: IRequest, env: Env) =>
     adminRouter.fetch(req as unknown as Request, env),
 );
-router.post(
+router.post<IRequest, WorkerArgs>(
   '/api/admin/auth/logout',
   generalRateLimit,
   (req: IRequest, env: Env) =>
@@ -254,35 +272,44 @@ router.post(
 );
 // What is left is the guessable surface: setup (gated on ADMIN_SETUP_TOKEN by
 // requireAdminSetupToken inside the router) and webauthn/login/verify.
-router.all('/api/admin/auth/*', authRateLimit, (req: IRequest, env: Env) =>
-  adminRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/admin/auth/*',
+  authRateLimit,
+  (req: IRequest, env: Env) =>
+    adminRouter.fetch(req as unknown as Request, env),
 );
 // Feature flags are a platform-wide setting, so they live under the platform
 // admin's authority, not a workspace role (GP-107). Registered before the
 // catch-all below, which would otherwise hand them to adminRouter.
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/admin/feature-flags*',
   requireAdmin,
   (req: IRequest, env: Env) =>
     featureFlagsRouter.fetch(req as unknown as Request, env),
 );
 // All other admin endpoints require admin session
-router.all('/api/admin/*', requireAdmin, (req: IRequest, env: Env) =>
-  adminRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/admin/*',
+  requireAdmin,
+  (req: IRequest, env: Env) =>
+    adminRouter.fetch(req as unknown as Request, env),
 );
 
 // ── Monitoring routes ─────────────────────────────────────────
 // Client-side error ingestion: any authenticated user can POST a batch.
 // Read endpoints (GET) remain admin-only.
-router.post(
+router.post<IRequest, WorkerArgs>(
   '/api/monitoring/errors',
   authRateLimit,
   requireAuth,
   (req: IRequest, env: Env) =>
     monitoringRouter.fetch(req as unknown as Request, env),
 );
-router.all('/api/monitoring/*', requireAdmin, (req: IRequest, env: Env) =>
-  monitoringRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/monitoring/*',
+  requireAdmin,
+  (req: IRequest, env: Env) =>
+    monitoringRouter.fetch(req as unknown as Request, env),
 );
 
 // The share card and the square mark used to be served from here under
@@ -295,13 +322,16 @@ router.all('/api/monitoring/*', requireAdmin, (req: IRequest, env: Env) =>
 // The homeowner filling in an enrichment form is never logged in. Must be
 // registered BEFORE the /api/public/* catch-all below, which would otherwise
 // swallow it.
-router.all('/api/public/intake/*', publicRateLimit, (req: IRequest, env: Env) =>
-  publicIntakeRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/public/intake/*',
+  publicRateLimit,
+  (req: IRequest, env: Env) =>
+    publicIntakeRouter.fetch(req as unknown as Request, env),
 );
 
 // ── Public consent revocation (no auth — the consumer STOP path) ──
 // Must precede the /api/public/* catch-all below.
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/public/consent/*',
   publicRateLimit,
   (req: IRequest, env: Env) =>
@@ -309,8 +339,11 @@ router.all(
 );
 
 // ── Public lead capture / workspace info (no auth) ──────────
-router.all('/api/public/*', publicRateLimit, (req: IRequest, env: Env) =>
-  publicRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/public/*',
+  publicRateLimit,
+  (req: IRequest, env: Env) =>
+    publicRouter.fetch(req as unknown as Request, env),
 );
 
 // ── Public webhook endpoint (signature-verified, no session) ──
@@ -325,8 +358,11 @@ router.post('/api/webhooks/twilio/sms', (req: IRequest, env: Env) =>
 );
 
 // ── Customer portal routes (own auth via gp_portal cookie) ───
-router.all('/api/portal/*', publicRateLimit, (req: IRequest, env: Env) =>
-  portalRouter.fetch(req as unknown as Request, env),
+router.all<IRequest, WorkerArgs>(
+  '/api/portal/*',
+  publicRateLimit,
+  (req: IRequest, env: Env) =>
+    portalRouter.fetch(req as unknown as Request, env),
 );
 
 // ── Public health check (must be BEFORE the auth catch-all below) ──
@@ -362,7 +398,7 @@ router.get('/api/health', async (_req: IRequest, env: Env) => {
 // apiKeyAuth runs first: if a Bearer gp_ token is present it authenticates
 // via API key and skips session auth; otherwise it falls through so
 // requireAuth can check the session cookie.
-router.all(
+router.all<IRequest, WorkerArgs>(
   '/api/*',
   generalRateLimit,
   apiKeyAuth,
@@ -384,6 +420,11 @@ router.all(
       return customersRouter.fetch(req as unknown as Request, env);
     if (url.pathname.startsWith('/api/campaigns'))
       return campaignsRouter.fetch(req as unknown as Request, env);
+    if (url.pathname === '/api/services') {
+      if (url.search || !serviceAuthoringEnabled(req.workspaceId, env))
+        return error('Not found', 404, 'NOT_FOUND');
+      return servicesRoute(req as unknown as Request, env);
+    }
     if (url.pathname.startsWith('/api/workspace'))
       return workspaceRouter.fetch(req as unknown as Request, env);
     if (url.pathname.startsWith('/api/billing'))

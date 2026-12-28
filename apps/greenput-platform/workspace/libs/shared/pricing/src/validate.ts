@@ -288,7 +288,10 @@ export function validate(
           ...(avail.get(p) || []),
           ...produces(states.get(p) || ({} as Record<string, never>)),
         ]);
-        next = next === null ? s : new Set([...next].filter((k) => s.has(k)));
+        next =
+          next === null
+            ? s
+            : new Set([...next].filter((k: string) => s.has(k)));
       }
       if (next && next.size !== (avail.get(id) as Set<string>).size) {
         avail.set(id, next);

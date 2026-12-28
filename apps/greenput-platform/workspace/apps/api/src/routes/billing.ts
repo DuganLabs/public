@@ -54,7 +54,7 @@ billingRouter.get('/status', async (req: IRequest, env: Env) => {
 });
 
 // GET /api/billing/meter — per-lead meter ledger summary (admin+)
-billingRouter.get(
+billingRouter.get<IRequest, [Env]>(
   '/meter',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -82,7 +82,7 @@ billingRouter.get(
 // to the saved card. This is not a schedule: the contractor (or an admin)
 // asks for it after adding a card or replacing a declined one. GET /meter
 // stays free of side effects.
-billingRouter.post(
+billingRouter.post<IRequest, [Env]>(
   '/lead-fees/collect',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -96,7 +96,7 @@ billingRouter.post(
 );
 
 // GET /api/billing/usage — prepaid SMS balance. No side effects.
-billingRouter.get(
+billingRouter.get<IRequest, [Env]>(
   '/usage',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -108,7 +108,7 @@ billingRouter.get(
 );
 
 // PATCH /api/billing/usage — top-up amount and threshold. Does not charge.
-billingRouter.patch(
+billingRouter.patch<IRequest, [Env]>(
   '/usage',
   requireRole('admin'),
   validate(UpdateUsageBalanceSchema),
@@ -144,7 +144,7 @@ billingRouter.patch(
 );
 
 // GET /api/billing/subscription — current subscription (admin+)
-billingRouter.get(
+billingRouter.get<IRequest, [Env]>(
   '/subscription',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -164,7 +164,7 @@ billingRouter.get(
 );
 
 // POST /api/billing/subscribe — create subscription (owner only)
-billingRouter.post(
+billingRouter.post<IRequest, [Env]>(
   '/subscribe',
   requireRole('owner'),
   validate(SubscribeBillingSchema),
@@ -279,7 +279,7 @@ billingRouter.post(
 );
 
 // POST /api/billing/cancel — cancel subscription (owner only)
-billingRouter.post(
+billingRouter.post<IRequest, [Env]>(
   '/cancel',
   requireRole('owner'),
   async (req: IRequest, env: Env) => {
@@ -321,7 +321,7 @@ billingRouter.post(
 );
 
 // POST /api/billing/portal — redirect to Stripe Customer Portal (admin+)
-billingRouter.post(
+billingRouter.post<IRequest, [Env]>(
   '/portal',
   requireRole('admin'),
   validate(BillingPortalSchema),
@@ -372,7 +372,7 @@ billingRouter.post(
 // the next accept, or after one that could not be collected. The
 // subscription portal above stays unchanged: it still refuses when there
 // is no customer, because that button means "manage the subscription."
-billingRouter.post(
+billingRouter.post<IRequest, [Env]>(
   '/payment-method',
   requireRole('admin'),
   validate(BillingPortalSchema),
@@ -487,7 +487,7 @@ billingRouter.get('/config', async (_req: IRequest, env: Env) => {
 
 // POST /api/billing/checkout — Create a Stripe Test Mode Checkout Session
 // supporting cards, Apple Pay, and Google Pay.
-billingRouter.post(
+billingRouter.post<IRequest, [Env]>(
   '/checkout',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -591,7 +591,7 @@ billingRouter.post(
 );
 
 // POST /api/billing/invoices — Create, finalize, and optionally send a Stripe Test Mode Invoice
-billingRouter.post(
+billingRouter.post<IRequest, [Env]>(
   '/invoices',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {

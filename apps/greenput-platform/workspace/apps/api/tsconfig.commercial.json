@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022"],
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "skipLibCheck": false,
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "files": [
+    "src/routes/jobs.ts",
+    "src/routes/services.ts",
+    "src/routes/availability.ts",
+    "src/routes/change-orders.ts",
+    "src/routes/dashboard.ts",
+    "src/routes/payments.ts",
+    "src/routes/intake.ts"
+  ]
+}

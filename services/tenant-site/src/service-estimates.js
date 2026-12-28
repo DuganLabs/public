@@ -7,11 +7,10 @@ import { bnRelationship } from '@duganlabs/basenative/relationship';
 import { canAccessExperience, TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
 import { readBoundedText } from '@duganlabs/greenput/tenant-request';
 import { compileServiceDefinition } from '../../../apps/greenput-platform/workspace/libs/shared/pricing/src/service-definition.ts';
-import { DURATION_GRANULARITY_MINUTES } from '../../../apps/greenput-platform/workspace/libs/shared/pricing/src/duration.ts';
-import { SLOT_GRID_MINUTES } from '../../../apps/greenput-platform/workspace/libs/shared/scheduling/src/slots.ts';
 import {
   ELIGIBLE_SERVICES_SQL,
   SERVICE_READY_SQL,
+  SERVICE_SCHEDULE_SQL as scheduleSql,
   validZone,
 } from '../../../apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts';
 import { OUTSTANDING_LEAD_FEES_SQL } from '../../../apps/greenput-platform/workspace/libs/shared/models/src/lead-receive-gate.ts';
@@ -76,23 +75,6 @@ function checkedDefinition(value, slug) {
   );
 }
 
-// The shared readiness check measures a window's length. For this one-path
-// service format the job also has to start on the local grid, with room
-// after the rounded duration for travel. Live capacity remains with offerSlots.
-const minutes = column => `(substr(${column},1,2)*60 + substr(${column},4,2))`;
-const roundUp = (value, grid) => `((${value} + ${grid - 1}) / ${grid}) * ${grid}`;
-const scheduleSql = `typeof(w.concurrent_jobs)='integer' AND w.concurrent_jobs>=1
-  AND typeof(w.travel_buffer_minutes) IN ('integer','real') AND w.travel_buffer_minutes>=0
-  AND typeof(w.booking_lead_hours) IN ('integer','real')
-  AND typeof(w.booking_horizon_days) IN ('integer','real')
-  AND w.booking_lead_hours>=0 AND w.booking_lead_hours<w.booking_horizon_days*24
-  AND EXISTS (SELECT 1 FROM workspace_availability a
-    WHERE a.workspace_id=w.id AND typeof(a.weekday)='integer' AND a.weekday BETWEEN 0 AND 6 AND a.is_open=1
-      AND a.opens_at GLOB '[0-2][0-9]:[0-5][0-9]' AND a.opens_at<'24:00'
-      AND a.closes_at GLOB '[0-2][0-9]:[0-5][0-9]' AND a.closes_at<'24:00'
-      AND ${roundUp(minutes('a.opens_at'), SLOT_GRID_MINUTES)}
-        + ${roundUp("json_extract(r.definition_json,'$.durationMinutes')", DURATION_GRANULARITY_MINUTES)}
-        + w.travel_buffer_minutes <= ${minutes('a.closes_at')})`;
 export const estimateServicesSql = `${ELIGIBLE_SERVICES_SQL} AND ${scheduleSql}`;
 
 // Start from the bounded list of approved mappings. Only the estimate query

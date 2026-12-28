@@ -11,6 +11,7 @@
  */
 
 export * from './types.ts';
+export { compileServiceDefinition } from './service-definition.ts';
 export { rcGet, rcNum, catGet } from './rate-card.ts';
 export { evalPredicate, readVarOf, rawValue } from './predicates.ts';
 export { inlineFragments, resolveTerminal, edgesOf } from './graph.ts';
@@ -56,6 +57,10 @@ export type {
 } from './session.ts';
 export {
   listPublishedFlows,
+  listEligibleServices,
+  loadEligibleService,
+  SERVICE_READY_SQL,
+  SERVICE_SCHEDULE_SQL,
   loadFlow,
   loadFlowByVersion,
   createSession,
@@ -91,6 +96,7 @@ export {
 export type { CreateLeadInput, LeadFromQuote } from './lead.ts';
 export type {
   D1Like,
+  EligibleService,
   D1StatementLike,
   FsmRow,
   FsmVersionRow,
@@ -139,7 +145,11 @@ export {
   reloadReview,
   resolvePhotoReview,
 } from './review.ts';
-export type { Band, ResolveInput, ResolveOutcome } from './review.ts';
+export type {
+  Band as ReviewBand,
+  ResolveInput,
+  ResolveOutcome,
+} from './review.ts';
 export {
   PANEL_PHOTO_FLAG,
   createD1Provider,

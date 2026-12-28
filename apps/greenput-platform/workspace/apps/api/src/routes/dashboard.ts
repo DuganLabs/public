@@ -6,43 +6,48 @@ export const dashboardRouter = Router({ base: '/api/dashboard' });
 
 dashboardRouter.get('/stats', async (req: IRequest, env: Env) => {
   const workspaceId = (req as any).workspaceId;
+  const asOf = new Date().toISOString();
 
   const [leads, jobs, revenue, conversion, activity] = await Promise.all([
     // New leads this month
     env.DB.prepare(
       `
-      SELECT COUNT(*) AS total,
-        SUM(CASE WHEN created_at >= date('now', 'start of month') THEN 1 ELSE 0 END) AS this_month,
-        SUM(CASE WHEN created_at >= date('now', 'start of month', '-1 month')
-                  AND created_at < date('now', 'start of month') THEN 1 ELSE 0 END) AS last_month
-      FROM leads WHERE workspace_id = ?
+      SELECT
+        SUM(CASE WHEN julianday(created_at) >= julianday(as_of, 'start of month') THEN 1 ELSE 0 END) AS this_month,
+        SUM(CASE WHEN julianday(created_at) < julianday(as_of, 'start of month') THEN 1 ELSE 0 END) AS last_month
+      FROM leads CROSS JOIN (SELECT ? AS as_of)
+      WHERE workspace_id = ?
+        AND julianday(created_at) BETWEEN julianday(as_of, 'start of month', '-1 month') AND julianday(as_of)
     `,
     )
-      .bind(workspaceId)
-      .first<{ total: number; this_month: number; last_month: number }>(),
+      .bind(asOf, workspaceId)
+      .first<{ this_month: number; last_month: number }>(),
 
-    // Active jobs
+    // Active jobs due by seven days from now, including overdue work.
     env.DB.prepare(
       `
       SELECT COUNT(*) AS active,
-        SUM(CASE WHEN scheduled_end <= date('now', '+7 days') THEN 1 ELSE 0 END) AS due_this_week
+        SUM(CASE WHEN julianday(scheduled_end) <= julianday(?, '+7 days') THEN 1 ELSE 0 END) AS due_this_week
       FROM jobs WHERE workspace_id = ? AND status IN ('scheduled','in_progress')
     `,
     )
-      .bind(workspaceId)
+      .bind(asOf, workspaceId)
       .first<{ active: number; due_this_week: number }>(),
 
-    // Revenue this month vs last
+    // Jobs marked paid, in cents. Use the same clock as the mark action.
+    // Include the request instant and compare against the full prior UTC
+    // month. Parse timestamps so offsets and SQL timestamps sort correctly.
     env.DB.prepare(
       `
       SELECT
-        SUM(CASE WHEN paid_at >= date('now', 'start of month') THEN total ELSE 0 END) AS this_month,
-        SUM(CASE WHEN paid_at >= date('now', 'start of month', '-1 month')
-                  AND paid_at < date('now', 'start of month') THEN total ELSE 0 END) AS last_month
-      FROM jobs WHERE workspace_id = ? AND status IN ('paid')
+        SUM(CASE WHEN julianday(paid_at) >= julianday(as_of, 'start of month') THEN total ELSE 0 END) AS this_month,
+        SUM(CASE WHEN julianday(paid_at) < julianday(as_of, 'start of month') THEN total ELSE 0 END) AS last_month
+      FROM jobs CROSS JOIN (SELECT ? AS as_of)
+      WHERE workspace_id = ? AND status = 'paid'
+        AND julianday(paid_at) BETWEEN julianday(as_of, 'start of month', '-1 month') AND julianday(as_of)
     `,
     )
-      .bind(workspaceId)
+      .bind(asOf, workspaceId)
       .first<{ this_month: number; last_month: number }>(),
 
     // Conversion rate: converted / total leads (last 90 days)
@@ -51,11 +56,11 @@ dashboardRouter.get('/stats', async (req: IRequest, env: Env) => {
       SELECT
         COUNT(*) AS total,
         SUM(CASE WHEN status = 'converted' THEN 1 ELSE 0 END) AS converted
-      FROM leads
-      WHERE workspace_id = ? AND created_at >= date('now', '-90 days')
+      FROM leads CROSS JOIN (SELECT ? AS as_of)
+      WHERE workspace_id = ? AND julianday(created_at) BETWEEN julianday(as_of, '-90 days') AND julianday(as_of)
     `,
     )
-      .bind(workspaceId)
+      .bind(asOf, workspaceId)
       .first<{ total: number; converted: number }>(),
 
     // Recent activity

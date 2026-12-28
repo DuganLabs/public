@@ -4,10 +4,19 @@ import { createRequire } from 'node:module';
 import { CMP_COOKIE_NAME, encodeConsentCookieValue } from '@duganlabs/greenput/cmp';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
 import { editorialFixture, story } from './_editorial-collections.mjs';
+import { observeJourney, trackDocument } from './_journeys.mjs';
+import { fingerprint } from './_compiled-worker.mjs';
+import { fileURLToPath } from 'node:url';
 import { interceptRenewal } from './_renewal-navigation.mjs';
 const { chromium }=createRequire(new URL('../../../tools/audit/package.json',import.meta.url))('playwright');
 test('generated BoxSized index filters only published credits and remains useful without scripts',async t=>{
+  const journeySelected = process.env.TENANT_JOURNEY === 'boxsized';
+  if (journeySelected) {
+    assert.equal(process.env.TENANT_WORKER_SHA256, fingerprint().sha256, 'selected Worker changed');
+    assert.equal(process.env.TEST_COLLECTION_WORKER, fileURLToPath(new URL('../../../dist/apps/tenant-site-worker/index.js', import.meta.url)), 'compiled articles fixture required');
+  }
   const x=await editorialFixture(t,'boxsized');
+  const tracked = trackDocument(x.worker, process.env.TENANT_WORKER_SHA256, journeySelected ? 'boxsized' : undefined);
   const profile={slug:'team',title:'Reviewed team',summary:'Author summary'};
   const entry={slug:'reviewed',title:'Article title',summary:'Public summary',body:'Hidden body keyword',author:'Plain author',category:'Notes'};
   assert.equal((await x.send('author',profile,x.editor+'/articles/authors')).status,303);
@@ -23,13 +32,15 @@ test('generated BoxSized index filters only published credits and remains useful
     await context.route('**/*',async route=>{
       const req=route.request(),u=new URL(req.url());requests.push(req.url());
       if(u.origin!==x.origin||u.search||req.method()!=='GET')return route.abort();
-      const response=await x.worker.fetch(new Request(u,{headers:await req.allHeaders()}),x.env);
+      const response=await tracked.fetch(new Request(u,{headers:await req.allHeaders()}),x.env);
       return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
     });return context;
   };
-  for(const width of [390,1440]) await t.test('filter '+width,async t=>{
-    const requests=[],context=await setup({hasTouch:width===390,viewport:{width,height:900}},requests);t.after(()=>context.close());
+  const cases = journeySelected ? [390,768,1440].flatMap(width=>['light','dark'].map(colorScheme=>[width,colorScheme])) : [[390,'light'],[1440,'light']];
+  for(const [width,colorScheme] of cases) await t.test(journeySelected ? width+'-'+colorScheme : 'filter '+width,async t=>{
+    const requests=[],context=await setup({hasTouch:width===390,colorScheme,viewport:{width,height:900}},requests);t.after(()=>context.close());
     const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
+    const checkpoint=observeJourney(t,page,tracked);
     await page.goto(x.origin+'/articles');
     const search=page.getByRole('searchbox',{name:'Find an article'}),list=page.getByRole('list',{name:'Articles'}),reset=page.getByRole('button',{name:'Clear filters'});
     assert.equal(await list.locator('li:visible').count(),2);
@@ -37,7 +48,8 @@ test('generated BoxSized index filters only published credits and remains useful
     await search.fill('Hidden body keyword');assert.equal(await list.locator('li:visible').count(),0);
     if(width===390) await reset.tap();else await reset.click();
     assert.equal(await list.locator('li:visible').count(),2);assert.equal(await search.inputValue(),'');
-    await search.fill('Reviewed team');const link=list.getByRole('link',{name:/Article title/});await link.focus();
+    await search.fill('Reviewed team');const link=list.getByRole('link',{name:/Article title/});
+    if(journeySelected)await checkpoint();else await link.focus();
     await Promise.all([page.waitForURL(x.origin+'/articles/reviewed'),page.keyboard.press('Enter')]);
     assert.ok(await page.getByRole('link',{name:'Reviewed team'}).isVisible());
     assert.deepEqual(errors,[]);assert.ok(requests.every(url=>!new URL(url).search));

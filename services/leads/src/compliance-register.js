@@ -8,7 +8,7 @@ import { RETENTION_SCHEDULE, validateRetentionSchedule } from './retention.js';
 import { CONSENT_CHANNELS } from './consent-ledger.js';
 import { containsRawPii } from './audit-log.js';
 
-export const COMPLIANCE_REGISTER_VERSION = 'f17-register-v1';
+export const COMPLIANCE_REGISTER_VERSION = 'f17-register-v2';
 export const CURRENT_TERMS_VERSION = 'f17-contractor-terms-v1';
 export const CURRENT_DPA_VERSION = 'f17-dpa-v1';
 export const SUBPROCESSOR_REGISTRY_VERSION = 'f17-subprocessors-v1';
@@ -69,6 +69,30 @@ export const LAWFUL_BASIS_REGISTER = Object.freeze({
   }),
   lawyer_review_pending: true,
   purposes: Object.freeze([
+    entry({
+      id: 'project_inquiry',
+      purpose: 'Review a question about a published WarrenDugan project and respond only to that inquiry',
+      lawfulBasis: 'consent',
+      gdprArticle: 'Proposed consent basis pending review before activation',
+      ccpaCategory: 'Contact details and correspondence pending classification review',
+      dataCategories: ['email_address', 'project_question', 'published_project_revision', 'consent_evidence',
+        'subject_reference', 'network_hash', 'deduplication_hash', 'review_and_hold_status'],
+      dataSubjects: ['project_enquirers'],
+      recipients: ['internal_owner_only', 'cloudflare_infrastructure'],
+      transfers: 'Proposed Cloudflare processing pending review',
+      retentionCategoryIds: ['project_inquiries', 'consent_texts'],
+      tables: ['project_inquiries', 'consent_texts'],
+      securityMeasures: ['first_party_form', 'turnstile_bot_check', 'encrypted_contact_and_question',
+        'verified_owner_review', 'suppression_check', 'hold_check'],
+      consentLink: {
+        f7Required: true,
+        f7Channels: ['email'],
+        f7Purpose: 'project_inquiry',
+        // F7 resolves the subject and vetoes withdrawals. The dedicated
+        // disclosure and encrypted request are independent of marketing grants.
+        f7Module: 'services/leads/src/consent-ledger.js',
+      },
+    }),
     entry({
       id: 'lead_intake_and_routing',
       purpose: 'Consumer lead intake, spam/dedup screening, and routing to a matched service contractor',

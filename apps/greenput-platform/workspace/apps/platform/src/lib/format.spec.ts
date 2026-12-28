@@ -1,5 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrency, formatRelativeTime } from './format.js';
+import { formatCurrency, formatRelativeTime, parseDollars } from './format.js';
+
+describe('parseDollars', () => {
+  it('reads grouped dollar and cent amounts without rounding the input', () => {
+    expect(parseDollars('  $1,200.50 ')).toBe(120050);
+    expect(parseDollars('0.29')).toBe(29);
+    expect(parseDollars('-$9.9')).toBe(-990);
+    expect(parseDollars('90071992547409.91')).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it('rejects incomplete, ambiguous or unsafe amounts', () => {
+    for (const bad of [
+      '',
+      '1 0',
+      '19,99',
+      '1$2',
+      '99.999',
+      '1e5',
+      '0.',
+      '90071992547409.92',
+    ]) {
+      expect(parseDollars(bad)).toBeNull();
+    }
+  });
+});
 
 describe('formatCurrency', () => {
   it('rounds whole-dollar amounts by default', () => {

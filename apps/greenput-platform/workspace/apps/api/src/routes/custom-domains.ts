@@ -85,7 +85,7 @@ customDomainRouter.get('/', async (req: IRequest, env: Env) => {
 // Owner/admin only: this creates a real external resource (a Cloudflare
 // Custom Hostname) once Cloudflare for SaaS is configured, and the domain
 // carries the one-time setup fee per the 2026-09-10 product decision.
-customDomainRouter.post(
+customDomainRouter.post<IRequest, [Env]>(
   '/',
   requireRole('admin'),
   validate(RequestCustomDomainSchema),
@@ -179,7 +179,7 @@ customDomainRouter.post(
 // for a scheduled reconcile (none is wired up in this PR — see
 // duganlabs-survey/greenput-custom-domains.md). This is also the "Retry"
 // action the platform settings UI calls.
-customDomainRouter.post(
+customDomainRouter.post<IRequest, [Env]>(
   '/recheck',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -247,7 +247,7 @@ customDomainRouter.post(
 );
 
 // DELETE /api/custom-domain — cancel/remove the custom domain.
-customDomainRouter.delete(
+customDomainRouter.delete<IRequest, [Env]>(
   '/',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -300,7 +300,7 @@ customDomainRouter.delete(
 // manual, off-platform step (see the open questions in
 // greenput-custom-domains.md); this endpoint just lets that fact be
 // recorded against the workspace once it happens.
-customDomainRouter.patch(
+customDomainRouter.patch<IRequest, [Env]>(
   '/setup-fee',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {

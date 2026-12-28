@@ -122,22 +122,30 @@ function bnArticleEditor({ state, article, limits, action, previewHref, token, c
   const options = name => name==='authorSlug'||name==='categorySlug' ? [{value:'',label:'Plain text'},...(profiles[name==='authorSlug'?'authors':'categories']??[]).map(item=>({value:item.slug,label:item.title,secondaryLabel:item.slug,stacked:item.title.length>40}))] : name === 'collection'
     ? [{ value: '', label: 'Regular article' }, ...collectionChoices.map(({ value, label }) => ({ value, label }))]
     : name === 'listing' ? [{ value: 'listed', label: 'Listed', secondaryLabel:'Public article lists' }, { value: 'unlisted', label: 'Direct link only', secondaryLabel:'Exclude from public lists' }] : [];
-  return {
-    content: bnWorkspaceSection(editing ? 'Edit article' : 'New article', html`
-      <form method="post" action="${action}" aria-label="Article">
-        ${hidden('token', token)}${hidden('generation', state.generation)}
-        ${editing ? html`${hidden('editing', editing)}${hidden('slug', editing)}<p>Article URL · /articles/${editing}</p>` : ''}
-        ${Object.entries(limits).map(([name, maxlength]) => name === 'slug' && editing ? '' : bnField({
+  const searchFields=['listing','searchTitle','searchDescription'];
+  const field = ([name, maxlength]) => name === 'slug' && editing ? '' : bnField({
           id: name, name, label: labels[name], type: inputType(name), maxlength,
           required: (!optional.includes(name) && !(['author','category'].includes(name) && (profiles[name==='author'?'authors':'categories']??[]).length)) || name === 'source' && sourceRequired,
           ...(name===invalidField?{ariaInvalid:true,attrs:{autofocus:true}}:{}),
+          ariaDescribedBy:[...(name===invalidField?['revision-error']:[]),...(searchFields.includes(name)?['search-discovery-help']:[])].join(' ') || undefined,
           value: values[name] ?? (name === 'listing' ? 'listed' : ''), options: options(name),
           hint: name === 'slug' ? 'Use lowercase letters, numbers and single hyphens. This URL will stay fixed.'
             : name === 'collection' ? 'Clear incompatible date and venue fields before switching collection.'
             : name === 'subjectDate' ? 'Use YYYY, YYYY-MM or YYYY-MM-DD; an event needs a full date.'
             : name === 'timeZone' ? 'Use the organizer IANA region or UTC. For date-only events leave both times and zone blank.' : undefined,
           multiline: name === 'body' || name === 'summary' || name === 'searchDescription', rows: name === 'body' ? 10 : 3,
-        }))}
+        });
+  return {
+    content: bnWorkspaceSection(editing ? 'Edit article' : 'New article', html`
+      <form method="post" action="${action}" aria-label="Article">
+        ${hidden('token', token)}${hidden('generation', state.generation)}
+        ${editing ? html`${hidden('editing', editing)}${hidden('slug', editing)}<p>Article URL · /articles/${editing}</p>` : ''}
+        ${Object.entries(limits).filter(([name])=>!searchFields.includes(name)).map(field)}
+        <fieldset class="editorial-discovery"><legend>Search and discovery</legend>
+          <p id="search-discovery-help">Listed articles appear in public listings after release. Direct link only keeps the released address available without listing it. Leave the title and description empty to use the article title and summary.</p>
+          ${searchFields.filter(name=>Object.hasOwn(limits,name)).map(name=>field([name,limits[name]]))}
+        </fieldset>
+
         ${editing && savedArticle?.editing ? html`<section aria-label="Saved page details"><h3>Saved page details</h3><p>${publicOrigin}/articles/${editing}</p><p>${savedArticle.searchTitle || savedArticle.title}</p><p>${savedArticle.searchDescription || savedArticle.summary}</p><p>${savedArticle.listing === 'unlisted' ? 'Unlisted. Direct link only after release.' : 'Listed on publication.'}</p></section>` : ''}
         <p>Saving updates the private draft. Publish the whole revision from Site publishing when ready.</p>
         <div class="workspace-actions">
@@ -168,6 +176,6 @@ export function revisionEditor(c, options) {
     <div class="owner-heading"><h1>${title}</h1>
       ${articlesHref ? bnButton({ href: articlesHref, label: article ? 'Site publishing' : 'Articles', variant: 'ghost' }) : ''}
     </div>
-    ${error ? bnAlert({ message: error, role: 'alert', tone: 'danger' }) : notice ? bnAlert({ message: notice, role: 'status' }) : ''}
+    ${error ? bnAlert({ id: 'revision-error', message: error, role: 'alert', tone: 'danger' }) : notice ? bnAlert({ message: notice, role: 'status' }) : ''}
     <div class="revision-workspace"><div>${content}</div><div>${sidebar}</div></div>` });
 }
