@@ -123,6 +123,13 @@ class StubStatement {
   }
 
   async first<T>(): Promise<T | null> {
+    // This legacy demo has no managed service revisions. Keep unknown
+    // schema reads distinct from a confirmed pre-052 fixture.
+    if (
+      /FROM\s+sqlite_master\b/i.test(this.sql) &&
+      this.sql.includes("name='workspace_service_revisions'")
+    )
+      return { n: 0 } as T;
     if (/FROM\s+workspaces/i.test(this.sql)) return this.row as unknown as T;
     if (this.options.documents && /FROM\s+estimates/i.test(this.sql))
       return ESTIMATE as unknown as T;
