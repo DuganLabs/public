@@ -6,6 +6,9 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
 import { origin, renewalFixture } from './_renewals.mjs';
 import { interceptRenewal } from './_renewal-navigation.mjs';
+import { observeJourney, trackDocument } from './_journeys.mjs';
+import { fingerprint } from './_compiled-worker.mjs';
+import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
 const out = 'dist/audit/renewals';
@@ -38,17 +41,24 @@ async function checkFocus(page, suffix, heading, history, field, screenshot) {
 }
 
 test('owner tracks a date and reviews revisions offline with no billing or external requests', async t => {
+  const journeySelected = process.env.TENANT_JOURNEY === 'theduganhouse';
+  if (journeySelected) {
+    assert.equal(process.env.TENANT_WORKER_SHA256, fingerprint().sha256, 'selected Worker changed');
+    assert.equal(process.env.TEST_RENEWAL_WORKER, fileURLToPath(new URL('../../../dist/apps/tenant-site-worker/index.js', import.meta.url)), 'compiled renewal fixture required');
+  }
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   mkdirSync(out, { recursive: true });
-  for (const width of [320, 390, 768, 1440]) for (const colorScheme of ['light','dark']) {
+  for (const width of journeySelected ? [390, 768, 1440] : [320, 390, 768, 1440]) for (const colorScheme of ['light','dark']) {
     await t.test(width + '-' + colorScheme, async t => {
       const site = await renewalFixture(t);
+      if (journeySelected) site.worker = trackDocument(site.worker, process.env.TENANT_WORKER_SHA256, 'theduganhouse');
       const page = await browser.newPage({
         viewport: { width, height: 900 }, colorScheme, offline: true,
         javaScriptEnabled: false, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true,
       });
       t.after(() => page.close());
+      const checkpoint = observeJourney(t, page, site.worker);
       page.setDefaultTimeout(4500);
       const [name, value] = site.owner.split('=');
       await page.context().addCookies([{ url: origin, name, value, secure: true, httpOnly: true }]);
@@ -91,6 +101,12 @@ test('owner tracks a date and reviews revisions offline with no billing or exter
       await page.getByText(/2028-03-12 · Confirmed/).waitFor();
       assert.equal(await page.getByRole('status').innerText(), 'Date confirmed.');
       await capture('calendar');
+      if (journeySelected) {
+        // Visit the exact fixed receipt route with the confirmed local record.
+        assert.equal((await page.goto(origin + '/renewals')).status(), 200);
+        await page.getByText(/2028-03-12 · Confirmed/).waitFor();
+        await checkpoint();
+      }
       await submit('Stop tracking');
       await page.getByText('No renewals to show').waitFor();
       await link('History');
