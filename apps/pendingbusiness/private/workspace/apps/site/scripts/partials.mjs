@@ -349,6 +349,11 @@ export const PARTIALS = {
       attrs: 'id="liability-cancel" hidden',
     }),
 
+  'daily-example': ['Pending', 'Settled', 'Mismatch']
+    .map(label => dailyButton(label, label.toLowerCase(), 'daily-case daily-deadline '))
+    .join(' '),
+  'daily-deadline': dailyButton('February 29', '2028-02-29') + dailyButton('March 1', '2028-03-01'),
+
   'scenario-fields':
     renderInput({
       name: 'greenputMonthlyNet',
@@ -372,6 +377,15 @@ export const PARTIALS = {
       attrs: 'id="scenario-save"',
     }),
 };
+
+function dailyButton(label, value, controls = '') {
+  return renderButton(label, {
+    type: 'button',
+    size: 'lg',
+    variant: 'default',
+    attrs: `value="${value}" aria-pressed="false" aria-controls="${controls}daily-result daily-comparison daily-rows"`,
+  });
+}
 
 const MARKER = /<!--bn:([a-z-]+)-->/g;
 
