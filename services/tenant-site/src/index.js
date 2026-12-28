@@ -130,7 +130,7 @@ function fallbackBrand(manifest, fallbackName = 'GreenPut') {
   };
 }
 
-function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'Page not found', message = 'We could not find a site or page at this address.' } = {}) {
+function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'Page not found', message = 'We could not find a site or page at this address.', recovery } = {}) {
   const errorManifest = {
     schemaVersion: 1,
     siteId: manifest?.siteId ?? 'greenput-not-found',
@@ -156,7 +156,7 @@ function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'P
               eyebrow: '404',
               headline: title,
               subheadline: message,
-              primaryCta: { label: 'Back to home', href: '/' },
+              primaryCta: recovery ?? { label: 'Back to home', href: '/' },
               solo: true,
             },
           },
@@ -217,7 +217,7 @@ function withStyleNonce(renderedHtml, nonce) {
   return renderedHtml.replace('<style>', `<style nonce="${nonce}">`);
 }
 
-function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, allowScript = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '' } = {}) {
+function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, allowScript = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '', head = false } = {}) {
   const body = withStyleNonce(rendered.html, nonce)
     .replace('<script data-bn="signup">', '<script data-bn="signup" nonce="' + nonce + '">')
     .replace('<script data-bn="list-filter" nonce="BN_DIRECTORY_NONCE">', '<script data-bn="list-filter" nonce="' + nonce + '">');
@@ -226,7 +226,7 @@ function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, a
     ...(tenantId ? { 'x-greenput-tenant': tenantId } : {}),
     ...(etag ? { etag } : {}),
   };
-  return new Response(body, {
+  return new Response(head ? null : body, {
     status,
     headers: htmlHeaders(nonce, { allowTurnstile, allowFonts, allowScript, extra }),
   });
@@ -934,7 +934,7 @@ export function createTenantSiteWorker({
         ...renderHooks,
       };
 
-      let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false, publicationLink = null;
+      let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false, publicationLink = null, editorialRecovery = null;
       try {
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
@@ -950,6 +950,15 @@ export function createTenantSiteWorker({
           const collection = collectionManifest(manifest, path, { registry, now });
           if (collection) publishedCollections.set(path, collection);
         }
+        // Bookmarks can outlive the final listed event or business. Keep
+        // the 404 and offer only an actually generated public article index.
+        if(releasedSite && siteId==='visitnorthwood' && publishedCollections.has('/articles') &&
+            ['/events','/directory'].includes(pathname) && !publishedCollections.has(pathname) &&
+            !manifest.pages.some(page=>page.path===pathname)) editorialRecovery={
+          title:pathname==='/events'?'No events listed':'No businesses listed',
+          message:pathname==='/events'?'Check the latest articles for schedule changes or cancellations.':'Check the latest articles for local news and updates.',
+          recovery:{label:'Browse all articles',href:'/articles'},
+        };
         if (releasedSite && ['/feed.xml', '/sitemap.xml'].includes(pathname) &&
             !manifest.pages.some(page => page.path === pathname)) {
           const feed = channels?.feed ?? (pathname === '/sitemap.xml' ? editorialFeed(manifest,url.origin,{registry,now}) : null);
@@ -1008,9 +1017,10 @@ export function createTenantSiteWorker({
           siteName,
           title: 'Page not found',
           message: 'That page does not exist on this site.',
+          ...editorialRecovery,
         });
         return htmlResponse(notFound, nonce, {
-          status: 404,
+          status: 404, head: method === 'HEAD',
           cacheControl: 'no-store',
           tenantId: siteId,
         });
