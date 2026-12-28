@@ -1,58 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveTenant } from '../../leads/src/routing.js';
-import { d1 } from '../../leads/test/_d1.mjs';
-import { buildSeedSql } from '../../../tools/greenput/seed-all-domains.mjs';
-import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative';
-import { createTenantSiteWorker } from '../src/index.js';
-
-const admin = 'admin.greenput.com';
-const path = admin + '/provision';
-const preview = 'private.greenput.com/preview/provision/';
-const proposal = {
-  slug: 'sample-shop',
-  domain: 'shop.example.com',
-  name: 'Example shop',
-  primary: '#354abc',
-  headline: 'Follow the shop',
-  summary: 'News from an example business.',
-};
-const current = path + '/' + proposal.slug;
-const { slug, domain, ...copy } = proposal;
-async function setup(t) {
-  const { db, DB } = d1();
-  t.after(() => db.close());
-  db.exec(buildSeedSql());
-  t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
-  const env = {
-    DB, OWNER_AUTH_SECRET: crypto.randomUUID(), OWNER_EMAILS: 'owner@example.com,other@example.com',
-    TEST_OWNER_EMAILS: 'reader@example.com', GREENPUT_OWNER_ID: 'synthetic-owner',
-  };
-  const worker = createTenantSiteWorker();
-  const signed = async (email) => OWNER_SESSION_COOKIE + '=' + await signOwnerSession(email, env.OWNER_AUTH_SECRET);
-  const owner = await signed('owner@example.com');
-  const run = (url, init) => worker.fetch(new Request('https://' + url, init), env);
-  const get = (host, cookie = owner) => run(host, { headers: { cookie } });
-  env.GREENPUT_PROVISIONING_ENABLED = 'true';
-  const rows = () => db.prepare('SELECT * FROM tenant_site_preparations ORDER BY revision').all();
-  async function open(route = path) {
-    const res = await get(route);
-    const body = await res.text();
-    assert.equal(res.status, 200, body.slice(0, 100));
-    const csrf = body.match(/name="csrf" value="([^"]+)"/)[1];
-    const cookie = owner + '; ' + res.headers.get('set-cookie').split(';')[0];
-    const revision = body.match(/name="revision" value="(\d+)"/)?.[1];
-    const snapshot = body.match(/name="snapshot" value="([^"]+)"/)?.[1];
-    const post = (command, data = {}, headers = {}, destination = route) =>
-      run(destination, {
-        method: 'POST',
-        headers: { cookie, origin: 'https://' + admin, ...headers },
-        body: new URLSearchParams({ csrf, command, revision, ...(snapshot ? { snapshot } : {}), ...data }),
-      });
-    return { post, body };
-  }
-  return { db, env, signed, owner, run, get, rows, open };
-}
+import { seedPreparations } from './_preparation.mjs';
+import { setup, admin, path, preview, proposal, current, slug, domain, copy } from './_preparation-fixture.mjs';
 
 test('preparation never registers the proposed site or activates lead, domain or account routing', async (t) => {
   const { env, db, open, get, rows, run } = await setup(t);
@@ -133,7 +83,9 @@ test('forms cannot edit or lock a different site with the same revision number',
   assert.deepEqual(rows(), initial);
   assert.equal((await draft.post('prepare')).status, 303);
   assert.equal((await other.post('prepare')).status, 303);
-  assert.doesNotMatch(await (await site.get(first)).text(), /<form\b/);
+  const locked = await (await site.get(first)).text();
+  assert.match(locked, /Start correction/);
+  assert.doesNotMatch(locked, /Save revision|Prepare revision 1/);
 });
 
 test('a replaced draft conflicts at submission and again at the database write', async t => {
@@ -312,4 +264,243 @@ test('only the gated admin origin serves the shared preparation fonts', async t 
   assert.equal((await run(admin + font + '?site=other')).status, 404);
   delete env.GREENPUT_PROVISIONING_ENABLED;
   assert.equal((await run(admin + font)).status, 404);
+});
+
+test('only an explicit correction copies the latest lock and a fresh private preview can confirm it', async (t) => {
+  const { get, open, env, db, rows } = await setup(t);
+  const review = async (revision) => {
+    const response = await get(preview + slug);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.match(response.headers.get('content-security-policy'), /sandbox/);
+    const html = await response.text();
+    assert.match(html, new RegExp('Review revision ' + revision));
+    assert.doesNotMatch(html, /<form\b|<script\b|\/api\/lead/i);
+    return html.match(/Preview reference ([A-F0-9]{12})/)[1];
+  };
+  const start = await open();
+  assert.equal((await start.post('stage', proposal)).status, 303);
+  const draft = await open(current);
+  assert.equal((await draft.post('correct')).status, 409);
+  assert.equal((await draft.post('prepare')).status, 303);
+  const original = rows()[0];
+  const locked = await open(current);
+  assert.match(locked.body, /Start correction/);
+  assert.doesNotMatch(locked.body, /Save revision|Prepare revision 1/);
+  assert.equal((await locked.post('stage', copy)).status, 409);
+  assert.equal((await locked.post('correct', { domain: 'different.example.com' })).status, 400);
+  assert.equal((await locked.post('correct', { headline: 'Unexpected replacement' })).status, 400);
+  assert.equal((await locked.post('correct', {}, { origin: 'https://private.greenput.com' })).status, 403);
+  assert.equal((await locked.post('correct', { csrf: 'invalid' })).status, 403);
+  assert.deepEqual(rows(), [original]);
+  const attempts = await Promise.all([locked.post('correct'), locked.post('correct')]);
+  assert.deepEqual(attempts.map((r) => r.status).sort(), [303, 409]);
+  assert.equal(attempts.find((r) => r.status === 303).headers.get('location'), '/provision/' + slug);
+  assert.equal((await locked.post('correct')).status, 409);
+  const [preserved, copied] = rows();
+  assert.deepEqual(preserved, original);
+  assert.equal(copied.revision, 2);
+  assert.equal(copied.manifest_json, original.manifest_json);
+  assert.equal(copied.domain, original.domain);
+  assert.equal(copied.created_by, env.GREENPUT_OWNER_ID);
+  assert.equal(copied.prepared_at, null);
+  assert.equal(copied.prepared_by, null);
+  const correction = await open(current);
+  assert.doesNotMatch(correction.body, /Start correction/);
+  assert.equal((await correction.post('prepare')).status, 409);
+  assert.equal((await correction.post('confirm-correction')).status, 400);
+  const prior = await review(2);
+  assert.ok(!correction.body.includes(prior));
+  assert.equal((await correction.post('stage', { ...copy, headline: 'Confirmed new copy' })).status, 303);
+  assert.equal((await correction.post('confirm-correction', { previewRef: prior })).status, 409);
+  const edited = await open(current);
+  assert.equal((await edited.post('prepare')).status, 409);
+  assert.equal((await edited.post('confirm-correction', { previewRef: prior })).status, 409);
+  assert.equal(rows()[2].prepared_at, null);
+  const previewRef = await review(3);
+  assert.notEqual(previewRef, prior);
+  assert.ok(!edited.body.includes(previewRef));
+  assert.equal((await edited.post('confirm-correction', { previewRef })).status, 303);
+  assert.equal((await edited.post('confirm-correction', { previewRef })).status, 409);
+  assert.equal((await edited.post('stage', copy)).status, 409);
+  assert.doesNotMatch(await (await get(preview + slug)).text(), /Preview reference/);
+  const lockedAgain = await open(current);
+  const confirmed = rows()[2];
+  assert.equal(confirmed.prepared_by, env.GREENPUT_OWNER_ID);
+  assert.match(confirmed.manifest_json, /Confirmed new copy/);
+  assert.equal((await locked.post('correct')).status, 409);
+  assert.equal((await lockedAgain.post('correct')).status, 303);
+  assert.deepEqual(rows().slice(0, 3), [original, copied, confirmed]);
+  assert.equal(rows()[3].manifest_json, confirmed.manifest_json);
+  const last = await open(current);
+  assert.equal((await last.post('confirm-correction', { previewRef })).status, 409);
+  assert.equal(rows()[3].prepared_at, null);
+  assert.equal(await resolveTenant(env, { source: slug, host: domain }), null);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM tenants WHERE slug=?').get(slug).n, 0);
+});
+
+test('an occupied host blocks correction without changing any prepared record', async (t) => {
+  const { db, open, rows } = await setup(t);
+  assert.equal((await (await open()).post('stage', proposal)).status, 303);
+  assert.equal((await (await open(current)).post('prepare')).status, 303);
+  const prepared = rows();
+  const form = await open(current);
+  db.prepare(
+    `INSERT INTO tenant_hostnames (hostname,tenant_id,role) SELECT ?,id,'subdomain' FROM tenants WHERE slug='t4bs'`,
+  ).run('account.' + domain);
+  assert.equal((await form.post('correct')).status, 409);
+  assert.deepEqual(rows(), prepared);
+});
+
+const latest = path + '?sites=latest';
+async function browse(site, destination = latest, status = 200) {
+  const response = await site.get(destination);
+  assert.equal(response.status, status);
+  assert.match(response.headers.get('cache-control'), /private, no-store/);
+  assert.match(response.headers.get('x-robots-tag'), /noindex/);
+  const body = await response.text();
+  assert.doesNotMatch(body, /<form|<script|name="csrf"|Preview reference|\/api\/lead/);
+  const links = [...body.matchAll(/href="(\/provision[^"]*)"/g)].map(([, href]) => href);
+  const page = direction => {
+    const link = links.find(href => href.startsWith('/provision?sites=' + direction));
+    if (!link) return null;
+    assert.match(link, /^\/provision\?sites=(older|newer)-[1-9]\d*$/);
+    return admin + link.split('#')[0];
+  };
+  const keys = links.filter(href => href.startsWith('/provision/')).map(href => href.slice('/provision/'.length));
+  return { body, keys, older: page('older'), newer: page('newer') };
+}
+
+test('every latest preparation is reachable in both directions and an older draft stays isolated', async t => {
+  const site = await setup(t);
+  const { open, db, env, get, run } = site;
+  const counts = () => ['tenants', 'tenant_hostnames', 'tenant_site_configs', 'leads', 'consent_events']
+    .map(table => db.prepare('SELECT count(*) AS n FROM ' + table).get().n);
+  const before = counts();
+  assert.match((await browse(site)).body, /No sites prepared yet/);
+  const keys = await seedPreparations(site, 53);
+  const home = await open();
+  assert.match(home.body, /Browse sites/);
+  assert.doesNotMatch(home.body, /draft-53/);
+  let page = await browse(site);
+  for (let index = 0; index <= 6; index++) {
+    assert.deepEqual(page.keys, keys.slice(index * 8, index * 8 + 8));
+    assert.equal(!!page.newer, index > 0);
+    assert.equal(!!page.older, index < 6);
+    if (page.older) page = await browse(site, page.older);
+  }
+  const last = page;
+  for (let index = 5; index >= 0; index--) {
+    page = await browse(site, page.newer);
+    assert.deepEqual(page.keys, keys.slice(index * 8, index * 8 + 8));
+  }
+  const key = last.keys.at(-1);
+  const detail = path + '/' + key;
+  const unaffected = () => db.prepare('SELECT * FROM tenant_site_preparations WHERE slug<>? ORDER BY slug').all(key);
+  const others = unaffected();
+  assert.match(await (await get(preview + key)).text(), /Local sample 53/);
+  const draft = await open(detail);
+  assert.equal((await draft.post('stage', { ...copy, headline: 'Revised older site' })).status, 303);
+  assert.equal((await draft.post('prepare')).status, 409);
+  assert.equal((await (await open(detail)).post('prepare')).status, 303);
+  assert.equal((await (await open(detail)).post('correct')).status, 303);
+  const confirmation = await open(detail);
+  const previewBody = await (await get(preview + key)).text();
+  assert.match(previewBody, /Revised older site/);
+  assert.doesNotMatch(previewBody, /<form|<script|\/api\/lead/);
+  const previewRef = previewBody.match(/Preview reference ([A-F0-9]{12})/)[1];
+  assert.equal((await confirmation.post('confirm-correction', { previewRef })).status, 303);
+  const refreshed = await browse(site);
+  assert.equal(refreshed.keys[0], key);
+  assert.match(refreshed.body, /Revision 3 · Prepared/);
+  const listed = [...refreshed.keys];
+  page = refreshed;
+  while (page.older && listed.length < keys.length) {
+    page = await browse(site, page.older);
+    listed.push(...page.keys);
+  }
+  assert.equal(page.older, null);
+  assert.deepEqual(listed, [key, ...keys.slice(0, -1)]);
+  assert.deepEqual(unaffected(), others);
+  assert.equal(await resolveTenant(env, { source: key, host: key + '.example.org' }), null);
+  assert.equal((await run(key + '.example.org/')).status, 404);
+  assert.equal((await run(key + '.greenput.com/')).status, 404);
+  assert.deepEqual(counts(), before);
+});
+
+test('paging is read-only and handles changes to earlier rows and to the page boundary', async t => {
+  const site = await setup(t);
+  const { open, run, get, owner, signed, env } = site;
+  const keys = await seedPreparations(site, 10);
+  const first = await browse(site);
+  const head = await run(first.older, { method: 'HEAD', headers: { cookie: owner } });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  assert.match(head.headers.get('cache-control'), /no-store/);
+  assert.equal((await get(first.older, await signed('other@example.com'))).status, 403);
+  const login = await run(first.older);
+  assert.equal(login.status, 403);
+  assert.equal(login.headers.get('location'), null);
+  for (const query of ['', 'older-0', 'older-01', 'older-9007199254740992', 'newer-1x', 'oldest',
+    'latest&sites=latest', 'latest&slug=other', '%6Catest']) {
+    assert.equal((await get(path + '?sites=' + query)).status, 404, query);
+  }
+  for (const route of [path + '/' + keys[0], preview + keys[0], 'app.greenput.com/provision',
+    'admin.boxsized.com/provision', 'private.greenput.com/preview/provision']) {
+    assert.notEqual((await get(route + '?sites=latest')).status, 200, route);
+  }
+  const form = await open();
+  assert.equal((await form.post('stage', proposal, {}, first.older)).status, 404);
+  assert.equal((await form.post('stage', proposal)).status, 303);
+  assert.deepEqual((await browse(site, first.older)).keys, keys.slice(8));
+  const boundary = await open(path + '/' + keys[7]);
+  assert.equal((await boundary.post('stage', copy)).status, 303);
+  for (const target of [first.older, path + '?sites=older-9999']) {
+    const stale = await browse(site, target, 409);
+    assert.match(stale.body, /View latest sites/);
+    assert.deepEqual(stale.keys, []);
+  }
+  env.GREENPUT_PROVISIONING_ENABLED = 'false';
+  assert.equal((await get(latest)).status, 404);
+});
+
+test('operator reassignment leaves previous sites private and cannot reveal a superseded copy', async t => {
+  const site = await setup(t);
+  const { db, get, open, env, rows } = site;
+  const keys = await seedPreparations(site, 9);
+  const { older } = await browse(site);
+  const create = await open();
+  assert.equal((await create.post('stage', proposal)).status, 303);
+  assert.equal((await (await open(current)).post('stage', copy)).status, 303);
+  const edit = await open(current);
+  const original = env.GREENPUT_OWNER_ID;
+  env.GREENPUT_OWNER_ID = 'replacement-operator';
+  const prior = rows();
+  assert.deepEqual((await browse(site)).keys, []);
+  assert.deepEqual((await browse(site, older, 409)).keys, []);
+  assert.doesNotMatch((await open()).body, /shop.example.com|draft-0/);
+  assert.equal((await get(current)).status, 404);
+  assert.equal((await get(preview + slug)).status, 404);
+  assert.equal((await edit.post('stage', copy)).status, 404);
+  assert.equal((await (await open()).post('stage', proposal)).status, 409);
+  assert.deepEqual(rows(), prior);
+  // A historical mixed-operator site must not fall back to its first draft.
+  db.prepare('UPDATE tenant_site_preparations SET created_by=? WHERE slug=? AND revision=2')
+    .run(env.GREENPUT_OWNER_ID, slug);
+  assert.deepEqual((await browse(site)).keys, [slug]);
+  env.GREENPUT_OWNER_ID = original;
+  assert.equal((await get(current)).status, 404);
+  assert.equal((await get(preview + slug)).status, 404);
+  assert.deepEqual((await browse(site)).keys, keys.slice(0, 8));
+  assert.deepEqual((await browse(site, older)).keys, keys.slice(8));
+  const locked = path + '/' + keys[0];
+  const review = await open(locked);
+  assert.equal((await review.post('prepare')).status, 303);
+  const correct = await open(locked);
+  db.prepare("UPDATE tenant_site_preparations SET prepared_by='replacement-operator' WHERE slug=?")
+    .run(keys[0]);
+  assert.equal((await get(locked)).status, 404);
+  assert.equal((await get(preview + keys[0])).status, 404);
+  assert.equal((await correct.post('correct')).status, 404);
+  assert.deepEqual((await browse(site)).keys, keys.slice(1));
 });

@@ -16,7 +16,9 @@
 //   POST /mail-event                bounce / complaint intake, 404 until MAIL_EVENTS_SECRET exists (T22)
 //   queue dl-mail-events            Cloudflare Email Sending bounce / complaint events -> reportMailEvent (T35, greenput F30)
 //   POST /stripe/webhook          invoice.paid | voided | payment_failed -> invoices (src/billing.js)
+//   GET  /lead-summary?source=<first-party site ID>  confirmed counts for one site
 //   GET  /leads?source=&q=&format=json|csv
+import { tenantExperience } from '../../../libs/greenput/src/experiences.js';
 import { routeLead } from './routing.js';
 import { detectSpamSignals, flagSpamLead, reclaimSpamRow } from './spam.js';
 import { recordLeadSaleShareFlag } from './sale-share.js';
@@ -231,6 +233,34 @@ const csvCell = (v) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+// The calling site Worker verifies the administrator and supplies its own
+// compiled site ID. Never use listLeads here, even for an empty scope.
+async function leadSummary(request, url, env) {
+  const reply = (body, status = 200) => Response.json(body, {
+    status, headers: { 'cache-control': 'private, no-store' },
+  });
+  if (url.origin !== 'https://leads.internal' || request.method !== 'GET') return reply({ error: 'not-found' }, 404);
+  const source = url.searchParams.get('source');
+  if (!tenantExperience(source) || url.search !== '?source=' + source) return reply({ error: 'invalid-source' }, 400);
+  const unavailable = () => reply({ error: 'summary-unavailable' }, 503);
+  const at = Date.now();
+  const cutoff = days => new Date(at - days * 86400000).toISOString();
+  try {
+    const { total, last1, last7 } = await env.DB.prepare(
+      `SELECT COUNT(*) AS total,
+              COUNT(CASE WHEN julianday(created_at) > julianday(?1) AND julianday(created_at) <= julianday(?3) THEN 1 END) AS last1,
+              COUNT(CASE WHEN julianday(created_at) > julianday(?2) AND julianday(created_at) <= julianday(?3) THEN 1 END) AS last7
+       FROM leads WHERE source = ?4 AND status = 'confirmed'`,
+    ).bind(cutoff(1), cutoff(7), cutoff(0), source).first();
+    if (![total, last1, last7].every(Number.isSafeInteger) || last1 < 0 || last1 > last7 || last7 > total) {
+      return unavailable();
+    }
+    return reply({ source, total, last1, last7 });
+  } catch {
+    return unavailable();
+  }
+}
+
 async function listLeads(url, env) {
   const source = url.searchParams.get('source') || '';
   const q = (url.searchParams.get('q') || '').trim().toLowerCase();
@@ -387,6 +417,7 @@ export default {
         const r = await handleStripeWebhook(env, await request.text(), request.headers.get('stripe-signature') ?? '');
         return json(r.body, r.status);
       }
+      if (url.pathname === '/lead-summary') return await leadSummary(request, url, env);
       if (request.method === 'GET' && url.pathname === '/leads') return await listLeads(url, env);
       if (request.method === 'POST' && url.pathname === '/auth/challenge') return await createChallenge(request, env);
       if (request.method === 'POST' && url.pathname === '/auth/challenge/consume') return await consumeChallenge(request, env);

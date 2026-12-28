@@ -3,16 +3,20 @@ import { bnWorkspaceDirectory, bnWorkspaceSection } from '@duganlabs/basenative/
 
 const platform = 'https://admin.greenput.com';
 const studio = 'https://admin.duganlabs.com';
-const projects = '/projects';
-const provision = '/provision';
+const details = new Map([
+  ['/projects', 'Follow GreenPut engineering work and releases.'],
+  ['/overview', 'Check the current publication and confirmed signups.'],
+  ['/grant-review', 'Review access decisions for connected sites.'],
+  ['/provision', 'Create and preview a private business site.'],
+  ['/costs', 'Review charges and usage for GreenPut.'],
+]);
 const operations = '/operations';
 
 // Only link tools served by this build and enabled on the owner host.
-export function workspaceView(items, { pathname, projectsEnabled, prepareSites }) {
-  const tools = [
-    projectsEnabled && { title: 'Projects', detail: 'Follow GreenPut engineering work and releases.', href: platform + projects },
-    prepareSites && { title: 'Prepare site', detail: 'Create and preview a private business site.', href: platform + provision },
-  ].filter(Boolean);
+export function workspaceView(items, { pathname, links }) {
+  const tools = links.filter(({ href }) => details.has(href)).map(({ label, href }) => ({
+    title: label, detail: details.get(href), href: platform + href,
+  }));
   const sidebar = tools.length ? [
     bnWorkspaceSection('GreenPut tools', bnGroupedList({ items: tools, ariaLabel: 'GreenPut tools' }), { target: 'tools' }),
   ] : [];

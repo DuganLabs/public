@@ -1,6 +1,7 @@
 // Only the primary platform owner can prepare a tenant. Use the existing
 // generator in isolation. No route can attach a hostname or activate leads.
-import { baseSecurityHeaders, json, validateBrand } from '@duganlabs/basenative';
+import { baseSecurityHeaders, htmlHeaders, json, validateBrand, withBrand } from '@duganlabs/basenative';
+import { bnWorkspaceDirectory, evidencePage } from '@duganlabs/basenative/evidence';
 import { enrollmentFields, enrollmentResponse } from './enrollment.js';
 import { TENANT_EXPERIENCES, canAccessExperience, createExperienceRegistry, resolveExperience } from './experiences.js';
 import { resolveExperiencePrincipal } from './invitations.js';
@@ -10,6 +11,9 @@ import { TenantRequestError } from './tenant-request.js';
 
 const form = { cookieName: '__Host-preparation', maxBytes: 8192 };
 const root = '/provision';
+const browse = root + '?sites=latest';
+const pageSize = 8;
+const pagePattern = /^\?sites=(?:(older|newer)-([1-9]\d{0,15})|latest)$/;
 // Scope the latest revision, never the latest matching revision. A change
 // of platform operator must not rediscover a superseded copy of a site.
 const operatorScope = 'created_by=? AND (prepared_by IS NULL OR prepared_by=?)';
@@ -136,14 +140,31 @@ function restore(row) {
   return { ...generated, fields };
 }
 
-// A snapshot binds a submitted form to the reviewed proposal. It grants no access.
-async function formSnapshot(row) {
-  const parts = [
-    'preparation-form-v1', row.slug, row.domain, row.revision, row.created_at, row.manifest_json,
-    row.created_by, row.prepared_by, row.prepared_at,
-  ];
+async function checksum(parts, length) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(parts)));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(digest, 0, length), (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+}
+
+// Keep the admin form's snapshot separate from the reference the owner
+// must read in private preview. Neither checksum grants access.
+function formSnapshot(row) {
+  return checksum([
+    'preparation-form-v1', row.slug, row.domain, row.revision, row.created_at, row.manifest_json,
+    row.created_by, row.prepared_by, row.prepared_at, row.correction,
+  ], 32);
+}
+
+function previewReference(row) {
+  return checksum([
+    'preparation-v1',
+    row.slug,
+    row.domain,
+    row.revision,
+    row.created_at,
+    row.manifest_json,
+  ], 6);
 }
 
 // Resolve known dynamic tenants and reserved producer/consumer hostnames
@@ -163,11 +184,22 @@ async function change(db, actor, current, data) {
     'The revision, site key or domain is no longer available. Reload and review the latest site.';
   const revision = current?.revision ?? 0;
   check(data.revision === String(revision), conflict, 409);
-  const confirming = data.command === 'prepare';
-  check(current?.prepared_at == null, conflict, 409);
-  const { tenant, manifest } = confirming
-    ? restore(current)
-    : generate(normalize(current ? { ...data, slug: current.slug, domain: current.domain } : data));
+  const correcting = data.command === 'correct';
+  const confirming = data.command === 'prepare' || data.command === 'confirm-correction';
+  check(correcting === (current?.prepared_at != null), conflict, 409);
+  if (confirming) {
+    check((data.command === 'confirm-correction') === !!current.correction, conflict, 409);
+    if (current.correction)
+      check(
+        data.previewRef.toUpperCase() === (await previewReference(current)),
+        'Preview the latest draft and enter its reference before confirming.',
+        409,
+      );
+  }
+  const { tenant, manifest } =
+    confirming || correcting
+      ? restore(current)
+      : generate(normalize(current ? { ...data, slug: current.slug, domain: current.domain } : data));
   const { where, args } = conflicts(tenant);
   // Recheck the selected row inside the write, including for ordinary edits.
   // Replacing a row at the same revision must invalidate the old form.
@@ -179,7 +211,25 @@ async function change(db, actor, current, data) {
     ? [current.slug, revision, current.domain, current.created_at, current.manifest_json, current.prepared_at, actor, actor]
     : [tenant.siteId];
   let result;
-  if (confirming) {
+  if (correcting) {
+    // Copy the stored bytes only if the same locked row is still latest.
+    result = await db
+      .prepare(
+        `INSERT INTO tenant_site_preparations
+          (slug,revision,domain,manifest_json,created_by,created_at)
+        SELECT slug,revision+1,domain,manifest_json,?,? FROM tenant_site_preparations
+        WHERE slug=? AND revision=? AND ${latest} AND ${where}`,
+      )
+      .bind(
+        actor,
+        Date.now(),
+        tenant.siteId,
+        revision,
+        ...expected,
+        ...args,
+      )
+      .run();
+  } else if (confirming) {
     result = await db
       .prepare(
         `UPDATE tenant_site_preparations SET prepared_by=?,prepared_at=?
@@ -275,6 +325,50 @@ function planning(row, submitted, snapshot) {
         description:
           'Review domain ownership, routing, disclosures, delivery and customer authorization before activation. Nothing has been published.',
       },
+      {
+        title: 'Correct this site',
+        description:
+          'Copy revision ' + row.revision + ' into a new private draft. The prepared revision stays locked.',
+        forms: [
+          {
+            action,
+            command: 'correct',
+            label: 'Correct prepared site',
+            button: 'Start correction',
+            fields: selection,
+          },
+        ],
+      },
+    ];
+  if (row.correction)
+    return [
+      summary,
+      edit,
+      {
+        title: 'Confirm correction',
+        description:
+          'Save any changes first. Open the private preview and enter the reference for revision ' +
+          row.revision +
+          '. Confirmation locks the draft without publishing it.',
+        forms: [
+          {
+            action,
+            command: 'confirm-correction',
+            label: 'Confirm correction',
+            button: 'Prepare revision ' + row.revision,
+            fields: [
+              ...selection,
+              {
+                name: 'previewRef',
+                label: 'Preview reference',
+                maxlength: 12,
+                minlength: 12,
+                pattern: '[0-9A-Fa-f]{12}',
+              },
+            ],
+          },
+        ],
+      },
     ];
   return [
     summary,
@@ -296,17 +390,69 @@ function planning(row, submitted, snapshot) {
   ];
 }
 
-async function preparationPage(request, env, { principal, manifest, preview, nonce, slug, viewing }) {
+// A position is a temporary lookup for a page boundary. Only current rows
+// for the signed-in operator can anchor a page. Keep the original sort
+// (newest first, ascending site key for ties) in both directions.
+async function sitePage(db, actor, cursor) {
+  const reverse = cursor?.[1] === 'newer';
+  const anchor = cursor?.[2];
+  const boundary = anchor
+    ? `WHERE (-created_at,slug) ${reverse ? '<' : '>'}
+       (SELECT -created_at,slug FROM latest WHERE position=?)`
+    : '';
+  const { results } = await db
+    .prepare(
+      `WITH latest AS (
+        SELECT p.rowid AS position,p.slug,p.domain,p.revision,p.prepared_at,p.created_at
+        FROM tenant_site_preparations p WHERE ${currentSite}
+      ) SELECT * FROM latest ${boundary}
+        ORDER BY created_at ${reverse ? 'ASC' : 'DESC'},slug ${reverse ? 'DESC' : 'ASC'} LIMIT ?`,
+    )
+    .bind(actor, actor, ...(anchor ? [Number(anchor)] : []), pageSize + 1)
+    .all();
+  const items = results.slice(0, pageSize);
+  if (reverse) items.reverse();
+  const rows = items.map((item) => ({
+    title: item.domain,
+    href: root + '/' + item.slug,
+    detail: 'Revision ' + item.revision + (item.prepared_at === null ? ' · Draft' : ' · Prepared'),
+  }));
+  if (cursor && rows.length) {
+    if (reverse ? results.length > pageSize : anchor)
+      rows.unshift({ title: 'Newer sites', href: root + '?sites=newer-' + items[0].position });
+    if (reverse || results.length > pageSize)
+      rows.push({ title: 'Older sites', href: root + '?sites=older-' + items.at(-1).position });
+  }
+  return rows;
+}
+
+async function preparationPage(request, env, { principal, manifest, preview, nonce, slug, viewing, cursor }) {
   if (!['GET', 'HEAD'].includes(request.method) && (viewing || request.method !== 'POST'))
     return json({ error: 'method-not-allowed' }, 405);
   const db = env.DB;
+  if (!db?.prepare) return json({ error: 'preparation-unavailable' }, 503);
   if (slug && !slugPattern.test(slug)) return missing();
-  const row = slug && await db.prepare(
-    `SELECT p.* FROM tenant_site_preparations p WHERE p.slug=? AND ${currentSite}`,
-  ).bind(slug, principal.subject, principal.subject).first();
+  const row =
+    slug &&
+    (await db
+      .prepare(
+        `SELECT p.*, EXISTS (
+      SELECT 1 FROM tenant_site_preparations prior
+      WHERE prior.slug=p.slug AND prior.revision<p.revision AND prior.prepared_at IS NOT NULL
+    ) AS correction FROM tenant_site_preparations p WHERE p.slug=? AND ${currentSite}`,
+      )
+      .bind(slug, principal.subject, principal.subject)
+      .first());
   if (slug && !row) return missing();
   if (viewing) {
-    return preview({ draft: true, manifest: restore(row).manifest }, '/', nonce, request.method === 'HEAD');
+    const { manifest } = restore(row);
+    if (row.correction && row.prepared_at === null) {
+      // Keep the private reference in an existing informational preview field.
+      // The public-preview renderer deliberately discards arbitrary section types.
+      const hero = manifest.pages[0].sections.find(section => section.type === 'hero');
+      hero.props.eyebrow = 'Review revision ' + row.revision + ' · Preview reference ' + (await previewReference(row));
+    }
+    return preview({ draft: true, manifest }, '/', nonce, request.method === 'HEAD');
   }
   const snapshot = row ? await formSnapshot(row) : null;
   let submitted,
@@ -318,7 +464,13 @@ async function preparationPage(request, env, { principal, manifest, preview, non
       const selection = row ? ['revision', 'snapshot'] : ['revision'];
       submitted = await enrollmentFields(request, {
         stage: [...selection, ...keys],
-        ...(row ? { prepare: selection } : {}),
+        ...(row
+          ? {
+              prepare: selection,
+              correct: selection,
+              'confirm-correction': [...selection, 'previewRef'],
+            }
+          : {}),
       }, form);
       check(!row || submitted.snapshot === snapshot, 'The selected site or revision changed. Review it again.', 409);
       return await change(db, principal.subject, row, submitted);
@@ -329,27 +481,42 @@ async function preparationPage(request, env, { principal, manifest, preview, non
       status = cause.status;
     }
   }
-  const { results } = await db.prepare(
-    `SELECT p.slug, p.domain, p.revision, p.prepared_at FROM tenant_site_preparations p
-      WHERE ${currentSite} ORDER BY p.created_at DESC, p.slug LIMIT 8`,
-  ).bind(principal.subject, principal.subject).all();
-  const rows = results.map(item => ({
-    title: item.domain,
-    href: root + '/' + item.slug,
-    detail: 'Revision ' + item.revision + (item.prepared_at === null ? ' · Draft' : ' · Prepared'),
-  }));
-  return enrollmentResponse(request, {
-    manifest, nonce, brandHref: 'https://private.greenput.com/', cookieName: form.cookieName,
-  }, {
-    title: 'Site preparation', context: 'GreenPut administration',
-    links: row ? [{ href: root, label: 'New site' }] : [],
-    error, status,
+  const rows = await sitePage(db, principal.subject, cursor);
+  const links = [
+    { href: root, label: 'New site' },
+    ...(env.STUDIO_OPERATIONS_ENABLED === 'true' ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
+    { href: '/', label: 'Administration' },
+  ];
+  const context = 'GreenPut administration';
+  if (cursor) {
+    const stale = Boolean(cursor[2] && !rows.length);
+    const brand = withBrand({ brand: manifest.brand, name: manifest.siteName, domain: 'greenput.com' });
+    const content = bnWorkspaceDirectory({ title: 'Private drafts and prepared sites',
+      description: stale ? 'This page has changed. Return to the latest sites.' : 'Latest revision of each site, newest first. All addresses are inactive.',
+      items: stale ? [{ title: 'View latest sites', href: browse }] : rows,
+      empty: 'No sites prepared yet.' });
+    return new Response(request.method === 'HEAD' ? null : evidencePage(brand, {
+      nonce, path: root, title: 'Site preparations', context, links, content,
+    }), { status: stale ? 409 : 200, headers: htmlHeaders(nonce, { allowFonts: true, extra: {
+      'cache-control': 'private, no-store, no-transform', 'x-robots-tag': 'noindex, nofollow, noarchive',
+      'referrer-policy': 'no-referrer',
+    } }) });
+  }
+  if (rows.length) links.splice(1, 0, { href: browse, label: 'Browse sites' });
+  return enrollmentResponse(request, { manifest, nonce, brandHref: 'https://private.greenput.com/', cookieName: form.cookieName }, {
+    title: 'Site preparation',
+    context,
+    status,
+    error,
+    links,
     sections: planning(row, status === 422 ? submitted : null, snapshot),
-    sidebar: [{
-      title: 'Recent sites',
-      description: rows.length ? 'Up to eight recent proposals. All addresses are inactive.' : 'No sites prepared yet.',
-      rows,
-    }],
+    sidebar: [
+      {
+        title: 'Recent sites',
+        description: rows.length ? 'Choose Browse sites to see all preparations.' : 'No sites prepared yet.',
+        rows,
+      },
+    ],
   });
 }
 
@@ -360,7 +527,8 @@ export async function preparationRoute(request, env, { store, preview, nonce }) 
   const viewing = url.origin === 'https://private.greenput.com';
   const path = viewing ? /^\/preview\/provision\/([a-z0-9-]+)$/ : /^\/provision(?:\/([a-z0-9-]+))?$/;
   const match = path.exec(url.pathname);
-  if (!match || url.search || (!viewing && url.origin !== 'https://admin.greenput.com') ||
+  const cursor = !viewing && url.pathname === root && ['GET', 'HEAD'].includes(request.method) && pagePattern.exec(url.search);
+  if (!match || (url.search && (!cursor || (cursor[2] && !Number.isSafeInteger(Number(cursor[2]))))) || (!viewing && url.origin !== 'https://admin.greenput.com') ||
       env.GREENPUT_PROVISIONING_ENABLED !== 'true' || env.ALLOW_PREVIEW_HOST === 'true') return missing();
   const policy = resolveExperience(url.hostname);
   const tenant = TENANT_EXPERIENCES.greenput;
@@ -382,7 +550,7 @@ export async function preparationRoute(request, env, { store, preview, nonce }) 
           host.config?.status !== 'published' || host.config.manifest?.siteId !== tenant.siteId) return missing();
     }
     return await preparationPage(request, env, {
-      principal, viewing, preview, nonce, slug: match[1], manifest: entry.config.manifest,
+      principal, viewing, preview, nonce, cursor, slug: match[1], manifest: entry.config.manifest,
     });
   } catch {
     return json({ error: 'preparation-unavailable' }, 503);

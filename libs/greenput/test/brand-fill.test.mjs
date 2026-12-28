@@ -75,8 +75,8 @@ test('brand fidelity (design AC 3): moved fill within DeltaE2000 10 and hue 5 de
 
 test('the button paints the fill and the ring: .btn uses --accent-fill and --accent-ring, hover never lightens the fill', async () => {
   const { html } = await rendered('hipowerinc');
-  assert.match(html, /\.btn\{[^}]*background:var\(--accent-fill,var\(--accent\)\)/);
-  assert.match(html, /\.btn\{[^}]*border:1px solid var\(--accent-ring,transparent\)/);
+  assert.match(html, /\.btn\{[^}]*background:var\(--accent-fill,var\(--color-tint\)\);color:var\(--color-text-on-tint\)/);
+  assert.match(html, /\.btn\{[^}]*border:1px solid var\(--accent-ring,var\(--color-tint-ring,transparent\)\)/);
   assert.match(html, /\.btn:hover:not\(\[disabled\]\)\{filter:brightness\(\.92\)\}/);
   assert.doesNotMatch(html, /\.btn:hover:not\(\[disabled\]\)\{filter:brightness\(1\.0\d\)\}/);
 });
