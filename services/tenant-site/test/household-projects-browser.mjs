@@ -12,12 +12,12 @@ test('the signed-in household owner creates a project, edits a task and reads hi
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   t.after(() => browser.close());
   mkdirSync(out, { recursive: true });
-  for (const width of [320, 1440]) for (const colorScheme of ['light', 'dark']) {
+  for (const width of [320, 390, 768, 1440]) for (const colorScheme of ['light', 'dark']) {
     await t.test(width + '-' + colorScheme, async t => {
       const { worker, env, owner, db } = await householdFixture(t);
       const touch = width < 768;
       const page = await browser.newPage({ viewport: { width, height: 870 }, colorScheme, offline: true,
-        hasTouch: touch, reducedMotion: 'reduce', serviceWorkers: 'block' });
+        hasTouch: touch, javaScriptEnabled: false, reducedMotion: 'reduce', serviceWorkers: 'block' });
       t.after(() => page.close());
       page.setDefaultTimeout(4500);
       await page.context().addCookies([{ url: origin, name: owner.split('=')[0],
