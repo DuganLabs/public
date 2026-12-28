@@ -9,7 +9,7 @@ import { fontResponse } from './font-response.js';
 import { faviconSvg } from '@duganlabs/basenative/logo';
 import { siteIcon } from './private-hosts.js';
 import { tenantOverview } from './overview.js';
-import { providerGrantsConfigured, providerGrantsPage } from './provider-grants.js';
+import { providerGrantsConfigured, providerGrantsPage, providerMapped } from './provider-grants.js';
 import { jobScheduleConfigured, jobSchedulePage } from './job-schedule.js';
 import { servicePermissionsPage } from './service-permissions.js';
 import { serviceRequestsPage } from './service-requests.js';
@@ -73,7 +73,10 @@ function adminTools(tenant, env) {
   }
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
   if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
-  if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) links.push({href:'/services',label:'Service estimates'});
+  if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) {
+    links.push({href:'/services',label:'Service estimates'});
+    if (providerMapped(env,tenant,TENANT_EXPERIENCES)) links.push({href:'/service-readiness',label:'Service readiness'});
+  }
   if (providerGrantsConfigured(env, tenant)) links.push({href:'/provider-grants',label:'Provider grants'});
   if (env.GREENPUT_OVERVIEW_ENABLED === 'true') links.unshift({href:'/overview',label:'Overview'});
   return links;
@@ -108,8 +111,9 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
-  const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
-    && links.some(link => link.href === '/services');
+  const readiness = admin && pathname === '/service-readiness' && links.some(link => link.href === pathname);
+  const estimates = readiness || (admin && (pathname === '/services' || pathname.startsWith('/services/'))
+    && links.some(link => link.href === '/services'));
   if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !claims && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
