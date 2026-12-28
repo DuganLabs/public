@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { routedReader } from './_reader-routed.mjs';
 import { readerLifecycleCoveragePlan } from '../../../libs/greenput/src/reader-lifecycle-plan.js';
-import { createDsarRequest, verifyDsarRequest } from '../../leads/src/dsar.js';
+import { createDsarRequest, verifyDsarRequest, createDsarExport, verifyAndDownloadDsarExport, executeDsarErasure } from '../../leads/src/dsar.js';
+import { readerLifecycleBatchStatement } from '../../../libs/greenput/src/platform-dsar.js';
+import { suppress } from '../../leads/src/suppression.js';
+import { verifyAuditChain } from '../../leads/src/audit-log.js';
 import { addInternalDnc } from '../../leads/src/opt-out.js';
 
 async function caseFixture(t) {
@@ -15,6 +18,7 @@ async function caseFixture(t) {
   const first=await x.mail.subscribe('boxsized');await x.mail.subscribe('visitnorthwood');
   assert.equal((await x.mail.confirm('boxsized',first,'code')).status,200);
   const stop=await x.open('/reader/email','Stop VisitNorthwood email');assert.equal((await stop.submit()).status,303);
+  x.mail.env.DNC_SALT='independent-synthetic-dnc-salt';
   await addInternalDnc(x.mail.env,{email:x.member.email,subjectId,channels:['email'],source:'fixture'});
   const db=x.portal.db,account=x.portal.DB;
   async function request(type,review=false) {
@@ -75,4 +79,69 @@ test('missing policy and a consumed review during the separate store read both f
   }};
   await assert.rejects(f.plan(uid,race));assert.equal(raced,true);
   assert.equal(f.db.prepare('SELECT count(*) n FROM consumer_reader_choices').get().n,2);
+});
+test('synthetic F15 signed Leads export and reviewed reader account batch reconcile without a live recipient or erasure',async t=>{
+  const f=await caseFixture(t),{x,db}=f;
+  // This disposable account is separate from the reviewed test subject.
+  db.prepare('INSERT INTO consumer_reader_choices VALUES (?,?,?,?,?)').run('other-choice',x.player.subject,'boxsized','save','other-article');
+  const scope=uid=>{
+    const row=db.prepare(`SELECT r.*,a.email FROM consumer_data_requests r JOIN consumer_accounts a ON a.id=r.consumer_id
+      WHERE r.request_uid=? AND r.consumer_id=?`).get(uid,x.member.subject);
+    return {requestUid:uid,consumerId:row.consumer_id,subjectId:row.subject_id,verifiedAt:row.verified_at,
+      email:row.email,accountCheck:row.account_check,requestType:row.request_type};
+  };
+  // Real SQLite transaction with D1-shaped results, entirely on the existing
+  // in-memory account fixture. Reader statement is one component, not a
+  // substitute for the missing production whole-account executor.
+  const tx={prepare(sql){function stmt(values){return {bind:(...values)=>stmt(values),execute:()=>{const p=db.prepare(sql);return p.columns().length?{results:p.all(...values)}:{meta:p.run(...values)};}};}return stmt([]);},
+    batch(statements){db.exec('BEGIN');try{const rows=statements.map(statement=>statement.execute());db.exec('COMMIT');return rows;}catch(error){db.exec('ROLLBACK');throw error;}}};
+  const exportUid=await f.request('export',true);const before=await f.plan(exportUid);
+  // Exercise the existing signed, expiring F15 Leads export implementation,
+  // not a mock. Its synthetic raw response is never returned or logged.
+  const signed=await createDsarExport(x.mail.env,exportUid,{format:'json',ttlSeconds:60},Date.now());
+  assert.equal(signed.status,201);assert.equal(signed.body.ok,true);
+  const downloaded=await verifyAndDownloadDsarExport(x.mail.env,signed.body.token,{},Date.now());
+  assert.equal(downloaded.status,200);assert.match(downloaded.headers['cache-control'],/no-store/);
+  const leadsExport=JSON.parse(downloaded.raw);assert.equal(leadsExport.stores.leads.length,2);
+  assert.ok(leadsExport.stores.internal_dnc.length>0);
+  assert.equal(leadsExport.subjectId,scope(exportUid).subjectId);
+  // The separate account release remains unused until the exact local claim.
+  const at=Date.now(),id=crypto.randomUUID(),exportClaim={id,action:'download',at};
+  const claim=tx.prepare(`INSERT INTO consumer_data_request_events (id,request_uid,action,actor_id,review_id,occurred_at,expires_at)
+    SELECT ?,request_uid,'download','self',NULL,?,NULL FROM consumer_data_requests r WHERE request_uid=?
+      AND EXISTS (SELECT 1 FROM consumer_data_request_events a WHERE a.request_uid=r.request_uid AND a.action='release' AND a.expires_at>?)
+      AND NOT EXISTS (SELECT 1 FROM consumer_data_request_events d WHERE d.request_uid=r.request_uid AND d.action='download')`)
+    .bind(id,at,exportUid,at);
+  const [claimed,readerRows]=await tx.batch([claim,readerLifecycleBatchStatement(tx,scope(exportUid),exportClaim)]);
+  assert.equal(claimed.meta.changes,1);assert.equal(readerRows.results.length,before.readerChoiceCount);
+  assert.equal(readerRows.results.some(row=>row.article==='other-article'),false);
+  await assert.rejects(f.plan(exportUid));
+  // Preserve both types of independent suppression and exact reviewed scope.
+  // A synthetic provider-style hard bounce adds a hashed suppression, not an
+  // outbound message. Actual erasure below operates only on the fixture.
+  await suppress(x.mail.env,x.member.email,'hard_bounce','fixture');
+  const erasureUid=await f.request('erasure');const plan=await f.plan(erasureUid);
+  assert.equal(plan.releaseReady,false);assert.equal(plan.readerChoiceCount,2);
+  const suppressions=x.mail.db.prepare('SELECT count(*) n FROM suppressions').get().n;
+  const dnc=x.mail.db.prepare('SELECT count(*) n FROM internal_dnc').get().n;
+  const auditBefore=x.mail.db.prepare('SELECT count(*) n FROM compliance_audit_log').get().n;
+  const eraseAt=Date.now(),eraseId=crypto.randomUUID(),reviewed={id:eraseId,action:'erase',at:eraseAt};
+  const receipt=scope(erasureUid);
+  const checked=readerLifecycleBatchStatement(tx,receipt,reviewed).execute();assert.equal(checked.meta.changes,0);
+  const reviewedClaim=tx.prepare('INSERT INTO consumer_data_request_events VALUES (?,?,?,?,?,?,?)')
+    .bind(eraseId,erasureUid,'erase','operator','synthetic-existing-review',eraseAt,null);
+  const [used,removed]=await tx.batch([reviewedClaim,readerLifecycleBatchStatement(tx,receipt,reviewed)]);
+  assert.equal(used.meta.changes,1);assert.equal(removed.meta.changes,plan.readerChoiceCount);
+  const erased=await executeDsarErasure(x.mail.env,erasureUid,{},Date.now(),{contractorNotifier:()=>assert.fail('no external notice')});
+  assert.equal(erased.status,200);assert.equal(erased.body.summary.contractorNoticesSent,0);
+  assert.ok(erased.body.summary.appliedExceptions.includes('can_spam_suppression'));
+  assert.ok(erased.body.summary.appliedExceptions.includes('tcpa_internal_dnc'));
+  assert.equal(x.mail.db.prepare('SELECT count(*) n FROM suppressions').get().n,suppressions);
+  assert.equal(x.mail.db.prepare('SELECT count(*) n FROM internal_dnc').get().n,dnc);
+  assert.ok(x.mail.db.prepare('SELECT count(*) n FROM compliance_audit_log').get().n>auditBefore);
+  assert.equal((await verifyAuditChain(x.mail.env)).body.ok,true);
+  assert.deepEqual(db.prepare('SELECT consumer_id,slug FROM consumer_reader_choices').all().map(row=>({...row})),[{consumer_id:x.player.subject,slug:'other-article'}]);
+  // Local rehearsal intentionally does not claim whole-account external
+  // completion: the signed Leads export and platform claim are separate.
+  assert.equal(plan.requiresFullAccountExecutor,true);assert.equal(plan.leadsPolicy.lawyerReviewPending,true);
 });

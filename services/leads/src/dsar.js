@@ -712,7 +712,6 @@ export async function gatherSubjectData(env, { subjectId, contact = null, contac
   const emailHash = norm?.channel === 'email'
     ? await hashEmail(env, norm.value)
     : (contactChannel === 'email' ? contactHash : null);
-  const dncHash = norm ? await hashContactForDnc(env, norm.value) : contactHash;
 
   const [clRes, pcRes, audRes, noticeRes, suppRes, dncRes] = await Promise.all([
     env.DB.prepare(
@@ -736,9 +735,10 @@ export async function gatherSubjectData(env, { subjectId, contact = null, contac
     emailHash
       ? env.DB.prepare('SELECT email_hash, reason, source, created_at FROM suppressions WHERE email_hash = ?').bind(emailHash).all()
       : Promise.resolve({ results: [] }),
-    dncHash
-      ? env.DB.prepare('SELECT id, channel, reason, source, recorded_at FROM internal_dnc WHERE contact_hash = ?').bind(dncHash).all().catch(() => ({ results: [] }))
-      : Promise.resolve({ results: [] }),
+    // The verified F15 subject is the actual DNC authority, independent of
+    // per-store contact hash salts. Use the real immutable creation time.
+    env.DB.prepare('SELECT id, channel, reason, source, created_at AS recorded_at FROM internal_dnc WHERE subject_id = ? ORDER BY id ASC')
+      .bind(subjectId).all(),
   ]);
 
   const consentLedger = clRes.results ?? [];
@@ -1088,6 +1088,10 @@ export async function executeDsarErasure(env, requestUid, body = {}, now = Date.
 
   const rawContact = typeof body.contact === 'string' ? body.contact : (await unseal(env, row.contact_enc).catch(() => null));
   const norm = rawContact ? normalizeContact(rawContact) : null;
+  // Verify the mapped retention evidence before any erasure write. A missing
+  // DNC store must not fail only after other records have been scrubbed.
+  const dnc = await env.DB.prepare('SELECT 1 AS x FROM internal_dnc WHERE subject_id = ? LIMIT 1')
+    .bind(row.subject_id).first();
   const leads = norm ? await findSubjectLeads(env, { contact: norm.value, contactChannel: norm.channel }) : [];
   const leadIds = leads.map((l) => l.id);
 
@@ -1202,11 +1206,7 @@ export async function executeDsarErasure(env, requestUid, body = {}, now = Date.
     const supp = await env.DB.prepare('SELECT 1 AS x FROM suppressions WHERE email_hash = ?').bind(emailHash).first();
     if (supp) appliedExceptions.add('can_spam_suppression');
   }
-  const dncHash = norm ? await hashContactForDnc(env, norm.value) : row.contact_hash;
-  if (dncHash) {
-    const dnc = await env.DB.prepare('SELECT 1 AS x FROM internal_dnc WHERE contact_hash = ?').bind(dncHash).first().catch(() => null);
-    if (dnc) appliedExceptions.add('tcpa_internal_dnc');
-  }
+  if (dnc) appliedExceptions.add('tcpa_internal_dnc');
 
   const exceptionList = [...appliedExceptions].sort();
   const summary = {

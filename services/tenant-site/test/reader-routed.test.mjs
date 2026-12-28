@@ -81,6 +81,11 @@ test('the actual account route permits explicit public follows and saves for eac
 test('VisitNorthwood page-two saved branch rejects both old removal forms after a correction and preserves withdrawal through rollback',async t=>{
   const x=await routedReader(t,{count:7});x.env.GREENPUT_READER_ENABLED='true';
   const directory='/reader/visitnorthwood/directory/2',publication='/reader/visitnorthwood/2';
+  const publicDirectory=await x.run('visitnorthwood.com/directory');assert.equal(publicDirectory.status,200);
+  const paths=body=>[...new Set([...body.matchAll(/href="(?:https:\/\/visitnorthwood\.com)?\/articles\/(branch-[0-9]+)"/g)].map(m=>m[1]))];
+  const publicPaths=paths(await publicDirectory.text());
+  const privatePaths=[...paths((await x.open('/reader/visitnorthwood/directory')).html),...paths((await x.open(directory)).html)];
+  assert.deepEqual(privatePaths,publicPaths);assert.equal(privatePaths.length,7);
   const save=await x.open(directory,'Save');assert.equal((await save.submit()).status,303);
   const saved=x.portal.db.prepare('SELECT slug FROM consumer_reader_choices').get();assert.equal(saved.slug,'branch-6');
   const oldDirectory=await x.open(directory,'Remove from saved');const oldPublication=await x.open(publication,'Remove from saved');
@@ -94,7 +99,8 @@ test('VisitNorthwood page-two saved branch rejects both old removal forms after 
   assert.equal((await (await x.open(directory,'Save')).submit()).status,303);
   const stale=await x.open(directory,'Remove from saved');
   assert.equal((await x.send('hold',{slug:saved.slug},x.editor+'/articles')).status,303);await x.publish();
-  const missing=await x.get(directory);assert.equal(missing.status,404);assert.match(await missing.text(),/Page unavailable/);
+  const missing=await x.get(directory);assert.equal(missing.status,404);const recovery=await missing.text();
+  assert.match(recovery,/Page unavailable/);assert.match(recovery,/href="\/reader\/visitnorthwood\/directory"/);
   assert.equal((await stale.submit()).status,409);
   const held=await x.open('/reader/saved');assert.match(held.html,/Article unavailable/);assert.ok(!held.html.includes('/articles/'+saved.slug));
   x.env.GREENPUT_READER_EMAIL_ENABLED='true';x.mail.env.GREENPUT_READER_EMAIL_ENABLED='true';await x.mail.subscribe('visitnorthwood');await x.link();
