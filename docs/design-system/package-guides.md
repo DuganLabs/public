@@ -1,0 +1,21 @@
+# BaseNative package guides and runnable reference
+
+The independent documentation host uses the existing explicit, disabled-by-default `GREENPUT_DOCS_ENABLED` switch and exact origin `https://docs.basenative.com`. The package tutorial index and six guide pages are read-only, script-free documents. They do not alter the apex coming-soon state, load tenant drafts or provider records, or run sample code inside the Worker. The local source implementation was merged in [PR 656](https://github.com/DuganLabs/public/pull/656) as `7dc23fd21b10bd874fd4705a08c8b641fb4a1da6`; prerequisite T940301 is Done via PR 655.
+
+## Tutorials and working modules
+
+The guide pages and `/llms.txt` share the [six actual package examples](../../libs/basenative/src/package-guides.js). Save each complete module in its documented package folder and run it with Node. The offline runner also executes the first-page example in the DuganLabs tenant-site package and compares its heading, FAQ and ETag output, and executes every component's complete module in the documented framework consumer (which declares both components and server) and in a separate locked 3.3.1 consumer.
+
+The [factory reference renderer](../../libs/basenative/src/component-catalog.js) consumes the generated registry metadata from the framework's existing public API generator. The Button tutorial links to the actual Button reference when matching generated data exists. The public reference implementation is available in the same source slice, but the separate T243615 card must retain its own prerequisite and source acceptance.
+
+Unavailable package and component bookmarks keep HTTP 404, no indexing, no session creation or scripts. The current directory comes first, with a direct link to a working example. The copied article-list presets carry an absolute Build a page URL to the documentation tutorial, so the link still works if rendered on another origin; developers can replace the URL with their own article destination.
+
+## Source and synthetic acceptance receipt — T648298
+
+- [Executable module tests](../../services/tenant-site/test/package-guide-modules.mjs): all six guides produced their documented outputs in the actual package folders; first-page output was Heading true, FAQ true, ETag true. All 52 complete factory modules ran against both the local framework source and independently installed components/server 3.3.1; registry roots and the documented App Shell focus difference were checked.
+- [Documentation host tests](../../services/tenant-site/test/documentation-host.test.mjs): exact host, disabled default, no provider calls, GET/HEAD only, all 52 records match machine-readable reference, six guides, correct 404 noindex recovery and unchanged public boundaries.
+- [Compiled browser matrix](../../services/tenant-site/test/package-factory-browser.mjs): 320px dark with actual doubled default browser text and 1440px light, scripts disabled. Touch and keyboard selected exactly the runnable JavaScript and returned to the How to run target without a request. Both 404 recovery routes reached working examples. Both copied article-list presets rendered on a separate synthetic origin, reached the real tutorial heading and supported replacement links. All 52 factory disclosures and complete examples were traversed in each layout.
+- All eleven unrelated site response goldens remained byte-identical. Nine combined source checks and six compiled source/browser checks passed. Local reviewed Worker SHA256 `0D9B5633A352902EDCAD2457507B55510A0BEED80B1E41915909F2235FE58A3F`.
+- Exact [merged BaseNative framework CI](https://github.com/DuganLabs/public/actions/runs/52367264674) passed. Exact merged root workflow was superseded by a concurrent main update; the verified descendant `e204f4d91854ff45015f6fa09df6102a1c22b5dc` passed [root CI](https://github.com/DuganLabs/public/actions/runs/52367465524). Both include the unchanged guide implementation. Normal PR checks were green before merge.
+
+The card closure records source and synthetic acceptance only. Independent physical-device and hosted activation/release verification remain separate. No real owner credential, production record, published site state, registry mutation, domain activation or deployment is claimed.
