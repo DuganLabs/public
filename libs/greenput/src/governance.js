@@ -5,7 +5,14 @@
  */
 import { getContractorTermsStatus } from './compliance.js';
 import { recordReviewedHold } from './hold-audit.js';
+import { singleCookie } from './portal-session.js';
 import { readerChoices } from './reader-choices.js';
+
+// A form nonce only. The tenant session and verified customer link establish authority.
+export function requestAccountToken(request) {
+  const value = singleCookie(request, '__Host-account-form');
+  return value && /^[0-9a-f]{32}$/.test(value) ? value : null;
+}
 
 const PROFILE = Object.freeze({
   firstName: 'first_name', lastName: 'last_name', email: 'email', phone: 'verified_phone',
@@ -65,9 +72,13 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
   const query = (sql, ...args) => db.prepare(sql).bind(...args);
   const rows = async (...args) => (await query(...args).all()).results;
 
-  function account({ consumerId, workspaceId = null, verifiedIdentity = null }) {
+  function account({ consumerId, workspaceId = null, verifiedIdentity = null, relationship = null }) {
     requireValue(validId(consumerId) && (workspaceId === null || validId(workspaceId)));
     const scope = [consumerId, workspaceId, workspaceId];
+    const sameLink = relationship
+      ? ' AND l.id=? AND l.customer_id=? AND b.tenant_id=? AND b.contractor_id=?' : '';
+    const linkValues = relationship
+      ? [relationship.link_id, relationship.customer_id, relationship.tenant_id, relationship.contractor_id] : [];
     // The Worker binds decisions to the exact verified account the form used.
     const verification = verifiedIdentity ? [verifiedIdentity.email, verifiedIdentity.email_verified_at] : [];
     const sameAccount = verifiedIdentity ? ' AND a.email = ? AND a.email_verified_at = ?' : '';
@@ -132,7 +143,7 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
     async function grant({ policyId, version, fields, jobId = null }) {
       requireValue(workspaceId && validId(policyId), 400, 'invalid-grant');
       const row = await query(`SELECT p.*, b.tenant_id, b.contractor_id, l.id AS link_id
-        ${activePolicy} AND p.id = ?${sameAccount}`, ...scope, now(), policyId, ...verification).first();
+        ${activePolicy} AND p.id = ?${sameAccount}${sameLink}`, ...scope, now(), policyId, ...verification, ...linkValues).first();
       requireValue(row && row.version === version);
       const policy = policyDetails(row);
       if (!validFields(fields)) {
@@ -170,7 +181,7 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
             p.explanation, p.purpose, p.mode, ?, ?, ?, p.retention_trigger, ?, ?, ?, ${keep ? projection(fields) : 'NULL'}
           ${activePolicy} AND p.id = ? AND p.version = ? AND p.fields_json = ? AND p.explanation = ?
           AND p.purpose = ? AND p.mode = ? AND p.access_ms = ? AND p.retention_ms IS ?
-          AND p.retention_trigger IS ? AND l.id = ? AND b.tenant_id = ? AND b.contractor_id = ?${sameAccount}
+          AND p.retention_trigger IS ? AND l.id = ? AND b.tenant_id = ? AND b.contractor_id = ?${sameAccount}${sameLink}
           AND (p.retention_trigger IS NOT 'job_completed' OR EXISTS (
             SELECT 1 FROM jobs j WHERE j.id = ? AND j.workspace_id = l.workspace_id
               AND j.customer_id = l.customer_id AND j.customer_id = ?
@@ -180,7 +191,7 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
             AND existing.revoked_at IS NULL AND existing.expires_at > ?)`,
           id, JSON.stringify(fields), at, expires, triggerAt, jobId, until, ...scope, at,
           policyId, version, row.fields_json, row.explanation, row.purpose, row.mode,
-          row.access_ms, row.retention_ms, row.retention_trigger, row.link_id, row.tenant_id, row.contractor_id, ...verification,
+          row.access_ms, row.retention_ms, row.retention_trigger, row.link_id, row.tenant_id, row.contractor_id, ...verification, ...linkValues,
           jobId, job?.customer_id ?? null, job?.actual_end ?? null, at),
         query(`INSERT INTO consumer_data_events
           SELECT ?, workspace_id, id, consumer_id, 'grant', fields_json, granted_at
@@ -212,8 +223,8 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
 
     // No HTTP route provisions this core. Only an explicitly verified universal
     // account and server-owned publication resolver can use it; a tenant
-    // workspace must never read or change a reader's unrelated choices.
-    const readers = workspaceId === null && verifiedIdentity && resolveReaderPublication
+    // workspace or relationship must never read unrelated reader choices.
+    const readers = workspaceId === null && relationship === null && verifiedIdentity && resolveReaderPublication
       ? readerChoices({ db, consumerId, verifiedIdentity, resolvePublication: resolveReaderPublication }) : undefined;
     return { overview, grant, revoke, ...(readers ? { readers } : {}) };
   }
@@ -260,14 +271,17 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
    * Nothing about access, even under a legal hold, grants an export or a
    * transfer. Grants intentionally have no external-recipient path.
    */
-  async function read({ actorId, workspaceId }, { grantId, purpose, fields, operation = 'read' }, providerSource) {
+  async function read({ actorId, workspaceId }, { grantId, purpose, fields, operation = 'read' }, providerSource, quote) {
     requireValue(validId(actorId) && validId(workspaceId) && validId(providerSource));
     const row = validId(grantId) && await query(`SELECT g.id, g.consumer_id, g.link_id, g.mode, g.purpose, g.fields_json,
       g.tenant_id, g.contractor_id FROM consumer_data_grants g
       WHERE g.id = ? AND g.workspace_id = ?`, grantId, workspaceId).first();
     const approved = row && JSON.parse(row.fields_json);
     const permitted = row && validFields(approved) && operation === 'read' && row.purpose === purpose && PURPOSES.has(purpose)
-      && row.mode === 'grant'
+      && row.mode === (quote ? 'grant_keep' : 'grant')
+      && (!quote || (approved.length === 2 && row.consumer_id === quote.who.consumer_id
+        && row.link_id === quote.who.link_id && row.tenant_id === quote.who.tenant_id
+        && row.contractor_id === quote.who.contractor_id))
       && validFields(fields) && fields.every((key) => approved.includes(key));
     let terms = false;
     if (permitted) {
@@ -289,8 +303,19 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
             AND g.consumer_id = ? AND g.link_id = ? AND g.mode = ? AND g.fields_json = ? AND g.purpose = ?
             AND g.revoked_at IS NULL AND g.expires_at > ? AND g.erased_at IS NULL
             AND u.role IN ('owner','admin') AND b.suspended_at IS NULL
-            AND b.source = ? AND g.mode = 'grant' AND g.granted_at <= ?
+            AND b.source = ? AND g.granted_at <= ?
             AND u.email_verified_at IS NOT NULL
+            ${quote ? `AND u.role='owner' AND u.email_verified_at=? AND l.customer_id=? AND a.email_verified_at=?
+              AND g.mode='grant_keep' AND g.retain_until>=g.expires_at
+              AND json_extract(g.snapshot_json,'$.email')=a.email
+              AND json_extract(g.snapshot_json,'$.firstName')=a.first_name
+              AND EXISTS (SELECT 1 FROM consumer_data_policies p WHERE p.id=g.policy_id AND p.workspace_id=g.workspace_id
+                AND p.id=? AND p.version=? AND p.version=g.version AND p.mode=g.mode AND p.purpose=g.purpose
+                AND p.approved_at<=g.granted_at AND p.retired_at IS NULL AND p.explanation=g.explanation
+                AND g.retention_trigger='granted' AND p.retention_trigger=g.retention_trigger
+                AND g.granted_at+p.retention_ms=g.retain_until AND g.granted_at+p.access_ms=g.expires_at
+                AND EXISTS(SELECT 1 FROM json_each(p.fields_json) WHERE value='firstName')
+                AND EXISTS(SELECT 1 FROM json_each(p.fields_json) WHERE value='email'))` : "AND g.mode='grant'"}
         ) THEN 'deny'
         WHEN (SELECT count(*) FROM consumer_data_events
           WHERE workspace_id = ? AND action = 'read' AND occurred_at > ?) >=
@@ -300,6 +325,8 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
       workspaceId, row?.tenant_id ?? null, row?.contractor_id ?? null,
       row?.consumer_id ?? null, row?.link_id ?? null, row?.mode ?? null,
       row?.fields_json ?? null, row?.purpose ?? null, at, providerSource, at,
+      ...(quote ? [quote.who.operator_verified_at,quote.who.customer_id,quote.who.email_verified_at,
+        quote.policy.id,quote.policy.version] : []),
       workspaceId, at - 60000, workspaceId,
       validFields(fields) ? JSON.stringify(fields) : null, at);
     if (!terms) {
@@ -334,5 +361,15 @@ export function createGovernance({ db, leads, now = Date.now, resolveHoldReview,
     return { dryRun: true, count: result.count };
   }
   const recordHold = reviewId => recordReviewedHold({ db, resolveHoldReview, now }, reviewId);
-  return { account, provider, eraseExpired, recordHold };
+  // Internal only. The customer has explicitly requested one quote. Recheck
+  // their retained snapshot and operator in the same audit batch as the read.
+  // Ordinary provider reads remain restricted to non-retained grants.
+  function quoteContact({ actorId, workspaceId, grantId, policy, who }) {
+    requireValue(who?.workspace_id === workspaceId && policy?.workspaceId === workspaceId
+      && validId(policy.id) && validId(policy.version) && who.operator_verified_at && who.email_verified_at);
+    return read({ actorId, workspaceId }, { grantId, purpose:'quote', fields:['firstName','email'] },
+      'hipowerinc', { policy, who });
+  }
+
+  return { account, provider, quoteContact, eraseExpired, recordHold };
 }

@@ -15,6 +15,7 @@ import {
   listSessionEvents,
   loadFlow,
   loadFlowByVersion,
+  loadPublicSession,
   loadSession,
   PhotoError,
   readPhoto,
@@ -236,7 +237,7 @@ async function loadSessionAndFlow(
   sessionId: string,
 ): Promise<{ session: QuoteSessionRow; flow: LoadedFlow } | null> {
   const db = env.DB as unknown as D1Like;
-  const session = await loadSession(db, sessionId);
+  const session = await loadPublicSession(db, sessionId);
   if (!session) return null;
   const flow = await loadFlowByVersion(
     db,

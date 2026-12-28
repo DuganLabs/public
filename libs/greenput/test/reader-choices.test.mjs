@@ -63,6 +63,7 @@ test('the dormant universal account stays scoped against actual published correc
   const owner=service.account({consumerId:'member',verifiedIdentity:first}).readers;
   const other=service.account({consumerId:'other',verifiedIdentity:second}).readers;
   assert.equal(service.account({consumerId:'member',verifiedIdentity:first,workspaceId:'north'}).readers,undefined);
+  assert.equal(service.account({consumerId:'member',verifiedIdentity:first,relationship:{link_id:'link-n'}}).readers,undefined);
   assert.equal(service.account({consumerId:'member'}).readers,undefined);
   assert.equal(accountFixture.service.account({consumerId:'member',verifiedIdentity:first}).readers,undefined);
   assert.deepEqual(await owner.list(),[]);

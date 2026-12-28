@@ -9,6 +9,7 @@
 // palettes, share cards); this is a billing document that merely uses it.
 export {
   generateInvoiceHtml,
+  INVOICE_CSP,
   type InvoiceCustomerRow,
   type InvoiceData,
   type InvoiceJobRow,

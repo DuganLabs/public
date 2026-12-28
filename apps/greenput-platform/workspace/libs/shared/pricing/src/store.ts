@@ -143,6 +143,34 @@ export function validZone(service: EligibleService): boolean {
   }
 }
 
+export async function loadEligibleService(
+  db: D1Like,
+  workspaceId: string,
+  slug: string,
+): Promise<LoadedFlow | null> {
+  const service = await db
+    .prepare(`${ELIGIBLE_SERVICES_SQL} AND f.slug=?`)
+    .bind(workspaceId, workspaceId, workspaceId, slug)
+    .first<EligibleService>();
+  if (!service || !validZone(service)) return null;
+  const flow = await loadFlowByVersion(
+    db,
+    service.current_version_id,
+    service.rate_card_version_id,
+  );
+  if (
+    !flow ||
+    flow.fsm.workspace_id !== workspaceId ||
+    flow.fsm.current_version_id !== service.current_version_id ||
+    flow.machine.slug !== slug ||
+    flow.machine.vertical !== service.vertical ||
+    flow.version.status !== 'published' ||
+    flow.rateCardVersion.status !== 'published'
+  )
+    return null;
+  return flow;
+}
+
 /**
  * Published flows a tenant's site can offer, the workspace's own first.
  *
@@ -385,6 +413,20 @@ export async function attributionUserId(
   return row?.id ?? null;
 }
 
+// Public quote links are capabilities. Authenticated account sessions must
+// never acquire this second access path, including after unlink or erasure.
+export function accountQuoteId(): string {
+  return 'account_' + crypto.randomUUID();
+}
+
+export async function loadPublicSession(
+  db: D1Like,
+  sessionId: string,
+): Promise<QuoteSessionRow | null> {
+  if (!sessionId || sessionId.startsWith('account_')) return null;
+  return loadSession(db, sessionId);
+}
+
 export async function loadSession(
   db: D1Like,
   sessionId: string,
@@ -522,12 +564,20 @@ export async function attachLead(
   leadId: string,
   now = new Date().toISOString(),
 ): Promise<void> {
-  await db
+  await attachLeadStatement(db, sessionId, leadId, now).run();
+}
+
+export function attachLeadStatement(
+  db: D1Like,
+  sessionId: string,
+  leadId: string,
+  now: string,
+): D1StatementLike {
+  return db
     .prepare(
       `UPDATE pricing_quote_sessions SET lead_id = ?, updated_at = ? WHERE id = ?`,
     )
-    .bind(leadId, now, sessionId)
-    .run();
+    .bind(leadId, now, sessionId);
 }
 
 export interface QuoteEventRow {

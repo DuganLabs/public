@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { jobFixture, linkedJobFixture, host, jobs } from './_jobs.mjs';
+import { choose, requestFixture, submit } from './_service-requests.mjs';
 
 const history = jobs + '?view=history';
 const changes = db => db.prepare('SELECT total_changes() AS n FROM jobs LIMIT 1').get().n;
@@ -570,6 +571,65 @@ test('a stored request follows its exact appointment, including withdrawal and t
   x.env.HIPOWER_REQUESTS_ENABLED = 'true';
   db.exec('UPDATE opportunities SET converted_to_job_id=NULL');
   assert.doesNotMatch(await read(x, history), /Request reference|Contact withdrawn|Recorded finish/);
+});
+
+test('the operator can page through repeated requests for one service without mixing their disclosures',async t=>{
+  const s = await requestFixture(t);
+  s.env.HIPOWER_JOBS_ENABLED = 'true';
+  s.portal.exec('UPDATE consumer_data_businesses SET access_limit_per_minute=20');
+  const paths = [await submit(s)];
+  for (let i = 1; i < 9; i++) {
+    const { id } = s.portal.prepare('SELECT id FROM consumer_data_grants WHERE revoked_at IS NULL').get();
+    await s.customer.revoke(id);
+    await s.grant();
+    paths.push(await submit(s));
+  }
+  const oldest = await s.open(paths[0]);
+  const oldReference = oldest.html.match(reference)[0];
+  const newReference = (await s.open(paths.at(-1))).html.match(reference)[0];
+  assert.notEqual(oldReference,newReference);
+  assert.equal((await oldest.post('withdraw')).status,303);
+  const store = s.env.GREENPUT_DB;
+  const plans = [];
+  s.env.GREENPUT_DB = { ...store, prepare(sql) {
+    assert.doesNotMatch(sql, /SELECT\s+\*|\b(?:INSERT|DELETE|UPDATE|snapshot_json|first_name|email|phone|answers|consumer_email|notes)\b/i);
+    return { bind(...args) {
+      plans.push(s.portal.prepare('EXPLAIN QUERY PLAN '+sql).all(...args).map(row=>row.detail).join('\n'));
+      return store.prepare(sql).bind(...args);
+    } };
+  } };
+  const first = await read(s,requests);
+  assert.match(first,/href="\/jobs\?view=requests&amp;page=2"/);
+  assert.equal(first.match(/Request reference · /g)?.length,8);
+  assert.ok(first.includes(newReference) && !first.includes(oldReference));
+  assert.doesNotMatch(first,/Contact withdrawn/);
+  const last = await read(s,requests+'&page=2');
+  assert.match(last,/href="\/jobs\?view=requests"/);
+  assert.equal(last.match(/Request reference · /g)?.length,1);
+  assert.ok(last.includes(oldReference) && !last.includes(newReference));
+  assert.match(last,/Contact withdrawn · Sharing grant ended/);
+  assert.doesNotMatch(last,/Next page/);
+  assert.equal(plans.length,2);
+  for (const plan of plans) {
+    assert.match(plan,/SEARCH s USING INDEX idx_quote_sessions_workspace \(workspace_id=/);
+    assert.match(plan,/SEARCH r USING INDEX \S+ \(session_id=/);
+  }
+  // A booking removes one request, moving the oldest entry back to page one.
+  s.env.GREENPUT_DB = store;
+  const { book } = await choose(s, paths.at(-1));
+  assert.equal((await book()).status, 303);
+  const before = changes(s.portal);
+  const stale = await s.get(requests + '&page=2');
+  assert.equal(stale.status, 404);
+  const recovery = await stale.text();
+  assert.match(recovery, /Service requests · Page unavailable/);
+  assert.match(recovery, /href="\/jobs\?view=requests">[^]*?View service requests/);
+  assert.match(recovery, /href="\/jobs">[^]*?View open jobs/);
+  assert.doesNotMatch(recovery, /Request reference|No requests without|Sample service|Next page|Previous page/);
+  const latest = await read(s, requests);
+  assert.ok(latest.includes(oldReference) && !latest.includes(newReference));
+  assert.ok((await read(s)).includes(newReference));
+  assert.equal(changes(s.portal), before);
 });
 
 test('both switches, primary owner and the verified merchant linkage are required on every request review',async t=>{

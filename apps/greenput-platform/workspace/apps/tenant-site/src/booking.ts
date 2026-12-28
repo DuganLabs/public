@@ -1,43 +1,50 @@
-/// <reference types="@cloudflare/workers-types" />
+import type {
+  D1Database,
+  D1PreparedStatement,
+} from '@cloudflare/workers-types';
+// The shared tenant Worker also imports these functions directly under Node.
+// Keep runtime imports independent of the platform's test and build aliases.
+import { isDemoWorkspaceSlug } from '../../../libs/shared/models/src/demo-workspace.ts';
 import {
-  isDemoWorkspaceSlug,
   LEAD_METER_INSERT_SQL,
-  OUTSTANDING_LEAD_FEES_SQL,
   priceUsdForWorkspaceRow,
   resolveLeadRate,
   WORKSPACE_LEAD_FEE_SQL,
-  WORKSPACE_STRIPE_CUSTOMER_SQL,
-  type LeadWithdrawnReason,
-  type ReceiveBlockCode,
-  type WorkspaceLeadFeeRow,
-} from '@greenput/shared/models';
+} from '../../../libs/shared/models/src/lead-rate-card.ts';
 import {
-  attributionUserId,
-  estimatedDurationMinutes,
+  OUTSTANDING_LEAD_FEES_SQL,
+  WORKSPACE_STRIPE_CUSTOMER_SQL,
+} from '../../../libs/shared/models/src/lead-receive-gate.ts';
+import type {
+  LeadWithdrawnReason,
+  ReceiveBlockCode,
+  WorkspaceLeadFeeRow,
+} from '@greenput/shared/models';
+import { attributionUserId } from '../../../libs/shared/pricing/src/store.ts';
+import { estimatedDurationMinutes } from '../../../libs/shared/pricing/src/duration.ts';
+import {
   estimatedValueCents,
-  formatQuotePrice,
   qualifies,
-  withdrawLead,
-  type D1Like,
-  type EvaluationResult,
-  type LoadedFlow,
-  type MeterEventAdjustment,
-  type QuoteSessionRow,
+} from '../../../libs/shared/pricing/src/lead.ts';
+import { formatQuotePrice } from '../../../libs/shared/pricing/src/quote-stage.ts';
+import { withdrawLead } from '../../../libs/shared/pricing/src/lead-withdraw.ts';
+import type {
+  D1Like,
+  EvaluationResult,
+  LoadedFlow,
+  MeterEventAdjustment,
+  QuoteSessionRow,
 } from '@greenput/shared/pricing';
 import {
   bookInFreeLane,
-  generateSlots,
   slotDeleteStatement,
   slotInsertStatements,
   slotStartsFor,
-  type BookedInterval,
-  type Slot,
-} from '@greenput/shared/scheduling';
-import {
-  isBookable,
-  type DatedHours,
-  type WeekdayHours,
-} from '@greenput/shared/utils';
+} from '../../../libs/shared/scheduling/src/job-slots.ts';
+import { generateSlots } from '../../../libs/shared/scheduling/src/slots.ts';
+import type { BookedInterval, Slot } from '@greenput/shared/scheduling';
+import { isBookable } from '../../../libs/shared/utils/src/availability.ts';
+import type { DatedHours, WeekdayHours } from '@greenput/shared/utils';
 
 /**
  * Booking the job a homeowner was just quoted (GP-103).
@@ -343,6 +350,18 @@ export interface BookQuotedJobInput {
   /** The chosen slot's start — MUST be one of the slots currently offered. */
   startUtc: string;
   durationMinutes: number;
+  /** A caller-verified link to an existing customer of this workspace. */
+  existingCustomerId?: string;
+  /**
+   * Append authorization checks and a receipt to each lane's atomic batch.
+   * Return statements only. A failed check must raise a database error
+   * because a write affecting zero rows would still commit the booking.
+   */
+  commitGuard?: (booking: {
+    jobId: string;
+    customerId: string;
+    opportunityId: string;
+  }) => D1PreparedStatement[];
   /** Injected so the caller owns id generation (and tests stay deterministic). */
   newId: () => string;
   now?: Date;
@@ -357,7 +376,7 @@ export type BookQuotedJobOutcome =
     }
   /** Every lane for that half-hour is taken; nothing was written. */
   | { kind: 'taken' }
-  /** The session never produced a lead, so there is nobody to book for. */
+  /** No lead or no matching workspace customer for a supplied link. */
   | { kind: 'no_lead' }
   /**
    * The flow's service has no per-lead rate in the shared rate card, so
@@ -530,7 +549,23 @@ export async function bookQuotedJob(
     )
     .bind(workspaceId, lead.id)
     .first<{ id: string; customer_id: string | null }>();
-  const customerId = prior?.customer_id ?? newId();
+  const linked = input.existingCustomerId;
+  if (linked !== undefined) {
+    if (
+      typeof linked !== 'string' ||
+      !linked.trim() ||
+      (prior && prior.customer_id !== linked)
+    ) {
+      return { kind: 'no_lead' };
+    }
+    const customer = await db
+      .prepare('SELECT id FROM customers WHERE workspace_id = ? AND id = ?')
+      .bind(workspaceId, linked)
+      .first<{ id: string }>();
+    if (!customer) return { kind: 'no_lead' };
+  }
+  const reuseCustomer = linked ?? prior?.customer_id;
+  const customerId = reuseCustomer ?? newId();
   const opportunityId = prior?.id ?? newId();
   const jobId = newId();
   const slotStarts = slotStartsFor(scheduledStart, scheduledEnd);
@@ -548,7 +583,7 @@ export async function bookQuotedJob(
     scheduledEnd,
   });
 
-  const customerStatements = prior?.customer_id
+  const customerStatements = reuseCustomer
     ? []
     : [
         db
@@ -598,7 +633,8 @@ export async function bookQuotedJob(
           `UPDATE opportunities
            SET customer_id = ?, status = 'won', value = ?, closed_at = ?,
                converted_to_job_id = ?, updated_at = ?
-           WHERE id = ? AND workspace_id = ?`,
+           WHERE id = ? AND workspace_id = ?
+             AND (? IS NULL OR (customer_id = ? AND lead_id = ?))`,
         )
         .bind(
           customerId,
@@ -608,6 +644,9 @@ export async function bookQuotedJob(
           nowIso,
           opportunityId,
           workspaceId,
+          linked ?? null,
+          linked ?? null,
+          lead.id,
         )
     : db
         .prepare(
@@ -632,6 +671,15 @@ export async function bookQuotedJob(
           attributedTo,
         );
 
+  // Customer scope or the opportunity may change after preflight. Recheck in the
+  // transaction. A missing match violates jobs.customer_id NOT NULL and
+  // rolls the entire batch back, including any opportunity changes.
+  const jobCustomer = linked
+    ? `(SELECT c.id FROM customers c
+         JOIN opportunities o ON o.workspace_id = c.workspace_id AND o.customer_id = c.id
+        WHERE c.id = ? AND c.workspace_id = ? AND o.id = ?
+          AND o.lead_id = ? AND o.converted_to_job_id = ?)`
+    : '?';
   const lane = await bookInFreeLane(db, workspaceId, (lane) => [
     ...customerStatements,
     opportunityStatement,
@@ -641,13 +689,14 @@ export async function bookQuotedJob(
            id, workspace_id, opportunity_id, customer_id, job_number, title, status,
            street, city, state, zip, scheduled_start, scheduled_end,
            total, notes, created_at, updated_at, created_by
-         ) VALUES (?,?,?,?,?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)`,
+         ) VALUES (?,?,?,${jobCustomer},?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)`,
       )
       .bind(
         jobId,
         workspaceId,
         opportunityId,
         customerId,
+        ...(linked ? [workspaceId, opportunityId, lead.id, jobId] : []),
         jobNumber,
         title,
         lead.street ?? '',
@@ -715,6 +764,9 @@ export async function bookQuotedJob(
          VALUES (?,?,?,'job',?,'created',?,?)`,
       )
       .bind(newId(), workspaceId, attributedTo, jobId, meta, nowIso),
+    ...(input.commitGuard
+      ? input.commitGuard({ jobId, customerId, opportunityId })
+      : []),
   ]);
 
   if (lane === null) return { kind: 'taken' };

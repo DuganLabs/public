@@ -30,16 +30,17 @@ const accountActions = {
   download: 'Download used', correct: 'Account name corrected', erase: 'Account erasure step processed',
 };
 
-function requestHistory({ requests, requestsUnavailable, requestsLimited }) {
+function requestHistory({ requests, requestsUnavailable, requestsLimited }, hasServiceRequests = false) {
   const notes = [];
   if (requestsLimited) notes.push('Showing up to five requests, with outstanding releases first.');
   if (requestsUnavailable) notes.push('Some statuses are unavailable. Check again before submitting another request.');
-  if (!requests.length && !requestsUnavailable) notes.push('No requests to show for this verified account.');
+  if (!requests.length && !requestsUnavailable) notes.push(hasServiceRequests
+    ? 'No requests about your account data.' : 'No requests to show for this verified account.');
   if (requests.some(item => item.accountAction === 'erase')) {
     notes.push('Some records may be retained. Account processing is separate from the final request decision.');
   }
   return {
-    title: 'Request status', description: notes.join(' '),
+    title: hasServiceRequests ? 'Data request status' : 'Request status', description: notes.join(' '),
     rows: requests.map(item => ({
       title: requestTypes[item.type] + ' · ' + requestStates[item.status],
       detail: ['Submitted ' + time(Date.parse(item.requestedAt)),
@@ -55,14 +56,17 @@ const formCookie = '__Host-account-form';
 
 // Tie a short-lived host-only form to the verified account that saw it.
 // The cookie carries neither an account identifier nor a consent decision.
-async function formStamp(token, consumerId, verifiedAt) {
-  const input = new TextEncoder().encode(JSON.stringify([token, consumerId, verifiedAt]));
+export async function formStamp(token, consumerId, verifiedAt, binding = []) {
+  const input = new TextEncoder().encode(JSON.stringify([token, consumerId, verifiedAt, ...binding]));
   const digest = await crypto.subtle.digest('SHA-256', input);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function applyPermission(request, service, consumerId, person) {
-  if (request.headers.get('origin') !== 'https://account.greenput.com') {
+// A tenant account supplies its own host, cookie and server-resolved relationship.
+export async function applyPermission(request, service, consumerId, person, {
+  origin = 'https://account.greenput.com', cookie = formCookie, binding, workspaceId, relationship,
+} = {}) {
+  if (request.headers.get('origin') !== origin) {
     throw new TenantRequestError(403, 'forbidden');
   }
   if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/x-www-form-urlencoded') {
@@ -70,7 +74,7 @@ async function applyPermission(request, service, consumerId, person) {
   }
   const form = new URLSearchParams(await readBoundedText(request, 2048));
   const token = form.get('token');
-  if (!UUID.test(token) || singleCookie(request, formCookie) !== await formStamp(token, consumerId, person.email_verified_at)) {
+  if (!UUID.test(token) || singleCookie(request, cookie) !== await formStamp(token, consumerId, person.email_verified_at, binding)) {
     throw new TenantRequestError(403, 'expired-form');
   }
   const action = form.get('action');
@@ -86,7 +90,10 @@ async function applyPermission(request, service, consumerId, person) {
       || !keys.every(key => form.getAll(key).length === 1)) {
     throw new TenantRequestError(400, 'invalid-body');
   }
-  const account = service.account({ consumerId, workspaceId: form.get('workspaceId'), verifiedIdentity: person });
+  if (workspaceId !== undefined && form.get('workspaceId') !== workspaceId) {
+    throw new TenantRequestError(403, 'forbidden');
+  }
+  const account = service.account({ consumerId, workspaceId: workspaceId ?? form.get('workspaceId'), verifiedIdentity: person, relationship });
   if (action === 'revoke') {
     // A former link is not a reason to prevent revocation.
     await account.revoke(form.get('grantId'));
@@ -96,8 +103,14 @@ async function applyPermission(request, service, consumerId, person) {
   }
   return new Response(null, { status: 303, headers: {
     ...privateHeaders, location: '/',
-    'set-cookie': formCookie + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
+    'set-cookie': cookie + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
   } });
+}
+
+export function permissionError(err) {
+  return err.message === 'job-required' ? 'Choose a completed job before granting access.'
+    : err.message === 'invalid-grant' ? 'Choose at least one field before granting access.'
+    : 'Unable to save this change. Refresh your account and check your permissions.';
 }
 
 export function accountStatusRequest(url, env) {
@@ -106,7 +119,7 @@ export function accountStatusRequest(url, env) {
       || (env.GREENPUT_ACCOUNT_PERMISSIONS_ENABLED === 'true' && url.pathname === '/actions'));
 }
 
-export async function accountStatus(request, env, { tenant, identity, manifest, nonce }) {
+export async function accountStatus(request, env, { tenant, identity, manifest, nonce, loadServiceSummary }) {
   const url = new URL(request.url);
   const action = url.pathname === '/actions';
   if (!accountStatusRequest(url, env) || url.origin !== 'https://account.greenput.com'
@@ -138,9 +151,7 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
       status = [400, 403, 404, 413, 415].includes(err.status) ? err.status : 503;
       if (err instanceof TenantRequestError) return json({ error: err.message }, status);
       invalidPolicy = err.policyId;
-      error = err.message === 'job-required' ? 'Choose a completed job before granting access.'
-        : err.message === 'invalid-grant' ? 'Choose at least one field before granting access.'
-        : 'Unable to save this change. Refresh your account and check your permissions.';
+      error = permissionError(err);
     }
   }
 
@@ -151,10 +162,11 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
   if (permissions) {
     const token = crypto.randomUUID();
     const extra = { ...privateHeaders, 'referrer-policy': 'same-origin' };
-    let parts;
+    let parts, serviceSummary;
     try {
       const overview = await service.account({ consumerId, verifiedIdentity: person }).overview();
-      parts = accountRelationships(overview, { token, invalidPolicy });
+      serviceSummary = await loadServiceSummary?.(overview.connections).catch(() => undefined);
+      parts = accountRelationships(overview, { token, invalidPolicy, serviceSummary });
       extra['set-cookie'] = formCookie + '=' + await formStamp(token, consumerId, person.email_verified_at)
         + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=900';
     } catch {
@@ -168,7 +180,7 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
       WHERE id=? AND email=? AND email_verified_at=?`)
       .bind(consumerId, person.email, person.email_verified_at).first();
     if (!current) return json({ error: 'forbidden' }, 403);
-    const history = bnEnrollmentParts({ sections: [requestHistory(data)] });
+    const history = bnEnrollmentParts({ sections: [requestHistory(data, Boolean(serviceSummary))] });
     const body = bnWorkspace({ manifest, nonce, privateApp: true, title: 'Your account', context: 'GreenPut',
       links: [{ href: '/', label: 'Refresh status' }], content: parts?.content ?? history.content,
       sidebar: parts ? [...history.content, ...parts.sidebar] : [], error });
