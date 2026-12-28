@@ -71,7 +71,7 @@ async function play(t, mobile = false, signedIn = !mobile) {
     if (/content[- ]security[- ]policy/i.test(message.text())) errors.push("CSP violation");
   });
   t.after(async () => { await context.close(); assert.deepEqual(errors, []); });
-  // Intercept each native redirect, including the two hops after logout.
+  // Intercept each native redirect, including the mounted logout and legacy login alias.
   // Playwright routing can stop at the first response in offline Chromium.
   const session = await context.newCDPSession(page);
   await session.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
@@ -114,6 +114,8 @@ async function play(t, mobile = false, signedIn = !mobile) {
       }
       if (path === "/owner/logout") {
         assert.equal(result.status, 302);
+        assert.equal(result.headers.get("location"), "/owner/login");
+        assert.equal(result.headers.get("cache-control"), "no-store");
         assert.match(result.headers.get("set-cookie"), /^dl_owner_session=;.*Max-Age=0/i);
       }
       if (path === "/login") {
@@ -231,6 +233,15 @@ for (const [name, mobile, preview] of [["desktop daily", false, false], ["guest 
   });
 }
 
+it("the old game login link still opens the mounted passkey page", async t => {
+  const x = await play(t, false, false);
+  await x.page.goto(origin + "/login");
+  assert.equal(x.page.url(), origin + "/owner/login?next=%2F");
+  await x.page.getByRole("button", { name: "Sign in with passkey" }).waitFor();
+  assert.deepEqual(x.requests.filter(([path]) => ["/login", "/owner/login"].includes(path)),
+    [["/login", 301], ["/owner/login", 200]]);
+});
+
 it("signed-out browser cannot resume or credit the previous player's daily", async t => {
   const x = await play(t);
   await x.visit();
@@ -238,14 +249,14 @@ it("signed-out browser cannot resume or credit the previous player's daily", asy
   const [prior] = x.rounds();
   assert.equal(prior.playerKey, "u:a");
   const start = x.requests.length;
-  const destination = origin + "/owner/login?next=%2F";
+  const destination = origin + "/owner/login";
   await Promise.all([
     x.page.waitForURL(destination),
     x.page.locator('button[data-bn-action="account"]').press("Enter"),
   ]);
   await x.page.getByRole("button", { name: "Sign in with passkey" }).waitFor();
   assert.deepEqual(x.requests.slice(start).filter(([path]) => ["/owner/logout", "/login", "/owner/login"].includes(path)),
-    [["/owner/logout", 302], ["/login", 301], ["/owner/login", 200]]);
+    [["/owner/logout", 302], ["/owner/login", 200]]);
   assert.ok(!(await x.context.cookies()).some(c => c.name === owner.name));
   for (const path of ["/admin", "/moderate"]) {
     await x.page.goto(origin + path);

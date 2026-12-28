@@ -2,6 +2,8 @@
    without flags only inventories bytes. --check runs both offline suites on
    the existing build and checks the digest again. Neither step deploys. */
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
+import { glassFonts } from "../../../../libs/basenative/src/liquid-glass.js";
 import { entry, snapshot as inspectPages } from "./pages-review.mjs";
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { registerHooks } from "node:module";
@@ -14,6 +16,10 @@ import { PRIVATE_ORIGIN as origin } from "../src/bn/server/render.js";
 
 const directory = resolve(process.env.T4BS_REVIEW_DIR || "dist/apps/t4bs-game");
 const appearance = new Map([["/bn-appearance.js", "text/javascript"], ["/bn-appearance.css", "text/css"]]);
+
+const fontAssets = JSON.parse(readFileSync(new URL("../../../../services/tenant-site/src/font-assets.json", import.meta.url)));
+const fonts = new Map(glassFonts.map(([,file]) => ["/_bn/fonts/" + file, "font/woff2"]));
+fonts.set("/_bn/fonts/OFL.txt", "text/plain");
 
 export const snapshot = (dir = directory) => inspectPages(dir);
 
@@ -68,10 +74,10 @@ export async function openArtifact(expected) {
   assert.equal(receipt.tree, expected, "Pages bytes differ from the reviewed directory");
   const ASSETS = { fetch(req) {
     const file = new URL(req.url).pathname;
-    if (appearance.has(file)) {
+    if (appearance.has(file) || fonts.has(file)) {
       assert.equal(req.url, origin + file);
       assert.ok(files.has(file), "missing " + file);
-      return new Response(files.get(file), { headers: { "content-type": appearance.get(file) } });
+      return new Response(files.get(file), { headers: { "content-type": appearance.get(file) ?? fonts.get(file) } });
     }
     assert.equal(req.url, origin + "/asset-manifest.json");
     return new Response(files.get("/asset-manifest.json"));
@@ -103,7 +109,7 @@ export async function openArtifact(expected) {
   function restore() { hooks.deregister(); globalThis.fetch = nativeFetch; }
   try {
     const worker = (await import(moduleUrl(entry))).default;
-    const publicFiles = new Map([...files].filter(([path]) => !path.startsWith("/_")));
+    const publicFiles = new Map([...files].filter(([path]) => !path.startsWith("/_") || fonts.has(path)));
     return { assets, files: publicFiles, receipt, restore, worker, ASSETS,
       render: (t, site, route, options) => render(worker, ASSETS, t, site, route, options) };
   } catch (error) {
@@ -173,7 +179,8 @@ async function render(worker, ASSETS, t, site, route, options) {
       return Response.json({ ok: true, email: "fixture@example.com", role: reader ? "reader" : "owner", primary });
     } },
   };
-  const get = path => worker.fetch(new Request(origin + path, {
+  const get = (path, method = "GET") => worker.fetch(new Request(origin + path, {
+    method,
     headers: signedIn ? { cookie } : {},
   }), env, { waitUntil() {} });
   const page = await get("/" + route);
@@ -198,6 +205,16 @@ async function render(worker, ASSETS, t, site, route, options) {
     assert.equal(asset.headers.get("x-t4bs-ssr"), null, path);
     assert.equal(await asset.text(), await ASSETS.fetch(new Request(origin + path)).text(), path);
   }
+  for (const [path, mime] of fonts) {
+    const font = await get(path);
+    assert.equal(font.status, 200, path);
+    assert.equal(font.headers.get("content-type"), mime, path);
+    const head = await get(path, "HEAD");
+    assert.equal(head.status, 200, path);
+    assert.equal(head.headers.get("content-type"), mime, path);
+    assert.deepEqual(Buffer.from(await font.arrayBuffer()), Buffer.from(fontAssets[path.split("/").at(-1)], "base64"));
+  }
+  assert.equal((await get("/_bn/fonts/unknown.woff2")).status, 404);
   if (primary) assert.match(body, /data-bn="operations"/);
   else assert.doesNotMatch(body, /FRESH APPLE PIE|SWEET AND SOUR|Duplicate phrase|data-action="adm-edit"/);
 

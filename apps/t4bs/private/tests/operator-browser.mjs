@@ -860,6 +860,13 @@ describe("private T4BS operator screens", { concurrency: 3 }, () => {
         const x = await open(t, route, width, scheme);
         const { page, main, capture } = x;
         await main.getByText(route === "admin" ? "FRESH APPLE PIE" : "SWEET AND SOUR", { exact: true }).first().waitFor();
+        const type = await main.evaluate(async el => {
+          await document.fonts.ready;
+          const family = node => getComputedStyle(node).fontFamily.split(",")[0].replaceAll('"', "");
+          const loaded = new Set([...document.fonts].filter(font => font.status === "loaded").map(font => font.family.replaceAll('"', "")));
+          return [family(el), family(el.querySelector("h1"))].filter(name => loaded.has(name));
+        });
+        assert.deepEqual(type, ["Instrument Sans", "Alata"], "staff copy and heading use locally served Glass fonts");
         await capture();
         await main.getByRole("heading", { name: heading[route], level: 1 }).waitFor();
         await layout(page);
