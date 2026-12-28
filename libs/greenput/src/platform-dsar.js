@@ -145,3 +145,32 @@ export async function readerLifecyclePreview(db, lookup, { consumerId, requestUi
   return exportCase ? { preview:true, requiresFullAccountRelease:true, readerChoices:results }
     : { dryRun:true, requiresReviewedErasureAuthority:true, readerChoiceCount:results.length };
 }
+// Reader-only statement for the existing reviewed FULL-account lifecycle
+// transaction. The caller must append it immediately after its single-use
+// claim insert, together with the other account data statements. This helper
+// does not establish reviewer authority, insert a claim, execute a query,
+// expose a route, or consume an independent download. In particular, never
+// run a statement from an older completed claim as a standalone transaction.
+export function readerLifecycleBatchStatement(db, receipt, claim) {
+  const { requestUid,consumerId,subjectId,verifiedAt,email,accountCheck:accountProof,requestType }=receipt??{};
+  const { id,action,at }=claim??{};
+  check(typeof id==='string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) && Number.isSafeInteger(at) && UID.test(requestUid) &&
+    typeof consumerId==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(consumerId) && SUBJECT.test(subjectId) &&
+    typeof email==='string' && Number.isFinite(Date.parse(verifiedAt)) && /^[a-f0-9]{64}$/.test(accountProof));
+  const download=action==='download';
+  check(download ? ['access','export'].includes(requestType) : action==='erase' && requestType==='erasure');
+  const guard=`EXISTS (SELECT 1 FROM consumer_data_request_events e
+    JOIN consumer_data_requests r ON r.request_uid=e.request_uid
+    JOIN consumer_accounts a ON a.id=r.consumer_id AND a.email_verified_at=r.verified_at
+    WHERE e.id=? AND e.action=? AND e.occurred_at=? AND r.request_uid=? AND r.consumer_id=?
+      AND r.subject_id=? AND r.verified_at=? AND r.account_check=? AND r.request_type=? AND a.email=?
+      AND ${download ? "e.actor_id='self' AND e.review_id IS NULL" : "e.review_id IS NOT NULL AND length(e.review_id)>0"}
+      AND NOT EXISTS (SELECT 1 FROM consumer_data_subject_links s WHERE
+        (s.subject_id=r.subject_id AND s.consumer_id<>r.consumer_id)
+        OR (s.consumer_id=r.consumer_id AND (s.subject_id<>r.subject_id OR s.verified_at<>r.verified_at))))`;
+  const args=[consumerId,id,action,at,requestUid,consumerId,subjectId,verifiedAt,accountProof,requestType,email];
+  const sql=download ? `SELECT site_id AS publication,kind AS choice,nullif(slug,'') AS article
+    FROM consumer_reader_choices WHERE consumer_id=? AND ${guard} ORDER BY site_id,kind,slug`
+    : `DELETE FROM consumer_reader_choices WHERE consumer_id=? AND ${guard}`;
+  return db.prepare(sql).bind(...args);
+}
