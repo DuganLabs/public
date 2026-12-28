@@ -60,6 +60,7 @@ const SSR = readSsrState();
 
 /* ── Error logging — same envelope as src/main.js ──────────────────── */
 function postLog(payload) {
+  if (location.hostname === "play.t4bs.com") return;
   try {
     fetch("/api/log", {
       method: "POST",

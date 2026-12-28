@@ -60,11 +60,13 @@ export default `<!DOCTYPE html>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="mask-icon" href="/favicon.svg" color="${brand.brand.primary}" />
 
+    <template @if="remoteFonts">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&amp;family=DM+Sans:wght@400;600&amp;family=Caveat:wght@700&amp;family=Inter:wght@400;600&amp;display=swap" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&amp;family=DM+Sans:wght@400;600&amp;family=Caveat:wght@700&amp;family=Inter:wght@400;600&amp;display=swap" media="print" onload="this.media='all'" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&amp;family=DM+Sans:wght@400;600&amp;family=Caveat:wght@700&amp;family=Inter:wght@400;600&amp;display=swap" /></noscript>
+    </template>
 
     <template @for="href of cssAssets">
       <link rel="stylesheet" :href="href" />

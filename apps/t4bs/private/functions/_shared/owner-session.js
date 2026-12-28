@@ -1,13 +1,13 @@
 /* Shared owner sign-in for the game (t4bs/T7, brief pendingbusiness/F5).
 
    private.t4bs.com has one sign-in: the shared BaseNative passkey login the
-   dl-t4bs Worker serves at /owner/login. It sets dl_owner_session (Path=/) on
+   gp-tenant-site Worker serves at /owner/login. It sets dl_owner_session (Path=/) on
    this host, but only the hub holds OWNER_AUTH_SECRET, so the game asks the hub
    who the cookie belongs to over the OWNER service binding
    (libs/basenative/src/auth/session-probe.js). The game's own passkey modal,
    /api/auth/login-*, /api/auth/register-* and its t4bs session cookie are
    retired; the hub reads the game's existing passkeys from tabs-db itself
-   (apps/t4bs/www/src/game-passkeys.js), so they keep working.
+   (services/tenant-site/src/game-passkeys.js), so they keep working.
 
    Mapping a hub identity to a game user (users rows have a handle, no email):
      - the primary owner (first OWNER_EMAILS entry) is the first ADMIN_HANDLES
@@ -23,11 +23,17 @@ import { d1Users } from "./d1.js";
 
 export const OWNER_COOKIE = "dl_owner_session";
 export const OWNER_PROBE_URL = "https://hub.internal/internal/owner-session";
+const PRIVATE_ORIGIN = "https://private.t4bs.com";
 
+// Pages previews and aliases have no owner authority. Play has its own
+// service check. Keep unrelated browser credentials out of the hub probe.
 /** @param {Request} request */
-function hasOwnerCookie(request) {
-  const raw = request.headers.get("Cookie") || "";
-  return raw.split(";").some((part) => part.trim().startsWith(OWNER_COOKIE + "="));
+function ownerCookie(request) {
+  if (new URL(request.url).origin !== PRIVATE_ORIGIN) return null;
+  if (!["GET", "HEAD"].includes(request.method) && request.headers.get("Origin") !== PRIVATE_ORIGIN) return null;
+  const cookies = (request.headers.get("Cookie") || "").split(";")
+    .map(part => part.trim()).filter(part => part.startsWith(OWNER_COOKIE + "="));
+  return cookies.length === 1 && cookies[0] !== OWNER_COOKIE + "=" ? cookies[0] : null;
 }
 
 /**
@@ -37,17 +43,18 @@ function hasOwnerCookie(request) {
  * @returns {Promise<{ email: string, role: "owner" | "reader", primary: boolean } | null>}
  */
 export async function probeOwner(request, env) {
-  if (!env?.OWNER?.fetch || !hasOwnerCookie(request)) return null;
+  const cookie = ownerCookie(request);
+  if (!env?.OWNER?.fetch || !cookie) return null;
   try {
     const res = await env.OWNER.fetch(OWNER_PROBE_URL, {
       headers: {
-        cookie: request.headers.get("Cookie") || "",
+        cookie,
         "x-owner-method": request.method,
       },
     });
     if (!res.ok) return null;
     const body = await res.json();
-    if (!body || body.ok !== true || typeof body.email !== "string" || !body.email) return null;
+    if (!body || body.ok !== true || typeof body.email !== "string" || !body.email.trim()) return null;
     // Allow-list, like PendingBusiness: only the known roles count; a missing or
     // new role is signed out (fail closed).
     if (body.role !== "owner" && body.role !== "reader") return null;
@@ -73,7 +80,7 @@ function ownerHandle(env) {
  * @param {any} env
  */
 export async function gameUserFor(who, env) {
-  if (!who || who.role !== "owner" || !who.primary) return null;
+  if (!who || who.role !== "owner" || who.primary !== true) return null;
   const handle = ownerHandle(env);
   if (!handle || !env?.DB) return null;
   const users = d1Users(env.DB);
@@ -102,8 +109,12 @@ export async function ownerUser(request, env) {
 /** Same-origin path to come back to after signing in, or "/". @param {string | null | undefined} next */
 export function safeNext(next) {
   const n = String(next || "");
-  if (!n.startsWith("/") || n.startsWith("//") || n.includes("\\") || /%2f|%5c/i.test(n)) return "/";
-  if (n === "/login" || n.startsWith("/login?") || n.startsWith("/login/")) return "/";
+  if (!n.startsWith("/") || n.startsWith("//") || n.includes("\\") || n.includes(":") || /%2f|%5c/i.test(n)) return "/";
+  // Reject control characters before browser URL normalization and prevent
+  // both the old and the mounted login from becoming a return destination.
+  if (Array.from(n).some(c => c.charCodeAt(0) < 32)) return "/";
+  const path = new URL(n, PRIVATE_ORIGIN).pathname;
+  if (/^\/(?:owner\/)?login(?:\/|$)/.test(path)) return "/";
   return n;
 }
 

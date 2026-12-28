@@ -68,7 +68,7 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
     });
   }
 
-  const card = await d1ShareCards(env.DB).get(id);
+  const card = await d1ShareCards(env.DB, !!env.PLAY_USER).get(id);
   /* Share cards are never removed (no expiry column, no DELETE, no
      cron), so an unknown id can only be one that was never minted — a
      link mangled in transit. Say that; do not claim it aged out (T4-051). */

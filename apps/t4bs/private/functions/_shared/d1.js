@@ -70,13 +70,16 @@ export function d1Puzzles(DB) {
   };
 }
 
-/** @param {any} DB @param {string|null} [key] */
-export function d1Sessions(DB, key = null) {
+/** @param {any} DB @param {any} [player] @param {string|null} [privateKey] */
+export function d1Sessions(DB, player = undefined, privateKey = null) {
+  const key = player ? "u:" + player.id : privateKey;
   function owns(state) {
-    return !!key && state.playerKey === key && state.surface == null;
+    return !!key && state.playerKey === key &&
+      (player ? state.surface === "play" : state.surface == null);
   }
   return {
     async create(id, state) {
+      if (player) state.surface = "play";
       if (!owns(state)) throw new Error("missing player");
       await DB.prepare(
         "INSERT INTO sessions (id, puzzle_id, state, updated_at) VALUES (?1, ?2, ?3, unixepoch())"
@@ -274,7 +277,7 @@ export function d1Users(DB) {
   };
 }
 
-export function d1ShareCards(DB) {
+export function d1ShareCards(DB, play = false) {
   return {
     async create({ id, sessionId, userId, puzzleId, category, score, won, grid }) {
       await DB.prepare(
@@ -283,7 +286,7 @@ export function d1ShareCards(DB) {
       ).bind(
         id,
         sessionId || null,
-        userId || null,
+        play ? "play:" + userId : userId || null,
         Number.isFinite(puzzleId) ? puzzleId : null,
         category,
         score,
@@ -296,8 +299,8 @@ export function d1ShareCards(DB) {
       const r = await DB.prepare(
         `SELECT id, session_id AS sessionId, user_id AS userId, puzzle_id AS puzzleId,
                 category, score, won, grid, created_at AS createdAt
-           FROM share_cards WHERE id=?1`
-      ).bind(id).first();
+           FROM share_cards WHERE id=?1 AND (COALESCE(user_id, '') LIKE 'play:%') = ?2`
+      ).bind(id, play ? 1 : 0).first();
       if (!r) return null;
       return { ...r, won: !!r.won };
     },

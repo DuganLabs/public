@@ -5,7 +5,7 @@
 // Zero custom HTML/CSS outside BaseNative; zero secrets; zero Node-only builtins.
 import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
-import { registrationRoute } from './registration-routes.js';
+import { registrationRoute, isT4bsRoute } from './registration-routes.js';
 import { publicationRoute } from './publication.js';
 import { eventCollectionManifest, visitNorthwoodEvent } from '@duganlabs/greenput/visitnorthwood-events';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
@@ -525,7 +525,7 @@ export function createTenantSiteWorker({
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
-      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/'))) {
+      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/') || isT4bsRoute(url))) {
         const registration = await registrationRoute(request, env, { store });
         if (registration) return registration;
       }
