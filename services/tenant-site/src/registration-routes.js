@@ -4,6 +4,7 @@ import { createRegistrationStore, invitationLeadSource, registrationRoutes, reso
 import { singleCookie } from '../../../libs/greenput/src/portal-session.js';
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { administrationPage, enrollmentPage, roleReviewRequest, teamPage } from '@duganlabs/greenput/enrollment';
+import { accountStatus, accountStatusRequest } from '../../../libs/greenput/src/account-status.js';
 import { fontResponse } from './font-response.js';
 
 import { invitedPlayerClaim } from './t4bs-player-claim.js';
@@ -21,7 +22,7 @@ export function isT4bsRoute(url) {
 
 const fail = (status, error) => json({ ok: false, error }, status);
 
-export { roleReviewRequest };
+export { roleReviewRequest, accountStatusRequest };
 
 async function roleReview(request, env, options) {
   const url = new URL(request.url);
@@ -68,9 +69,10 @@ export async function registrationRoute(request, env, { store, registry = TENANT
   const url = new URL(request.url);
   const registration = url.pathname.startsWith('/api/registration/');
   const review = roleReviewRequest(url, env);
+  const status = accountStatusRequest(url, env);
   const playAccess = url.pathname === '/api/play/access';
   const t4bs = isT4bsRoute(url);
-  if (!review && !registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
+  if (!status && !review && !registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
   const match = resolveExperience(url.hostname, registry);
   if (!match || !['account', 'admin', 'play', 'api'].includes(match.route.surface)) return null;
   const { tenant, route } = match;
@@ -84,6 +86,13 @@ export async function registrationRoute(request, env, { store, registry = TENANT
     const manifest = await activeManifest(store, tenant);
     if (!manifest) return fail(404, 'unknown-site');
     const context = await registrationContext(env, registry);
+    if (status) {
+      if (url.pathname.startsWith('/_bn/fonts/')) return fontResponse(request) ?? fail(404, 'not-found');
+      const identity = await resolveExperiencePrincipal(request, tenant, {
+        ...context, ownerEnv: env, ownerSubject: env.GREENPUT_OWNER_ID,
+      });
+      return await accountStatus(request, env, { tenant, identity, manifest, nonce: crypto.randomUUID().replaceAll('-', '') });
+    }
     if (t4bs && env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
     if (t4bs && url.hostname === 'account.greenput.com') return await t4bsEnrollment(request, { ...context, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
     if (t4bs && url.hostname === 'admin.t4bs.com') return await t4bsWaitlist(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });

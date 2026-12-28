@@ -1,0 +1,112 @@
+// Account-originated F15 cases only. No direct dl-leads DB access, no
+// customer-supplied contact matching, verification codes or export URLs.
+import { TenantRequestError } from './tenant-request.js';
+
+const UID = /^dsar_[0-9a-f]{16,64}$/;
+const SUBJECT = /^sub_[0-9a-f]{64}$/;
+
+const check = (ok, status = 409, code = 'review-required') => {
+  if (!ok) throw new TenantRequestError(status, code);
+};
+const proofOf = (entry) => entry?.source === 'greenput' && entry.intakeChannel === 'web_form'
+  && entry.contactChannel === 'email' && entry.verificationMethod === 'email_code'
+  && UID.test(entry.requestUid) && SUBJECT.test(entry.subjectId)
+  && Number.isFinite(Date.parse(entry.clock?.receivedAt));
+
+// A request-specific equality check catches an email change even when a
+// profile writer forgot to refresh the email verification timestamp.
+// It is pseudonymous case data, never an identity proof or an access token.
+async function accountCheck(uid, subject, email) {
+  const value = JSON.stringify([uid, subject, email.trim().toLowerCase()]);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const activeApproval = `EXISTS (SELECT 1 FROM consumer_data_request_events approval
+  WHERE r.request_type IN ('access','export') AND approval.request_uid=r.request_uid
+  AND approval.action='release' AND approval.occurred_at<=? AND approval.expires_at>?
+  AND NOT EXISTS (SELECT 1 FROM consumer_data_request_events used
+    WHERE used.request_uid=r.request_uid AND used.action='download')
+  AND NOT EXISTS (SELECT 1 FROM consumer_data_requests er
+    JOIN consumer_data_request_events e ON e.request_uid=er.request_uid
+    WHERE er.consumer_id=r.consumer_id AND e.action='erase' AND e.occurred_at>=approval.occurred_at))`;
+
+const openStatuses = ['pending_verification', 'verified', 'in_progress'];
+const closedStatuses = ['fulfilled', 'unverifiable', 'denied_exception', 'rejected'];
+const requestLimit = 5;
+const matchesReceipt = (entry, receipt) => proofOf(entry)
+  && entry.requestUid === receipt.request_uid && entry.subjectId === receipt.subject_id
+  && entry.clock.receivedAt === receipt.received_at && entry.requestType === receipt.request_type;
+const verifiedSinceIntake = entry => Date.parse(entry.verifiedAt) >= Date.parse(entry.clock.receivedAt);
+
+// Keep F15 authoritative. Inspect only the current account's own receipts.
+// The status projection is intentionally separate from fulfillment evidence:
+// no contact, subject, case notes, exception data, notices or staff identifiers.
+export async function accountRequestSummary(db, consumerId, now, lookup) {
+  const recent = at => db.prepare(`SELECT r.*, a.email, ${activeApproval} AS ready,
+    release.expires_at, outcome.action AS outcome, outcome.occurred_at AS outcome_at
+    FROM consumer_data_requests r
+    JOIN consumer_accounts a ON a.id=r.consumer_id AND a.email_verified_at=r.verified_at
+    LEFT JOIN consumer_data_request_events release
+      ON release.request_uid=r.request_uid AND release.action='release'
+    LEFT JOIN consumer_data_request_events outcome
+      ON outcome.request_uid=r.request_uid AND outcome.action=CASE
+        WHEN r.request_type IN ('access','export') THEN 'download'
+        WHEN r.request_type='correction' THEN 'correct'
+        WHEN r.request_type='erasure' THEN 'erase' END
+    WHERE r.consumer_id=? AND NOT EXISTS (
+      SELECT 1 FROM consumer_data_subject_links s WHERE
+        (s.subject_id=r.subject_id AND s.consumer_id<>r.consumer_id)
+        OR (s.consumer_id=r.consumer_id AND (s.subject_id<>r.subject_id OR s.verified_at<>r.verified_at)))
+    ORDER BY ready DESC,r.received_at DESC,r.rowid DESC LIMIT ?`).bind(at, at, consumerId, requestLimit + 1).all();
+  const selected = await recent(now());
+  // A failure or identity mismatch suppresses only that case. Do not fall
+  // back to the local receipt or an unverified download offer.
+  const evidence = new Map();
+  await Promise.allSettled(selected.results.slice(0, requestLimit).map(async receipt => {
+    const uid = receipt.request_uid;
+    check(UID.test(uid) && receipt.account_check === await accountCheck(uid, receipt.subject_id, receipt.email));
+    const response = await lookup(uid);
+    const entry = response?.data?.request;
+    check(response?.ok && response.status === 200 && response.data?.ok === true && matchesReceipt(entry, receipt));
+    evidence.set(uid, { entry, receipt });
+  }));
+
+  // A release can be consumed, or the account reverified, while F15 is
+  // responding. Recheck the bounded local view once without extra F15 calls.
+  const result = selected.results.length ? await recent(now()) : selected;
+  const entries = await Promise.allSettled(result.results.slice(0, requestLimit).map(async receipt => {
+    const proof = evidence.get(receipt.request_uid);
+    check(proof && proof.receipt.verified_at === receipt.verified_at && proof.receipt.email === receipt.email
+      && proof.receipt.account_check === receipt.account_check && matchesReceipt(proof.entry, receipt));
+    const { entry } = proof;
+    const open = openStatuses.includes(entry.status);
+    check(open || closedStatuses.includes(entry.status));
+    const verified = ['verified','in_progress','fulfilled'].includes(entry.status);
+    if (verified) check(verifiedSinceIntake(entry));
+    const requested = Date.parse(entry.clock.receivedAt);
+    const deadline = Date.parse(entry.clock.dueAt);
+    if (open) check(deadline >= requested);
+    const item = {
+      type: entry.requestType, status: entry.status, requestedAt: new Date(requested).toISOString(),
+      dueAt: open ? new Date(deadline).toISOString() : null,
+    };
+    const canDownload = verified && ['access','export'].includes(entry.requestType)
+      && receipt.ready === 1 && Number.isSafeInteger(receipt.expires_at)
+      && Number.isFinite(new Date(receipt.expires_at).getTime()) && receipt.expires_at > now();
+    if (verified && receipt.outcome) {
+      check(Number.isSafeInteger(receipt.outcome_at) && Number.isFinite(new Date(receipt.outcome_at).getTime()));
+      item.accountAction = receipt.outcome;
+      item.actionAt = receipt.outcome_at;
+    }
+    // This surface is read-only. Never return a request ID or grant a download.
+    if (canDownload) item.deliveryExpiresAt = receipt.expires_at;
+    return item;
+  }));
+  const visible = entries.filter(row => row.status === 'fulfilled').map(row => row.value);
+  return {
+    requests: visible,
+    requestsUnavailable: visible.length !== entries.length || entries.length < Math.min(requestLimit, selected.results.length),
+    requestsLimited: result.results.length > requestLimit,
+  };
+}
