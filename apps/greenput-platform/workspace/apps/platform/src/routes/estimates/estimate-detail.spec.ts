@@ -190,7 +190,7 @@ describe('renderEstimateDetailRoute', () => {
 
     type('estimate-detail-form-title', 'Panel upgrade — 200A');
     type('estimate-detail-row-li-a-qty', '5');
-    expect(q('estimate-detail-grand-total').textContent).toBe('$1,407');
+    expect(q('estimate-detail-grand-total').textContent).toBe('$1,407.25');
     q('panel-submit').click();
     await tick();
     await tick();

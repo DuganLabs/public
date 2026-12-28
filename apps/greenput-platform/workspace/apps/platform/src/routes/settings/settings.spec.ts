@@ -53,7 +53,7 @@ describe('renderSettingsRoute', () => {
     dispose = null;
   });
 
-  it('renders 9 tab buttons with Workspace selected by default', async () => {
+  it('renders 10 tab buttons with Workspace selected by default', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
     const deps = buildTestDeps({ fetch: fake.fetch });
@@ -64,7 +64,7 @@ describe('renderSettingsRoute', () => {
     await tick();
 
     const tabs = view.element.querySelectorAll('[data-bn-settings-tab]');
-    expect(tabs).toHaveLength(9);
+    expect(tabs).toHaveLength(10);
     expect(
       view.element
         .querySelector('[data-testid="settings-tab-workspace"]')

@@ -4983,6 +4983,9 @@ bn	export	apps/basenative-framework/workspace/packages/visual-builder/src/index.
 bn	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	151
 bn	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	168
 bn	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	170
+bn	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	171
+BN_EDITOR_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/bn-editor.ts	2
+BN_EDITOR_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	171
 BN_ENTRY_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	1
 BN_ENTRY_CSS	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	170
 bn-builder-canvas	component	apps/basenative-framework/workspace/examples/express/public/builder.js	2046
@@ -5858,11 +5861,11 @@ CorsOptions	export	apps/basenative-framework/workspace/packages/middleware/types
 cose	export	libs/basenative/src/index.js	21
 coseToSpki	function	libs/basenative/src/auth/cose.js	72
 coseToSpki	export	libs/basenative/src/index.js	21
-COSTING_SHEET	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	35
-CostingMount	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	193
-CostingRow	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	26
-costingTotals	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	152
-CostingTotals	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	141
+COSTING_SHEET	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	36
+CostingMount	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	227
+CostingRow	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	27
+costingTotals	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	186
+CostingTotals	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	175
 Counter	function	apps/basenative-framework/workspace/examples/express/site-data.js	408
 Counter	function	apps/basenative-framework/workspace/packages/cli/src/lib/from-jsx.test.js	8
 CounterComponent	class	apps/basenative-framework/workspace/examples/express/site-data.js	436
@@ -6910,6 +6913,7 @@ Edge	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	64
 edgesOf	function	apps/greenput-platform/workspace/libs/shared/pricing/src/graph.ts	134
 edgesOf	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	16
 editingId	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/settings-forms.ts	186
+editor	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	171
 EEA_REGIONS	export	libs/greenput/src/consent-mode.js	51
 EEA_UK_CH_REGIONS	export	libs/greenput/src/consent-mode.js	55
 effect	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5505
@@ -8915,6 +8919,7 @@ js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	117
 js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	151
 js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	168
 js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	170
+js	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	171
 js	export	apps/t4bs/private/src/lib/session-state.js	81
 js	export	apps/warrendugan/private/pages/js/signals.js	1
 js	export	libs/basenative/src/index.js	1
@@ -9150,8 +9155,8 @@ lineIndex	function	apps/basenative-framework/workspace/scripts/lib/template-mark
 LineItem	export	apps/greenput-platform/workspace/libs/shared/pricing/src/types.ts	214
 LineItemSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	25
 LineItemSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/job.ts	16
-lineItemsFromRows	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	128
-lineItemSplit	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	174
+lineItemsFromRows	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	162
+lineItemSplit	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	208
 link	export	apps/basenative-framework/workspace/packages/router/src/index.js	3
 LINK_TTL_S	export	services/leads/src/links.js	5
 LinkNode	export	apps/basenative-framework/workspace/packages/markdown/types/index.d.ts	64
@@ -9600,8 +9605,8 @@ mountConfirmDialog	function	apps/greenput-platform/workspace/apps/platform/src/r
 MountConfirmDialogOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/dialog.ts	122
 mountConsentLoader	export	libs/greenput/src/loader.js	284
 mountConvertPanel	function	apps/greenput-platform/workspace/apps/platform/src/routes/opportunities/convert.ts	65
-mountCosting	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	198
-MountCostingArgs	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	185
+mountCosting	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	238
+MountCostingArgs	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	219
 mountDetail	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	91
 MountDetailOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/detail.ts	52
 mountDialog	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/dialog.ts	60
@@ -9717,7 +9722,7 @@ newLeadAlert	export	apps/greenput-platform/workspace/libs/shared/notifications/s
 newLeadAlert	function	apps/greenput-platform/workspace/libs/shared/notifications/src/templates.ts	8
 NewLeadEvent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/dispatcher.ts	17
 NewLeadEvent	export	apps/greenput-platform/workspace/libs/shared/notifications/src/index.ts	7
-newRow	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	100
+newRow	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	134
 nextDailyPuzzleId	function	apps/t4bs/private/shared/daily.js	261
 nextId	function	apps/basenative-framework/workspace/packages/components/src/ids.js	23
 nextId	export	apps/basenative-framework/workspace/packages/components/src/index.js	12
@@ -10796,7 +10801,7 @@ readRegexLiteral	function	apps/basenative-framework/workspace/scripts/lib/templa
 readReleaseState	function	apps/basenative-framework/workspace/scripts/publish-release.mjs	269
 readRepo	function	tools/deploy/layout-check.mjs	158
 readRepoFile	export	apps/basenative-framework/workspace/scripts/compare-stats.js	471
-readSettingsTab	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	100
+readSettingsTab	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	104
 readTargetEnvNames	export	libs/gtm/src/drift.js	18
 readTemplateLiteral	function	apps/basenative-framework/workspace/scripts/lib/template-markup.js	130
 readUsageBalance	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	355
@@ -11107,7 +11112,7 @@ renderEmail	function	apps/basenative-framework/workspace/packages/notify/types/i
 renderEmptyPlaceholder	function	apps/basenative-framework/workspace/packages/builder/src/dom-render.js	87
 renderer	export	apps/basenative-framework/workspace/packages/visual-builder/src/index.js	2
 renderEstimateDetailRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimate-detail.ts	84
-renderEstimatesRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimates.ts	87
+renderEstimatesRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimates.ts	90
 renderFaqList	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	110
 renderFaqList	function	apps/greenput-platform/workspace/libs/shared/design/src/surface/surface.ts	1109
 renderFaviconSvg	export	apps/basenative-framework/workspace/packages/favicon/src/index.js	34
@@ -11248,7 +11253,8 @@ renderRoute	function	apps/basenative-framework/workspace/examples/express/page.j
 renderScheduleList	function	apps/t4bs/private/src/lib/admin-view.js	48
 renderScreenFields	function	apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts	340
 renderSelect	function	apps/pendingbusiness/private/workspace/apps/site/scripts/bn-components.mjs	70
-renderSettingsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	340
+renderServiceProfile	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/service-profile.ts	35
+renderSettingsRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	344
 renderShell	function	apps/greenput-platform/workspace/apps/platform/src/shell/shell.ts	462
 renderSiteChrome	function	apps/basenative-framework/workspace/examples/express/shell.js	54
 renderSiteFooter	function	apps/basenative-framework/workspace/examples/express/shell.js	91
@@ -11664,7 +11670,7 @@ rovingTabIndex	function	apps/basenative-framework/workspace/packages/components/
 RowActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	165
 rows	function	tools/brand/fill-report.mjs	17
 rows	function	tools/brand/hue-report.mjs	13
-rowsFromLineItems	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	111
+rowsFromLineItems	function	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/costing.ts	145
 RpConfig	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	8
 rpOriginRefusal	function	apps/greenput-platform/workspace/apps/api/src/lib/webauthn-origin.ts	112
 RpOriginRefusalInput	export	apps/greenput-platform/workspace/apps/api/src/lib/webauthn-origin.ts	15
@@ -12013,7 +12019,7 @@ share	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	56
 SHARE_CARD_FACT_KEYS	export	apps/greenput-platform/workspace/libs/shared/design/src/brand-assets.ts	108
 SHARE_CARD_FACT_KEYS	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	48
 SHARE_COPY_STATUS	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/share-link.ts	76
-SHARE_HEADING	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimates.ts	58
+SHARE_HEADING	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimates.ts	61
 SHARE_HEADING	export	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/jobs.ts	103
 SHARE_LINK_SHEET	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/share-link.ts	19
 SHARE_PAGE_STYLE_HASH	export	apps/t4bs/private/functions/_shared/security.js	106
@@ -12397,7 +12403,7 @@ StationUnavailable	export	apps/basenative-framework/workspace/packages/station/t
 StatItem	export	apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts	16
 statsSummary	function	apps/t4bs/private/shared/admin-stats.js	69
 status	function	tools/deploy/layout-check.mjs	116
-STATUS_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimates.ts	69
+STATUS_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/estimates/estimates.ts	72
 STATUS_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/jobs/jobs.ts	105
 STATUS_LABELS	export	apps/greenput-platform/workspace/apps/platform/src/routes/opportunities/opportunities.ts	67
 statusBadge	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/badge.ts	80
@@ -13514,7 +13520,7 @@ withPhotoReadings	function	apps/greenput-platform/workspace/libs/shared/pricing/
 withScorecard	function	libs/pm/src/scorecard.js	305
 withSlug	function	apps/greenput-platform/workspace/apps/tenant-site/src/preview-slug.ts	20
 withSubmitting	function	apps/pendingbusiness/private/workspace/apps/site/src/lib/forms.ts	24
-withTimeout	export	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	3099
+withTimeout	export	apps/greenput-platform/workspace/apps/platform/src/routes/settings/settings.ts	3101
 withTimeout	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	25
 withTimeout	function	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/prompt-timeout.ts	52
 withTimeout	function	apps/t4bs/private/src/bn/client/play-boot.js	88
