@@ -2,6 +2,7 @@ import { html } from './escape.js';
 import { bnWorkspaceSection } from './workspace-section.js';
 import { bnAlert, bnButton, bnField, bnGroupedList } from './components.js';
 import { ownerPage } from './render.js';
+import { bnAccordion } from './accordion.js';
 
 export { bnWorkspaceSection } from './workspace-section.js';
 
@@ -18,7 +19,7 @@ function bnRevisionVisibility({ visibility, version }, published, comingSoon) {
       title: row.title + ' - ' + row.path,
       detail: html`<strong>Before - ${row.before}</strong>${row.beforeDetail ? html`<br>${row.beforeDetail}` : ''}<br><strong>After restore - ${row.after}</strong>${row.afterDetail ? html`<br>${row.afterDetail}` : ''}`,
     })) });
-    groups.push(start ? html`<details><summary>${label}</summary>${list}</details>` : list);
+    groups.push(start ? bnAccordion({ summary: label, content: list, className: 'owner-states' }) : list);
   }
   return bnWorkspaceSection('Article visibility and details', html`
     <p><strong>${changes.length ? changes.length + ' article visibility, timing or detail changes.' : 'No changes to current visibility or upcoming releases.'}</strong>
