@@ -89,6 +89,35 @@ let db: D1Like;
 afterEach(() => sqlite?.close());
 
 describe('listPublishedFlows', () => {
+  it('continues serving legacy records on a schema before service revisions', async () => {
+    sqlite = seedDb({ workspaceFlow: true });
+    db = sqlite.db as unknown as D1Like;
+    sqlite.raw.exec(
+      'ALTER TABLE workspace_service_revisions RENAME TO not_installed',
+    );
+    expect((await listPublishedFlows(db, 'ws1')).map((row) => row.id)).toEqual([
+      'fsm-ws',
+    ]);
+    expect(
+      (await loadFlow(db, 'ws1', 'ev-charger-install'))?.rateCardVersion.id,
+    ).toBe('rcv-global');
+  });
+
+  it('does not fall back to templates if the schema check is unavailable', async () => {
+    sqlite = seedDb();
+    const unavailable = {
+      prepare() {
+        throw new Error('unavailable');
+      },
+    };
+    await expect(listPublishedFlows(unavailable, 'ws1')).rejects.toThrow(
+      'unavailable',
+    );
+    await expect(
+      loadFlow(unavailable, 'ws1', 'ev-charger-install'),
+    ).rejects.toThrow('unavailable');
+  });
+
   it('offers the global templates to a workspace that has authored nothing', async () => {
     sqlite = seedDb();
     db = sqlite.db as unknown as D1Like;

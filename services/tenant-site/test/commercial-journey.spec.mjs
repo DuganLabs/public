@@ -16,7 +16,8 @@ import * as processor from '../../../apps/greenput-platform/workspace/apps/api/s
 import invoiceSite from '../../../apps/greenput-platform/workspace/apps/tenant-site/src/index.ts';
 import { publicIntakeRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/intake.ts';
 import { handleQuoteRequest } from '../../../apps/greenput-platform/workspace/apps/tenant-site/src/intake-routes.ts';
-import { replaceEstimate, service } from './_estimates.mjs';
+import apiWorker from '../../../apps/greenput-platform/workspace/apps/api/src/index.ts';
+import { service } from './_estimates.mjs';
 import { account, requestFixture, submit, choose } from './_service-requests.mjs';
 import { slotLabel, visitLength } from '../src/service-time.js';
 
@@ -45,6 +46,87 @@ const workspace = {
 const serviceName = 'Replacement offer';
 const api = 'https://api.greenput.com';
 const portal = 'https://app.greenput.com';
+// Use a fixture session in isolated KV and the actual Worker dispatch. No
+// session, workspace, pricing row or service is read from another environment.
+let nextOperator = 0;
+async function serviceOperator(site, user) {
+  // Independent in-memory workspaces must not share a rate-limit bucket.
+  // Keep the real Worker limits within each session, including retries.
+  const ip = '192.0.2.' + ++nextOperator;
+  const now = Date.now();
+  const sessions = new Map([['session:fixture', JSON.stringify({
+    ...user, firstName: 'Example', lastName: 'Owner', email: 'operator@example.com',
+    createdAt: now, expiresAt: now + 3600000,
+  })]]);
+  const env = {
+    DB: site.env.GREENPUT_DB, ENVIRONMENT: 'test', SERVICE_AUTHORING_WORKSPACE_ID: user.workspaceId,
+    SESSIONS: {
+      get: async key => sessions.get(key) ?? null,
+      put: async (key, value) => sessions.set(key, value),
+      delete: async key => sessions.delete(key),
+    },
+  };
+  const read = (path, command) => apiWorker.fetch(
+    new Request(api + path, {
+      headers: { origin: portal, cookie: 'gp_session=fixture', 'content-type': 'application/json', 'cf-connecting-ip': ip },
+      ...(command ? { method: 'POST', body: JSON.stringify(command) } : {}),
+    }), env, { waitUntil() {}, passThroughOnException() {} },
+  );
+  const settings = await read('/api/workspace');
+  expect(settings.status).toBe(200);
+  expect(await settings.json()).toMatchObject({
+    data: { id: user.workspaceId }, capabilities: { serviceRevisions: true },
+  });
+  return read;
+}
+
+async function publishReplacement(site, user, width) {
+  const read = await serviceOperator(site, user);
+  const catalog = await read('/api/services');
+  expect(catalog.status).toBe(200);
+  const [previous] = (await catalog.json()).data.latest;
+  expect(previous).toMatchObject({ revision: 1, definition: { slug: service } });
+  const definition = {
+    ...previous.definition, name: serviceName, durationMinutes: 75, hourlyRateCents: 24000,
+  };
+  const preview = await read('/api/services', { action: 'preview', definition });
+  expect(preview.status).toBe(200);
+  expect(await preview.json()).toMatchObject({ data: { appointmentMinutes: 90, low: 285, high: 315 } });
+  let data;
+  if (serviceBrowser && width) {
+    const { publishService } = await import('./_service-authoring.mjs');
+    data = await publishService({ site, width, api, portal, user, definition, expectedRevision: previous.revision, read });
+    expect(data).toMatchObject({ revision: 2, status: 'published' });
+  } else {
+    const command = { action: 'stage', definition, expectedRevision: previous.revision };
+    const staged = await read('/api/services', command);
+    expect(staged.status).toBe(201);
+    ({ data } = await staged.json());
+    expect(data).toMatchObject({ revision: 2, status: 'staged' });
+    expect((await read('/api/services', command)).status).toBe(409);
+    expect(await (await site.visit()).text()).toContain('Sample service');
+    const publish = { action: 'publish', revisionId: data.id };
+    const published = await read('/api/services', publish);
+    expect(published.status).toBe(200);
+    expect(await published.json()).toMatchObject({ data: { id: data.id, revision: 2, status: 'published' } });
+    expect((await read('/api/services', publish)).status).toBe(409);
+  }
+  // Workspace publication and site approval are independent. Only the
+  // test harness can remap this synthetic tenant to the reviewed revision.
+  expect((await site.visit()).status).toBe(404);
+  const row = site.portal.prepare(
+    'SELECT publication_id FROM workspace_service_revisions WHERE id=? AND workspace_id=? AND published_by=?',
+  ).get(data.id, user.workspaceId, user.id);
+  expect(row.publication_id).toBeTruthy();
+  site.env.HIPOWER_SERVICE_RELEASES.publications = { [service]: row.publication_id };
+  const readiness = await site.visit('/service-readiness');
+  expect(readiness.status).toBe(200);
+  expect(await readiness.text()).toContain('Mapping 1 · Revision 2 · $285.00 to $315.00');
+  expect((await site.estimate()).html).toContain('75 minutes of work · 90 minutes for the appointment');
+  expect(await (await site.get('hipowerinc.com/')).text()).toMatch(/Coming soon|A new site is on the way/i);
+  return data.id;
+}
+
 async function exercisePayment(site, job, user, checkHistories) {
   const workspaceId = user.workspaceId;
   const db = site.portal;
@@ -197,6 +279,48 @@ async function exercisePayment(site, job, user, checkHistories) {
 // Replay the three booking views and public tab icons from the fixture.
 // No credentials, live URLs or persisted HTML are needed for visual review.
 const browserReview = process.env.HIPOWER_INVOICE_BROWSER === '1';
+const serviceBrowser = process.env.GREENPUT_SERVICE_BROWSER === '1';
+
+if (serviceBrowser) {
+  it.each([390, 1440])('creates and withdraws a first service at %i without a customer or job', async (width) => {
+    const { createSqliteD1 } = await import('@greenput/shared/testing');
+    const { publishService } = await import('./_service-authoring.mjs');
+    const sqlite = createSqliteD1({
+      files: [fileURLToPath(new URL('../../../apps/greenput-platform/workspace/schema.sql', import.meta.url))],
+      sql: [
+        `INSERT INTO workspaces (id,name,slug,billing_status,stripe_customer_id,lead_fee_override_usd,timezone)
+         VALUES ('one','Fixture','fixture','active','cus_fixture',7,'America/Chicago')`,
+        `INSERT INTO users (id,workspace_id,email,first_name,last_name,role,password_hash,email_verified_at)
+         VALUES ('owner','one','o@example.invalid','Fixture','Owner','owner','',datetime('now'))`,
+        `INSERT INTO consumer_data_businesses (workspace_id,tenant_id,contractor_id,source,access_limit_per_minute)
+         VALUES ('one',1,1,'fixture',10)`,
+        ...Array.from({ length: 7 }, (_, day) =>
+          `INSERT INTO workspace_availability(id,workspace_id,weekday,opens_at,closes_at)
+           VALUES ('day-${day}','one',${day},'08:00','17:00')`,
+        ),
+      ],
+    });
+    try {
+      const user = { id: 'owner', role: 'owner', workspaceId: 'one' };
+      const site = { portal: sqlite.raw, env: { GREENPUT_DB: sqlite.db } };
+      const read = await serviceOperator(site, user);
+      const definition = {
+        slug: 'ev-charger-install', name: 'Sample service', description: 'Example only',
+        qualification: [{ question: 'Is the site accessible?', why: 'Check access.', qualifiesWhen: 'yes' }],
+        durationMinutes: 90, hourlyRateCents: 10000, spreadPercent: 10,
+      };
+      const author = { site, width, api, portal, user, definition, expectedRevision: 0, read };
+      const { id } = await publishService(author);
+      expect(id).toBeTruthy();
+      await publishService({ ...author, withdraw: id });
+      for (const table of ['jobs', 'lead_meter_events']) {
+        expect(sqlite.raw.prepare('SELECT count(*) AS count FROM ' + table).get().count).toBe(0);
+      }
+    } finally {
+      sqlite.close();
+    }
+  }, 60000);
+}
 const extendedService =
   'Additional inspection of the sample system with a long item reference ' + 'Example'.repeat(9);
 const creditLine = 'CO-1001: Unused conduit';
@@ -513,11 +637,8 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
 
       await site.grant();
       const original = (await site.estimate()).target;
-      replaceEstimate(site.portal);
-      expect((await site.visit()).status).toBe(404);
-      site.env.HIPOWER_SERVICE_RELEASES.publications = { [service]: 'next-publication' };
+      const revision = await publishReplacement(site, user, withPayment ? 390 : credited ? 1440 : undefined);
       expect((await site.open(original)).response.status).toBe(409);
-      const revision = 'next-fsm';
       const path = await submit(site);
       const list = await site.open(path);
       expect(list.html).toContain('$285.00 to $315.00');
@@ -1067,5 +1188,5 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
       for (const close of cleanup) await close();
     }
   },
-  browserReview ? 120000 : 10000,
+  browserReview || serviceBrowser ? 120000 : 10000,
 );

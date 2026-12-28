@@ -1,6 +1,8 @@
 import { inlineFragments } from './graph.ts';
 // Direct module path keeps the Node seed tooling independent of bundler aliases.
 import { OUTSTANDING_LEAD_FEES_SQL } from '../../models/src/lead-receive-gate.ts';
+import { DURATION_GRANULARITY_MINUTES } from './duration.ts';
+import { SLOT_GRID_MINUTES } from '../../scheduling/src/slots.ts';
 import { coerceScreenAnswers } from './session.ts';
 import type {
   Answers,
@@ -143,6 +145,40 @@ export function validZone(service: EligibleService): boolean {
   }
 }
 
+// The shared readiness check measures a window's length. For this one-path
+// service format the job also has to start on the local grid, with room
+// after the rounded duration for travel. Live capacity remains with offerSlots.
+const minutes = (column: string) =>
+  `(substr(${column},1,2)*60 + substr(${column},4,2))`;
+const roundUp = (value: string, grid: number) =>
+  `((${value} + ${grid - 1}) / ${grid}) * ${grid}`;
+export const SERVICE_SCHEDULE_SQL = `typeof(w.concurrent_jobs)='integer' AND w.concurrent_jobs>=1
+  AND typeof(w.travel_buffer_minutes) IN ('integer','real') AND w.travel_buffer_minutes>=0
+  AND typeof(w.booking_lead_hours) IN ('integer','real')
+  AND typeof(w.booking_horizon_days) IN ('integer','real')
+  AND w.booking_lead_hours>=0 AND w.booking_lead_hours<w.booking_horizon_days*24
+  AND EXISTS (SELECT 1 FROM workspace_availability a
+    WHERE a.workspace_id=w.id AND typeof(a.weekday)='integer' AND a.weekday BETWEEN 0 AND 6 AND a.is_open=1
+      AND a.opens_at GLOB '[0-2][0-9]:[0-5][0-9]' AND a.opens_at<'24:00'
+      AND a.closes_at GLOB '[0-2][0-9]:[0-5][0-9]' AND a.closes_at<'24:00'
+      AND ${roundUp(minutes('a.opens_at'), SLOT_GRID_MINUTES)}
+        + ${roundUp("json_extract(r.definition_json,'$.durationMinutes')", DURATION_GRANULARITY_MINUTES)}
+        + w.travel_buffer_minutes <= ${minutes('a.closes_at')})`;
+
+export async function listEligibleServices(
+  db: D1Like,
+  workspaceId: string,
+): Promise<EligibleService[]> {
+  return (
+    await db
+      .prepare(
+        `${ELIGIBLE_SERVICES_SQL} AND ${SERVICE_SCHEDULE_SQL} ORDER BY f.name, f.slug`,
+      )
+      .bind(workspaceId, workspaceId, workspaceId)
+      .all<EligibleService>()
+  ).results.filter(validZone);
+}
+
 export async function loadEligibleService(
   db: D1Like,
   workspaceId: string,
@@ -171,49 +207,69 @@ export async function loadEligibleService(
   return flow;
 }
 
-/**
- * Published flows a tenant's site can offer, the workspace's own first.
- *
- * A workspace that has not authored or cloned anything falls back to Greenput's
- * global templates (`workspace_id IS NULL`) — the five seeded machines. That is
- * what makes a brand-new tenant site able to quote on day one; cloning a
- * template into a workspace so a contractor can tune it is the authoring side,
- * which is not built here.
- */
+// Legacy intake runs on two Workers, including installations predating
+// migration 052. Do not parse a query against a missing table. Only an
+// explicit absence permits the old schema path. Failed reads propagate.
+async function legacyFlows(db: D1Like, workspaceId: string, slug?: string) {
+  const schema = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='workspace_service_revisions'",
+    )
+    .first<{ n: number }>();
+  if (schema?.n !== 0 && schema?.n !== 1)
+    throw new Error('Unknown service schema');
+  const managed = schema.n === 1;
+  // A private service reserves its slug even while staged or withdrawn.
+  // Apply the exclusion to workspace rows AND same-slug global templates.
+  const exclude = managed
+    ? `AND NOT EXISTS (
+    SELECT 1 FROM workspace_service_revisions r WHERE r.workspace_id=? AND r.slug=f.slug
+  )`
+    : '';
+  const args = [workspaceId];
+  if (managed) args.push(workspaceId);
+  if (slug !== undefined) args.push(slug);
+  const { results } = await db
+    .prepare(
+      `WITH choices AS (
+      SELECT ${FSM_COLUMNS} FROM pricing_fsms f
+       WHERE (f.workspace_id=? OR f.workspace_id IS NULL)
+         AND f.current_version_id IS NOT NULL ${exclude} ${slug !== undefined ? 'AND f.slug=?' : ''}
+     )
+     SELECT ${FSM_COLUMNS} FROM choices
+      WHERE workspace_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM choices WHERE workspace_id IS NOT NULL)
+      ORDER BY name`,
+    )
+    .bind(...args)
+    .all<FsmRow>();
+  return { results, managed };
+}
+
 export async function listPublishedFlows(
   db: D1Like,
   workspaceId: string,
 ): Promise<FsmRow[]> {
-  const own = await db
-    .prepare(
-      `SELECT ${FSM_COLUMNS} FROM pricing_fsms
-       WHERE workspace_id = ? AND current_version_id IS NOT NULL
-       ORDER BY name`,
-    )
-    .bind(workspaceId)
-    .all<FsmRow>();
-  if (own.results.length > 0) return own.results;
-
-  const global = await db
-    .prepare(
-      `SELECT ${FSM_COLUMNS} FROM pricing_fsms
-       WHERE workspace_id IS NULL AND current_version_id IS NOT NULL
-       ORDER BY name`,
-    )
-    .all<FsmRow>();
-  return global.results;
+  return (await legacyFlows(db, workspaceId)).results;
 }
 
 async function loadRateCardVersion(
   db: D1Like,
   workspaceId: string,
+  managed: boolean,
 ): Promise<RateCardVersionRow | null> {
+  // Never use a private rate for an unrelated legacy service.
+  const exclude = managed
+    ? `AND NOT EXISTS (
+    SELECT 1 FROM workspace_service_revisions r
+    WHERE r.workspace_id=c.workspace_id AND r.rate_card_version_id=v.id
+  )`
+    : '';
   const own = await db
     .prepare(
       `SELECT v.id, v.rate_card_id, v.version_number, v.rates_json, v.status
        FROM rate_card_versions v
        JOIN rate_cards c ON c.id = v.rate_card_id
-       WHERE c.workspace_id = ? AND v.status = 'published'
+       WHERE c.workspace_id = ? AND v.status = 'published' ${exclude}
        ORDER BY v.version_number DESC LIMIT 1`,
     )
     .bind(workspaceId)
@@ -243,21 +299,10 @@ export async function loadFlow(
   workspaceId: string,
   slug: string,
 ): Promise<LoadedFlow | null> {
-  const fsm =
-    (await db
-      .prepare(
-        `SELECT ${FSM_COLUMNS} FROM pricing_fsms
-         WHERE workspace_id = ? AND slug = ? AND current_version_id IS NOT NULL`,
-      )
-      .bind(workspaceId, slug)
-      .first<FsmRow>()) ??
-    (await db
-      .prepare(
-        `SELECT ${FSM_COLUMNS} FROM pricing_fsms
-         WHERE workspace_id IS NULL AND slug = ? AND current_version_id IS NOT NULL`,
-      )
-      .bind(slug)
-      .first<FsmRow>());
+  const {
+    results: [fsm],
+    managed,
+  } = await legacyFlows(db, workspaceId, slug);
   if (!fsm) return null;
 
   const version = await db
@@ -269,7 +314,7 @@ export async function loadFlow(
     .first<FsmVersionRow>();
   if (!version) return null;
 
-  const rateCardVersion = await loadRateCardVersion(db, workspaceId);
+  const rateCardVersion = await loadRateCardVersion(db, workspaceId, managed);
   if (!rateCardVersion) return null;
 
   return {

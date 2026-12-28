@@ -1,6 +1,33 @@
 # HiPower service estimates and release review
 
-HiPower uses the service definitions, state machine and rates published in its mapped GreenPut workspace. Site content cannot supply rates, questions, credentials or approval. The public apex stays on its coming-soon page. No route in this change publishes a service or enables access.
+HiPower uses the service definitions, state machine and rates published in its mapped GreenPut workspace. Site content cannot supply rates, questions, credentials or approval. The public apex stays on its coming-soon page. These tenant views cannot authorize access or publish a service.
+
+## Configure a workspace service
+
+The ordinary service profile in **Services** in **Settings** stays available independently. The API advertises revision editing only for the workspace selected by the server's `SERVICE_AUTHORING_WORKSPACE_ID` and a verified, current owner or administrator of an active mapped business. The setting is absent by default. A client cannot select a different business. `GET /api/workspace` returns the capability, and `/api/services` checks the session and workspace again.
+
+1. Choose the service, enter its customer-facing description and define each qualification question, reason and required answer. Enter the hourly rate, priced minutes and total range spread.
+2. Preview the computed range and appointment length. A 75-minute service at $240 per hour with a 10% spread quotes $285 to $315 and reserves 90 minutes.
+3. Save a revision. A conflicting save requires a fresh read and a new decision. Check the proposed questions and pricing against the current publication before confirming.
+4. Publish the reviewed revision in GreenPut. The previous tenant mapping becomes stale. A separate site release must select the exact published revision. Withdrawal stops new estimates and preserves historical evidence.
+
+### Release order and recovery
+
+Confirm the existing 049 business mapping and 052 revision schema in the target environment before any opt-in. The booking continuation also uses 059. No migration, runtime setting or tenant approval is part of this code change. Ship the API and the legacy tenant quote reader with the managed-service exclusions before enabling any editor. Verify that a withdrawn or unmapped service cannot reappear through an older template with the same slug, even from a cached link. Then verify the compatible Settings client against that API. Keep the public coming-soon page in place.
+
+To stop authoring, remove the workspace opt-in through the approved release process. This does not withdraw existing publications. Roll back the client first. Keep the exclusions in both readers while any managed history exists. Restoring an older quote reader without those checks can expose a stale template. Reconcile open sessions and approved site mappings before changing the readers.
+
+### Rehearse with synthetic data
+
+Build the GreenPut platform in its workspace with the existing Vite configuration. From the repository root, run the commercial journey in an offline checkout with Chromium available.
+
+```sh
+(cd apps/greenput-platform/workspace && pnpm exec vite build --config apps/platform/vite.config.ts)
+GREENPUT_SERVICE_BROWSER=1 HIPOWER_INVOICE_BROWSER=1 pnpm exec nx run tenant-site-worker:commercial-journey
+GREENPUT_SERVICE_BROWSER=1 GREENPUT_REVERSE_SCHEMES=1 pnpm exec nx run tenant-site-worker:commercial-journey
+```
+
+The browser uses the compiled app, its declared content security policy and local Worker dispatch. Each synthetic operator has an isolated session and in-memory database. The checks cover first publication, a lost save response, withdrawal, replacement, separate site approval and booking. A simulated payment exercises record matching only. It does not establish settlement or merchant adoption.
 
 ## Review a service privately
 

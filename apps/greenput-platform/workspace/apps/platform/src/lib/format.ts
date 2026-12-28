@@ -33,6 +33,17 @@ export function formatCents(cents: number): string {
     String(amount % 100n).padStart(2, '0')
   );
 }
+/** "420.50", "$1,200", "-100" → signed whole cents; null when not money. */
+export function parseDollars(text: string): number | null {
+  const parts = /^(-?)\$?(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(
+    text.trim(),
+  );
+  if (!parts?.[2]) return null;
+  const whole = Number(parts[2].replaceAll(',', ''));
+  const cents = whole * 100 + Number((parts[3] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(cents) ? (parts[1] ? -cents : cents) : null;
+}
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;

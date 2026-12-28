@@ -21,7 +21,10 @@ export type WorkspacePatch = Partial<
 };
 
 export interface WorkspaceApi {
-  get(): Promise<{ data: Workspace }>;
+  get(): Promise<{
+    data: Workspace;
+    capabilities?: { serviceRevisions?: boolean };
+  }>;
   update(patch: WorkspacePatch): Promise<{ data: Workspace }>;
   listUsers(): Promise<{ data: WorkspaceUser[] }>;
   /**
