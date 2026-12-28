@@ -151,12 +151,14 @@ const workspaceCss = `@layer components {
   @media(max-width:64rem),(max-height:30rem){
     .workspace :is(h1,h2,h3)[tabindex="-1"]{scroll-margin-block:var(--spacing-3)}
   }
-  /* Clear the sticky bar for skip links, nested heading targets and linked
-     lists. The fragment can be an inline child with its own focus outline. */
+  /* Keep the workspace context on Skip to content and the disclosure heading
+     above a linked list clear of the sticky bar. */
   @media(width > 64rem) and (height > 30rem){
     main.workspace,
-    .workspace-section h2 > [tabindex="-1"],
     .workspace-section details > summary + .grouped-list[tabindex="-1"]{scroll-margin-block-start:calc(var(--spacing-20) + var(--spacing-12))}
+    /* A compact sticky masthead still needs clearance for the full heading,
+       including font metrics and its focus outline. */
+    .workspace-section h2>span[id][tabindex="-1"]{display:block;scroll-margin-block-start:calc(var(--spacing-20) + var(--spacing-8) + var(--spacing-safe-top))}
   }
   @container (min-width:46rem){.workspace-grid{grid-template-columns:minmax(0,1.65fr) minmax(18rem,1fr);align-items:start}}
 }`.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '');
