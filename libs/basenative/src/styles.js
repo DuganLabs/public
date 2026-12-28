@@ -422,7 +422,7 @@ main[tabindex="-1"]:focus-visible h1{text-decoration:underline;text-decoration-t
 .lf-row input:focus,.lf-row select:focus,.lf-row textarea:focus,.control input:focus,.control input:focus-visible,.control select:focus,.control textarea:focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:2px;border-color:var(--color-tint-strong,var(--color-tint))}
 .card.auth .btn:focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
 .card.auth #passkey-btn.is-load-focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
-[data-bn="segmented"] label:has(input:focus-visible),fieldset[role="radiogroup"] label:has(input:focus-visible){outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:2px}
+:is([data-bn="segmented"],fieldset[role="radiogroup"]) label:has(input:focus-visible):not(:where(fieldset[data-bn="appearance"] label)){outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:2px}
 .btn:hover:not([disabled]){filter:brightness(.92)}
 .btn:active:not([disabled]){transform:scale(.98)}
 .btn[disabled]{opacity:.6;cursor:progress}
