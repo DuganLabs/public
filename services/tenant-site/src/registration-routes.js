@@ -8,11 +8,13 @@ import { fontResponse } from './font-response.js';
 
 import { invitedPlayerClaim } from './t4bs-player-claim.js';
 import { isT4bsMembershipPath, t4bsMembership } from './t4bs-membership.js';
+import { isT4bsWaitlistPath, t4bsWaitlist } from './t4bs-waitlist.js';
 import { t4bsEnrollment } from './t4bs-enrollment.js';
 import { t4bsOwnerLogin, t4bsOwnerPaths } from './t4bs-owner-login.js';
 
 export function isT4bsRoute(url) {
   return (url.hostname === 'account.greenput.com' && ['/join/t4bs', '/join/t4bs/invitations'].includes(url.pathname)) ||
+    (url.hostname === 'admin.t4bs.com' && isT4bsWaitlistPath(url.pathname)) ||
     (url.hostname === 'account.t4bs.com' && isT4bsMembershipPath(url.pathname)) ||
     (url.hostname === 'play.t4bs.com' && (url.pathname === '/api/play/access' || t4bsOwnerPaths.has(url.pathname)));
 }
@@ -84,6 +86,7 @@ export async function registrationRoute(request, env, { store, registry = TENANT
     const context = await registrationContext(env, registry);
     if (t4bs && env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
     if (t4bs && url.hostname === 'account.greenput.com') return await t4bsEnrollment(request, { ...context, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
+    if (t4bs && url.hostname === 'admin.t4bs.com') return await t4bsWaitlist(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
     if (t4bs && url.hostname === 'account.t4bs.com') return await t4bsMembership(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
     if (t4bs && !playAccess) return await t4bsOwnerLogin(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
     if (playAccess) {
