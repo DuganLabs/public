@@ -1,14 +1,14 @@
 /**
  * The "link ready to share" card (GP-008).
  *
- * Nothing in the product sends mail or SMS yet. "Mark invoiced", "Mark sent"
+ * Manual sharing is the default for invoices and proposals. "Mark invoiced", "Mark sent"
  * and "Invite teammate" each hand back a `ShareLink` — a public URL and a
  * message with it in — and this is the one place it is shown: the URL in a
  * field the contractor can select, a Copy button for it, a Copy button for
  * the whole message, and a status line that says what the clipboard did.
  *
- * The copy is deliberate: it says the link is READY, and that nothing was
- * sent. A card that read "Invoice sent" over a link nobody has opened would
+ * The default copy says the link is READY, and that nothing was
+ * sent. Team may override this only with verified provider status. A card that read "Invoice sent" over a link nobody has opened would
  * be the lie this ticket exists to remove.
  */
 
@@ -63,6 +63,7 @@ export interface ShareLinkMount {
   readonly element: HTMLElement;
   /** Show the card for this link, under this heading. */
   show(link: ShareLink, heading: string, subject?: string): void;
+  setInstructions(message: string): void;
   /** Move to the result of an explicit link request, even from a long list. */
   focusLink(): void;
   hide(): void;
@@ -246,6 +247,9 @@ export function mountShareLink(options: ShareLinkOptions): ShareLinkMount {
       }
       element.removeAttribute('hidden');
     },
+    setInstructions(message) {
+      lede.textContent = message;
+    },
     focusLink() {
       urlInput.focus();
       element.scrollIntoView({ block: 'center' });
@@ -261,9 +265,14 @@ export function mountShareLink(options: ShareLinkOptions): ShareLinkMount {
 function formatExpiry(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', {
+  return d.toLocaleString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
   });
 }

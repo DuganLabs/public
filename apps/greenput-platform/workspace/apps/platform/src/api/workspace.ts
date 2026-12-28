@@ -20,6 +20,16 @@ export type WorkspacePatch = Partial<
   serviceRadiusMiles?: number | null;
 };
 
+export type InviteEmailDelivery =
+  'not_requested' | 'pending' | 'accepted' | 'unconfirmed' | 'not_sent';
+export interface TeamInvitationStatus {
+  userId: string;
+  state: 'pending' | 'accepted' | 'expired';
+  acceptedAt: string | null;
+  expiresAt: string;
+  emailDelivery: InviteEmailDelivery;
+}
+
 export interface WorkspaceApi {
   get(): Promise<{
     data: Workspace;
@@ -27,9 +37,16 @@ export interface WorkspaceApi {
   }>;
   update(patch: WorkspacePatch): Promise<{ data: Workspace }>;
   listUsers(): Promise<{ data: WorkspaceUser[] }>;
+  listInvitationStatus(): Promise<{ data: TeamInvitationStatus[] }>;
+  emailInvitation(
+    userId: string,
+    token: string,
+  ): Promise<{
+    data: { status: Exclude<InviteEmailDelivery, 'not_requested'> };
+  }>;
   /**
    * Invite a teammate. Answers `{ data, share }` — the accept-invite link
-   * the inviter passes on by hand (GP-008); nothing sends it. Inviting an
+   * the inviter can copy or request email delivery separately (GP-008). Inviting an
    * email that exists but has never enrolled a passkey re-issues the link.
    */
   invite(payload: {
@@ -47,6 +64,12 @@ export function createWorkspaceApi(api: ApiClient): WorkspaceApi {
     get: () => api.get('/api/workspace'),
     update: (patch) => api.patch('/api/workspace', patch),
     listUsers: () => api.get('/api/workspace/users'),
+    listInvitationStatus: () => api.get('/api/workspace/users/invitations'),
+    emailInvitation: (id, token) =>
+      api.post(
+        `/api/workspace/users/${encodeURIComponent(id)}/invitation/email`,
+        { token },
+      ),
     invite: (payload) => api.post('/api/workspace/users', payload),
     updateUserRole: (id, role) =>
       api.patch(`/api/workspace/users/${id}`, { role }),

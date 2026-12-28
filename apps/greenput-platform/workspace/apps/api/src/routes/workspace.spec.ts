@@ -569,6 +569,266 @@ describe('POST /api/workspace/users against schema.sql (GP-008)', () => {
   });
 });
 
+describe('Team invitation email and lifecycle against isolated SQLite', () => {
+  const ROOT = join(__dirname, '../../../..');
+  const WS = '00000000-0000-4000-8000-000000000001';
+  const OWNER = '00000000-0000-4000-8000-000000000002';
+  let sqlite: ReturnType<typeof createSqliteD1>;
+  let env: {
+    DB: D1Database;
+    SESSIONS: Record<string, never>;
+    ENVIRONMENT: string;
+  };
+  beforeEach(() => {
+    sqlite = createSqliteD1({
+      files: [join(ROOT, 'schema.sql'), join(ROOT, 'scripts/preview/seed.sql')],
+    });
+    env = { DB: sqlite.db, SESSIONS: {}, ENVIRONMENT: 'production' };
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    sqlite.close();
+  });
+  const request = (
+    path: string,
+    body?: unknown,
+    role = 'owner',
+    workspaceId = WS,
+  ) => {
+    const req = new Request(
+      'https://api.greenput.com/api/workspace' + path,
+      body === undefined
+        ? {}
+        : {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+    );
+    Object.assign(req, { workspaceId, user: { id: OWNER, role } });
+    return req;
+  };
+  async function invite() {
+    const res = await workspaceRouter.fetch(
+      request('/users', {
+        firstName: 'Fixture',
+        lastName: 'Member',
+        email: 'invitee@example.invalid',
+      }),
+      env,
+    );
+    expect([200, 201]).toContain(res.status);
+    const value = (await res.json()) as {
+      data: { id: string };
+      share: { url: string };
+    };
+    return {
+      userId: value.data.id,
+      token: new URL(value.share.url).pathname.split('/').at(-1)!,
+    };
+  }
+  const configured = () => ({
+    ...env,
+    EMAIL_FROM: 'sender@example.invalid',
+    SENDGRID_API_KEY: 'synthetic fixture',
+  });
+  const endpoint = (id: string) => `/users/${id}/invitation/email`;
+  it('claims once, sends only stored recipient and canonical link, and distinguishes pending from accepted', async () => {
+    const fixture = await invite();
+    const send = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', send);
+    const { userId, token } = fixture;
+    const body = { token };
+    const responses = await Promise.all([
+      workspaceRouter.fetch(request(endpoint(userId), body), configured()),
+      workspaceRouter.fetch(request(endpoint(userId), body), configured()),
+    ]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(send).toHaveBeenCalledTimes(1);
+    const [url, init] = send.mock.calls[0]! as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.sendgrid.com/v3/mail/send');
+    const mail = JSON.parse(String(init.body));
+    expect(mail.personalizations).toEqual([
+      { to: [{ email: 'invitee@example.invalid' }] },
+    ]);
+    expect(mail.content[0].value).toContain(
+      'https://app.greenput.com/accept-invite/' + token,
+    );
+    const status = async () =>
+      (await (
+        await workspaceRouter.fetch(request('/users/invitations'), env)
+      ).json()) as {
+        data: {
+          userId: string;
+          state: string;
+          acceptedAt: string | null;
+          emailDelivery: string;
+        }[];
+      };
+    const pending = (await status()).data.find((x) => x.userId === userId);
+    expect(pending).toMatchObject({
+      state: 'pending',
+      acceptedAt: null,
+      emailDelivery: 'accepted',
+    });
+    expect(JSON.stringify(pending)).not.toContain(token);
+    const time = '2026-12-28T15:30:00.000Z';
+    await sqlite.db
+      .prepare('UPDATE user_invitations SET accepted_at=? WHERE user_id=?')
+      .bind(time, userId)
+      .run();
+    expect(
+      (await status()).data.find((x) => x.userId === userId),
+    ).toMatchObject({
+      state: 'accepted',
+      acceptedAt: time,
+      emailDelivery: 'accepted',
+    });
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), body),
+          configured(),
+        )
+      ).status,
+    ).toBe(410);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('fails closed without configuration, for cross-tenant or non-manager, arbitrary recipient, expired or revoked token', async () => {
+    const { userId, token } = await invite();
+    const send = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', send);
+    expect(
+      (await workspaceRouter.fetch(request(endpoint(userId), { token }), env))
+        .status,
+    ).toBe(503);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }, 'tech'),
+          configured(),
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request('/users/invitations', undefined, 'tech'),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }, 'admin', 'other-workspace'),
+          configured(),
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token, to: 'other@example.invalid' }),
+          configured(),
+        )
+      ).status,
+    ).toBe(400);
+    await sqlite.db
+      .prepare('UPDATE user_invitations SET expires_at=? WHERE user_id=?')
+      .bind('2000-01-01T00:00:00.000Z', userId)
+      .run();
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(410);
+    await sqlite.db
+      .prepare('DELETE FROM user_invitations WHERE user_id=?')
+      .bind(userId)
+      .run();
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(404);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('rate limits a reissued invitation to the same teammate and caps workspace attempts', async () => {
+    const send = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', send);
+    const first = await invite();
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(first.userId), { token: first.token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(200);
+    const second = await invite();
+    expect(second.userId).toBe(first.userId);
+    expect(second.token).not.toBe(first.token);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(second.userId), { token: second.token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(429);
+    const created = new Date().toISOString();
+    for (let i = 0; i < 9; i++)
+      await sqlite.db
+        .prepare(
+          `INSERT INTO activity_log (id,workspace_id,user_id,entity_type,entity_id,action,created_at) VALUES (?,?,?,'user',?,'invite_email_accepted',?)`,
+        )
+        .bind(`fixture-claim-${i}`, WS, OWNER, `fixture-target-${i}`, created)
+        .run();
+    const other = await workspaceRouter.fetch(
+      request('/users', {
+        firstName: 'Other',
+        lastName: 'Fixture',
+        email: 'other@example.invalid',
+      }),
+      env,
+    );
+    const value = (await other.json()) as {
+      data: { id: string };
+      share: { url: string };
+    };
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(value.data.id), {
+            token: new URL(value.share.url).pathname.split('/').at(-1),
+          }),
+          configured(),
+        )
+      ).status,
+    ).toBe(429);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('an ambiguous provider failure remains unconfirmed without automatic resend', async () => {
+    const { userId, token } = await invite();
+    const send = vi.fn(async () => new Response(null, { status: 500 }));
+    vi.stubGlobal('fetch', send);
+    for (let i = 0; i < 2; i++) {
+      const res = await workspaceRouter.fetch(
+        request(endpoint(userId), { token }),
+        configured(),
+      );
+      expect(await res.json()).toEqual({ data: { status: 'unconfirmed' } });
+    }
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
 describe('PATCH /api/workspace/users/:id', () => {
   it('returns 403 for non-owner role', async () => {
     const { env } = makeEnv();
