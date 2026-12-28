@@ -1,3 +1,4 @@
+import { effectiveDate } from './service-time.js';
 // Read-only connection to GreenPut's *published* authoring format. No lead,
 // appointment, quote session or payment is created by an estimate.
 import { bnWorkspace, bnWorkspaceDirectory, htmlHeaders, json } from '@duganlabs/basenative';
@@ -131,22 +132,6 @@ async function publicationRows(env, entry, requested) {
     unique.set(slug, !unique.has(slug) && matches ? row : null);
   }
   return [...unique.values()].filter(Boolean);
-}
-
-// D1 timestamps are UTC. Compare the canonical instant as well as its
-// shape: SQLite accepts relative dates and normalizes impossible days.
-function effectiveDate(value, now, allowDateOnly = false) {
-  if (typeof value !== 'string') return false;
-  let iso;
-  if (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) {
-    iso = value.length === 20 ? value.slice(0, -1) + '.000Z' : value;
-  } else if (/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(value)) {
-    iso = value.replace(' ', 'T') + '.000Z';
-  } else if (allowDateOnly && /^\d{4}-\d\d-\d\d$/.test(value)) {
-    iso = value + 'T00:00:00.000Z';
-  } else return false;
-  const instant = Date.parse(iso);
-  return instant <= now && new Date(instant).toISOString() === iso;
 }
 
 // Recompile only the narrow first-party authoring format. No arbitrary
@@ -385,4 +370,12 @@ export async function serviceEstimatePage(request, env, { entry, tenant, princip
       );
     return errors([400, 403, 413, 415].includes(status) ? status : 503);
   }
+}
+
+export function requestAccountConfigured(env, registry, tenant) {
+  return registry === TENANT_EXPERIENCES && tenant === registry.hipowerinc
+    && tenant.registration === 'owner-only' && env.ALLOW_PREVIEW_HOST !== 'true'
+    && env.HIPOWER_REQUESTS_ENABLED === 'true' && typeof env.GREENPUT_DB?.batch === 'function'
+    && env.GREENPUT_DB !== env.DB && typeof env.TENANT_WORKSPACES?.hipowerinc === 'string'
+    && /^[a-zA-Z0-9_-]{1,128}$/.test(env.TENANT_WORKSPACES.hipowerinc);
 }
