@@ -33,6 +33,12 @@ const rows = [
     providerName: provider,
     status: 'scheduled',
     total: 12345.67,
+    scheduled_start: '2026-04-01T09:00:00Z',
+    scheduled_end: '2026-04-01T17:00:00Z',
+    valid_until: '2026-04-30',
+    sent_at: '2026-04-01T09:00:00Z',
+    invoiced_at: '2026-04-01T09:00:00Z',
+    paid_at: '2026-04-02T09:00:00Z',
   },
 ];
 
@@ -112,7 +118,14 @@ for (const width of [320, 390, 768, 1440])
                       '/api/portal/estimates',
                       '/api/portal/invoices',
                     ].includes(url.pathname)
-                  ? rows
+                  ? rows.map((row) => ({
+                      ...row,
+                      status: url.pathname.endsWith('/invoices')
+                        ? 'paid'
+                        : url.pathname.endsWith('/estimates')
+                          ? 'sent'
+                          : row.status,
+                    }))
                   : [];
           return route.fulfill({
             status: 200,
@@ -140,10 +153,25 @@ for (const width of [320, 390, 768, 1440])
         'VeryLongProjectTitle',
       );
       await expect(page.getByTestId('portal-estimates-list')).toContainText(
-        '$12345.67',
+        '$12,345.67',
       );
       await expect(page.getByTestId('portal-invoices-list')).toContainText(
-        'scheduled',
+        'Paid',
+      );
+      await expect(page.getByTestId('portal-jobs-list')).toContainText(
+        'Appointment:',
+      );
+      await expect(
+        page.getByTestId('portal-jobs-list').locator('time').first(),
+      ).toHaveAttribute('datetime', '2026-04-01T09:00:00Z');
+      await expect(page.getByTestId('portal-estimates-list')).toContainText(
+        'Valid until: Apr 30, 2026',
+      );
+      await expect(page.getByTestId('portal-invoices-list')).toContainText(
+        'Invoiced:',
+      );
+      await expect(page.getByTestId('portal-invoices-list')).toContainText(
+        'Paid:',
       );
       const geometry = await page.evaluate(() => {
         const card = document.querySelector(

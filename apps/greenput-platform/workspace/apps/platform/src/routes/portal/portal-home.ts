@@ -22,7 +22,7 @@ import {
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
-import { formatRelativeTime } from '../../lib/format.js';
+import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
 import type { RouteView } from '../types.js';
 
 interface PortalIdentity {
@@ -48,8 +48,18 @@ interface PortalSummaryRow {
   readonly total?: number;
   readonly job_number?: string;
   readonly estimate_number?: string;
+  readonly scheduled_start?: string | null;
+  readonly scheduled_end?: string | null;
+  readonly valid_until?: string | null;
+  readonly sent_at?: string | null;
+  readonly accepted_at?: string | null;
+  readonly invoiced_at?: string | null;
+  readonly paid_at?: string | null;
   readonly providerName?: string;
 }
+
+type PortalList<T> = readonly T[] | 'loading' | 'unavailable';
+type SummaryKind = 'jobs' | 'estimates' | 'invoices';
 
 interface DisplayMessage {
   readonly id: string;
@@ -262,12 +272,13 @@ const PORTAL_HOME_SHEET = defineSheet(`
   min-inline-size: 0;
   overflow-wrap: anywhere;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--gp-space-2);
+  flex-direction: column;
+  gap: var(--gp-space-1);
   padding-block: var(--gp-space-1);
   border-bottom: 1px solid var(--gp-rule);
 }
+[data-gp-portal-summary-meta] { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: var(--gp-space-2); }
+[data-gp-portal-list] small { color: var(--gp-text-muted); }
 [data-gp-portal-list] li:last-child { border-bottom: none; }
 [data-gp-portal-notice] {
   padding: var(--gp-space-2) var(--gp-space-3);
@@ -296,11 +307,12 @@ export function renderPortalHomeRoute(
   const apiBase = resolveGreenPutApiBase();
   const identity = signal<PortalIdentity | null>(null);
   const rooms = signal<PortalRoom[]>([]);
+  const roomsState = signal<'loading' | 'ready' | 'unavailable'>('loading');
   const activeRoom = signal<PortalRoom | null>(null);
   const messages = signal<DisplayMessage[]>([]);
-  const jobs = signal<PortalSummaryRow[]>([]);
-  const estimates = signal<PortalSummaryRow[]>([]);
-  const invoices = signal<PortalSummaryRow[]>([]);
+  const jobs = signal<PortalList<PortalSummaryRow>>('loading');
+  const estimates = signal<PortalList<PortalSummaryRow>>('loading');
+  const invoices = signal<PortalList<PortalSummaryRow>>('loading');
   const status = signal<CommsEngineStatus>({
     wsConnected: false,
     p2pPeers: 0,
@@ -559,8 +571,17 @@ export function renderPortalHomeRoute(
       // Rebuild only when the room data changes, not when selection changes.
       clear(roomsList);
       if (list.length === 0) {
+        const state = roomsState();
         roomsList.append(
-          el('li', { 'data-bn-secondary': '' }, 'No conversations yet.'),
+          el(
+            'li',
+            { 'data-bn-secondary': '' },
+            state === 'loading'
+              ? 'Loading conversations…'
+              : state === 'unavailable'
+                ? 'Conversations are unavailable. Please try again later.'
+                : 'No conversations yet.',
+          ),
         );
         return;
       }
@@ -654,13 +675,23 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      renderSummaryList(jobsList, jobs(), 'No scheduled jobs yet.');
+      renderSummaryList(jobsList, jobs(), 'jobs', 'No scheduled jobs yet.');
     }).dispose,
     effect(() => {
-      renderSummaryList(estimatesList, estimates(), 'No estimates yet.');
+      renderSummaryList(
+        estimatesList,
+        estimates(),
+        'estimates',
+        'No estimates yet.',
+      );
     }).dispose,
     effect(() => {
-      renderSummaryList(invoicesList, invoices(), 'No invoices yet.');
+      renderSummaryList(
+        invoicesList,
+        invoices(),
+        'invoices',
+        'No invoices yet.',
+      );
     }).dispose,
   );
 
@@ -736,39 +767,43 @@ export function renderPortalHomeRoute(
     void engine.start();
   }
 
-  async function refreshSummaryAndRooms(me: PortalIdentity): Promise<void> {
-    const [roomsRes, jobsRes, estRes, invRes] = await Promise.all([
-      fetch(`${apiBase}/api/portal/rooms`, { credentials: 'include' }),
-      fetch(`${apiBase}/api/portal/jobs`, { credentials: 'include' }),
-      fetch(`${apiBase}/api/portal/estimates`, { credentials: 'include' }),
-      fetch(`${apiBase}/api/portal/invoices`, { credentials: 'include' }),
-    ]);
+  async function getPortalList<T>(path: string): Promise<T[] | 'unavailable'> {
+    try {
+      const response = await fetch(`${apiBase}/api/portal/${path}`, {
+        credentials: 'include',
+      });
+      if (!response.ok) return 'unavailable';
+      const body = (await response.json()) as { data?: T[] };
+      return Array.isArray(body.data) ? body.data : 'unavailable';
+    } catch {
+      return 'unavailable';
+    }
+  }
 
-    if (jobsRes.ok) {
-      const j = (await jobsRes.json()) as { data?: PortalSummaryRow[] };
-      jobs.set(j.data ?? []);
+  async function refreshSummaryAndRooms(me: PortalIdentity): Promise<void> {
+    const [roomList, jobList, estimateList, invoiceList] = await Promise.all([
+      getPortalList<PortalRoom>('rooms'),
+      getPortalList<PortalSummaryRow>('jobs'),
+      getPortalList<PortalSummaryRow>('estimates'),
+      getPortalList<PortalSummaryRow>('invoices'),
+    ]);
+    jobs.set(jobList);
+    estimates.set(estimateList);
+    invoices.set(invoiceList);
+    if (roomList === 'unavailable') {
+      roomsState.set('unavailable');
+      return;
     }
-    if (estRes.ok) {
-      const e = (await estRes.json()) as { data?: PortalSummaryRow[] };
-      estimates.set(e.data ?? []);
-    }
-    if (invRes.ok) {
-      const inv = (await invRes.json()) as { data?: PortalSummaryRow[] };
-      invoices.set(inv.data ?? []);
-    }
-    if (roomsRes.ok) {
-      const r = (await roomsRes.json()) as { data?: PortalRoom[] };
-      const roomList = r.data ?? [];
-      rooms.set(roomList);
-      const selected =
-        (params.id ? roomList.find((x) => x.id === params.id) : null) ??
-        activeRoom() ??
-        roomList[0] ??
-        null;
-      if (selected && activeRoom()?.id !== selected.id) {
-        activeRoom.set(selected);
-        startComms(selected, me);
-      }
+    rooms.set(roomList);
+    roomsState.set('ready');
+    const selected =
+      (params.id ? roomList.find((x) => x.id === params.id) : null) ??
+      activeRoom() ??
+      roomList[0] ??
+      null;
+    if (selected && activeRoom()?.id !== selected.id) {
+      activeRoom.set(selected);
+      startComms(selected, me);
     }
   }
 
@@ -866,29 +901,101 @@ export function renderPortalHomeRoute(
   };
 }
 
+function dateLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  // A date-only expiry is a calendar date, not midnight in the customer's
+  // local timezone. Appointment timestamps, in contrast, include the local zone.
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const timestamp = new Date(value);
+  if (Number.isNaN(timestamp.getTime())) return null;
+  const options: Intl.DateTimeFormatOptions = {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  };
+  if (dateOnly) options.timeZone = 'UTC';
+  else
+    Object.assign(options, {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    });
+  return new Intl.DateTimeFormat('en-US', options).format(timestamp);
+}
+
 function renderSummaryList(
   target: HTMLElement,
-  rows: readonly PortalSummaryRow[],
+  rows: PortalList<PortalSummaryRow>,
+  kind: SummaryKind,
   emptyText: string,
 ): void {
   clear(target);
-  if (rows.length === 0) {
-    target.append(el('li', { 'data-bn-secondary': '' }, emptyText));
+  if (typeof rows === 'string' || rows.length === 0) {
+    const message =
+      rows === 'loading'
+        ? `Loading ${kind}…`
+        : rows === 'unavailable'
+          ? `Unable to load ${kind}. Please try again later.`
+          : emptyText;
+    target.append(
+      el('li', { 'data-bn-secondary': '', role: 'status' }, message),
+    );
     return;
   }
   for (const row of rows) {
-    const label = [
-      row.title ?? row.job_number ?? row.estimate_number ?? row.id.slice(0, 8),
-      row.providerName ? `(${row.providerName})` : null,
-    ]
-      .filter(Boolean)
-      .join(' ');
-    const meta = [
-      row.status,
-      typeof row.total === 'number' ? `$${row.total.toFixed(2)}` : null,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    target.append(el('li', {}, el('span', {}, label), el('strong', {}, meta)));
+    const title =
+      row.title ?? row.job_number ?? row.estimate_number ?? 'Untitled record';
+    const reference = row.job_number ?? row.estimate_number;
+    const dates: [string, string | null | undefined][] =
+      kind === 'jobs'
+        ? [
+            ['Appointment', row.scheduled_start],
+            ['Scheduled end', row.scheduled_end],
+          ]
+        : kind === 'estimates'
+          ? [
+              ['Sent', row.sent_at],
+              ['Valid until', row.valid_until],
+              ['Accepted', row.accepted_at],
+            ]
+          : [
+              ['Invoiced', row.invoiced_at],
+              ['Paid', row.paid_at],
+            ];
+    const status = row.status
+      ?.replaceAll('_', ' ')
+      .replace(/^./, (letter) => letter.toUpperCase());
+    const amount =
+      typeof row.total === 'number' && Number.isFinite(row.total)
+        ? formatCurrency(row.total, { cents: true })
+        : null;
+    target.append(
+      el(
+        'li',
+        {},
+        el('strong', { 'data-gp-portal-summary-title': '' }, title),
+        row.providerName ? el('small', {}, row.providerName) : null,
+        reference && reference !== title ? el('small', {}, reference) : null,
+        el(
+          'div',
+          { 'data-gp-portal-summary-meta': '' },
+          status ? el('span', {}, status) : null,
+          amount ? el('strong', {}, amount) : null,
+        ),
+        ...dates.flatMap(([label, value]) => {
+          const formatted = dateLabel(value);
+          return formatted && value
+            ? [
+                el(
+                  'small',
+                  {},
+                  `${label}: `,
+                  el('time', { datetime: value }, formatted),
+                ),
+              ]
+            : [];
+        }),
+      ),
+    );
   }
 }
