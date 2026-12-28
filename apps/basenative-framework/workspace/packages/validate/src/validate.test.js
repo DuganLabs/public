@@ -25,6 +25,13 @@ describe('valid templates', () => {
     assert.deepEqual(r.diagnostics, []);
   });
 
+  it('keeps adjacent generated branches in scope after void form controls and separators', () => {
+    const r = validateTemplate(
+      '<template @if="open"><input :value="name"><hr></template><template @else>Closed</template>'
+    );
+    assert.deepEqual(r.diagnostics, []);
+  });
+
   it('accepts a tracked @for with an attribute binding', () => {
     const r = validateTemplate(
       '<template @for="item of items; track item.id"><li :class="item.cls">{{ item.name }}</li></template>'
@@ -61,6 +68,47 @@ describe('valid templates', () => {
     const r = validateTemplate('<h1 @t="nav.home">Home</h1>');
     assert.equal(r.valid, true);
     assert.deepEqual(r.diagnostics, []);
+  });
+});
+
+describe('BN_E_UNSAFE_MARKUP', () => {
+  for (const template of [
+    '<ScRiPt></ScRiPt>',
+    '<template @if="false"><script type="application/json">{}</script></template>',
+    '<script src="/fixture"></script>',
+    '<style></style>',
+    '<base href="/">',
+    '<iframe></iframe>',
+    '<object></object>',
+    '<custom-element></custom-element>',
+    '<svg><use href="#fixture" /></svg>',
+    '<svg><path :fill="value" /></svg>',
+    '<span style=""></span>',
+    '<span onclick=""></span>',
+    '<span :ONCLICK="handler"></span>',
+    '<div :srcdoc="text"></div>',
+    '<a HREF="fILe:fixture"></a>',
+    '<a href="file&#58;fixture"></a>',
+    '<button formaction="blob:fixture"></button>',
+  ]) {
+    it(`refuses generated markup outside policy: ${template}`, () => {
+      const { valid, diagnostics } = validateTemplate(template);
+      assert.equal(valid, false);
+      const d = diagnostics.find(({ code }) => code === 'BN_E_UNSAFE_MARKUP');
+      assert.equal(d.severity, ERROR);
+      assert.match(d.suggestion, /Remove/);
+    });
+  }
+
+  it('reports source positions and keeps ordinary generated bindings', () => {
+    assert.deepEqual(first('<div>\n  <script></script></div>', 'BN_E_UNSAFE_MARKUP').span, { line: 2, col: 3 });
+    assert.equal(validateTemplate(
+      '<a href="/?a=1&amp;b={{ query }}" :aria-label="label" data-id="item" @click="save()">Text</a>'
+    ).valid, true);
+    assert.equal(validateTemplate('<a :href="path">{{ title }}</a>').valid, true);
+    assert.equal(validateTemplate(
+      '<svg aria-hidden="true" viewBox="0 0 16 16"><path :d="shape" fill="none" stroke="currentColor"/></svg>'
+    ).valid, true);
   });
 });
 
@@ -126,7 +174,8 @@ describe('BN_E_FOREIGN_DIRECTIVE', () => {
     assert.equal(first('<label htmlFor="email">Email</label>', 'BN_E_FOREIGN_DIRECTIVE').suggestion, 'for="email"');
     assert.equal(first('<p>{user.name}</p>', 'BN_E_FOREIGN_DIRECTIVE').suggestion, '{{ user.name }}');
     assert.equal(validateTemplate('<p>{{ user.name }}</p>').valid, true);
-    assert.equal(validateTemplate('<script>const o = {count}</script>').valid, true);
+    // Script contents still avoid the JSX false positive. The element itself is refused.
+    assert.deepEqual(codesFor('<script>const o = {count}</script>'), ['BN_E_UNSAFE_MARKUP']);
   });
 });
 

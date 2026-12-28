@@ -5,6 +5,23 @@ import { registerCleanup } from './dom-lifecycle.js';
 import { createChildContext } from './scope.js';
 import { isRaw, unwrapRaw, isUrlAttribute, sanitizeUrl, mergeClass } from './shared/escape.js';
 import { getDirective } from './shared/directives.js';
+import { emitDiagnostic } from './diagnostics.js';
+
+// Both binding forms check the complete value again on each reactive write.
+function bindAttribute(node, name, value, options) {
+  const safe = isUrlAttribute(name) ? sanitizeUrl(value) : value;
+  if (safe === null) {
+    node.removeAttribute(name);
+    emitDiagnostic(options, {
+      level: 'warn',
+      domain: 'template',
+      code: 'BN_UNSAFE_URL',
+      message: `Blocked a dangerous URL scheme in ${name}`,
+    });
+    return;
+  }
+  node.setAttribute(name, safe);
+}
 
 // Attribute bindings write attributes, but two form-control bindings also
 // need the matching IDL property kept in sync. setAttribute('value', ...)
@@ -63,6 +80,9 @@ export function bindNode(node, ctx, options) {
     return processed;
   }
   if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'TEMPLATE') return processed;
+  // Match the trusted host markup left untouched by the server.
+  if (node.localName === 'style' ||
+      (node.localName === 'script' && node.getAttribute('type') !== 'application/json')) return processed;
 
   for (const attr of [...node.attributes]) {
     if (attr.name.startsWith('@')) {
@@ -114,13 +134,7 @@ export function bindNode(node, ctx, options) {
           return;
         }
         const resolved = unwrapRaw(result);
-        // Mirrors render.js: HTML escaping cannot neutralise a `javascript:` URL,
-        // so URL attributes get a scheme guard on both sides. raw() does not exempt.
-        if (isUrlAttribute(attrName) && sanitizeUrl(resolved) === null) {
-          node.removeAttribute(attrName);
-          return;
-        }
-        node.setAttribute(attrName, resolved);
+        bindAttribute(node, attrName, resolved, options);
         syncFormControlProperty(node, attrName, resolved);
       });
       registerCleanup(node, () => runner.dispose?.());
@@ -130,7 +144,7 @@ export function bindNode(node, ctx, options) {
       const raw = attr.value;
       const name = attr.name;
       const runner = effect(() => {
-        node.setAttribute(name, interpolate(raw, ctx, options));
+        bindAttribute(node, name, interpolate(raw, ctx, options, true), options);
       });
       registerCleanup(node, () => runner.dispose?.());
       processed++;

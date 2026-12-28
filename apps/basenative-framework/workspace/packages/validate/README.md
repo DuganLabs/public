@@ -43,6 +43,7 @@ Reading is not writing. This package measures the difference.
 
 | Code | Severity | Catches |
 |---|---|---|
+| `BN_E_UNSAFE_MARKUP` | error | Element, attribute or literal URL outside the generated fragment policy |
 | `BN_E_FOREIGN_DIRECTIVE` | error | Vue / Angular / Svelte / Alpine syntax, with the BaseNative equivalent |
 | `BN_E_CONTROL_FLOW_ON_ELEMENT` | error | `@if`/`@for`/`@switch` on a non-`<template>` element |
 | `BN_E_UNKNOWN_DIRECTIVE` | error | An `@`-directive BaseNative does not define |
@@ -63,10 +64,24 @@ static validation.
 
 `valid` is `false` only when at least one `error`-severity diagnostic is present.
 
-The validator never reports as an error something the runtime accepts. `@for`
-without `track` renders fine (it forfeits keyed reconciliation), so it warns rather
-than fails — a validator that disagrees with the thing it validates is worse than
-no validator.
+`@for` without `track` works with index reconciliation and produces a warning.
+The generated fragment policy is stricter than direct rendering of reviewed
+application source.
+
+## Generated fragment policy
+
+`validateTemplate()` accepts an explicit subset of HTML elements and attributes,
+BaseNative bindings, and the SVG path icons used by the components. It rejects
+unknown elements and attributes, scripts (including JSON blocks), inline event
+handlers, styles, embedded documents and disallowed literal URL schemes.
+Use `@click` for a reviewed handler. Keep document scripts in the host.
+Pass URL values through `:href="path"` or `href="{{ path }}"`. The renderer
+and client check the complete resolved URL before writing the attribute.
+
+The scanner reports source diagnostics. It cannot sanitize arbitrary HTML,
+enforce a destination policy or establish that a context function is safe.
+Review generated fragments as code before mounting them and give them only
+the data and functions they need. Keep unreviewed previews as text.
 
 ## Design notes
 

@@ -21,9 +21,8 @@ const RAW = Symbol.for('basenative.raw');
  * function call rather than a directive or a config flag so that every exemption is
  * greppable: `grep -rn "raw(" src/`.
  *
- * It does NOT exempt the value from the URL-scheme guard — a `javascript:` URL is
- * never emitted, marked raw or not, because escaping cannot express that risk and an
- * author asking for raw markup is not asking for script execution.
+ * Attribute bindings still check the final URL scheme and serialize as data.
+ * HTML inserted in a text position is fully trusted, including any links within it.
  */
 export function raw(value) {
   return { [RAW]: true, value: String(value ?? '') };
@@ -83,9 +82,10 @@ export function isUrlAttribute(name) {
  * Returns null when the value must not be emitted at all.
  */
 export function sanitizeUrl(value) {
+  const url = String(value);
   // eslint-disable-next-line no-control-regex -- the control range is the point
-  const stripped = String(value).replace(/[\u0000-\u0020\u007F-\u00A0]/g, '');
-  return DANGEROUS_SCHEME.test(stripped) ? null : String(value);
+  const stripped = url.replace(/[\u0000-\u0020\u007F-\u00A0]/g, '');
+  return DANGEROUS_SCHEME.test(stripped) ? null : url;
 }
 
 /**

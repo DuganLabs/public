@@ -32,6 +32,16 @@ const html = `
 const output = render(html, { name: 'World', items: [{ id: 1, name: 'First' }] });
 ```
 
+## Template trust
+
+`render()` and the streaming APIs expect reviewed host templates. Static markup,
+including host scripts, is preserved. Pass untrusted values as plain text or
+ordinary attribute data. `:href="path"` and `href="{{ path }}"` both check
+the complete URL before escaping it. Rejected URLs omit the attribute and
+report `BN_UNSAFE_URL` through `onDiagnostic`. Keep `raw()`, inline scripts,
+styles and HTML document content under host control. Check generated fragments
+with `@basenative/validate` and review the source before using it.
+
 ## Streaming
 
 ```js

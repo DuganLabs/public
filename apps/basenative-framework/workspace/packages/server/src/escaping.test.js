@@ -8,6 +8,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { render } from './render.js';
+import { renderToReadableStream } from './stream.js';
 import { raw } from '@basenative/runtime/shared/escape';
 
 describe('text interpolation escaping', () => {
@@ -65,6 +66,49 @@ describe('attribute escaping', () => {
 });
 
 describe('URL scheme guard', () => {
+  it('checks the full interpolated URL including literal, decoded and raw parts', () => {
+    for (const [name, source, value] of [
+      ['href', 'fi{{ v }}:fixture', 'le'],
+      ['HREF', '{{ v }}', 'DaTa:fixture'],
+      ['src', '{{ v }}:fixture', raw('blob')],
+      ['action', 'f&#105;{{ v }}', 'le:fixture'],
+      ['formaction', '{{ v }}script:', 'java'],
+      ['poster', '{{ v }}', 'vbscript:'],
+      ['xlink:href', '{{ v }}', raw('file:fixture')],
+    ]) {
+      const seen = [];
+      const out = render(`<a ${name}="${source}">go</a>`, { v: value }, {
+        hydratable: true,
+        onDiagnostic: (d) => seen.push(d),
+      });
+      assert.equal(out, '<a>go</a>', name);
+      assert.deepEqual(seen.map((d) => d.code), ['BN_UNSAFE_URL']);
+    }
+  });
+
+  it('escapes literal entities and raw query values exactly once', () => {
+    assert.equal(
+      render('<a href="/?a=1&amp;b={{ v }}&amp;c={{ tail }}">go</a>', { v: raw('a&b'), tail: '"x"' }),
+      '<a href="/?a=1&amp;b=a&amp;b&amp;c=&quot;x&quot;">go</a>'
+    );
+  });
+
+  it('leaves trusted host scripts and styles untouched', () => {
+    const template = '<script type="text/plain">{{ label }}</script><style>{{ label }}</style>';
+    assert.equal(render(template, { label: 'fixture' }), template);
+  });
+
+  it('checks interpolated URLs before streaming output', async () => {
+    const seen = [];
+    const stream = renderToReadableStream(
+      '<a href="{{ scheme }}:fixture">go</a>',
+      { scheme: 'file' },
+      { onDiagnostic: (d) => seen.push(d) }
+    );
+    assert.equal(await new Response(stream).text(), '<a>go</a>');
+    assert.deepEqual(seen.map((d) => d.code), ['BN_UNSAFE_URL']);
+  });
+
   // HTML escaping cannot neutralise these: javascript:alert(1) contains no
   // character that escaping touches.
   for (const [label, value] of [

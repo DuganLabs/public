@@ -30,6 +30,15 @@ count.set(5); // logs: count: 5, doubled: 10
 hydrate(document.body, { count });
 ```
 
+## Template trust
+
+Hydrate reviewed markup. The browser can process a document before `hydrate()`
+runs. Keep unreviewed generated HTML as text. The runtime leaves host styles
+and non-JSON scripts untouched. It checks the final URL in both `:href="path()"`
+and `href="{{ path() }}"` on each update. A blocked scheme removes the attribute
+and reports `BN_UNSAFE_URL` through `onDiagnostic`. Only expose reviewed functions
+to expressions and reserve `raw()` for trusted markup.
+
 ## API
 
 ### Signals

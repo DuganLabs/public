@@ -30,6 +30,50 @@ async function loadHydrate() {
   return mod.hydrate;
 }
 
+describe('attribute URL policy', () => {
+  it('checks both binding forms at hydration and again after each signal update', async () => {
+    const hydrate = await loadHydrate();
+    const { raw } = await import('./shared/escape.js');
+    const root = document.createElement('section');
+    const seen = [];
+    const url = signal('file:fixture');
+    // All fixtures remain detached, with no navigation or resource loading.
+    root.innerHTML = '<a href="{{ url() }}"></a><a :href="url()"></a>';
+    hydrate(root, { url }, { onDiagnostic: (d) => seen.push(d) });
+    const values = () => [...root.children].map((a) => a.getAttribute('href'));
+    assert.deepEqual(values(), [null, null]);
+    url.set(raw('/?a=1&b=2'));
+    assert.deepEqual(values(), ['/?a=1&b=2', '/?a=1&b=2']);
+    url.set(raw('bLoB:fixture'));
+    assert.deepEqual(values(), [null, null]);
+    url.set('#ok');
+    assert.deepEqual(values(), ['#ok', '#ok']);
+    assert.deepEqual(seen.map((d) => d.code), Array(4).fill('BN_UNSAFE_URL'));
+  });
+
+  it('checks the composed URL and preserves non-URL attributes as literal strings', async () => {
+    const hydrate = await loadHydrate();
+    const { raw } = await import('./shared/escape.js');
+    const root = document.createElement('section');
+    root.innerHTML = '<a href="fi{{ part() }}:fixture" title="{{ title }}"></a>';
+    const part = signal(raw('le'));
+    hydrate(root, { part, title: raw('file:fixture') });
+    assert.equal(root.firstChild.hasAttribute('href'), false);
+    assert.equal(root.firstChild.title, 'file:fixture');
+    part.set('/?a=1&b=');
+    assert.equal(root.firstChild.getAttribute('href'), 'fi/?a=1&b=:fixture');
+  });
+
+  it('skips host scripts and styles while preserving JSON template support', async () => {
+    const hydrate = await loadHydrate();
+    const root = document.createElement('section');
+    root.innerHTML = '<script type="text/plain">{{ label }}</script><style>{{ label }}</style>' +
+      '<script type="application/json">"{{ label }}"</script>';
+    hydrate(root, { label: 'fixture' });
+    assert.deepEqual([...root.children].map((node) => node.textContent), ['{{ label }}', '{{ label }}', '"fixture"']);
+  });
+});
+
 describe('@if directive', () => {
   it('renders the if-branch when condition is true', async () => {
     const hydrate = await loadHydrate();
