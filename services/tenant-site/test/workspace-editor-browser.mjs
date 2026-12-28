@@ -70,7 +70,9 @@ test('actual private editor and populated leads retain native focus, values and 
       await page.keyboard.press('Tab');
       await page.locator('a.skip:focus').waitFor();
       await page.keyboard.press('Enter');
-      await page.locator('main#main:focus').waitFor();
+      const main=page.locator('main#main:focus');
+      await main.waitFor();
+      assert.equal(await main.evaluate(el=>getComputedStyle(el).outlineStyle),'none','fragment navigation must not outline the entire panel');
       await page.keyboard.press('Tab');
       const headline=page.locator('#headline');
       const intro=page.locator('#summary');
@@ -88,12 +90,29 @@ test('actual private editor and populated leads retain native focus, values and 
       const themes=page.locator('footer fieldset[data-bn="appearance"]');
       await themes.waitFor({state:'visible'});
       const dark=themes.locator('input[value="dark"]'), light=themes.locator('input[value="light"]'), system=themes.locator('input[value="system"]');
+      const geometry=await themes.evaluate(el=>{
+        const footer=el.closest('footer').getBoundingClientRect();
+        const controls=[...el.querySelectorAll('input[type=radio]')].map(r=>r.getBoundingClientRect());
+        return controls.length===3&&controls.every((r,i)=>r.width>=44&&r.height>=44&&
+          r.left>=footer.left&&r.right<=footer.right&&r.right<=innerWidth+1&&r.left>=0&&
+          r.top>=footer.top&&r.bottom<=footer.bottom&&(!i||r.left>=controls[i-1].right-.1));
+      });
+      assert.ok(geometry,'narrow footer contains three independent 44px theme targets');
       for(const [radio,value] of [[light,'light'],[dark,'dark'],[system,null]]){
         if(touch)await radio.tap();else await radio.check();
         assert.equal(await page.locator('html').getAttribute('data-theme'),value);
         assert.deepEqual(await values(),entered,'theme switching must not change draft values');
         assert.equal(await radio.evaluate(el=>el.form===null),true);
       }
+      await system.focus();
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await light.isChecked(),true);
+      assert.ok(await light.evaluate(el=>document.activeElement===el&&getComputedStyle(el.nextElementSibling).outlineStyle!=='none'&&parseFloat(getComputedStyle(el.nextElementSibling).outlineWidth)>=2),'keyboard theme focus is painted on the choice');
+      assert.deepEqual(await values(),entered,'keyboard theme switching retains unsaved values');
+      assert.equal(await themes.evaluate(el=>getComputedStyle(el).outlineStyle),'none','theme group has no whole-panel ring');
+      if(touch)await headline.tap();else await headline.click();
+      assert.ok(await headline.evaluate(el=>document.activeElement===el&&getComputedStyle(el).outlineStyle!=='none'),'pointer or touch can focus the editable field');
+      assert.equal(await page.locator('main#main').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
       await fit();
       await headline.fill('');
       await save.press('Enter');

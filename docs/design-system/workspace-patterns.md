@@ -99,3 +99,17 @@ required-field focus, no invalid submission and a 20 KiB compressed response
 budget. It does not activate any route or use live records. This explicit
 cross-workspace check avoids reinstalling the nested dependencies on every
 ordinary Worker CI run.
+
+The tenant Worker and GreenPut route contract rejects raw native select or
+disclosure markup in product modules. The T4BS Daily schedule uses the same
+BaseNative server field and accordion renderers; the separate T4BS component
+adoption guard prevents views introducing those raw tags again. The Daily
+operator fixture checks search by phrase and number, dismissal without mutation,
+explicit Pin, past-day disclosures, theme, and keyboard/touch behavior.
+
+The private editor's browser fixture measures the actual rendered footer at 320,
+390, 768 and 1440 CSS pixels in both themes: independent 44px appearance targets,
+a painted keyboard focus indicator on the selected theme, no whole-panel ring on
+fragment navigation, pointer/touch entry into the editor, and unchanged unsaved
+values. These are offline, seeded Worker and browser checks, not production
+inspection or physical-device/operator sign-off.

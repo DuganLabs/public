@@ -138,7 +138,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;min-height:100vh;min-height:100svh;overflow-x:clip;display:flex;flex-direction:column;font:var(--font-body);letter-spacing:var(--font-body-tracking);color:var(--color-text-label);background:var(--color-background-grouped);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:inherit}
 main{flex:1 0 auto}
-main:focus{outline:none}
 .app{flex:1 0 auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
 /* Bridge emitBrandCss (--color-tint*) into --accent* for builder.js rendered pages */
 [data-template]{--accent-fill:var(--color-tint);--accent-ring:var(--color-tint-ring);--accent-ink:var(--color-text-on-tint);--accent-strong:var(--color-tint-strong);--accent-soft:var(--color-tint-fill)}
@@ -412,6 +411,8 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 }
 @layer states{
 :focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
+/* The skip target moves focus without drawing a ring around an entire panel. */
+main[tabindex="-1"]:focus{outline:none}
 .field:focus-within{box-shadow:0 0 0 2px var(--color-tint-strong,var(--color-tint)),var(--shadow-raised)}
 .field input:focus{outline:none}
 .lf-row input:focus,.lf-row select:focus,.lf-row textarea:focus,.control input:focus,.control input:focus-visible,.control select:focus,.control textarea:focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:2px;border-color:var(--color-tint-strong,var(--color-tint))}
