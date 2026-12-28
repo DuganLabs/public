@@ -26,7 +26,7 @@ function stepForm({ action, label, button, buttonLabel, command, fields = [], va
 
 // Keep administration inside the same BaseNative layout as owner review.
 // A membership page must never substitute the owner login or expose an address.
-export function bnEnrollment({ manifest, nonce, brandHref, path, title, context, links = [], sections, sidebar = [], csrf, error, notice }) {
+export function bnEnrollmentParts({sections,sidebar=[],csrf}) {
   function render(entries, prefix) {
     return entries.map(({ title, description, rows, forms = [] }, index) =>
       bnWorkspaceSection(title, html`
@@ -35,6 +35,11 @@ export function bnEnrollment({ manifest, nonce, brandHref, path, title, context,
           ? { ...row, trailing: raw(iconReference('arrow', 16)) } : row) }) : ''}
         ${forms.map((form, n) => stepForm(form, prefix + '-' + index + '-' + n, csrf))}`));
   }
+  return {content:render(sections,'enroll'),sidebar:sidebar.length?render(sidebar,'panel'):''};
+}
+
+export function bnEnrollment({ manifest, nonce, brandHref, path, title, context, links = [], sections, sidebar = [], csrf, error, notice }) {
+  const parts=bnEnrollmentParts({sections,sidebar,csrf});
   const site = withBrand({ name: manifest.siteName, domain: manifest.siteId + '.com', brand: manifest.brand });
   return ownerPage(site, { nonce, title, context, paths: { hub: brandHref }, path, content: html`
     <div class="owner-heading"><h1>${title}</h1>
@@ -43,6 +48,6 @@ export function bnEnrollment({ manifest, nonce, brandHref, path, title, context,
     </div>
     ${error ? bnAlert({ id: 'workspace-note', message: error, role: 'alert', tone: 'danger' })
       : notice ? bnAlert({ message: notice, role: 'status' }) : ''}
-    <div class="revision-workspace"><div>${render(sections, 'enroll')}</div>
-      ${sidebar.length ? html`<div>${render(sidebar, 'panel')}</div>` : ''}</div>` });
+    <div class="revision-workspace"><div>${parts.content}</div>
+      ${sidebar.length ? html`<div>${parts.sidebar}</div>` : ''}</div>` });
 }
