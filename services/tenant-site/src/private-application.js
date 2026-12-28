@@ -108,11 +108,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const framework = admin && ['/releases','/framework-components'].includes(pathname) && links.some(link => link.href === pathname);
   const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
     && links.some(link => link.href === '/services');
-<<<<<<< HEAD
   if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !framework && !claims && !['/',paths.login,paths.logout].includes(pathname)
-=======
-  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !claims && !['/',paths.login,paths.logout].includes(pathname)
->>>>>>> origin/main
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
