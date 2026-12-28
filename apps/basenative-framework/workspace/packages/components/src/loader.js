@@ -48,7 +48,13 @@ export function loadRegistry() {
  */
 export function renderComponent(registry, renderFn, name, props) {
   const def = registry.getComponent(name);
-  const viewModel = def.create(props);
+  if (typeof def.template !== 'string') throw new TypeError('renderComponent: a template is required');
+  // Only this dynamic entry point accepts a name and an untyped props object.
+  // Direct imports retain the component-specific signature. Each factory
+  // validates its own inputs before the renderer sees its model.
+  const create = /** @type {(props: object) => unknown} */ (def.create);
+  const viewModel = create.call(def, props);
+  if (!viewModel || typeof viewModel !== 'object') throw new TypeError('renderComponent: expected a view model');
   return { html: renderFn(def.template, viewModel), viewModel };
 }
 
@@ -63,7 +69,7 @@ export function renderComponent(registry, renderFn, name, props) {
 export function assembleStyles(registry, usedNames) {
   const parts = [TOKENS_CSS];
   for (const name of usedNames) {
-    parts.push(registry.getComponent(name).styles);
+    parts.push(registry.getComponent(name).styles ?? '');
   }
   return parts.join('\n\n');
 }

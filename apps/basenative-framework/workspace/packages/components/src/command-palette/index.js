@@ -1,9 +1,18 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'command-palette';
 export const root = 'dialog';
+
+/**
+ * @param {EventTarget} target
+ * @returns {target is EventTarget & Pick<Element, 'getBoundingClientRect'>}
+ */
+function hasBounds(target) {
+  return 'getBoundingClientRect' in target && typeof target.getBoundingClientRect === 'function';
+}
 
 /**
  * The command palette: a modal dialog with a search field over grouped
@@ -33,6 +42,7 @@ export const root = 'dialog';
  * @property {string} searchHtml The rendered search field (field + input).
  * @property {PaletteGroup[]} [groups]
  * @property {string} [activeValue]
+ * @property {string} [emptyText] Message when no commands match the search.
  * @property {(event: { value: string, label: string }) => void} [onSelect]
  * @property {string} [variant] A registered variant name.
  */
@@ -107,7 +117,7 @@ export function create(props) {
    */
   function choose(event, option) {
     select(option);
-    const dialog = (event.currentTarget ?? event.target)?.closest?.('dialog');
+    const dialog = eventElement(event.currentTarget ?? event.target)?.closest('dialog');
     if (dialog?.open) dialog.close();
   }
 
@@ -136,8 +146,9 @@ export function create(props) {
   /** @param {MouseEvent} event */
   function onBackdropClick(event) {
     const dialog = event.currentTarget;
-    if (!dialog || event.target !== dialog || !dialog.open) return;
-    if (typeof dialog.getBoundingClientRect === 'function') {
+    if (!dialog || event.target !== dialog || !('open' in dialog) || !dialog.open) return;
+    if (!('close' in dialog) || typeof dialog.close !== 'function') return;
+    if (hasBounds(dialog)) {
       const r = dialog.getBoundingClientRect();
       const outside =
         event.clientX < r.left ||

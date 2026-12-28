@@ -1,12 +1,12 @@
-import type { ComponentDef, Registry } from './index.js';
+import type { Registry } from './index.js';
 
 /* Type declarations for the accordion component subpath — the module
    shape of src/accordion/index.js. */
 export declare const name: string;
 export declare const root: string;
-export declare const create: ComponentDef['create'];
+export declare const create: typeof accordion.create;
 export declare function registerVariants(registry: Registry): void;
 export declare const template: URL | null;
 export declare const styles: URL | null;
-export declare const accordion: ComponentDef;
+export declare const accordion: typeof import('./index.js').accordion;
 export default accordion;

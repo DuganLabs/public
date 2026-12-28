@@ -1,5 +1,6 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'dropdown-menu';
 export const root = 'menu';
@@ -77,8 +78,9 @@ export function create(props) {
    * @param {KeyboardEvent} event
    */
   function onKeydown(event) {
-    const target = (event.currentTarget ?? event.target);
-    const menu = target?.closest?.('menu');
+    const target = eventElement(event.currentTarget ?? event.target);
+    if (!target) return;
+    const menu = target.closest('menu');
     if (!menu) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -100,7 +102,7 @@ export function create(props) {
       default: return;
     }
     event.preventDefault();
-    next?.focus();
+    if (next && 'focus' in next && typeof next.focus === 'function') next.focus();
   }
 
   return { items, id, idAttr, popover, popoverAttr, label, variant, isDisabled, toneFor, activate, onKeydown };

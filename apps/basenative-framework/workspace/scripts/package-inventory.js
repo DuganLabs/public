@@ -47,7 +47,7 @@ async function npmjsState(name) {
 function readPackages() {
   const dir = join(ROOT, 'packages');
   return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && e.name !== 'node_modules')
     .map((e) => {
       const raw = readFileSync(join(dir, e.name, 'package.json'), 'utf8');
       return { dir: e.name, ...JSON.parse(raw) };
@@ -109,12 +109,15 @@ ${rows}
 }
 
 const pkgs = readPackages();
-for (const p of pkgs) {
-  p.npm = p.private ? null : await npmjsState(p.name);
+const check = process.argv.includes('--check');
+// The comparison below deliberately omits live registry data. Look up
+// public versions only when actually regenerating the inventory.
+if (!check) {
+  for (const p of pkgs) p.npm = p.private ? null : await npmjsState(p.name);
 }
 const md = render(pkgs);
 
-if (process.argv.includes('--check')) {
+if (check) {
   // Normalise away everything this repo does not control before comparing.
   //
   // The npmjs column and the counts derived from it reflect the state of a public
@@ -123,7 +126,7 @@ if (process.argv.includes('--check')) {
   // added, removed, renamed, or version-bumped *here* — so compare the local facts
   // and treat the registry column as informational.
   const strip = (s) =>
-    s
+    s.replaceAll('\r\n', '\n')
       .replace(/^Generated \d{4}-\d{2}-\d{2}.*$/m, '')
       // table rows: blank the registry column and the derived state cell
       .replace(/^(\| `[^`]+` \| [^|]+\|)[^|]*\|[^|]*\|$/gm, '$1 - | - |')

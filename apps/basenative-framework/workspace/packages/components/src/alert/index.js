@@ -1,6 +1,7 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'alert';
 export const root = 'aside';
@@ -34,8 +35,8 @@ export function create(props) {
      no-ops, as every client-only entry point does. */
   /** @param {MouseEvent} event */
   function dismiss(event) {
-    if (!(event.target)?.closest?.('button')) return;
-    const aside = (event.currentTarget ?? event.target)?.closest?.('aside');
+    if (!eventElement(event.target)?.closest('button')) return;
+    const aside = eventElement(event.currentTarget ?? event.target)?.closest('aside');
     aside?.remove();
   }
 

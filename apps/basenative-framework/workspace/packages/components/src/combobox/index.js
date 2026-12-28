@@ -1,6 +1,7 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'combobox';
 export const root = 'section';
@@ -91,9 +92,11 @@ export function create(props) {
    * @param {ComboboxOption} option
    */
   function choose(event, option) {
-    select(option);
-    const root = (event.currentTarget ?? event.target)?.closest?.('section');
+    // Closing the popup detaches the option. Find the field while the
+    // option still belongs to its section.
+    const root = eventElement(event.currentTarget ?? event.target)?.closest('section');
     const input = root?.querySelector?.('input');
+    select(option);
     if (input) input.value = option.label;
   }
 

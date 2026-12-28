@@ -65,7 +65,7 @@ export function create(props) {
   /** @param {Event} event */
   function onScroll(event) {
     const scroller = event.currentTarget ?? event.target;
-    if (scroller && typeof scroller.scrollTop === 'number') setScrollTop(scroller.scrollTop);
+    if (scroller && 'scrollTop' in scroller && typeof scroller.scrollTop === 'number') setScrollTop(scroller.scrollTop);
   }
 
   return {

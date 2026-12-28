@@ -1,4 +1,6 @@
 // @ts-check
+import { eventElement } from './event.js';
+
 /* Shared open/close behavior for the native-<dialog> components
    (dialog, drawer). showModal supplies the focus trap, Escape-to-
    close and focus return to the invoker natively; this adds the
@@ -9,6 +11,15 @@
    no cancel), and an onChange report. Client-only by nature —
    every entry point no-ops where there is no document (server
    render). */
+
+/** @param {HTMLElement | null} element
+ * @returns {element is HTMLDialogElement}
+ */
+function isDialog(element) {
+  return !!element && 'open' in element && typeof element.open === 'boolean'
+    && 'showModal' in element && typeof element.showModal === 'function'
+    && 'close' in element && typeof element.close === 'function';
+}
 
 /**
  * @param {object} props
@@ -21,12 +32,15 @@ export function createDialogBehavior(props) {
   /** @param {Event | Element | null | undefined} from */
   function resolveDialog(from) {
     if (from && typeof from === 'object' && 'closest' in from && typeof from.closest === 'function') {
-      return (from).closest('dialog');
+      return from.closest('dialog');
     }
     if (from && typeof from === 'object' && 'currentTarget' in from) {
-      return (from.currentTarget)?.closest?.('dialog') ?? null;
+      return eventElement(from.currentTarget)?.closest('dialog') ?? null;
     }
-    if (props.id && typeof document !== 'undefined') return document.getElementById(props.id);
+    if (props.id && typeof document !== 'undefined') {
+      const dialog = document.getElementById(props.id);
+      return isDialog(dialog) ? dialog : null;
+    }
     return null;
   }
 
@@ -70,9 +84,9 @@ export function createDialogBehavior(props) {
       close(event);
       return;
     }
-    const button = (event.target)?.closest?.('button');
+    const button = eventElement(event.target)?.closest('button');
     if (!button) return;
-    const header = (event.currentTarget)?.querySelector?.('header');
+    const header = eventElement(event.currentTarget)?.querySelector?.('header');
     if (header?.contains(button)) close(event);
   }
 

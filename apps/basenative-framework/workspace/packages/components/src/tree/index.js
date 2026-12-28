@@ -1,6 +1,7 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'tree';
 export const root = 'ul';
@@ -124,10 +125,9 @@ export function create(props) {
    * @param {Event} event
    */
   function ownItem(event) {
-    const target = (event.target);
-    const item = target?.closest?.('[role="treeitem"]');
-    if (!item || item.parentElement !== (event.currentTarget ?? null)) return null;
-    return item;
+    const item = eventElement(event.target)?.closest('[role="treeitem"]');
+    if (!item?.parentElement || item.parentElement !== event.currentTarget) return null;
+    return /** @type {Element & { parentElement: HTMLElement }} */ (item);
   }
 
   /* The rendered <li> children of the list correspond 1:1 with the
@@ -161,7 +161,7 @@ export function create(props) {
    */
   function innerItem(event) {
     if (event.defaultPrevented) return null;
-    const item = (event.target)?.closest?.('[role="treeitem"]');
+    const item = eventElement(event.target)?.closest('[role="treeitem"]');
     const list = /** @type {Element | null} */ (event.currentTarget);
     if (!item || item.parentElement === list || !list?.contains?.(item)) return null;
     return item;
@@ -199,6 +199,7 @@ export function create(props) {
    */
   function innerKeydown(event, item) {
     const siblings = item.parentElement;
+    if (!siblings) return;
     /** @type {Element | null} */
     let focusEl = null;
     switch (event.key) {
@@ -212,15 +213,15 @@ export function create(props) {
       case 'ArrowLeft': focusEl = siblings.closest('[role="treeitem"]'); break;
       case 'Enter':
       case ' ':
-        if ((event.target)?.closest?.('button')) return;
+        if (eventElement(event.target)?.closest('button')) return;
         event.preventDefault();
         selectInner(item, event);
         return;
       default: return;
     }
-    if (focusEl) {
+    if (focusEl && 'focus' in focusEl && typeof focusEl.focus === 'function') {
       event.preventDefault();
-      /** @type {HTMLElement} */ (focusEl).focus();
+      focusEl.focus();
     }
   }
 
@@ -235,10 +236,11 @@ export function create(props) {
    * @param {boolean} toButton
    */
   function refocusItem(event, index, toButton) {
-    const list = (event.currentTarget);
+    const list = /** @type {Element | null} */ (event.currentTarget);
     const li = list?.children?.[index];
     if (!li) return;
-    (toButton ? li.querySelector?.('button') ?? li : li).focus?.();
+    const target = toButton ? li.querySelector?.('button') ?? li : li;
+    if ('focus' in target && typeof target.focus === 'function') target.focus();
   }
 
   /** @param {MouseEvent} event */
@@ -247,16 +249,16 @@ export function create(props) {
     const model = modelFromEvent(event);
     if (!model || !item) {
       const inner = innerItem(event);
-      if (inner && !(event.target)?.closest?.('button')) selectInner(inner, event);
+      if (inner && !eventElement(event.target)?.closest('button')) selectInner(inner, event);
       return;
     }
     /* The branch's toggle button is the branch's own control — it
        replaces the label in the render — so a click on it, or on the
        branch's disclosure chevron, toggles the branch; a click
        anywhere else on the item selects it. */
-    const target = /** @type {Element | null} */ (event.target);
-    const chevron = target?.closest?.('svg');
-    if (target?.closest?.('button') || (chevron && chevron.parentElement === item)) {
+    const target = eventElement(event.target);
+    const chevron = target?.closest('svg');
+    if (target?.closest('button') || (chevron && chevron.parentElement === item)) {
       if (model.childrenHtml) {
         const index = [...item.parentElement.children].indexOf(item);
         toggle(model);
@@ -304,14 +306,14 @@ export function create(props) {
         break;
       case 'Enter':
       case ' ':
-        if ((event.target)?.closest?.('button')) return;
+        if (eventElement(event.target)?.closest('button')) return;
         event.preventDefault();
         markInner(event, null);
         select(model);
         return;
       default: return;
     }
-    if (focusEl) {
+    if (focusEl && 'focus' in focusEl && typeof focusEl.focus === 'function') {
       event.preventDefault();
       focusEl.focus();
     }
