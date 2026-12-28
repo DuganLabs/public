@@ -5419,6 +5419,7 @@ checkLimit	function	apps/greenput-platform/workspace/apps/api/src/middleware/pla
 checkNames	function	tools/deploy/layout-check.mjs	130
 checkOnboarding	function	apps/pendingbusiness/private/workspace/worker/src/routes/onboarding.ts	192
 checkPassiveHouseCertifiable	function	apps/basenative-framework/workspace/examples/configurator/passive-house-engine.js	131
+checkProject	function	tools/deploy/verify-pages.mjs	25
 checkRetiredSitePaths	function	tools/ci/no-new-business-apps.mjs	60
 CHECKS	export	tools/audit/visual-qa.mjs	34
 checkSensitiveDataGuard	function	services/leads/src/privacy-inventory.js	314
@@ -10527,6 +10528,7 @@ progress	export	apps/basenative-framework/workspace/examples/express/public/base
 progress	export	apps/basenative-framework/workspace/packages/components/src/index.js	50
 progress	export	apps/basenative-framework/workspace/packages/components/src/progress/index.js	31
 progress	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	104
+promoteWorker	function	tools/deploy/promote-worker.mjs	61
 PROMOTION	export	libs/gtm/src/index.js	16
 PROMOTION	export	libs/gtm/src/publish.js	12
 prompt	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	28
@@ -13302,7 +13304,9 @@ verifyPassword	function	apps/basenative-framework/workspace/packages/auth/src/pa
 verifyPassword	function	apps/basenative-framework/workspace/packages/auth/types/index.d.ts	67
 verifyPassword	function	apps/greenput-platform/workspace/apps/api/src/lib/password.ts	35
 verifyPreferencesToken	function	services/leads/src/preferences.js	160
+verifyPublic	function	tools/deploy/verify-pages.mjs	55
 VerifyStartResult	export	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	13
+verifyTenantSites	function	tools/deploy/verify-tenant-sites.mjs	56
 verifyTurnstile	function	services/leads/src/index.js	65
 verifyTwilioSignature	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	418
 verifyTwilioSignature	function	services/leads/src/opt-out.js	158

@@ -50,6 +50,18 @@ test("prepare copies the reviewed game and configuration once, without neighbori
   assert.throws(() => prepare(x), { code: "EEXIST" });
 });
 
+test("a co-selected Worker needs its independently verified serving module", t => {
+  const x = fixture(t);
+  x.evidence.plan = { scope: "reconcile", staging_apps: ["tenant-site-worker"],
+    production_apps: ["tenant-site-worker", "t4bs-game"] };
+  x.write("dist/apps/shared/index.js", "reviewed");
+  assert.throws(() => prepare(x));
+  x.expected.liveTenant = sha("other");
+  assert.throws(() => prepare(x));
+  x.expected.liveTenant = sha("reviewed");
+  assert.equal(prepare(x).tree, x.expected.tree);
+});
+
 test("missing, partial, superseded or mixed-release evidence never prepares a directory", t => {
   const x = fixture(t);
   for (const field of Object.keys(x.expected)) {

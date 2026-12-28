@@ -1,0 +1,182 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { promoteWorker } from '../promote-worker.mjs';
+
+// Inert fixtures, in the test process only. No request leaves the stub below.
+const account = '0'.repeat(32);
+process.env.CLOUDFLARE_ACCOUNT_ID = account;
+process.env.CLOUDFLARE_API_TOKEN = 'unused-local-fixture';
+const id = digit => '00000000-0000-4000-8000-' + digit.repeat(12);
+const previous = id('1');
+const candidate = id('2');
+const bytes = Buffer.from('export default {};');
+const sha256 = createHash('sha256').update(bytes).digest('hex');
+const source = 'a'.repeat(40);
+
+function fixture(project = 'greenput-api') {
+  const api = project === 'greenput-api';
+  const script_runtime = api
+    ? { compatibility_date: '2026-04-23', compatibility_flags: ['nodejs_compat'], migration_tag: 'v1' }
+    : { compatibility_date: '2026-11-01', compatibility_flags: [] };
+  const bindings = api ? [
+    { name: 'DB', type: 'd1', id: 'ec38a8c4-b992-4a92-b809-27554ae806af' },
+    { name: 'CHAT_ROOM', type: 'durable_object_namespace', class_name: 'ChatRoom', namespace_id: 'room' },
+    { name: 'SESSIONS', type: 'kv_namespace', namespace_id: 'bd581f8f43214a1f96463bcaf13b4f82' },
+    { name: 'FILES', type: 'r2_bucket', bucket_name: 'greenput-files' },
+    { name: 'ENVIRONMENT', type: 'plain_text', text: 'production' },
+  ] : [
+    { name: 'DB', type: 'd1', id: '18f13f55-ba7d-4323-ac39-0b67e5703d79' },
+    { name: 'GAME_DB', type: 'd1', id: '390583c4-e2b5-434b-8939-6f69d842b1af' },
+    { name: 'EMAIL', type: 'send_email' },
+    { name: 'LEADS', type: 'service', service: 'dl-leads' },
+    { name: 'UPSTREAM_DUGANLABS', type: 'service', service: 'duganlabs-private' },
+    { name: 'UPSTREAM_WARRENDUGAN', type: 'service', service: 'warrendugan-private' },
+    { name: 'UPSTREAM_GREENPUT', type: 'service', service: 'greenput-marketing' },
+    { name: 'APP_PENDINGBUSINESS', type: 'service', service: 'pending-business' },
+  ];
+  bindings.push({ name: 'ALIAS', type: 'secret_text', text: 'never-echo' });
+  const resources = { bindings, script_runtime };
+  const uploaded = structuredClone(resources);
+  uploaded.bindings.reverse();
+  delete uploaded.bindings[0].text;
+  const state = {
+    resources, uploaded, latest: previous, exposure: { enabled: false, previews_enabled: false },
+    active: { id: id('3'), strategy: 'percentage', versions: [{ version_id: previous, percentage: 100 }] },
+    calls: [], traffic: [], checks: 0,
+  };
+  const base = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/workers/scripts/' + project;
+  async function fetcher(url, options) {
+    if (!url.startsWith(base + '/') || options.redirect !== 'error') throw new Error('unexpected request');
+    const path = url.slice(base.length);
+    state.calls.push(options.method + ' ' + path);
+    const ok = result => Response.json({ success: true, result });
+    if (options.method === 'GET') {
+      if (path === '/versions') return ok({ items: [{ id: state.latest }] });
+      if (path === '/deployments') return ok({ deployments: [state.active] });
+      if (path === '/subdomain') return ok(state.exposure);
+      if (path === '/versions/' + previous) return ok({ id: previous, resources });
+      if (path === '/versions/' + candidate) return ok({ id: candidate, resources: uploaded });
+    }
+    if (options.method === 'POST' && path === '/versions?bindings_inherit=strict') {
+      state.form = options.body;
+      state.latest = candidate;
+      state.onUpload?.();
+      return ok({ id: candidate });
+    }
+    if (options.method === 'POST' && path === '/deployments') {
+      const body = JSON.parse(options.body);
+      state.traffic.push(body);
+      state.active = { id: id(state.traffic.length === 1 ? '4' : '5'), ...body };
+      return ok(state.active);
+    }
+    throw new Error('unexpected route');
+  }
+  state.run = overrides => promoteWorker({
+    project, previous, source, bytes, sha256, fetcher, verify: async () => { state.checks++; }, ...overrides,
+  });
+  return state;
+}
+
+for (const project of ['gp-tenant-site', 'greenput-api']) {
+  test(project + ' uploads the pinned module with named inheritance only and verifies traffic', async () => {
+    const f = fixture(project);
+    assert.deepEqual(await f.run(), { version: candidate, deployment: id('4') });
+    assert.deepEqual([...f.form.keys()], ['metadata', 'index.js']);
+    const file = f.form.get('index.js');
+    assert.equal(file.type, 'application/javascript+module');
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()), bytes);
+    const { script_runtime, bindings } = f.resources;
+    assert.deepEqual(JSON.parse(f.form.get('metadata')), {
+      main_module: 'index.js',
+      compatibility_date: script_runtime.compatibility_date,
+      compatibility_flags: script_runtime.compatibility_flags,
+      annotations: { 'workers/message': source },
+      bindings: bindings.map(({ name }) => ({ name, type: 'inherit' })),
+    });
+    assert.deepEqual(f.traffic.map(t => t.versions), [[{ version_id: candidate, percentage: 100 }]]);
+    assert.equal(f.checks, 1);
+    assert.equal(f.calls.filter(c => c === 'GET /subdomain').length, 3);
+  });
+}
+
+test('rejects unknown projects and stale code pins without an API call', async () => {
+  const f = fixture();
+  for (const change of [{ project: 'toString' }, { previous: '../' }, { sha256: '' },
+    { source: 'main' }, { bytes: Buffer.from('altered') }, { verify: undefined }]) {
+    await assert.rejects(f.run(change), /release pins|digest/);
+  }
+  assert.deepEqual(f.calls, []);
+});
+
+test('invalid provider responses are rejected without echoing provider diagnostics', async () => {
+  for (const fetcher of [
+    async () => { throw new Error('never-echo'); },
+    async () => Response.json({ success: false, errors: [{ message: 'never-echo' }] }),
+    async () => new Response('never-echo', { status: 403 }),
+  ]) {
+    await assert.rejects(fixture().run({ fetcher }), err =>
+      err.message.startsWith('Worker API request failed') && !String(err).includes('never-echo'));
+  }
+});
+
+test('unexpected production state blocks upload', async () => {
+  for (const change of [
+    f => { f.active.versions[0].percentage = 99; },
+    f => { f.active.versions.push({ version_id: id('7'), percentage: 0 }); },
+    f => { f.latest = id('7'); },
+    f => { f.exposure.enabled = true; },
+    f => { delete f.exposure.previews_enabled; },
+    f => { f.resources.script_runtime.migration_tag = 'v2'; },
+    f => { f.resources.script_runtime.compatibility_flags = []; },
+    f => { f.resources.bindings[1].class_name = 'Other'; },
+    f => { f.resources.bindings.push(f.resources.bindings[0]); },
+  ]) {
+    const f = fixture();
+    change(f);
+    await assert.rejects(f.run());
+    assert.equal(f.calls.some(c => c.startsWith('POST ')), false);
+  }
+});
+
+test('a competing upload, deployment, exposure or inherited resource change prevents traffic', async () => {
+  for (const change of [
+    f => { f.active.id = id('8'); },
+    f => { f.latest = id('9'); },
+    f => { f.exposure.previews_enabled = true; },
+    f => { f.uploaded.bindings[0].name = 'REPLACED'; },
+    f => { f.uploaded.bindings.find(b => b.name === 'CHAT_ROOM').namespace_id = 'different'; },
+    f => { f.uploaded.script_runtime.compatibility_date = '2026-01-01'; },
+  ]) {
+    const f = fixture();
+    f.onUpload = () => change(f);
+    await assert.rejects(f.run());
+    assert.equal(f.traffic.length, 0);
+  }
+  const f = fixture('gp-tenant-site');
+  f.uploaded.bindings.find(b => b.name === 'LEADS').environment = 'staging';
+  await assert.rejects(f.run());
+  assert.equal(f.traffic.length, 0);
+});
+
+test('a transient failure recovers, a sustained failure restores the pin, and a later release is untouched', async () => {
+  const transient = fixture();
+  const failed = fixture();
+  const replaced = fixture();
+  await Promise.all([
+    transient.run({ verify: async () => ++transient.checks > 1 }),
+    assert.rejects(failed.run({ verify: async () => {
+      failed.checks++;
+      throw new Error('never-echo');
+    } }), /Previous deployment restored/),
+    assert.rejects(replaced.run({ verify: async () => {
+      replaced.active.id = id('7');
+      return false;
+    } }), /deployment changed/),
+  ]);
+  assert.equal(transient.traffic.length, 1);
+  assert.equal(failed.checks, 3);
+  assert.deepEqual(failed.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
+  assert.equal(failed.active.id, id('5'));
+  assert.equal(replaced.traffic.length, 1);
+});

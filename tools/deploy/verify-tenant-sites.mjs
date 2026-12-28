@@ -1,0 +1,73 @@
+// Fixed public release checks. No credentials, redirects, script execution or forms.
+import { setTimeout as wait } from 'node:timers/promises';
+
+const tenants = [
+  'basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness',
+  't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd',
+];
+const probes = tenants.map(tenant => ({ host: tenant + '.com', tenant, status: 200 }));
+for (const tenant of ['basenative', 'greenput']) {
+  const apex = tenant + '.com';
+  probes.push(
+    { host: 'www.' + apex, tenant, status: 301, target: 'https://' + apex + '/' },
+    { host: 'private.' + apex, status: 302, target: 'https://private.' + apex + '/login' },
+  );
+}
+const fonts = ['alata-latin', 'instrument-sans-latin-variable', 'red-hat-mono-latin-variable'];
+
+function inspectHome(html) {
+  const document = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const footer = document.match(/<footer\b[^>]*data-bn="site-footer"[^>]*>[\s\S]*?<\/footer>/i)?.[0];
+  const group = footer?.match(/<fieldset data-bn="appearance" data-scope="page">[\s\S]*?<\/fieldset>/)?.[0];
+  const choices = [...(group ?? '').matchAll(/<input type="radio" name="bn-appearance" value="([^"]+)"/g)];
+  if (choices.map(m => m[1]).join(',') !== 'system,light,dark') return 'footer theme';
+  const styles = [...document.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n');
+  if (!fonts.every(font => styles.includes('url("/_bn/fonts/' + font + '.woff2")'))) return 'font URLs';
+  return null;
+}
+
+async function check({ host, tenant, status, target }, fetchImpl, timeoutMs) {
+  const url = 'https://' + host + '/';
+  const controller = new AbortController();
+  let response;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    response = await fetchImpl(url, {
+      method: 'GET', redirect: 'manual', credentials: 'omit', signal: controller.signal,
+      headers: { Accept: 'text/html', 'Cache-Control': 'no-cache', 'User-Agent': 'DuganLabs product release verification' },
+    });
+    if (response.status !== status) return 'HTTP ' + response.status;
+    if (tenant && response.headers.get('x-greenput-tenant') !== tenant) return 'tenant';
+    if (target) {
+      const to = response.headers.get('location');
+      return to && new URL(to, url).href === target ? null : 'redirect';
+    }
+    if (!/^text\/html\b/i.test(response.headers.get('content-type') ?? '')) return 'content type';
+    return inspectHome(await response.text());
+  } catch {
+    return controller.signal.aborted ? 'timeout' : 'request failed';
+  } finally {
+    clearTimeout(timer);
+    if (response?.body && !response.bodyUsed) void response.body.cancel().catch(() => {});
+  }
+}
+
+// Three rounds at most. A slow edge never causes another request to a passing host.
+export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutMs = 6000, retryMs = 2000 } = {}) {
+  let pending = probes;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (attempt > 1) await wait(retryMs * (attempt - 1));
+    const failed = [];
+    for (let i = 0; i < pending.length; i += 5) {
+      const batch = pending.slice(i, i + 5);
+      const results = await Promise.all(batch.map(probe => check(probe, fetchImpl, timeoutMs)));
+      batch.forEach((probe, j) => {
+        if (results[j]) failed.push({ ...probe, reason: results[j] });
+      });
+    }
+    if (!failed.length) return { checks: probes.length, attempts: attempt };
+    pending = failed;
+  }
+  // Do not copy response bodies, Location values or provider errors into release logs.
+  throw new Error('Tenant verification failed for ' + pending.map(p => p.host + ' (' + p.reason + ')').join(', '));
+}
