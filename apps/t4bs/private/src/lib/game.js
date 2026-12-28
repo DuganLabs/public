@@ -59,13 +59,13 @@ export function computeKeyStatus({ session, active, locked, presentByWord, absen
   return status;
 }
 
-/* Non-colour cues for the keyboard states — a glyph in the corner of the
+/* Non-colour cues for the keyboard states — a shared SVG symbol in the corner of the
    key and a suffix for the key's accessible name. Each says "this word"
    because each is now true of this word. */
 export const KEY_STATE_INFO = {
-  green:  { glyph: "✓", ariaSuffix: "placed in this word" },
-  yellow: { glyph: "◆", ariaSuffix: "in this word, not placed yet" },
-  absent: { glyph: "✕", ariaSuffix: "not in this word, unavailable" },
+  green:  { icon: "check", ariaSuffix: "placed in this word" },
+  yellow: { icon: "diamond", ariaSuffix: "in this word, not placed yet" },
+  absent: { icon: "close", ariaSuffix: "not in this word, unavailable" },
 };
 
 /* A key the player has ruled out for the active word must not be pressable

@@ -156,6 +156,58 @@ async function play(t, mobile = false, signedIn = !mobile) {
   return { page, context, visit, guess, rounds, requests, db };
 }
 
+for (const mobile of [false, true]) {
+  it((mobile ? "touch" : "keyboard") + " renders actual game state and help markers from the one SVG sprite", async t => {
+    const x = await play(t, mobile);
+    await x.visit();
+    const page = x.page, round = x.rounds()[0];
+    const visibleKey = letter => page.locator('[data-kb-key="' + letter + '"]').first();
+    const letters = [..."SOME"].filter((_,i) => !round.locked[0][i]);
+    const response = page.waitForResponse(origin + "/api/guess");
+    if (mobile) {
+      for (const ch of [...letters, "ENTER"]) await visibleKey(ch).tap();
+    } else {
+      await page.keyboard.type(letters.join(""));
+      await page.keyboard.press("Enter");
+    }
+    assert.equal((await response).status(), 200);
+    assert.equal(x.rounds().length, 1);
+    for (const [letter, symbol, label] of [
+      ["O", "check", "placed in this word"],
+      ["S", "diamond", "in this word, not placed yet"],
+      ["E", "close", "not in this word, unavailable"],
+    ]) {
+      const key = visibleKey(letter), marker = key.locator("[data-key-mark]");
+      await marker.waitFor();
+      assert.equal(await marker.count(), 1);
+      assert.equal(await marker.getAttribute("data-key-mark"), symbol);
+      assert.equal(await key.getAttribute("aria-label"), letter + " key, " + label);
+      assert.equal(await marker.getAttribute("aria-hidden"), "true");
+      assert.equal(await marker.getAttribute("focusable"), "false");
+      assert.ok(await marker.locator("use").evaluate(el => {
+        const ref = el.getAttribute("href"), rect = el.getBoundingClientRect();
+        return !!document.getElementById(ref.slice(1)) && el.getBBox().width > 0 && rect.width > 0;
+      }));
+    }
+    assert.ok(await visibleKey("E").isDisabled());
+    assert.equal(await visibleKey("Z").locator("[data-key-mark]").count(), 0);
+    assert.equal(await page.locator('svg[data-bn="icon-sprite"]').count(), 1);
+    const help = page.getByRole("button", { name: "How to play" });
+    if (mobile) await help.tap();else await help.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "HOW TO PLAY" });
+    await dialog.waitFor();
+    for (const symbol of ["check", "diamond", "close", "bolt"]) {
+      const use = dialog.locator('use[href="#bn-icon-' + symbol + '"]');
+      assert.equal(await use.count(), 1);
+      assert.ok(await use.evaluate(el => el.getBBox().width > 0));
+    }
+    assert.doesNotMatch(await dialog.textContent(), /✓|◆|✕|⚡/);
+    await dialog.getByRole("button", {name:"Got it"}).click();
+    await dialog.waitFor({state:"hidden"});
+    assert.equal(await visibleKey("O").locator("[data-key-mark]").count(), 1);
+  });
+}
+
 it("the compiled schedule pins only one future date and leaves the current round alone", async t => {
   const x = await play(t);
   await x.visit();
