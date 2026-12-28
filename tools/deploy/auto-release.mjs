@@ -28,8 +28,11 @@ export function autoContext(env, event = JSON.parse(readFileSync(env.GITHUB_EVEN
 // A known safe code-only allowlist. New/changed schemas, configuration, provider
 // authorization and unknown build inputs stay held, not silently treated as code.
 const operational = /(?:^|\/)(?:migrations?|seeds?|schema|wrangler[^/]*|deploy[^/]*|\.env[^/]*|package(?:-lock)?\.json|pnpm-lock\.yaml|project\.json|tsconfig[^/]*|vite\.config[^/]*)(?:\/|\.|$)/i;
-const sensitive = /(?:^|[\/_.-])(?:auth|passkeys?|sessions?|permissions?|grants?|oauth|provider|payments?|billing|stripe|twilio|plaid|webhooks?|secrets?|retention|revocation|configs?|flags?|routes?|policy|access|consent|identity)(?:[\/_.-]|$)/i;
+const sensitive = /(?:^|[\/_.-])(?:auth|passkeys?|sessions?|permissions?|grants?|oauth|provider|payments?|billing|stripe|twilio|plaid|webhooks?|secrets?|retention|revocation|configs?|flags?|routes?|routing|router|hostnames?|origins?|redirects?|csp|login|signin|signup|onboarding|invites?|policy|access|consent|identity)(?:[\/_.-]|$)/i;
 const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
+// Existing ordinary browser view modules, not route registration or server
+// handlers. Their enclosing `routes/` directory alone is not a security change.
+const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|not-found\/not-found)\.(?:ts|css|html)$/;
 const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[jt]sx?$/i;
 export function eligible(target, files) {
   check(['gp-tenant-site','greenput-api','greenput-app'].includes(target) && Array.isArray(files), 'Unknown release target');
@@ -61,7 +64,8 @@ export function eligible(target, files) {
     }
 
     if (!scope) continue;
-    if (!allowed || operational.test(file) || sensitive.test(file) || !code.test(file)) return 'hold';
+    const ordinaryView = target === 'greenput-app' && file.startsWith(apiBase) && ordinaryPlatformView.test(file.slice(apiBase.length));
+    if (!allowed || operational.test(file) || (sensitive.test(file) && !ordinaryView) || !code.test(file)) return 'hold';
     changed = true;
   }
   return changed ? 'eligible' : 'unchanged';

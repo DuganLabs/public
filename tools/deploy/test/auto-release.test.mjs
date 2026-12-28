@@ -54,3 +54,17 @@ test('staging uses only exact public stage target; stale main and missing artifa
   await runAutomatic({...base,current:async()=>false});await runAutomatic({...base,artifact:async()=>null});
   assert.deepEqual(calls,[]);
 });
+
+test('ordinary Messages and customer UI views are eligible, not route registration or security routes', () => {
+  const base='apps/greenput-platform/workspace/apps/';
+  const views=['platform/src/routes/chat/chat.ts','platform/src/routes/chat/chat-list.ts','platform/src/routes/customers/customer-detail.ts'].map(p=>base+p);
+  assert.equal(eligible('greenput-app',views),'eligible');
+  assert.equal(eligible('greenput-api',views),'unchanged');
+  assert.equal(eligible('greenput-app',[...views,'services/leads/migrations/0026_project_inquiries.sql']),'eligible');
+  for (const path of ['platform/src/routes.ts','platform/src/app/router.ts','platform/src/routes/login/login.ts','platform/src/routes/chat/auth.ts','platform/src/routes/billing/billing.ts','platform/src/routes/accept-invite/accept-invite.ts']) {
+    assert.equal(eligible('greenput-app',[...views,base+path]),'hold');
+  }
+  assert.equal(eligible('greenput-api',[base+'api/src/routes/chat.ts']),'hold');
+  assert.equal(eligible('greenput-api',[base+'api/src/routes/auth.ts']),'hold');
+  assert.equal(eligible('greenput-app',[...views,'apps/greenput-platform/workspace/migrations/060.sql']),'hold');
+});
