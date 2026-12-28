@@ -110,3 +110,38 @@ export async function accountRequestSummary(db, consumerId, now, lookup) {
     requestsLimited: result.results.length > requestLimit,
   };
 }
+// Internal integration slice for future full-account export/erasure. Never
+// consume the existing one-time download receipt for a partial reader export.
+// A reviewed erasure route must establish its separate approved operator
+// action; this function is read-only and cannot erase or claim fulfillment.
+export async function readerLifecyclePreview(db, lookup, { consumerId, requestUid, now = Date.now }) {
+  check(typeof consumerId==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(consumerId) && UID.test(requestUid));
+  const read = at => db.prepare(`SELECT r.*,a.email,${activeApproval} AS ready
+    FROM consumer_data_requests r JOIN consumer_accounts a ON a.id=r.consumer_id AND a.email_verified_at=r.verified_at
+    WHERE r.request_uid=? AND r.consumer_id=? AND NOT EXISTS (
+      SELECT 1 FROM consumer_data_subject_links s WHERE
+        (s.subject_id=r.subject_id AND s.consumer_id<>r.consumer_id)
+        OR (s.consumer_id=r.consumer_id AND (s.subject_id<>r.subject_id OR s.verified_at<>r.verified_at)))`)
+    .bind(at,at,requestUid,consumerId).first();
+  const receipt=await read(now());
+  check(receipt && receipt.account_check===await accountCheck(requestUid,receipt.subject_id,receipt.email));
+  const response=await lookup(requestUid);
+  const proof=response?.data?.request;
+  check(response?.ok && response.status===200 && response.data?.ok===true && matchesReceipt(proof,receipt) && verifiedSinceIntake(proof));
+  const exportCase=['access','export'].includes(receipt.request_type);
+  check(exportCase ? ['verified','in_progress','fulfilled'].includes(proof.status) :
+    receipt.request_type==='erasure' && ['verified','in_progress'].includes(proof.status));
+  const current=await read(now());
+  check(current && current.email===receipt.email && current.verified_at===receipt.verified_at &&
+    current.account_check===receipt.account_check && matchesReceipt(proof,current) && (!exportCase || current.ready===1));
+  // Read rows only against the exact verified current receipt. A release
+  // consumed or erased concurrently is checked again before returning.
+  const {results}=await db.prepare(`SELECT c.site_id AS publication,c.kind AS choice,nullif(c.slug,'') AS article
+    FROM consumer_reader_choices c JOIN consumer_accounts a ON a.id=c.consumer_id
+    WHERE c.consumer_id=? AND a.email=? AND a.email_verified_at=? ORDER BY c.site_id,c.kind,c.slug`)
+    .bind(consumerId,current.email,current.verified_at).all();
+  const final=await read(now());check(final && final.email===current.email && final.verified_at===current.verified_at &&
+    final.account_check===current.account_check && matchesReceipt(proof,final) && (!exportCase || final.ready===1));
+  return exportCase ? { preview:true, requiresFullAccountRelease:true, readerChoices:results }
+    : { dryRun:true, requiresReviewedErasureAuthority:true, readerChoiceCount:results.length };
+}

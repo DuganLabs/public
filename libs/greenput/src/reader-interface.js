@@ -1,4 +1,4 @@
-// Dormant native reader surface. Not imported or registered by the Worker.
+// Native reader surface under the existing verified account and explicit reader opt-in.
 // Reuses the existing reviewed owner account authority; delivery management
 // stays unavailable until a separately reviewed atomic withdrawal contract.
 import { allowedOwners, htmlHeaders } from '@duganlabs/basenative';
@@ -121,7 +121,7 @@ export async function dormantReaderPage(request, env, {tenant,identity,manifest,
   const render=(status,parts,csrf,error)=>new Response(bnEnrollment({manifest,nonce,brandHref:'/',path:url.pathname,
     title:'Reading list',context:'GreenPut account',...parts,csrf,error}),{status,headers:htmlHeaders(nonce,{extra:privateHeaders})});
   try {
-    check(env.GREENPUT_DSAR_MODE==='reviewed'&&env.GREENPUT_ACCOUNT_PERMISSIONS_ENABLED==='true'&&
+    check(env.GREENPUT_READER_ENABLED==='true'&&env.GREENPUT_DSAR_MODE==='reviewed'&&env.GREENPUT_ACCOUNT_PERMISSIONS_ENABLED==='true'&&
       tenant===TENANT_EXPERIENCES.greenput&&tenant.registration==='owner-only'&&url.origin===origin&&location&&!url.search&&
       env.ALLOW_PREVIEW_HOST!=='true',404);
     check(identity?.owner===true&&identity.subject===env.GREENPUT_OWNER_ID&&canAccessExperience(tenant,url.hostname,identity));
@@ -140,7 +140,7 @@ export async function dormantReaderPage(request, env, {tenant,identity,manifest,
       token=form.get('csrf');command=form.get('command');
       check(tokenPattern.test(token??'')&&/^[a-f0-9]{64}$/.test(command??'')&&singleCookie(request,cookie)===await formStamp(token,person));
     } else token=crypto.randomUUID().replaceAll('-','');
-    const email=typeof lookupReaderSubject==='function'&&typeof readerTransport==='function'?readerEmail({db:env.GREENPUT_DB,person,lookup:lookupReaderSubject,transport:readerTransport}):null;
+    const email=env.GREENPUT_READER_EMAIL_ENABLED==='true'&&typeof lookupReaderSubject==='function'&&typeof readerTransport==='function'?readerEmail({db:env.GREENPUT_DB,person,lookup:lookupReaderSubject,transport:readerTransport}):null;
     const parts=await view(readers,email,person,location,token,command);
     check(await env.GREENPUT_DB.prepare('SELECT 1 FROM consumer_accounts WHERE id=? AND email=? AND email_verified_at=?').bind(person.id,person.email,person.email_verified_at).first());
     if(parts.unavailable||command&&!parts.action) return render(command?409:404,{...parts,sections:parts.unavailable?parts.sections:[{title:'Review the current list',description:'No change was saved. Open the current page again.',rows:[{title:'Review current page',href:location.path}]}]},token);
