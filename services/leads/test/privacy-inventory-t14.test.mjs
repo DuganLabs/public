@@ -123,7 +123,7 @@ test('drift check fails when a form collects an undeclared field', () => {
 test('CLI --check fails on a real source edit that adds a form field, and on artifact drift', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'f12-'));
   try {
-    for (const rel of ['apps', 'libs/basenative/src/render.js', 'libs/greenput/src', 'services/leads/src', 'services/tenant-site/src/private-hosts.js', 'services/tenant-site/tenants', 'docs/compliance/privacy']) {
+    for (const rel of ['apps', 'libs/basenative/src/render.js', 'libs/greenput/src', 'services/leads/src', 'services/tenant-site/src/private-hosts.js', 'services/tenant-site/src/archive.js', 'services/tenant-site/tenants', 'docs/compliance/privacy']) {
       cpSync(resolve(ROOT, rel), resolve(tmp, rel), {
         recursive: true,
         filter: (p) => !/(?:^|[\\/])(node_modules|\.git|dist)(?:[\\/]|$)/.test(p),
@@ -205,6 +205,34 @@ test('policy drafts cover CCPA rights and GDPR Art. 13 items; notices list the r
     }
     assert.ok(!n.forms.some((f) => f.form.startsWith('owner_')), 'owner forms carry no consumer notice');
   }
+});
+
+test('only WarrenMD owner review records an archive decision, separate from consumer consent', () => {
+  const purpose = LAWFUL_BASIS_REGISTER.purposes.find(p => p.id === 'archive_publication');
+  assert.equal(purpose.lawyer_review_pending, true);
+  assert.equal(purpose.consentLink, null);
+  assert.deepEqual(purpose.tables, ['tenant_archive_decisions']);
+  assert.deepEqual(purpose.retentionCategoryIds, purpose.tables);
+  const inventory = buildInventoryDocument();
+  const sites = inventory.sites.filter(s => s.purposeIds.includes(purpose.id));
+  assert.deepEqual(sites.map(s => s.site), ['warrenmd']);
+  assert.ok(!sites[0].purposeIds.includes('project_inquiry'));
+  const review = sites[0].forms.find(f => f.id === 'archive_decision');
+  assert.equal(review.audience, 'owner');
+  assert.equal(review.noticeRequired, false);
+  assert.deepEqual(review.fields.map(f => f.field), ['command', 'csrf', 'stamp']);
+  for (const f of review.fields) {
+    assert.deepEqual(f.purposeIds, [purpose.id]);
+    assert.equal(f.permitted_purpose, purpose.id);
+    assert.equal(f.stored, f.field === 'command');
+    assert.deepEqual(f.retention.map(r => r.categoryId), f.stored ? purpose.tables : []);
+  }
+  const site = PRIVACY_INVENTORY.sites.find(s => s.site === 'warrenmd');
+  assert.doesNotMatch(JSON.stringify(buildNoticeDraft(site)), /archive/i);
+  assert.equal(buildPolicyDraft(site).status, 'draft_not_published');
+  const scanned = scanSites({ listSites, readFile: path => path === review.source
+    ? read(path).replace("name:'stamp'", "name:'stamp'}, {name:'extra_field'") : read(path) });
+  assert.match(checkInventoryDrift(scanned).join('\n'), /archive_decision collects undeclared field "extra_field"/);
 });
 
 test('version history is deterministic, append-only, and idempotent', () => {

@@ -9,7 +9,7 @@
 // - runRetentionJob(): dry-run (default, never mutates) or live purge/pseudonymize runner. Pseudonymizing expired
 //   leads scrubs raw PII but keeps the row as a consent-proof stub (id, consent_record_id, marketing_outbound,
 //   consent versions/timestamps). Append-only tables (consent_events, consent_texts, consent_disclosures,
-//   consent_ledger, precontact_decisions, compliance_audit_log) are never updated or deleted.
+//   consent_ledger, precontact_decisions, compliance_audit_log, tenant_archive_decisions) are never updated or deleted.
 // - Emits one counts-only, zero-PII audit event per run through a pluggable auditSink and, when the F11 audit
 //   helper (services/leads/src/audit-log.js, greenput/T13) is present, into the F11 compliance audit log.
 // - Fails loudly: DB or audit-sink errors throw RetentionJobError carrying a structured, PII-free failure report.
@@ -106,6 +106,11 @@ export const RETENTION_SCHEDULE = Object.freeze({
     cat({ id: 'contractors', table: 'contractors', label: 'Contractor business contact details', retentionYears: 1, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance; CCPA 1798.100(a)(3)' }),
     cat({ id: 'tenants', table: 'tenants', label: 'Tenant configuration (business data)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract and tax record keeping' }),
     cat({ id: 'tenant_site_configs', table: 'tenant_site_configs', label: 'Immutable versioned BaseNative Builder site manifests per tenant (no PII)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance and rollback audit trail' }),
+    // Proposed audit interval only. No expiry of approvals or automatic purge.
+    cat({ id: 'tenant_archive_decisions', table: 'tenant_archive_decisions',
+      label: 'Archive publication decisions, article references and revision digests (draft pending review)',
+      retentionMonths: 24, trigger: 'event_recorded', action: 'append_only_retain',
+      legalBasis: 'Pending review of publication history, active approvals, withdrawals and holds before activation' }),
     cat({ id: 'tenant_hostnames', table: 'tenant_hostnames', label: 'Tenant hostname routing mappings (no PII)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance' }),
     cat({ id: 'routing_rules', table: 'routing_rules', label: 'Lead routing rules (configuration)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance' }),
     cat({ id: 'usage_ledger', table: 'usage_ledger', label: 'Billing usage ledger', retentionYears: 7, trigger: 'event_recorded', action: 'retain_proof_stub', legalBasis: 'Tax and accounting record keeping' }),
