@@ -127,7 +127,7 @@ ${minimal || pageOnly ? '' : raw(orgJsonLd(c))}
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 ${body}
-${raw(scripts)}${picker ? html`<script nonce="${nonce}" data-bn-picker-runtime>${raw(bnPickerSource())}</script>${pickerSymbolsIncluded ? '' : raw(iconSprite(pickerIcons))}` : ''}
+${raw(scripts)}${picker ? html`<script nonce="${nonce}"${pickerSymbolsIncluded ? ' data-bn-picker-runtime' : ''}>${raw(bnPickerSource())}</script>${pickerSymbolsIncluded ? '' : raw(iconSprite(pickerIcons))}` : ''}
 </body>
 </html>`.s);
 }
