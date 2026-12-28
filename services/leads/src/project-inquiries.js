@@ -134,4 +134,3 @@ export async function projectInquiries(request, env, url, { secretFor, verifyTur
     return fail(503);
   }
 }
-
