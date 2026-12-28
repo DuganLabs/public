@@ -4,12 +4,21 @@ import { createRequire } from 'node:module';
 import { CMP_COOKIE_NAME, encodeConsentCookieValue } from '@duganlabs/greenput/cmp';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
 import { editorialFixture, story } from './_editorial-collections.mjs';
+import { observeJourney, trackDocument } from './_journeys.mjs';
+import { fingerprint } from './_compiled-worker.mjs';
+import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
 
 test('directory search and category use only published page text, with no stored or transmitted query', async t => {
   t.mock.method(globalThis, 'fetch', () => assert.fail('Unexpected external fetch'));
+  const journeySelected = process.env.TENANT_JOURNEY === 'visitnorthwood';
+  if (journeySelected) {
+    assert.equal(process.env.TENANT_WORKER_SHA256, fingerprint().sha256, 'selected Worker changed');
+    assert.equal(process.env.TEST_COLLECTION_WORKER, fileURLToPath(new URL('../../../dist/apps/tenant-site-worker/index.js', import.meta.url)), 'compiled directory fixture required');
+  }
   const x = await editorialFixture(t);
+  const tracked = trackDocument(x.worker, process.env.TENANT_WORKER_SHA256, journeySelected ? 'visitnorthwood' : undefined);
   const entries = [
     { ...story, title: "O'Brien’s Café", summary: 'Chef’s specials and oven‑baked goods.', category: 'Food & drink' },
     { ...story, slug:'cycle', title:'Avenue Cycles', summary:'Bicycle tune-ups and parts.', category:'Café supplies', place:'North shore' },
@@ -32,13 +41,13 @@ test('directory search and category use only published page text, with no stored
         return route.abort();
       }
       if (request.isNavigationRequest()) navigations.push(url.href);
-      const response = await x.worker.fetch(new Request(url, { headers: await request.allHeaders() }), x.env);
+      const response = await tracked.fetch(new Request(url, { headers: await request.allHeaders() }), x.env);
       return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers),
         body: Buffer.from(await response.arrayBuffer()) });
     });
   };
 
-  for (const width of [320,390,768,1440]) for (const scheme of ['light','dark']) {
+  for (const width of journeySelected ? [390,768,1440] : [320,390,768,1440]) for (const scheme of ['light','dark']) {
     await t.test(width + '-' + scheme, async t => {
       const context = await browser.newContext({ offline:true, serviceWorkers:'block', bypassCSP:false,
         colorScheme:scheme, hasTouch:width < 768, viewport:{ width,height:width < 768 ? 720 : 960 } });
@@ -47,6 +56,7 @@ test('directory search and category use only published page text, with no stored
       const navigations=[], blocked=[], errors=[];
       await intercept(context,navigations,blocked);
       const page = await context.newPage();
+      const checkpoint = observeJourney(t,page,tracked);
       page.on('pageerror', e => errors.push(e.message));
       page.on('console', entry => { if (/content.security.policy/i.test(entry.text())) errors.push(entry.text()); });
       page.setDefaultTimeout(5000);
@@ -82,6 +92,7 @@ test('directory search and category use only published page text, with no stored
       await category.selectOption({ label:'Café supplies' });
       assert.equal(await shown(),1);
       assert.match(await list.locator('li:visible').textContent(), /Avenue Cycles/);
+      if (journeySelected) await checkpoint();
       // Theme changes do not change the applied local filters.
       await page.emulateMedia({ colorScheme:scheme === 'light' ? 'dark' : 'light' });
       assert.equal(await shown(),1);
