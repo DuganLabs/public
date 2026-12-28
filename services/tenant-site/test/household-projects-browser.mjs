@@ -54,19 +54,51 @@ test('the signed-in household owner creates a project, edits a task and reads hi
       });
       async function activate(control) {
         if (touch) return control.tap();
+        const before = await control.evaluate(el => getComputedStyle(el).backgroundColor);
         for (let i = 0; i < 16 && !await control.evaluate(el => el === document.activeElement); i++) {
           await page.keyboard.press('Tab');
         }
-        assert.ok(await control.evaluate(el => {
-          if (el !== document.activeElement || !el.matches(':focus-visible')) return false;
+        // The shared native disclosure intentionally uses an underline and
+        // tinted background, with a Highlight outline in forced colors.
+        assert.ok(await control.evaluate((el, background) => {
           const style = getComputedStyle(el);
-          if (!el.matches('summary')) return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 1;
-          // The shared disclosure marks its text, without outlining the whole row.
+          if (el !== document.activeElement || !el.matches(':focus-visible')) return false;
+          if (!el.matches('details > summary')) return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 1;
           const rect = el.getBoundingClientRect();
           return style.textDecorationLine.includes('underline') && parseFloat(style.textDecorationThickness) >= 2
             && style.textDecorationColor !== 'rgba(0, 0, 0, 0)'
+            && style.backgroundColor !== background && style.backgroundColor !== 'rgba(0, 0, 0, 0)'
             && el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-        }), 'keyboard focus must be visible on the active control');
+        }, before));
+        if (await control.evaluate(el => el.matches('details > summary'))) {
+          const contrast = await control.evaluate(el => {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 1;
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            const color = value => {
+              context.clearRect(0,0,1,1); context.fillStyle = value; context.fillRect(0,0,1,1);
+              return [...context.getImageData(0,0,1,1).data];
+            };
+            const blend = (front, back) => front.slice(0,3).map((v,i) => v * front[3]/255 + back[i]*(1-front[3]/255));
+            const ancestors = [];
+            for(let node=el;node;node=node.parentElement) ancestors.unshift(node);
+            let background = [255,255,255];
+            for (const node of ancestors) background = blend(color(getComputedStyle(node).backgroundColor),background);
+            const foreground = blend(color(getComputedStyle(el).color),background);
+            const luma = rgb => rgb.map(v => v/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4)
+              .reduce((sum,v,i) => sum+v*[.2126,.7152,.0722][i],0);
+            const a=luma(foreground),b=luma(background);
+            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          });
+          assert.ok(contrast >= 4.5, 'focused disclosure text and underline contrast ' + contrast.toFixed(2));
+          await page.emulateMedia({ forcedColors: 'active' });
+          assert.ok(await control.evaluate(el => {
+            const style = getComputedStyle(el);
+            return el === document.activeElement && el.matches(':focus-visible')
+              && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+          }), 'forced colors preserve the shared disclosure outline');
+          await page.emulateMedia({ forcedColors: 'none' });
+        }
         return page.keyboard.press('Enter');
       }
       async function capture(view) {

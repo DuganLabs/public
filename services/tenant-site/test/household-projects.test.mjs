@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registrationDb } from '../../../libs/greenput/test/registration-d1.mjs';
 import { householdFixture, origin } from './_household-projects.mjs';
 
 test('household dispatch requires the exact application gate, a primary owner and a separate database', async t => {
@@ -105,4 +107,109 @@ test('owner maintenance UI and scoped API share history, reject stale forms and 
   assert.equal((await submit(link, task)).status, 404);
   assert.equal(writes(db), after);
   assert.equal(writes(catalog), initial);
+});
+
+test('verified owner transfer and restoration retain separate maintenance and renewal histories', async t => {
+  const { env, run, get, owner, signed, db, catalog, writes } = await householdFixture(t);
+  db.exec(readFileSync(new URL('../migrations/household/0001-renewals.sql', import.meta.url), 'utf8'));
+  env.HOUSEHOLD_RENEWALS_ENABLED = 'true';
+  const business = registrationDb(t, ['051-business-projects']);
+  env.GREENPUT_DB = business.DB;
+  const businessWrites = writes(business.db);
+  const renewal = async cookie => {
+    const res = await get('/renewals', cookie);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    const csrf = res.headers.get('set-cookie').split(';')[0];
+    const forms = [...html.matchAll(/<form[^>]*>([\s\S]*?)<\/form>/g)].map(([,fragment]) =>
+      Object.fromEntries([...fragment.matchAll(/<input type="hidden"[^>]*name="([^"]+)" value="([^"]+)"/g)]
+        .map(([,key,value]) => [key,value])));
+    const submit = (command, values, actor = cookie) => {
+      const fields = forms.find(form => form.command === command);
+      assert.ok(fields, command);
+      return run('/renewals', { method: 'POST', headers: { cookie: actor + '; ' + csrf, origin },
+        body: new URLSearchParams({...fields,...values}) });
+    };
+    return {html,submit};
+  };
+  const recordRenewal = async (cookie,label) => {
+    const empty = await renewal(cookie);
+    assert.equal((await empty.submit('add', {label,date:'2028-03-01'})).status,303);
+    const created = await renewal(cookie);
+    assert.match(created.html,new RegExp(label));
+    assert.equal((await created.submit('update',{date:'2028-04-01'})).status,303);
+    return renewal(cookie);
+  };
+  const assertCalendar = async (cookie, own, foreign) => {
+    for (const path of ['/renewals','/renewals?history=1']) {
+      const result = await get(path,cookie);
+      assert.equal(result.status,200);
+      const html = await result.text();
+      assert.match(html,new RegExp(own));
+      assert.doesNotMatch(html,new RegExp(foreign));
+    }
+  };
+  const formerEmails = env.OWNER_EMAILS;
+  const second = await signed('second');
+  const root = '/api/projects';
+  const send = (cookie, path, data, method = 'POST') => run(path, {
+    method, headers: { cookie, origin, 'content-type': 'application/json' }, body: JSON.stringify(data),
+  });
+  const create = async (cookie, title, task) => {
+    const created = await send(cookie, root, { title });
+    assert.equal(created.status, 201);
+    const { project } = await created.json();
+    const cards = `${root}/${project.id}/cards`;
+    const added = await send(cookie, cards, { title: task });
+    assert.equal(added.status, 201);
+    const { card } = await added.json();
+    const detail = `${cards}/${card.id}`;
+    assert.equal((await send(cookie, detail, { version: 1, title: task + ' revised' }, 'PATCH')).status, 200);
+    return { project, cards, detail, history: detail + '/history' };
+  };
+  const assertOwn = async (cookie, record, task) => {
+    assert.deepEqual((await (await get(root, cookie)).json()).projects.map(row => row.id), [record.project.id]);
+    assert.equal((await (await get(record.cards, cookie)).json()).cards.length, 1);
+    assert.deepEqual((await (await get(record.history, cookie)).json()).history.map(row => row.title), [task, task + ' revised']);
+  };
+  const assertOther = async (cookie, record) => {
+    const before = writes(db);
+    for (const path of [record.cards, record.history, '/projects?project=' + record.project.id]) {
+      assert.equal((await get(path, cookie)).status, 404);
+    }
+    assert.equal((await send(cookie, record.cards, { title: 'Unauthorized addition' })).status, 404);
+    assert.equal((await send(cookie, record.detail, { version: 2, title: 'Unauthorized change' }, 'PATCH')).status, 404);
+    assert.equal(writes(db), before);
+  };
+  const siteWrites = writes(catalog);
+  const firstRecord = await create(owner, 'First home project', 'First task');
+  const firstRenewal = await recordRenewal(owner,'First subscription');
+  assert.equal((await get(root, second)).status, 403);
+  env.OWNER_EMAILS = 'second@example.com,primary@example.com';
+  env.GREENPUT_OWNER_ID = 'replacement';
+  assert.equal((await get(root, owner)).status, 403);
+  assert.deepEqual((await (await get(root, second)).json()).projects, []);
+  assert.doesNotMatch((await renewal(second)).html,/First subscription/);
+  const beforeOtherRenewal = writes(db);
+  assert.equal((await firstRenewal.submit('confirm',{},second)).status,409);
+  assert.equal(writes(db),beforeOtherRenewal);
+  await assertOther(second, firstRecord);
+  const nextRecord = await create(second, 'Second home project', 'Second task');
+  await recordRenewal(second,'Second subscription');
+  await assertCalendar(second,'Second subscription','First subscription');
+  await assertOwn(second, nextRecord, 'Second task');
+  await assertOther(second, firstRecord);
+  env.OWNER_EMAILS = formerEmails;
+  env.GREENPUT_OWNER_ID = 'primary';
+  assert.equal((await get(root, second)).status, 403);
+  await assertCalendar(owner,'First subscription','Second subscription');
+  await assertOwn(owner, firstRecord, 'First task');
+  await assertOther(owner, nextRecord);
+  assert.equal(writes(catalog), siteWrites);
+  assert.equal(db.prepare('SELECT count(*) n FROM business_projects').get().n, 2);
+  assert.equal(db.prepare('SELECT count(*) n FROM business_project_cards').get().n, 4);
+  assert.deepEqual(db.prepare('SELECT owner_id, count(*) n FROM household_renewals GROUP BY owner_id ORDER BY owner_id').all().map(row=>[row.owner_id,row.n]),[['primary',2],['replacement',2]]);
+  assert.equal(writes(business.db),businessWrites);
+  assert.equal(business.db.prepare('SELECT count(*) n FROM business_projects').get().n,0);
+  assert.equal(business.db.prepare("SELECT count(*) n FROM sqlite_master WHERE name='household_renewals'").get().n,0);
 });
