@@ -154,7 +154,7 @@ describe('asking for a code', () => {
   it('normalises the number to E.164 before sending it', async () => {
     const m = mount((fake) =>
       fake.respond('/api/auth/otp/send', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       ),
     );
     await submitPhone(m, '(949) 555-0199');
@@ -163,16 +163,92 @@ describe('asking for a code', () => {
     expect(call?.body).toEqual({ phone: '+19495550199' });
   });
 
+  it.each(['unavailable', 'legacy'])(
+    'keeps the number and offers passkey sign-in when SMS is %s',
+    async (mode) => {
+      const m = mount((fake) =>
+        fake.respond('/api/auth/otp/send', () =>
+          mode === 'legacy'
+            ? jsonResponse({ data: { sent: true, delivery: 'log' } })
+            : jsonResponse(
+                { error: { code: 'SMS_UNAVAILABLE', message: 'Unavailable' } },
+                { status: 503 },
+              ),
+        ),
+      );
+      await submitPhone(m, '9495550199');
+      const phone = q<HTMLInputElement>(m.element, 'recover-phone-input');
+      expect(phone.value).toBe('9495550199');
+      expect(step(m.element, 'phone').hidden).toBe(false);
+      expect(step(m.element, 'code').hidden).toBe(true);
+      expect(errorText(m)).toMatch(/passkey/i);
+      expect(errorText(m)).not.toMatch(/worker|log/i);
+      expect(m.element.querySelector('a[href="/login"]')).toBeTruthy();
+    },
+  );
+
+  it.each([
+    { sent: false, delivery: 'sms' },
+    { sent: true },
+    { sent: 'yes', delivery: 'sms' },
+  ])(
+    'requires an explicit SMS acknowledgment for code entry (%j)',
+    async (data) => {
+      const m = mount((fake) =>
+        fake.respond('/api/auth/otp/send', () => jsonResponse({ data })),
+      );
+      await submitPhone(m, '9495550199');
+      expect(step(m.element, 'code').inert).toBe(true);
+      expect(errorText(m)).toMatch(/passkey/i);
+    },
+  );
+
+  it.each(['resend', 'verify'])(
+    'returns to the phone step if SMS becomes unavailable on %s',
+    async (operation) => {
+      let requests = 0;
+      const unavailable = () =>
+        jsonResponse(
+          { error: { code: 'SMS_UNAVAILABLE', message: 'Unavailable' } },
+          { status: 503 },
+        );
+      const m = mount((fake) => {
+        fake.respond('/api/auth/otp/send', () =>
+          ++requests === 1
+            ? jsonResponse({ data: { sent: true, delivery: 'sms' } })
+            : unavailable(),
+        );
+        fake.respond('/api/auth/otp/verify', unavailable);
+      });
+      await submitPhone(m, '9495550199');
+      if (operation === 'verify') await submitCode(m, '123456');
+      else {
+        q<HTMLInputElement>(m.element, 'recover-code-input').value = '123';
+        q<HTMLButtonElement>(m.element, 'recover-resend').click();
+        await tick();
+      }
+      expect(step(m.element, 'code').inert).toBe(true);
+      expect(q<HTMLInputElement>(m.element, 'recover-code-input').value).toBe(
+        '',
+      );
+      expect(m.deps.auth.isAuthenticated()).toBe(false);
+      expect(errorText(m)).toMatch(/passkey/i);
+    },
+  );
+
   it('advances to the code step', async () => {
     const m = mount((fake) =>
       fake.respond('/api/auth/otp/send', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       ),
     );
     await submitPhone(m, '9495550199');
 
     expect(step(m.element, 'phone').hidden).toBe(true);
     expect(step(m.element, 'code').hidden).toBe(false);
+    const field = q<HTMLInputElement>(m.element, 'recover-code-input');
+    expect(field.getAttribute('size')).toBe(field.getAttribute('maxlength'));
+    expect(field.getAttribute('autocomplete')).toBe('one-time-code');
   });
 
   it('does not claim a code was sent', async () => {
@@ -181,7 +257,7 @@ describe('asking for a code', () => {
     // sent" would throw that property away at the last step.
     const m = mount((fake) =>
       fake.respond('/api/auth/otp/send', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       ),
     );
     await submitPhone(m, '9495550199');
@@ -193,7 +269,7 @@ describe('asking for a code', () => {
   it('resends to the same number without retyping it', async () => {
     const m = mount((fake) =>
       fake.respond('/api/auth/otp/send', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       ),
     );
     await submitPhone(m, '(949) 555-0199');
@@ -210,7 +286,7 @@ describe('asking for a code', () => {
   it('goes back to the phone step on "use a different number"', async () => {
     const m = mount((fake) =>
       fake.respond('/api/auth/otp/send', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       ),
     );
     await submitPhone(m, '9495550199');
@@ -228,7 +304,7 @@ describe('exchanging the code for a session', () => {
   async function reachCodeStep(configure: (f: FakeFetcher) => void) {
     const m = mount((fake) => {
       fake.respond('/api/auth/otp/send', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       );
       configure(fake);
     });
@@ -333,7 +409,8 @@ describe('classifyRecoverError', () => {
     ['a malformed number', api(400, 'INVALID_PHONE'), 'invalid-phone'],
     ['a wrong code', api(401, 'INVALID_OTP'), 'bad-code'],
     ['no such account', api(401, 'NO_RECOVERY_ACCOUNT'), 'no-account'],
-    ['our own fault', api(503), 'server'],
+    ['text service down', api(503), 'sms-unavailable'],
+    ['our own fault', api(500), 'server'],
   ];
 
   it.each(cases)('recognises %s', (_label, err, expected) => {

@@ -57,6 +57,7 @@ export function platformAssets() {
     '.svg': 'image/svg+xml',
     '.json': 'application/json',
     '.png': 'image/png',
+      '.webp': 'image/webp',
     '.ico': 'image/x-icon',
   };
   for (const file of readdirSync(app, { recursive: true })) {

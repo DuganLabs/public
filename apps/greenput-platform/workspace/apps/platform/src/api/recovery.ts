@@ -13,9 +13,7 @@ import type { AuthUser } from '@basenative/auth-webauthn';
  */
 export interface RecoveryApi {
   /** Ask for a sign-in code. Resolves whether or not a code was actually sent. */
-  sendCode(
-    phone: string,
-  ): Promise<{ data: { sent: boolean; delivery: SmsDelivery } }>;
+  sendCode(phone: string): Promise<{ data: CodeRequest }>;
   /** Exchange a code for a session. */
   verifyCode(
     phone: string,
@@ -24,9 +22,7 @@ export interface RecoveryApi {
   /** Is a recovery number set on this account, and which one (masked)? */
   status(): Promise<{ data: RecoveryStatus }>;
   /** Text a code to a candidate personal number. */
-  startBinding(
-    phone: string,
-  ): Promise<{ data: { sent: boolean; delivery: SmsDelivery } }>;
+  startBinding(phone: string): Promise<{ data: CodeRequest }>;
   /** Prove the number and store it. */
   confirmBinding(
     phone: string,
@@ -44,12 +40,24 @@ export interface RecoveryApi {
   passkeyCount(): Promise<{ data: { count: number } }>;
 }
 
-/**
- * How a code actually reaches someone on THIS deployment. `'log'` means no SMS
- * provider is configured and the code goes to the Worker tail — a property of
- * the deployment, not of any account, so it is safe to show.
- */
+/** Older Workers may report 'log'. Only 'sms' can open a code form. */
 export type SmsDelivery = 'sms' | 'log';
+
+interface CodeRequest {
+  sent: boolean;
+  delivery: SmsDelivery;
+}
+
+// An acknowledgment permits code entry. It does not establish delivery,
+// account membership, or that a new recovery number has been saved.
+export function canEnterRecoveryCode(data: CodeRequest): boolean {
+  return data?.sent === true && data.delivery === 'sms';
+}
+
+export function recoveryUnavailable(err: unknown): boolean {
+  const e = err as { status?: number; code?: string };
+  return e?.status === 503 || e?.code === 'SMS_UNAVAILABLE';
+}
 
 export interface RecoveryStatus {
   readonly configured: boolean;

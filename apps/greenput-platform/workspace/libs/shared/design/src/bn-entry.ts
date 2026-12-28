@@ -63,7 +63,20 @@ export const BN_ENTRY_CSS = `
 [data-bn-entry] [data-bn-auth-brand] h1 { font:400 1.75rem/1.14 var(--glass-display); letter-spacing:-.04em; }
 [data-bn-entry] [data-bn-auth-card] p { color:var(--glass-muted); line-height:1.45; }
 [data-bn-entry] [data-bn-auth-card] > header + p {font-size:1rem;}
-[data-bn-entry] [data-bn-auth-card] [data-bn-button] { border-radius:var(--gp-radius-md); font-size:1rem; }
+[data-bn-entry] [data-bn-auth-card] [data-bn-button][data-bn-variant] {
+  border-radius:var(--gp-radius-full);
+  font-size:1rem;
+}
+[data-bn-entry] [data-bn-auth-card] [data-bn-button][data-bn-variant='primary'] {
+  --gp-primary:var(--glass-primary);
+  --gp-primary-fg:var(--glass-surface);
+  --gp-primary-hover:var(--glass-ink);
+  -webkit-tap-highlight-color:transparent;
+}
+[data-bn-entry] [data-bn-auth-card] [data-bn-button][data-bn-variant='primary']:active {
+  background:var(--glass-muted);
+  box-shadow:inset 0 0 0 2px var(--glass-primary);
+}
 [data-bn-entry] [data-bn-field] { font-size:var(--gp-text-sm); font-weight:600; }
 [data-bn-entry] [data-bn-auth-card] :is(input,select), [data-bn-inbox] :is(input,select) {
   border-radius:var(--gp-radius-md);
