@@ -5,7 +5,7 @@ import type {
   ScheduleBlock,
   WorkspaceUser,
 } from '@greenput/shared/models';
-import { readJobsUrlState, renderJobsRoute } from './jobs.js';
+import { jobsPage, readJobsUrlState, renderJobsRoute } from './jobs.js';
 import {
   buildTestDeps,
   createFakeFetch,
@@ -318,7 +318,7 @@ describe('renderJobsRoute', () => {
     ) as HTMLDialogElement | null;
     expect(dialog).not.toBeNull();
     expect(dialog?.open).toBe(true);
-    expect(dialog?.textContent).toMatch(/Greenput does not send this for you/);
+    expect(dialog?.textContent).toMatch(/GreenPut does not send this for you/);
     expect(dialog?.textContent).not.toMatch(/\bsent\b/i);
 
     const message = (
@@ -446,6 +446,46 @@ describe('renderJobsRoute', () => {
     const finishBody = finished?.body as { status: string; actualEnd: string };
     expect(finishBody.status).toBe('completed');
     expect(Number.isNaN(Date.parse(finishBody.actualEnd))).toBe(false);
+  });
+
+  it('preserves recorded times when restarting a scheduled job or finishing a reopened one', async () => {
+    const fake = createFakeFetch();
+    const data = [
+      job({ id: 'j1', actualStart: '2026-04-07T10:00:00Z' }),
+      job({
+        id: 'j2',
+        status: 'in_progress',
+        actualEnd: '2026-04-07T11:00:00Z',
+      }),
+      job({ id: 'j3', actualEnd: '2026-04-07T11:00:00Z' }),
+    ];
+    for (const row of data) {
+      fake.respond('/api/jobs/' + row.id, () => jsonResponse({ data: row }));
+    }
+    fake.respond('/api/jobs', () => jsonResponse({ data }));
+    fake.respond('/api/opportunities', () => jsonResponse(EMPTY_LIST));
+    const view = renderJobsRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    await tick();
+
+    for (const id of ['jobs-start-j1', 'jobs-finish-j2', 'jobs-start-j3']) {
+      const button = view.element.querySelector<HTMLButtonElement>(
+        `[data-testid="${id}"]`,
+      );
+      if (!button) throw new Error(`Missing ${id}`);
+      button.click();
+      await tick();
+      await tick();
+    }
+    expect(
+      fake.calls.filter((c) => c.method === 'PATCH').map((c) => c.body),
+    ).toEqual([
+      { status: 'in_progress' },
+      { status: 'completed' },
+      { status: 'in_progress' },
+    ]);
   });
 
   it('switches to calendar view and renders 7 day cells', async () => {
@@ -578,6 +618,8 @@ describe('renderJobsRoute', () => {
   it('buckets UTC timestamps by local date, marks today and derives the hours', async () => {
     const start = todayAt(6);
     const end = todayAt(8);
+    start.setMinutes(30);
+    end.setMinutes(30);
     const fake = createFakeFetch();
     stubSchedule(fake, [
       block({ id: 'j1', start: start.toISOString(), end: end.toISOString() }),
@@ -592,9 +634,12 @@ describe('renderJobsRoute', () => {
     await tick();
 
     const today = localDate(start);
-    const event = view.element.querySelector(
+    const event = view.element.querySelector<HTMLElement>(
       '[data-bn="calendar-event"][data-event-id="j1"]',
     );
+    expect(event?.style.getPropertyValue('--calendar-event-lead')).toBe('0.5');
+    expect(event?.style.getPropertyValue('--calendar-event-trail')).toBe('0.5');
+    expect(event?.style.getPropertyValue('--calendar-event-rows')).toBe('3');
     expect(
       event
         ?.closest('[data-bn="calendar-day-column"]')
@@ -701,8 +746,8 @@ describe('renderJobsRoute', () => {
     expect(localDate(scheduledStart)).toBe(slot.getAttribute('data-date'));
   });
 
-  it.each([15, 30, 60, 180])(
-    'keeps a %i-minute visit when dropped on a quarter-hour',
+  it.each([15, 30, 60, 180, 0, -15])(
+    'preserves valid durations and rejects invalid ones on drop (%i minutes)',
     async (minutes) => {
       const fake = createFakeFetch();
       // The dragged event is a schedule block; the list page does not even
@@ -745,6 +790,16 @@ describe('renderJobsRoute', () => {
       const updated = fake.calls.find(
         (call) => call.method === 'PATCH' && call.url.includes('/api/jobs/j1'),
       );
+      if (minutes <= 0) {
+        expect(updated).toBeUndefined();
+        const alert = view.element.querySelector(
+          '[data-testid="jobs-action-error"]',
+        );
+        expect(alert?.textContent).toContain(
+          'Check the job start and end times before rescheduling.',
+        );
+        return;
+      }
       expect(updated).toBeDefined();
       const body = updated?.body as {
         scheduledStart: string;
@@ -956,6 +1011,65 @@ describe('renderJobsRoute', () => {
         (c) => /\/api\/jobs\?/.test(c.url) && /[?&]page=2(&|$)/.test(c.url),
       ),
     ).toBe(true);
+    expect(window.location.search).toBe('?page=2');
+    expect(
+      view.element.querySelector('[data-bn-row-link]')?.getAttribute('href'),
+    ).toBe('/jobs/j1?page=2');
+  });
+
+  it('restores the selected job on page two without loading page one', async () => {
+    window.history.replaceState(null, '', '/jobs?page=2#job-j27');
+    const fake = createFakeFetch();
+    stubSchedule(fake, []);
+    fake.respond('/api/jobs', () =>
+      jsonResponse({
+        data: [job({ id: 'j26' }), job({ id: 'j27' })],
+        meta: { total: 27, page: 2, perPage: 25 },
+      }),
+    );
+    const view = renderJobsRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    await tick();
+    expect(document.activeElement?.getAttribute('href')).toBe(
+      '/jobs/j27?page=2',
+    );
+    expect(
+      fake.calls
+        .filter((c) => c.url.startsWith('/api/jobs?'))
+        .map((c) => c.url),
+    ).toEqual(['/api/jobs?page=2']);
+    expect(window.location.hash).toBe('');
+  });
+
+  it('recovers to the remaining page when its final job has gone', async () => {
+    window.history.replaceState(null, '', '/jobs?page=2#job-j26');
+    const fake = createFakeFetch();
+    stubSchedule(fake, []);
+    fake.respond('/api/jobs?page=2', () =>
+      jsonResponse({
+        data: [],
+        meta: { total: 25, page: 2, perPage: 25 },
+      }),
+    );
+    fake.respond('/api/jobs?page=1', () =>
+      jsonResponse({
+        data: [job({ id: 'j1' })],
+        meta: { total: 25, page: 1, perPage: 25 },
+      }),
+    );
+    const view = renderJobsRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    await tick();
+    expect(
+      view.element.querySelector('[data-bn-row-link]')?.getAttribute('href'),
+    ).toBe('/jobs/j1');
+    expect(window.location.search).toBe('');
+    expect(window.location.hash).toBe('');
+    expect(view.element.querySelector('[data-bn-row-link]:focus')).toBeNull();
   });
 
   /* GP-062. The dashboard's "Week view" landed on the list, and there was no
@@ -1190,6 +1304,57 @@ describe('New job picks its opportunity and customer from selects', () => {
     };
   }
 
+  it('opens at 9 to 11 local and refuses missing or reversed times before saving', async () => {
+    const panel = await openPanel(createFakeFetch());
+    const start = panel.root.querySelector<HTMLInputElement>(
+      '[data-testid="jobs-form-scheduledStart"]',
+    );
+    const end = panel.root.querySelector<HTMLInputElement>(
+      '[data-testid="jobs-form-scheduledEnd"]',
+    );
+    if (!start || !end) throw new Error('Missing New job appointment fields');
+    const day = localDate(new Date());
+    expect(start.value).toBe(day + 'T09:00');
+    expect(end.value).toBe(day + 'T11:00');
+    panel.title.value = 'Panel upgrade';
+    panel.title.dispatchEvent(new Event('input', { bubbles: true }));
+    choose(panel.opportunity, OPP_ID);
+    const setTime = (input: HTMLInputElement, value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    setTime(start, '');
+    panel.submit.click();
+    await tick();
+    expect(document.activeElement).toBe(start);
+    expect(start.getAttribute('aria-invalid')).toBe('true');
+    // The Chicago test run includes a wall time skipped by the spring change.
+    const skipped = '2026-03-08T02:30';
+    if (new Date(skipped).getHours() !== 2) {
+      setTime(start, skipped);
+      setTime(end, '2026-03-08T04:00');
+      panel.submit.click();
+      await tick();
+      expect(document.activeElement).toBe(start);
+      expect(panel.posted()).toBeUndefined();
+      setTime(end, day + 'T11:00');
+    }
+    setTime(start, day + 'T11:15');
+    panel.submit.click();
+    await tick();
+    expect(start.hasAttribute('aria-invalid')).toBe(false);
+    expect(document.activeElement).toBe(end);
+    expect(end.getAttribute('aria-invalid')).toBe('true');
+    expect(panel.posted()).toBeUndefined();
+    setTime(end, day + 'T13:15');
+    panel.submit.click();
+    await tick();
+    expect(panel.posted()?.body).toMatchObject({
+      scheduledStart: new Date(day + 'T11:15').toISOString(),
+      scheduledEnd: new Date(day + 'T13:15').toISOString(),
+    });
+  });
+
   it('lists won deals and customers with UUID values, both on the placeholder', async () => {
     const fake = createFakeFetch();
     const panel = await openPanel(fake);
@@ -1380,6 +1545,20 @@ describe('New job picks its opportunity and customer from selects', () => {
 });
 
 describe('readJobsUrlState', () => {
+  it('accepts only one positive integer list page', () => {
+    expect(jobsPage('?page=2')).toBe(2);
+    for (const page of [
+      '-2',
+      '0',
+      '1.2',
+      '3e2',
+      '2/other',
+      '2&page=3',
+      '9007199254740991',
+    ]) {
+      expect(jobsPage('?page=' + page)).toBe(1);
+    }
+  });
   it('reads the view and snaps the week to its Sunday', () => {
     const state = readJobsUrlState('?view=calendar&week=2026-03-04');
     expect(state.view).toBe('calendar');
@@ -1444,12 +1623,492 @@ describe('renderJobsRoute share links (GP-008)', () => {
     document.body.append(view.element);
     await tick();
     await tick();
-    return { view, fake };
+    return { view, fake, deps };
   }
+
+  const invoice = job({
+    status: 'invoiced',
+    total: 28001,
+    invoicedAt: '2026-07-15T14:30:00Z',
+    invoiceToken: 'do-not-forward',
+  });
+  function reviewData(row: Job, customerName = 'Sample Client') {
+    const { id, jobNumber, title, status, customerId, total, invoicedAt } = row;
+    return {
+      id,
+      jobNumber,
+      title,
+      status,
+      customerId,
+      customerName,
+      total,
+      invoicedAt: invoicedAt ?? null,
+    };
+  }
+  async function mountInvoice(
+    row = invoice,
+    current: Job | null = row,
+    status = 200,
+  ) {
+    return mount((f) => {
+      stubSchedule(f, []);
+      f.respond('/api/jobs/j1/paid/reviewed', () =>
+        status === 200
+          ? jsonResponse({ data: job({ ...row, status: 'paid' }) })
+          : jsonResponse(
+              { error: { code: 'JOB_CHANGED', message: 'internal detail' } },
+              { status },
+            ),
+      );
+      f.respond('/api/jobs/j1/billing-review', () =>
+        current
+          ? jsonResponse({ data: reviewData(current) })
+          : jsonResponse(
+              { error: { message: 'internal detail' } },
+              { status: 503 },
+            ),
+      );
+      f.respond('/api/jobs', () =>
+        jsonResponse({ ...EMPTY_LIST, data: [row] }),
+      );
+    });
+  }
+  const confirmPaid = () =>
+    q<HTMLButtonElement>(document.body, 'jobs-mark-paid-confirm');
+  const confirmInvoice = () =>
+    q<HTMLButtonElement>(document.body, 'jobs-mark-invoice-confirm');
+  const writes = (fake: FakeFetcher) =>
+    fake.calls.filter((c) => c.method === 'POST');
+
+  it.each(['invoice', 'paid'] as const)(
+    'blocks %s without a verified recipient or compatible review handler',
+    async (action) => {
+      const row = action === 'invoice' ? job({ status: 'completed' }) : invoice;
+      const { view, fake } = await mount((f) => {
+        stubSchedule(f, []);
+        let attempt = 0;
+        f.respond('/api/jobs/j1/billing-review', () => {
+          attempt++;
+          if (attempt === 1)
+            return jsonResponse(
+              { error: { message: 'private detail' } },
+              { status: 404 },
+            );
+          if (attempt === 2) return jsonResponse({ data: row });
+          return jsonResponse({ data: reviewData(row, '  ') });
+        });
+        f.respond('/api/jobs', () =>
+          jsonResponse({ ...EMPTY_LIST, data: [row] }),
+        );
+      });
+      for (let i = 0; i < 3; i++) {
+        q(view.element, 'jobs-' + action + '-j1').click();
+        await tick();
+        const confirm = action === 'invoice' ? confirmInvoice() : confirmPaid();
+        expect(confirm.disabled).toBe(true);
+        const message = confirm.closest('dialog')?.textContent;
+        expect(message).toMatch(
+          i === 0 ? /Could not check/ : /customer name is unavailable/,
+        );
+        expect(message).not.toMatch(/c1|private detail|do-not-forward/);
+        q(document.body, 'jobs-mark-' + action + '-cancel').click();
+        await tick();
+      }
+      expect(writes(fake)).toHaveLength(0);
+      expect(
+        fake.calls.filter(
+          (c) => c.url.includes('/api/customers') || c.url === '/api/jobs/j1',
+        ),
+      ).toHaveLength(0);
+    },
+  );
+
+  it.each([invoice, job({ status: 'invoiced', total: 0 })])(
+    'reads again and submits one exact paid review for $total cents',
+    async (row) => {
+      const { view, fake } = await mountInvoice(row);
+      const trigger = q(view.element, 'jobs-paid-j1');
+      trigger.click();
+      trigger.click();
+      expect(confirmPaid().disabled).toBe(true);
+      expect(document.activeElement).toBe(
+        q(document.body, 'jobs-mark-paid-cancel'),
+      );
+      await tick();
+      expect(
+        fake.calls.filter((c) => c.url === '/api/jobs/j1/billing-review'),
+      ).toHaveLength(1);
+      expect(confirmPaid().closest('dialog')?.textContent).toContain(
+        'Customer · Sample Client',
+      );
+      expect(confirmPaid().closest('dialog')?.textContent).not.toContain(
+        row.customerId,
+      );
+      expect(confirmPaid().closest('dialog')?.textContent).toContain(
+        row.total ? '$280.01' : '$0.00',
+      );
+      expect(writes(fake)).toHaveLength(0);
+      confirmPaid().click();
+      confirmPaid().click();
+      await tick();
+      await tick();
+      expect(writes(fake)).toEqual([
+        {
+          method: 'POST',
+          url: '/api/jobs/j1/paid/reviewed',
+          body: {
+            jobNumber: row.jobNumber,
+            customerId: row.customerId,
+            total: row.total,
+            invoicedAt: row.invoicedAt ?? null,
+          },
+        },
+      ]);
+      expect(document.getElementById('jobs-mark-paid')).toBeNull();
+    },
+  );
+
+  it.each<Partial<Job>>([
+    { total: 28002 },
+    { jobNumber: 'OTHER' },
+    { customerId: 'c2' },
+    { status: 'paid' },
+    { id: 'j2' },
+    { title: 'Other service' },
+    { invoicedAt: '2026-07-15T14:31:00Z' },
+  ])('stops when the fresh invoice differs by %o', async (change) => {
+    const { view, fake } = await mountInvoice(invoice, {
+      ...invoice,
+      ...change,
+    });
+    q(view.element, 'jobs-paid-j1').click();
+    await tick();
+    expect(document.getElementById('jobs-mark-paid')).toBeNull();
+    expect(q(view.element, 'jobs-action-error').textContent).toContain(
+      'job changed',
+    );
+    expect(writes(fake)).toHaveLength(0);
+  });
+
+  it.each([null, -1, 0.1])(
+    'keeps confirmation disabled for unavailable value %s',
+    async (value) => {
+      const { view, fake } = await (value === null
+        ? mountInvoice(invoice, null)
+        : mountInvoice({ ...invoice, total: value }));
+      q(view.element, 'jobs-paid-j1').click();
+      await tick();
+      expect(confirmPaid().disabled).toBe(true);
+      const message = confirmPaid().closest('dialog')?.textContent;
+      expect(message).toMatch(/unknown|Could not check/);
+      expect(message).not.toContain('internal detail');
+      q(document.body, 'jobs-mark-paid-cancel').click();
+      await tick();
+      expect(writes(fake)).toHaveLength(0);
+    },
+  );
+
+  it.each([true, false])(
+    'ignores the fresh detail after leaving the review, route disposed %s',
+    async (leaving) => {
+      const { view, fake, deps } = await mountInvoice();
+      let respond!: (
+        result: Awaited<ReturnType<typeof deps.jobs.billingReview>>,
+      ) => void;
+      vi.spyOn(deps.jobs, 'billingReview').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            respond = resolve;
+          }),
+      );
+      q(view.element, 'jobs-paid-j1').click();
+      const confirm = confirmPaid();
+      if (leaving) {
+        view.dispose();
+        dispose = null;
+      } else q(document.body, 'jobs-mark-paid-cancel').click();
+      respond({ data: reviewData(invoice) });
+      await tick();
+      confirm.click();
+      expect(confirm.disabled).toBe(true);
+      expect(writes(fake)).toHaveLength(0);
+    },
+  );
+
+  it('opens a fresh review immediately after native close restores the trigger', async () => {
+    const { view, fake } = await mountInvoice();
+    const trigger = q(view.element, 'jobs-paid-j1');
+    trigger.click();
+    const previous = confirmPaid().closest('dialog');
+    if (!previous) throw new Error('Missing paid review');
+    previous.close();
+    trigger.click();
+    await tick();
+    expect(confirmPaid().closest('dialog')).not.toBe(previous);
+    expect(confirmPaid().disabled).toBe(false);
+    expect(writes(fake)).toHaveLength(0);
+  });
+
+  it.each([409, 404, 502])(
+    'rechecks a rejected or lost reply %s without retrying the old paid endpoint',
+    async (status) => {
+      const { view, fake } = await mountInvoice(invoice, invoice, status);
+      const trigger = q(view.element, 'jobs-paid-j1');
+      trigger.focus();
+      trigger.click();
+      await tick();
+      confirmPaid().click();
+      await tick();
+      await tick();
+      expect(writes(fake)).toHaveLength(1);
+      expect(writes(fake)[0]?.url).toBe('/api/jobs/j1/paid/reviewed');
+      expect(
+        fake.calls.filter((c) => c.url.includes('/api/jobs?')),
+      ).toHaveLength(2);
+      const alert = q(view.element, 'jobs-action-error');
+      expect(alert.textContent).toContain(
+        status === 409 ? 'invoice changed' : 'Could not confirm',
+      );
+      expect(alert.textContent).not.toContain('internal detail');
+    },
+  );
+
+  it.each<Partial<Job>>([
+    { total: 243001 },
+    { customerId: 'c2' },
+    { jobNumber: 'OTHER' },
+    { status: 'invoiced' },
+    { title: 'Another visit' },
+    { id: 'j2' },
+  ])(
+    'refreshes without issuing when the completed job differs by %o',
+    async (change) => {
+      const row = job({ status: 'completed', total: 245000 });
+      const { view, fake } = await mountInvoice(row, { ...row, ...change });
+      q(view.element, 'jobs-invoice-j1').click();
+      expect(confirmInvoice().disabled).toBe(true);
+      await tick();
+      await tick();
+      expect(writes(fake)).toHaveLength(0);
+      expect(
+        fake.calls.filter((c) => c.url.includes('/api/jobs?')),
+      ).toHaveLength(2);
+      expect(document.getElementById('jobs-mark-invoice')).toBeNull();
+      expect(q(view.element, 'jobs-action-error').textContent).toContain(
+        'Review the updated job',
+      );
+      expect(q(view.element, 'jobs-share').hidden).toBe(true);
+    },
+  );
+
+  it.each([
+    [409, { total: 28001 }, true],
+    [409, { total: 0 }, true],
+    [409, { total: 28001, customerId: 'c2' }, false],
+    [409, { total: 28001, jobNumber: 'OTHER' }, false],
+    [409, { total: 28001, title: 'Other visit' }, false],
+    [409, { total: 28001, status: 'invoiced' }, false],
+    [409, { total: -1 }, false],
+    [409, { total: 2.2 }, false],
+    [409, { total: 30000 }, false],
+    [502, { total: 28001 }, false],
+  ] as const)(
+    'compares amounts only after a confirmed conflict for the same job (%i, %o)',
+    async (status, change, compare) => {
+      const row = job({ status: 'completed', total: 30000 });
+      let rejected = false;
+      const { view, fake } = await mount((f) => {
+        stubSchedule(f, []);
+        f.respond('/api/jobs/j1/invoice/reviewed', () => {
+          rejected = true;
+          return jsonResponse(
+            { error: { code: 'JOB_CHANGED', message: 'internal detail' } },
+            { status },
+          );
+        });
+        f.respond('/api/jobs/j1/billing-review', () =>
+          jsonResponse({ data: reviewData(row) }),
+        );
+        f.respond('/api/jobs', () =>
+          jsonResponse({
+            ...EMPTY_LIST,
+            data: [rejected ? { ...row, ...change } : row],
+          }),
+        );
+      });
+      const trigger = q(view.element, 'jobs-invoice-j1');
+      trigger.focus();
+      trigger.click();
+      await tick();
+      const summaryId = confirmInvoice().getAttribute('aria-describedby');
+      if (!summaryId) throw Error('Missing reviewed amount');
+      expect(document.getElementById(summaryId)?.textContent).toContain(
+        'Job value $300.00',
+      );
+      confirmInvoice().click();
+      await tick();
+      await tick();
+      const alert = q(view.element, 'jobs-action-error');
+      const list = alert.querySelector('[data-bn-billing-summary]');
+      expect(writes(fake)).toHaveLength(1);
+      expect(q(view.element, 'jobs-share').hidden).toBe(true);
+      expect(alert.textContent).not.toContain('internal detail');
+      if (compare) {
+        expect(alert.textContent).toContain(row.jobNumber);
+        expect(alert.textContent).toContain('We did not issue this invoice');
+        if (!list) throw Error('Missing refreshed amounts');
+        expect(
+          [...list.querySelectorAll('dd')].map((cell) => cell.textContent),
+        ).toEqual(['$300.00', change.total === 0 ? '$0.00' : '$280.01']);
+      } else {
+        expect(list).toBeNull();
+        if (status === 502)
+          expect(alert.textContent).toContain('Could not confirm');
+      }
+    },
+  );
+
+  it.each([409, 404, 405])(
+    'does not retry an invoice against the old endpoint after %s',
+    async (status) => {
+      const row = job({ status: 'completed', total: 0 });
+      const { view, fake } = await mount((f) => {
+        stubSchedule(f, []);
+        f.respond('/api/jobs/j1/invoice/reviewed', () =>
+          jsonResponse(
+            { error: { code: 'JOB_CHANGED', message: 'private detail' } },
+            { status },
+          ),
+        );
+        f.respond('/api/jobs/j1/billing-review', () =>
+          jsonResponse({ data: reviewData(row) }),
+        );
+        f.respond('/api/jobs', () =>
+          jsonResponse({ ...EMPTY_LIST, data: [row] }),
+        );
+      });
+      const trigger = q(view.element, 'jobs-invoice-j1');
+      trigger.focus();
+      trigger.click();
+      await tick();
+      expect(confirmInvoice().closest('dialog')?.textContent).toContain(
+        'Job value $0.00',
+      );
+      q(document.body, 'jobs-mark-invoice-cancel').click();
+      await tick();
+      expect(writes(fake)).toHaveLength(0);
+      trigger.click();
+      await tick();
+      confirmInvoice().click();
+      confirmInvoice().click();
+      await tick();
+      await tick();
+      expect(writes(fake)).toEqual([
+        {
+          method: 'POST',
+          url: '/api/jobs/j1/invoice/reviewed',
+          body: {
+            jobNumber: row.jobNumber,
+            customerId: row.customerId,
+            total: 0,
+          },
+        },
+      ]);
+      const alert = q(view.element, 'jobs-action-error');
+      expect(alert.textContent).toContain(
+        status === 409 ? 'Review the updated job' : 'Could not confirm',
+      );
+      expect(alert.textContent).not.toContain('private detail');
+      expect(q(view.element, 'jobs-share').hidden).toBe(true);
+      expect(
+        fake.calls.filter((c) => c.url.includes('/api/jobs?')),
+      ).toHaveLength(2);
+    },
+  );
+
+  it.each([true, false])(
+    'rechecks a lost invoice response once, refreshed list available %s',
+    async (available) => {
+      let issued = false;
+      const { view, fake } = await mount((f) => {
+        stubSchedule(f, []);
+        f.respond('/api/jobs/j2/billing-review', () =>
+          jsonResponse({
+            data: reviewData(job({ id: 'j2', status: 'completed' })),
+          }),
+        );
+        f.respond(/\/api\/jobs\/j2\/invoice\/reviewed$/, () => {
+          issued = true;
+          return jsonResponse(
+            { error: { message: 'private invoice detail' } },
+            { status: 500 },
+          );
+        });
+        f.respond('/api/jobs', () => {
+          if (issued && !available)
+            return jsonResponse(
+              { error: { message: 'private list detail' } },
+              { status: 503 },
+            );
+          return jsonResponse({
+            ...EMPTY_LIST,
+            data: [
+              job({ id: 'j1', status: 'invoiced', invoiceToken: 'other' }),
+              job({ id: 'j2', status: issued ? 'invoiced' : 'completed' }),
+            ],
+          });
+        });
+      });
+      q(view.element, 'jobs-invoice-link-j1').click();
+      expect(q(view.element, 'jobs-share').hidden).toBe(false);
+      const button = q(view.element, 'jobs-invoice-j2');
+      button.focus();
+      button.click();
+      button.click();
+      expect(confirmInvoice().disabled).toBe(true);
+      await tick();
+      expect(writes(fake)).toHaveLength(0);
+      confirmInvoice().click();
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      await tick();
+      await tick();
+      expect(fake.calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+      expect(
+        fake.calls.filter((c) => c.url.includes('/api/jobs?')),
+      ).toHaveLength(2);
+      expect(
+        fake.calls.filter((c) => c.url.includes('/api/jobs/schedule')),
+      ).toHaveLength(2);
+      expect(q(view.element, 'jobs-share').hidden).toBe(true);
+      expect(view.element.textContent).not.toContain('private');
+      const alert = q(view.element, 'jobs-action-error');
+      expect(alert.textContent).toContain(
+        available ? 'is invoiced. Check the invoice' : 'Mark invoiced',
+      );
+      if (available) {
+        expect(alert.textContent).toContain('Nothing was sent.');
+        expect(alert.textContent).not.toContain('Could not confirm');
+      }
+      expect(document.activeElement).toBe(alert);
+      expect(
+        view.element.querySelector('[data-testid="jobs-invoice-j2"]'),
+      ).toBeNull();
+      expect(!!view.element.querySelector('[data-testid="jobs-paid-j2"]')).toBe(
+        available,
+      );
+      if (!available)
+        expect(view.element.textContent).toContain('Could not load jobs');
+    },
+  );
 
   it('names the action "Mark invoiced" and shows the link the API answers with', async () => {
     const { view, fake } = await mount((f) => {
-      f.respond(/\/api\/jobs\/j2\/invoice$/, () =>
+      f.respond('/api/jobs/j2/billing-review', () =>
+        jsonResponse({
+          data: reviewData(job({ id: 'j2', status: 'completed' })),
+        }),
+      );
+      f.respond(/\/api\/jobs\/j2\/invoice\/reviewed$/, () =>
         jsonResponse({
           data: job({ id: 'j2', status: 'invoiced', invoiceToken: 'tok-2' }),
           share: {
@@ -1471,16 +2130,35 @@ describe('renderJobsRoute share links (GP-008)', () => {
     expect(view.element.textContent).not.toContain('Send invoice');
 
     button.click();
+    expect(document.activeElement).toBe(
+      q(document.body, 'jobs-mark-invoice-cancel'),
+    );
+    await tick();
+    expect(confirmInvoice().closest('dialog')?.textContent).toContain(
+      'Job value $2,500.00',
+    );
+    expect(confirmInvoice().closest('dialog')?.textContent).toContain(
+      'Customer · Sample Client',
+    );
+    expect(confirmInvoice().closest('dialog')?.textContent).toContain(
+      'Only approved changes count. After invoicing, pending changes can’t be applied. Nothing is sent to the customer.',
+    );
+    expect(confirmInvoice().closest('dialog')?.textContent).not.toContain('c1');
+    expect(writes(fake)).toHaveLength(0);
+    confirmInvoice().click();
     await tick();
     await tick();
 
-    expect(
-      fake.calls.some(
-        (c) => c.method === 'POST' && c.url.endsWith('/api/jobs/j2/invoice'),
-      ),
-    ).toBe(true);
+    expect(writes(fake)).toEqual([
+      {
+        method: 'POST',
+        url: '/api/jobs/j2/invoice/reviewed',
+        body: { jobNumber: 'JOB-001', customerId: 'c1', total: 250000 },
+      },
+    ]);
     const card = q(view.element, 'jobs-share');
     expect(card.hasAttribute('hidden')).toBe(false);
+    expect(card.textContent).toContain('Job JOB-001');
     expect(q(view.element, 'jobs-share-heading').textContent).toBe(
       'Invoice link ready to share',
     );
@@ -1492,7 +2170,133 @@ describe('renderJobsRoute share links (GP-008)', () => {
     ).toContain('https://reed-hvac.greenput.com/invoice/tok-2');
   });
 
-  it('offers "Copy invoice link" only on a job that has a token, and builds it from the workspace slug', async () => {
+  it.each(['button', 'Escape'])(
+    'closes via %s, clears the invoice and returns to its row, even after a refresh',
+    async (method) => {
+      const { view, fake } = await mount((f) => {
+        stubSchedule(f, []);
+        f.respond('/api/jobs', () =>
+          jsonResponse({
+            data: [
+              invoice,
+              {
+                ...invoice,
+                id: 'j2',
+                jobNumber: '1025',
+                invoiceToken: 'second',
+              },
+            ],
+          }),
+        );
+      });
+      const root = view.element;
+      const trigger = q(root, 'jobs-invoice-link-j2');
+      trigger.click();
+      const card = q(root, 'jobs-share');
+      const url = q<HTMLInputElement>(card, 'jobs-share-url');
+      expect(url.value).toContain('/invoice/second');
+      const close = q<HTMLButtonElement>(card, 'jobs-share-close');
+      expect(close.type).toBe('button');
+      expect(close.textContent).toBe('Close invoice link');
+      const current = trigger.cloneNode(true);
+      trigger.replaceWith(current);
+      if (method === 'button') close.click();
+      else
+        url.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+      expect(card.hidden).toBe(true);
+      expect(url.value).toBe('');
+      expect(q<HTMLTextAreaElement>(card, 'jobs-share-message').value).toBe('');
+      expect(document.activeElement).toBe(current);
+      expect(writes(fake)).toHaveLength(0);
+    },
+  );
+
+  it.each([true, false])(
+    'never focuses another write when the invoice action disappears, row present %s',
+    async (rowPresent) => {
+      const { view } = await mountInvoice();
+      const trigger = q(view.element, 'jobs-invoice-link-j1');
+      trigger.click();
+      const row = trigger.closest('tr');
+      const subject = row?.querySelector('[data-bn-row-link]');
+      if (rowPresent) trigger.remove();
+      else row?.remove();
+      q(view.element, 'jobs-share-close').click();
+      expect(document.activeElement).toBe(
+        rowPresent ? subject : q(view.element, 'jobs-view-list'),
+      );
+    },
+  );
+
+  it.each(['jobs-next', 'jobs-view-calendar', 'jobs-new'])(
+    'clears the old invoice when leaving the current list through %s',
+    async (control) => {
+      const { view, fake } = await mount((f) => {
+        stubSchedule(f, []);
+        f.respond('/api/customers', () => jsonResponse(EMPTY_LIST));
+        f.respond('/api/jobs', () =>
+          jsonResponse({
+            data: [invoice],
+            meta: { total: 26, page: 1, perPage: 25 },
+          }),
+        );
+      });
+      q(view.element, 'jobs-invoice-link-j1').click();
+      await tick();
+      const card = q(view.element, 'jobs-share');
+      expect(card.hidden).toBe(false);
+      q(view.element, control).click();
+      await tick();
+      expect(card.hidden).toBe(true);
+      expect(q<HTMLInputElement>(card, 'jobs-share-url').value).toBe('');
+      expect(q<HTMLTextAreaElement>(card, 'jobs-share-message').value).toBe('');
+      expect(writes(fake)).toHaveLength(0);
+    },
+  );
+
+  it('does not reopen a late invoice on another page of jobs', async () => {
+    const { view, deps } = await mount((f) => {
+      stubSchedule(f, []);
+      f.respond('/api/jobs/j1/billing-review', () =>
+        jsonResponse({ data: reviewData(job({ status: 'completed' })) }),
+      );
+      f.respond('/api/jobs', () =>
+        jsonResponse({
+          data: [job({ status: 'completed' })],
+          meta: { total: 26, page: 1, perPage: 25 },
+        }),
+      );
+    });
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const issue = vi
+      .spyOn(deps.jobs, 'invoice')
+      .mockImplementation(async () => {
+        await pending;
+        return {
+          data: invoice,
+          share: {
+            url: 'https://example.invalid/invoice/first',
+            message: 'First',
+          },
+        };
+      });
+    q(view.element, 'jobs-invoice-j1').click();
+    await tick();
+    confirmInvoice().click();
+    q(view.element, 'jobs-next').click();
+    finish();
+    await tick();
+    await tick();
+    expect(issue).toHaveBeenCalledTimes(1);
+    expect(q(view.element, 'jobs-share').hidden).toBe(true);
+  });
+
+  it('shows the selected job and focuses its link without copying, only when a token exists', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
@@ -1528,6 +2332,17 @@ describe('renderJobsRoute share links (GP-008)', () => {
 
     q(view.element, 'jobs-invoice-link-j3').click();
     await tick();
+    expect(q(view.element, 'jobs-invoice-link-j3').textContent).toBe(
+      'Show invoice link',
+    );
+    expect(
+      q(view.element, 'jobs-share-url').getAttribute('aria-describedby'),
+    ).toBe('jobs-share-instructions');
+    expect(
+      view.element.querySelector('#jobs-share-instructions')?.textContent,
+    ).toContain('Job JOB-001');
+    expect(document.activeElement).toBe(q(view.element, 'jobs-share-url'));
+    expect(writeText).not.toHaveBeenCalled();
     expect(q<HTMLInputElement>(view.element, 'jobs-share-url').value).toBe(
       'https://reed-hvac.greenput.com/invoice/tok-3',
     );

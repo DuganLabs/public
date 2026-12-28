@@ -25,15 +25,16 @@
  * address with `replaceState` so a reload keeps what is on screen (GP-062).
  */
 
+import { jobTransition } from './job-transition.js';
 import { computed, effect, signal, type Signal } from '@basenative/runtime';
 import {
-  initCalendarDragDrop,
   hydrateCalendarEvents,
+  initCalendarDragDrop,
   renderCalendar,
   renderPipelineBlock,
   type CalendarDropEvent,
 } from '@greenput/shared/design';
-import { createResource, type Resource } from '@basenative/fetch';
+import { createResource, isApiError, type Resource } from '@basenative/fetch';
 import type {
   ApiResponse,
   Customer,
@@ -42,6 +43,7 @@ import type {
   Opportunity,
   ReviewRequestChannel,
   ScheduleBlock,
+  ShareLink,
   Workspace,
   WorkspaceUser,
 } from '@greenput/shared/models';
@@ -54,6 +56,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
+import { dateTimeLocalToIso, toDateTimeLocal } from '../../lib/datetime.js';
 import { isSlotTaken } from '../../lib/slot-taken.js';
 import { elementFromHtml, fromHtml } from '../../lib/html.js';
 import { statusBadge } from '../shared/badge.js';
@@ -67,19 +70,28 @@ import {
   twoLines,
   type TableColumn,
 } from '../shared/table.js';
-import { formatCurrency, formatCents } from '../../lib/format.js';
+import { formatCents, formatCurrency } from '../../lib/format.js';
 import {
   buildPanel,
   buildPanelForm,
   type PanelMount,
 } from '../shared/panel.js';
 import { field as formField } from '../shared/field.js';
-import { mountDialog, type DialogMount } from '../shared/dialog.js';
+import type { InvoiceReview, PaidReview } from '../../api/jobs.js';
+import {
+  mountConfirmDialog,
+  mountDialog,
+  type DialogMount,
+} from '../shared/dialog.js';
 import {
   mountEntitySelect,
   type EntitySelect,
 } from '../shared/entity-select.js';
-import { mountPagination, DEFAULT_PER_PAGE } from '../shared/pagination.js';
+import {
+  mountPagination,
+  DEFAULT_PER_PAGE,
+  pageCount,
+} from '../shared/pagination.js';
 import { SHARE_LINK_SHEET, mountShareLink } from '../shared/share-link.js';
 import type { RouteView } from '../types.js';
 
@@ -111,7 +123,8 @@ export const STATUS_LABELS: Record<JobStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-// Job value is an integer-cent record, not a receipt.
+// The job total is in cents. Keep its last two digits intact even when
+// converting the whole value to a floating-point dollar amount loses a cent.
 export function jobValue({ total }: Job): string {
   return total < 0 ? 'Unknown' : formatCents(total);
 }
@@ -175,7 +188,6 @@ const JOBS_SHEET = defineSheet(`
 }
 [data-bn-week-nav] [data-bn-toolbar] { gap: var(--gp-space-1); }
 [data-bn-week-nav] [data-bn-button] {
-  min-block-size: var(--gp-control-h-sm);
   padding-inline: var(--gp-space-3);
 }
 
@@ -296,9 +308,67 @@ export function readJobsUrlState(search: string): {
   return { view, week: startOfWeek(parsed) };
 }
 
+/** Keep list navigation numeric. Never accept a return URL from the query. */
+export function jobsPage(search: string): number {
+  const values = new URLSearchParams(search).getAll('page');
+  const raw = values[0] ?? '';
+  const page = Number(raw);
+  return values.length === 1 &&
+    /^[1-9]\d*$/.test(raw) &&
+    Number.isSafeInteger(page * DEFAULT_PER_PAGE)
+    ? page
+    : 1;
+}
+
+export const jobsPageSearch = (page: number): string =>
+  page > 1 ? `?page=${page}` : '';
+
+/** Remember the exact row on the outgoing history entry. A breadcrumb
+ * uses the same local fragment. Only a rendered job link can take focus. */
+export function wireJobLinks(host: HTMLElement, focusedPath?: string): void {
+  for (const link of host.querySelectorAll<HTMLAnchorElement>(
+    'a[data-bn-row-link]',
+  )) {
+    const match = /^\/jobs\/([\w-]+)$/.exec(link.pathname);
+    if (!match) continue;
+    const fragment = '#job-' + match[1];
+    link.addEventListener('click', (event) => {
+      if (
+        event.button ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.defaultPrevented
+      )
+        return;
+      window.history.replaceState(window.history.state, '', fragment);
+    });
+    const restoringFocus = focusedPath === link.pathname;
+    if (!restoringFocus && window.location.hash !== fragment) continue;
+    queueMicrotask(() => {
+      if (
+        !link.isConnected ||
+        link.closest('[hidden]') ||
+        (!restoringFocus && window.location.hash !== fragment)
+      )
+        return;
+      const { pathname, search } = window.location;
+      if (!restoringFocus)
+        window.history.replaceState(
+          window.history.state,
+          '',
+          pathname + search,
+        );
+      link.focus({ preventScroll: true });
+      link.scrollIntoView({ block: 'center' });
+    });
+  }
+}
+
 /** The query string for a view + week; empty for the default list. */
-export function jobsUrlSearch(view: JobsView, week: Date): string {
-  if (view !== 'calendar') return '';
+export function jobsUrlSearch(view: JobsView, week: Date, page = 1): string {
+  if (view !== 'calendar') return jobsPageSearch(page);
   return `?view=calendar&week=${localDate(week)}`;
 }
 
@@ -308,7 +378,6 @@ function emptyForm(): FormState {
   start.setHours(9, 0, 0, 0);
   const end = new Date(now);
   end.setHours(11, 0, 0, 0);
-  const fmt = (d: Date): string => d.toISOString().slice(0, 16);
   return {
     title: '',
     opportunityId: '',
@@ -317,8 +386,8 @@ function emptyForm(): FormState {
     city: '',
     state: '',
     zip: '',
-    scheduledStart: fmt(start),
-    scheduledEnd: fmt(end),
+    scheduledStart: toDateTimeLocal(start),
+    scheduledEnd: toDateTimeLocal(end),
     notes: '',
     assignedTo: '',
   };
@@ -332,12 +401,19 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   const initial = readJobsUrlState(window.location.search);
   const view = signal<JobsView>(initial.view);
   const weekStart = signal<Date>(initial.week);
-  const page = signal(1);
+  const page = signal(
+    initial.view === 'list' ? jobsPage(window.location.search) : 1,
+  );
   const showPanel = signal(false);
   const form = signal<FormState>(emptyForm());
   const submitting = signal(false);
   const submitError = signal<string | null>(null);
-  const actionError = signal<string | null>(null);
+  type PriceConflict = {
+    jobNumber: string;
+    reviewed: number;
+    current: number;
+  };
+  const actionError = signal<string | PriceConflict | null>(null);
 
   const cleanups: Cleanup[] = [];
 
@@ -382,7 +458,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     () => deps.workspace.listUsers(),
     { auto: true },
   );
-  // The workspace, for its public site address: a "Copy invoice link" on a
+  // The workspace, for its public site address: a "Show invoice link" on a
   // row invoiced earlier builds the same URL the API answered at the time,
   // from the slug the workspace record carries — never reconstructed (GP-008).
   const workspaceResource = createResource<{ data: Workspace }>(
@@ -420,6 +496,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   );
   cleanups.push(
     on(newButton, 'click', () => {
+      leaveInvoiceList();
       form.set(emptyForm());
       submitError.set(null);
       panel.opportunitySelect.set('');
@@ -431,13 +508,14 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     }),
   );
 
+  const jobsHeading = el('h1', {}, 'Jobs');
   const header = el(
     'header',
     {},
     el(
       'div',
       {},
-      el('h1', {}, 'Jobs'),
+      jobsHeading,
       el('p', {}, 'Scheduled work, invoicing, and the calendar dispatcher.'),
     ),
     newButton,
@@ -447,7 +525,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   // ── list view ──────────────────────────────────────────────────────────
   const tableWrap = el('div', { 'data-bn-table-wrap': '' });
   // ── request a review (GP-047) ──────────────────────────────────────────
-  // Greenput sends nothing (GP-008: links, not sending — no provider). The
+  // GreenPut sends nothing (GP-008: links, not sending — no provider). The
   // dialog shows the message for the contractor to copy and send from their
   // own phone or email, and records the request as `pending`; the product
   // never says "sent" about something the contractor has to send.
@@ -553,7 +631,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
       id: 'jobs-request-review',
       title: 'Request a review',
       description:
-        'Greenput does not send this for you. Copy the message, send it from your own phone or email, and record the request here — it stays pending until the customer leaves a review.',
+        'GreenPut does not send this for you. Copy the message, send it from your own phone or email, and record the request here — it stays pending until the customer leaves a review.',
       body: [reviewForm.element],
       size: 'lg',
       onClose: closeReviewDialog,
@@ -561,42 +639,284 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     reviewDialog.open();
   }
 
+  let disposed = false;
+  let billingDialog: DialogMount | undefined;
+  function dismissBillingReview(): void {
+    billingDialog?.dispose();
+    billingDialog = undefined;
+  }
+
+  // A change order may have moved the total while Jobs was open. Keep
+  // Cancel available during the read and bind either write to that review.
+  function openBillingReview(
+    action: 'invoice' | 'paid',
+    row: Job,
+    apply: (review: InvoiceReview | PaidReview) => Promise<void>,
+  ): void {
+    const operator = deps.auth.user();
+    const issuing = action === 'invoice';
+    const summaryId = 'jobs-mark-' + action + '-summary';
+    const value = el(
+      'div',
+      { id: summaryId, role: 'status', 'aria-atomic': 'true' },
+      issuing ? 'Checking job…' : 'Checking invoice…',
+    );
+    const error = el('div', { role: 'alert' });
+    const cannotCheck = (message: string): void => {
+      value.textContent = '';
+      error.setAttribute('data-bn-error', '');
+      error.textContent = message;
+    };
+    let review: InvoiceReview | PaidReview | undefined;
+    const dialog = mountConfirmDialog({
+      id: 'jobs-mark-' + action,
+      title: 'Mark ' + row.jobNumber + (issuing ? ' invoiced?' : ' paid?'),
+      description: issuing
+        ? 'Only approved changes count. After invoicing, pending changes can’t be applied. Nothing is sent to the customer.'
+        : 'Verify payment separately. This updates customer history without charging the customer.',
+      body: [value, error],
+      confirmDescriptionId: summaryId,
+      confirmLabel: issuing ? 'Mark invoiced' : 'Mark paid',
+      onClose: dismissBillingReview,
+      onConfirm: async () => {
+        if (!review || !active()) return;
+        if (
+          operator !== deps.auth.user() ||
+          !jobs().includes(row) ||
+          jobsResource.loading() ||
+          jobsResource.error()
+        ) {
+          stale();
+          return;
+        }
+        await apply(review);
+      },
+    });
+    const active = (): boolean =>
+      billingDialog === dialog && dialog.element.open;
+    function stale(): void {
+      dismissBillingReview();
+      share.hide();
+      actionError.set(
+        issuing
+          ? 'The job changed. Review the updated job before invoicing.'
+          : 'The job changed. Check the latest invoice before marking it paid.',
+      );
+      actionErrorNode.focus();
+      void reloadAll();
+    }
+    billingDialog = dialog;
+    dialog.setConfirmEnabled(false);
+    dialog.open();
+    void deps.jobs
+      .billingReview(row.id)
+      .then(({ data }) => {
+        if (!active()) return;
+        if (
+          !data ||
+          data.id !== row.id ||
+          data.status !== (issuing ? 'completed' : 'invoiced') ||
+          data.jobNumber !== row.jobNumber ||
+          !data.jobNumber?.trim() ||
+          data.customerId !== row.customerId ||
+          !data.customerId?.trim() ||
+          data.total !== row.total ||
+          data.title !== row.title ||
+          !data.title?.trim() ||
+          (data.invoicedAt ?? null) !== (row.invoicedAt ?? null)
+        ) {
+          stale();
+          return;
+        }
+        if (
+          typeof data.customerName !== 'string' ||
+          !data.customerName.trim()
+        ) {
+          cannotCheck(
+            'The customer name is unavailable. Check the job before continuing.',
+          );
+          return;
+        }
+        if (!Number.isSafeInteger(data.total) || data.total < 0) {
+          cannotCheck(
+            'The job value is unknown. Check the job before continuing.',
+          );
+          return;
+        }
+        const { jobNumber, customerId, total, invoicedAt } = data;
+        review = issuing
+          ? { jobNumber, customerId, total }
+          : { jobNumber, customerId, total, invoicedAt: invoicedAt ?? null };
+        value.replaceChildren(
+          el(
+            'div',
+            { 'data-bn': 'record-summary', 'data-variant': 'review' },
+            el('strong', {}, data.title),
+            el('span', {}, 'Customer · ' + data.customerName.trim()),
+            el('strong', {}, 'Job value ' + formatCents(total)),
+          ),
+        );
+        dialog.setConfirmEnabled(true);
+      })
+      .catch(() => {
+        if (!active()) return;
+        cannotCheck(
+          issuing
+            ? 'Could not check the job. Close this window and try again.'
+            : 'Could not check the invoice. Close this window and try again.',
+        );
+      });
+  }
+
+  // Re-read the job and the calendar even if the response is lost. Never
+  // repeat a write to learn whether it succeeded, or leave an old link up.
+  function syncRowActions(): void {
+    const busy = tableWrap.hasAttribute('aria-busy');
+    for (const button of tableWrap.querySelectorAll('button[data-action]')) {
+      if (busy) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    }
+  }
+
   cleanups.push(
-    onRowAction(tableWrap, (action, id) => {
+    onRowAction(tableWrap, async (action, id, button) => {
+      // A native close restores focus before the queued close event runs.
+      // A quick Enter on that trigger should begin a fresh review.
+      if (billingDialog && !billingDialog.element.open) dismissBillingReview();
+      if (
+        disposed ||
+        billingDialog ||
+        tableWrap.hasAttribute('aria-busy') ||
+        jobsResource.loading() ||
+        jobsResource.error()
+      )
+        return;
       actionError.set(null);
       if (action === 'review') {
-        void openReviewRequest(id).catch((err: unknown) => {
-          actionError.set(
-            err instanceof Error
-              ? err.message
-              : 'Could not open the review request.',
-          );
+        share.hide();
+        void openReviewRequest(id).catch(() => {
+          actionError.set('Could not open the review request. Try again.');
         });
-      } else if (action === 'start' || action === 'finish') {
-        void deps.jobs
-          .update(id, jobTransition(action))
-          .then(reloadAll)
-          .catch((err: unknown) => {
-            actionError.set(
-              err instanceof Error ? err.message : `Could not ${action} job.`,
-            );
-          });
-      } else if (action === 'invoice') {
-        void deps.jobs
-          .invoice(id)
-          .then((res) => {
-            // The API mints the token and hands back the link; nothing was
-            // sent, and the card says so. No `share` means the workspace has
-            // no site address yet — the row still went to Invoiced.
-            if (res.share) share.show(res.share, SHARE_HEADING);
-            else share.hide();
-            return reloadAll();
-          })
-          .catch((err: unknown) => {
-            actionError.set(
-              err instanceof Error ? err.message : 'Could not invoice job.',
-            );
-          });
+      } else if (
+        action === 'start' ||
+        action === 'finish' ||
+        action === 'invoice' ||
+        action === 'paid'
+      ) {
+        const job = jobs().find((row) => row.id === id);
+        if (!job) return;
+        const hadFocus = document.activeElement === button;
+        const apply = async (
+          review?: InvoiceReview | PaidReview,
+        ): Promise<void> => {
+          share.hide();
+          const originalList = listRevision;
+          tableWrap.setAttribute('aria-busy', 'true');
+          syncRowActions();
+          const label = button.textContent;
+          let unconfirmed = false;
+          let changed = false;
+          try {
+            if (review && 'invoicedAt' in review)
+              await deps.jobs.markPaid(id, review);
+            else if (review) {
+              const res = await deps.jobs.invoice(id, review);
+              if (res.share && !disposed && originalList === listRevision)
+                showInvoice(job, res.share);
+            } else if (action === 'start' || action === 'finish') {
+              await deps.jobs.update(id, jobTransition(action, job));
+            }
+          } catch (err) {
+            changed = !!review && isApiError(err) && err.status === 409;
+            unconfirmed = true;
+          }
+          if (disposed) return;
+          await reloadAll();
+          if (disposed) return;
+          if (review) dismissBillingReview();
+          if (unconfirmed) {
+            const current =
+              !jobsResource.error() &&
+              !jobsResource.loading() &&
+              jobs().find((row) => row.id === id);
+            const advice = current
+              ? `Current status is “${STATUS_LABELS[current.status]}”.` +
+                (current.status === 'paid' ? ' Verify payment separately.' : '')
+              : 'Refresh and check the job before trying again.';
+            // Compare only the same completed record after a rejected write.
+            // A lost reply, a different customer or a new invoice has a
+            // different recovery path. A changed total alone says nothing
+            // about which line or decision moved it.
+            if (
+              changed &&
+              action === 'invoice' &&
+              review &&
+              current &&
+              originalList === listRevision &&
+              current.status === 'completed' &&
+              current.jobNumber === review.jobNumber &&
+              current.customerId === review.customerId &&
+              current.title === job.title &&
+              !current.invoicedAt &&
+              Number.isSafeInteger(current.total) &&
+              current.total >= 0 &&
+              current.total !== review.total
+            ) {
+              actionError.set({
+                jobNumber: review.jobNumber,
+                reviewed: review.total,
+                current: current.total,
+              });
+            } else if (
+              !changed &&
+              review &&
+              current &&
+              originalList === listRevision &&
+              current.jobNumber === review.jobNumber &&
+              current.customerId === review.customerId &&
+              current.total === review.total &&
+              ((action === 'invoice' && current.status === 'invoiced') ||
+                (action === 'paid' && current.status === 'paid'))
+            ) {
+              // Report the refreshed state without attributing it to the
+              // interrupted request or treating a staff mark as settlement.
+              actionError.set(
+                action === 'invoice'
+                  ? `After refreshing, ${current.jobNumber} is invoiced. Check the invoice before sharing. Nothing was sent.`
+                  : `After refreshing, ${current.jobNumber} is marked paid. Verify the payment separately.`,
+              );
+            } else {
+              actionError.set(
+                changed
+                  ? (action === 'invoice'
+                      ? 'The job changed. We did not issue this invoice. Review the updated job before invoicing. '
+                      : 'The invoice changed. We did not mark it paid. Check the latest job before continuing. ') +
+                      advice
+                  : `Could not confirm “${label}” for ${job?.jobNumber || 'this job'}. ${advice}`,
+              );
+            }
+          }
+          tableWrap.removeAttribute('aria-busy');
+          syncRowActions();
+          // The original button was removed. Restore keyboard context without
+          // focusing the next write, and respect a move elsewhere while busy.
+          if (
+            hadFocus &&
+            document.activeElement === document.body &&
+            root.isConnected
+          ) {
+            const row = Array.from(
+              tableWrap.querySelectorAll<HTMLButtonElement>('button[data-id]'),
+            ).find((b) => b.dataset.id === id);
+            if (actionError()) actionErrorNode.focus();
+            else if (jobsResource.error()) errorNode.focus();
+            else if (!share.element.hidden) share.focusLink();
+            else row?.closest('tr')?.querySelector('a')?.focus();
+          }
+        };
+        if (action === 'paid' || action === 'invoice')
+          openBillingReview(action, job, apply);
+        else await apply();
       } else if (action === 'copy-invoice-link') {
         const job = jobs().find((j) => j.id === id);
         const ws = workspaceResource.data()?.data;
@@ -607,29 +927,20 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
             )
           : null;
         if (!job?.invoiceToken || !ws || !origin) {
+          share.hide();
           actionError.set(
             'This workspace has no site address yet, so there is no public invoice link.',
           );
           return;
         }
-        share.show(
+        showInvoice(
+          job,
           invoiceShareLink(origin, job.invoiceToken, {
             businessName: ws.name,
             jobTitle: job.title,
           }),
-          SHARE_HEADING,
         );
-      } else if (action === 'paid') {
-        void deps.jobs
-          .markPaid(id)
-          .then(reloadAll)
-          .catch((err: unknown) => {
-            actionError.set(
-              err instanceof Error
-                ? err.message
-                : 'Could not mark job as paid.',
-            );
-          });
+        share.focusLink();
       }
     }),
   );
@@ -640,6 +951,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     'No jobs yet — convert a won opportunity or drag one onto the calendar.',
   );
   const errorNode = el('p', {
+    tabindex: '-1',
     'data-bn-error': '',
     role: 'alert',
     hidden: true,
@@ -647,15 +959,52 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   // Surfaces row-action and calendar drag/drop failures. Rendered above the
   // List/Calendar tabs (not inside `listView`) so it stays visible whichever
   // tab is active when the failure happens.
-  const actionErrorNode = el('p', {
+  const actionErrorNode = el('div', {
+    tabindex: '-1',
     'data-bn-error': '',
     role: 'alert',
     hidden: true,
     'data-testid': 'jobs-action-error',
   });
-  // The invoice link, once a job is marked invoiced (GP-008). Above the
-  // tabs, beside the error line, for the same reason.
-  const share = mountShareLink({ testId: 'jobs-share' });
+  // A link belongs to the list where it was requested. Leaving that list
+  // also invalidates a pending reply, even if the operator later returns.
+  let invoiceJobId: string | undefined;
+  const share = mountShareLink({
+    testId: 'jobs-share',
+    close: {
+      label: 'Close invoice link',
+      returnFocus() {
+        // A refresh replaces the rows. Find the same job, never an adjacent
+        // action such as Mark paid, even if the invoice is no longer listed.
+        const link = Array.from(
+          tableWrap.querySelectorAll<HTMLAnchorElement>('[data-bn-row-link]'),
+        ).find((item) => item.pathname === `/jobs/${invoiceJobId}`);
+        const trigger = link
+          ?.closest('tr')
+          ?.querySelector<HTMLButtonElement>(
+            'button[data-action="copy-invoice-link"]:not([aria-disabled="true"])',
+          );
+        const target =
+          trigger ??
+          link ??
+          tabs.element.querySelector<HTMLElement>(
+            '[role="tab"][aria-selected="true"]',
+          );
+        if (!target) return;
+        target.focus();
+        target.scrollIntoView({ block: 'center' });
+      },
+    },
+  });
+  function showInvoice(job: Job, link: ShareLink): void {
+    invoiceJobId = job.id;
+    share.show(link, SHARE_HEADING, `Job ${job.jobNumber}`);
+  }
+  let listRevision = 0;
+  function leaveInvoiceList(): void {
+    listRevision++;
+    share.hide();
+  }
   cleanups.push(share.dispose);
   const loadingNode = el(
     'p',
@@ -666,7 +1015,10 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     page,
     total,
     perPage: DEFAULT_PER_PAGE,
-    onPage: (next) => page.set(next),
+    onPage: (next) => {
+      leaveInvoiceList();
+      page.set(next);
+    },
     testId: 'jobs',
     label: 'Job pages',
     noun: 'jobs',
@@ -828,7 +1180,10 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
         content: calendarView,
       },
     ],
-    onChange: (id) => view.set(id === 'calendar' ? 'calendar' : 'list'),
+    onChange: (id) => {
+      if (id === 'calendar') leaveInvoiceList();
+      view.set(id === 'calendar' ? 'calendar' : 'list');
+    },
   });
   cleanups.push(
     tabs.dispose,
@@ -838,7 +1193,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     // Keep the address bar honest: a view toggle or a week change is not a
     // navigation (no back-button step), so replaceState, not pushState.
     effect(() => {
-      const search = jobsUrlSearch(view(), weekStart());
+      const search = jobsUrlSearch(view(), weekStart(), page());
       const { pathname, hash } = window.location;
       const next = `${pathname}${search}${hash}`;
       if (window.location.search !== search) {
@@ -895,6 +1250,16 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
         return from >= start && from < weekEnd;
       });
       clear(calendarHost);
+      if (scheduleResource.error()) {
+        calendarHost.append(
+          el(
+            'p',
+            { role: 'alert', 'data-bn-error': '' },
+            'Could not load the schedule. Refresh before changing dates.',
+          ),
+        );
+        return;
+      }
       calendarHost.append(
         fromHtml(
           renderCalendar({
@@ -941,7 +1306,8 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     },
     onSubmit: async () => {
       const f = form();
-      panel.inputs.get('title')?.removeAttribute('aria-invalid');
+      for (const input of panel.inputs.values())
+        input.removeAttribute('aria-invalid');
       panel.opportunitySelect.select.removeAttribute('aria-invalid');
       panel.customerSelect.select.removeAttribute('aria-invalid');
       const reject = (
@@ -966,6 +1332,27 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
         reject(panel.customerSelect.select, 'Choose a customer.');
         return;
       }
+      const start = dateTimeLocalToIso(f.scheduledStart);
+      const end = dateTimeLocalToIso(f.scheduledEnd);
+      // A clock change can silently move a nonexistent local hour forward.
+      if (!start || toDateTimeLocal(new Date(start)) !== f.scheduledStart) {
+        reject(
+          panel.inputs.get('scheduledStart'),
+          'Choose a valid local start time.',
+        );
+        return;
+      }
+      if (
+        !end ||
+        toDateTimeLocal(new Date(end)) !== f.scheduledEnd ||
+        end <= start
+      ) {
+        reject(
+          panel.inputs.get('scheduledEnd'),
+          'Choose a valid local end time after the start.',
+        );
+        return;
+      }
       submitting.set(true);
       submitError.set(null);
       try {
@@ -979,8 +1366,8 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
             state: f.state,
             zip: f.zip,
           },
-          scheduledStart: new Date(f.scheduledStart).toISOString(),
-          scheduledEnd: new Date(f.scheduledEnd).toISOString(),
+          scheduledStart: start,
+          scheduledEnd: end,
           notes: f.notes,
           status: 'scheduled',
           // Omitted, not '', when unassigned: the API wants a UUID or nothing.
@@ -1032,40 +1419,105 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     effect(() => {
       const message = actionError();
       toggleAttr(actionErrorNode, message === null, 'hidden');
-      if (message) actionErrorNode.textContent = message;
+      if (!message || typeof message === 'string') {
+        actionErrorNode.textContent = message ?? '';
+        return;
+      }
+      actionErrorNode.replaceChildren(
+        el(
+          'div',
+          {},
+          el('strong', {}, 'Job ' + message.jobNumber + ' total changed'),
+          el(
+            'span',
+            {},
+            'We did not issue this invoice. Review the updated job before invoicing.',
+          ),
+        ),
+        el(
+          'dl',
+          { 'data-bn-billing-summary': '', 'data-variant': 'comparison' },
+          el('dt', {}, 'Reviewed'),
+          el('dd', {}, formatCents(message.reviewed)),
+          el('dt', {}, 'Updated'),
+          el('dd', {}, el('strong', {}, formatCents(message.current))),
+        ),
+      );
     }).dispose,
   );
 
   cleanups.push(
     effect(() => {
-      const list = jobs();
       const isLoading = jobsResource.loading();
       const err = jobsResource.error();
+      const current = page();
+      const meta = jobsResource.data()?.meta;
+      const list = err || (isLoading && meta?.page !== current) ? [] : jobs();
+      if (
+        !err &&
+        !isLoading &&
+        meta &&
+        !list.length &&
+        current > pageCount(meta.total, DEFAULT_PER_PAGE)
+      ) {
+        // The last row may have been removed while the job was open.
+        // The table effect reads page, so adjust it only after this render.
+        queueMicrotask(() => {
+          if (
+            disposed ||
+            page.peek() !== current ||
+            jobsResource.data.peek()?.meta !== meta
+          )
+            return;
+          leaveInvoiceList();
+          const { pathname, search } = window.location;
+          if (window.location.hash.startsWith('#job-'))
+            window.history.replaceState(
+              window.history.state,
+              '',
+              pathname + search,
+            );
+          page.set(pageCount(meta.total, DEFAULT_PER_PAGE));
+        });
+        return;
+      }
       toggleAttr(loadingNode, !(isLoading && list.length === 0), 'hidden');
       toggleAttr(errorNode, err === null, 'hidden');
-      if (err) errorNode.textContent = `Could not load jobs: ${err.message}`;
+      if (err)
+        errorNode.textContent =
+          'Could not load jobs. Refresh before making changes.';
       const hasData = list.length > 0;
       toggleAttr(empty, isLoading || err !== null || hasData, 'hidden');
       toggleAttr(tableWrap, !hasData, 'hidden');
 
       const names = userNames();
+      // A late team response rebuilds the rows with the assigned names.
+      const focusedPath = tableWrap.querySelector<HTMLAnchorElement>(
+        'a[data-bn-row-link]:focus',
+      )?.pathname;
       mountTable(tableWrap, {
-        columns: jobColumns((job) =>
-          job.assignedTo ? names.get(job.assignedTo) : undefined,
+        columns: jobColumns(
+          (job) => (job.assignedTo ? names.get(job.assignedTo) : undefined),
+          jobsPageSearch(current),
         ),
         rows: list,
       });
+      wireJobLinks(tableWrap, focusedPath);
+      syncRowActions();
     }).dispose,
   );
 
   return {
     element: root,
     dispose: () => {
+      disposed = true;
+      dismissBillingReview();
       closeReviewDialog();
       jobsResource.dispose();
       scheduleResource.dispose();
       wonOppsResource.dispose();
       usersResource.dispose();
+      workspaceResource.dispose();
       for (const fn of cleanups) fn();
     },
   };
@@ -1079,13 +1531,14 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
  */
 function jobColumns(
   assigneeName: (job: Job) => string | undefined,
+  search: string,
 ): readonly TableColumn<Job>[] {
   return [
     {
       key: 'job',
       label: 'Job',
       value: (job) => job.title,
-      href: (job) => `/jobs/${job.id}`,
+      href: (job) => `/jobs/${job.id}${search}`,
       cell: (job, td) => fill(td, ...twoLines(job.title, job.jobNumber)),
     },
     {
@@ -1114,7 +1567,7 @@ function jobColumns(
     },
     {
       key: 'total',
-      label: 'Total',
+      label: 'Job value',
       value: jobValue,
       align: 'end',
     },
@@ -1125,21 +1578,6 @@ function jobColumns(
       cell: (job, td) => fill(td, jobActions(job)),
     },
   ];
-}
-
-/**
- * The PATCH that moves a job along. `actualStart` / `actualEnd` are written
- * with the status, not left for later: the Technicians report computes a
- * job's duration from the pair and shows nothing for a job missing either,
- * so a status-only transition would leave that report empty forever.
- */
-export function jobTransition(
-  action: 'start' | 'finish',
-  now: Date = new Date(),
-): Partial<Job> {
-  return action === 'start'
-    ? { status: 'in_progress', actualStart: now.toISOString() }
-    : { status: 'completed', actualEnd: now.toISOString() };
 }
 
 function scheduledLabel(job: Job): string {
@@ -1219,7 +1657,7 @@ function jobActions(job: Job): HTMLElement {
       actionButton({
         action: 'copy-invoice-link',
         id: job.id,
-        label: 'Copy invoice link',
+        label: 'Show invoice link',
         variant: 'ghost',
         testId: `jobs-invoice-link-${job.id}`,
       }),
@@ -1229,7 +1667,7 @@ function jobActions(job: Job): HTMLElement {
 }
 
 /**
- * The message a contractor sends to ask for a review. Greenput never sends
+ * The message a contractor sends to ask for a review. GreenPut never sends
  * it (GP-008: links, not sending); it is shown to copy, and the request is
  * recorded as pending.
  */

@@ -127,6 +127,9 @@ describe('mountDetail', () => {
       mount.element.querySelector('[data-bn-loading]')?.hasAttribute('hidden'),
     ).toBe(true);
     expect(q('thing-detail-heading').textContent).toBe('Widget');
+    expect(
+      q('thing-detail-heading').closest('[data-bn-record-heading]'),
+    ).not.toBeNull();
     expect(q('thing-detail-back').getAttribute('href')).toBe('/things');
     expect(q('thing-detail-field-name').textContent).toBe('Widget');
     // The decorator replaced the text.
@@ -193,6 +196,7 @@ describe('mountDetail', () => {
       false,
     );
     expect(q('thing-detail-field-phone').textContent).toBe('tel 777');
+    expect(document.activeElement).toBe(q('thing-detail-edit'));
     expect(q('thing-detail-notice').textContent).toBe('Changes saved.');
     expect(visible('thing-detail-notice')).toBe(true);
   });
@@ -204,10 +208,12 @@ describe('mountDetail', () => {
     await tick();
     q('thing-detail-edit').click();
     await tick();
+    expect(document.activeElement).toBe(q('f-name'));
     q<HTMLInputElement>('f-phone').value = '777';
     q('panel-cancel').click();
     await tick();
     expect(h.saved).toEqual([]);
+    expect(document.activeElement).toBe(q('thing-detail-edit'));
     expect(mount.element.querySelector('[data-bn-panel]')).toBeNull();
     expect(q('thing-detail-field-phone').textContent).toBe('tel 555');
   });

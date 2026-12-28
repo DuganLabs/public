@@ -1,7 +1,8 @@
 // Exercise the existing account, owner schedule, job, invoice and payment handlers
 // against one in-memory business database. No network, provider or live binding.
 // HIPOWER_INVOICE_BROWSER=1 additionally replays the three exact response bodies
-// with their delivered policies in offline Chromium.
+// with their delivered policies in offline Chromium. GREENPUT_CONTRACTOR_BROWSER=1
+// adds the linked protected browser journey using the compiled platform dist.
 import { iconReference as disclosureIcon } from '../../../libs/basenative/src/icon-reference.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -66,10 +67,10 @@ async function serviceOperator(site, user) {
       delete: async key => sessions.delete(key),
     },
   };
-  const read = (path, command) => apiWorker.fetch(
+  const read = (path, command, method = 'POST') => apiWorker.fetch(
     new Request(api + path, {
       headers: { origin: portal, cookie: 'gp_session=fixture', 'content-type': 'application/json', 'cf-connecting-ip': ip },
-      ...(command ? { method: 'POST', body: JSON.stringify(command) } : {}),
+      ...(command ? { method, body: JSON.stringify(command) } : {}),
     }), env, { waitUntil() {}, passThroughOnException() {} },
   );
   const settings = await read('/api/workspace');
@@ -80,7 +81,7 @@ async function serviceOperator(site, user) {
   return read;
 }
 
-async function publishReplacement(site, user, width) {
+async function publishReplacement(site, user, width, browser = serviceBrowser) {
   const read = await serviceOperator(site, user);
   const catalog = await read('/api/services');
   expect(catalog.status).toBe(200);
@@ -93,7 +94,7 @@ async function publishReplacement(site, user, width) {
   expect(preview.status).toBe(200);
   expect(await preview.json()).toMatchObject({ data: { appointmentMinutes: 90, low: 285, high: 315 } });
   let data;
-  if (serviceBrowser && width) {
+  if (browser && width) {
     const { publishService } = await import('./_service-authoring.mjs');
     data = await publishService({ site, width, api, portal, user, definition, expectedRevision: previous.revision, read });
     expect(data).toMatchObject({ revision: 2, status: 'published' });
@@ -596,6 +597,103 @@ async function inspectInvoices(frames, site) {
   }
 }
 
+function isolatedBusiness(cleanup) {
+  return requestFixture(
+    {
+      after: (cb) => cleanup.unshift(cb),
+      mock: {
+        method(target, key, fn) {
+          const spy = vi.spyOn(target, key).mockImplementation(fn);
+          cleanup.unshift(() => spy.mockRestore());
+        },
+      },
+    },
+    { approved: false },
+  );
+}
+
+if (process.env.GREENPUT_CONTRACTOR_BROWSER === '1') {
+  it.each([390, 1440])(
+    'links a private service to a confirmed appointment and reviewed invoice at %i',
+    async (width) => {
+      const cleanup = [];
+      const after = (callback) => cleanup.unshift(callback);
+      const user = { id: 'tester', workspaceId: 'test-business', role: 'owner' };
+      try {
+        const site = await isolatedBusiness(cleanup);
+        const db = site.portal;
+        const day = 86400000;
+        db.prepare('UPDATE consumer_data_policies SET access_ms=?,retention_ms=?').run(4 * day, 5 * day);
+        const revision = await publishReplacement(site, user, width, true);
+        const { reviewAppointment } = await import('./_customer-journey.mjs');
+        const { path, start, book, checkInvoice } = await reviewAppointment({ site, width, after });
+        expect((await book()).status).toBe(303);
+        // Replay the original confirmed POST, without a second UI submission.
+        expect((await book()).status).toBe(303);
+        const job = db
+          .prepare(
+            `SELECT j.* FROM consumer_service_requests r
+        JOIN consumer_service_bookings b ON b.request_id=r.id
+        JOIN jobs j ON j.id=b.job_id AND j.customer_id=r.customer_id
+        JOIN pricing_quote_sessions q ON q.id=r.session_id AND q.fsm_version_id=r.revision_id AND q.workspace_id=j.workspace_id
+        WHERE r.id=? AND r.revision_id=?`,
+          )
+          .get(path.split('/').at(-1), revision);
+        expect(job).toMatchObject({
+          workspace_id: user.workspaceId,
+          customer_id: 'linked',
+          status: 'scheduled',
+          total: 30000,
+        });
+        expect(Date.parse(job.scheduled_start)).toBe(Date.parse(start));
+        expect(Date.parse(job.scheduled_end) - Date.parse(start)).toBe(90 * 60000);
+        const { confirmWork } = await import('./_contractor-journey.mjs');
+        const time = new Date(Date.parse(start) + 5 * 60000);
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(time);
+        const read = await serviceOperator(site, user);
+        await confirmWork({
+          width,
+          api,
+          portal,
+          job,
+          read,
+          advance: (minutes) => vi.setSystemTime(Date.now() + minutes * 60000),
+        });
+        await checkInvoice();
+        const issued = db
+          .prepare('SELECT status,total,actual_start,actual_end,invoiced_at FROM jobs WHERE id=?')
+          .get(job.id);
+        expect(issued).toMatchObject({ status: 'invoiced', total: 30000, actual_start: time.toISOString() });
+        expect(Date.parse(issued.actual_end) - Date.parse(issued.actual_start)).toBe(40 * 60000);
+        expect(Date.parse(issued.invoiced_at)).toBeGreaterThan(Date.parse(issued.actual_end));
+        for (const table of [
+          'consumer_service_requests',
+          'pricing_quote_sessions',
+          'consent_records',
+          'jobs',
+          'lead_meter_events',
+        ]) {
+          expect(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, table).toBe(1);
+        }
+        expect(
+          db.prepare("SELECT count(*) AS n FROM activity_log WHERE entity_id=? AND action='invoiced'").get(job.id).n,
+        ).toBe(1);
+        expect(db.prepare('SELECT count(*) AS n FROM payments').get().n).toBe(0);
+        expect(db.prepare('SELECT job_id,status,payment_status FROM lead_meter_events').get()).toMatchObject({
+          job_id: job.id,
+          status: 'pending',
+          payment_status: null,
+        });
+      } finally {
+        vi.useRealTimers();
+        for (const close of cleanup) await close();
+      }
+    },
+    120000,
+  );
+}
+
 it.each(['confirm', 'manual', 'direct finish', 'credit'])(
   'merchant and customer evidence for one linked booking, %s',
   async (action) => {
@@ -605,18 +703,7 @@ it.each(['confirm', 'manual', 'direct finish', 'credit'])(
     const workspaceId = 'test-business';
     const user = { workspaceId, id: 'tester', role: 'owner' };
     try {
-      const site = await requestFixture(
-        {
-          after: (cb) => cleanup.unshift(cb),
-          mock: {
-            method(target, key, fn) {
-              const spy = vi.spyOn(target, key).mockImplementation(fn);
-              cleanup.unshift(() => spy.mockRestore());
-            },
-          },
-        },
-        { approved: false },
-      );
+      const site = await isolatedBusiness(cleanup);
       const configured = await workspaceRouter.fetch(
         Object.assign(
           new Request(api + '/api/workspace', {

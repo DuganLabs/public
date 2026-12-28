@@ -47,9 +47,7 @@ async function checkRail(page, width) {
   }
 }
 
-export async function publishService({ site, width, api, portal, user, definition, expectedRevision, withdraw, read }) {
-  const first = expectedRevision === 0;
-  const revision = expectedRevision + 1;
+export function platformAssets() {
   const assets = new Map();
   const types = {
     '.js': 'text/javascript',
@@ -66,6 +64,13 @@ export async function publishService({ site, width, api, portal, user, definitio
     const contentType = types[extname(name)];
     if (contentType) assets.set('/' + name, { contentType, body: readFileSync(new URL(name, app)) });
   }
+  return { assets, csp };
+}
+
+export async function publishService({ site, width, api, portal, user, definition, expectedRevision, withdraw, read }) {
+  const first = expectedRevision === 0;
+  const revision = expectedRevision + 1;
+  const { assets } = platformAssets();
   const phone = width === 390;
   const reverse = process.env.GREENPUT_REVERSE_SCHEMES === '1';
   const colorScheme = phone !== reverse ? 'light' : 'dark';

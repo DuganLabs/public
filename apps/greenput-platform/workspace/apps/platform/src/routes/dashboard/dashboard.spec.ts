@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, assert, describe, expect, it } from 'vitest';
 import type { DashboardStats, Job } from '@greenput/shared/models';
 import { renderDashboardRoute } from './dashboard.js';
 import {
@@ -72,22 +72,28 @@ describe('renderDashboardRoute', () => {
     ).toBe('8');
     expect(
       view.element.querySelector('[data-bn-kpi="revenue"] dd')?.textContent,
-    ).toBe('$18,450');
+    ).toBe('$18,450.00');
     expect(
       view.element.querySelector('[data-bn-kpi="conversion"] dd')?.textContent,
     ).toBe('64%');
+    expect(
+      view.element.querySelector('[data-bn-kpi="conversion"]')?.textContent,
+    ).toContain('Leads from the last 90 days');
+    expect(
+      view.element.querySelector('[data-bn-kpi="jobs"]')?.textContent,
+    ).toContain('3 overdue or due in the next 7 days');
+    expect(
+      view.element.querySelector('[data-bn-kpi="leads"]')?.textContent,
+    ).toContain('Since month start (UTC).');
 
     const items = view.element.querySelectorAll('[data-bn-activity-item]');
     expect(items).toHaveLength(2);
     expect(items[0]?.textContent).toMatch(/Lead created by Mike Torres/);
   });
 
-  /* GP-007. The run sheet is the screen a contractor has open on site, so
-     the job's next step lives on it: Start on a scheduled job, Finish on a
-     running one, and the sheet re-renders from the reloaded list. */
-  it('puts Start / Finish on the run sheet and PATCHes the transition', async () => {
+  function todayJob(partial: Partial<Job>): Job {
     const now = new Date();
-    const todayJob = (partial: Partial<Job>): Job => ({
+    return {
       id: 'j1',
       opportunityId: 'o1',
       customerId: 'c1',
@@ -104,19 +110,51 @@ describe('renderDashboardRoute', () => {
       updatedAt: '2026-04-15T00:00:00Z',
       createdBy: 'u1',
       ...partial,
+    };
+  }
+
+  it('links to the specific job and returns keyboard focus there after Finish removes its button', async () => {
+    const fake = createFakeFetch();
+    let job = todayJob({ status: 'in_progress' });
+    fake.respond('/api/dashboard/stats', () => jsonResponse({ data: STATS }));
+    fake.respond('/api/jobs/j1', () => {
+      job = { ...job, status: 'completed' };
+      return jsonResponse({ data: job });
     });
+    fake.respond('/api/jobs', () => jsonResponse({ data: [job] }));
+    const view = renderDashboardRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    await tick();
+    const finish = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid="run-finish-j1"]',
+    );
+    assert(finish);
+    finish.focus();
+    finish.click();
+    await tick();
+    await tick();
+    const row = view.element.querySelector('[data-bn-run-item]');
+    const link = row?.querySelector('a[data-bn-row-link]');
+    expect(link?.getAttribute('href')).toBe('/jobs/j1?from=today');
+    expect(link?.textContent).toContain('Panel upgrade');
+    expect(link?.textContent).toContain('JOB-001');
+    expect(row?.querySelector('[data-bn-row-actions]')).toBeNull();
+    expect(document.activeElement).toBe(link);
+    expect(fake.calls.filter((call) => call.method === 'PATCH')).toHaveLength(
+      1,
+    );
+  });
+
+  /* GP-007. The run sheet is the screen a contractor has open on site, so
+     the job's next step lives on it: Start on a scheduled job, Finish on a
+     running one, and the sheet re-renders from the reloaded list. */
+  it('puts Start / Finish on the run sheet and PATCHes the transition', async () => {
     let status: Job['status'] = 'scheduled';
     const fake = createFakeFetch();
     fake.respond('/api/dashboard/stats', () => jsonResponse({ data: STATS }));
     fake.respond('/api/jobs/j1', () => {
-      if (status === 'in_progress') {
-        return new Response(
-          JSON.stringify({
-            error: { code: 'JOB_CHANGED', message: 'The job changed.' },
-          }),
-          { status: 409, headers: { 'Content-Type': 'application/json' } },
-        );
-      }
       status = 'in_progress';
       return jsonResponse({ data: todayJob({ status }) });
     });
@@ -136,12 +174,12 @@ describe('renderDashboardRoute', () => {
     const start = view.element.querySelector(
       '[data-testid="run-start-j1"]',
     ) as HTMLElement | null;
-    expect(start).not.toBeNull();
+    assert(start);
     expect(
       view.element.querySelector('[data-testid="run-finish-j1"]'),
     ).toBeNull();
 
-    start!.click();
+    start.click();
     await tick();
     await tick();
     const patched = fake.calls.find(
@@ -161,21 +199,219 @@ describe('renderDashboardRoute', () => {
     expect(
       view.element.querySelector('[data-testid="run-start-j1"]'),
     ).toBeNull();
-    // A refused Finish must reach the visible run sheet.
+  });
+
+  it('finishes a reopened job from the run sheet without replacing its recorded interval', async () => {
+    const fake = createFakeFetch();
+    const row = todayJob({
+      status: 'in_progress',
+      actualStart: '2026-04-07T10:00:00Z',
+      actualEnd: '2026-04-07T11:00:00Z',
+    });
+    fake.respond('/api/dashboard/stats', () => jsonResponse({ data: STATS }));
+    fake.respond('/api/jobs/j1', () =>
+      jsonResponse({ data: { ...row, status: 'completed' } }),
+    );
+    fake.respond('/api/jobs', () => jsonResponse({ data: [row] }));
+    const view = renderDashboardRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    await tick();
     const finish = view.element.querySelector<HTMLButtonElement>(
       '[data-testid="run-finish-j1"]',
     );
-    finish?.click();
+    assert(finish);
+    finish.click();
     await tick();
     await tick();
-    const error = view.element.querySelector(
-      '[data-bn-run-error][role="alert"]',
-    );
-    expect(error?.hasAttribute('hidden')).toBe(false);
-    expect(error?.textContent).toContain('The job changed.');
+    expect(fake.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+      status: 'completed',
+    });
   });
 
-  it('flags revenue trend as down when growth is negative', async () => {
+  it('announces an unconfirmed Start once and lets the operator retry after a fresh read', async () => {
+    const fake = createFakeFetch();
+    let attempts = 0;
+    let status: Job['status'] = 'scheduled';
+    fake.respond('/api/dashboard/stats', () => jsonResponse({ data: STATS }));
+    fake.respond('/api/jobs/j1', () => {
+      if (++attempts === 1) {
+        return jsonResponse(
+          { error: { code: 'conflict', message: 'Internal detail' } },
+          { status: 409 },
+        );
+      }
+      status = 'in_progress';
+      return jsonResponse({ data: todayJob({ status }) });
+    });
+    fake.respond('/api/jobs', () =>
+      jsonResponse({
+        data: [
+          todayJob({ status, total: 28001 }),
+          todayJob({ id: 'j2', jobNumber: 'JOB-002', status: 'paid' }),
+        ],
+      }),
+    );
+    const view = renderDashboardRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.appendChild(view.element);
+    await tick();
+    const sheet = view.element.querySelector(
+      '[aria-labelledby="dash-runsheet"]',
+    );
+    assert(sheet);
+    const alert = sheet.querySelector('[role="alert"]');
+    const start = () => {
+      const control = sheet.querySelector<HTMLButtonElement>(
+        '[data-testid="run-start-j1"]',
+      );
+      assert(control);
+      return control;
+    };
+    const button = start();
+    button.focus();
+    button.click();
+    button.click();
+    await tick();
+    await tick();
+    expect(alert?.textContent).toMatch(/confirm.*Start.*JOB-001/);
+    expect(alert?.textContent).not.toContain('Internal detail');
+    expect(alert?.hasAttribute('hidden')).toBe(false);
+    expect(attempts).toBe(1);
+    expect(
+      fake.calls.filter(
+        (c) => c.method === 'GET' && c.url.includes('/api/jobs'),
+      ),
+    ).toHaveLength(2);
+    expect(start().matches(':disabled, [aria-disabled="true"]')).toBe(false);
+    expect(document.activeElement).toBe(start());
+
+    start().click();
+    await tick();
+    await tick();
+    expect(attempts).toBe(2);
+    expect(alert?.textContent).toBe('');
+    expect(sheet.querySelector('[data-testid="run-finish-j1"]')).not.toBeNull();
+    expect(sheet.querySelector('[data-bn-run-meta]')?.textContent).toContain(
+      '$280.01',
+    );
+    expect(
+      view.element.querySelector('[data-bn-need-value]')?.textContent,
+    ).toBe('$280.01');
+    expect(sheet.querySelector('[data-bn-status="paid"]')?.textContent).toBe(
+      'Marked paid',
+    );
+  });
+
+  it('withholds stale Finish actions when the update cannot be rechecked', async () => {
+    const fake = createFakeFetch();
+    let finished = false;
+    fake.respond('/api/dashboard/stats', () => jsonResponse({ data: STATS }));
+    fake.respond('/api/jobs/j1', () => {
+      finished = true;
+      return jsonResponse({ data: todayJob({ status: 'completed' }) });
+    });
+    fake.respond('/api/jobs', () =>
+      finished
+        ? jsonResponse({}, { status: 503 })
+        : jsonResponse({ data: [todayJob({ status: 'in_progress' })] }),
+    );
+    const view = renderDashboardRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.appendChild(view.element);
+    await tick();
+    const finish = '[data-testid="run-finish-j1"]';
+    const button = view.element.querySelector<HTMLButtonElement>(finish);
+    assert(button);
+    button.click();
+    await tick();
+    await tick();
+    expect(view.element.querySelector('[role="alert"]')?.textContent).toMatch(
+      /refresh/i,
+    );
+    expect(view.element.querySelector(finish)).toBeNull();
+    expect(fake.calls.filter((c) => c.method === 'PATCH')).toHaveLength(1);
+    expect(
+      view.element.querySelector('[data-bn-kpi="jobs"] dd')?.textContent,
+    ).toBe('8');
+  });
+
+  it('shows the value of jobs marked paid without asserting a payment or inventing an actor', async () => {
+    const fake = createFakeFetch();
+    const mark = {
+      id: 'activity-1',
+      entity_type: 'job',
+      entity_id: 'j1',
+      action: 'paid',
+      meta: null,
+      created_at: new Date().toISOString(),
+      first_name: '',
+      last_name: '',
+    };
+    fake.respond('/api/dashboard/stats', () =>
+      jsonResponse({
+        data: {
+          ...STATS,
+          revenue: { thisMonth: 28001, growth: null },
+          activity: [
+            mark,
+            {
+              ...mark,
+              id: 'activity-2',
+              first_name: 'Sample',
+              last_name: 'Operator',
+            },
+          ],
+        },
+      }),
+    );
+    fake.respond('/api/jobs', () => jsonResponse({ data: [] }));
+    const view = renderDashboardRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    await tick();
+    const card = view.element.querySelector('[data-bn-kpi="revenue"]');
+    expect(card?.getAttribute('aria-label')).toBe('Jobs marked paid');
+    expect(card?.querySelector('dt')?.textContent).toBe('Jobs marked paid');
+    expect(card?.querySelector('dd')?.textContent).toBe('$280.01');
+    expect(card?.textContent).toContain(
+      'Since month start (UTC). This status does not confirm a payment.',
+    );
+    expect(card?.querySelector('[data-bn-trend]')).toBeNull();
+    const activity = view.element.querySelectorAll('[data-bn-activity-text]');
+    expect(activity[0]?.textContent).toBe('Job marked paid');
+    expect(activity[1]?.textContent).toBe('Job marked paid by Sample Operator');
+  });
+
+  it('keeps a zero marked value distinct from an invoiced job with unknown payment status', async () => {
+    const fake = createFakeFetch();
+    fake.respond('/api/dashboard/stats', () =>
+      jsonResponse({
+        data: {
+          ...STATS,
+          revenue: { thisMonth: 0, growth: null },
+          activity: [],
+        },
+      }),
+    );
+    fake.respond('/api/jobs', () =>
+      jsonResponse({ data: [todayJob({ status: 'invoiced', total: 30000 })] }),
+    );
+    const view = renderDashboardRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    await tick();
+    expect(
+      view.element.querySelector('[data-bn-kpi="revenue"] dd')?.textContent,
+    ).toBe('$0.00');
+    expect(
+      view.element.querySelector('[data-bn-need-label]')?.textContent,
+    ).toBe('invoiced, no paid mark');
+    expect(
+      view.element.querySelector('[data-bn-need-value]')?.textContent,
+    ).toBe('$300.00');
+  });
+
+  it('flags a decrease in the value of jobs marked paid', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/dashboard/stats', () => jsonResponse({ data: STATS }));
     const deps = buildTestDeps({ fetch: fake.fetch });

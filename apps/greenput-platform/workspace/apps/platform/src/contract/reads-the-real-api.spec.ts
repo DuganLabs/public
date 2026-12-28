@@ -1533,8 +1533,15 @@ VALUES ('li-d1', '${JOB_ID}', '200A panel replacement', 1, 220000, 220000);`);
     await settle();
 
     expect(
-      calls.find((c) => c.url === `/api/change-orders/${id}/approve`),
+      calls.find(
+        (c) =>
+          c.method === 'POST' &&
+          c.url === `/api/change-orders/${id}/approve/reviewed`,
+      ),
     ).toMatchObject({ status: 200 });
+    expect(
+      calls.some((c) => c.url === `/api/change-orders/${id}/approve`),
+    ).toBe(false);
     // The route re-read the job: 265213 + 79500, and the new line is there.
     expect(q('job-detail-field-total').textContent).toBe('$3,447.13');
     expect(q('job-detail-line-items').textContent).toContain(
