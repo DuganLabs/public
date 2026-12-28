@@ -1,11 +1,11 @@
 /* Local review of a trusted, prebuilt T4BS Pages directory. Running this file
-   without flags only inventories bytes. --check runs both offline suites on
+   without flags only inventories bytes. --check runs the offline suites on
    the existing build and checks the digest again. Neither step deploys. */
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { glassFonts } from "../../../../libs/basenative/src/liquid-glass.js";
 import { entry, snapshot as inspectPages } from "./pages-review.mjs";
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -38,12 +38,26 @@ async function checkBuild() {
   if (process.env.T4BS_ARTIFACT_SHA256 !== undefined) {
     assert.equal(receipt.tree, process.env.T4BS_ARTIFACT_SHA256, "different from supplied Pages digest");
   }
-  // Both browser suites independently compare their immutable inputs with
+  // The browser suites independently compare their immutable inputs with
   // this hash before importing the compiled Worker in their own process.
   process.env.T4BS_ARTIFACT_SHA256 = receipt.tree;
   const counts = {};
-  for (const [file, minimum] of [["operator-browser.mjs", 54], ["session-browser.mjs", 7]]) {
-    const path = fileURLToPath(new URL(file, import.meta.url));
+  const suites = [["operator-browser.mjs", 54], ["session-browser.mjs", 7]];
+  // Exercise both built applications together only when selected together.
+  // A standalone Pages build has no tenant module and cannot provide this proof.
+  let tenant;
+  if (existsSync("dist/apps/tenant-site-worker") || process.env.TENANT_WORKER_SHA256 !== undefined) {
+    const { fingerprint } = await import("../../../../services/tenant-site/test/_compiled-worker.mjs");
+    tenant = fingerprint().sha256;
+    if (process.env.TENANT_WORKER_SHA256 !== undefined) {
+      assert.equal(tenant, process.env.TENANT_WORKER_SHA256, "different tenant Worker");
+    }
+    process.env.TENANT_WORKER_SHA256 = tenant;
+    suites.push(["../../../../services/tenant-site/test/t4bs-play-browser.mjs", 4]);
+  }
+  for (const [relative, minimum] of suites) {
+    const file = relative.split("/").at(-1);
+    const path = fileURLToPath(new URL(relative, import.meta.url));
     let summary;
     for await (const { type, data } of run({ files: [path] })) {
       if (type === "test:fail") console.error(file, data.name, data.details.error?.message);
@@ -56,7 +70,8 @@ async function checkBuild() {
     console.log(file, counts[file], "passed");
   }
   assert.equal(snapshot().receipt.tree, receipt.tree, "Pages output changed during browser checks");
-  write({ status: "passed", counts, ...receipt });
+  write({ status: "passed", counts, tenant, ...receipt });
+  if (tenant) console.log("Compiled play tenant Worker SHA-256", tenant);
   console.log("T4BS compiled browser checks passed. Pages tree SHA-256", receipt.tree);
 }
 

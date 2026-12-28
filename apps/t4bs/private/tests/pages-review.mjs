@@ -49,11 +49,22 @@ function checkReport(report, receipt) {
   assert.deepEqual(report.digests, receipt.digests, "different Pages inventory");
 }
 
+function checkPair(report, tenant) {
+  assert.match(tenant, digest);
+  assert.equal(report.tenant, tenant, "compiled play used a different tenant Worker");
+  const count = report.counts["t4bs-play-browser.mjs"];
+  assert.ok(Number.isSafeInteger(count) && count >= 4, "incomplete compiled play coverage");
+}
+
 // No credentials or generated Worker imports. Keep this file OUTSIDE dist/apps.
 export function capture(root, env) {
   const report = load(join(root, "dist/audit/t4bs-operator/compiled/check.json"));
   const { receipt } = snapshot(join(root, "dist/apps", game));
   checkReport(report, receipt);
+  const plan = JSON.parse(env.T4BS_REVIEW);
+  if (report.tenant !== undefined || plan.production_apps.includes("tenant-site-worker")) {
+    checkPair(report, sha(readFileSync(join(root, "dist/apps/tenant-site-worker/index.js"))));
+  }
   const archive = env.ARCHIVE_DIGEST.replace(/^sha256:/, "");
   assert.match(archive, digest);
   assert.match(env.GITHUB_SHA, /^[0-9a-f]{40}$/);
@@ -61,7 +72,7 @@ export function capture(root, env) {
   const run = env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT;
   assert.match(run, /^[1-9]\d*-[1-9]\d*$/);
   return {
-    commit: env.GITHUB_SHA, run, archive, plan: JSON.parse(env.T4BS_REVIEW),
+    commit: env.GITHUB_SHA, run, archive, plan,
     config: sha(readFileSync(join(root, directory, "wrangler.toml"))),
     manifest: sha(readFileSync(join(root, directory, "deploy.json"))),
     report,
@@ -83,7 +94,7 @@ export function prepare({ root, evidence, expected, archive, extracted, output }
     // Neither a missing stage nor a forced or broader selection is accepted.
     assert.deepEqual(evidence.plan, { staging_apps: ["tenant-site-worker"],
       production_apps: ["tenant-site-worker", game], scope: "reconcile" });
-    assert.match(expected.liveTenant, digest);
+    checkPair(evidence.report, expected.liveTenant);
     assert.equal(sha(readFileSync(join(extracted, "shared/index.js"))), expected.liveTenant,
       "co-selected tenant module differs from production");
   } else {
