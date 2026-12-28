@@ -1,6 +1,11 @@
 import { html, raw, esc } from './escape.js';
 import { CSS } from './styles.js';
-import { icon } from './icons.js';
+import { icon, iconSprite } from './icons.js';
+import { iconReference } from './icon-reference.js';
+import { bnAccordion } from './accordion.js';
+import { bnAppearance, APPEARANCE_CSS, bnAppearanceScript } from './appearance.js';
+import { OWNER_PORTAL_CSS } from './owner-portal.js';
+import { GLASS_CSS, glassFontCss } from './liquid-glass.js';
 import { themeColors } from './brand.js';
 import { hasMark, inlineMark } from './logo.js';
 import { PRIVATE_FORM_PATH } from './auth/gate.js';
@@ -76,7 +81,7 @@ export function beaconTag(token, nonce) {
   return `<script defer nonce="${esc(nonce)}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
 }
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false }) {
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, mountedOwner = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
@@ -90,7 +95,7 @@ export function layout(c, { title, description, nonce, body, path = '/', noindex
 ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="${tc.light}">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${tc.dark}">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light dark">${bodyClass === 'owner-portal' ? bnAppearanceScript(nonce) : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-light.png" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
@@ -111,7 +116,7 @@ ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageU
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${ogUrl}">
-<style nonce="${nonce}">${raw(CSS)}${raw(themeVars(c.theme))}</style>
+<style nonce="${nonce}">${raw(CSS)}${raw(themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}</style>
 ${raw(orgJsonLd(c))}
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
@@ -139,7 +144,7 @@ function ownerBar(c, email, paths) {
     brandName: c.name,
     brandPill: 'Private',
     variant: 'bar',
-    trailing: html`<div class="who"><span>${email}</span><a href="${paths.logout}">Sign out</a></div>`,
+    trailing: html`<div class="who">${email ? html`<span>${email}</span>` : ''}<a href="${paths.logout}">Sign out</a></div>`,
   });
 }
 
@@ -602,23 +607,40 @@ export const mountPaths = (prefix) => {
   return { hub: p, leads: `${p}/leads`, csv: `${p}/leads.csv`, login: `${p}/login`, setup: `${p}/owner-setup`, logout: `${p}/logout`, auth: `${p}/api/auth` };
 };
 
+const ownerIcons = ['inbox', 'lock', 'layers', 'spark', 'trend', 'shield', 'calendar', 'clock', 'card', 'check', 'outward', 'arrow', 'back', 'down', 'system', 'light', 'dark'];
+const ownerIcon = (name, size) => iconReference(ownerIcons.includes(name) ? name : 'spark', size);
+
+function ownerPage(c, { nonce, email, paths, title, path, content }) {
+  const body = html`${raw(iconSprite(ownerIcons))}
+    ${ownerBar(c, null, paths)}
+    <main id="main" tabindex="-1" class="wrap page">${content}</main>
+    ${bnFooter({ className: 'owner-footer', content: html`<span>Signed in as <bdi>${email}</bdi></span>${bnAppearance()}` })}`;
+  return layout(c, { title: `${title} · ${c.name}`, description: 'Private area.', nonce, body, path,
+    bodyClass: 'owner-portal', noindex: true, mountedOwner: paths.hub === '/owner' });
+}
+
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {
   const st = stats ?? { total, last7: null, last1: null };
   const card = (href, ic, title, text, ext = false) => bnCard({
     variant: 'hub',
     href,
     rel: ext ? 'noopener' : undefined,
-    icon: raw(icon(ic, 18)),
+    icon: raw(ownerIcon(ic, 18)),
     title,
     subtitle: text,
-    trailingIcon: raw(icon('arrow', 16)),
+    trailingIcon: raw(ownerIcon(ext ? 'outward' : 'arrow', 18)),
   });
-  const body = html`<div class="app">
-${ownerBar(c, email, paths)}
-<main id="main" tabindex="-1" class="wrap page">
-  <h1>Welcome back</h1>
-  <p class="sub">Only you can see this. The public sees the coming-soon page.</p>
-  ${st.last7 === null ? '' : bnStatGrid({
+  const content = html`<div class="owner-heading">
+    <h1>Private hub</h1>
+    ${bnButton({ href: `https://${c.domain}/`, label: 'View public page', variant: 'ghost', size: 'medium',
+      rel: 'noopener', iconEnd: raw(ownerIcon('outward', 16)) })}
+  </div>
+  <p class="sub">${c.leadsScope === 'all' ? 'Confirmed signups across all sites' : `Confirmed signups on ${c.domain}`}</p>
+  ${st.unavailable ? bnAlert({
+    className: 'owner-retry', title: 'Signup counts unavailable',
+    message: 'Try again to see the latest totals. Your shortcuts are still available.',
+    actions: [{ href: paths.hub, label: 'Retry counts' }],
+  }) : st.last7 === null ? '' : bnStatGrid({
     ariaLabel: 'Signups',
     stats: [
       { label: 'Total signups', value: st.total },
@@ -626,17 +648,15 @@ ${ownerBar(c, email, paths)}
       { label: 'Last 24 hours', value: st.last1 },
     ],
   })}
-  <h2 class="hub-h">Shortcuts</h2>
+  <h2>Shortcuts</h2>
   ${bnSection({
     variant: 'hub',
-    content: html`${c.form === false && !c.privateForm && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', `${total} signup${total === 1 ? '' : 's'} from the coming-soon page${c.leadsScope === 'all' ? 's' : ''}`)}
+    content: html`${c.form === false && !c.privateForm && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', 'Review signups, search contacts and export CSV')}
     ${c.privateForm && paths === OWNER_PATHS ? card(PRIVATE_FORM_PATH, 'spark', 'Pilot lead form', 'Send a test lead through the live pipeline') : ''}
     ${links.map((l) => card(l.href, l.icon ?? 'layers', l.title, l.text))}
-    ${c.privateUrl && paths === LEGACY_PATHS ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}
-    ${card(`https://${c.domain}/`, 'spark', 'View public page', c.domain, true)}`,
-  })}
-</main></div>`;
-  return layout(c, { title: `Private · ${c.name}`, description: 'Private area.', nonce, body, path: paths.hub, noindex: true });
+    ${c.privateUrl && paths === LEGACY_PATHS ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}`,
+  })}`;
+  return ownerPage(c, { nonce, email, paths, title: 'Welcome back · Private hub', content, path: paths.hub });
 }
 
 /** Owner-only pilot lead form (content.privateForm): the public form, behind the owner login on private.<domain>. */
@@ -651,73 +671,128 @@ ${ownerBar(c, email, paths)}
   return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${CLIENT}</script>` });
 }
 
-const fmt = (iso) => {
-  const d = new Date(iso.endsWith('Z') ? iso : iso + 'Z');
-  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' });
-};
+const signupDate = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles',
+});
+const signupTime = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles',
+});
+function signedUp(iso) {
+  if (!iso) return 'Unknown';
+  const date = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(iso) ? iso : iso + 'Z');
+  if (Number.isNaN(date.getTime())) return 'Unknown';
+  return html`<time datetime="${date.toISOString()}">${signupDate.format(date)} <span>${signupTime.format(date)}</span></time>`;
+}
 
-// Subscribers by state (double opt-in). Shown only when some signup is not confirmed, so other tenants' views do not change.
 const STATE_LABELS = { confirmed: 'Confirmed', pending: 'Pending confirmation', unsubscribed: 'Unsubscribed', suppressed: 'Suppressed' };
 const REASON_LABELS = { hard_bounce: 'hard bounces', complaint: 'complaints', soft_bounce_limit: 'repeated soft bounces' };
 const stateLine = (states, suppression) => {
-  const entries = Object.entries(states ?? {});
+  const entries = Object.entries(states ?? {}).filter(([, n]) => n > 0);
   const listed = suppression?.total > 0;
-  if (!entries.some(([k, n]) => k !== 'confirmed' && n > 0) && !listed) return '';
-  const sup = listed ? ' Suppression list (all sites, hashed): ' + suppression.total + ' (' + Object.entries(REASON_LABELS).filter(([k]) => suppression[k] > 0).map(([k, l]) => suppression[k] + ' ' + l).join(', ') + ').' : '';
-  return html`<p class="sub" id="by-state">By state: ${entries.map(([k, n]) => (STATE_LABELS[k] ?? k) + ' ' + n).join(' · ')}. Only confirmed signups are counted and listed below.${sup}</p>`;
+  if (!entries.some(([k]) => k !== 'confirmed') && !listed) return '';
+  const reasons = Object.entries(REASON_LABELS).filter(([k]) => suppression?.[k] > 0)
+    .map(([k, l]) => suppression[k] + ' ' + l);
+  return html`${bnAccordion({ summary: html`Signup status${states?.pending ? ` · ${states.pending} pending confirmation` : ''}`, className: 'owner-states', id: 'by-state', content: html`
+    <dl>${entries.map(([k, n]) => html`<div><dt>${STATE_LABELS[k] ?? k}</dt><dd>${n}</dd></div>`)}</dl>
+    ${listed ? html`<p>Suppression list across all sites · ${suppression.total} hashed addresses${reasons.length ? ' (' + reasons.join(', ') + ')' : ''}.</p>` : ''}
+  ` })}`;
 };
 
-export function leadsView(c, { nonce, data, email, source, q, sources, paths = LEGACY_PATHS }) {
+// Keep one table and one set of column names. Skip optional columns when none
+// of the returned records supplied them. Mobile rows also omit empty fields.
+function leadRecords(leads, scopeAll) {
+  const optional = [['phone', 'Phone'], ['zip', 'ZIP'], ['interest', 'Interested in']];
+  const columns = optional.map(([key, label]) => ({ key, label, visible: leads.some(row => row[key]) }));
+  const nil = raw('<span class="nil"><span aria-hidden="true">—</span><span class="sr-only">None</span></span>');
+  const hide = raw(' hidden');
+  return html`<div class="owner-records" role="region" aria-label="Leads table">
+    <table class="table" role="table">
+      <caption class="sr-only">Leads, newest first. Times are Pacific.</caption>
+      <thead role="rowgroup"><tr role="row">
+        <th scope="col" role="columnheader">Contact</th>
+        ${columns.map(({ label, visible }) => html`<th scope="col" role="columnheader"${visible ? '' : hide}>${label}</th>`)}
+        <th scope="col" role="columnheader"${scopeAll ? '' : hide}>Site</th>
+        <th scope="col" role="columnheader">Signed up</th>
+      </tr></thead>
+      <tbody role="rowgroup">${leads.map(row => html`<tr role="row">
+        <th scope="row" role="rowheader">
+          <span data-label="Name">${row.name}</span>
+          <bdi data-label="Email">${row.email}</bdi>
+        </th>
+        ${columns.map(({ key, label, visible }) => html`<td role="cell" data-label="${label}"${visible ? '' : hide}
+            ${row[key] ? '' : raw('data-missing')}>${row[key] || nil}</td>`)}
+        <td role="cell" data-label="Site"${scopeAll ? '' : hide}>${bnBadge({ label: row.source, variant: 'src' })}</td>
+        <td role="cell" data-label="Signed up">${signedUp(row.created_at)}</td>
+      </tr>`)}</tbody>
+    </table>
+  </div>`;
+}
+
+export function leadsView(c, { nonce, data, email, source, q, sources = [], paths = LEGACY_PATHS, unavailable }) {
   const scopeAll = c.leadsScope === 'all';
-  const qs = (s) => {
-    const p = new URLSearchParams({ ...(s ? { source: s } : {}), ...(q ? { q } : {}) }).toString();
+  const selected = scopeAll ? source : '';
+  const query = q?.trim() || '';
+  const qs = (site, term = query) => {
+    const p = new URLSearchParams({ ...(site ? { source: site } : {}), ...(term ? { q: term } : {}) }).toString();
     return p ? `?${p}` : '';
   };
-  const nil = raw('<span class="nil"><span aria-hidden="true">—</span><span class="sr-only">None</span></span>');
-  const chips = scopeAll
-    ? html`<nav class="chips" aria-label="Filter by site">
-  ${bnButton({ href: `${paths.leads}${q ? `?q=${encodeURIComponent(q)}` : ''}`, label: 'All', variant: 'chip', ariaCurrent: !source ? 'page' : undefined })}
-  ${sources.map((s) => bnButton({ href: `${paths.leads}${qs(s)}`, label: s, variant: 'chip', ariaCurrent: s === source ? 'page' : undefined }))}
-</nav>`
-    : html`<span class="sub">Signups on ${c.domain}</span>`;
-  const rows = data.leads.length
-    ? data.leads.map((l) => html`<tr role="row"><td role="cell" data-label="Email">${l.email}</td><td role="cell" data-label="Name">${l.name || nil}</td><td role="cell" data-label="Phone">${l.phone || nil}</td><td role="cell" data-label="ZIP">${l.zip || nil}</td><td role="cell" data-label="Interested in">${l.interest || nil}</td><td role="cell" data-label="Site">${bnBadge({ label: l.source, variant: 'src' })}</td><td role="cell" data-label="Signed up"><time datetime="${l.created_at}">${fmt(l.created_at)}</time></td></tr>`)
-    : [html`<tr><td colspan="7" class="empty">No signups yet.</td></tr>`];
-  const body = html`<div class="app">
-${ownerBar(c, email, paths)}
-<main id="main" tabindex="-1" class="wrap page">
-  <a class="back-link" href="${paths.hub}">← Private hub</a>
-  <h1>Leads</h1>
-  <p class="sub">Interest captured by the coming-soon pages. Times are Pacific.</p>
-  ${stateLine(data.states, data.suppression)}
+  const chip = (site) => {
+    const active = site === (selected || '');
+    return bnButton({ href: paths.leads + qs(site), label: site || 'All', variant: 'chip',
+      ariaCurrent: active ? 'page' : undefined, icon: active ? raw(ownerIcon('check', 15)) : undefined });
+  };
+  const count = unavailable ? 0 : data.leads.length;
+  const heading = html`<a class="back-link" href="${paths.hub}">${raw(ownerIcon('back'))}Private hub</a>
+  <div class="owner-heading">
+    <h1>Leads</h1>
+    ${count ? bnButton({ href: paths.csv + qs(selected), label: 'Export CSV', variant: 'ghost', size: 'medium' }) : ''}
+  </div>
+  <p class="sub">${scopeAll && !selected ? 'Confirmed signups across all sites' : `Confirmed signups on ${selected || c.domain}`}</p>`;
+  if (unavailable) {
+    const csv = unavailable === 'csv';
+    const title = csv ? 'CSV unavailable' : 'Leads unavailable';
+    const actions = [{ href: (csv ? paths.csv : paths.leads) + qs(selected), label: csv ? 'Retry export' : 'Retry leads' }];
+    if (csv) actions.push({ href: paths.leads + qs(selected), label: 'Back to leads', variant: 'ghost' });
+    const content = html`${heading}${bnAlert({
+      className: 'owner-retry', title,
+      message: csv ? 'We could not prepare the download. Try again or return to the list.' : 'We could not load the signups. Try again in a moment.',
+      actions,
+    })}`;
+    return ownerPage(c, { nonce, email, paths, title, content, path: csv ? paths.csv : paths.leads });
+  }
+  const filtered = selected || query;
+  const content = html`${heading}
   ${bnStatGrid({
     ariaLabel: 'Lead metrics',
     stats: [
       { label: 'Total signups', value: data.stats.total },
       { label: 'Last 7 days', value: data.stats.last7 },
       { label: 'Last 24 hours', value: data.stats.last1 },
-      { label: 'Sites with signups', value: data.stats.sources },
+      ...(scopeAll && !selected ? [{ label: 'Sites with signups', value: data.stats.sources }] : []),
     ],
   })}
-  <div class="tools">
-    ${chips}
+  ${stateLine(data.states, data.suppression)}
+  ${scopeAll ? bnAccordion({ className: 'owner-states owner-filter', summary: html`Filter by site · ${selected || 'All sites'}`, content: html`<nav class="chips" aria-label="Filter by site">${chip('')}${sources.map(chip)}</nav>` }) : ''}
+  <div class="owner-tools">
+    <div><h2>${query ? 'Search results' : 'Recent signups'}</h2>
+      <p class="sub">${count === 500 ? 'Newest 500 shown' : `${count} ${count === 1 ? 'record' : 'records'}`} · Pacific time</p>
+    </div>
     <search>
       <form class="search" method="get" action="${paths.leads}">
-        ${source ? bnField({ type: 'hidden', name: 'source', value: source }) : ''}
+        ${selected ? bnField({ type: 'hidden', name: 'source', value: selected }) : ''}
         <label class="sr-only" for="q">Search leads</label>
-        <input id="q" name="q" type="search" value="${q ?? ''}" placeholder="Search email or name" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+        <input id="q" name="q" type="search" value="${query}" placeholder="Search email or name" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
         ${bnButton({ type: 'submit', label: 'Search', variant: 'ghost' })}
-        ${bnButton({ href: `${paths.csv}${qs(source)}`, label: 'Export CSV', variant: 'ghost' })}
+        ${query ? bnButton({ href: paths.leads + qs(selected, ''), label: 'Clear search', variant: 'borderless', size: 'medium' }) : ''}
       </form>
     </search>
   </div>
-  <div class="scroll" tabindex="0" role="region" aria-label="Leads table"><table class="table" role="table">
-    <caption class="sr-only">Leads, newest first</caption>
-    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Email</th><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Phone</th><th scope="col" role="columnheader">ZIP</th><th scope="col" role="columnheader">Interested in</th><th scope="col" role="columnheader">Site</th><th scope="col" role="columnheader">Signed up</th></tr></thead>
-    <tbody role="rowgroup">${rows}</tbody>
-  </table></div>
-</main></div>`;
-  return layout(c, { title: `Leads · ${c.name}`, description: 'Private leads view.', nonce, body, path: paths.leads, noindex: true });
+  ${count ? leadRecords(data.leads, scopeAll) : html`<div class="owner-empty">
+    ${raw(ownerIcon('inbox', 24))}
+    <h2>${filtered ? 'No matching signups' : 'No signups yet.'}</h2>
+    <p class="sub">${query ? 'Try another name or email address.' : selected ? 'Choose another site to see its signups.' : 'New signups appear here after email confirmation.'}</p>
+  </div>`}`;
+  return ownerPage(c, { nonce, email, paths, title: 'Leads', content, path: paths.leads });
 }
 
 // Progressive enhancement for the lead form. Turnstile's script is loaded

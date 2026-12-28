@@ -706,6 +706,31 @@ export function renderSitePage(manifest, pagePath = '/', runtimeHooks = {}) {
   return renderValidatedPage(manifest, page, css, runtimeHooks);
 }
 
+// A public preview carries only informational sections. Rebuild the document
+// rather than inheriting navigation, owner links, consent or action hooks.
+export function renderPublicPreview(source, path = '/') {
+  const page = source.pages.find(p => p.path === path);
+  if (!page) return null;
+  const sections = [];
+  for (const section of page.sections) {
+    if (section.type === 'hero') {
+      const { headline, heading, subheadline, description, eyebrow } = section.props ?? {};
+      sections.push({ ...section, props: { headline, heading, subheadline, description, eyebrow } });
+    } else if (section.type === 'points-grid' || section.type === 'legal-document') {
+      sections.push(section);
+    }
+  }
+  if (!sections.length) return null;
+  sections.unshift({ id: 'preview', type: 'status-indicator', props: {
+    label: 'Public preview', detail: 'Signups and live actions are disabled.',
+  } });
+  const { schemaVersion, siteId, siteName, lang, brand } = source;
+  return renderSitePage({
+    schemaVersion, siteId, siteName, lang, brand, header: { homeHref: '#main' },
+    pages: [{ path, template: page.template, meta: { ...page.meta, noindex: true }, sections }],
+  }, path);
+}
+
 export function compileSiteManifest(manifest, runtimeHooks = {}) {
   const validation = validateSiteManifest(manifest);
   if (!validation.valid) {

@@ -184,10 +184,10 @@ async function handleRequest(c, request, env, assets, options, auth) {
   // send Referrer-Policy: no-referrer so the token never travels in a Referer header. Every HTML answer goes through
   // page(), including host routes (libs/greenput confirm/unsubscribe) and 404/405/502 answers on those paths.
   const tokenPage = /^\/(confirm|unsubscribe)(\/|$)/.test(path);
-  const page = (body, status = 200, { allowTurnstile = false, allowScript = false, analytics = false, cache = 'private, no-cache', extra = {} } = {}) =>
+  const page = (body, status = 200, { allowTurnstile = false, allowScript = false, allowFonts = false, analytics = false, cache = 'private, no-cache', extra = {} } = {}) =>
     new Response(tokenPage ? body.replace(BEACON_SCRIPT_RE, '') : body, {
       status,
-      headers: htmlHeaders(nonce, { allowTurnstile, allowScript, analytics: analytics && !tokenPage, extra: { 'cache-control': withNoTransform(cache), ...extra, ...(tokenPage ? { 'referrer-policy': 'no-referrer' } : {}) } }),
+      headers: htmlHeaders(nonce, { allowTurnstile, allowScript, allowFonts, analytics: analytics && !tokenPage, extra: { 'cache-control': withNoTransform(cache), ...extra, ...(tokenPage ? { 'referrer-policy': 'no-referrer' } : {}) } }),
     });
   // Cloudflare Web Analytics beacon: public apex pages only (never the owner area), and only
   // for sites that carry an analyticsToken in content.json.
@@ -270,7 +270,7 @@ async function handleRequest(c, request, env, assets, options, auth) {
     return new Response(null, {
       status: 302,
       headers: {
-        location: '/login',
+        location: paths.login,
         'set-cookie': clearCookie,
         'cache-control': 'no-store',
         ...baseSecurityHeaders(),
@@ -303,7 +303,7 @@ async function handleRequest(c, request, env, assets, options, auth) {
     }
     if (path === '/app') {
       const stats = options.hubStats ? await options.hubStats(ctx) : { total: 0, last7: 0, last1: 0 };
-      return page(hub(c, { nonce, email: who.email, total: stats.total, stats, links: options.links ?? [], paths }), 200, { cache: 'no-store' });
+      return page(hub(c, { nonce, email: who.email, total: stats.total, stats, links: options.links ?? [], paths }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
     }
     // Owner routes a host adds behind the login (GreenPut tenants: the leads view and CSV).
     if (options.ownerRoutes) {

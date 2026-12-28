@@ -12,7 +12,7 @@ const base = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming
 const fakeLeads = (calls = []) => ({
   fetch: async (url, init) => {
     calls.push({ url: String(url), init });
-    if (String(url).includes('format=csv')) return new Response('email,source\nx@example.com,demo\n');
+    if (String(url).includes('format=csv')) return new Response('email,source\nx@example.com,demo\n', { headers: { 'content-type': 'text/csv' } });
     if (String(url).includes('/leads')) return new Response(JSON.stringify({ leads: [{ email: '<b>x@example.com</b>', name: null, interest: null, source: 'demo', created_at: '2026-11-26T19:00:00.000Z' }], stats: { total: 1, last7: 1, last1: 1, sources: 1 }, sourceList: ['demo'] }));
     return new Response(JSON.stringify({ ok: true }));
   },
@@ -192,7 +192,14 @@ test('dev bypass works only on localhost; leads view escapes data, fixes .nil AR
   assert.doesNotMatch(body, /<b>x@example.com<\/b>/);
   assert.doesNotMatch(body, /class="nil"[^>]*aria-label/, 'no aria-label on plain <span>');
   assert.match(body, /<button class="btn ghost" type="submit"[^>]*>Search<\/button>/);
-  assert.match(body, /href="\/"[^>]*>← Private hub/);
+  assert.match(body, /href="\/"[^>]*><svg[^>]*><use href="#bn-icon-back"\/><\/svg>Private hub/);
+  assert.match(body, /<th scope="row" role="rowheader">/);
+  assert.doesNotMatch(body, /tabindex="0"/);
+  assert.match(body, /<footer[^>]*>[\s\S]*data-bn="appearance"/);
+  assert.match(body, /<symbol id="bn-icon-back"/);
+  const nonce = body.match(/<script data-bn="appearance" nonce="([^"]+)">/)[1];
+  assert.equal(r.headers.get('content-security-policy').match(/script-src [^;]+/)[0], "script-src 'nonce-" + nonce + "'");
+  assert.match(r.headers.get('content-security-policy'), /font-src 'self'/);
   assert.match(body, /class="skip" href="#main"/);
 
   const csv = await site.fetch(new Request('http://localhost:8787/leads.csv?source=evil%22%0d%0aX-Bad:1'), env);
@@ -681,6 +688,26 @@ test('login options still offer untagged passkeys; a successful login asks leads
   assert.deepEqual(opt.allowCredentials, [{ id: 'untagged-cred', type: 'public-key' }]);
 });
 
+test('owner sign-out stays on the mounted login page and clears only the host session', async () => {
+  for (const mount of ['', '/owner']) {
+    const site = createSite(base, undefined, { ownerMount: mount });
+    const root = 'https://private.demo.com' + mount;
+    for (const method of ['GET', 'POST']) {
+      const res = await site.fetch(new Request(root + '/logout', { method }), mem);
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get('location'), mount + '/login');
+      assert.match(res.headers.get('cache-control'), /no-store/);
+      assert.match(res.headers.get('set-cookie'), /Max-Age=0/);
+      assert.doesNotMatch(res.headers.get('set-cookie'), /Domain=/i);
+    }
+    const api = await site.fetch(new Request(root + '/api/auth/logout', { method: 'POST' }), mem);
+    assert.equal(api.status, 200);
+    assert.deepEqual(await api.json(), { ok: true });
+    assert.equal(api.headers.has('location'), false);
+    assert.match(api.headers.get('set-cookie'), /Max-Age=0/);
+  }
+});
+
 test('ownerMount: apex /app and /login 301 to private /owner; the mount serves the hub and auth surface', async () => {
   const site = createSite(base, undefined, { ownerMount: '/owner' });
   const to = async (host, path) => {
@@ -759,4 +786,72 @@ test('a form:false site with no analyticsToken keeps script-src none and no-tran
 test('analyticsToken must be a 32-char hex site token', () => {
   assert.deepEqual(validateContent({ ...base, analyticsToken: TOKEN }), []);
   assert.ok(validateContent({ ...base, analyticsToken: 'nope' }).some((e) => e.includes('analyticsToken')));
+});
+
+test('owner signup counts distinguish a genuine empty result from missing or inconsistent data', async () => {
+  const site = createSite(base);
+  const hub = async fetch => site.fetch(new Request('http://localhost:8787/'), {
+    DEV_ACCESS_EMAIL: 'operator@example.invalid', LEADS: { fetch },
+  });
+  const empty = { total: 0, last7: 0, last1: 0, sources: 0 };
+  const valid = await hub(() => Response.json({ stats: empty }));
+  const html = await valid.text();
+  assert.equal(html.split('data-bn="stat"').length - 1, 3);
+  assert.doesNotMatch(html, /Signup counts unavailable/);
+  for (const failure of [
+    () => new Response('unavailable', { status: 503 }),
+    () => { throw new Error('unavailable'); },
+    () => new Response('{'),
+    () => Response.json({ ok: false, stats: empty }),
+    () => Response.json({ stats: { ...empty, total: '0' } }),
+    () => Response.json({ stats: { ...empty, last7: 1 } }),
+    () => Response.json({ stats: { ...empty, last1: -1 } }),
+  ]) {
+    const res = await hub(failure);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('cache-control'), /no-store/);
+    const text = await res.text();
+    assert.match(text, /Signup counts unavailable/);
+    assert.match(text, /href="\/"[^>]*>Retry counts/);
+    assert.match(text, /href="\/leads"/);
+    assert.doesNotMatch(text, /data-bn="stat"/);
+  }
+});
+
+test('failed lead reads and downloads retain only the reviewed filters and recover without showing stale results', async () => {
+  const site = createSite({ ...base, leadsScope: 'all' });
+  const query = '?source=demo&q=Sample+Contact';
+  const env = { DEV_ACCESS_EMAIL: 'operator@example.invalid' };
+  const read = (path, fetch) => site.fetch(new Request('http://localhost:8787' + path + query + '&unused=omit-me'), {
+    ...env, LEADS: { fetch },
+  });
+  const good = { leads: [], stats: { total: 1, last7: 1, last1: 1, sources: 1 }, sourceList: ['demo'] };
+  for (const failure of [
+    () => { throw new Error('private detail'); },
+    () => new Response('private detail', { status: 503 }),
+    () => new Response('private detail'),
+    () => Response.json({ ...good, leads: null }),
+    () => Response.json({ ...good, stats: {} }),
+    () => Response.json({ ...good, sourceList: 'private detail' }),
+    () => Response.json({ ...good, leads: [{ email: 'wrong@example.invalid', source: 'other' }] }),
+  ]) {
+    for (const path of ['/leads', '/leads.csv']) {
+      const res = await read(path, failure);
+      assert.equal(res.status, 502);
+      assert.match(res.headers.get('cache-control'), /no-store/);
+      assert.equal(res.headers.has('content-disposition'), false);
+      assert.match(res.headers.get('content-type'), /text\/html/);
+      const body = await res.text();
+      assert.doesNotMatch(body, /private detail|wrong@example.invalid|omit-me|No matching signups|data-bn="stat"|role="rowheader"/);
+      assert.match(body, /data-bn="appearance"/);
+      assert.match(body, /href="\/leads\?source=demo&amp;q=Sample\+Contact"/);
+      assert.match(body, path.endsWith('.csv') ? /CSV unavailable/ : /Leads unavailable/);
+    }
+  }
+  const result = await read('/leads', () => Response.json(good));
+  assert.equal(result.status, 200);
+  assert.match(await result.text(), /No matching signups/);
+  const file = await read('/leads.csv', fakeLeads().fetch);
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-disposition'), 'attachment; filename="leads-demo.csv"');
 });

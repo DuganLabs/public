@@ -16,7 +16,7 @@ export { withOwnerSessionProbe, ownerSessionProbe, OWNER_SESSION_PROBE_PATH } fr
 export { createPrivateGate, isPrivateHost, originUpstream, serviceUpstream, PRIVATE_FORM_PATH, PRIVATE_FORM_SITE_PATHS } from './auth/gate.js';
 export { signOwnerSession, verifyOwnerSession, buildOwnerSessionCookie, randomChallenge, verifyWebAuthnRegistration, verifyWebAuthnAssertion, OWNER_SESSION_COOKIE } from './auth/webauthn.js';
 export { coseToSpki } from './auth/cose.js';
-export { PAGE_TEMPLATES, COMPOSITE_REGISTRY, validateSiteManifest, renderSitePage, compileSiteManifest } from './builder.js';
+export { PAGE_TEMPLATES, COMPOSITE_REGISTRY, validateSiteManifest, renderSitePage, renderPublicPreview, compileSiteManifest } from './builder.js';
 export {
   bnNavbar,
   bnHero,

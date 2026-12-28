@@ -26,7 +26,7 @@ export function withNoTransform(value) {
 const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
 const BEACON_CONNECT = 'https://cloudflareinsights.com';
 
-export function htmlHeaders(nonce, { allowTurnstile = false, allowScript = false, analytics = false, extra = {} } = {}) {
+export function htmlHeaders(nonce, { allowFonts = false, allowTurnstile = false, allowScript = false, analytics = false, extra = {} } = {}) {
   const beacon = analytics ? ` ${BEACON_SCRIPT}` : '';
   const scriptSrc = allowTurnstile
     ? `script-src 'nonce-${nonce}' https://challenges.cloudflare.com${beacon}`
@@ -42,6 +42,7 @@ export function htmlHeaders(nonce, { allowTurnstile = false, allowScript = false
       "default-src 'none'",
       scriptSrc,
       `style-src 'nonce-${nonce}'`,
+      ...(allowFonts ? ["font-src 'self'"] : []),
       "img-src 'self' data:",
       analytics ? `connect-src 'self' ${BEACON_CONNECT}` : "connect-src 'self'",
       frameSrc,
