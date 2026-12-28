@@ -3,6 +3,7 @@
 // using canonical unprefixed BaseNative CSS custom properties (--color-*, --spacing-*, --size-*).
 // Zero GreenPut imports, zero Node-only builtins (runs identically in Node and Workers).
 import { html, raw, esc } from './escape.js';
+import { bnDocumentFigure, DOCUMENT_FIGURE_CSS } from './document-figure.js';
 import { validateBrand, emitBrandCss } from './brand.js';
 import { signupEnhancement, siteIconLinks } from './render.js';
 import { CSS, PAGE_CSS } from './styles.js';
@@ -193,12 +194,13 @@ export const COMPOSITE_REGISTRY = Object.freeze({
         empty: 'Try a different name or area, or clear the filters to see all listings.',
       })
       : bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: articleListRows(props.items ?? []) })}`),
-  article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}) =>
+  article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}, ctx = {}) =>
     bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
       content: html`<p>${props.categoryHref?html`<a href="${safeHref(props.categoryHref)}">${props.category}</a>`:props.category} · By ${props.authorHref?html`<a href="${safeHref(props.authorHref)}">${props.author}</a>`:props.author}</p>
-        <p class="lede">${props.summary}</p>
+        <p class="lede">${props.summary}</p>${bnDocumentFigure(ctx.runtimeHooks?.documentFigure)}
         ${props.subjectDate || props.place ? html`<p>${props.subjectDate ? eventWhen(props) : props.place}</p>` : ''}
         ${(props.paragraphs ?? []).map(text => html`<p>${text}</p>`)}
+        ${props.source && props.citation ? html`<p><cite>${props.citation}</cite></p>` : ''}
         ${props.source ? props.previewSource
           ? html`<p>${props.collection === 'event' ? 'Organizer source' : 'Source preview'}: ${props.source}</p>`
           : html`<p><a href="${safeHref(props.source)}" rel="noreferrer noopener">View source</a></p>` : ''}`,
@@ -820,6 +822,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     section.type === 'article-list' && (section.props?.items?.length ?? 0) > 1 &&
     listFilterCategories(section.props.items).length > 1);
   if(categoryPicker) css += PICKER_CSS;
+  if(runtimeHooks.documentFigure) css += DOCUMENT_FIGURE_CSS;
   const footerProps = {
     siteName: ctx.siteName,
     links: runtimeHooks.legalDocs ?? manifest.navigation?.footer,

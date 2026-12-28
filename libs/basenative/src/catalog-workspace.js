@@ -4,6 +4,7 @@ import { GLASS_CSS, GLASS_FONTS } from './liquid-glass.js';
 import { WORKSPACE_GLASS } from './workspace-glass.js';
 import { withIconSprite } from './document-icons.js';
 import { html, raw } from './escape.js';
+import { DOCUMENT_FIGURE_CSS } from './document-figure.js';
 import { bnWorkspaceSection } from './workspace-section.js';
 import { bnFooter, bnNavbar, bnGroupedList } from './components.js';
 import { hasMark, inlineMark } from './logo.js';
@@ -164,7 +165,7 @@ const workspaceCss = `@layer components {
 export const documentationStyles = workspaceCss + APPEARANCE_CSS + PAGE_APPEARANCE_CSS +
   GLASS_FONTS + GLASS_CSS + WORKSPACE_GLASS + CATALOG_CSS;
 
-export function bnWorkspace({ manifest, nonce, title, context, links, content, sidebar, publicDescription, privateApp = false, notice, error }) {
+export function bnWorkspace({ manifest, nonce, title, context, links, content, sidebar, publicDescription, privateApp = false, notice, error, documentFigure = false }) {
   const { siteId, brand, siteName = siteId } = manifest;
   const brandMark = hasMark(manifest)
     ? html`<span class="mark mark-svg" aria-hidden="true">${raw(inlineMark(manifest))}</span>` : '';
@@ -178,7 +179,7 @@ ${publicDescription ? html`<meta name="description" content="${publicDescription
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style nonce="${nonce}">${raw(emitBrandCss(brand, siteId, { pageAppearance: true }))}${raw(PAGE_CSS)}</style>
-${privateApp ? html`<style nonce="${nonce}">${raw(workspaceCss + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + GLASS_CSS + WORKSPACE_GLASS)}</style>` : html`<link rel="stylesheet" nonce="${nonce}" href="/_bn/glass.css">`}</head>
+${privateApp ? html`<style nonce="${nonce}">${raw(workspaceCss + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + GLASS_CSS + WORKSPACE_GLASS + (documentFigure ? DOCUMENT_FIGURE_CSS : ''))}</style>` : html`<link rel="stylesheet" nonce="${nonce}" href="/_bn/glass.css">`}</head>
 <body data-bn-docs><a class="skip" href="#main">Skip to content</a>${navbar}
 <main class="wrap workspace" id="main" tabindex="-1" data-bn="workspace" data-template="AdminConsolePage">
 ${context ? html`<p class="workspace-kicker">${context}</p>` : ''}<h1>${title}</h1>

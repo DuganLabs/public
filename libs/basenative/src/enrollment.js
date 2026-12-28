@@ -1,6 +1,7 @@
 // Host-defined enrollment steps. Inputs use native constraints and ordinary
 // navigations, including explicit confirmation before a cross-site POST.
 import { html, raw } from './escape.js';
+import { bnDocumentFigure } from './document-figure.js';
 import { iconReference } from './icon-reference.js';
 import { bnAlert, bnButton, bnField, bnGroupedList } from './components.js';
 import { bnWorkspaceSection } from './revision-editor.js';
@@ -28,9 +29,10 @@ function stepForm({ action, label, button, buttonLabel, command, fields = [], va
 // A membership page must never substitute the owner login or expose an address.
 export function bnEnrollmentParts({sections,sidebar=[],csrf}) {
   function render(entries, prefix) {
-    return entries.map(({ title, description, rows, forms = [] }, index) =>
+    return entries.map(({ title, description, rows, figure, forms = [] }, index) =>
       bnWorkspaceSection(title, html`
         ${description ? html`<p>${description}</p>` : ''}
+        ${figure ? bnDocumentFigure(figure) : ''}
         ${rows?.length ? bnGroupedList({ inset: false, items: rows.map(row => row.href
           ? { ...row, trailing: raw(iconReference('arrow', 16)) } : row) }) : ''}
         ${forms.map((form, n) => stepForm(form, prefix + '-' + index + '-' + n, csrf))}`));
