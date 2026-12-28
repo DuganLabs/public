@@ -23,7 +23,7 @@ function duration(ms) {
   }
 }
 
-export function accountRelationships(data, { token, invalidPolicy, now = Date.now() }) {
+export function accountRelationships(data, { token, invalidPolicy, now = Date.now(), action = '/actions', serviceSummary }) {
   if (!token) throw new TypeError('Missing account form token');
   const { grants, connections, transactions, history, policies, retention } = data;
   const names = new Map(connections.map((c) => [c.workspaceId, c.name]));
@@ -114,10 +114,21 @@ export function accountRelationships(data, { token, invalidPolicy, now = Date.no
       };
     }),
   });
-  const sidebar = [{
+  const sidebar = [];
+  const businesses = {
     title: 'Connected businesses',
     description: connections.length ? '' : 'No businesses connected yet.',
-    items: connections.map(c => ({ title: c.name })),
-  }];
-  return bnRelationship({ sections, sidebar, token });
+    items: connections.map(c => {
+      if (!serviceSummary || c.workspaceId !== serviceSummary.workspaceId || c.source !== serviceSummary.source) {
+        return { title: c.name };
+      }
+      const { href, label, pending } = serviceSummary;
+      return { title: c.name, href, rel: 'noreferrer',
+        detail: label + (pending ? ' · ' + pending + ' without an appointment' : '') };
+    }),
+  };
+  // The sidebar follows up to 100 activity entries on a narrow screen.
+  if (serviceSummary) sections.unshift(businesses);
+  else sidebar.push(businesses);
+  return bnRelationship({ sections, sidebar, token, action });
 }

@@ -551,7 +551,7 @@ export function createTenantSiteWorker({
         const registration = await registrationRoute(request, env, { store });
         if (registration) return registration;
       }
-      if (enablePrivateApps && (hostname?.startsWith('admin.') || hostname === 'app.theduganhouse.com')) {
+      if (enablePrivateApps && (hostname?.startsWith('admin.') || hostname === 'app.theduganhouse.com' || hostname === 'account.hipowerinc.com')) {
         const scoped = {store, auth, nonce:newNonce()};
         const response = await privateApplication(request, env, { ...scoped, adapters: { household: householdProjects } });
         if (response) return response;

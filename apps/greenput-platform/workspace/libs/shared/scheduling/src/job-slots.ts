@@ -1,5 +1,5 @@
 /// <reference types="@cloudflare/workers-types" />
-import { SLOT_GRID_MINUTES } from './slots';
+import { SLOT_GRID_MINUTES } from './slots.ts';
 
 /**
  * Double-booking guard (GP-104).

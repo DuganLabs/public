@@ -7,6 +7,8 @@
   "tags": ["scope:greenput", "type:worker"],
   "namedInputs": {
     "serviceEngine": [
+      "{workspaceRoot}/apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts",
+      "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/consent/src/*.ts",
       "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/pricing/src/*.ts",
       "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/models/src/*.ts",
       "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/scheduling/src/*.ts",
@@ -27,7 +29,8 @@
       "inputs": [
         "default", "^production", "serviceEngine",
         "{workspaceRoot}/apps/greenput-platform/workspace/schema.sql",
-        "{workspaceRoot}/apps/greenput-platform/workspace/migrations/052-service-authoring.sql"
+        "{workspaceRoot}/apps/greenput-platform/workspace/migrations/052-service-authoring.sql",
+        "{workspaceRoot}/apps/greenput-platform/workspace/migrations/059-service-requests.sql"
       ],
       "options": {
         "command": "node --test 'services/tenant-site/test/*.test.mjs'"
@@ -55,6 +58,14 @@
       "dependsOn": ["verify-portfolio"],
       "cache": false,
       "options": { "command": "node --test services/tenant-site/test/workspace-editor-browser.mjs services/tenant-site/test/owner-mount-browser.mjs" }
+    },
+    "commercial-journey": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "apps/greenput-platform/workspace",
+        "command": "node node_modules/vitest/vitest.mjs run --config ../../../services/tenant-site/test/commerce.config.mjs"
+      }
     },
     "deploy": {
       "executor": "nx:run-commands",

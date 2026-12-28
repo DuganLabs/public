@@ -74,12 +74,14 @@ export const GP_PLATFORM_ACCENT_CSS = `
 :root {${ACCENT_DECLARATIONS}
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {${DARK_DECLARATIONS}
   }
 }
 
-[data-theme="dark"] {${DARK_DECLARATIONS}
+@media screen {
+  [data-theme="dark"] {${DARK_DECLARATIONS}
+  }
 }
 
 @media (prefers-contrast: more) {

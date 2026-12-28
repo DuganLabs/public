@@ -761,7 +761,10 @@ describe('tenant-site GET /invoice/:token', () => {
     expect(res.headers.get('content-type')).toMatch(/text\/html/);
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(res.headers.get('x-robots-tag')).toContain('noindex');
-    expect(res.headers.get('content-security-policy')).toBeTruthy();
+    const policy = res.headers.get('content-security-policy');
+    expect(policy).toContain("img-src 'self' data:");
+    expect(policy).toMatch(/script-src 'sha256-[A-Za-z0-9+/=]+';/);
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
     const html = await res.text();
     expect(html).toContain('INVOICE');
     expect(html).toContain('JOB-0900');
@@ -769,6 +772,7 @@ describe('tenant-site GET /invoice/:token', () => {
     expect(html).toContain('200A panel replacement');
     // Cents, formatted — never the raw column value.
     expect(html).toContain('$2,652.13');
+    expect(html).not.toMatch(/Total Due|due within|make checks payable|PAID/);
   });
 
   it('404s a wrong token, a malformed one, and one used on another tenant', async () => {
@@ -799,6 +803,35 @@ describe('tenant-site GET /invoice/:token', () => {
     );
   });
 
+  it('keeps the shared invoice unchanged when the team edits job notes', async () => {
+    const edit = sqlite.raw.prepare('UPDATE jobs SET notes=? WHERE id=?');
+    edit.run('Team note A', JOB);
+    const issued = await get(`/invoice/${TOKEN}`);
+    expect(issued.status).toBe(200);
+    const html = await issued.text();
+    expect(html).toContain('200A panel replacement');
+    expect(html).toContain('$2,652.13');
+    expect(html).not.toContain('Team note');
+    edit.run('Team note B', JOB);
+    expect(await (await get(`/invoice/${TOKEN}`)).text()).toBe(html);
+    sqlite.raw.prepare("UPDATE jobs SET status='paid' WHERE id=?").run(JOB);
+    const marked = await (await get(`/invoice/${TOKEN}`)).text();
+    expect(marked).toContain('Job marked paid');
+    expect(marked).not.toContain('Team note');
+  });
+
+  it('withholds an issued invoice if its customer moves to another workspace', async () => {
+    sqlite.raw.exec(
+      "INSERT INTO workspaces (id, name) VALUES ('other', 'Other')",
+    );
+    sqlite.raw
+      .prepare("UPDATE customers SET workspace_id = 'other' WHERE id = ?")
+      .run(CUSTOMER);
+    const response = await get(`/invoice/${TOKEN}`);
+    expect(response.status).toBe(404);
+    expect(await response.text()).not.toContain('Jane');
+  });
+
   it('404s once the job is no longer invoiced or paid', async () => {
     sqlite.raw
       .prepare(`UPDATE jobs SET status = 'cancelled' WHERE id = ?`)
@@ -811,7 +844,10 @@ describe('tenant-site GET /invoice/:token', () => {
       .run(JOB);
     const paid = await get(`/invoice/${TOKEN}`);
     expect(paid.status).toBe(200);
-    expect(await paid.text()).toContain('PAID');
+    const html = await paid.text();
+    expect(html).toContain('Job marked paid');
+    expect(html).toContain('This job status does not confirm a payment.');
+    expect(html).not.toMatch(/PAID|Total Due|Payment is due/);
   });
 });
 
