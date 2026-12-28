@@ -127,8 +127,7 @@ ${minimal || pageOnly ? '' : raw(orgJsonLd(c))}
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 ${body}
-${raw(scripts)}
-${picker ? html`<script nonce="${nonce}">${raw(bnPickerSource())}</script>${raw(iconSprite(pickerIcons))}` : ''}
+${raw(scripts)}${picker ? html`<script nonce="${nonce}">${raw(bnPickerSource())}</script>${raw(iconSprite(pickerIcons))}` : ''}
 </body>
 </html>`.s);
 }
