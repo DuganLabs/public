@@ -51,7 +51,16 @@ function platform() {
   return { assets, policy, sha256: hash.digest('hex') };
 }
 
-async function intercept(page, { assets, policy }) {
+const previewJob = Object.freeze({
+  id: 'preview-job', opportunityId: 'fixture-opportunity', customerId: 'fixture-customer',
+  jobNumber: '#1001', title: 'Synthetic panel upgrade', status: 'scheduled',
+  address: { street: '2 Test Lane', city: 'Example', state: 'CA', zip: '90000' },
+  scheduledStart: '2026-12-28T10:30:00Z', scheduledEnd: '2026-12-28T12:30:00Z',
+  lineItems: [], total: 0, notes: '', assignedTo: '',
+  createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', createdBy: 'staff',
+});
+
+async function intercept(page, { assets, policy }, { detail = false } = {}) {
   const errors = [], requests = [], moves = [];
   let moving = false;
   const cors = { 'access-control-allow-origin': portal, 'access-control-allow-credentials': 'true' };
@@ -64,7 +73,7 @@ async function intercept(page, { assets, policy }) {
       'access-control-allow-headers': 'accept, content-type',
     } });
     if (req.method() === 'GET' && origin === portal) {
-      if (pathname === '/jobs') return route.fulfill({ ...assets.get('/index.html'), headers: { 'content-security-policy': policy } });
+      if (pathname === '/jobs' || (detail && pathname === '/jobs/preview-job')) return route.fulfill({ ...assets.get('/index.html'), headers: { 'content-security-policy': policy } });
       if (assets.has(pathname)) return route.fulfill(assets.get(pathname));
     }
     if (moving && req.method() === 'PATCH' && origin === api && pathname === '/api/jobs/check') {
@@ -75,6 +84,13 @@ async function intercept(page, { assets, policy }) {
     }
     if (req.method() === 'GET' && origin === api) {
       if (reads.has(pathname)) return route.fulfill({ headers: cors, json: { data: reads.get(pathname) } });
+      if (detail && pathname === '/api/jobs/preview-job') {
+        requests.push(pathname);
+        return route.fulfill({ headers: cors, json: { data: previewJob } });
+      }
+      if (detail && pathname === '/api/change-orders' && searchParams.get('jobId') === previewJob.id) {
+        return route.fulfill({ headers: cors, json: { data: [] } });
+      }
       const week = weeks.find(w => w.queryStart === searchParams.get('start'));
       if (pathname === '/api/jobs/schedule' && week) {
         requests.push(week.sunday);
@@ -309,4 +325,70 @@ test('GreenPut calendar keeps measured event edges after week changes and cancel
   if (results.length === 6) writeFileSync(out + '/summary.json', JSON.stringify({
     platformAssetsSha256: bundle.sha256, chromium: browser.version(), results,
   }, null, 2) + '\n');
+});
+
+// T940301: verify the mounted status picker, not a second hand-built form.
+// No write is authorized in this fixture; every unexpected request is aborted.
+test('GreenPut mounted job status preview retains the current value and scheduled visit until explicit save', async t => {
+  const bundle = platform();
+  t.diagnostic('Compiled platform asset SHA-256 ' + bundle.sha256);
+  const browser = process.env.CHROMIUM_PATH
+    ? await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }) : await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const width of [390, 1440]) for (const colorScheme of ['light', 'dark']) {
+    await t.test(width + '-' + colorScheme, async t => {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme,
+        timezoneId: 'UTC', locale: 'en-US', reducedMotion: 'reduce', hasTouch: width < 768,
+        offline: true, serviceWorkers: 'block', bypassCSP: false });
+      t.after(() => page.close());
+      page.setDefaultTimeout(5000);
+      const { errors, requests, moves } = await intercept(page, bundle, { detail: true });
+      await page.goto(portal + '/jobs/preview-job');
+      await page.getByRole('heading', { name: previewJob.title, exact: true }).waitFor();
+      const currentStatus = page.getByTestId('job-detail-field-status');
+      const currentVisit = page.getByTestId('job-detail-field-scheduled');
+      assert.equal(await currentStatus.innerText(), 'Scheduled');
+      const originalVisit = await currentVisit.innerText();
+      await page.getByTestId('job-detail-edit').click();
+      const status = page.getByTestId('job-detail-form-status');
+      const dates = async () => Promise.all(['scheduledStart', 'scheduledEnd'].map(key => page.getByTestId('job-detail-form-' + key).inputValue()));
+      const initial = await dates();
+      assert.deepEqual(initial, ['2026-12-28T10:30', '2026-12-28T12:30']);
+      assert.equal(await status.inputValue(), 'scheduled');
+      assert.ok(await status.evaluate(el => el.hasAttribute('data-bn-picker-control')), 'actual mounted BaseNative picker');
+      await status.press('Alt+ArrowDown');
+      const panel = page.getByRole('listbox', { name: 'Status' });
+      await panel.waitFor();
+      const scheduled = panel.getByRole('option', { name: 'Scheduled', exact: true });
+      const progress = panel.getByRole('option', { name: 'In progress', exact: true });
+      await page.keyboard.press('ArrowDown');
+      assert.equal(await status.getAttribute('aria-activedescendant'), await progress.getAttribute('id'));
+      assert.equal(await progress.getAttribute('aria-selected'), 'false');
+      assert.equal(await scheduled.getAttribute('aria-selected'), 'true');
+      assert.equal(await scheduled.locator('use[href="#bn-icon-check"]').count(), 1);
+      assert.equal(await progress.locator('use[href="#bn-icon-check"]').count(), 0);
+      assert.ok(await progress.evaluate(el => el.hasAttribute('data-active') && getComputedStyle(el).boxShadow !== 'none'));
+      assert.equal(await status.inputValue(), 'scheduled', 'keyboard preview must not change the current selection');
+      assert.deepEqual(await dates(), initial);
+      await page.keyboard.press('Escape');
+      assert.equal(await status.getAttribute('aria-expanded'), 'false');
+      assert.ok(await status.evaluate(el => el === document.activeElement));
+      assert.equal(await status.inputValue(), 'scheduled');
+      assert.deepEqual(await dates(), initial);
+      // Explicitly choose the draft status, then cancel the form. No job write
+      // is allowed here, and neither datetime field should be rewritten.
+      await status.press('Alt+ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      assert.equal(await status.inputValue(), 'in_progress');
+      assert.deepEqual(await dates(), initial);
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await status.waitFor({ state: 'detached' });
+      assert.equal(await currentStatus.innerText(), 'Scheduled');
+      assert.equal(await currentVisit.innerText(), originalVisit);
+      assert.equal(requests.length, 1);
+      assert.deepEqual(moves, []);
+      assert.deepEqual(errors, [], 'no writes, external requests, CSP violations or page errors');
+    });
+  }
 });
