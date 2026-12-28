@@ -12,6 +12,8 @@
 
 import { effect, signal, type Signal } from '@basenative/runtime';
 import { createResource } from '@basenative/fetch';
+import { multilinePicker } from '@greenput/shared/design';
+import { USER_ROLES } from '@greenput/shared/models';
 import type {
   ApiResponse,
   Estimate,
@@ -51,6 +53,7 @@ import {
   COSTING_SHEET,
   lineItemsFromRows,
   mountCosting,
+  newRow,
   type CostingRow,
 } from './costing.js';
 
@@ -125,16 +128,16 @@ export function renderEstimatesRoute(deps: PlatformDeps): RouteView {
     },
     'New estimate',
   );
-  cleanups.push(
-    on(newButton, 'click', () => {
-      form.set(emptyForm());
-      rows.set([]);
-      submitError.set(null);
-      panel.opportunitySelect.set('');
-      void panel.opportunitySelect.load();
-      showPanel.set(true);
-    }),
-  );
+  function openDraft(): void {
+    if (showPanel.peek() || submitting.peek()) return;
+    form.set(emptyForm());
+    rows.set([]);
+    submitError.set(null);
+    panel.reset();
+    void panel.opportunitySelect.load();
+    showPanel.set(true);
+  }
+  cleanups.push(on(newButton, 'click', openDraft));
 
   const header = el(
     'header',
@@ -161,6 +164,7 @@ export function renderEstimatesRoute(deps: PlatformDeps): RouteView {
     () => deps.workspace.get(),
     { auto: true },
   );
+  cleanups.push(() => workspaceResource.dispose());
   const actionError = signal<string | null>(null);
   const share = mountShareLink({ testId: 'estimates-share' });
   cleanups.push(share.dispose);
@@ -243,6 +247,15 @@ export function renderEstimatesRoute(deps: PlatformDeps): RouteView {
   const panel = buildEstimatePanel({
     form,
     rows,
+    workspace: () => {
+      const workspace = workspaceResource.data()?.data;
+      const user = deps.auth.user();
+      return user?.workspaceId &&
+        user.workspaceId === workspace?.id &&
+        USER_ROLES.some((role) => role === user.role)
+        ? workspace
+        : undefined;
+    },
     submitting,
     submitError,
     // GP-006: the API caps a page at 100 rows; a contractor with more open
@@ -310,6 +323,7 @@ export function renderEstimatesRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     effect(() => {
       const open = showPanel();
+      newButton.hidden = open;
       clear(content);
       if (open) {
         content.append(panel.element);
@@ -326,6 +340,14 @@ export function renderEstimatesRoute(deps: PlatformDeps): RouteView {
       }
     }).dispose,
   );
+
+  // A one-shot link from Services. No workspace, service or price in the URL.
+  const url = new URL(window.location.href);
+  if (url.searchParams.get('new') === '1') {
+    url.searchParams.delete('new');
+    window.history.replaceState(window.history.state, '', url.href);
+    openDraft();
+  }
 
   cleanups.push(
     effect(() => {
@@ -436,6 +458,7 @@ function toggle(node: HTMLElement, visible: boolean): void {
 function buildEstimatePanel(args: {
   form: Signal<FormState>;
   rows: Signal<CostingRow[]>;
+  workspace: () => Workspace | undefined;
   submitting: Signal<boolean>;
   submitError: Signal<string | null>;
   /** The opportunity list; fetched each time the panel opens. */
@@ -447,6 +470,7 @@ function buildEstimatePanel(args: {
   dispose: Cleanup;
   inputs: { title: HTMLInputElement; opportunityId: HTMLSelectElement };
   opportunitySelect: EntitySelect<Opportunity>;
+  reset(): void;
 } {
   const cleanups: Cleanup[] = [];
 
@@ -513,6 +537,79 @@ function buildEstimatePanel(args: {
   });
   cleanups.push(costing.dispose);
 
+  // Service types store the trade first, followed by the provider's own
+  // service names. They carry no rates. Add an editable copy only on request.
+  const service = el('select', {
+    'data-bn-input': '',
+    'data-testid': 'estimates-service',
+  }) as HTMLSelectElement;
+  const serviceField = formField('Saved service', service);
+  const picker = multilinePicker(service);
+  const addService = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+      'data-testid': 'estimates-add-service',
+      disabled: true,
+    },
+    'Add service to estimate',
+  ) as HTMLButtonElement;
+  serviceField.append(
+    picker.element,
+    el(
+      'span',
+      { 'data-bn-secondary': '' },
+      'Set the quantity and price for this estimate only.',
+    ),
+    addService,
+  );
+  function resetService(): void {
+    service.selectedIndex = 0;
+    service.dispatchEvent(new Event('change'));
+  }
+  function savedServices(): Set<string> {
+    const names = args.workspace()?.serviceTypes;
+    return new Set(
+      Array.isArray(names)
+        ? names
+            .slice(1)
+            .filter((name) => typeof name === 'string')
+            .map((name) => name.trim())
+            .filter(Boolean)
+        : [],
+    );
+  }
+  cleanups.push(
+    picker.dispose,
+    on(service, 'change', () => {
+      addService.disabled = !service.value;
+    }),
+    effect(() => {
+      const services = savedServices();
+      service.replaceChildren(el('option', { value: '' }, 'Choose a service'));
+      for (const name of services)
+        service.append(el('option', { value: name }, name));
+      serviceField.hidden = services.size === 0;
+      resetService();
+    }).dispose,
+    on(addService, 'click', () => {
+      const name = service.value;
+      if (args.submitting() || !savedServices().has(name)) return;
+      const draft = args.form.peek();
+      if (!draft.title.trim()) {
+        titleInput.value = name;
+        titleInput.removeAttribute('aria-invalid');
+        args.form.set({ ...draft, title: name });
+      }
+      const row = { ...newRow('labor'), description: name };
+      args.rows.set([...args.rows.peek(), row]);
+      resetService();
+      costing.focusPrice(row.id);
+    }),
+  );
+
   const notes = el('textarea', {
     'data-bn-input': '',
     'data-testid': 'estimates-form-notes',
@@ -537,7 +634,7 @@ function buildEstimatePanel(args: {
     onCancel: args.onCancel,
     submitting: args.submitting,
     submitError: args.submitError,
-    body: [fields, costing.element, formField('Notes', notes)],
+    body: [fields, serviceField, costing.element, formField('Notes', notes)],
     submitLabel: 'Create estimate',
     syncForm,
   });
@@ -550,5 +647,11 @@ function buildEstimatePanel(args: {
     },
     inputs: { title: titleInput, opportunityId: opportunitySelect.select },
     opportunitySelect,
+    reset() {
+      syncForm();
+      resetService();
+      titleInput.removeAttribute('aria-invalid');
+      opportunitySelect.select.removeAttribute('aria-invalid');
+    },
   };
 }

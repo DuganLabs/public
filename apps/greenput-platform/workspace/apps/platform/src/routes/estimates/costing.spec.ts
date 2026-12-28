@@ -124,7 +124,7 @@ describe('mountCosting', () => {
     type('cost-row-li-a-qty', '5');
     expect(rows()[0]?.quantity).toBe(5);
     expect(q('cost-labor').textContent).toBe('$500');
-    expect(q('cost-grand-total').textContent).toBe('$1,407');
+    expect(q('cost-grand-total').textContent).toBe('$1,407.25');
 
     taxRate.set(0);
     expect(q('cost-grand-total').textContent).toBe('$1,300');

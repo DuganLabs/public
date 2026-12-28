@@ -126,7 +126,7 @@ export function buildPanel(args: BuildPanelArgs): PanelMount {
       'data-bn-variant': 'ghost',
       'aria-label': 'Close',
     },
-    '×',
+    'Close',
   );
   const offClose = on(closeBtn, 'click', () => args.onCancel());
 

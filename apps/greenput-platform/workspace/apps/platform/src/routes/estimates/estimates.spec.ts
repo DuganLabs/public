@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { effect } from '@basenative/runtime';
 import {
   readEstimateLineItem,
   type Estimate,
@@ -357,6 +358,202 @@ describe('renderEstimatesRoute', () => {
       total: 70000,
     };
     expect(readEstimateLineItem(fresh)).toEqual(fresh);
+  });
+
+  describe('starting a draft from workspace services', () => {
+    const user = {
+      id: 'member',
+      workspaceId: 'shop',
+      role: 'owner',
+      firstName: '',
+      lastName: '',
+      email: '',
+    };
+    const workspace = {
+      id: 'shop',
+      trade: 'Landscaping',
+      serviceTypes: ['Landscaping', 'Spring cleanup', 'Lawn care & planting'],
+    };
+    const originalUrl = window.location.href;
+    afterEach(() => window.history.replaceState(null, '', originalUrl));
+
+    function get<T extends HTMLElement = HTMLElement>(
+      root: Element,
+      selector: string,
+    ): T {
+      const element = root.querySelector<T>(selector);
+      if (!element) throw new Error(`Missing ${selector}`);
+      return element;
+    }
+
+    async function open(data = workspace, member = user) {
+      const fake = createFakeFetch();
+      fake.respond('/api/estimates', () => jsonResponse(EMPTY_LIST));
+      fake.respond('/api/workspace', () => jsonResponse({ data }));
+      fake.respond('/api/opportunities', () =>
+        jsonResponse({ data: [opp({})] }),
+      );
+      const deps = buildTestDeps({ fetch: fake.fetch });
+      deps.auth.user.set(member);
+      window.history.replaceState(null, '', '/estimates?new=1');
+      // Like the real shell, mount inside a routing effect. The initial
+      // open must not subscribe that effect to the panel it is opening.
+      const root = document.createElement('main');
+      const route = effect(() => {
+        const view = renderEstimatesRoute(deps);
+        root.replaceChildren(view.element);
+        return view.dispose;
+      });
+      dispose = () => {
+        route.dispose();
+        root.remove();
+      };
+      document.body.append(root);
+      await tick();
+      await tick();
+      const service = get<HTMLSelectElement>(
+        root,
+        '[data-testid="estimates-service"]',
+      );
+      const add = get<HTMLButtonElement>(
+        root,
+        '[data-testid="estimates-add-service"]',
+      );
+      const title = get<HTMLInputElement>(
+        root,
+        '[data-testid="estimates-form-title"]',
+      );
+      return { fake, root, service, add, title };
+    }
+
+    function enter(input: HTMLInputElement, value: string) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    it('adds an editable service only on request and posts cents only when explicitly saved to an opportunity', async () => {
+      const { fake, root, service, add, title } = await open();
+      expect(window.location.search).toBe('');
+      expect(
+        service.closest('[data-bn-picker-face][data-bn-multiline]'),
+      ).not.toBeNull();
+      expect(
+        root.querySelector(`label[for="${service.id}"]`)?.textContent,
+      ).toBe('Saved service');
+      expect([...service.options].map((o) => o.value)).toEqual([
+        '',
+        'Spring cleanup',
+        'Lawn care & planting',
+      ]);
+      expect(add.disabled).toBe(true);
+      choose(service, 'Spring cleanup');
+      expect(title.value).toBe('');
+      expect(root.querySelector('[data-bn-costing-row]')).toBeNull();
+      add.click();
+      await tick();
+      expect(title.value).toBe('Spring cleanup');
+      expect(add.disabled).toBe(true);
+      const row = get(root, '[data-bn-costing-row]');
+      const price = get<HTMLInputElement>(
+        row,
+        '[aria-label="Unit price (USD)"]',
+      );
+      expect(document.activeElement).toBe(price);
+      expect(price.value).toBe('0');
+      expect(
+        row.querySelector<HTMLInputElement>('[aria-label="Description"]')
+          ?.value,
+      ).toBe('Spring cleanup');
+      enter(price, '12.35');
+      enter(get<HTMLInputElement>(row, '[aria-label="Quantity"]'), '2');
+      expect(row.querySelector('[data-bn-row-total]')?.textContent).toBe(
+        '$24.70',
+      );
+      expect(
+        root.querySelector('[data-testid="estimates-grand-total"]')
+          ?.textContent,
+      ).toBe('$24.70');
+      const submit = get(root, '[data-testid="panel-submit"]');
+      submit.click();
+      await tick();
+      expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+      choose(
+        get<HTMLSelectElement>(
+          root,
+          '[data-testid="estimates-form-opportunityId"]',
+        ),
+        OPP_ID,
+      );
+      submit.click();
+      await tick();
+      const writes = fake.calls.filter((call) => call.method !== 'GET');
+      expect(writes).toHaveLength(1);
+      expect(writes[0]).toMatchObject({
+        method: 'POST',
+        url: '/api/estimates',
+        body: {
+          opportunityId: OPP_ID,
+          title: 'Spring cleanup',
+          lineItems: [
+            {
+              type: 'labor',
+              description: 'Spring cleanup',
+              quantity: 2,
+              unitPrice: 1235,
+              total: 2470,
+            },
+          ],
+        },
+      });
+      expect(writes[0]?.body).not.toHaveProperty('workspaceId');
+    });
+
+    it('keeps custom edits when adding another service and clears a canceled draft', async () => {
+      const { fake, root, service, add, title } = await open();
+      enter(title, 'Custom garden plan');
+      choose(service, 'Spring cleanup');
+      add.click();
+      enter(
+        get<HTMLInputElement>(root, '[aria-label="Description"]'),
+        'Trim shrubs',
+      );
+      enter(
+        get<HTMLInputElement>(root, '[aria-label="Unit price (USD)"]'),
+        '145.75',
+      );
+      choose(service, 'Lawn care & planting');
+      add.click();
+      expect(title.value).toBe('Custom garden plan');
+      expect(
+        [
+          ...root.querySelectorAll<HTMLInputElement>(
+            '[aria-label="Description"]',
+          ),
+        ].map((field) => field.value),
+      ).toEqual(['Trim shrubs', 'Lawn care & planting']);
+      expect(
+        root.querySelector<HTMLInputElement>('[aria-label="Unit price (USD)"]')
+          ?.value,
+      ).toBe('145.75');
+      get(root, '[data-testid="panel-cancel"]').click();
+      get(root, '[data-testid="estimates-new"]').click();
+      expect(title.value).toBe('');
+      expect(root.querySelector('[data-bn-costing-row]')).toBeNull();
+      expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+    });
+
+    it.each<[string, typeof workspace, typeof user]>([
+      ['another workspace', { ...workspace, id: 'different' }, user],
+      ['a customer', workspace, { ...user, role: 'customer' }],
+      ['a trade alone', { ...workspace, serviceTypes: ['Landscaping'] }, user],
+    ])('does not expose saved options for %s', async (_, data, member) => {
+      const { root, service, add } = await open(data, member);
+      expect(service.closest('[hidden]')).not.toBeNull();
+      expect(service.options).toHaveLength(1);
+      expect(add.disabled).toBe(true);
+      get(root, '[data-testid="estimates-add-labor"]').click();
+      expect(root.querySelectorAll('[data-bn-costing-row]')).toHaveLength(1);
+    });
   });
 
   /* GP-015. "Opportunity ID" was a text box; the only way to fill it was to
