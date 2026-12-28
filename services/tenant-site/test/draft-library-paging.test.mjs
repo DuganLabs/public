@@ -63,3 +63,21 @@ test('full length multiline events and biographies survive native CRLF submissio
   const form=await x.form(editor+'/authors?edit=reviewed-writer');
   assert.equal((await form('author',{...profile,editing:profile.slug,biography:biography+word})).status,422);
 });
+
+test('paged category profiles retain exact repeated-title URL context and reject stale edits',async t=>{
+ const x=await editorialFixture(t,'boxsized'), editor=x.editor+'/articles/categories';
+ for(let i=1;i<=10;i++)assert.equal((await x.send('category',{slug:'category-'+i,title:'Repeated category',summary:'Synthetic summary'},editor)).status,303);
+ const list=await x.get(editor+'?list=all&page=2');assert.equal(list.status,200);
+ const html=await list.text();assert.match(html,/9-10 of 10/);assert.match(html,/category-1/);
+ const generation=html.match(/draft=(\d+)/)[1];
+ const edit=editor+'?list=all&page=2&draft='+generation+'&edit=category-1';
+ const form=await x.get(edit);assert.equal(form.status,200);const content=await form.text();
+ assert.match(content,/name="returnList" value="all.2"/);
+ assert.match(content,/name="slug" value="category-1"/);
+ assert.match(content,/Back to draft list/);
+ const save=await x.form(edit);
+ const invalid=await save('category',{editing:'category-1',slug:'category-1',title:'',summary:'Synthetic summary',returnList:'all.2'});
+ assert.equal(invalid.status,422);assert.match(await invalid.text(),/name="returnList" value="all.2"/);
+ const changed=await x.send('category',{editing:'category-2',slug:'category-2',title:'Changed category',summary:'Synthetic summary'},editor);
+ assert.equal(changed.status,303);assert.equal((await x.get(edit)).status,409);
+});
