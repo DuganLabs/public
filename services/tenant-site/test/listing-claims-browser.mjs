@@ -45,8 +45,14 @@ test('owner reviews and withdraws a synthetic claim with native forms and no net
         try {
           const url = new URL(request.url);
           assert.equal(url.origin, origin);
+          // Fetch interception can precede Network.setBlockedURLs when
+          // Chromium is cancelling a favicon lookup during navigation.
+          if (request.method === 'GET' && !url.search && ['/favicon.ico','/favicon.svg','/favicon-light.png','/favicon-dark.png'].includes(url.pathname)) {
+            await session.send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'}).catch(()=>{});
+            return;
+          }
           const localFont = url.pathname.startsWith('/_bn/fonts/');
-          assert.ok(localFont || (resourceType === 'Document' && (url.pathname === '/claims' || url.pathname === '/')));
+          assert.ok(localFont || (resourceType === 'Document' && (url.pathname === '/claims' || url.pathname === '/')), 'unexpected local request '+resourceType+' '+url.pathname);
           if(localFont) assert.equal(request.method,'GET');
           assert.ok(request.method === 'GET' || (request.method === 'POST' && !url.search && url.pathname === '/claims'));
           const response = await site.worker.fetch(new Request(url, {
