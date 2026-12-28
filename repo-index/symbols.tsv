@@ -6060,7 +6060,7 @@ createD1Adapter	function	apps/basenative-framework/workspace/packages/db/types/i
 createD1DncProvider	function	services/leads/src/precontact.js	263
 createD1Provider	function	apps/greenput-platform/workspace/libs/shared/pricing/src/flags.ts	58
 createD1Provider	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	144
-createD1TenantConfigStore	function	services/tenant-site/src/index.js	231
+createD1TenantConfigStore	function	services/tenant-site/src/index.js	232
 createDashboardApi	function	apps/greenput-platform/workspace/apps/platform/src/api/dashboard.ts	8
 createDashboardStats	function	apps/greenput-platform/workspace/mocks/data/dashboard.fixtures.ts	19
 createDbStore	export	apps/basenative-framework/workspace/packages/auth/src/index.js	1
@@ -6188,7 +6188,7 @@ createLeadLifecycle	function	apps/greenput-platform/workspace/apps/platform/src/
 createLeadList	function	apps/greenput-platform/workspace/mocks/data/leads.fixtures.ts	32
 createLeadResponse	function	apps/greenput-platform/workspace/mocks/data/leads.fixtures.ts	39
 createLeadsApi	function	apps/greenput-platform/workspace/apps/platform/src/api/leads.ts	118
-createLeadsBindingConfigStore	function	services/tenant-site/src/index.js	311
+createLeadsBindingConfigStore	function	services/tenant-site/src/index.js	312
 CreateLeadSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	3
 CreateLeadSchema	export	apps/greenput-platform/workspace/libs/shared/validators/src/lead.ts	31
 createLeadSuccess	export	apps/greenput-platform/workspace/mocks/handlers/lead.handlers.ts	25
@@ -6383,7 +6383,7 @@ createSubmit	function	apps/t4bs/private/src/views/submit.js	16
 createSubscription	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	360
 createTenant	export	libs/greenput/src/index.js	2
 createTenant	function	libs/greenput/src/tenant.js	99
-createTenantSiteWorker	function	services/tenant-site/src/index.js	468
+createTenantSiteWorker	function	services/tenant-site/src/index.js	469
 createThemeManager	export	apps/basenative-framework/workspace/packages/marketplace/src/index.js	3
 createThemeManager	function	apps/basenative-framework/workspace/packages/marketplace/src/theme.js	13
 createThemeManager	function	apps/basenative-framework/workspace/packages/marketplace/types/index.d.ts	88
@@ -9457,7 +9457,7 @@ manifestJson	export	apps/basenative-framework/workspace/packages/favicon/types/i
 manifestJson	function	apps/basenative-framework/workspace/packages/favicon/types/manifest.d.ts	18
 ManifestOpts	export	apps/basenative-framework/workspace/packages/favicon/types/index.d.ts	27
 ManifestOpts	export	apps/basenative-framework/workspace/packages/favicon/types/manifest.d.ts	3
-manifestToTenantDescriptor	function	services/tenant-site/src/index.js	80
+manifestToTenantDescriptor	function	services/tenant-site/src/index.js	81
 mapCloudflareStatus	function	apps/greenput-platform/workspace/apps/api/src/lib/cloudflare-saas.ts	199
 marginalRate	function	apps/pendingbusiness/private/workspace/packages/core/src/tax/marginal.ts	3
 mark	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	24
@@ -10335,6 +10335,7 @@ PeerMessage	export	apps/basenative-framework/workspace/packages/realtime/types/i
 PeerMessage	export	apps/greenput-platform/workspace/libs/shared/comms/src/rtc-transport.ts	12
 pendingbusiness	export	apps/basenative-framework/workspace/packages/favicon/src/presets/dl.js	59
 pendingbusiness	export	apps/basenative-framework/workspace/packages/favicon/types/presets.d.ts	15
+pendingBusinessAccess	function	services/tenant-site/src/pendingbusiness-access.js	76
 PendingReview	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	125
 PendingReview	export	apps/greenput-platform/workspace/libs/shared/pricing/src/photo.ts	419
 PER_GREEN	export	apps/t4bs/private/shared/pure.js	25
@@ -11564,7 +11565,7 @@ resolveTenantSession	function	libs/greenput/src/handoff.js	74
 resolveTerminal	function	apps/greenput-platform/workspace/libs/shared/pricing/src/graph.ts	97
 resolveTerminal	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.ts	16
 resolveToken	function	apps/duganlabs/private/tests/helpers/css.mjs	42
-resolveTurnstileSiteKey	function	services/tenant-site/src/index.js	398
+resolveTurnstileSiteKey	function	services/tenant-site/src/index.js	399
 resolveZone	function	apps/t4bs/private/shared/daily.js	101
 resource	export	apps/greenput-platform/workspace/libs/basenative/fetch/src/index.ts	42
 Resource	export	apps/basenative-framework/workspace/packages/fetch/types/index.d.ts	3
