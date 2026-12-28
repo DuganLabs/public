@@ -56,16 +56,23 @@ export async function verifyPublic(project, fetcher = fetch) {
   if (!validProject(project)) throw new Error('Invalid Pages project');
   const origin = 'https://' + domains[project];
   async function check(path, status, accept) {
-    let response;
+    let response, reason = 'request failed';
+    const request = options();
     try {
-      response = await fetcher(origin + path, { ...options(), headers: { 'Cache-Control': 'no-cache' } });
-      if (response.status === status && await accept(response)) return;
+      response = await fetcher(origin + path, { ...request, headers: { 'Cache-Control': 'no-cache' } });
+      if (response.status !== status) {
+        if (Number.isInteger(response.status)) reason = 'HTTP ' + response.status;
+      } else {
+        reason = status === 301 ? 'redirect' : status === 401 ? 'auth boundary' : 'page content';
+        if (await accept(response)) return;
+      }
     } catch {
-      // Only fixed public paths belong in release logs.
+      if (request.signal.aborted) reason = 'timeout';
+      // Never include transport details, redirect locations or response content.
     } finally {
       if (response?.body && !response.bodyUsed) void response.body.cancel().catch(() => {});
     }
-    throw new Error('Pages public check failed for ' + path);
+    throw new Error('Pages public check failed for ' + domains[project] + path + ' (' + reason + ')');
   }
   const html = response => /^text\/html\b/i.test(response.headers.get('content-type') ?? '');
   if (project === 'greenput-app') {

@@ -10528,7 +10528,7 @@ progress	export	apps/basenative-framework/workspace/examples/express/public/base
 progress	export	apps/basenative-framework/workspace/packages/components/src/index.js	50
 progress	export	apps/basenative-framework/workspace/packages/components/src/progress/index.js	31
 progress	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	104
-promoteWorker	function	tools/deploy/promote-worker.mjs	61
+promoteWorker	function	tools/deploy/promote-worker.mjs	62
 PROMOTION	export	libs/gtm/src/index.js	16
 PROMOTION	export	libs/gtm/src/publish.js	12
 prompt	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	28
@@ -12694,6 +12694,7 @@ tenantDomainForHostname	export	apps/greenput-platform/workspace/libs/shared/util
 tenantDomainForHostname	function	apps/greenput-platform/workspace/libs/shared/utils/src/share-links.ts	87
 TenantErrorAction	export	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	391
 TenantErrorShellOptions	export	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	398
+tenantFailure	function	tools/deploy/verify-tenant-sites.mjs	20
 tenantFooterHtml	function	apps/greenput-platform/workspace/apps/tenant-site/src/surface-pages.ts	213
 tenantHeaderHtml	function	apps/greenput-platform/workspace/apps/tenant-site/src/surface-pages.ts	133
 tenantHostFor	function	apps/greenput-platform/workspace/libs/shared/design/src/brand-assets.ts	125
@@ -13306,7 +13307,7 @@ verifyPassword	function	apps/greenput-platform/workspace/apps/api/src/lib/passwo
 verifyPreferencesToken	function	services/leads/src/preferences.js	160
 verifyPublic	function	tools/deploy/verify-pages.mjs	55
 VerifyStartResult	export	apps/greenput-platform/workspace/apps/api/src/lib/twilio-verify.ts	13
-verifyTenantSites	function	tools/deploy/verify-tenant-sites.mjs	56
+verifyTenantSites	function	tools/deploy/verify-tenant-sites.mjs	62
 verifyTurnstile	function	services/leads/src/index.js	65
 verifyTwilioSignature	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	418
 verifyTwilioSignature	function	services/leads/src/opt-out.js	158

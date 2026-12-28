@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { promoteWorker } from '../promote-worker.mjs';
+import { verifyTenantSites } from '../verify-tenant-sites.mjs';
 
 // Inert fixtures, in the test process only. No request leaves the stub below.
 const account = '0'.repeat(32);
@@ -53,7 +54,11 @@ function fixture(project = 'greenput-api') {
     const ok = result => Response.json({ success: true, result });
     if (options.method === 'GET') {
       if (path === '/versions') return ok({ items: [{ id: state.latest }] });
-      if (path === '/deployments') return ok({ deployments: [state.active] });
+      if (path === '/deployments') return ok({ deployments: [state.active, ...(state.history ?? [])] });
+      if (state.failed && path === '/versions/' + state.failed.id) {
+        state.onRecovery?.();
+        return ok(state.failed);
+      }
       if (path === '/subdomain') return ok(state.exposure);
       if (path === '/versions/' + previous) return ok({ id: previous, resources });
       if (path === '/versions/' + candidate) return ok({ id: candidate, resources: uploaded });
@@ -95,7 +100,7 @@ for (const project of ['gp-tenant-site', 'greenput-api']) {
       bindings: bindings.map(({ name }) => ({ name, type: 'inherit' })),
     });
     assert.deepEqual(f.traffic.map(t => t.versions), [[{ version_id: candidate, percentage: 100 }]]);
-    assert.equal(f.checks, 1);
+    assert.equal(f.checks, 2);
     assert.equal(f.calls.filter(c => c === 'GET /subdomain').length, 3);
   });
 }
@@ -164,12 +169,14 @@ test('a transient failure recovers, a sustained failure restores the pin, and a 
   const failed = fixture();
   const replaced = fixture();
   await Promise.all([
-    transient.run({ verify: async () => ++transient.checks > 1 }),
+    transient.run({ verify: async () => !transient.traffic.length || ++transient.checks > 1 }),
     assert.rejects(failed.run({ verify: async () => {
+      if (!failed.traffic.length) return;
       failed.checks++;
       throw new Error('never-echo');
-    } }), /Previous deployment restored/),
+    } }), error => /Previous deployment restored/.test(error.message) && !error.message.includes('never-echo')),
     assert.rejects(replaced.run({ verify: async () => {
+      if (!replaced.traffic.length) return;
       replaced.active.id = id('7');
       return false;
     } }), /deployment changed/),
@@ -179,4 +186,81 @@ test('a transient failure recovers, a sustained failure restores the pin, and a 
   assert.deepEqual(failed.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
   assert.equal(failed.active.id, id('5'));
   assert.equal(replaced.traffic.length, 1);
+});
+
+function rolledBack() {
+  const f = fixture('gp-tenant-site');
+  const sha = 'b'.repeat(40);
+  f.latest = id('6');
+  f.failed = { id: f.latest, resources: structuredClone(f.uploaded), annotations: { 'workers/message': sha } };
+  f.history = [
+    { id: id('7'), strategy: 'percentage', versions: [{ version_id: f.latest, percentage: 100 }],
+      annotations: { 'workers/message': sha } },
+    { ...structuredClone(f.active), id: id('8') },
+  ];
+  f.active.annotations = { 'workers/message': 'Rollback ' + sha };
+  return f;
+}
+
+test('a reviewed fix may follow the exact automatic rollback after checking the inheritance source', async () => {
+  const f = rolledBack();
+  assert.deepEqual(await f.run(), { version: candidate, deployment: id('4') });
+  const upload = f.calls.indexOf('POST /versions?bindings_inherit=strict');
+  assert.ok(f.calls.slice(0, upload).includes('GET /versions/' + id('6')));
+  assert.deepEqual(f.calls.slice(upload - 2, upload), ['GET /versions', 'GET /deployments']);
+  assert.equal(f.traffic[0].annotations['workers/message'], source);
+  assert.equal(f.checks, 2);
+});
+
+test('rollback recovery refuses unknown history, divergent resources and competing changes before upload', async () => {
+  for (const alter of [
+    f => { delete f.active.annotations; },
+    f => { f.active.annotations['workers/message'] = 'Rollback ' + source; },
+    f => { f.history.pop(); },
+    f => { f.history[1].id = f.active.id; },
+    f => { f.history[1].versions[0].version_id = id('9'); },
+    f => { f.history[0].strategy = 'other'; },
+    f => { f.history[0].versions[0].version_id = id('9'); },
+    f => { f.history[0].versions.push({ version_id: previous, percentage: 0 }); },
+    f => { f.history[0].versions[0].percentage = 99; },
+    f => { f.history[0].annotations['workers/message'] = source; },
+    f => { delete f.failed.annotations; },
+    f => { f.failed.annotations['workers/message'] = source; },
+    f => { f.failed.resources.bindings[0].name = 'DIFFERENT'; },
+    f => { f.failed.resources.bindings.find(b => b.name === 'LEADS').environment = 'staging'; },
+    f => { f.failed.resources.script_runtime.compatibility_flags = ['nodejs_compat']; },
+    f => { f.onRecovery = () => { f.exposure.enabled = true; }; },
+    f => { f.onRecovery = () => { f.active.id = id('9'); }; },
+    f => { f.onRecovery = () => { f.latest = id('9'); }; },
+  ]) {
+    const f = rolledBack();
+    alter(f);
+    await assert.rejects(f.run());
+    assert.ok(f.calls.every(call => call.startsWith('GET ')));
+  }
+});
+
+const offlineFailure = () => verifyTenantSites({ retryMs: 0, fetchImpl: () => new Response('never-echo', { status: 503 }) });
+test('public preflight fails before upload with only safe host and reason', async () => {
+  for (const verify of [offlineFailure, () => false, () => { throw Error('never-echo'); }]) {
+    const f = rolledBack();
+    await assert.rejects(f.run({ verify }), error => {
+      assert.match(error.message, /Worker preflight failed/);
+      assert.doesNotMatch(error.message, /never-echo/);
+      if (verify === offlineFailure) assert.ok(error.message.includes('greenput.com (HTTP 503)'));
+      return true;
+    });
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('a public failure survives automatic rollback without logging raw diagnostics', async () => {
+  const f = rolledBack();
+  await assert.rejects(f.run({ verify: () => f.traffic.length ? offlineFailure() : true }), error => {
+    assert.match(error.message, /Previous deployment restored/);
+    assert.ok(error.message.includes('greenput.com (HTTP 503)'));
+    assert.doesNotMatch(error.message, /never-echo/);
+    return true;
+  });
+  assert.deepEqual(f.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
 });

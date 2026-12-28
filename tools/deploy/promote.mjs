@@ -47,6 +47,7 @@ async function releasePages() {
     console.log(prepare({ root: process.cwd(), evidence, expected,
       archive: join(root, 'build.zip'), extracted: root, output: cwd }));
   }
+  await verifyPublic(project);
   await checkProject(project, previous, source);
   const cli = resolve('node_modules/wrangler/bin/wrangler.js');
   execFileSync(process.execPath, [cli, 'pages', 'deploy', 'dist', '--project-name', project,
