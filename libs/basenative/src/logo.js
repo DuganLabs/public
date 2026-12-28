@@ -8,7 +8,7 @@ import { marks } from './marks/index.js';
 const GROUP = 'fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"';
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 
-export const hasMark = (c) => !!(c.brand?.mark && marks[c.brand.mark]);
+export const hasMark = (c) => !!(c.brand?.mark && Object.hasOwn(marks, c.brand.mark));
 const body = (c) => marks[c.brand.mark].body;
 
 /** Small-size glyph: simplified, pixel-snapped on a 16 grid (1 unit = 1 px at 16 px), for 16-24 px. */
@@ -31,12 +31,12 @@ export function glyphSvg(c, { color = 'currentColor', size, small = false } = {}
 /** Brand tile with the mark knocked out in ink. */
 export function tileSvg(c, { fill, ink, size, radius = 16 } = {}) {
   const dim = size ? ` width="${size}" height="${size}"` : '';
-  return `<svg ${NS} viewBox="0 0 64 64"${dim}><rect width="64" height="64" rx="${radius}" fill="${fill}"/><g transform="translate(12.16 12.16) scale(.62)" ${GROUP} color="${ink}">${body(c)}</g></svg>`;
+  return `<svg ${NS} viewBox="0 0 64 64"${dim}><rect width="64" height="64" rx="${radius}" fill="${fill}"/><g transform="translate(6.4 6.4) scale(.8)" ${GROUP} color="${ink}">${body(c)}</g></svg>`;
 }
 
 /** Inline tile for page chrome; colors come from the page's CSS variables via classes. */
 export function inlineMark(c) {
-  return `<svg class="mk" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="mk-t" width="64" height="64" rx="16"/><g class="mk-g" transform="translate(12.16 12.16) scale(.62)" ${GROUP}>${body(c)}</g></svg>`;
+  return `<svg class="mk" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="mk-t" width="64" height="64" rx="16"/><g class="mk-g" transform="translate(6.4 6.4) scale(.8)" ${GROUP}>${body(c)}</g></svg>`;
 }
 
 export const FAVICON_LIGHT = '#000000';

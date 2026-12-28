@@ -59,8 +59,8 @@ test('all domains: valid brand, zero --bn-* tokens, committed brand.<app>.css an
     assert.ok(!css.includes('\r\n'), `${app}: brand CSS must use LF line endings`);
     assert.ok(!json.includes('\r\n'), `${app}: brand JSON must use LF line endings`);
 
-    const committedCss = readFileSync(path.join(ROOT, dir, 'brand', `brand.${app}.css`), 'utf8');
-    const committedJson = readFileSync(path.join(ROOT, dir, 'brand', `brand.${app}.json`), 'utf8');
+    const committedCss = readFileSync(path.join(ROOT, dir, 'brand', `brand.${app}.css`), 'utf8').replaceAll('\r\n', '\n');
+    const committedJson = readFileSync(path.join(ROOT, dir, 'brand', `brand.${app}.json`), 'utf8').replaceAll('\r\n', '\n');
     assert.equal(committedCss, css, `${app}: committed brand.${app}.css matches emitBrandCss`);
     assert.equal(committedJson, json, `${app}: committed brand.${app}.json matches emitBrandTokens`);
     checked++;

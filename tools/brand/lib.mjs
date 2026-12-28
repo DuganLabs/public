@@ -121,7 +121,7 @@ export function lockupSvg(c, mode) {
 // light tab strip #ffffff (4.06:1) and the dark tab strip #1f1f1f (4.06:1). Neutral only: R = G = B.
 export const FAVICON_ICO_NEUTRAL = '#7e7e7e';
 
-const png = (svg, width) => new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } }).render().asPng();
+export const png = (svg, width) => new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } }).render().asPng();
 
 /** ICO container holding PNG entries (32 and 48 px). */
 function ico(pngs) {
