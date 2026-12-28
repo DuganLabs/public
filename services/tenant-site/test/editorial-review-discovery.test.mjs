@@ -116,3 +116,87 @@ test('imported ambiguous credits are withheld independently and owner can repair
   const stored=x.db.prepare('SELECT manifest_json FROM tenant_site_configs WHERE tenant_id=? AND version=?').get(tenant,x.draftVersion());
   assert.equal(JSON.parse(stored.manifest_json).pages.find(page=>page.path==='/articles/project').meta.releaseAt,'2025-04-01T12:00:00Z');
 });
+
+// Source-backed biographies never escape their own released profile. A broken
+// imported linked credit is reviewable but cannot be published or restored.
+test('profile release boundary, summary fallback and imported linked project repair preserve the reviewed source and schedule',async t=>{
+  const clock=t.mock.method(Date,'now',()=>Date.parse('2099-01-01T01:00Z')-120000);
+  const x=await editorialFixture(t,'warrendugan'),editor=x.editor+'/articles';
+  const author={slug:'writer',title:'Public writer',summary:'Public profile summary',biography:'Editing & production.\n\nPublic credits.',source:'https://example.org/profile',citation:'Studio & team'};
+  assert.equal((await x.send('author',author,editor+'/authors')).status,303);
+  const project={...entry,slug:'project',title:'Linked project',collection:'project',subjectDate:'2025',source:'https://example.org/work',authorSlug:'writer',release:'2099-01-01T01:00'};
+  assert.equal((await x.article(project)).status,303);const future=await x.publish();await x.launch();
+  assert.equal((await x.run(x.domain+'/authors/writer')).status,404);assert.equal((await x.run(x.domain+'/projects')).status,404);
+  const preview=await read(x,'private.'+x.domain+'/preview/authors/writer',true);
+  assert.match(preview,/https:\/\/example.org\/profile/);assert.doesNotMatch(preview,/href="https:\/\/example.org|<script|<form/);
+  clock.mock.mockImplementation(()=>Date.parse('2099-01-01T01:00Z'));
+  const published=await read(x,'/authors/writer');assert.match(published,/Editing &amp; production/);assert.match(published,/Public credits/);assert.match(published,/Studio &amp; team/);assert.match(published,/href="https:\/\/example.org\/profile"/);assert.match(published,/href="\/articles\/project"/);
+  for(const route of ['/','/articles','/projects','/articles/project','/feed.xml','/sitemap.xml'])assert.doesNotMatch(await read(x,route),/Public credits|Studio &amp; team|example.org\/profile/);
+  assert.equal((await x.run('boxsized.com/authors/writer')).status,404);
+  assert.match(await read(x,'/articles/project'),/href="\/authors\/writer"/);
+  assert.equal((await x.send('author',{...author,editing:'writer',biography:'',source:'',citation:''},editor+'/authors')).status,303);await x.publish();
+  const summary=await read(x,'/authors/writer');assert.match(summary,/Public profile summary/);assert.doesNotMatch(summary,/Public credits|example.org\/profile/);
+  assert.equal((await x.send('rollback',{version:future})).status,303);assert.match(await read(x,'/authors/writer'),/Public credits/);
+  // Import a synthetically corrupted linked draft via the same version schema.
+  assert.equal((await x.article({...project,editing:'project'})).status,303);
+  const tenant=x.db.prepare('SELECT id FROM tenants WHERE slug=?').get('warrendugan').id,version=x.draftVersion();
+  const row=x.db.prepare('SELECT manifest_json FROM tenant_site_configs WHERE tenant_id=? AND version=?').get(tenant,version);
+  const imported=JSON.parse(row.manifest_json);imported.pages.find(p=>p.path==='/articles/project').sections[0].props.authorSlug='missing-writer';
+  const raw=JSON.stringify(imported),digest=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))).toString('hex');
+  x.db.prepare("INSERT INTO tenant_site_configs(tenant_id,version,status,manifest_json,manifest_sha256) VALUES(?,?,'draft',?,?)").run(tenant,version+1,raw,digest);
+  const blocked=await x.send('publish',{version:version+1});assert.equal(blocked.status,422);assert.match(await blocked.text(),/missing or ambiguous linked credits/i);
+  assert.equal(x.db.prepare('SELECT marketing_version FROM tenants WHERE id=?').get(tenant).marketing_version,future);
+  const repair={...project,editing:'project'};delete repair.release;
+  assert.equal((await x.article(repair)).status,303);await x.publish();
+  assert.match(await read(x,'/articles/project'),/href="\/authors\/writer"/);assert.match(await read(x,'/authors/writer'),/href="\/articles\/project"/);
+  const repaired=x.draftVersion(),saved=x.db.prepare('SELECT manifest_json FROM tenant_site_configs WHERE tenant_id=? AND version=?').get(tenant,repaired);assert.equal(JSON.parse(saved.manifest_json).pages.find(p=>p.path==='/articles/project').meta.releaseAt,'2099-01-01T01:00:00Z');
+  x.db.prepare("INSERT INTO tenant_site_configs(tenant_id,version,status,manifest_json,manifest_sha256,published_at) VALUES(?,?,'archived',?,?,'2099-01-01T01:00:00Z')").run(tenant,repaired+1,raw,digest);
+  assert.equal((await x.send('rollback',{version:repaired+1})).status,422);
+  const ambiguous=JSON.parse(saved.manifest_json);ambiguous.editorial.authors.push({...author,title:'Duplicate writer'});
+  const duplicateRaw=JSON.stringify(ambiguous),duplicateDigest=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(duplicateRaw))).toString('hex');
+  x.db.prepare("INSERT INTO tenant_site_configs(tenant_id,version,status,manifest_json,manifest_sha256) VALUES(?,?,'draft',?,?)").run(tenant,repaired+2,duplicateRaw,duplicateDigest);
+  assert.equal((await x.send('publish',{version:repaired+2})).status,422);
+  assert.equal(x.db.prepare('SELECT marketing_version FROM tenants WHERE id=?').get(tenant).marketing_version,repaired);
+  assert.match(await read(x,'/authors/writer'),/href="\/articles\/project"/);
+  clock.mock.restore();
+});
+
+for(const site of ['boxsized','visitnorthwood','warrenmd','warrendugan'])test('restore review covers direct, held, scheduled and removed work in '+site,async t=>{
+  const clock=t.mock.method(Date,'now',()=>Date.parse('2099-01-01T01:00Z')-120000);
+  const x=await editorialFixture(t,site),base={...entry,source:'https://example.org/work'};
+  const add=async fields=>assert.equal((await x.article({...base,...fields})).status,303);
+  await add({slug:'held',title:'Held article'});await add({slug:'direct',title:'Direct article'});await add({slug:'scheduled',title:'Scheduled article'});
+  const target=await x.publish();await x.launch();
+  assert.equal((await x.send('hold',{slug:'held'},x.editor+'/articles')).status,303);
+  await add({slug:'direct',editing:'direct',title:'Direct article',listing:'unlisted'});
+  await add({slug:'scheduled',editing:'scheduled',title:'Scheduled article',release:'2099-01-01T01:00'});
+  await add({slug:'added',title:'Added article'});const current=await x.publish();
+  await add({slug:'direct',editing:'direct',title:'Never published title',listing:'unlisted'});
+  clock.mock.mockImplementation(()=>Date.parse('2099-01-01T01:00Z')-1);
+  const address=x.editor+'?revision='+target;
+  const comparison=await x.get(address);assert.equal(comparison.status,200);assert.match(comparison.headers.get('cache-control'),/no-store/);
+  const html=await comparison.text(),row=slug=>html.split('</li>').find(item=>item.includes('/articles/'+slug+'<'));
+  assert.match(html,/4 article visibility/);assert.match(html,/Newly readable - 2/);assert.match(html,/No longer readable - 1/);
+  assert.match(row('held'),/Before - On hold[\s\S]*After restore - Listed/);
+  assert.match(row('direct'),/Before - Direct link only[\s\S]*After restore - Listed/);
+  assert.match(row('scheduled'),/Before - Scheduled - 2099-01-01 01:00 UTC[\s\S]*After restore - Listed/);
+  assert.match(row('added'),/Before - Listed[\s\S]*After restore - Not in revision/);assert.doesNotMatch(html,/Never published title/);
+  clock.mock.mockImplementation(()=>Date.parse('2099-01-01T01:00Z'));
+  const boundary=await read(x,address,true);assert.match(boundary,/3 article visibility/);assert.match(boundary,/Newly readable - 1/);assert.doesNotMatch(boundary,/Before - Scheduled - 2099/);
+  // Stale generation cannot use a previously reviewed form for a write.
+  const old=await x.form(address);await add({slug:'draft-only',title:'New private draft'});
+  assert.equal((await old('rollback',{version:target})).status,409);
+  assert.equal(x.db.prepare('SELECT marketing_version FROM tenants WHERE slug=?').get(site).marketing_version,current);
+  // Current immutable evidence can fail independently of a reviewed target.
+  const tenant=x.db.prepare('SELECT id FROM tenants WHERE slug=?').get(site).id;
+  const corrupt=x.draftVersion()+1;
+  x.db.prepare("INSERT INTO tenant_site_configs(tenant_id,version,status,manifest_json,manifest_sha256,published_at) SELECT tenant_id,?,'archived',manifest_json,?,'2099-01-01T01:00:00Z' FROM tenant_site_configs WHERE tenant_id=? AND version=?").run(corrupt,'0'.repeat(64),tenant,current);
+  const corruptReview=await x.get(x.editor+'?revision='+corrupt);assert.equal(corruptReview.status,422);assert.deepEqual(await corruptReview.json(),{error:'request-rejected'});
+  assert.equal((await x.send('rollback',{version:corrupt})).status,422);
+  assert.equal(x.db.prepare('SELECT marketing_version FROM tenants WHERE id=?').get(tenant).marketing_version,current);
+  x.db.prepare('UPDATE tenants SET marketing_version=?,site_generation=site_generation+1 WHERE id=?').run(corrupt,tenant);
+  const unknown=await read(x,address,true);assert.match(unknown,/could not be compared/);assert.doesNotMatch(unknown,/Newly readable|No changes to current|Never published title/);assert.match(unknown,/Restore revision/);
+  assert.equal((await x.send('rollback',{version:target})).status,303);
+  assert.equal((await x.run(x.domain+'/articles/held')).status,200);assert.equal((await x.run(x.domain+'/articles/added')).status,404);
+  clock.mock.restore();
+});
