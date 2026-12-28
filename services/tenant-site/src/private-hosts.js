@@ -111,7 +111,7 @@ async function runGreenputPlatformRoutes(request, env) {
   if (compliance) return compliance;
   const preferences = await preferencesRoute(request, env, { content: greenputContent });
   if (preferences) return preferences;
-  return adminRoute(request, env, { content: greenputContent });
+  return adminRoute(request, env, { content: greenputContent, sites: PORTFOLIO_APPS });
 }
 
 /**
