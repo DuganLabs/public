@@ -86,9 +86,9 @@ export const PAGE_LIGHT_GUARD = `:not(:where(${selected('light')}))`;
 export const PAGE_DARK_ROOT = `:root${selected('dark')}`;
 
 export const bnAppearance = (pageOnly = false) => html`<fieldset data-bn="appearance"${pageOnly ? raw(' data-scope="page"') : raw(' hidden')}>
-  <legend class="sr-only">${pageOnly ? 'Theme for this page' : 'Theme'}</legend><div data-bn="segmented">${glyphs.map(([value,label]) => html`<label>
+  <legend class="sr-only">${pageOnly ? 'Theme for this page' : 'Theme'}</legend><div data-bn="segmented">${glyphs.map(([value,label]) => html`<label title="${label}">
     <input type="radio" name="bn-appearance" value="${value}"${pageOnly && value === 'system' ? raw(' checked') : ''}>
-    <span>${raw(iconReference(value, 17))}${label}</span>
+    <span>${raw(iconReference(value, 17))}<b>${label}</b></span>
   </label>`)}</div></fieldset>`;
 
 export const APPEARANCE_CSS = `@layer components {
@@ -102,7 +102,18 @@ export const APPEARANCE_CSS = `@layer components {
   fieldset[data-bn="appearance"] [data-bn="segmented"] input[type="radio"]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
   fieldset[data-bn="appearance"] span{display:flex;align-items:center;justify-content:center;gap:.35rem;
     min-height:2.75rem;padding:0 .62rem;border-radius:.85rem;font:var(--font-footnote,.875rem/1.25 system-ui,sans-serif);font-weight:550;color:var(--color-text-label-2)}
+  fieldset[data-bn="appearance"] span>b{font-weight:inherit}
   fieldset[data-bn="appearance"] :checked+span{background:var(--color-background-grouped-2);color:var(--color-tint-strong)}
+  /* Match the footer's optical scale. The hit areas stay at least 44px. */
+  footer fieldset[data-bn="appearance"]{inline-size:max-content;flex:0 0 auto}
+  footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label{min-inline-size:44px;min-block-size:44px}
+  footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label input+span{font-size:.8125rem;gap:.28rem;padding-inline:.53rem}
+  footer fieldset[data-bn="appearance"] svg{width:1rem;height:1rem}
+  @media(max-width:40rem){
+    footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label input+span{padding:0}
+    footer fieldset[data-bn="appearance"] span>b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    footer fieldset[data-bn="appearance"] input:focus+span{outline:2px solid currentColor;outline-offset:-3px}
+  }
   /* WebKit can drop :focus-visible as arrow keys move native radio focus. */
   fieldset[data-bn="appearance"] :focus-visible+span,
   fieldset[data-bn="appearance"][data-keyboard] label:focus-within :checked+span{outline:2px solid var(--color-focus-ring,var(--color-tint-strong));outline-offset:-2px}

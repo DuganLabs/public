@@ -8,7 +8,7 @@ export const STANDALONE_APPEARANCE_CSS = APPEARANCE_CSS + NATIVE_CONTROL_CSS + D
 @layer components {
   [data-bn="site-footer"]>.wrap{display:flex;flex-wrap:wrap;inline-size:100%;align-items:center;
     justify-content:space-between;gap:var(--spacing-3) var(--spacing-6)}
-  [data-bn="site-footer"] fieldset[data-bn="appearance"]{inline-size:min(100%,19rem)}
+  [data-bn="site-footer"] fieldset[data-bn="appearance"]{inline-size:max-content;max-inline-size:100%}
   [data-bn="site-footer"] fieldset[data-bn="appearance"] span{
     min-block-size:max(44px,var(--size-target-min,2.75rem),var(--size-control-height,2.75rem))}
   [data-bn="site-footer"] fieldset[data-bn="appearance"] svg{flex:none}

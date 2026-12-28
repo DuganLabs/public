@@ -13,6 +13,8 @@ for (const tenant of ['basenative', 'greenput']) {
     { host: 'private.' + apex, status: 302, target: 'https://private.' + apex + '/login' },
   );
 }
+const legalProbes = tenants.flatMap(tenant => ['/privacy', '/terms'].map(path =>
+  ({ host: tenant + '.com', tenant, path, status: 200 })));
 const fonts = ['alata-latin', 'instrument-sans-latin-variable', 'red-hat-mono-latin-variable'];
 
 // Only messages built from the fixed probes and known reasons may survive a rollback.
@@ -32,8 +34,23 @@ function inspectHome(html) {
   return null;
 }
 
-async function check({ host, tenant, status, target }, fetchImpl, timeoutMs) {
-  const url = 'https://' + host + '/';
+// Check the published BaseNative document, never the banner, footer or metadata.
+function inspectLegal(html, path) {
+  const doc = html.replace(/<!--[\s\S]*?-->|<(script|style|template|nav|footer|dialog)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const main = doc.match(/<main\b[^>]*data-template="LegalProsePage"[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? '';
+  const prose = main.match(/<article\b[^>]*data-variant="prose"[^>]*>([\s\S]*?)<\/article>/i)?.[1] ?? '';
+  const heading = path === '/privacy' ? /<h1\b[^>]*>\s*Privacy\b/i : /<h1\b[^>]*>\s*Terms\b/i;
+  if (!heading.test(prose)) return 'legal heading';
+  for (const [, , attrs, body] of prose.matchAll(/<(p|li)\b([^>]*)>([\s\S]*?)<\/\1>/gi)) {
+    if (/\shidden\b|\saria-hidden="true"/i.test(attrs)) continue;
+    const text = body.replace(/<[^>]*>|&[#\w]+;/g, ' ').trim();
+    if (!/^Last updated\b/i.test(text) && (text.match(/\p{L}+/gu)?.length ?? 0) >= 4) return null;
+  }
+  return 'legal body';
+}
+
+async function check({ host, tenant, status, target, path = '/' }, fetchImpl, timeoutMs) {
+  const url = 'https://' + host + path;
   const controller = new AbortController();
   let response;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -49,7 +66,8 @@ async function check({ host, tenant, status, target }, fetchImpl, timeoutMs) {
       return to && new URL(to, url).href === target ? null : 'redirect';
     }
     if (!/^text\/html\b/i.test(response.headers.get('content-type') ?? '')) return 'content type';
-    return inspectHome(await response.text());
+    const html = await response.text();
+    return path === '/' ? inspectHome(html) : inspectLegal(html, path);
   } catch {
     return controller.signal.aborted ? 'timeout' : 'request failed';
   } finally {
@@ -58,9 +76,10 @@ async function check({ host, tenant, status, target }, fetchImpl, timeoutMs) {
   }
 }
 
-// Three rounds at most. A slow edge never causes another request to a passing host.
-export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutMs = 6000, retryMs = 2000 } = {}) {
-  let pending = probes;
+// Opt into legal checks after promotion. The previous release may still have title-only documents.
+export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutMs = 6000, retryMs = 2000, includeLegal = false } = {}) {
+  const selected = includeLegal ? probes.concat(legalProbes) : probes;
+  let pending = selected;
   for (let attempt = 1; attempt <= 3; attempt++) {
     if (attempt > 1) await wait(retryMs * (attempt - 1));
     const failed = [];
@@ -71,9 +90,9 @@ export async function verifyTenantSites({ fetchImpl = globalThis.fetch, timeoutM
         if (results[j]) failed.push({ ...probe, reason: results[j] });
       });
     }
-    if (!failed.length) return { checks: probes.length, attempts: attempt };
+    if (!failed.length) return { checks: selected.length, attempts: attempt };
     pending = failed;
   }
   // Do not copy response bodies, Location values or provider errors into release logs.
-  throw new TenantVerificationError('Tenant verification failed for ' + pending.map(p => p.host + ' (' + p.reason + ')').join(', '));
+  throw new TenantVerificationError('Tenant verification failed for ' + pending.map(p => p.host + (p.path ?? '') + ' (' + p.reason + ')').join(', '));
 }

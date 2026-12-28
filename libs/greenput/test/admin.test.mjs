@@ -45,7 +45,7 @@ test('signed-out /admin redirects 302 to /login?next=%2Fadmin, POST is 403, apex
 
   const apex = await worker.fetch(new Request('https://greenput.com/admin'), env, ctx);
   assert.notEqual(apex.status, 200, 'apex never serves /admin');
-  assert.doesNotMatch(await apex.text(), /id="sec-metrics"/);
+  assert.doesNotMatch(await apex.text(), /id="sec-metrics"|Platform administration|administrator passkey|Site workspaces/);
 
   assert.equal(upstreamCalls.length, 0);
 });
@@ -59,7 +59,8 @@ test('signed-in owner sees Admin link on hub and full /admin console with strict
   assert.equal(hubRes.status, 200);
   const hubHtml = await hubRes.text();
   assert.match(hubHtml, /href="\/admin"/);
-  assert.match(hubHtml, />Admin</);
+  assert.match(hubHtml, />Platform administration</);
+  assert.equal(hubHtml.match(/href="\/admin"/g)?.length, 1);
 
   const res = await worker.fetch(new Request('https://private.greenput.com/admin', { headers: { cookie: c } }), env, ctx);
   assert.equal(res.status, 200);
@@ -72,7 +73,14 @@ test('signed-in owner sees Admin link on hub and full /admin console with strict
 
   const html = await res.text();
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
-  assert.match(html, /<h1>Admin<\/h1>/);
+  assert.match(html, /<h1>Platform administration<\/h1>/);
+  assert.match(html, /Business portal for jobs, estimates and invoices/);
+  assert.match(html, /<h2>Platform records<\/h2>/);
+  assert.match(html, /href="\/">Hub<\/a>/);
+  assert.equal(html.match(/href="https:\/\/app\.greenput\.com\/login"/g)?.length, 1);
+  const metadata = html.match(/<title>[^<]*<\/title>|<meta\b[^>]+>/g).join(' ');
+  assert.match(metadata, /Platform administration/);
+  assert.doesNotMatch(metadata, /owner@example\.org|data-api-origin|invite|passkey/i);
   assert.match(html, /data-api-origin="https:\/\/api\.greenput\.com"/);
   assert.match(html, /data-can-write="true"/);
   assert.match(csp, /font-src 'self'/);
@@ -145,44 +153,110 @@ test('CDO design token & a11y invariants: no raw hex colors, reduced motion, foc
   assert.equal(resolveAdminApiOrigin('private.greenput.com', { GREENPUT_API_URL: 'https://api.example.test/' }), 'https://api.example.test');
 });
 
-test('activity preserves API order, UTC dates and explicit unknowns without showing private record fields', async () => {
-  const rows = [
-    { action: 'paid', created_at: '2026-12-28T00:00:00.123Z', workspace_name: 'East & West', first_name: 'Test', last_name: 'Editor' },
-    { action: 'change_order_approved', created_at: '2026-12-28 00:00:00' },
-    { action: 'change_order_proposed', created_at: '2026-12-27 23:59:59' },
-    { id: 'omitted-record', meta: 'omitted-field', created_at: '2026-02-31T02:00:00Z' },
-  ];
-  // Render the shipped client with in-memory read responses. The browser
+async function renderAdmin({ rows = [], flags = [], owner = false, authStatus = 200, patch } = {}) {
+  // Render the shipped client with in-memory responses. The browser
   // suite checks the real table and list semantics, layout and focus.
   const node = tag => ({
     tag, attrs: {}, children: [],
     setAttribute(key, value) { this.attrs[key] = value; },
     appendChild(child) { this.children.push(child); },
     replaceChildren(...children) { this.children = children; },
-    addEventListener() {}, contains: () => false,
+    addEventListener(type, handler) { this[type] = handler; }, contains: () => false,
   });
-  const activity = node('div');
-  const main = { dataset: { apiOrigin: 'https://example.invalid', canWrite: 'false' },
+  const boxes = {}, calls = [];
+  const main = { dataset: { apiOrigin: 'https://example.invalid', canWrite: String(owner) },
     querySelectorAll: () => [], querySelector: () => node('nav') };
   const document = {
     querySelector: () => main, createElement: node, createTextNode: text => text,
-    getElementById: id => id === 'activity-body' ? activity : id === 'gp-delete-dialog' ? null : node('div'),
+    getElementById: id => id === 'gp-delete-dialog' ? null : boxes[id] ??= node('div'),
   };
-  const read = async url => {
+  const read = async (url, init) => {
     const path = new URL(url).pathname;
-    const data = path === '/api/admin/auth/me' ? { user: {} } : path === '/api/admin/activity' ? rows : [];
+    calls.push([init.method || 'GET', path]);
+    if (path === '/api/admin/auth/me' && authStatus !== 200) return { ok: false, status: authStatus };
+    if (init.method === 'PATCH') return patch(JSON.parse(init.body));
+    const data = path === '/api/admin/auth/me' ? { user: {} } : path === '/api/admin/activity' ? rows :
+      path === '/api/admin/feature-flags' ? flags : [];
     return { ok: true, status: 200, json: async () => ({ data }) };
   };
   new Function('document', 'fetch', ADMIN_JS)(document, read);
   await new Promise(resolve => setImmediate(resolve));
+  return { calls, activity: boxes['activity-body'], features: boxes['flags-body'], status: boxes['admin-auth-msg'],
+    actions: boxes['admin-auth-actions'].children };
+}
+
+test('reuse platform access, distinguish an unavailable check and never auto-prompt the hub owner', async () => {
+  const missing = await renderAdmin({ owner: true, authStatus: 401 });
+  assert.deepEqual(missing.calls, [['GET', '/api/admin/auth/me']]);
+  assert.match(missing.status.textContent, /separate administrator passkey/);
+  assert.deepEqual(missing.actions.map(a => a.textContent), ['Sign in with admin passkey']);
+  const reader = await renderAdmin({ authStatus: 403 });
+  assert.deepEqual(reader.actions, []);
+  const error = await renderAdmin({ owner: true, authStatus: 503 });
+  assert.match(error.status.textContent, /Could not check/);
+  assert.deepEqual(error.actions, []);
+  const active = await renderAdmin({ owner: true });
+  assert.ok(active.calls.some(([,path]) => path === '/api/admin/metrics'));
+  assert.deepEqual(active.actions.map(a => a.textContent), ['Sign out admin']);
+  assert.ok(active.calls.every(([method]) => method === 'GET'));
+});
+
+test('activity identifies the object, action and workspace in API order and UTC without exposing private fields', async () => {
+  const rows = [
+    { entity_type: 'job', entity_id: '00000000-0000-4000-8000-000000ab1234', action: 'paid',
+      created_at: '2026-12-28T00:00:00.123Z', workspace_name: 'East & West', first_name: 'Test', last_name: 'Editor' },
+    { entity_type: 'lead', action: 'created', created_at: '2026-12-28 00:00:00' },
+    { entity_type: 'job', action: 'created', entity_id: 'omitted-job', created_at: '2026-12-28 00:00:00' },
+    { action: 'change_order_proposed', created_at: '2026-12-27 23:59:59' },
+    { id: 'omitted-record', entity_type: 'omitted-private', action: 'omitted-action', meta: 'omitted-field',
+      workspace_name: 'omitted@example.org', created_at: '2026-02-31T02:00:00Z' },
+  ];
+  const { activity } = await renderAdmin({ rows });
   const groups = activity.children.filter(el => el.attrs['data-bn'] === 'grouped-list');
   assert.deepEqual(groups.map(group => group.children[0].textContent), ['Dec 28, 2026 · UTC', 'Dec 27, 2026 · UTC', 'Date unavailable']);
   const entries = groups.flatMap(group => group.children[1].children);
   assert.deepEqual(entries.map(li => li.children[0].children[0].textContent),
-    ['Marked paid', 'Change order approved', 'Change order proposed', 'Activity recorded']);
+    ['Job marked paid', 'Lead created', 'Job created', 'Change order proposed', 'Activity recorded']);
   assert.deepEqual(entries.map(li => li.children[1]?.attrs.datetime), [
-    '2026-12-28T00:00:00.123Z', '2026-12-28T00:00:00Z', '2026-12-27T23:59:59Z', undefined,
+    '2026-12-28T00:00:00.123Z', '2026-12-28T00:00:00Z', '2026-12-28T00:00:00Z', '2026-12-27T23:59:59Z', undefined,
   ]);
-  assert.equal(entries[0].children[0].children[1].textContent, 'East & West · By Test Editor');
-  assert.doesNotMatch(JSON.stringify(activity), /omitted-|change_order|2026-02-31/);
+  assert.equal(entries[0].children[0].children[1].textContent, 'East & West · Job ref AB1234');
+  assert.equal(entries.at(-1).children[0].children[1].textContent, 'Workspace unknown');
+  assert.doesNotMatch(JSON.stringify(activity), /omitted|change_order|2026-02-31|Editor|Test|00000000/);
+});
+
+test('one real feature gets one labeled switch with platform scope, confirmed feedback and usable Undo', async () => {
+  const name = 'intake_panel_photo';
+  const flags = [{ name, enabled: false, configured: false }];
+  const reader = await renderAdmin({ flags });
+  assert.doesNotMatch(JSON.stringify(reader.features), /switch|intake_panel_photo|state-pill/);
+  const writes = [];
+  const { features, calls } = await renderAdmin({ owner: true, flags, patch: ({ enabled }) => {
+    writes.push(enabled);
+    return writes.length > 2 ? { ok: false, status: 503 } :
+      { ok: true, status: 200, json: async () => ({ data: { name, enabled } }) };
+  } });
+  const [info, controls] = features.children[0].children[0].children;
+  const [title, detail, notice] = info.children;
+  assert.equal(title.textContent, 'Electrical panel photos');
+  assert.match(detail.textContent, /Off for all workspaces.*quote request.*contractor review/);
+  assert.equal(controls.children.length, 1);
+  const toggle = controls.children[0].children[0];
+  assert.equal(toggle.attrs.role, 'switch');
+  assert.equal(toggle.attrs['aria-label'], title.textContent);
+  assert.equal(toggle.attrs['aria-describedby'], detail.attrs.id);
+  toggle.checked = true;
+  await toggle.change();
+  assert.match(detail.textContent, /On for all workspaces/);
+  assert.equal(notice.children[1].textContent, 'Undo');
+  await notice.children[1].click();
+  assert.equal(toggle.checked, false);
+  assert.match(detail.textContent, /Off for all workspaces/);
+  toggle.checked = true;
+  await toggle.change();
+  assert.equal(toggle.checked, false);
+  assert.match(notice.textContent, /Could not confirm/);
+  assert.deepEqual(writes, [true, false, true]);
+  assert.ok(calls.filter(([method]) => method === 'PATCH').every(([, path]) => path === '/api/admin/feature-flags/' + name));
+  assert.doesNotMatch(JSON.stringify(features), /intake_panel_photo|state-pill/);
 });

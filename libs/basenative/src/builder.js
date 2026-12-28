@@ -263,11 +263,14 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     });
   }),
 
-  'legal-document': composite('legal-document', 'Structured legal document with dated header and prose sections', (props = {}) => {
+  'legal-document': composite('legal-document', 'Structured legal document with dated header and prose sections', (props = {}, ctx = {}) => {
     const title = props.title ?? 'Legal Notice';
     const updated = props.updatedDate ?? '';
     const intro = props.intro ?? '';
     const sections = asArray(props.sections);
+    const resolved = !intro && !sections.length && ctx.template === 'LegalProsePage'
+      && ctx.pagePath === '/' + props.docKey && ['privacy', 'terms'].includes(props.docKey)
+      ? ctx.runtimeHooks?.legalBody?.(props.docKey) : '';
     return bnSection({
       variant: 'prose',
       heading: title,
@@ -276,7 +279,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
         heading: sec.heading || undefined,
         headingLevel: 2,
         content: html`${asArray(sec.paragraphs).map((p) => html`<p>${p}</p>`)}${asArray(sec.items).length > 0 ? html`<ul>${asArray(sec.items).map((li) => html`<li>${li}</li>`)}</ul>` : ''}`,
-      }))}`,
+      }))}${resolved}`,
     });
   }),
 
@@ -654,7 +657,7 @@ const publicControls = `@layer components {
   .foot fieldset[data-bn="appearance"] svg{flex:none}
   .foot nav a{min-block-size:var(--size-target-min)}
   @media(max-width:40rem){
-    .foot fieldset[data-bn="appearance"]{width:100%}
+    .foot fieldset[data-bn="appearance"]{inline-size:max-content}
     .foot fieldset[data-bn="appearance"] span{gap:.25rem;padding-inline:.25rem}
   }
   @media(max-width:21rem){
@@ -686,6 +689,10 @@ body{background:var(--glass-canvas);color:var(--glass-ink)}
 .point .num{font-family:var(--glass-mono)}
 .lede,.point p,.foot,.foot a{color:var(--glass-muted)}
 .foot{background:var(--glass-pane)}
+main .prose{max-inline-size:46rem;margin-inline:auto;padding-block:clamp(2.5rem,7vw,6rem)}
+main .prose h1{font:400 clamp(2.25rem,5vw,3.75rem)/1.12 var(--glass-display);letter-spacing:-.04em;color:var(--glass-primary)}
+main .prose :is(p,li){margin-block:1.25rem;color:var(--glass-ink);font:400 1.125rem/1.65 var(--glass-sans);text-wrap:pretty}
+main .prose a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
 `;
 
 function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false, showcase } = {}) {

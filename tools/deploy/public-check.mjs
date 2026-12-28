@@ -45,7 +45,7 @@ export function publicChecks(project, source, verify, { list = runs, pause = wai
   return async (phase, version) => {
     const began = Math.floor(now() / 1000) * 1000;
     try {
-      return await verify();
+      return await verify(phase);
     } catch (error) {
       if (!denied(project, error) || attempted.has(phase)) throw error;
       attempted.add(phase);

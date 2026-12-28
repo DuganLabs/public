@@ -461,10 +461,12 @@ export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS })
   const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
     variant: 'auth',
     mark: markEl(c),
-    eyebrow: 'Welcome back',
-    title: 'Sign in',
+    eyebrow: c.domain === 'greenput.com' ? 'GreenPut' : 'Welcome back',
+    title: c.domain === 'greenput.com' ? 'Owner sign in' : 'Sign in',
     titleLevel: 1,
-    subtitle: `Use the passkey already on this device to continue to ${target}.`,
+    subtitle: c.domain === 'greenput.com'
+      ? 'Use your owner passkey to open the private hub.'
+      : `Use the passkey already on this device to continue to ${target}.`,
     content: html`<form id="passkey-login" class="auth-form" method="post" action="${paths.auth}/login/verify" novalidate>
     <input id="passkey-user" class="webauthn-fill" type="text" name="username" autocomplete="username webauthn" tabindex="-1" aria-label="Username (passkey autofill)" value="">
     ${submitBtn}
@@ -523,7 +525,9 @@ export function ownerSetup(c, { nonce, signedIn = false, email = '', paths = OWN
   });
 }
 
-export function privacy(c, { nonce, analytics = '' }) {
+// Use the existing signup notice for both legacy and declarative sites.
+// Neither renderer publishes proposals from the compliance draft inventory.
+function privacyNotice(c, analytics) {
   const content = c.form === false
     ? html`<p>${c.name} does not collect visitor email addresses or run a public signup form.</p>
   <p>Standard server logs may record technical request metadata to keep the service reliable and protected against abuse.</p>`
@@ -534,9 +538,27 @@ export function privacy(c, { nonce, analytics = '' }) {
   const stats = analytics
     ? html`<p>We use Cloudflare Web Analytics to count visits. It does not use cookies or track you across sites. Cloudflare: “Cloudflare Web Analytics does not use any client-side state, such as cookies or localStorage, to collect usage metrics.” (<a href="https://www.cloudflare.com/web-analytics/">source</a>)</p>`
     : '';
+  return html`${content}${stats}`;
+}
+
+function serviceTerms(c) {
+  return html`<p>These terms govern your use of ${c.domain} and the ${c.name} service, which is operated as a sole proprietorship.</p>
+  <p>By using the site you agree to these terms and our <a href="/privacy">Privacy policy</a>.</p>`;
+}
+
+export function publishedNotice(c, key) {
+  if (key === 'privacy') return privacyNotice(c, false);
+  if (key !== 'terms') return '';
+  // Only sites with a legalName previously published the standard terms.
+  if (c.legalName) return serviceTerms(c);
+  return html`<p>${c.name} has not published separate terms of service on this page.</p>
+    <p>For information about signing up and managing your data, see the <a href="/privacy">Privacy policy</a>.</p>`;
+}
+
+export function privacy(c, { nonce, analytics = '' }) {
   const body = html`${nav(c)}<main id="main" tabindex="-1" class="wrap prose">
   <h1>Privacy</h1>
-  ${content}${stats}
+  ${privacyNotice(c, analytics)}
 </main>${footer(c)}`;
   return layout(c, { title: `Privacy · ${c.name}`, description: `How ${c.name} handles your data.`, nonce, body, path: '/privacy', noindex: true, scripts: beaconTag(analytics, nonce) });
 }
@@ -544,8 +566,7 @@ export function privacy(c, { nonce, analytics = '' }) {
 export function terms(c, { nonce, analytics = '' }) {
   const body = html`${nav(c)}<main id="main" tabindex="-1" class="wrap prose">
   <h1>Terms of Service</h1>
-  <p>These terms govern your use of ${c.domain} and the ${c.name} service, which is operated as a sole proprietorship.</p>
-  <p>By using the site you agree to these terms and our <a href="/privacy">Privacy policy</a>.</p>
+  ${serviceTerms(c)}
 </main>${footer(c)}`;
   return layout(c, { title: `Terms · ${c.name}`, description: `Terms of service for ${c.name}.`, nonce, body, path: '/terms', noindex: true, scripts: beaconTag(analytics, nonce) });
 }

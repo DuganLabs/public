@@ -100,3 +100,52 @@ test('aborts stalled fetches on every bounded attempt', { timeout: 2000 }, async
   } }), /theduganhouse\.com \(timeout\)/);
   assert.equal(stopped, 3);
 });
+
+function legal(path, content) {
+  const title = path === '/privacy' ? 'Privacy Policy' : 'Terms of Service';
+  return '<main id="main" data-template="LegalProsePage"><article data-variant="prose"><h1>' + title +
+    '</h1>' + content + '</article></main><footer><p>Page navigation and cookie settings only.</p></footer>';
+}
+
+test('post-promotion checks both legal bodies on every apex, retrying only the stale URL', async () => {
+  const visited = [];
+  const stale = 'https://basenative.com/privacy';
+  const result = await verifyTenantSites({ includeLegal: true, retryMs: 0, fetchImpl: async (url, options) => {
+    const { hostname, pathname } = new URL(url);
+    if (pathname === '/') return ok(hostname);
+    assert.equal(options.method, 'GET');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.redirect, 'manual');
+    const first = !visited.includes(url);
+    visited.push(url);
+    const text = pathname === '/privacy' ? '<p>About this <strong>example</strong> document.</p>' :
+      '<ul><li>Example list item for testing.</li></ul>';
+    return home(hostname.split('.')[0], legal(pathname, url === stale && first ? '' : text));
+  } });
+  assert.deepEqual(result, { checks: 37, attempts: 2 });
+  const expected = domains.flatMap(host => ['https://' + host + '/privacy', 'https://' + host + '/terms']);
+  assert.deepEqual(visited.sort(), [...expected, stale].sort());
+});
+
+test('title-only, hidden, chrome-only, swapped and wrong-tenant legal pages fail without echoing content', async () => {
+  const bad = new Map([
+    ['basenative.com/privacy', legal('/privacy', '')],
+    ['greenput.com/terms', html + '<p>never-echo text outside the document</p>'],
+    ['hipowerinc.com/privacy', legal('/privacy', '<p>Last updated: January 12, 2026</p><p>&nbsp;</p>')],
+    ['t4bs.com/terms', legal('/terms', '<p hidden>never-echo hidden sample paragraph</p><li>...</li>')],
+    ['duganlabs.com/terms', legal('/terms', '<script><p>never-echo text inside script</p></script>')],
+    ['boxsized.com/privacy', legal('/terms', '<p>never-echo text from other document</p>')],
+    ['warrenmd.com/terms', legal('/terms', '<p>never-echo text from other tenant</p>')],
+  ]);
+  await assert.rejects(verifyTenantSites({ includeLegal: true, retryMs: 0, fetchImpl: async url => {
+    const { hostname, pathname } = new URL(url);
+    if (pathname === '/') return ok(hostname);
+    const key = hostname + pathname;
+    return home(key === 'warrenmd.com/terms' ? 'other' : hostname.split('.')[0],
+      bad.get(key) ?? legal(pathname, '<p>This is a sample document.</p>'));
+  } }), error => {
+    for (const key of bad.keys()) assert.ok(error.message.includes(key + ' ('), key);
+    assert.doesNotMatch(error.message, /never-echo|<p>|example\.com/);
+    return true;
+  });
+});

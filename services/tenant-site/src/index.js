@@ -19,7 +19,7 @@ import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
 import { createPasskeyAuth } from '@duganlabs/basenative/auth/passkeys';
 import { buildOwnerSessionCookie } from '@duganlabs/basenative/auth/webauthn';
-import { ownerSetup, hub, OWNER_PATHS } from '@duganlabs/basenative/render';
+import { ownerSetup, hub, OWNER_PATHS, publishedNotice } from '@duganlabs/basenative/render';
 import {
   CONSENT_VERSION,
   consentTexts,
@@ -39,6 +39,7 @@ import {
 import { TURNSTILE_WIDGETS, sitekeyAllows } from '@duganlabs/greenput/signup';
 import {
   OWNER_MOUNTS,
+  portfolioContent,
   handleGreenputPublicPlatformRoutes,
   handleInternalProbe,
   handlePrivateHost,
@@ -818,6 +819,8 @@ export function createTenantSiteWorker({
       }
 
       const ownerMount = OWNER_MOUNTS[siteId] ?? '';
+      const notice = publicGlass && (pathname === '/privacy' || pathname === '/terms')
+        ? portfolioContent(siteId, hostname) : undefined;
       const ownerFooterHref = !ownerHost
         ? `https://private.${tenantDescriptor.domain}${ownerMount || '/'}`
         : undefined;
@@ -831,6 +834,7 @@ export function createTenantSiteWorker({
         ownerFooterHref,
         pageAppearance: !ownerHost,
         publicGlass,
+        ...(notice ? { legalBody: key => publishedNotice(notice, key) } : {}),
         ...(campaign && pathname === '/' && homePage?.template === 'LandingPage' && !isNoindex
           ? { headerLinks: campaign.headerLinks, showcase: campaign.showcase } : {}),
         legalDocs: [
