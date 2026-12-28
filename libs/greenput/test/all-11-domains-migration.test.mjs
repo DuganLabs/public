@@ -64,8 +64,8 @@ describe('all 11 domains migration proof (E19 / T920102)', () => {
     assert.equal(sql1, sql2, 'seed SQL must be byte-identical across runs');
 
     assert.match(sql1, /INSERT OR IGNORE INTO tenants/);
-    assert.match(sql1, /INSERT OR REPLACE INTO tenant_site_configs/);
-    assert.match(sql1, /INSERT OR REPLACE INTO tenant_hostnames/);
+    assert.match(sql1, /INSERT OR IGNORE INTO tenant_site_configs/);
+    assert.match(sql1, /INSERT OR IGNORE INTO tenant_hostnames/);
 
     for (const cfg of configs) {
       assert.ok(sql1.includes(`'${cfg.slug}'`), `missing tenant slug ${cfg.slug}`);
