@@ -6,6 +6,8 @@
    route (`/play?play=<id>`, from the moderator's catalogue); on its own
    it has nothing to show. */
 
+import { glassFonts } from "../../../../../libs/basenative/src/liquid-glass.js";
+
 /** @typedef {'home'|'play'|'submit'|'moderate'|'admin'|'not-found'} RouteName */
 
 /** @type {ReadonlyArray<{ path: string; name: RouteName }>} */
@@ -46,8 +48,9 @@ export function routeToView(ssrRoute) {
   }
 }
 
-/* Static brand files from public/ (t4bs/T6): served by Pages as-is. */
+/* Brand files and build-emitted BaseNative assets served by Pages as-is. */
 export const STATIC_FILES = new Set([
+  ...glassFonts.map(([,file]) => "/_bn/fonts/" + file), "/_bn/fonts/OFL.txt",
   "/favicon.svg", "/favicon.ico", "/favicon-light.png", "/favicon-dark.png",
   "/apple-touch-icon.png", "/og-default.png", "/robots.txt", "/sitemap.xml",
   "/share.css", "/brand/brand.t4bs.css", "/bn-appearance.js", "/bn-appearance.css",

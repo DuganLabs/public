@@ -8,6 +8,7 @@
     "game": [
       "{projectRoot}/**/*", "!{projectRoot}/node_modules/**", "!{projectRoot}/dist/**",
       "{workspaceRoot}/libs/basenative/src/operations.js", "{workspaceRoot}/libs/basenative/src/operations.css",
+      "{workspaceRoot}/libs/basenative/src/liquid-glass.js", "{workspaceRoot}/services/tenant-site/src/font-assets.json",
       "{workspaceRoot}/libs/basenative/src/components.js", "{workspaceRoot}/libs/basenative/src/appearance.js",
       "{workspaceRoot}/libs/basenative/src/icons.js", "{workspaceRoot}/libs/basenative/src/icon-reference.js",
       "{workspaceRoot}/libs/basenative/src/picker.js", "{workspaceRoot}/libs/basenative/src/temporal-picker.js",

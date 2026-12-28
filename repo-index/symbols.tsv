@@ -1167,6 +1167,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-focus-ring	css-var	apps/warrendugan/private/pages/brand/brand.warrendugan.css	60
 --color-focus-ring	css-var	libs/basenative/src/brand.js	400
 --color-focus-ring	css-var	libs/basenative/src/brand.js	423
+--color-focus-ring	css-var	libs/basenative/src/operations.css	9
 --color-focus-ring	css-var	libs/basenative/src/owner-portal.js	113
 --color-focus-ring	css-var	libs/basenative/src/record-detail.css	45
 --color-focus-ring	css-var	libs/basenative/src/styles.js	67
@@ -1527,6 +1528,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-label	css-var	apps/warrendugan/private/pages/brand/brand.warrendugan.css	50
 --color-text-label	css-var	libs/basenative/src/brand.js	390
 --color-text-label	css-var	libs/basenative/src/brand.js	413
+--color-text-label	css-var	libs/basenative/src/operations.css	5
 --color-text-label	css-var	libs/basenative/src/owner-portal.js	110
 --color-text-label	css-var	libs/basenative/src/record-detail.css	34
 --color-text-label	css-var	libs/basenative/src/styles.js	59
@@ -1757,6 +1759,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-text-on-tint	css-var	apps/warrendugan/private/pages/brand/brand.warrendugan.css	57
 --color-text-on-tint	css-var	libs/basenative/src/brand.js	397
 --color-text-on-tint	css-var	libs/basenative/src/brand.js	420
+--color-text-on-tint	css-var	libs/basenative/src/operations.css	7
 --color-text-on-tint	css-var	libs/basenative/src/styles.js	67
 --color-text-on-tint	css-var	services/tenant-site/tenants/basenative/brand/brand.basenative.css	12
 --color-text-on-tint	css-var	services/tenant-site/tenants/basenative/brand/brand.basenative.css	35
@@ -1884,6 +1887,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint	css-var	apps/warrendugan/private/pages/brand/brand.warrendugan.css	55
 --color-tint	css-var	libs/basenative/src/brand.js	395
 --color-tint	css-var	libs/basenative/src/brand.js	418
+--color-tint	css-var	libs/basenative/src/operations.css	6
 --color-tint	css-var	libs/basenative/src/styles.js	67
 --color-tint	css-var	libs/basenative/test/t8-components.test.mjs	15
 --color-tint	css-var	services/tenant-site/tenants/basenative/brand/brand.basenative.css	10
@@ -1940,6 +1944,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --color-tint-fill	css-var	apps/warrendugan/private/pages/brand/brand.warrendugan.css	59
 --color-tint-fill	css-var	libs/basenative/src/brand.js	399
 --color-tint-fill	css-var	libs/basenative/src/brand.js	422
+--color-tint-fill	css-var	libs/basenative/src/operations.css	8
 --color-tint-fill	css-var	libs/basenative/src/owner-portal.js	111
 --color-tint-fill	css-var	libs/basenative/src/record-detail.css	40
 --color-tint-fill	css-var	libs/basenative/src/styles.js	67
@@ -3319,14 +3324,14 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --opacity-dot-pulse	css-var	apps/basenative-framework/workspace/examples/static/index.html	138
 --opacity-glow-hover	css-var	apps/basenative-framework/workspace/examples/static/index.html	139
 --opaque-rgb	css-var	apps/basenative-framework/workspace/packages/theme/src/contrast.test.js	138
---ops-action	css-var	libs/basenative/src/operations.css	8
---ops-divider	css-var	libs/basenative/src/operations.css	7
---ops-muted	css-var	libs/basenative/src/operations.css	5
---ops-pad	css-var	libs/basenative/src/operations.css	10
---ops-round	css-var	libs/basenative/src/operations.css	11
---ops-surface	css-var	libs/basenative/src/operations.css	6
---ops-target	css-var	libs/basenative/src/operations.css	12
---ops-wash	css-var	libs/basenative/src/operations.css	9
+--ops-action	css-var	libs/basenative/src/operations.css	13
+--ops-divider	css-var	libs/basenative/src/operations.css	12
+--ops-muted	css-var	libs/basenative/src/operations.css	10
+--ops-pad	css-var	libs/basenative/src/operations.css	15
+--ops-round	css-var	libs/basenative/src/operations.css	16
+--ops-surface	css-var	libs/basenative/src/operations.css	11
+--ops-target	css-var	libs/basenative/src/operations.css	17
+--ops-wash	css-var	libs/basenative/src/operations.css	14
 --owner-bar-size	css-var	libs/basenative/src/owner-portal.js	11
 --pad-b	css-var	apps/warrendugan/private/pages/css/tokens.css	23
 --pad-i	css-var	apps/warrendugan/private/pages/css/tokens.css	22
@@ -9392,7 +9397,7 @@ match	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 matchRoute	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 matchRoute	function	apps/basenative-framework/workspace/packages/router/src/match.js	40
 matchRoute	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	40
-matchRoute	function	apps/t4bs/private/src/bn/route-table.js	21
+matchRoute	function	apps/t4bs/private/src/bn/route-table.js	23
 matchRule	function	services/leads/src/routing.js	29
 max	export	apps/basenative-framework/workspace/packages/forms/src/index.js	4
 max	function	apps/basenative-framework/workspace/packages/forms/src/validators.js	56
@@ -9893,7 +9898,7 @@ OpenAICompatClient	export	apps/basenative-framework/workspace/packages/station/s
 OpenAICompatClient	class	apps/basenative-framework/workspace/packages/station/types/client.d.ts	28
 OpenAICompatClient	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	10
 openApiDocument	function	apps/greenput-platform/workspace/apps/marketing/src/worker/geo/documents.ts	376
-openArtifact	function	apps/t4bs/private/tests/operator-artifact.mjs	65
+openArtifact	function	apps/t4bs/private/tests/operator-artifact.mjs	71
 OpeningHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/availability.ts	6
 OpeningHours	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	66
 openingHoursRows	function	apps/greenput-platform/workspace/apps/tenant-site/src/render.ts	150
@@ -11607,13 +11612,13 @@ RouteName	export	apps/greenput-platform/workspace/apps/platform/src/routes/table
 router	export	apps/basenative-framework/workspace/packages/router/src/index.js	1
 Router	export	apps/basenative-framework/workspace/packages/router/types/index.d.ts	18
 RouteRender	export	apps/greenput-platform/workspace/apps/platform/src/routes/types.ts	13
-routes	export	apps/t4bs/private/src/bn/route-table.js	12
+routes	export	apps/t4bs/private/src/bn/route-table.js	14
 routes	export	apps/t4bs/private/tests/operator-fixture.mjs	18
 ROUTES	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	17
 ROUTES	export	apps/basenative-framework/workspace/packages/hmr/src/protocol.js	16
 ROUTES	export	apps/basenative-framework/workspace/packages/hmr/types/protocol.d.ts	5
 ROUTES	export	apps/basenative-framework/workspace/tests/e2e/audit-routes.js	19
-routeToView	function	apps/t4bs/private/src/bn/route-table.js	37
+routeToView	function	apps/t4bs/private/src/bn/route-table.js	39
 RouteView	export	apps/greenput-platform/workspace/apps/platform/src/routes/types.ts	11
 rovingTabIndex	function	apps/basenative-framework/workspace/packages/components/src/internal/tree.js	91
 RowActionOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts	165
@@ -12009,7 +12014,7 @@ ShellMount	export	apps/greenput-platform/workspace/apps/platform/src/shell/shell
 shiftDay	function	apps/t4bs/private/shared/daily.js	154
 shortId	function	apps/basenative-framework/workspace/packages/share/src/server.js	34
 shortId	function	apps/basenative-framework/workspace/packages/share/types/server.d.ts	7
-shouldRenderSsr	function	apps/t4bs/private/src/bn/route-table.js	60
+shouldRenderSsr	function	apps/t4bs/private/src/bn/route-table.js	63
 shrinkLimit	export	tools/pm/safe-write.mjs	14
 sidebar	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	52
 sidebar	export	apps/basenative-framework/workspace/examples/express/public/basenative.js	5545
@@ -12184,7 +12189,7 @@ SmsResult	export	apps/greenput-platform/workspace/libs/shared/notifications/src/
 smsSegmentCount	function	apps/greenput-platform/workspace/apps/api/src/lib/usage-balance.ts	64
 smtp	export	apps/basenative-framework/workspace/packages/notify/src/index.js	3
 SmtpConfig	export	apps/basenative-framework/workspace/packages/notify/types/index.d.ts	33
-snapshot	export	apps/t4bs/private/tests/operator-artifact.mjs	18
+snapshot	export	apps/t4bs/private/tests/operator-artifact.mjs	24
 snapshot	function	apps/t4bs/private/tests/pages-review.mjs	9
 snapshotAll	function	libs/greenput/test/parity.test.mjs	48
 snapshotEntries	function	libs/gtm/src/drift.js	183
@@ -12326,7 +12331,7 @@ STATES	export	libs/greenput/src/doi.js	6
 STATES	export	libs/greenput/src/index.js	5
 STATES	export	libs/pm/src/fsm.js	12
 STATES	export	libs/pm/src/index.js	1
-STATIC_FILES	export	apps/t4bs/private/src/bn/route-table.js	50
+STATIC_FILES	export	apps/t4bs/private/src/bn/route-table.js	52
 staticTasks	export	apps/basenative-framework/workspace/examples/express/site-data.js	174
 station	export	apps/basenative-framework/workspace/packages/station/src/index.js	32
 Station	export	apps/basenative-framework/workspace/packages/station/types/index.d.ts	35
