@@ -4,6 +4,7 @@
  * principal. The LEADS binding remains authoritative for current terms.
  */
 import { getContractorTermsStatus } from './compliance.js';
+import { recordReviewedHold } from './hold-audit.js';
 
 const PROFILE = Object.freeze({
   firstName: 'first_name', lastName: 'last_name', email: 'email', phone: 'verified_phone',
@@ -59,7 +60,7 @@ const activePolicy = `
   ${linkedAccount}
   WHERE l.consumer_id = ? AND (? IS NULL OR l.workspace_id = ?)
     AND b.suspended_at IS NULL AND p.approved_at <= ? AND p.retired_at IS NULL`;
-export function createGovernance({ db, leads, now = Date.now }) {
+export function createGovernance({ db, leads, now = Date.now, resolveHoldReview }) {
   const query = (sql, ...args) => db.prepare(sql).bind(...args);
   const rows = async (...args) => (await query(...args).all()).results;
 
@@ -315,5 +316,17 @@ export function createGovernance({ db, leads, now = Date.now }) {
     return JSON.parse(outcome.selected);
   }
 
-  return { account, provider };
+  // No current route supplies this resolver and this service never erases records.
+  // The count is an administrative rehearsal, not an erasure operation.
+  async function eraseExpired({ dryRun = true } = {}) {
+    requireValue(dryRun === true);
+    const at = now();
+    const due = `g.snapshot_json IS NOT NULL AND g.retain_until <= ? AND NOT EXISTS (
+      SELECT 1 FROM consumer_data_obligations o WHERE o.grant_id=g.id AND o.released_at IS NULL
+      AND o.triggered_at<=? AND (o.retain_until IS NULL OR o.retain_until>?))`;
+    const result = await query('SELECT count(*) AS count FROM consumer_data_grants g WHERE ' + due, at, at, at).first();
+    return { dryRun: true, count: result.count };
+  }
+  const recordHold = reviewId => recordReviewedHold({ db, resolveHoldReview, now }, reviewId);
+  return { account, provider, eraseExpired, recordHold };
 }
