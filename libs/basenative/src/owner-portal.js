@@ -4,6 +4,15 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
    level, only in the two owner documents which include this stylesheet. */
 :root{--font-family-text:var(--glass-sans);--font-family-display:var(--glass-display);--font-family-mono:var(--glass-mono)}
 @layer components {
+.revision-workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
+  gap:var(--spacing-5);margin-block:var(--spacing-5);overflow-wrap:anywhere}
+.revision-workspace>div,.workspace-section,.workspace-section form{display:grid;align-content:start;gap:var(--spacing-4);min-inline-size:0}
+.workspace-section{padding:var(--spacing-5);border-radius:var(--size-radius-lg);
+  color:var(--glass-ink);background:var(--glass-pane);box-shadow:var(--glass-shadow)}
+.workspace-section :is(h2,h3,p){margin:0}
+.workspace-section :is(input,textarea){font-family:var(--glass-sans);min-inline-size:0;max-inline-size:100%}
+.workspace-actions{display:flex;flex-wrap:wrap;gap:var(--spacing-3)}
+@media(max-width:48rem){.revision-workspace{grid-template-columns:minmax(0,1fr)}.workspace-section{padding:var(--spacing-4)}}
 .owner-portal,.owner-portal :is(a,button,input,summary,h2,p,dt,th,td,span,b){font-family:var(--glass-sans);font-size-adjust:from-font}
 .owner-portal .mark span{font-family:inherit}
 .owner-portal .owner-heading h1{font-family:var(--glass-display);font-weight:400;font-size-adjust:cap-height from-font}

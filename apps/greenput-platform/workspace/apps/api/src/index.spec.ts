@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { join } from 'node:path';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
 import worker from './index';
+import { issueInvitation } from './lib/invitations';
 import { clearRateLimitStore } from './middleware/rate-limit';
 
 const SCHEMA = join(__dirname, '..', '..', '..', 'schema.sql');
@@ -90,6 +91,138 @@ beforeEach(() => {
 
 afterEach(() => {
   sqlite.close();
+});
+
+describe('private enrollment policy at the Worker boundary', () => {
+  it('refuses enrollment and auto-provisioning before storage or provider calls', async () => {
+    const unexpected = vi.fn(() => {
+      throw new Error('Enrollment must stop at the router');
+    });
+    const noStorage = {
+      ...currentEnv,
+      DB: { prepare: unexpected, batch: unexpected },
+      SESSIONS: { get: unexpected, put: unexpected, delete: unexpected },
+    };
+    const external = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(unexpected);
+    try {
+      for (const [method, path] of [
+        ['POST', '/api/auth/register'],
+        ['POST', '/api/portal/signup'],
+        ['POST', '/api/portal/magic-link'],
+        ['GET', '/api/portal/verify'],
+        ['GET', '/api/auth/oauth/google/start?accountType=consumer'],
+        ['GET', '/api/auth/oauth/google/callback'],
+        ['GET', '/api/auth/oauth/apple/start'],
+        ['POST', '/api/auth/oauth/apple/callback'],
+        ['GET', '/api/portal/providers'],
+        ['POST', '/api/portal/providers/other/connect'],
+      ] as const) {
+        const res = await call(path, { method }, noStorage);
+        expect(res.status, path).toBe(403);
+        expect(await res.json()).toMatchObject({
+          error: { code: 'INVITATION_REQUIRED' },
+        });
+        expect(res.headers.has('set-cookie')).toBe(false);
+        expect(res.headers.has('location')).toBe(false);
+      }
+      expect(unexpected).not.toHaveBeenCalled();
+    } finally {
+      external.mockRestore();
+    }
+  });
+
+  it('keeps existing provider links visible without permitting new self-links', async () => {
+    sqlite.raw.exec(`
+      INSERT INTO workspaces (id, name) VALUES ('linked', 'Repairs'), ('other', 'Other');
+      INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash)
+        VALUES ('owner', 'linked', 'Test', 'Operator', 'owner@example.com', 'owner', '');
+      INSERT INTO customers (id, workspace_id, first_name, last_name, created_by)
+        VALUES ('c', 'linked', 'Test', 'Customer', 'owner');
+      INSERT INTO consumer_accounts (id, email, first_name, last_name)
+        VALUES ('account', 'test@example.com', 'Test', 'Customer');
+      INSERT INTO consumer_provider_links (id, consumer_id, workspace_id, customer_id)
+        VALUES ('link', 'account', 'linked', 'c');
+    `);
+    kv.set(
+      'portal:fixture',
+      JSON.stringify({
+        consumerId: 'account',
+        email: 'test@example.com',
+        firstName: 'Test',
+        lastName: 'Customer',
+      }),
+    );
+    const headers = { cookie: 'gp_portal=fixture' };
+    const result = await call('/api/portal/providers/other/connect', {
+      method: 'POST',
+      headers,
+    });
+    expect(result.status).toBe(403);
+    const me = await call('/api/portal/me', { headers });
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({
+      data: { providers: [{ workspaceId: 'linked', customerId: 'c' }] },
+    });
+    expect(sqlite.rows('consumer_provider_links')).toHaveLength(1);
+    const options = await call('/api/portal/webauthn/register/options', {
+      method: 'POST',
+      headers,
+    });
+    expect(options.status).toBe(200);
+  });
+
+  it('retains the existing one-use teammate invitation path', async () => {
+    sqlite.raw.exec(`
+      INSERT INTO workspaces (id, name) VALUES ('ws', 'Fixture');
+      INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash)
+        VALUES ('owner', 'ws', 'Test', 'Owner', 'owner@example.com', 'owner', ''),
+               ('member', 'ws', 'Test', 'Member', 'member@example.com', 'tech', '');
+    `);
+    const { token } = await issueInvitation(currentEnv as never, {
+      workspaceId: 'ws',
+      userId: 'member',
+      invitedBy: 'owner',
+      now: new Date().toISOString(),
+    });
+    const path = '/api/auth/invite/' + token;
+    expect((await call(path)).status).toBe(200);
+    const accepted = await call(path + '/accept', { method: 'POST' });
+    expect(accepted.status).toBe(200);
+    expect(accepted.headers.get('set-cookie')).toMatch(/^gp_session=/);
+    expect(await accepted.json()).toMatchObject({
+      data: { user: { id: 'member', workspaceId: 'ws', role: 'tech' } },
+    });
+    const options = await call('/api/auth/webauthn/register/options', {
+      method: 'POST',
+      headers: {
+        cookie: accepted.headers.get('set-cookie')?.split(';')[0] ?? '',
+      },
+    });
+    expect(options.status).toBe(200);
+    const repeat = await call(path + '/accept', { method: 'POST' });
+    expect(repeat.headers.has('set-cookie')).toBe(false);
+    expect(repeat.ok).toBe(false);
+  });
+
+  it.each(['auth', 'portal'])(
+    'preserves %s passkey entry and requires a session to add a passkey',
+    async (area) => {
+      const base = '/api/' + area + '/webauthn';
+      const init = {
+        method: 'POST',
+        headers: { origin: 'https://app.greenput.site' },
+      };
+      const options = await call(base + '/login/options', init);
+      expect(options.status).toBe(200);
+      expect(await options.json()).toMatchObject({
+        data: { rpId: 'greenput.site', challenge: expect.any(String) },
+      });
+      const enrollment = await call(base + '/register/options', init);
+      expect(enrollment.status).toBe(401);
+    },
+  );
 });
 
 function setupBody(email = 'admin@greenput.com') {

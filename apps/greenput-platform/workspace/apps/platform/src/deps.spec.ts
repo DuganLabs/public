@@ -72,6 +72,26 @@ describe('createDeps — the auth guard', () => {
     expect(deps.router.currentRoute().name).toBe('login');
   });
 
+  it.each([
+    ['/onboarding', 'login'],
+    ['/signup', 'login'],
+    ['/register/', 'login'],
+    ['/portal/signup', 'portal-login'],
+    ['/portal/register/', 'portal-login'],
+  ])(
+    'redirects anonymous %s to its sign-in without carrying signup data',
+    async (url, name) => {
+      const fake = fakeWithMe({ status: 401 });
+      const deps = createDeps({ fetch: fake.fetch, baseUrl: '' });
+      await deps.router.navigate(url + '?signup=old');
+      expect(deps.router.currentRoute().name).toBe(name);
+      expect(deps.router.currentRoute().query).toEqual({});
+      expect(fake.calls.every((c) => c.url.endsWith('/api/auth/me'))).toBe(
+        true,
+      );
+    },
+  );
+
   it('does not re-ask /api/auth/me once the session has been checked', async () => {
     const control: MeControl = { status: 401 };
     const fake = fakeWithMe(control);

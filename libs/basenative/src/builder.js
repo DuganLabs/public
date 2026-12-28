@@ -154,6 +154,12 @@ const makeEtag = (payload) => `"${sha256Hex(payload).slice(0, 16)}"`;
 const composite = (id, description, render) => Object.freeze({ id, description, render });
 
 export const COMPOSITE_REGISTRY = Object.freeze({
+  article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}) =>
+    bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
+      content: html`<p>${props.category} · By ${props.author}</p>
+        <p class="lede">${props.summary}</p>
+        ${(props.paragraphs ?? []).map(text => html`<p>${text}</p>`)}`,
+    })),
   hero: composite('hero', 'Primary page hero with optional eyebrow, CTAs, and feature panel', (props = {}, ctx = {}) => {
     const showcase = ctx.runtimeHooks?.showcase;
     const picture = photo(showcase?.hero, true);
@@ -783,7 +789,7 @@ export function renderSitePage(manifest, pagePath = '/', runtimeHooks = {}) {
 
 // A public preview carries only informational sections. Rebuild the document
 // rather than inheriting navigation, owner links, consent or action hooks.
-export function renderPublicPreview(source, path = '/') {
+export function renderPublicPreview(source, path = '/', { draft = false } = {}) {
   const page = source.pages.find(p => p.path === path);
   if (!page) return null;
   const sections = [];
@@ -791,13 +797,13 @@ export function renderPublicPreview(source, path = '/') {
     if (section.type === 'hero') {
       const { headline, heading, subheadline, description, eyebrow } = section.props ?? {};
       sections.push({ ...section, props: { headline, heading, subheadline, description, eyebrow } });
-    } else if (section.type === 'points-grid' || section.type === 'legal-document') {
+    } else if (section.type === 'points-grid' || section.type === 'legal-document' || (draft && section.type === 'article')) {
       sections.push(section);
     }
   }
   if (!sections.length) return null;
   sections.unshift({ id: 'preview', type: 'status-indicator', props: {
-    label: 'Public preview', detail: 'Signups and live actions are disabled.',
+    label: draft ? 'Draft preview' : 'Public preview', detail: 'Signups and live actions are disabled.',
   } });
   const { schemaVersion, siteId, siteName, lang, brand } = source;
   return renderSitePage({

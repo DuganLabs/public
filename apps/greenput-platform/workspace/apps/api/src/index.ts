@@ -5,7 +5,6 @@ import { applySecurityHeaders } from './middleware/security';
 import { withErrorHandler } from './middleware/error-handler';
 import { authRouter } from './routes/auth';
 import { webauthnRouter } from './routes/webauthn';
-import { oauthRouter } from './routes/oauth';
 import { commsRouter } from './routes/comms';
 import { invitationsRouter } from './routes/invitations';
 import { leadsRouter } from './routes/leads';
@@ -79,7 +78,24 @@ router.options(
 );
 
 // ── Public routes ─────────────────────────────────────────────
-//
+
+// During the private rollout, reject self-enrollment before any identity
+// lookup, email, provider redirect or write. OAuth callbacks and legacy
+// email verification can also create accounts. A CRM contact is not a grant.
+// Teammate invitations, passkeys, recovery and admin keep separate routes.
+const invitationRequired = () =>
+  error('Access is by invitation only.', 403, 'INVITATION_REQUIRED');
+router.post('/api/auth/register', invitationRequired);
+router.all('/api/auth/oauth/*', invitationRequired);
+router.post('/api/portal/signup', invitationRequired);
+router.post('/api/portal/magic-link', invitationRequired);
+router.get('/api/portal/verify', invitationRequired);
+
+// The authenticated /api/portal/me response retains existing relationships.
+// No authority has been defined for discovering or adding providers.
+router.get('/api/portal/providers', invitationRequired);
+router.post('/api/portal/providers/:workspaceId/connect', invitationRequired);
+
 // authRateLimit's 5-a-minute budget is for CREDENTIAL SUBMISSIONS — the
 // requests where someone is trying to prove who they are. Two endpoints under
 // /api/auth/* are not that, and counting them turned ordinary use into a
@@ -91,9 +107,8 @@ router.options(
 //   logout  tears down the caller's own session. Rate-limiting it traps
 //     people signed in, and spends the budget they need to sign back in.
 //
-// Both ride the general 60-a-minute budget instead. What is left under
-// authRateLimit is the guessable surface: password login, register, and
-// webauthn/login/verify.
+// Both ride the general 60-a-minute budget instead. Passkey verification
+// and invitation acceptance stay under authRateLimit.
 router.post(
   '/api/auth/webauthn/login/options',
   generalRateLimit,
@@ -120,10 +135,6 @@ router.all(
 );
 router.all('/api/auth/webauthn/*', authRateLimit, (req: IRequest, env: Env) =>
   webauthnRouter.fetch(req as unknown as Request, env),
-);
-// Federated OAuth (Sign in with Google & Sign in with Apple)
-router.all('/api/auth/oauth/*', generalRateLimit, (req: IRequest, env: Env) =>
-  oauthRouter.fetch(req as unknown as Request, env),
 );
 // Managing your own recovery number and anti-Sybil onboarding phone verification
 // require an authenticated session; account recovery itself is public.

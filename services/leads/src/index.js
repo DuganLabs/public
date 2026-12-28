@@ -26,6 +26,7 @@ import { handleStripeWebhook } from './billing.js';
 import { requestDoi, doiAction, confirmCode } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
 import { handleConsentRoute } from './consent-ledger.js';
+import { invitationCandidates } from './invitation-candidates.js';
 import { handleOptOutRoute } from './opt-out.js';
 import { handleAuditRoute } from './audit-log.js';
 import { handleDsarRoute } from './dsar.js';
@@ -383,6 +384,7 @@ export default {
       if (url.pathname === '/scorecard' && (request.method === 'GET' || request.method === 'HEAD')) return await scorecard(request, env, url);
       if (request.method === 'POST' && url.pathname === '/sev1') return await recordSev1(request, env, url);
       if (request.method === 'POST' && url.pathname === '/mail-sent') return await mailSent(env, await request.json().catch(() => null));
+      if (url.pathname.startsWith('/invitations/')) return await invitationCandidates(request, env, url);
       if (url.pathname.startsWith('/consent/')) { const rt = await handleRetentionRoute(request, env, url); if (rt) return rt; const pc = await handlePrecontactRoute(request, env, url); if (pc) return pc; const p = await handlePewcRoute(request, env, url); if (p) return p; const r = await handleConsentRoute(request, env, url); if (r) return r; }
       if (url.pathname.startsWith('/opt-out/')) { const r = await handleOptOutRoute(request, env, url); if (r) return r; }
       if (url.pathname.startsWith('/audit/')) { const r = await handleAuditRoute(request, env, url); if (r) return r; }

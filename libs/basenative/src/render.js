@@ -632,7 +632,7 @@ export const mountPaths = (prefix) => {
 const ownerIcons = ['inbox', 'lock', 'layers', 'spark', 'trend', 'shield', 'calendar', 'clock', 'card', 'check', 'outward', 'arrow', 'back', 'down', 'system', 'light', 'dark'];
 const ownerIcon = (name, size) => iconReference(ownerIcons.includes(name) ? name : 'spark', size);
 
-function ownerPage(c, { nonce, email, paths, title, path, content }) {
+export function ownerPage(c, { nonce, email, paths, title, path, content }) {
   const body = html`${raw(iconSprite(ownerIcons))}
     ${ownerBar(c, null, paths)}
     <main id="main" tabindex="-1" class="wrap page">${content}</main>

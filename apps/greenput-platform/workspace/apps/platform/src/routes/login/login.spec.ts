@@ -58,6 +58,8 @@ describe('renderLoginRoute', () => {
     );
     expect(button).not.toBeNull();
     expect(button?.textContent).toBe('Sign in with passkey');
+    expect(view.element.textContent).toContain('Access is by invitation only');
+    expect(view.element.querySelector('a[href="/onboarding"]')).toBeNull();
   });
 
   it('never shows the raw transport message in the inline alert', () => {

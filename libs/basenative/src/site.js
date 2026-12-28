@@ -303,7 +303,8 @@ async function handleRequest(c, request, env, assets, options, auth) {
     }
     if (path === '/app') {
       const stats = options.hubStats ? await options.hubStats(ctx) : { total: 0, last7: 0, last1: 0 };
-      return page(hub(c, { nonce, email: who.email, total: stats.total, stats, links: options.links ?? [], paths }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
+      const links = [...(options.links ?? []), ...(options.ownerLinks?.({ ...ctx, who }) ?? [])];
+      return page(hub(c, { nonce, email: who.email, total: stats.total, stats, links, paths }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
     }
     // Owner routes a host adds behind the login (GreenPut tenants: the leads view and CSV).
     if (options.ownerRoutes) {

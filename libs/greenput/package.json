@@ -8,6 +8,8 @@
   "exports": {
     ".": "./src/index.js",
     "./tenant": "./src/tenant.js",
+    "./tenant-request": "./src/tenant-request.js",
+    "./publishing": "./src/publishing.js",
     "./footer": "./src/footer.js",
     "./consent": "./src/consent.js",
     "./content": "./src/content.js",
@@ -29,7 +31,10 @@
     "./consent-mode": "./src/consent-mode.js",
     "./preferences": "./src/preferences.js",
     "./cmp": "./src/cmp.js",
-    "./loader": "./src/loader.js"
+    "./loader": "./src/loader.js",
+    "./experiences": "./src/experiences.js",
+    "./invitations": "./src/invitations.js",
+    "./handoff": "./src/handoff.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"
