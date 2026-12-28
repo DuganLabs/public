@@ -298,7 +298,7 @@ export function createPlay({
       casc.set(false);
       if (!done(wi)) active.set(wi);
       announcement.set(`Free letter revealed in word ${wi + 1}. ${r.tokens} reveal${r.tokens === 1 ? "" : "s"} left.`);
-      toaster("⚡ FREE LETTER", "cascade");
+      toaster("FREE LETTER", "cascade");
     } catch (e) {
       toaster(friendly(e), "bad");
     }
@@ -425,7 +425,10 @@ export function createPlay({
     const row = h("div", { "data-bn-region": mini ? "past-mini" : "past", role: "img",
       "aria-label": `Attempt on word ${wi + 1}: ${g.letters.join("")} — ${g.feedback.filter(f => f === "green").length} right, ${g.feedback.filter(f => f === "yellow").length} elsewhere` });
     g.letters.forEach((L, li) => {
-      row.append(h("span", { "data-bn-region": "tile", "data-feedback": g.feedback[li], "data-staked": (g.staked || []).includes(li) ? "" : null, "aria-hidden": "true" }, mini ? "" : L));
+      const info = KEY_STATE_INFO[g.feedback[li]];
+      const marker = info ? fromHTML(iconReference(info.icon, 12)) : null;
+      marker?.setAttribute("data-history-mark", info.icon);
+      row.append(h("span", { "data-bn-region": "tile", "data-feedback": g.feedback[li], "data-staked": (g.staked || []).includes(li) ? "" : null, "aria-hidden": "true" }, mini ? "" : L, marker));
     });
     return row;
   }
@@ -551,9 +554,9 @@ export function createPlay({
     presentGlobal: presentGlobal(), attempts: attempts(), attemptsMax: attemptsMax(), tokens: tokens(),
   }));
 
-  function knowStat(valueFn, label, ariaFn, tone) {
-    const strong = h("strong");
-    bindText(strong, valueFn);
+  function knowStat(valueFn, label, ariaFn, tone, icon) {
+    const strong = h("strong", null, icon ? fromHTML(iconReference(icon, 16)) : null, valueFn);
+
     const li = h("li", { "data-bn-region": "know-stat" }, strong, h("small", null, label));
     if (tone) li.setAttribute("data-tone", tone);
     bindAttr(li, "aria-label", ariaFn);
@@ -564,7 +567,7 @@ export function createPlay({
     knowStat(() => `${know().solvedWords}/${know().totalWords}`, "WORDS", () => `${know().solvedWords} of ${know().totalWords} words solved`),
     knowStat(() => `${know().knownLetters}/${know().totalLetters}`, "LETTERS", () => `${know().knownLetters} of ${know().totalLetters} letters locked in`),
     knowStat(() => `${know().attemptsLeft}`, "ATTEMPTS LEFT", () => `${know().attemptsLeft} of ${know().attemptsTotal} attempts left across the phrase`, "attempts"),
-    knowStat(() => `⚡${know().tokens}`, "REVEALS", () => `${know().tokens} reveal${know().tokens === 1 ? "" : "s"} banked`),
+    knowStat(() => `${know().tokens}`, "REVEALS", () => `${know().tokens} reveal${know().tokens === 1 ? "" : "s"} banked`, null, "bolt"),
   );
   const knowHint = h("p", { "data-bn-region": "know-hint" });
   bindText(knowHint, () => {
@@ -641,8 +644,11 @@ export function createPlay({
     return null;
   });
 
-  const revealBtn = h("button", { type: "button", "data-bn-action": "reveal", onClick: toggleRevealMode });
-  bindText(revealBtn, () => casc() ? "CANCEL REVEAL" : `⚡ REVEAL (${tokens()})`);
+  const revealMark = fromHTML(iconReference("bolt", 16));
+  bindAttr(revealMark.querySelector("use"), "href", () => casc() ? "#bn-icon-close" : "#bn-icon-bolt");
+  const revealBtn = h("button", { type: "button", "data-bn-action": "reveal", onClick: toggleRevealMode },
+    revealMark, () => casc() ? "CANCEL REVEAL" : `REVEAL (${tokens()})`);
+
   bindAttr(revealBtn, "aria-label", () => casc()
     ? "Cancel reveal mode and save your token for later"
     : `Use a reveal token: ${tokens()} left. Tap any hidden tile in an open word for a free letter`);

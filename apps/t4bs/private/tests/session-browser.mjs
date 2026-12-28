@@ -189,6 +189,25 @@ for (const mobile of [false, true]) {
         return !!document.getElementById(ref.slice(1)) && el.getBBox().width > 0 && rect.width > 0;
       }));
     }
+    const history = page.locator('[data-bn-region="history"] [data-bn-region="past"]');
+    await history.first().waitFor();
+    for (const [feedback, symbol] of [["green","check"],["yellow","diamond"],["absent","close"]]) {
+      const tile = history.locator('[data-feedback="' + feedback + '"]').first();
+      const marker = tile.locator("[data-history-mark]");
+      assert.equal(await marker.getAttribute("data-history-mark"), symbol);
+      assert.ok(await marker.locator("use").evaluate(el=>el.getBBox().width>0));
+      const ratio = await tile.evaluate(el=>{
+        const style = getComputedStyle(el);
+        const luminance = color => {
+          const a = color.match(/[\d.]+/g).slice(0,3).map(n=>Number(n)/255)
+            .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+          return .2126*a[0]+.7152*a[1]+.0722*a[2];
+        };
+        const a = luminance(style.color), b = luminance(style.backgroundColor);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      });
+      assert.ok(ratio>=4.5, "history "+feedback+" actual text and marker contrast: "+ratio);
+    }
     assert.ok(await visibleKey("E").isDisabled());
     assert.equal(await visibleKey("Z").locator("[data-key-mark]").count(), 0);
     assert.equal(await page.locator('svg[data-bn="icon-sprite"]').count(), 1);
@@ -205,6 +224,52 @@ for (const mobile of [false, true]) {
     await dialog.getByRole("button", {name:"Got it"}).click();
     await dialog.waitFor({state:"hidden"});
     assert.equal(await visibleKey("O").locator("[data-key-mark]").count(), 1);
+  });
+}
+
+for (const mobile of [false,true]) {
+  it((mobile ? "touch" : "keyboard") + " keeps history and earned reveal controls on the same sprite",async t=>{
+    const x=await play(t,mobile);
+    x.db.exec("UPDATE puzzles SET phrase='MOSS PINE' WHERE id=501");
+    await x.visit();
+    const page=x.page, round=x.rounds()[0];
+    const letters=[..."MOSS"].filter((_,i)=>!round.locked[0][i]);
+    const response=page.waitForResponse(origin+"/api/guess");
+    if(mobile){for(const ch of [...letters,"ENTER"])await page.locator('[data-kb-key="'+ch+'"]').first().tap()}
+    else{await page.keyboard.type(letters.join(""));await page.keyboard.press("Enter")}
+    const guessResult=await response;
+    assert.equal(guessResult.status(),200);const result=await guessResult.json();
+    assert.equal(result.cascadeEarned,true,JSON.stringify({feedback:result.feedback,letters:result.letters,finished:result.finished,words:result.words}));
+    assert.equal(result.finished,null);
+    const reveal=page.locator('button[data-bn-action="reveal"]');
+    await reveal.waitFor();
+    if ((await reveal.getAttribute("aria-label")).startsWith("Use a reveal token")) {
+      if(mobile) await reveal.tap(); else await reveal.press("Enter");
+    }
+    await page.getByRole("button",{name:"Cancel reveal mode and save your token for later"}).waitFor();
+    assert.equal(await reveal.locator("use").getAttribute("href"),"#bn-icon-close");
+    const stat=page.locator('[data-bn-region="know-stat"][aria-label="1 reveal banked"]');
+    await stat.waitFor();
+    assert.ok(await stat.locator('use[href="#bn-icon-bolt"]').evaluate(el=>el.getBBox().width>0));
+    const mini=page.locator('[data-bn-region="history-strip"] [data-history-mark="check"]').first();
+    await mini.waitFor();
+    assert.ok(await mini.locator("use").evaluate(el=>el.getBBox().width>0));
+    if(mobile)await reveal.tap();else await reveal.press("Enter");
+    await page.getByRole("button",{name:/Use a reveal token: 1 left/}).waitFor();
+    assert.equal(await reveal.locator("use").getAttribute("href"),"#bn-icon-bolt");
+    assert.equal(x.rounds()[0].tokens,1);
+    if(mobile)await reveal.tap();else await reveal.press("Enter");
+    const hidden=page.locator('[data-word-index="1"] [data-casc-pick]').first();
+    const cascade=page.waitForResponse(origin+"/api/cascade");
+    if(mobile)await hidden.tap();else await hidden.click();
+    assert.equal((await cascade).status(),200);
+    const toast=page.locator('[data-bn-region="toast"][data-tone="cascade"]');
+    await toast.waitFor();
+    assert.equal(await toast.textContent(),"FREE LETTER");
+    assert.ok(await toast.locator('use[href="#bn-icon-bolt"]').evaluate(el=>el.getBBox().width>0));
+    await page.locator('[data-bn-region="know-stat"][aria-label="0 reveals banked"]').waitFor();
+    assert.equal(x.rounds()[0].tokens,0);
+    assert.equal(await page.locator('svg[data-bn="icon-sprite"]').count(),1);
   });
 }
 
