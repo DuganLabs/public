@@ -1174,9 +1174,51 @@ it.each(['confirm', 'manual', 'direct finish', 'credit', 'credit-payment', ...Ob
             share = accepted.share.url;
             const original = await invoices(false);
             if (action === 'credit') {
+              vi.setSystemTime(Date.now() + 60000);
               await saveNote(jobNote + ' revised');
               expect((await invoices(false)).body).toBe(original.body);
               expect((await site.open(path)).html).not.toContain(jobNote);
+
+              // Reopen the same link and private copy after normal staff edits.
+              // The current renderer reads the job fields separately from Bill To.
+              const editInvoiceJob = async (fields) => {
+                expect((await transition('', fields)).status).toBe(200);
+                const record = site.portal
+                  .prepare(
+                    `SELECT job_number, invoiced_at, total, notes FROM jobs
+                     WHERE id=? AND workspace_id=? AND invoice_token=?`,
+                  )
+                  .get(job.id, workspaceId, issued.invoice_token);
+                expect(record).toEqual({
+                  job_number: invoiceNumber,
+                  invoiced_at: invoicedAt,
+                  total: finalCents,
+                  notes: jobNote + ' revised',
+                });
+                return (await invoices(false)).body;
+              };
+              expect(original.body).toContain('<dt>Job</dt><dd data-bn="bn-row">' + issued.title + '</dd>');
+              expect(original.body).not.toContain('Job Address');
+              const edited = await editInvoiceJob({
+                title: 'Replacement & inspection',
+                street: 'Sample site A & B',
+                city: 'Example Town',
+                state: 'ZZ',
+                zip: '00000',
+              });
+              expect(edited).toContain('<dt>Job</dt><dd data-bn="bn-row">Replacement &amp; inspection</dd>');
+              expect(edited).toMatch(
+                />Job Address<\/p>\s*<p [^>]+>Sample site A &amp; B<br>Example Town, ZZ 00000<\/p>/,
+              );
+              for (const field of [/<dt>Date<\/dt><dd>[^<]+<\/dd>/, />Bill To<\/p>.*?<\/div>/s]) {
+                const before = original.body.match(field)?.[0];
+                expect(before).toBeTruthy();
+                expect(edited.match(field)?.[0]).toBe(before);
+              }
+              const restored = await editInvoiceJob({
+                title: issued.title, street: '', city: '', state: '', zip: '',
+              });
+              expect(restored).toBe(original.body);
             }
             expect(count('payments')).toBe(0);
             // Enabling the receipt does not disclose amounts to the merchant.
