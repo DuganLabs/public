@@ -76,8 +76,13 @@ test('dedicated stage-only archive never enters production or independent T4BS r
   assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[stage,ordinary]),archive);
   assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[ordinary]),null);
   assert.equal(retainedArtifact(context,'gp-tenant-site',[stage]),null);
-  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary]),'d'.repeat(64));
-  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary,{name:'t4bs-review-'+source+'-1'}]),null);
+  const proof={name:'tenant-product-review-'+source+'-1',digest:'sha256:'+'e'.repeat(64),expired:false};
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary,proof]),'d'.repeat(64));
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary,proof,proof]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary,{...proof,expired:true}]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary,{...proof,digest:'invalid'}]),null);
+  assert.equal(retainedArtifact(context,'gp-tenant-site',[stage,ordinary,proof,{name:'t4bs-review-'+source+'-1'}]),null);
   assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[stage,stage,ordinary]),null);
   assert.equal(retainedArtifact(context,'gp-tenant-site-staging',[{...stage,expired:true},ordinary]),null);
 });

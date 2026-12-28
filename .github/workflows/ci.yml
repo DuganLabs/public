@@ -90,7 +90,7 @@ jobs:
 
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       deploy_apps: ${{ steps.affected.outputs.deploy_apps }}
       e2e: ${{ steps.affected.outputs.e2e }}
@@ -250,6 +250,33 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: node tools/deploy/plan.mjs
+      # Actual production selection only; the isolated public-stage artifact
+      # has its own read-only proof and held T4BS plans stay independent.
+      - name: Verify exact compiled tenant production journeys
+        if: github.ref == 'refs/heads/main' && contains(fromJSON(steps.plan.outputs.production_apps), 'tenant-site-worker')
+        env:
+          NX_NO_CLOUD: 'true'
+          NX_DAEMON: 'false'
+        run: |
+          test -f dist/apps/tenant-site-worker/index.js
+          export TENANT_WORKER_SHA256=$(sha256sum dist/apps/tenant-site-worker/index.js | cut -d' ' -f1)
+          # A complete same-digest receipt can be reused; a stale or partial
+          # receipt cannot satisfy promotion. Do not rebuild the selected Worker.
+          if ! node tools/deploy/tenant-release-proof.mjs; then
+            pnpm --dir tools/audit exec playwright install --with-deps chromium
+            pnpm exec nx run pendingbusiness-app:product-build --output-style=static
+            node --test services/tenant-site/test/tenant-host-matrix.mjs
+            node services/tenant-site/test/verify-journeys.mjs
+            node tools/deploy/tenant-release-proof.mjs
+          fi
+      - name: Retain exact tenant production proof separately
+        if: github.ref == 'refs/heads/main' && contains(fromJSON(steps.plan.outputs.production_apps), 'tenant-site-worker')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tenant-product-review-${{ github.sha }}-${{ github.run_attempt }}
+          path: dist/audit/tenant-release/receipt.json
+          if-no-files-found: error
+          retention-days: 3
       # Preserve the original build for independent review even when the
       # planner withholds the game and co-selected Worker from BOTH matrices.
       - id: dist
@@ -455,6 +482,14 @@ jobs:
         with:
           name: dist-${{ github.sha }}
           path: dist/apps/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: matrix.app == 'tenant-site-worker'
+        with:
+          name: tenant-product-review-${{ github.sha }}-${{ github.run_attempt }}
+          path: dist/audit/tenant-release/
+      - name: Check selected tenant production receipt before credentials
+        if: matrix.app == 'tenant-site-worker'
+        run: python3 -I -B tools/deploy/release_archive.py --check-tenant-receipt dist/audit/tenant-release/receipt.json dist/apps/tenant-site-worker/index.js
       - name: Install Doppler CLI
         uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
       - run: |
