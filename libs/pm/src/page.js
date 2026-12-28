@@ -2,6 +2,7 @@
 // Server-rendered with the shared coming-soon layout (same tokens, light/dark, 320px up),
 // plus one small native web component, <pm-filter>, that narrows the board to open work.
 // Without JavaScript every card is still listed (progressive enhancement).
+import { bnAccordion } from '@duganlabs/basenative';
 import { layout, monogram } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
@@ -457,7 +458,10 @@ function appTile(row) {
   return html`<li class="tile" data-app="${row.app}">${head}
   <dl class="counts" aria-label="${row.name} cards by column">${Object.entries(row.columns).map(([col, n]) => html`<div><dt>${col}</dt><dd>${n}</dd></div>`)}</dl>
   <p class="meta"><span>Open briefs: ${row.openBriefs} of ${row.briefs.length}</span></p>
-  ${row.work.length ? html`<details><summary>Open work (${row.work.length})</summary><ul class="items">${row.work.map(workItem)}</ul></details>` : html`<p class="meta"><span>No open work.</span></p>`}</li>`;
+  ${row.work.length ? bnAccordion({
+    summary: html`Open work (${row.work.length})<span class="sr-only"> · ${row.name}</span>`,
+    content: html`<ul class="items">${row.work.map(workItem)}</ul>`,
+  }) : html`<p class="meta"><span>No open work.</span></p>`}</li>`;
 }
 
 function epicItem(e) {

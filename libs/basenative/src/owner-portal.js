@@ -209,5 +209,8 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
 @media(prefers-reduced-motion:reduce){
   :root,.owner-portal,.owner-portal *,.owner-portal ::before,.owner-portal ::after{transition:none!important;animation:none!important}
 }
-
+}
+@layer states{
+/* Keep the skip target below the sticky owner bar. */
+.owner-portal .bar + main[tabindex="-1"]{scroll-margin-block-start:calc(var(--owner-bar-size) + var(--spacing-safe-top) + var(--spacing-3))}
 }`;
