@@ -1,6 +1,7 @@
 import { html, raw, esc } from './escape.js';
 import { CSS, PAGE_CSS } from './styles.js';
-import { icon, iconSprite } from './icons.js';
+import { icon, iconSprite, pickerIcons } from './icons.js';
+import { bnPickerSource, PICKER_CSS } from './picker.js';
 import { withIconSprite } from './document-icons.js';
 import { iconReference } from './icon-reference.js';
 import { bnAccordion } from './accordion.js';
@@ -89,7 +90,7 @@ export const siteIconLinks = html`<link rel="icon" href="/favicon.svg" type="ima
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false }) {
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
@@ -120,13 +121,13 @@ ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageU
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${ogUrl}">`}
-<style nonce="${nonce}">${raw(pageOnly ? PAGE_CSS + PAGE_APPEARANCE_CSS + emitBrandCss(c.brand, c.domain, { pageAppearance: true }) : CSS + themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}</style>
+<style nonce="${nonce}">${raw(pageOnly ? PAGE_CSS + PAGE_APPEARANCE_CSS + emitBrandCss(c.brand, c.domain, { pageAppearance: true }) : CSS + themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}${picker ? raw(PICKER_CSS) : ''}</style>
 ${minimal || pageOnly ? '' : raw(orgJsonLd(c))}
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 ${body}
-${raw(scripts)}
+${raw(scripts)}${picker ? html`<script nonce="${nonce}">${raw(bnPickerSource())}</script>${raw(iconSprite(pickerIcons))}` : ''}
 </body>
 </html>`.s);
 }
