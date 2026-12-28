@@ -379,6 +379,42 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     assert.notEqual(localRes.status, 308, 'localhost must not redirect to https');
   });
 
+  it('uses the shared material and fixed font set on mapped public apex pages only', async () => {
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const get = (url, method = 'GET') => worker.fetch(new Request('https://' + url, { method }), {});
+    const files = ['alata-latin.woff2', 'instrument-sans-latin-variable.woff2', 'red-hat-mono-latin-variable.woff2'];
+    for (const { domain } of loadAllDomainConfigs()) {
+      const home = await get(domain + '/');
+      assert.match(home.headers.get('content-security-policy'), /font-src 'self'(?:;|$)/);
+      const document = await home.text();
+      assert.match(document, /--glass-pane:/);
+      for (const name of files) {
+        const path = '/_bn/fonts/' + name;
+        assert.ok(document.includes('url("' + path + '")'));
+        const response = await get(domain + path);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('content-type'), 'font/woff2');
+        assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
+        assert.equal(response.headers.get('set-cookie'), null);
+        assert.equal(Buffer.from(await response.arrayBuffer()).toString('ascii', 0, 4), 'wOF2');
+        const head = await get(domain + path, 'HEAD');
+        assert.equal(head.status, 200);
+        assert.equal(head.body, null);
+      }
+    }
+    const file = '/_bn/fonts/' + files[0];
+    for (const [url, method] of [['unknown.invalid' + file], ['greenput.com' + file + '?v=1'],
+      ['greenput.com/_bn/fonts/missing.woff2'], ['greenput.com' + file, 'POST']]) {
+      const denied = await get(url, method);
+      assert.equal(denied.status, 404);
+      assert.match(denied.headers.get('cache-control'), /no-store/);
+    }
+    const missing = await get('greenput.com/missing');
+    assert.equal(missing.status, 404);
+    assert.doesNotMatch(missing.headers.get('content-security-policy'), /font-src/);
+    assert.doesNotMatch(await missing.text(), /@font-face/);
+  });
+
   it('renders subtle footer Owner sign in on all 11 apexes while preserving PB/T4BS hero links', async () => {
     const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
     const env = { TURNSTILE_SITE_KEY: WAVE1_KEY };
