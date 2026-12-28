@@ -7,7 +7,7 @@ import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
 import { registrationRoute } from './registration-routes.js';
 import { publicationRoute } from './publication.js';
-import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite } from '@duganlabs/greenput/editorial-collections';
+import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
@@ -908,16 +908,16 @@ export function createTenantSiteWorker({
             });
           }
         }
-        const releasedCollection = publishedCollections.get(pathname);
-        const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now });
+        const releasedCollection = publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
+        const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now, manifest });
         if (portfolio && !waitlist && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
         editorialPage = Boolean(releasedCollection || releasedArticle);
-        listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted);
-        directoryFilter = Boolean(releasedCollection && pathname === '/directory' && siteId === 'visitnorthwood');
-        let published = releasedCollection || (waitlist
+        listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted && !manifest.pages.find(page=>page.path==='/')?.meta?.noindex);
+        directoryFilter = Boolean(releasedCollection && ((pathname === '/directory' && siteId === 'visitnorthwood') || (pathname === '/articles' && siteId === 'boxsized')));
+        let published = releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
         if (publishedCollections.size && (waitlist || editorialPage)) {

@@ -7,7 +7,7 @@ import { mountPaths, OWNER_PATHS } from '@duganlabs/basenative/render';
 import { revisionEditor } from '@duganlabs/basenative/revision-editor';
 import { COLLECTION_ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublisher } from '@duganlabs/greenput/publishing';
 import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
-import { articleCollections, isEditorialSite, collectionManifest, articleHeld } from '@duganlabs/greenput/editorial-collections';
+import { articleCollections, isEditorialSite, collectionManifest, articleHeld, articleProfiles, articleView, AUTHOR_BIO_LIMIT } from '@duganlabs/greenput/editorial-collections';
 import { OWNER_MOUNTS, portfolioContent } from './private-hosts.js';
 
 const privateHeaders = {
@@ -40,7 +40,7 @@ async function command(request, articleEditor, limits) {
     throw new PublicationError('Reload the editor to verify this request.', 403);
   const action = params.get('action');
   const fields = articleEditor
-    ? action === 'article' ? ['editing', ...Object.keys(limits)] : ['hold', 'resume'].includes(action) && ['slug']
+    ? ['article','author','category'].includes(action) ? ['editing', ...Object.keys(limits)] : ['hold', 'resume'].includes(action) && ['slug']
     : action === 'save' ? ['headline', 'summary']
       : ['publish', 'rollback'].includes(action) ? ['version']
         : ['launch', 'pause'].includes(action) && [];
@@ -54,8 +54,9 @@ async function command(request, articleEditor, limits) {
 
 function preview(state, path, nonce, head, registry) {
   if (!state.draft || !state.manifest) return fail(404, 'no-draft');
-  const source = ['/events','/directory','/timeline','/projects','/articles'].includes(path)
-    ? collectionManifest(state.manifest, path, { registry, preview: true }) : state.manifest;
+  const source = path.startsWith('/articles/') ? articleView(state.manifest,path,{preview:true})
+    : ['/events','/directory','/timeline','/projects','/articles'].includes(path) || /^\/(authors|categories)\//.test(path)
+    ? collectionManifest(state.manifest,path,{registry,preview:true}) : state.manifest;
   const rendered = source && renderPublicPreview(source, path, { draft: true });
   if (!rendered) return fail(404, 'not-found');
   const headers = htmlHeaders(nonce, { extra: {
@@ -75,11 +76,12 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
   const articles = editorPath + '/articles';
   const url = new URL(request.url);
   const action = url.pathname;
-  const articleEditor = action === articles;
+  const profileKind = action === articles+'/authors' ? 'author' : action === articles+'/categories' ? 'category' : null;
+  const articleEditor = action === articles || !!profileKind;
   const editorial = isEditorialSite(siteId);
   const choices = articleCollections(siteId, registry);
-  const limits = articleEditor ? COLLECTION_ARTICLE_LIMITS : COPY_LIMITS;
-  const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/') || (editorial && ['/articles', ...choices.map(choice => choice.path)].some(path => action === previewHref + path));
+  const limits = profileKind ? {slug:72,title:profileKind==='author'?80:60,summary:260,...(profileKind==='author'?{biography:AUTHOR_BIO_LIMIT,source:512,citation:260}:{})} : articleEditor ? COLLECTION_ARTICLE_LIMITS : COPY_LIMITS;
+  const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/') || editorial && /^\/(authors|categories)\/[a-z0-9-]+$/.test(action.slice(previewHref.length)) || (editorial && ['/articles', ...choices.map(choice => choice.path)].some(path => action === previewHref + path));
   if (action !== editorPath && !articleEditor && !isPreview) return null;
   if (entry.role !== 'private_owner' || entry.hostname !== url.hostname || entry.slug !== siteId ||
       entry.config.status !== 'published' || url.origin !== 'https://private.' + branded.domain ||
@@ -97,11 +99,12 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
       authority: { owner: true, siteId, launch: launchEnabled } });
     if (isPreview) return preview(await publisher.read(), action.slice(previewHref.length) || '/', nonce, head, registry);
 
-    let submitted, error, status = 200;
+    let submitted, error, invalidField, status = 200;
     let editing = url.searchParams.get('edit');
     if (request.method === 'POST') {
       submitted = await command(request, articleEditor, limits);
       editing = submitted.editing;
+      if (profileKind ? submitted.action !== profileKind : ['author','category'].includes(submitted.action)) return fail(400,'invalid-command');
       try {
         await publisher.change(submitted);
         const location = action + '?result=' + submitted.action + (articleEditor ? '&edit=' + submitted.slug : '');
@@ -110,6 +113,7 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
         if (!(err instanceof PublicationError) || ![409, 422].includes(err.status)) throw err;
         status = err.status;
         error = err.message;
+        invalidField = err.field;
       }
     }
     const state = await publisher.read();
@@ -118,17 +122,24 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
       error = 'This site changed in another window. Review the latest draft before continuing.';
     }
     const retry = status === 422 && !state.invalidDraft;
-    let article;
+    let article, savedArticle;
     if (articleEditor) {
       if (state.invalidDraft) return fail(409, 'draft-unavailable');
       article = {};
-      if (editing) {
+      if (editing && profileKind) {
+        const profile = articleProfiles(state.manifest)[profileKind==='author'?'authors':'categories'].find(item=>item.slug===editing);
+        if (!profile) return fail(404,'not-found');
+        article = {...profile,editing};
+      } else if (editing) {
         const page = state.manifest.pages.find(p => p.path === '/articles/' + editing && p.sections[0]?.type === 'article');
         if (!page) return fail(404, 'not-found');
         const props = page.sections[0].props;
         article = { ...props, editing, body: props.paragraphs.join('\n'),
+          searchTitle: page.meta.title !== props.title ? page.meta.title : '',
+          searchDescription: page.meta.description !== props.summary ? page.meta.description : '',
           release: page.meta.releaseAt?.slice(0,16), listing: page.meta.noindex ? 'unlisted' : 'listed', held: articleHeld(page) };
       }
+      savedArticle = article;
       if (retry) article = submitted;
     } else {
       if (retry && submitted.action === 'save') Object.assign(state, { headline: submitted.headline, summary: submitted.summary });
@@ -140,16 +151,16 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
     const cookies = formCookies(request);
     const saved = cookies.length === 1 ? cookies[0].slice(cookieName.length + 1) : '';
     const token = /^[a-f0-9]{32}$/.test(saved) ? saved : crypto.randomUUID().replaceAll('-', '');
-    const notices = { save: 'Private draft saved.', article: 'Article saved to the private draft.',
+    const notices = { save: 'Private draft saved.', article: 'Article saved to the private draft.', author:'Author saved to the private draft.', category:'Category saved to the private draft.',
       hold: 'Article held in the draft. Publish to withdraw it.', resume: 'Hold lifted in the draft.',
       publish: 'Revision published.', rollback: 'Revision restored.', launch: 'Revision is visible.', pause: 'Coming-soon page restored.' };
     const result = url.searchParams.get('result');
     const page = revisionEditor(branded, {
       nonce, email: who.email, paths: mount ? mountPaths(mount) : OWNER_PATHS,
-      action, previewHref, token, state, article, error, launchEnabled,
+      action, previewHref, token, state, article, savedArticle, error, invalidField, launchEnabled, profileKind, profiles:state.manifest ? articleProfiles(state.manifest) : {}, articlesPath:articles,
       articlesHref: editorial && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
       notice: Object.hasOwn(notices, result) ? notices[result] : null, limits, collectionChoices: choices,
-      sourceRequired: siteId === 'warrenmd',
+      publicOrigin: 'https://' + branded.domain, sourceRequired: siteId === 'warrenmd',
     });
     const headers = htmlHeaders(nonce, { allowScript: true, allowFonts: true, extra: {
       ...privateHeaders, 'set-cookie': cookieName + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict',
