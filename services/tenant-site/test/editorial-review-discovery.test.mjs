@@ -49,6 +49,7 @@ test('history reviews every visibility path beyond the first group and distingui
   const review=await read(x,x.editor+'?revision='+original,true);
   assert.match(review,/10 article visibility/);assert.match(review,/Changes 9-10 of 10/);
   assert.match(review,/History row 9/); assert.match(review,/Newly readable - 10/);
+  assert.match(review,/<details data-bn="accordion" data-variant="default"><summary>Changes 9-10 of 10<svg[^>]*>\s*<use href="#bn-icon-down"\/>/);
   assert.match(review,/Before - On hold/);assert.match(review,/After restore - Listed/);
   assert.equal((await x.run(x.domain+'/articles/row-0')).status,404);
   assert.equal((await x.send('rollback',{version:original})).status,303);
