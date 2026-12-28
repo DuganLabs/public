@@ -477,7 +477,7 @@ describe('POST /api/workspace/users against schema.sql (GP-008)', () => {
     expect(body.share?.message).not.toMatch(/\bsent\b/i);
   });
 
-  it('points the link at a known platform Origin, never at an arbitrary one', async () => {
+  it('uses the canonical portal even when requested from a preview or unknown origin', async () => {
     const preview = (await (
       await workspaceRouter.fetch(
         invite(
@@ -488,7 +488,7 @@ describe('POST /api/workspace/users against schema.sql (GP-008)', () => {
       )
     ).json()) as Invited;
     expect(preview.share?.url).toMatch(
-      /^https:\/\/abc123\.greenput-app\.pages\.dev\/accept-invite\//,
+      /^https:\/\/app\.greenput\.com\/accept-invite\//,
     );
 
     const evil = (await (
@@ -502,6 +502,35 @@ describe('POST /api/workspace/users against schema.sql (GP-008)', () => {
     ).json()) as Invited;
     expect(evil.share?.url).toMatch(/^https:\/\/app\.greenput\.com\//);
   });
+
+  it.each(['staging', 'preview'])(
+    'leaves users, invitations and activity untouched without a verified portal in %s',
+    async (environment) => {
+      const member = {
+        firstName: 'Sample',
+        lastName: 'Member',
+        email: 'member@example.com',
+      };
+      const original = await workspaceRouter.fetch(invite(member), env);
+      expect(original.status).toBe(201);
+      const tables = ['users', 'user_invitations', 'activity_log'];
+      const snapshot = () => tables.map((table) => sqlite.rows(table));
+      const before = snapshot();
+      for (const email of [member.email, 'new@example.com']) {
+        const res = await workspaceRouter.fetch(
+          invite({ ...member, email }, 'https://app.greenput.com'),
+          { ...env, ENVIRONMENT: environment },
+        );
+        expect(res.status).toBe(503);
+        const body = await res.json();
+        expect(body).toMatchObject({
+          error: { code: 'INVITATION_UNAVAILABLE' },
+        });
+        expect(body).not.toHaveProperty('share');
+        expect(snapshot()).toEqual(before);
+      }
+    },
+  );
 
   it('re-issues the invitation for an existing user who has never enrolled a passkey', async () => {
     const first = (await (

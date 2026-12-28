@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contrast } from '../../../libs/basenative/src/tokens.js';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
 
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
@@ -76,6 +77,8 @@ export async function publishService({ site, width, api, portal, user, definitio
   const reverse = process.env.GREENPUT_REVERSE_SCHEMES === '1';
   const colorScheme = phone !== reverse ? 'light' : 'dark';
   const url = portal + '/settings?tab=services';
+  const team = portal + '/settings?tab=team';
+  const invite = { firstName: 'Sample', lastName: 'Member', email: 'team@example.invalid', role: 'tech' };
   mkdirSync(output, { recursive: true });
   const browser = await launchBrowser(chromium);
   const seen = [],
@@ -107,12 +110,13 @@ export async function publishService({ site, width, api, portal, user, definitio
       try {
         const method = req.method();
         if (method === 'GET' && target.origin === portal) {
-          if (target.href === url)
+          if (target.href === url || (first && target.href === team))
             return await route.fulfill({ ...assets.get('/index.html'), headers: { 'content-security-policy': csp } });
           if (assets.has(target.pathname)) return await route.fulfill(assets.get(target.pathname));
         }
+        const members = first && req.url() === api + '/api/workspace/users';
         assert.ok(
-          ['services', 'auth/me', 'workspace', 'availability'].some((path) => req.url() === api + '/api/' + path),
+          members || ['services', 'auth/me', 'workspace', 'availability'].some((path) => req.url() === api + '/api/' + path),
           'Unexpected request ' + target.pathname,
         );
         const cors = { 'access-control-allow-origin': portal, 'access-control-allow-credentials': 'true' };
@@ -125,10 +129,11 @@ export async function publishService({ site, width, api, portal, user, definitio
               'access-control-allow-headers': 'content-type, accept',
             },
           });
-        assert.ok(method === 'GET' || (method === 'POST' && target.pathname === '/api/services'));
+        assert.ok(method === 'GET' || (method === 'POST' && (members || target.pathname === '/api/services')));
         assert.equal(req.headers().origin, portal);
         const body = method === 'POST' ? req.postDataJSON() : null;
-        if (body) {
+        if (members && body) assert.deepEqual(body, invite);
+        else if (body) {
           assert.ok(['preview', 'stage', 'publish', 'withdraw'].includes(body.action));
           if (body.action === 'preview' || body.action === 'stage') assert.deepEqual(body.definition, definition);
           if (body.action === 'stage') assert.equal(body.expectedRevision, expectedRevision);
@@ -137,7 +142,7 @@ export async function publishService({ site, width, api, portal, user, definitio
         }
         if (target.pathname === '/api/services') seen.push(body?.action ?? 'GET');
         const response = await read(target.pathname, body);
-        assert.equal(response.status, body?.action === 'stage' ? 201 : 200, seen.at(-1));
+        assert.equal(response.status, (members && body) || body?.action === 'stage' ? 201 : 200, target.pathname);
         if (body?.action === 'publish') {
           published = (await response.clone().json()).data;
           assert.deepEqual(published, { id: body.revisionId, revision, status: 'published' });
@@ -367,6 +372,45 @@ export async function publishService({ site, width, api, portal, user, definitio
     assert.ok(rows.at(-1).published_at);
     assert.equal(await profileDraft.inputValue(), 'Local service area');
     assert.equal(published.id, rows.at(-1).id);
+    if (first) {
+      // Use the same owner session and local Worker. Never visit or capture the invite URL.
+      await page.goto(team);
+      await activate(page.getByTestId('settings-invite-toggle'));
+      for (const key of ['firstName', 'lastName', 'email'])
+        await page.getByTestId('settings-invite-' + key).fill(invite[key]);
+      const submit = page.getByTestId('settings-invite-submit');
+      await submit.hover();
+      const [label, fill] = await submit.evaluate(async (button) => {
+        const style = getComputedStyle(button);
+        await Promise.all(button.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished));
+        return [style.color, style.backgroundColor];
+      });
+      const hex = (rgb) => {
+        assert.match(rgb, /^rgb\(\d+, \d+, \d+\)$/);
+        return '#' + rgb.match(/\d+/g).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+      };
+      assert.ok(contrast(hex(label), hex(fill)) >= 4.5, 'Invite action stays readable on hover');
+      await activate(submit);
+      const shared = page.getByTestId('settings-invite-share-url');
+      await shared.waitFor();
+      assert.ok((await shared.inputValue()).startsWith(portal + '/accept-invite/'));
+      const pending = site.portal.prepare(
+        'SELECT user_id FROM user_invitations WHERE workspace_id=? AND invited_by=? AND accepted_at IS NULL',
+      ).all(user.workspaceId, user.id);
+      assert.equal(pending.length, 1);
+      const member = pending[0].user_id;
+      const role = page.getByTestId('settings-team-role-' + member);
+      await role.waitFor();
+      assert.equal(await role.inputValue(), invite.role);
+      assert.equal(await page.getByTestId('settings-team-remove-' + user.id).count(), 0);
+      const remove = page.getByTestId('settings-team-remove-' + member);
+      const a = await role.boundingBox();
+      const b = await remove.boundingBox();
+      assert.ok(a.height >= 44 && b.height >= 44 && (a.x + a.width <= b.x || a.y + a.height <= b.y),
+        'Role picker and Remove must have separate touch targets');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.deepEqual(problems, []);
+    }
     return published;
   } catch (e) {
     if (problems.length) throw new Error(problems.join('\n'), { cause: e });

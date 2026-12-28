@@ -326,6 +326,7 @@ describe('POST /api/chat/rooms/:id/sms-fallback (GP-110 step 2)', () => {
   const ROOM = '00000000-0000-4000-8000-0000000000d6';
   const SAM_MOBILE = '+15125550142';
   const CONFIGURED = {
+    ENVIRONMENT: 'production',
     TWILIO_ACCOUNT_SID: 'AC00000000000000000000000000000000',
     TWILIO_AUTH_TOKEN: 'not-a' + '-real-token',
     TWILIO_FROM_NUMBER: '+15125550100',

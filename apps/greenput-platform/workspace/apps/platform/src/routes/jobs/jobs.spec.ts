@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   Customer,
   Job,
@@ -1581,6 +1581,12 @@ describe('readJobsUrlState', () => {
 // GP-008. "Send invoice" sent nothing. The action is named for what it does,
 // and the link the API mints is shown for the contractor to send themselves.
 describe('renderJobsRoute share links (GP-008)', () => {
+  beforeEach(() => {
+    const host = vi
+      .spyOn(window.location, 'hostname', 'get')
+      .mockReturnValue('app.greenput.com');
+    return () => host.mockRestore();
+  });
   let dispose: (() => void) | null = null;
   afterEach(() => {
     dispose?.();

@@ -386,7 +386,10 @@ export async function servicesRoute(
   if (req.method !== 'POST')
     return error('Method not allowed', 405, 'METHOD_NOT_ALLOWED');
   const origin = req.headers.get('origin');
-  if (origin !== appOrigin(env, null) && origin !== new URL(req.url).origin)
+  if (
+    !origin ||
+    (origin !== appOrigin(env) && origin !== new URL(req.url).origin)
+  )
     return forbidden();
   if (
     req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==

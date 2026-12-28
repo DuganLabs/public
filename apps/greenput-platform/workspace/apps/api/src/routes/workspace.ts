@@ -191,7 +191,15 @@ workspaceRouter.post(
 
     const role = body.role;
     const now = new Date().toISOString();
-    const origin = appOrigin(env, req.headers.get('origin'));
+    const origin = appOrigin(env);
+    // Do not create an unreachable member or retire an earlier invitation.
+    if (!origin) {
+      return error(
+        'Team invitations are unavailable in this environment.',
+        503,
+        'INVITATION_UNAVAILABLE',
+      );
+    }
 
     const existing = await env.DB.prepare(
       'SELECT id FROM users WHERE email = ? AND workspace_id = ?',

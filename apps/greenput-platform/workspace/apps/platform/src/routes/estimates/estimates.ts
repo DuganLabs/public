@@ -171,14 +171,15 @@ export function renderEstimatesRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     onRowAction(tableWrap, (action, id) => {
       actionError.set(null);
+      share.hide();
       if (action === 'send') {
         // Marks it sent and hands back the public proposal link. Nothing is
         // sent by anyone but the contractor, and the card says so.
         void deps.estimates
           .send(id)
           .then((res) => {
-            if (res.share) share.show(res.share, SHARE_HEADING);
-            else share.hide();
+            if (res.share && tenantDomainForHostname(window.location.hostname))
+              share.show(res.share, SHARE_HEADING);
             return resource.reload();
           })
           .catch((err: unknown) => {
@@ -431,9 +432,10 @@ function estimateActions(e: Estimate): HTMLElement {
       }),
     );
   }
-  // The public proposal page answers for sent and accepted estimates only
-  // (apps/tenant-site), so those are the rows that have a link.
-  if (e.status === 'sent' || e.status === 'accepted') {
+  if (
+    (e.status === 'sent' || e.status === 'accepted') &&
+    tenantDomainForHostname(window.location.hostname)
+  ) {
     actions.append(
       actionButton({
         action: 'copy-proposal-link',

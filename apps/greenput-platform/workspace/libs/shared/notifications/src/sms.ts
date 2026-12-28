@@ -20,8 +20,8 @@ export interface SmsPayload {
   to: string;
   body: string;
   /**
-   * Twilio status callback. Omit it when the URL cannot be signed
-   * (anything other than production or staging).
+   * Twilio status callback. Contractor SMS requires a verified callback
+   * before the sender can reserve funds.
    */
   statusCallback?: string;
 }

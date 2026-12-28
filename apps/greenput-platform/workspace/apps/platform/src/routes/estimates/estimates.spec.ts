@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effect } from '@basenative/runtime';
 import {
   readEstimateLineItem,
@@ -700,6 +700,14 @@ describe('renderEstimatesRoute', () => {
 // linked to it. The action is named for what it does, and every sent or
 // accepted row offers the link — built from the workspace record's slug.
 describe('renderEstimatesRoute share links (GP-008)', () => {
+  let hostname: string;
+  beforeEach(() => {
+    hostname = 'app.greenput.com';
+    const host = vi
+      .spyOn(window.location, 'hostname', 'get')
+      .mockImplementation(() => hostname);
+    return () => host.mockRestore();
+  });
   let dispose: (() => void) | null = null;
   afterEach(() => {
     dispose?.();
@@ -777,6 +785,25 @@ describe('renderEstimatesRoute share links (GP-008)', () => {
     expect(q<HTMLInputElement>(view.element, 'estimates-share-url').value).toBe(
       'https://reed-hvac.greenput.com/proposal/e1',
     );
+  });
+
+  it('keeps estimates usable without offering public links on staging', async () => {
+    hostname = 'greenput-app-staging.pages.dev';
+    const { view } = await mount((f) => {
+      f.respond('/api/estimates', () =>
+        jsonResponse({
+          data: [
+            estimate({ id: 'e2', status: 'sent' }),
+            estimate({ id: 'e3', status: 'accepted' }),
+          ],
+          meta: { total: 2, page: 1, perPage: 25 },
+        }),
+      );
+    });
+    expect(q(view.element, 'estimates-accept-e2')).toBeTruthy();
+    expect(
+      view.element.querySelector('[data-testid^="estimates-proposal-link-"]'),
+    ).toBeNull();
   });
 
   it('"Copy proposal link" yields exactly https://<slug>.greenput.com/proposal/<id> for the seeded workspace slug', async () => {
