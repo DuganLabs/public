@@ -4,8 +4,12 @@ import { iconReference } from './icon-reference.js';
 
 // Presentation slots apply to approved media only. Published headings, form,
 // consent and the existing section order remain owned by the site manifest.
+const mediaPath = /^\/_bn\/media\/[a-z0-9-]+\.webp$/;
 export function photo(media, priority = false) {
-  if (!/^\/_bn\/media\/[a-z0-9-]+\.webp$/.test(media?.src)) return '';
+  if (!mediaPath.test(media?.src)) return '';
+  if (media.square && mediaPath.test(media.smallSrc)) {
+    return html`<img data-bn="photo" width="1200" height="1200" src="${media.src}" srcset="${media.smallSrc} 640w, ${media.src} 1200w" sizes="(min-width: 80rem) 38rem, (min-width: 56rem) 48vw, (min-width: 44rem) 42rem, 95vw" alt="${media.alt ?? ''}" loading="${priority ? 'eager' : 'lazy'}" fetchpriority="${priority ? 'high' : 'auto'}" decoding="async">`;
+  }
   return html`<img data-bn="photo" width="1440" height="960" src="${media.src}" alt="${media.alt ?? ''}" loading="${priority ? 'eager' : 'lazy'}" fetchpriority="${priority ? 'high' : 'auto'}" decoding="async">`;
 }
 export const kicker = label => label ? html`<span data-bn="kicker">${label}</span>` : '';
@@ -20,6 +24,59 @@ export function featureRow(feature) {
       ${bnButton({ label: feature.link.label, href: feature.link.href, iconEnd: raw(iconReference('arrow')), variant: 'ghost' })}</div></div>`,
   });
 }
+
+// Render the example and its code from the same values. Without :has(), the
+// controls stay hidden and each sample remains usable, including without JS.
+const finishes = ['primary', 'ghost', 'glass'];
+export function buttonPreview(source) {
+  const label = 'Get updates';
+  const href = '#lead';
+  return bnSection({
+    variant: 'wrap',
+    content: html`<div id="preview" data-bn="feature-row">
+      <div>${kicker('Component preview')}
+        <h2>One button, three finishes.</h2>
+        <p class="lede">Choose a finish to change the live button and its code. Use the footer to try each style in light or dark mode.</p>
+        ${bnButton({ label: 'View button source', href: source, iconEnd: symbol('arrow'), variant: 'ghost' })}
+      </div>
+      <div data-bn="samples">
+        <fieldset><legend class="sr-only">Button style</legend><div data-glass-lens data-bn="segmented">
+          ${finishes.map((variant, index) => html`<label><input type="radio" name="finish" value="${variant}"${index === 0 ? raw(' checked') : ''}><span>${variant[0].toUpperCase() + variant.slice(1)}</span></label>`)}
+        </div></fieldset>
+        ${finishes.map(variant => html`<div data-sample="${variant}">
+          <div>${bnButton({ variant, label, href })}</div>
+          <pre><code>bnButton({
+  variant: <strong>'${variant}'</strong>,
+  label: '${label}',
+  href: '${href}'
+})</code></pre></div>`)}
+      </div>
+    </div>`,
+  });
+}
+
+export const PREVIEW_CSS = `
+.hero [data-bn="photo"][width="1200"]{aspect-ratio:1}
+@media(max-width:30rem){
+  .hero-ctas .btn{padding-inline:.95rem;font-size:.9375rem}
+}
+@media(max-width:22rem){.hero-ctas .btn{width:100%}}
+#preview{scroll-margin-top:7.5rem}
+[data-bn="samples"]{border:1px solid var(--glass-rim);border-radius:1.5rem;background:var(--glass-grid);box-shadow:var(--glass-shadow)}
+[data-bn="samples"] fieldset{display:none;min-inline-size:0;border:0;margin:1.35rem auto 0;padding-inline:.75rem;max-width:22rem}
+[data-bn="samples"] [data-glass-lens] label{min-width:0;padding:0;cursor:pointer}
+[data-bn="samples"] [data-glass-lens]::before{box-shadow:inset 0 0 0 1px var(--glass-outline)}
+[data-sample]>div{display:grid;place-items:center;min-height:9rem}
+[data-bn="feature-row"] [data-sample] .btn{margin:0}
+[data-sample] pre{padding:1.2rem 1.65rem;border-block-start:1px solid var(--glass-rim);background:var(--glass-surface);color:var(--glass-muted);margin:0;border-radius:0 0 1.5rem 1.5rem;white-space:pre-wrap;overflow-wrap:anywhere}
+[data-sample] code{font:450 .9rem/1.6 var(--glass-mono)}
+[data-sample] strong{color:var(--glass-primary)}
+@supports selector(:has(input:checked)){
+  [data-bn="samples"] fieldset{display:block}
+  [data-bn="samples"]:has(input:checked) [data-sample]{display:none}
+  ${finishes.map(v => `[data-bn="samples"]:has(input[value="${v}"]:checked) [data-sample="${v}"]{display:block}`).join('\n')}
+}
+`;
 
 export const SHOWCASE_CSS = `
 .wrap{max-width:80rem}
