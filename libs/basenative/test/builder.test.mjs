@@ -18,6 +18,7 @@ const EXPECTED_TEMPLATES = [
 
 const EXPECTED_COMPOSITES = [
   'article',
+  'article-list',
   'hero',
   'lead-capture-form',
   'legal-document',
@@ -141,7 +142,7 @@ test('exports PAGE_TEMPLATES and COMPOSITE_REGISTRY from src/index.js', () => {
   assert.deepEqual(Object.keys(COMPOSITE_REGISTRY).sort(), [...EXPECTED_COMPOSITES].sort());
 });
 
-test('all 16 composites render safe escaped HTML without inline style= or script/style tags', () => {
+test('all registered composites render safe escaped HTML without inline style= or script/style tags', () => {
   const ctx = { siteId: 'acme-studio', siteName: 'Acme Studio', runtimeHooks: {} };
   for (const id of EXPECTED_COMPOSITES) {
     const entry = COMPOSITE_REGISTRY[id];

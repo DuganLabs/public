@@ -80,41 +80,47 @@ export function bnRevisionEditor({ state, limits, previewHref, action, token, la
   return { content: html`${copy}${revisions}`, sidebar: html`${visibility}${publishing}` };
 }
 
-function bnArticleEditor({ state, article, limits, action, previewHref, token }) {
+function bnArticleEditor({ state, article, limits, action, previewHref, token, eventEditor }) {
   const { editing, ...values } = article;
   const entries = state.manifest.pages.filter(page => page.sections[0]?.type === 'article');
-  const labels = { slug: 'URL ending', title: 'Title', author: 'Byline', category: 'Category', summary: 'Summary', body: 'Article text' };
+  const labels = { slug: 'URL ending', title: 'Title', author: 'Byline', category: 'Category', summary: 'Summary', body: 'Article text',
+    subjectDate: 'Event date', place: 'Public venue', source: 'Organizer source URL',
+    endDate: 'End date', startTime: 'Start time', endTime: 'End time', timeZone: 'Time zone for these times' };
+  const optional = ['endDate', 'startTime', 'endTime', 'timeZone'];
+  const inputType = name => ['subjectDate', 'endDate'].includes(name) ? 'date'
+    : ['startTime', 'endTime'].includes(name) ? 'time' : name === 'source' ? 'url' : 'text';
   return {
-    content: bnWorkspaceSection(editing ? 'Edit article' : 'New article', html`
-      <form method="post" action="${action}" aria-label="Article">
+    content: bnWorkspaceSection(editing ? eventEditor ? 'Edit event' : 'Edit article' : eventEditor ? 'New event' : 'New article', html`
+      <form method="post" action="${action}" aria-label="${eventEditor ? 'Event' : 'Article'}">
         ${hidden('token', token)}${hidden('generation', state.generation)}
         ${editing ? html`${hidden('editing', editing)}${hidden('slug', editing)}<p>Article URL · /articles/${editing}</p>` : ''}
         ${Object.entries(limits).map(([name, maxlength]) => name === 'slug' && editing ? '' : bnField({
-          id: name, name, label: labels[name], maxlength, required: true, value: values[name] ?? '',
-          hint: name === 'slug' ? 'Use lowercase letters, numbers and single hyphens. This URL will stay fixed.' : undefined,
+          id: name, name, label: labels[name], type: inputType(name), maxlength, required: !optional.includes(name), value: values[name] ?? '',
+          hint: name === 'slug' ? 'Use lowercase letters, numbers and single hyphens. This URL will stay fixed.' : name === 'timeZone' ? 'Use the organizer IANA region or UTC. For date-only events leave both times and zone blank.' : undefined,
           multiline: name === 'body' || name === 'summary', rows: name === 'body' ? 10 : 3,
         }))}
         <p>Saving updates the private draft. Publish the whole revision from Site publishing when ready.</p>
         <div class="workspace-actions">
-          ${bnButton({ type: 'submit', name: 'action', value: 'article', label: 'Save article' })}
-          ${editing ? bnButton({ href: previewHref + '/articles/' + editing, label: 'Preview saved article', variant: 'ghost' }) : ''}
+          ${bnButton({ type: 'submit', name: 'action', value: 'article', label: eventEditor ? 'Save event' : 'Save article' })}
+          ${editing ? bnButton({ href: previewHref + '/articles/' + editing, label: eventEditor ? 'Preview saved event' : 'Preview saved article', variant: 'ghost' }) : ''}
         </div>
       </form>`),
-    sidebar: bnWorkspaceSection('Draft articles', html`
-      ${entries.length ? bnGroupedList({ ariaLabel: 'Edit a draft article', items: entries.map(page => ({
+    sidebar: bnWorkspaceSection(eventEditor ? 'Draft events' : 'Draft articles', html`
+      ${entries.length ? bnGroupedList({ ariaLabel: eventEditor ? 'Edit a draft event' : 'Edit a draft article', items: entries.map(page => ({
         title: page.sections[0].props.title, detail: page.path, href: action + '?edit=' + page.path.slice('/articles/'.length),
       })) }) : html`<p>Save an article to see it here.</p>`}
-      ${editing ? bnButton({ href: action, label: 'New article', variant: 'ghost' }) : ''}`),
+      ${editing ? bnButton({ href: action, label: eventEditor ? 'New event' : 'New article', variant: 'ghost' }) : ''}
+      ${eventEditor && entries.length ? bnButton({ href: previewHref + '/events', label: 'Preview calendar', variant: 'ghost' }) : ''}`),
   };
 }
 
 export function revisionEditor(c, options) {
   const { state, action, article, notice, error, articlesHref } = options;
-  const title = article ? 'Articles' : state.review ? 'Review revision ' + state.review.version : 'Site publishing';
+  const title = article ? options.eventEditor ? 'Events' : 'Articles' : state.review ? 'Review revision ' + state.review.version : 'Site publishing';
   const { content, sidebar } = article ? bnArticleEditor(options) : bnRevisionEditor(options);
   return ownerPage(c, { ...options, title, path: action, content: html`
     <div class="owner-heading"><h1>${title}</h1>
-      ${articlesHref ? bnButton({ href: articlesHref, label: article ? 'Site publishing' : 'Articles', variant: 'ghost' }) : ''}
+      ${articlesHref ? bnButton({ href: articlesHref, label: article ? 'Site publishing' : options.eventEditor ? 'Events' : 'Articles', variant: 'ghost' }) : ''}
     </div>
     ${error ? bnAlert({ message: error, role: 'alert', tone: 'danger' }) : notice ? bnAlert({ message: notice, role: 'status' }) : ''}
     <div class="revision-workspace"><div>${content}</div><div>${sidebar}</div></div>` });

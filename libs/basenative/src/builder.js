@@ -154,12 +154,32 @@ const makeEtag = (payload) => `"${sha256Hex(payload).slice(0, 16)}"`;
 
 const composite = (id, description, render) => Object.freeze({ id, description, render });
 
+// Display source-local date and clock text without inventing an offset,
+// duration or time. These are semantic, BaseNative grouped-list details.
+function eventWhen(item) {
+  const date = html`<time datetime="${item.subjectDate}">${item.subjectDate}</time>`;
+  const range = item.endDate && item.endDate !== item.subjectDate
+    ? html` through <time datetime="${item.endDate}">${item.endDate}</time>` : '';
+  const time = item.startTime ? html` · ${item.startTime}${item.endTime ? '–' + item.endTime : ''} (${item.timeZone})` : '';
+  return html`${date}${range}${time}${item.place ? ' · ' + item.place : ''}`;
+}
+
 export const COMPOSITE_REGISTRY = Object.freeze({
+  'article-list': composite('article-list', 'Grouped article links with source-precise event details', (props = {}) => html`
+    ${props.pageTitle ? bnSection({ heading: props.pageTitle, headingLevel: 1, content: html`<p>${props.description}</p>` }) : ''}
+    ${bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: (props.items ?? []).map(item => ({
+      title: item.title, href: item.href, detail: item.subjectDate
+        ? html`${eventWhen(item)} · ${item.summary}` : item.summary,
+    })) })}`),
   article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}) =>
     bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
       content: html`<p>${props.category} · By ${props.author}</p>
         <p class="lede">${props.summary}</p>
-        ${(props.paragraphs ?? []).map(text => html`<p>${text}</p>`)}`,
+        ${props.collection === 'event' ? html`<p>${eventWhen(props)}</p>` : ''}
+        ${(props.paragraphs ?? []).map(text => html`<p>${text}</p>`)}
+        ${props.collection === 'event' && props.source ? props.previewSource
+          ? html`<p>Organizer source: ${props.source}</p>`
+          : html`<p><a href="${safeHref(props.source)}" rel="noreferrer noopener">Organizer source</a></p>` : ''}`,
     })),
   hero: composite('hero', 'Primary page hero with optional eyebrow, CTAs, and feature panel', (props = {}, ctx = {}) => {
     const showcase = ctx.runtimeHooks?.showcase;
@@ -802,6 +822,11 @@ export function renderPublicPreview(source, path = '/', { draft = false } = {}) 
     if (section.type === 'hero') {
       const { headline, heading, subheadline, description, eyebrow } = section.props ?? {};
       sections.push({ ...section, props: { headline, heading, subheadline, description, eyebrow } });
+    } else if (draft && section.type === 'article' && section.props?.collection === 'event') {
+      sections.push({ ...section, props: { ...section.props, previewSource: true } });
+    } else if (draft && section.type === 'article-list' && path === '/events' && source.siteId === 'visitnorthwood') {
+      sections.push({ ...section, props: { ...section.props, items: (section.props.items ?? []).filter(
+        item => /^\/preview\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.href)) } });
     } else if (section.type === 'points-grid' || section.type === 'legal-document' || (draft && section.type === 'article')) {
       sections.push(section);
     }
