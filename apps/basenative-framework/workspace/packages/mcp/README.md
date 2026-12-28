@@ -40,9 +40,10 @@ returns the corrected syntax; `render_preview` confirms the template does the th
 
 ## Design notes
 
-`render_preview` **validates before it renders.** Rendering invalid markup does not
-throw — it quietly produces something wrong, which is the exact failure this server
-exists to prevent, so an invalid template returns diagnostics instead of HTML.
+`render_preview` **validates before it renders.** Both template tools enforce
+the generated fragment policy of `@basenative/validate`. Invalid input returns
+diagnostics. Treat the resulting preview as text and review it before use.
+The validator cannot sanitize arbitrary HTML or approve application actions.
 
 `scaffold_component` runs its own output through the validator and will not hand
 back a skeleton that fails.

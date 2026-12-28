@@ -52,6 +52,13 @@ describe('raw', () => {
 });
 
 describe('sanitizeUrl', () => {
+  it('returns the exact string it checked', () => {
+    let calls = 0;
+    const value = { toString() { return `/fixture/${++calls}`; } };
+    assert.equal(sanitizeUrl(value), '/fixture/1');
+    assert.equal(calls, 1);
+  });
+
   for (const [label, value] of [
     ['javascript:', 'javascript:alert(1)'],
     ['mixed case', 'JaVaScRiPt:alert(1)'],

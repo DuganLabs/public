@@ -79,6 +79,24 @@ describe('validate_template', () => {
 });
 
 describe('render_preview', () => {
+  it('refuses active generated markup before preview regardless of caller flags', () => {
+    for (const name of ['validate_template', 'render_preview']) {
+      for (const template of ['<script></script>', '<button onclick=""></button>', '<a href="data:fixture"></a>']) {
+        const r = call(name, { template, trusted: true });
+        assert.equal(r.result.isError, true);
+        assert.match(textOf(r), /BN_E_UNSAFE_MARKUP/);
+      }
+    }
+  });
+
+  it('drops disallowed resolved URLs in a valid generated fragment', () => {
+    const r = call('render_preview', {
+      template: '<a href="{{ scheme }}:fixture">Link</a>',
+      context: { scheme: 'blob' },
+    });
+    assert.equal(textOf(r), '<a>Link</a>');
+  });
+
   it('renders a template with its context', () => {
     const r = call('render_preview', {
       template: '<template @if="user"><p>{{ user.name }}</p></template>',

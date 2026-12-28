@@ -153,34 +153,26 @@ function processNode(node, ctx, options) {
         continue;
       }
 
-      if (name.startsWith(':')) {
-        const result = evaluate(value, ctx, options);
-        if (result !== false && result != null) {
-          const attrName = name.slice(1);
-          const resolved = unwrapRaw(result);
-          // Escaping cannot express scheme risk: `javascript:alert(1)` contains no
-          // character that HTML escaping touches, so URL attributes need their own
-          // guard. raw() does not exempt a value from it.
-          if (isUrlAttribute(attrName)) {
-            const safe = sanitizeUrl(resolved);
-            if (safe === null) {
-              emitDiagnostic(options, {
-                code: 'BN_UNSAFE_URL',
-                message: `Blocked a dangerous URL scheme in :${attrName}`,
-                expression: value,
-              });
-              continue;
-            }
-            attrs.push({ name: attrName, value: escapeAttr(safe) });
-            continue;
-          }
-          attrs.push({ name: attrName, value: escapeAttr(resolved) });
+      const bound = name.startsWith(':');
+      if (bound || value?.includes('{{')) {
+        // getAttribute decodes literal HTML entities, just as the browser does.
+        // Check the complete string before escaping it once for serialization.
+        const attrName = bound ? name.slice(1) : name;
+        const source = node.getAttribute(name) ?? value;
+        const resolved = bound
+          ? unwrapRaw(evaluate(source, ctx, options))
+          : interpolate(source, ctx, options, String);
+        if (resolved === false || resolved == null) continue;
+        const safe = isUrlAttribute(attrName) ? sanitizeUrl(resolved) : resolved;
+        if (safe === null) {
+          emitDiagnostic(options, {
+            code: 'BN_UNSAFE_URL',
+            message: `Blocked a dangerous URL scheme in ${name}`,
+            expression: value,
+          });
+          continue;
         }
-        continue;
-      }
-
-      if (value && value.includes('{{')) {
-        attrs.push({ name, value: interpolate(value, ctx, options, escapeAttr) });
+        attrs.push({ name: attrName, value: escapeAttr(safe) });
         continue;
       }
 

@@ -9,7 +9,7 @@
  * not a description of the problem, and not a pointer to docs.
  */
 
-/** Blocking: the template will not render, or will render wrongly and silently. */
+/** Blocking: generated markup violates policy or would render incorrectly. */
 export const ERROR = 'error';
 /** Non-blocking: renders today, but relies on behaviour that is unspecified or fragile. */
 export const WARNING = 'warning';
@@ -22,6 +22,12 @@ export const WARNING = 'warning';
 export const CONFIDENCE = { HIGH: 'high', MEDIUM: 'medium', LOW: 'low' };
 
 export const CODES = {
+  BN_E_UNSAFE_MARKUP: {
+    severity: ERROR,
+    confidence: CONFIDENCE.HIGH,
+    summary: 'Markup outside the allowed generated template subset',
+  },
+
   /**
    * Syntax from a neighbouring framework. This is the anti-drift mechanism: the
    * failure mode for a model writing BaseNative is confident regression to the
@@ -95,7 +101,7 @@ export function diagnostic(code, { message, suggestion, span, confidence, severi
     code,
     // A rule may downgrade severity when the runtime genuinely accepts the input
     // (e.g. `@for` without `track` renders, but forfeits keyed reconciliation).
-    // The validator must never report as an error something the runtime allows.
+    // Generated markup must also satisfy the structural policy.
     severity: severity ?? meta.severity,
     message,
     suggestion,

@@ -345,6 +345,17 @@ if (errors.length === 0) {
   }
   for (const file of migrationFiles) {
     const sql = stripComments(readFileSync(join(MIGRATIONS, file), 'utf8'));
+    // Whole-file migrations may contain compound trigger statements. Replay
+    // these as the actual default-mode runner does, rather than splitting
+    // the trigger body at its internal semicolons.
+    if (/\bCREATE\s+TRIGGER\b/i.test(sql)) {
+      try {
+        db.exec(sql);
+      } catch (e) {
+        fail(`migrations/${file} is not replayable as a whole: ${e.message}`);
+      }
+      continue;
+    }
     for (const stmt of sql.split(';')) {
       const t = stmt.trim();
       if (!t) continue;

@@ -16,7 +16,7 @@ export function evaluate(expr, ctx, options) {
  * literal template text and every non-raw substitution are escaped, so opting one
  * value into raw does not silently make its neighbours raw too.
  */
-export function interpolate(text, ctx, options) {
+export function interpolate(text, ctx, options, attribute = false) {
   const parts = [];
   let sawRaw = false;
   let last = 0;
@@ -29,9 +29,11 @@ export function interpolate(text, ctx, options) {
   }
   parts.push({ literal: text.slice(last) });
 
-  if (!sawRaw) {
+  // setAttribute takes the entire literal string. A raw() marker only
+  // authorizes HTML parsing in a text position.
+  if (attribute || !sawRaw) {
     return parts
-      .map((p) => ('literal' in p ? p.literal : p.value != null ? String(p.value) : ''))
+      .map((p) => ('literal' in p ? p.literal : p.value != null ? String(unwrapRaw(p.value)) : ''))
       .join('');
   }
 
