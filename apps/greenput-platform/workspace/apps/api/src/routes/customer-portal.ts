@@ -73,7 +73,7 @@ function buildPortalCookie(token: string, env: Env, maxAge: number): string {
 }
 
 async function requirePortalAuth(
-  request: Request & { portalUser?: PortalSession },
+  request: IRequest & { portalUser?: PortalSession },
   env: Env,
 ): Promise<Response | void> {
   const cookieHeader = request.headers.get('cookie') ?? '';
@@ -86,7 +86,7 @@ async function requirePortalAuth(
 
   try {
     const session: PortalSession = JSON.parse(raw);
-    (request as unknown as Record<string, unknown>).portalUser = session;
+    request.portalUser = session;
   } catch {
     return unauthorized();
   }

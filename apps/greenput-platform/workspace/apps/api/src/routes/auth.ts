@@ -14,7 +14,10 @@ import { validate } from '../middleware/validate';
 import { RegisterSchema } from '@greenput/shared/validators';
 import { DEFAULT_BRAND_PRIMARY_COLOR } from '@greenput/shared/models';
 import { toE164, workspaceSlugCandidates } from '@greenput/shared/utils';
-import { brandAssetUrls, generatedIdentityFor } from '@greenput/shared/design';
+import {
+  brandAssetUrls,
+  generatedIdentityFor,
+} from '../../../../libs/shared/design/src/server.js';
 import { GRANDFATHERED_LEAD_FEE_USD } from '../lib/lead-rate-card';
 import {
   sendEmailVerification,

@@ -79,7 +79,7 @@ async function readAvailability(
 }
 
 // GET /api/availability — the week, the exceptions and the booking policy
-availabilityRouter.get(
+availabilityRouter.get<IRequest, [Env]>(
   '/',
   requireRole('admin'),
   async (req: IRequest, env: Env) => {
@@ -89,7 +89,7 @@ availabilityRouter.get(
 );
 
 // PUT /api/availability — replace all of it, atomically
-availabilityRouter.put(
+availabilityRouter.put<IRequest, [Env]>(
   '/',
   requireRole('admin'),
   validate(UpdateAvailabilitySchema),

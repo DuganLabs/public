@@ -34,7 +34,7 @@ filesRouter.post('/upload', async (req: IRequest, env: Env) => {
     return error('Invalid multipart form data', 400, 'INVALID_FORM_DATA');
   }
 
-  const file = formData.get('file');
+  const file: unknown = formData.get('file');
   if (!file || !(file instanceof File)) {
     return error('Missing file field', 400, 'MISSING_FILE');
   }

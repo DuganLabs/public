@@ -8,15 +8,13 @@ import {
 
 export type SessionUser = SessionPrincipal;
 
-declare module 'itty-router' {
-  interface IRequest {
-    user?: SessionUser;
-    workspaceId?: string;
-  }
+export interface SessionRequest extends Request {
+  user?: SessionUser;
+  workspaceId?: string;
 }
 
 export async function requireAuth(
-  request: Request & { user?: SessionUser; workspaceId?: string },
+  request: SessionRequest,
   env: Env,
 ): Promise<Response | void> {
   // If already authenticated (e.g. via API key middleware), skip session check
