@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as components from './src/index.js';
 import { render } from '../server/src/render.js';
-import { reference } from './scripts/build-reference.mjs';
+import { reference, factoryCatalog, factoryCatalogPath, hasPublicDocsKit } from './scripts/build-reference.mjs';
 import { identifier } from './scripts/build-catalog.mjs';
 
 const { loadRegistry, renderComponent } = components;
@@ -13,6 +13,10 @@ const blocks = text => [...text.matchAll(/```js\n([\s\S]*?)\n```/g)].map(match =
 test('each documented factory matches the registered component and typed export', async () => {
   const { current, expected } = reference();
   assert.ok(current === expected, 'Run node packages/components/scripts/build-reference.mjs');
+  const publicCatalog = factoryCatalog();
+  assert.equal(publicCatalog.length, 52);
+  if (hasPublicDocsKit) assert.deepEqual(JSON.parse(readFileSync(factoryCatalogPath, 'utf8')), publicCatalog,
+    'Regenerate public factory metadata with the same reference generator');
   const manifest = JSON.parse(read('package.json'));
   const registry = loadRegistry();
   for (const name of registry.listComponents()) {

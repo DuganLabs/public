@@ -46,16 +46,37 @@ test('script-free catalog links and all available native presets work with keybo
         const box=await el.boundingBox();
         assert.ok(box && box.x>=-1 && box.x+box.width<=width+1 && box.y>=-1 && box.y+box.height<=901,'focused control is in viewport');
       };
-      const paintedFocus = async locator => {
-        assert.ok(await locator.evaluate(el => {
+      const paintedFocus = async (locator, restingBackground) => {
+        assert.ok(await locator.evaluate((el, resting) => {
           if (!el.matches(':focus-visible') || document.activeElement !== el) return false;
           const style=getComputedStyle(el), rect=el.getBoundingClientRect();
           const header=document.querySelector('header').getBoundingClientRect();
-          const painted=style.outlineStyle!=='none' && parseFloat(style.outlineWidth)>=2 &&
-            !['transparent','rgba(0, 0, 0, 0)'].includes(style.outlineColor);
+          const visibleColor=color=>!['transparent','rgba(0, 0, 0, 0)'].includes(color);
+          const contrast = () => {
+            // Composite the actual painted tint over ancestor backgrounds.
+            // Canvas parses CSS colors without loading any external resources.
+            const canvas=document.createElement('canvas'); canvas.width=canvas.height=1;
+            const ctx=canvas.getContext('2d',{willReadFrequently:true});
+            const rgba=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).map(x=>x/255);};
+            const blend=(fg,bg)=>[0,1,2].map(i=>fg[i]*fg[3]+bg[i]*(1-fg[3]));
+            const stack=[];for(let n=el;n;n=n.parentElement)stack.unshift(n);
+            let bg=[1,1,1];for(const n of stack)bg=blend(rgba(getComputedStyle(n).backgroundColor),bg);
+            const fg=blend(rgba(style.color),bg);
+            const luminance=rgb=>rgb.map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+            const a=luminance(fg),b=luminance(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          };
+          // The shared native disclosure paints a single contrasting underline
+          // and tinted surface, not a second outline around a complete panel.
+          // Forced colors and all other focused controls still require a ring.
+          const summary=el.tagName==='SUMMARY'&&!matchMedia('(forced-colors: active)').matches;
+          const painted=summary
+            ? style.outlineStyle==='none' && style.textDecorationLine.includes('underline') &&
+              parseFloat(style.textDecorationThickness)>=2 && visibleColor(style.textDecorationColor) &&
+              visibleColor(style.backgroundColor) && typeof resting==='string' && style.backgroundColor!==resting && contrast()>=4.5
+            : style.outlineStyle!=='none' && parseFloat(style.outlineWidth)>=2 && visibleColor(style.outlineColor);
           return painted && rect.top>=Math.max(0,header.bottom) && rect.bottom<=innerHeight+1 &&
             rect.left>=-1 && rect.right<=innerWidth+1;
-        }), 'visible keyboard focus: '+await locator.evaluate(el=>el.id||el.textContent.trim()));
+        },restingBackground), 'visible keyboard focus: '+await locator.evaluate(el=>el.id||el.textContent.trim()));
       };
       // Open each reference in a fresh document on both smallest and largest viewport.
       if(width===320||width===1440) for(const [,url,type] of links){
@@ -69,7 +90,7 @@ test('script-free catalog links and all available native presets work with keybo
         const toggle=target.locator('xpath=..').locator('summary').filter({hasText:'Select JSON for copying'});
         await page.waitForLoadState('networkidle');
         const before=calls;
-        if(touch)await toggle.tap();else{await page.keyboard.press('Tab');await paintedFocus(toggle);await page.keyboard.press('Enter');}
+        if(touch)await toggle.tap();else{const resting=await toggle.evaluate(el=>getComputedStyle(el).backgroundColor);await page.keyboard.press('Tab');await paintedFocus(toggle,resting);await page.keyboard.press('Enter');}
         const field=page.locator('#json-'+type);
         if(touch)await field.tap();else await page.keyboard.press('Tab');
         assert.equal(await field.evaluate(el=>document.activeElement===el&&el.readOnly&&el.form===null&&el.name===''),true);
@@ -84,7 +105,7 @@ test('script-free catalog links and all available native presets work with keybo
         const toggle=page.locator('summary').filter({hasText:'Select JSON for copying'});
         await page.waitForLoadState('networkidle');
         const before=calls;
-        if(touch)await toggle.tap();else { await toggle.press('Enter'); await paintedFocus(toggle); }
+        if(touch)await toggle.tap();else { const resting=await toggle.evaluate(el=>getComputedStyle(el).backgroundColor);await toggle.press('Enter');await paintedFocus(toggle,resting); }
         const field=page.locator('#section-json');
         if(touch)await field.tap();else await page.keyboard.press('Tab');
         assert.equal(await field.evaluate(el=>document.activeElement===el&&el.readOnly&&el.form===null&&!el.name),true);
@@ -101,6 +122,15 @@ test('script-free catalog links and all available native presets work with keybo
         if(!touch)await paintedFocus(page.locator('#state-'+key));
         assert.equal(calls,before,'copy, return, focus require no network: '+JSON.stringify(requested.slice(before)));
         await fit();
+      }
+      if(width===1440&&colorScheme==='light'){
+        await page.emulateMedia({forcedColors:'active'});
+        const [type,presets]=Object.entries(playground)[0];
+        await page.goto(origin+'/playground?example='+type+'&variant='+presets[0].key);
+        const toggle=page.locator('summary').filter({hasText:'Select JSON for copying'});
+        await toggle.press('Enter');
+        assert.ok(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches));
+        await paintedFocus(toggle);
       }
       assert.deepEqual(blocked,[]);
     });
