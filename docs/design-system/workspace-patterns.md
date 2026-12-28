@@ -68,3 +68,34 @@ data or activate a host.
 This document covers the catalog and its documentation shell only. Other
 workspace, editorial, project and commercial patterns require their separate
 implementation and acceptance evidence.
+
+## Shared native controls and workspace parity
+
+The [shared section primitive](../../libs/basenative/src/workspace-section.js)
+gives both the catalog and private revision editor the same opt-in fragment
+heading and escaping contract. Their host-specific shells and access policies
+remain separate.
+
+The ordinary BaseNative and tenant-site e2e targets exercise the existing
+native select/date/time picker implementation, CSP, keyboard and touch,
+selection/cancellation, local date-time precision, and the synthetic private
+editor and populated Leads views at four widths in both themes. Check that
+native validity prevents a write, Search can reach its next meaningful
+control, theme changes leave form values intact, and each compressed response
+stays below 20 KiB.
+
+The cross-framework parity rehearsal deliberately loads both BaseNative
+implementations outside production. Install the nested workspace's locked
+dependencies separately, then run from the repository root:
+
+```sh
+pnpm --dir apps/basenative-framework/workspace install --frozen-lockfile --ignore-scripts
+node --test services/tenant-site/test/workspace-framework-parity-browser.mjs
+```
+
+The browser check compares script-disabled skip/disclosure behavior in the
+nested app shell with the real seeded private revision editor, including
+required-field focus, no invalid submission and a 20 KiB compressed response
+budget. It does not activate any route or use live records. This explicit
+cross-workspace check avoids reinstalling the nested dependencies on every
+ordinary Worker CI run.

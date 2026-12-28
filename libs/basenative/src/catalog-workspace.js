@@ -4,6 +4,7 @@ import { GLASS_CSS, GLASS_FONTS } from './liquid-glass.js';
 import { WORKSPACE_GLASS } from './workspace-glass.js';
 import { withIconSprite } from './document-icons.js';
 import { html, raw } from './escape.js';
+import { bnWorkspaceSection } from './workspace-section.js';
 import { bnFooter, bnNavbar, bnGroupedList } from './components.js';
 import { hasMark, inlineMark } from './logo.js';
 import { emitBrandCss } from './brand.js';
@@ -186,11 +187,7 @@ ${sidebar ? html`<aside class="workspace-stack">${sidebar}</aside>` : ''}</div>
 </main>${bnFooter({ appearance: 'page', copyright: siteName + ' - Theme for this page' })}</body></html>`.s);
 }
 
-export function bnWorkspaceSection(title, content, { target } = {}) {
-  // A fragment can move keyboard focus to this heading without adding a Tab stop.
-  const anchor = target ? html` id="${target}" tabindex="-1"` : '';
-  return html`<section class="workspace-section"><h2${anchor}>${title}</h2>${content}</section>`;
-}
+export { bnWorkspaceSection } from './workspace-section.js';
 
 
 export function bnWorkspaceDirectory({ items, title, description, empty }) {

@@ -3,8 +3,15 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "services/tenant-site/src",
-  "implicitDependencies": ["basenative-kit", "greenput-kit", "pm"],
-  "tags": ["scope:greenput", "type:worker"],
+  "implicitDependencies": [
+    "basenative-kit",
+    "greenput-kit",
+    "pm"
+  ],
+  "tags": [
+    "scope:greenput",
+    "type:worker"
+  ],
   "targets": {
     "check": {
       "executor": "nx:run-commands",
@@ -23,18 +30,32 @@
     "build": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["production", "^production"],
-      "outputs": ["{workspaceRoot}/dist/apps/tenant-site-worker"],
+      "inputs": [
+        "production",
+        "^production"
+      ],
+      "outputs": [
+        "{workspaceRoot}/dist/apps/tenant-site-worker"
+      ],
       "options": {
         "command": "node tools/deploy/build-worker.mjs tenant-site-worker"
       }
     },
     "deploy": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build"
+      ],
       "options": {
         "command": "bash tools/deploy/deploy.sh tenant-site-worker {args.stage}",
         "args": "--stage=staging"
+      }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --test services/tenant-site/test/workspace-editor-browser.mjs"
       }
     }
   }

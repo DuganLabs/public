@@ -1,12 +1,9 @@
 import { html } from './escape.js';
+import { bnWorkspaceSection } from './workspace-section.js';
 import { bnAlert, bnButton, bnField, bnGroupedList } from './components.js';
 import { ownerPage } from './render.js';
 
-export function bnWorkspaceSection(title, content, { target } = {}) {
-  // A fragment can move keyboard focus to this heading without adding a Tab stop.
-  const anchor = target ? html` id="${target}" tabindex="-1"` : '';
-  return html`<section class="workspace-section"><h2${anchor}>${title}</h2>${content}</section>`;
-}
+export { bnWorkspaceSection } from './workspace-section.js';
 
 const hidden = (name, value) => bnField({ type: 'hidden', name, value });
 
