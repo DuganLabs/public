@@ -13,7 +13,7 @@
 // The same mistake had already been made once before, for
 // workspaces.stripe_customer_id, and went unnoticed for months.
 //
-// Two checks run here, both offline — no Cloudflare credentials, no network:
+// These checks run offline with no Cloudflare credentials or network:
 //
 //   1. COLUMN COVERAGE (static). Every column schema.sql declares on a table
 //      that predates migrations/ must be in the frozen baseline snapshot or
@@ -23,6 +23,9 @@
 //      the baseline, the migrations are replayed against it, and then every
 //      CREATE INDEX in schema.sql is executed. This reproduces the exact
 //      production failure in milliseconds if it ever comes back.
+//
+//   3. FRESH INSTALL (executable). Verify that schema.sql creates each
+//      named table, index, view and trigger remaining after an upgrade.
 //
 // Usage: node scripts/db/check-migration-coverage.mjs
 import { readFileSync, readdirSync } from 'node:fs';
@@ -370,6 +373,29 @@ if (errors.length === 0) {
       }
     }
   }
+  // A fresh database records all migrations before loading schema.sql.
+  // Check the upgrade path's named objects exist there as well. The
+  // column and index checks above alone cannot see an omitted table.
+  const fresh = new DatabaseSync(':memory:');
+  fresh.exec(schemaSrc);
+  const catalog = (database) =>
+    database
+      .prepare(
+        "SELECT type, name, tbl_name FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' ORDER BY name",
+      )
+      .all();
+  const key = ({ type, name, tbl_name }) =>
+    JSON.stringify([type, name, tbl_name]);
+  const objects = new Set(catalog(fresh).map(key));
+  for (const object of catalog(db)) {
+    if (!objects.has(key(object))) {
+      fail(
+        `Migrated ${object.type} ${object.name} is missing from a fresh schema.sql database.`,
+      );
+    }
+  }
+  fresh.close();
+
   // Now the payload: the exact statements that broke production.
   for (const m of schemaSrc.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*;/gi)) {
     const stmt = m[0];
@@ -396,7 +422,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error(`  ✗ ${e}\n`);
   console.error(
     `${errors.length} problem${errors.length > 1 ? 's' : ''}. ` +
-    `Every column in schema.sql needs a migration that can add it to a database that already exists.\n`
+    `Check both the fresh schema.sql and the upgrade path in migrations/.\n`
   );
   process.exit(1);
 }
