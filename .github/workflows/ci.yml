@@ -131,11 +131,27 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Repo index up to date
+      - name: Verify derived repository index
         env:
           NX_NO_CLOUD: 'true'
           NX_DAEMON: 'false'
-        run: node tools/repo-index/build.mjs --check
+        run: |
+          node tools/repo-index/build.mjs --check
+          node --test tools/repo-index/test/*.test.mjs
+      - name: Retain verified derived repo index
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: repo-index-${{ github.sha }}
+          path: |
+            repo-index/INDEX.md
+            repo-index/apps.md
+            repo-index/routes.md
+            repo-index/secrets.md
+            repo-index/basenative.md
+            repo-index/index.json
+            repo-index/symbols.tsv
+          if-no-files-found: error
+          retention-days: 7
       # Base = last successful CI on main, so main only re-checks what changed
       # since the last green deploy.
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5

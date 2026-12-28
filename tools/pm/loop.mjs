@@ -20,6 +20,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pmApps, isGeneratedPath } from './lib.mjs';
+import { isDerivedIndexPath } from '../repo-index/policy.mjs';
 
 export const DEFAULT_MODEL = 'ollama:qwen3:14b';
 export const DEFAULT_OLLAMA_HOST = 'http://127.0.0.1:11434';
@@ -59,15 +60,13 @@ export function classifyChangedFiles(app, files) {
   const appPrefix = `apps/${app}/pm/`;
   for (const raw of files) {
     const f = raw.replace(/^"|"$/g, '').trim();
-    if (!f || isGeneratedPath(f)) continue;
+    if (!f || isGeneratedPath(f) || isDerivedIndexPath(f)) continue;
     if (f === `${appPrefix}product.md` || f.startsWith(`${appPrefix}cards/`) || f.startsWith(`${appPrefix}briefs/`)) {
       appPmFiles.push(f);
     } else if (/^apps\/([^/]+)\/pm\//.test(f)) {
       const other = f.match(/^apps\/([^/]+)\/pm\//)[1];
       if (other !== app) otherAppPmFiles.push(f);
       else otherFiles.push(f);
-    } else if (f.startsWith('repo-index/')) {
-      repoIndexFiles.push(f);
     } else {
       otherFiles.push(f);
     }
@@ -200,7 +199,7 @@ export async function runAppPass({
     await await execOut('git', ['checkout', base], { cwd: absRoot, env: agentEnv });
   };
 
-  let classified = classifyChangedFiles(app, await gitStatusFiles(absRoot, agentEnv));
+  const classified = classifyChangedFiles(app, await gitStatusFiles(absRoot, agentEnv));
   if (classified.otherAppPmFiles.length) {
     await resetToBase();
     throw new Error(`refusing: pass for ${app} modified another app PM files: ${classified.otherAppPmFiles.join(', ')}`);
@@ -226,25 +225,20 @@ export async function runAppPass({
   // Verify PM sources and generated-file policy before committing.
   await execOut(process.execPath, [join(absRoot, 'tools/pm/sync.mjs'), '--check'], { cwd: absRoot, env: agentEnv });
 
-  // Refresh repo-index only if stale and nx is installed.
+  // Refresh local derived index after a PM edit. It must never be staged.
   const repoIndexScript = join(absRoot, 'tools/repo-index/build.mjs');
   if (!skipRepoIndex && existsSync(join(absRoot, 'node_modules/nx')) && existsSync(repoIndexScript)) {
-    try {
-      await execOut(process.execPath, [repoIndexScript, '--check'], { cwd: absRoot, env: agentEnv });
-    } catch {
-      await execOut(process.execPath, [repoIndexScript], { cwd: absRoot, env: agentEnv });
-      classified = classifyChangedFiles(app, await gitStatusFiles(absRoot, agentEnv));
-    }
+    await execOut(process.execPath, [repoIndexScript], { cwd: absRoot, env: agentEnv });
   }
 
-  const toStage = [...classified.appPmFiles, ...classified.repoIndexFiles];
+  const toStage = classified.appPmFiles;
   await execOut('git', ['add', '--', ...toStage], { cwd: absRoot, env: agentEnv });
   const staged = (await execOut('git', ['diff', '--cached', '--name-only'], { cwd: absRoot, env: agentEnv }))
     .split('\n')
     .map((s) => s.trim())
     .filter(Boolean);
   const stagedCheck = classifyChangedFiles(app, staged);
-  if (stagedCheck.otherAppPmFiles.length || stagedCheck.otherFiles.length) {
+  if (staged.some(isDerivedIndexPath) || stagedCheck.otherAppPmFiles.length || stagedCheck.otherFiles.length) {
     await resetToBase();
     throw new Error(`refusing: unexpected staged files for ${app}: ${[...stagedCheck.otherAppPmFiles, ...stagedCheck.otherFiles].join(', ')}`);
   }

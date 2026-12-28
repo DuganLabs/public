@@ -11,7 +11,7 @@ The root workflow verifies pull requests and pushes. Only explicit manual runs c
   - Nx Cloud decision;
   - public-repo guards (`tools/ci/guard.sh`, including check #13 `brand:build --check`, check #14 `brand-ui-guard.mjs`, check #15 `no-new-business-apps.mjs`, and check #16 `seed-all-domains.mjs --check` when deps are installed);
   - gitleaks on the new commits;
-  - `node tools/repo-index/build.mjs --check` (`pnpm repo-index --check`) so the committed map stays current;
+  - `node tools/repo-index/build.mjs --check` (`pnpm repo-index --check`) after install generates the untracked map from the exact checkout; validate deterministic output and retain it as a CI artifact;
   - `nx affected -t check test build` against the last green `main` (`nrwl/nx-set-shas`);
   - upload a single `dist-<sha>` artifact.
 - **e2e** runs only when a project with an `e2e` target is affected. BaseNative E2E (`.github/workflows/basenative.yml`) runs `fullyParallel: true` across 4 shards (`--shard=1..4/4`) with SHA-pinned Playwright browser caching.
