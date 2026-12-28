@@ -43,3 +43,40 @@ test('only tied public event rows show their paths; different dates, organizer t
   assert.equal((await x.article({...event,slug:'another-evening',editing:'another-evening',place:'New hall'})).status,303);await x.publish();
   await check(false);assert.equal((await x.send('rollback',{version:first})).status,303);await check(true);
 });
+
+test('legacy event edits preserve omitted release/range; only valid date and venue corrections reach RSS',async t=>{
+  const mock=t.mock.method(Date,'now',()=>Date.parse('2096-09-16T00:00Z'));
+  const x=await editorialFixture(t),item={...event,release:'2096-09-15T00:00'};
+  assert.equal((await x.article(item)).status,303);
+  const original=await x.publish();await x.launch();
+  // The old editor lacks release and range controls. Preserve exact values.
+  const legacy={slug:item.slug,editing:item.slug,title:item.title,summary:'Reviewed source note.',body:item.body,author:item.author,category:item.category,collection:item.collection,subjectDate:item.subjectDate,place:item.place,source:item.source};
+  assert.equal((await x.article(legacy)).status,303);await x.publish();
+  let feed=await read(x,'/feed.xml'),xml=await feed.text();
+  assert.match(xml,/2096-09-17 20:00 to 2096-09-18 01:00/);assert.match(xml,/Example hall/);
+  const pubDate=xml.match(/<pubDate>([^<]+)<\/pubDate>/)[1];
+  const generation=x.draftVersion();
+  assert.equal((await x.article({...legacy,subjectDate:'2096-09-19'})).status,422);
+  assert.equal(x.draftVersion(),generation);
+  // Change date pair only, then venue only; both refresh the RSS validator.
+  assert.equal((await x.article({...legacy,subjectDate:'2096-09-19',endDate:'2096-09-20'})).status,303);await x.publish();
+  feed=await read(x,'/feed.xml',{headers:{'if-none-match':feed.headers.get('etag')}});xml=await feed.text();
+  assert.match(xml,/2096-09-19 20:00 to 2096-09-20 01:00/);assert.match(xml,/Example hall/);assert.equal(xml.match(/<pubDate>([^<]+)<\/pubDate>/)[1],pubDate);
+  assert.equal((await x.article({...legacy,subjectDate:'2096-09-19',place:'Changed hall'})).status,303);await x.publish();
+  const next=await read(x,'/feed.xml',{headers:{'if-none-match':feed.headers.get('etag')}});xml=await next.text();
+  assert.match(xml,/2096-09-19 20:00 to 2096-09-20 01:00/);assert.match(xml,/Changed hall/);assert.equal(xml.match(/<pubDate>([^<]+)<\/pubDate>/)[1],pubDate);
+  assert.equal((await x.send('rollback',{version:original})).status,303);
+  assert.match(await(await read(x,'/feed.xml')).text(),/2096-09-17 20:00 to 2096-09-18 01:00.*Example hall/);
+  mock.mock.restore();
+});
+
+test('a site without generated public index cannot supply calendar recovery',async t=>{
+  const x=await editorialFixture(t);
+  // The zero-entry site has no generated article list; no recovery link appears.
+  assert.equal((await x.run(x.domain+'/events')).status,404);
+  assert.doesNotMatch(await(await x.run(x.domain+'/events')).text(),/Browse all articles/);
+  assert.equal((await x.article(event)).status,303);await x.publish();await x.launch();
+  assert.equal((await x.send('hold',{slug:event.slug},x.editor+'/articles')).status,303);await x.publish();
+  const missing=await x.run(x.domain+'/events');assert.equal(missing.status,404);assert.doesNotMatch(await missing.text(),/Browse all articles/);
+  assert.equal((await x.run(x.domain+'/articles')).status,404);
+});

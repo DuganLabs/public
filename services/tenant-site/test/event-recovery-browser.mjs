@@ -37,12 +37,42 @@ test('keyboard and touch distinguish repeated event rows and reach a cancellatio
       }
       await activate(page.getByRole('link',{name:/Evening fair.*2096-09-19.*Other hall/}));
       assert.equal(page.url(),x.origin+'/articles/different-date');
-      for(const slug of ['another-evening','different-date'])assert.equal((await x.send('hold',{slug},x.editor+'/articles')).status,303);
+      const original=x.draftVersion();
+      // Actual home/index link activation (not scripted URL substitution).
+      for(const path of ['/', '/articles']){
+        await page.goto(x.origin+path);
+        await activate(page.getByRole('link',{name:/Evening fair.*2096-09-17.*20:00.*Example hall.*\/articles\/another-evening$/}));
+        assert.equal(page.url(),x.origin+'/articles/another-evening');
+      }
+      assert.equal((await x.article({...event,slug:'another-evening',editing:'another-evening',subjectDate:'2096-09-21',endDate:'2096-09-22',startTime:'21:00',place:'New hall'})).status,303);
+      await x.publish();
+      for(const path of ['/', '/articles']){
+        await page.goto(x.origin+path);
+        const shifted=page.getByRole('link',{name:/Evening fair.*2096-09-21.*21:00.*01:00.*New hall/});
+        assert.equal(await shifted.count(),1);
+        await activate(shifted);
+        assert.equal(page.url(),x.origin+'/articles/another-evening');
+      }
+      assert.equal((await x.send('hold',{slug:'another-evening'},x.editor+'/articles')).status,303);
+      await x.publish();
+      for(const path of ['/', '/articles']){
+        await page.goto(x.origin+path);
+        assert.equal(await page.getByRole('link',{name:/Evening fair.*New hall/}).count(),0);
+        await activate(page.getByRole('link',{name:/Evening fair.*2096-09-17.*20:00.*Example hall/}));
+        assert.equal(page.url(),x.origin+'/articles/evening');
+      }
+      assert.equal((await x.send('hold',{slug:'different-date'},x.editor+'/articles')).status,303);
       await cancelWithNews(x);
       const missing=await page.goto(x.origin+'/events');assert.equal(missing.status(),404);
       await activate(page.getByRole('link',{name:'Browse all articles',exact:true}));assert.equal(page.url(),x.origin+'/articles');
       const notice=page.getByRole('link',{name:/Cancelled evening.*organizer cancelled the evening/});assert.equal(await notice.count(),1);
       await activate(notice);assert.equal(page.url(),x.origin+'/articles/evening');assert.ok(await page.getByText('The organizer cancelled the evening.').isVisible());
+      assert.equal((await x.send('hold',{slug:event.slug},x.editor+'/articles')).status,303);await x.publish();
+      assert.equal((await page.goto(x.origin+'/articles/evening')).status(),404);
+      assert.equal((await x.send('rollback',{version:original})).status,303);
+      await page.goto(x.origin+'/articles');
+      await activate(page.getByRole('link',{name:/Evening fair.*2096-09-17.*20:00.*Example hall.*\/articles\/evening$/}));
+      assert.equal(page.url(),x.origin+'/articles/evening');
       assert.deepEqual(refused,[]);
     }finally{await context.close();}
   });

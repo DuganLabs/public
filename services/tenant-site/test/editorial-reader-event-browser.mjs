@@ -32,6 +32,7 @@ test('native current event destinations distinguish identical headlines through 
     await nav;await page.waitForLoadState();
    };
    await page.goto(origin+base);
+   await activate(page.getByRole('button',{name:/Follow VisitNorthwood/}));assert.equal(lastSubmit,303);
    const first=page.getByRole('button',{name:/Save.*Repeated event.*2098-05-01.*10:00.*Sample hall/});
    assert.equal(await first.count(),1);await activate(first);assert.equal(lastSubmit,303);
    await page.goto(origin+'/reader/saved');
@@ -41,13 +42,25 @@ test('native current event destinations distinguish identical headlines through 
    assert.match(await page.locator('main').innerText(),/2098-05-01.*10:00/s);
    assert.equal((await x.send('article',{...item,editing:item.slug,subjectDate:'2098-07-01',startTime:'12:00'},editor)).status,303);await x.publish();
    await page.goto(origin+'/reader/saved');assert.equal(await page.getByRole('link',{name:/Read on VisitNorthwood.*2098-07-01.*12:00/}).count(),1);
+   await page.goto(origin+'/reader');const reading=page.getByRole('link',{name:/Repeated event.*2098-07-01.*12:00.*Sample hall/});
+   assert.equal(await reading.getAttribute('href'),publicOrigin+'/articles/first-event');
+   await activate(reading);assert.equal(page.url(),publicOrigin+'/articles/first-event');
+   const cancelled={...item,editing:item.slug,collection:'',subjectDate:'',startTime:'',timeZone:'',place:'',title:'Cancelled event',summary:'The organizer cancelled this event.'};
+   assert.equal((await x.send('article',cancelled,editor)).status,303);await x.publish();
+   await page.goto(origin+'/reader');assert.equal(await page.getByRole('link',{name:/Cancelled event/}).count(),1);
+   await page.goto(origin+'/reader/saved');const cancel=page.getByRole('link',{name:/Read on VisitNorthwood.*Cancelled event/});
+   assert.equal(await cancel.getAttribute('href'),publicOrigin+'/articles/first-event');
+   await activate(cancel);assert.match(await page.locator('main').innerText(),/The organizer cancelled this event/);
    assert.equal((await x.send('hold',{slug:item.slug},editor)).status,303);await x.publish();await page.goto(origin+'/reader/saved');
    assert.equal(await page.getByRole('link',{name:/Read on VisitNorthwood/}).count(),0);
    assert.match(await page.locator('main').innerText(),/Article unavailable/);
+   await page.goto(origin+'/reader');assert.equal(await page.getByRole('link',{name:/Cancelled event/}).count(),0);
+   assert.equal(await page.getByRole('link',{name:/Repeated event.*2098-06-01/}).count(),1);
    assert.equal((await x.send('rollback',{version:original})).status,303);
    await page.goto(origin+'/reader/saved');assert.equal(await link.count(),1);
+   await page.goto(origin+'/reader');assert.equal(await page.getByRole('link',{name:/Repeated event.*2098-05-01.*10:00/}).count(),1);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   assert.equal(x.portal.db.prepare('SELECT count(*) n FROM consumer_reader_choices').get().n,1);
+   assert.equal(x.portal.db.prepare('SELECT count(*) n FROM consumer_reader_choices').get().n,2);
   }finally{await context.close();}
  });
 });
