@@ -22,6 +22,7 @@ import type {
 import { defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency } from '../../lib/format.js';
+import { field } from '../shared/field.js';
 
 export type CostingRow = {
   id: string;
@@ -35,6 +36,9 @@ export type CostingRow = {
 export const COSTING_SHEET = defineSheet(`
 [data-bn-costing] {
   display: grid;
+  container: costing / inline-size;
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gp-space-3);
 }
 [data-bn-costing] h3 {
@@ -46,25 +50,55 @@ export const COSTING_SHEET = defineSheet(`
 }
 [data-bn-costing-add] {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--gp-space-2);
 }
 [data-bn-costing-rows] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gp-space-2);
 }
 [data-bn-costing-row] {
   display: grid;
-  grid-template-columns: 6rem 1fr 5rem 7rem 7rem auto;
-  gap: var(--gp-space-2);
-  align-items: center;
-  padding: var(--gp-space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gp-space-3);
+  align-items: end;
+  padding: var(--gp-space-3);
   border: 1px solid var(--gp-rule);
   border-radius: var(--gp-radius-md);
   background: var(--gp-ink-25);
 }
+[data-bn-costing-row] > * { min-inline-size: 0; }
+[data-bn-costing-row] > :is(strong, [data-bn-field]:first-of-type) { grid-column: 1 / -1; }
+[data-bn-costing-row] > :is(strong, [data-bn-row-total]) {
+  display: flex;
+  min-block-size: 44px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+[data-bn-costing-row] > strong { min-block-size: 0; }
+[data-bn-costing-row] > [data-bn-button] {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: var(--gp-space-2);
+  justify-self: end;
+}
+@container costing (min-width: 45rem) {
+  [data-bn-costing-row] {
+    grid-template-columns: 5rem minmax(0, 1fr) 6rem 8rem minmax(5rem, auto) auto;
+  }
+  [data-bn-costing-row] > :is(strong, [data-bn-field]:first-of-type) { grid-column: auto; }
+  [data-bn-costing-row] > strong { min-block-size: 44px; }
+  [data-bn-costing-row] > [data-bn-row-total] { justify-content: end; }
+}
 [data-bn-costing-row][data-type='labor'] { border-inline-start: 3px solid var(--gp-info); }
 [data-bn-costing-row][data-type='material'] { border-inline-start: 3px solid var(--gp-success); }
-[data-bn-costing-row] input { padding: var(--gp-space-1) var(--gp-space-2); }
+[data-bn-costing-row] input {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  inline-size: 100%;
+  padding: var(--gp-space-1) var(--gp-space-2);
+}
 [data-bn-costing-row] [data-bn-row-total] {
   font-weight: 600;
   text-align: end;
@@ -92,7 +126,7 @@ export const COSTING_SHEET = defineSheet(`
   border-top: 1px solid var(--gp-rule-strong);
 }
 [data-bn-costing-totals] [data-bn-margin] {
-  color: var(--gp-success);
+  color: var(--gp-text-strong);
   font-weight: 600;
 }
 `);
@@ -192,7 +226,13 @@ export interface MountCostingArgs {
 
 export interface CostingMount {
   readonly element: HTMLElement;
+  focusPrice(rowId: string): void;
   dispose(): void;
+}
+
+/** Preserve fractional dollars on screen without changing any amounts. */
+function amount(value: number): string {
+  return formatCurrency(value, { cents: !Number.isInteger(value) });
 }
 
 export function mountCosting(args: MountCostingArgs): CostingMount {
@@ -233,11 +273,13 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
   let rowCleanups: Cleanup[] = [];
   let renderedIds = '';
   const rowTotals = new Map<string, HTMLElement>();
+  const prices = new Map<string, HTMLInputElement>();
 
   function renderRows(list: readonly CostingRow[]): void {
     for (const fn of rowCleanups) fn();
     rowCleanups = [];
     rowTotals.clear();
+    prices.clear();
     clear(rowsContainer);
     for (const row of list) {
       const descInput = el('input', {
@@ -259,6 +301,8 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
         'data-bn-input': '',
         'data-testid': `${testId}-row-${row.id}-qty`,
         'aria-label': 'Quantity',
+        step: 'any',
+        inputmode: 'decimal',
         min: '0',
       }) as HTMLInputElement;
       qtyInput.value = String(row.quantity);
@@ -273,10 +317,12 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
         'data-bn-input': '',
         'data-testid': `${testId}-row-${row.id}-price`,
         'aria-label': 'Unit price (USD)',
+        inputmode: 'decimal',
         step: '0.01',
         min: '0',
       }) as HTMLInputElement;
       priceInput.value = String(row.unitPrice);
+      prices.set(row.id, priceInput);
       rowCleanups.push(
         on(priceInput, 'input', () => {
           patchRow(row.id, { unitPrice: Number(priceInput.value) || 0 });
@@ -292,7 +338,7 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
           'aria-label': 'Remove row',
           'data-testid': `${testId}-row-${row.id}-remove`,
         },
-        '×',
+        'Remove row',
       );
       rowCleanups.push(
         on(removeBtn, 'click', () => {
@@ -303,17 +349,17 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
       const total = el(
         'span',
         { 'data-bn-row-total': '' },
-        formatCurrency(row.quantity * row.unitPrice),
+        amount(row.quantity * row.unitPrice),
       );
       rowTotals.set(row.id, total);
       rowsContainer.append(
         el(
           'div',
           { 'data-bn-costing-row': '', 'data-type': row.type },
-          el('span', {}, row.type),
-          descInput,
-          qtyInput,
-          priceInput,
+          el('strong', {}, row.type === 'labor' ? 'Labor' : 'Material'),
+          field('Description', descInput),
+          field('Quantity', qtyInput),
+          field('Unit price (USD)', priceInput),
           total,
           removeBtn,
         ),
@@ -332,8 +378,7 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
       }
       for (const row of list) {
         const total = rowTotals.get(row.id);
-        if (total)
-          total.textContent = formatCurrency(row.quantity * row.unitPrice);
+        if (total) total.textContent = amount(row.quantity * row.unitPrice);
       }
     }).dispose,
   );
@@ -345,22 +390,18 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
       clear(totals);
       totals.append(
         el('dt', {}, 'Labor'),
-        el('dd', { 'data-testid': `${testId}-labor` }, formatCurrency(t.labor)),
+        el('dd', { 'data-testid': `${testId}-labor` }, amount(t.labor)),
         el('dt', {}, 'Materials'),
-        el(
-          'dd',
-          { 'data-testid': `${testId}-materials` },
-          formatCurrency(t.materials),
-        ),
+        el('dd', { 'data-testid': `${testId}-materials` }, amount(t.materials)),
         el('dt', {}, 'Subtotal'),
-        el('dd', {}, formatCurrency(t.subtotal)),
+        el('dd', {}, amount(t.subtotal)),
         el('dt', {}, 'Tax'),
-        el('dd', {}, formatCurrency(t.tax)),
+        el('dd', {}, amount(t.tax)),
         el('dt', { 'data-bn-grand': '' }, 'Total'),
         el(
           'dd',
           { 'data-bn-grand': '', 'data-testid': `${testId}-grand-total` },
-          formatCurrency(t.total),
+          amount(t.total),
         ),
         el('dt', {}, 'Estimated margin'),
         el(
@@ -380,8 +421,8 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
     el(
       'div',
       { 'data-bn-costing-add': '' },
-      addButton('labor', '+ Labor row'),
-      addButton('material', '+ Material row'),
+      addButton('labor', 'Add labor'),
+      addButton('material', 'Add material'),
     ),
     rowsContainer,
     totals,
@@ -389,6 +430,11 @@ export function mountCosting(args: MountCostingArgs): CostingMount {
 
   return {
     element,
+    focusPrice(rowId) {
+      const price = prices.get(rowId);
+      price?.focus();
+      price?.select();
+    },
     dispose: () => {
       for (const fn of rowCleanups) fn();
       for (const fn of cleanups) fn();

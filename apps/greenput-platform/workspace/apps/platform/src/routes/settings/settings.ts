@@ -67,8 +67,11 @@ import {
 import { SHARE_LINK_SHEET, mountShareLink } from '../shared/share-link.js';
 import type { RouteView } from '../types.js';
 
+import { renderServiceProfile } from './service-profile.js';
+
 type TabId =
   | 'workspace'
+  | 'services'
   | 'availability'
   | 'notifications'
   | 'team'
@@ -80,6 +83,7 @@ type TabId =
 
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'workspace', label: 'Workspace' },
+  { id: 'services', label: 'Services' },
   { id: 'availability', label: 'Availability' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'team', label: 'Team' },
@@ -353,11 +357,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       'div',
       {},
       el('h1', {}, 'Settings'),
-      el(
-        'p',
-        {},
-        'Workspace, availability, team, billing, notifications, branding, API keys, and security.',
-      ),
+      el('p', {}, 'Manage your business profile, services, schedule and team.'),
     ),
   );
 
@@ -371,6 +371,8 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
         {
           type: 'button',
           'data-bn-settings-tab': '',
+          id: `settings-tab-${t.id}`,
+          'aria-controls': 'settings-content',
           'data-testid': `settings-tab-${t.id}`,
           role: 'tab',
           'aria-selected': active === t.id ? 'true' : 'false',
@@ -382,7 +384,6 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       tabList.append(btn);
     }
   }
-  renderTabs(initialTab);
   cleanups.push(
     effect(() => {
       renderTabs(tab());
@@ -392,6 +393,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   // ── panel slot ─────────────────────────────────────────────────────────
   const panelSlot = el('section', {
     'data-bn-settings-panel': '',
+    id: 'settings-content',
     role: 'tabpanel',
     'data-testid': 'settings-panel',
   });
@@ -406,6 +408,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     panelSlot.setAttribute('aria-labelledby', `settings-tab-${id}`);
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
+      services: () => renderServiceProfile(deps),
       availability: () => renderAvailabilityPanel(deps),
       notifications: () => renderNotificationsPanel(deps),
       team: () => renderTeamPanel(deps),
@@ -419,7 +422,6 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     panelSlot.append(result.node);
     if (result.dispose) activeDispose = result.dispose;
   }
-  mountTab(initialTab);
   cleanups.push(
     effect(() => {
       mountTab(tab());
