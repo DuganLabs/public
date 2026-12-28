@@ -107,6 +107,51 @@ describe('GET /api/auth/me', () => {
   });
 });
 
+describe('POST /api/auth/email/send-verification', () => {
+  it.each(['production', 'staging', 'development'])(
+    'returns an honest receipt without sending (%s)',
+    async (environment) => {
+      const send = vi.fn();
+      const env = {
+        ...makeEnv(),
+        ENVIRONMENT: environment,
+        EMAIL_FROM: 'sender@example.com',
+        EMAIL: { send },
+      };
+      const offline = vi
+        .spyOn(globalThis, 'fetch')
+        .mockRejectedValue(new Error('Offline test'));
+      try {
+        const response = await authRouter.fetch(
+          makeReq(
+            '/email/send-verification',
+            { method: 'POST' },
+            { id: 'u-1', email: 'fixture@example.com' },
+          ),
+          env,
+        );
+        expect(response.status).toBe(200);
+        const { data } = (await response.json()) as {
+          data: { sent: boolean; devVerifyUrl?: string };
+        };
+        expect(data.sent).toBe(false);
+        if (environment === 'development') {
+          expect(data.devVerifyUrl?.startsWith('/verify-email?token=')).toBe(
+            true,
+          );
+        } else {
+          expect(Object.keys(data)).toEqual(['sent']);
+          expect(env.DB.prepare.mock.calls.length).toBe(0);
+        }
+        expect(send.mock.calls.length).toBe(0);
+        expect(offline.mock.calls.length).toBe(0);
+      } finally {
+        offline.mockRestore();
+      }
+    },
+  );
+});
+
 describe('POST /api/auth/register', () => {
   it('returns 400 when required fields are missing', async () => {
     const env = makeEnv();

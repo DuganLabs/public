@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.commercial.json",
+  "files": [],
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts", "src/test-helpers.ts"]
+}

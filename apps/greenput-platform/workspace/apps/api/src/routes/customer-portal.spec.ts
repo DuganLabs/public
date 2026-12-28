@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ── Mock Env ──────────────────────────────────────────────────
 
@@ -87,14 +87,33 @@ describe('customer-portal routes', () => {
   }
 
   describe('POST /api/portal/magic-link', () => {
-    it('should return success even if customer is not found (prevents enumeration)', async () => {
+    beforeEach(() => {
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(
+        new Error('Offline test'),
+      );
+      vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      const offline = vi.mocked(fetch).mock.calls.length === 0;
+      const silent = [console.log, console.error, console.warn].every(
+        (log) => vi.mocked(log).mock.calls.length === 0,
+      );
+      vi.restoreAllMocks();
+      expect(offline).toBe(true);
+      expect(silent).toBe(true);
+    });
+
+    it('does not claim delivery for an unknown customer', async () => {
       const response = await fetchPortal('POST', '/magic-link', {
         body: { email: 'nonexistent@example.com' },
       });
 
       expect(response.status).toBe(200);
       const data = (await response.json()) as Record<string, unknown>;
-      expect(data).toEqual({ data: { sent: true } });
+      expect(data).toEqual({ data: { sent: false } });
     });
 
     it('should return error if email is missing', async () => {
@@ -105,7 +124,33 @@ describe('customer-portal routes', () => {
       expect(response.status).toBe(400);
     });
 
-    it('should create a portal token when customer exists', async () => {
+    it.each(['production', 'staging', 'unknown', ''])(
+      'does not look up customers, create tokens or send links outside development (%s)',
+      async (environment) => {
+        const send = vi.fn();
+        Object.assign(env, {
+          ENVIRONMENT: environment,
+          EMAIL_FROM: 'sender@example.com',
+          EMAIL: { send },
+        });
+
+        const response = await fetchPortal('POST', '/magic-link', {
+          body: { email: 'fixture@example.com' },
+        });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ data: { sent: false } });
+        expect(env.DB.prepare.mock.calls.length).toBe(0);
+        expect(send.mock.calls.length).toBe(0);
+      },
+    );
+
+    it('creates a development preview without sending even with a sender configured', async () => {
+      const send = vi.fn();
+      Object.assign(env, {
+        EMAIL_FROM: 'sender@example.com',
+        EMAIL: { send },
+      });
       const mockCustomer = {
         id: 'cust-1',
         workspace_id: 'ws-1',
@@ -133,6 +178,12 @@ describe('customer-portal routes', () => {
 
       expect(response.status).toBe(200);
       expect(runCall).toHaveBeenCalled();
+      expect(send.mock.calls.length).toBe(0);
+      const { data } = (await response.json()) as {
+        data: { sent: boolean; devVerifyUrl: string };
+      };
+      expect(data.sent).toBe(false);
+      expect(data.devVerifyUrl.startsWith('/portal/login?token=')).toBe(true);
     });
   });
 

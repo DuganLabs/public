@@ -37,25 +37,57 @@ export function normalizeUsMobileE164(raw: string): string | null {
   return `+1${ten}`;
 }
 
-function buildTwilioAuthHeader(env: Env): string | null {
+/** A partial Verify setup must never select a different delivery channel.
+ * Recovery via Messages is available only when no Verify settings exist. */
+export function otpTransport(env: Env): 'verify' | 'sms' | 'unavailable' {
+  const key = env.TWILIO_API_KEY_SID;
+  const secret = env.TWILIO_API_KEY_SECRET;
+  const hasKeySetting = key !== undefined || secret !== undefined;
+  const accountReady = Boolean(
+    env.TWILIO_ACCOUNT_SID?.trim() && env.TWILIO_AUTH_TOKEN?.trim(),
+  );
+  if (env.TWILIO_VERIFY_SERVICE_SID !== undefined || hasKeySetting) {
+    if (!env.TWILIO_VERIFY_SERVICE_SID?.trim()) return 'unavailable';
+    const ready = hasKeySetting
+      ? Boolean(key?.trim() && secret?.trim())
+      : accountReady;
+    return ready ? 'verify' : 'unavailable';
+  }
+  return accountReady && env.TWILIO_FROM_NUMBER?.trim() ? 'sms' : 'unavailable';
+}
+
+/** Local onboarding uses fictional NANP numbers only. No provider bindings
+ * are permitted, even partially configured ones. */
+export function phoneVerificationMode(env: Env, phone: string) {
+  if (otpTransport(env) === 'verify') return 'verify';
+  if (
+    env.ENVIRONMENT === 'development' &&
+    env.TWILIO_VERIFY_SERVICE_SID === undefined &&
+    env.TWILIO_API_KEY_SID === undefined &&
+    env.TWILIO_API_KEY_SECRET === undefined &&
+    env.TWILIO_ACCOUNT_SID === undefined &&
+    env.TWILIO_AUTH_TOKEN === undefined &&
+    env.TWILIO_FROM_NUMBER === undefined &&
+    /^\+1[2-9]\d{2}55501\d{2}$/.test(phone)
+  )
+    return 'simulation';
+  return 'unavailable';
+}
+
+function buildTwilioAuthHeader(env: Env): string {
   if (env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET) {
     return `Basic ${btoa(`${env.TWILIO_API_KEY_SID}:${env.TWILIO_API_KEY_SECRET}`)}`;
   }
-  if (env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN) {
-    return `Basic ${btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`)}`;
-  }
-  return null;
+  return `Basic ${btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`)}`;
 }
 
 export async function startTwilioVerification(
   env: Env,
   toE164: string,
 ): Promise<VerifyStartResult> {
-  const serviceSid = env.TWILIO_VERIFY_SERVICE_SID;
-  const authHeader = buildTwilioAuthHeader(env);
-
-  if (!serviceSid || !authHeader) {
-    console.log(`[TWILIO-VERIFY-DEV] Start SMS verification for ${toE164}`);
+  const mode = phoneVerificationMode(env, toE164);
+  if (mode === 'unavailable') return { ok: false };
+  if (mode === 'simulation') {
     return { ok: true, status: 'pending', sid: 'VE_DEV_LOCAL' };
   }
 
@@ -66,11 +98,11 @@ export async function startTwilioVerification(
 
   try {
     const res = await fetch(
-      `${TWILIO_VERIFY_BASE}/${serviceSid}/Verifications`,
+      `${TWILIO_VERIFY_BASE}/${env.TWILIO_VERIFY_SERVICE_SID}/Verifications`,
       {
         method: 'POST',
         headers: {
-          Authorization: authHeader,
+          Authorization: buildTwilioAuthHeader(env),
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: body.toString(),
@@ -78,10 +110,9 @@ export async function startTwilioVerification(
     );
 
     if (!res.ok) {
-      const text = await res.text();
       return {
         ok: false,
-        error: `Twilio Verify start failed (${res.status}): ${text}`,
+        error: `Twilio Verify start failed (${res.status})`,
       };
     }
 
@@ -91,10 +122,10 @@ export async function startTwilioVerification(
       sid: data.sid,
       status: data.status ?? 'pending',
     };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : 'Twilio Verify network error',
+      error: 'Twilio Verify request failed',
     };
   }
 }
@@ -104,11 +135,10 @@ export async function checkTwilioVerification(
   toE164: string,
   code: string,
 ): Promise<VerifyCheckResult> {
-  const serviceSid = env.TWILIO_VERIFY_SERVICE_SID;
-  const authHeader = buildTwilioAuthHeader(env);
-
-  if (!serviceSid || !authHeader) {
-    const approved = /^\d{6}$/.test(code);
+  const mode = phoneVerificationMode(env, toE164);
+  if (mode === 'unavailable') return { ok: false, approved: false };
+  if (mode === 'simulation') {
+    const approved = code === toE164.slice(-6);
     return {
       ok: true,
       approved,
@@ -123,11 +153,11 @@ export async function checkTwilioVerification(
 
   try {
     const res = await fetch(
-      `${TWILIO_VERIFY_BASE}/${serviceSid}/VerificationCheck`,
+      `${TWILIO_VERIFY_BASE}/${env.TWILIO_VERIFY_SERVICE_SID}/VerificationCheck`,
       {
         method: 'POST',
         headers: {
-          Authorization: authHeader,
+          Authorization: buildTwilioAuthHeader(env),
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: body.toString(),
@@ -135,26 +165,28 @@ export async function checkTwilioVerification(
     );
 
     if (!res.ok) {
-      const text = await res.text();
       return {
         ok: false,
         approved: false,
-        error: `Twilio Verify check failed (${res.status}): ${text}`,
+        error: `Twilio Verify check failed (${res.status})`,
       };
     }
 
     const data = (await res.json()) as { status?: string; valid?: boolean };
-    const approved = data.status === 'approved' || data.valid === true;
+    const approved =
+      data.status === undefined
+        ? data.valid === true
+        : data.status === 'approved' && data.valid !== false;
     return {
       ok: true,
       approved,
       status: data.status ?? (approved ? 'approved' : 'pending'),
     };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
       approved: false,
-      error: err instanceof Error ? err.message : 'Twilio Verify network error',
+      error: 'Twilio Verify request failed',
     };
   }
 }

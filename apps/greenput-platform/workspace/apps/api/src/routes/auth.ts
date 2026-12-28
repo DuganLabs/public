@@ -109,7 +109,7 @@ authRouter.get('/email/verify', async (req: IRequest, env: Env) => {
   });
 });
 
-// POST /api/auth/email/send-verification — Resend email verification link via SendGrid
+// Authenticated address verification is preview-only during private rollout.
 authRouter.post('/email/send-verification', async (req: IRequest, env: Env) => {
   const user = (req as any).user as
     { id: string; email: string; firstName?: string } | undefined;
@@ -418,14 +418,14 @@ authRouter.post(
       lastName: body.lastName,
     });
 
-    // Fire-and-forget transactional email verification via Twilio SendGrid
+    // Preserve the local verification fixture without enabling delivery.
     await sendEmailVerification(env, {
       subjectType: 'user',
       subjectId: userId,
       email: body.email.toLowerCase().trim(),
       firstName: body.firstName,
-    }).catch((err) => {
-      console.warn('[EmailVerify] Deferred verification send failed:', err);
+    }).catch(() => {
+      console.warn('[EmailVerify] Local verification preview unavailable.');
     });
 
     const response = json(

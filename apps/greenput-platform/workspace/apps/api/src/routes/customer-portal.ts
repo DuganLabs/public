@@ -1,5 +1,14 @@
+import type {
+  RegistrationResponseJSON,
+  AuthenticationResponseJSON,
+} from '@simplewebauthn/server';
+import {
+  base64UrlEncode,
+  base64UrlDecode,
+  decodeUtf8,
+  utf8Bytes,
+} from '../lib/base64url';
 import { IRequest, Router } from 'itty-router';
-import { sendEmail } from '@greenput/shared/notifications';
 import type { Env } from '../env';
 import {
   json,
@@ -282,33 +291,27 @@ async function ensureProviderRoom(
   return roomId;
 }
 
-// ── POST /api/portal/magic-link ────────────────────────────────
-// Send a magic link email to a customer (no auth required)
+// The Worker blocks this legacy route. Only the local fixture may create
+// a preview, without a mail transport or a hosted login token.
 portalRouter.post(
   '/magic-link',
   validate(CustomerPortalMagicLinkSchema),
   async (req: IRequest, env: Env) => {
+    if (env.ENVIRONMENT !== 'development')
+      return json({ data: { sent: false } });
+
     const body = (req as unknown as { validatedBody: { email: string } })
       .validatedBody;
     const email = body.email.toLowerCase().trim();
 
     // Find customer by email
     const customer = await env.DB.prepare(
-      'SELECT id, workspace_id, first_name, last_name, email FROM customers WHERE email = ?',
+      'SELECT id, workspace_id FROM customers WHERE email = ?',
     )
       .bind(email)
-      .first<{
-        id: string;
-        workspace_id: string;
-        first_name: string;
-        last_name: string;
-        email: string;
-      }>();
+      .first<{ id: string; workspace_id: string }>();
 
-    // Always return success to prevent email enumeration
-    if (!customer) {
-      return json({ data: { sent: true } });
-    }
+    if (!customer) return json({ data: { sent: false } });
 
     // Generate magic link token
     const token = newId();
@@ -328,38 +331,12 @@ portalRouter.post(
       )
       .run();
 
-    // Build the magic link URL pointing at the platform consumer portal
-    const portalBase =
-      env.ENVIRONMENT === 'production'
-        ? 'https://app.greenput.com'
-        : env.ENVIRONMENT === 'staging'
-          ? 'https://app.greenput.site'
-          : 'http://localhost:4200';
-
-    const verifyPath = `/portal/login?token=${encodeURIComponent(token)}`;
-    const magicLink = `${portalBase}${verifyPath}`;
-
-    if (env.SENDGRID_API_KEY) {
-      await sendEmail(
-        {
-          to: email,
-          subject: 'Your GreenPut sign-in link',
-          html: `<p>Hi ${customer.first_name},</p><p><a href="${magicLink}">Sign in to your GreenPut customer portal</a>. This link expires in 30 minutes.</p>`,
-          text: `Sign in to your GreenPut customer portal: ${magicLink} (expires in 30 minutes).`,
-        },
-        env.SENDGRID_API_KEY,
-      ).catch((err) => {
-        console.error('[Portal] Failed to send magic link email:', err);
-      });
-    } else {
-      console.log(`[Portal] Magic link for ${email}: ${magicLink}`);
-    }
-
-    if (env.ENVIRONMENT === 'development') {
-      return json({ data: { sent: true, devVerifyUrl: verifyPath } });
-    }
-
-    return json({ data: { sent: true } });
+    return json({
+      data: {
+        sent: false,
+        devVerifyUrl: `/portal/login?token=${encodeURIComponent(token)}`,
+      },
+    });
   },
 );
 
@@ -1502,7 +1479,7 @@ portalRouter.post(
     const options = await generateRegistrationOptions({
       rpID,
       rpName,
-      userID: new TextEncoder().encode(session.consumerId),
+      userID: utf8Bytes(session.consumerId),
       userName: session.email,
       userDisplayName: `${session.firstName} ${session.lastName}`.trim(),
       attestationType: 'none',
@@ -1538,7 +1515,7 @@ portalRouter.post(
       );
     }
 
-    const body = await req.json();
+    const body = await req.json<RegistrationResponseJSON>();
     const expectedChallenge = await env.SESSIONS.get(
       `challenge:portal-reg:${session.consumerId}`,
     );
@@ -1593,7 +1570,7 @@ portalRouter.post(
         newId(),
         session.consumerId,
         credential.id,
-        Buffer.from(credential.publicKey).toString('base64url'),
+        base64UrlEncode(credential.publicKey),
         credential.counter,
         credentialDeviceType,
         credentialBackedUp ? 1 : 0,
@@ -1615,7 +1592,7 @@ portalRouter.post(
         verified: true,
         credentialId: credential.id,
         rpId: rpID,
-        userId: Buffer.from(session.consumerId, 'utf-8').toString('base64url'),
+        userId: base64UrlEncode(utf8Bytes(session.consumerId)),
         acceptedCredentialIds: (remaining.results ?? []).map(
           (r) => r.credential_id,
         ),
@@ -1646,7 +1623,7 @@ portalRouter.post(
 );
 
 portalRouter.post('/webauthn/login/verify', async (req: IRequest, env: Env) => {
-  const body = await req.json();
+  const body = await req.json<AuthenticationResponseJSON>();
   const credentialId = body.id;
 
   if (!credentialId) {
@@ -1670,9 +1647,7 @@ portalRouter.post('/webauthn/login/verify', async (req: IRequest, env: Env) => {
     return error('Passkey credential not found', 404, 'CREDENTIAL_NOT_FOUND');
   }
 
-  const clientData = JSON.parse(
-    Buffer.from(body.response.clientDataJSON, 'base64url').toString('utf-8'),
-  );
+  const clientData = JSON.parse(decodeUtf8(body.response.clientDataJSON));
   const expectedChallenge = clientData.challenge;
 
   const challengeExists = await env.SESSIONS.get(
@@ -1685,9 +1660,7 @@ portalRouter.post('/webauthn/login/verify', async (req: IRequest, env: Env) => {
   const origin = req.headers.get('origin') ?? undefined;
   const { rpID, origins } = rpConfig(env, origin);
 
-  const publicKeyBytes = Uint8Array.from(
-    Buffer.from(cred.public_key, 'base64url'),
-  );
+  const publicKeyBytes = base64UrlDecode(cred.public_key);
 
   let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
   try {
@@ -1772,7 +1745,7 @@ portalRouter.post('/webauthn/login/verify', async (req: IRequest, env: Env) => {
         lastName: consumer.last_name,
       },
       rpId: rpID,
-      userId: Buffer.from(consumer.id, 'utf-8').toString('base64url'),
+      userId: base64UrlEncode(utf8Bytes(consumer.id)),
     },
   });
 

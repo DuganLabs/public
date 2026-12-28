@@ -1,13 +1,12 @@
 /**
- * Strict email validation and transactional email verification via Twilio SendGrid.
+ * Strict email validation and address verification.
  *
  * - Rejects malformed syntax, whitespace, consecutive dots, missing/invalid TLDs,
  *   and known disposable/throwaway email domains.
- * - Issues single-use SHA-256-hashed 24-hour verification tokens stored in D1
- *   (`email_verification_tokens`) and delivers verification links via SendGrid.
+ * - Only local development creates a verification preview. No mail is sent.
+ * - Previously issued tokens remain redeemable until expiry or first use.
  */
 
-import { sendEmail } from '@greenput/shared/notifications';
 import type { Env } from '../env';
 import { newId } from './response';
 
@@ -116,7 +115,9 @@ export async function sendEmailVerification(
     readonly email: string;
     readonly firstName?: string;
   },
-): Promise<{ readonly sent: boolean; readonly devVerifyUrl?: string }> {
+): Promise<{ readonly sent: false; readonly devVerifyUrl?: string }> {
+  // A configured sender does not authorize issuing tokens during private rollout.
+  if (env.ENVIRONMENT !== 'development') return { sent: false };
   const checked = validateEmailAddress(input.email);
   if (!checked.valid) return { sent: false };
 
@@ -141,36 +142,10 @@ export async function sendEmailVerification(
     )
     .run();
 
-  const appOrigin = (
-    env.APP_ORIGIN ??
-    (env.ENVIRONMENT === 'production'
-      ? 'https://app.greenput.com'
-      : env.ENVIRONMENT === 'staging'
-        ? 'https://app.greenput.site'
-        : 'http://localhost:4200')
-  ).replace(/\/+$/, '');
-
-  const verifyPath = `/verify-email?token=${encodeURIComponent(rawToken)}`;
-  const verifyUrl = `${appOrigin}${verifyPath}`;
-  const greeting = input.firstName ? `Hi ${input.firstName},` : 'Hello,';
-
-  if (env.SENDGRID_API_KEY) {
-    await sendEmail(
-      {
-        to: checked.email,
-        subject: 'Verify your GreenPut email address',
-        html: `<p>${greeting}</p><p>Confirm your email address by opening this link:</p><p><a href="${verifyUrl}">Verify email address</a></p><p>This link expires in 24 hours.</p>`,
-        text: `${greeting}\n\nVerify your GreenPut email address: ${verifyUrl}\n\nThis link expires in 24 hours.`,
-      },
-      env.SENDGRID_API_KEY,
-    );
-  } else {
-    console.log(`[EmailVerify] ${checked.email}: ${verifyUrl}`);
-  }
-
-  return env.ENVIRONMENT === 'development'
-    ? { sent: true, devVerifyUrl: verifyPath }
-    : { sent: true };
+  return {
+    sent: false,
+    devVerifyUrl: `/verify-email?token=${encodeURIComponent(rawToken)}`,
+  };
 }
 
 export async function verifyEmailToken(
