@@ -397,6 +397,18 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 .card.auth .noscript-note{margin:var(--spacing-3) 0 0;font:var(--font-footnote);font-weight:var(--font-weight-medium);text-align:center;color:var(--color-text-label)}
 .quiet{display:inline-flex;align-items:center;justify-content:center;min-height:var(--size-target-min);margin-top:var(--spacing-1);padding:0 var(--spacing-3);font:var(--font-subheadline);color:var(--color-tint-strong,var(--color-tint));text-decoration:none;border-radius:var(--size-radius-pill)}
 .card.auth .meta{margin-top:var(--spacing-5);flex-wrap:wrap;justify-content:center;text-align:center}
+/* Passkey sign-in reflows at narrow widths, including 200% browser text.
+   Keep the focusable native button and every label visible: no clipping or ellipsis. */
+@media(max-width:22.5rem){
+  .center:has(>.card.auth #passkey-login){grid-template-columns:minmax(0,1fr);padding-inline:max(min(var(--spacing-4),4vw),var(--spacing-safe-left)) max(min(var(--spacing-4),4vw),var(--spacing-safe-right))}
+  .card.auth:has(#passkey-login){min-inline-size:0;max-inline-size:min(100%,28rem);padding-inline:min(var(--spacing-7),6vw);overflow-wrap:anywhere}
+  .card.auth:has(#passkey-login) .eyebrow{max-inline-size:100%}
+  .card.auth #passkey-login{grid-template-columns:minmax(0,1fr);min-inline-size:0}
+  .card.auth #passkey-btn{min-inline-size:0;max-inline-size:100%;white-space:normal;padding-inline:min(var(--spacing-3),3vw)}
+  .card.auth #passkey-btn .btn-label{min-inline-size:0;overflow-wrap:anywhere}
+  .card.auth:has(#passkey-login) .meta>*{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+  .card.auth:has(#passkey-login) .back{white-space:normal;max-inline-size:100%;padding-inline:min(var(--spacing-3),3vw);overflow-wrap:anywhere}
+}
 }
 @layer states{
 :focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
