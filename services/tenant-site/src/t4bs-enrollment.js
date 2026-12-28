@@ -23,7 +23,7 @@ function view(request, params) {
   const csrf = /^[a-f0-9]{32}$/.test(old) ? old : crypto.randomUUID().replaceAll('-', '');
   const body = membershipForm(brand, {nonce, path, csrf, ...params});
   const headers = htmlHeaders(nonce, {allowFonts:true, extra:{'cache-control':'private, no-store', 'x-robots-tag':'noindex, nofollow, noarchive', 'referrer-policy':params.destination?'strict-origin':'same-origin'}});
-  if (params.destination) headers['content-security-policy'] = headers['content-security-policy'].replace("form-action 'self'", "form-action 'self' https://play.t4bs.com");
+  if (params.destination) headers['content-security-policy'] = headers['content-security-policy'].replace("form-action 'self'", "form-action 'self' https://" + params.destination);
   if (csrf !== old && !params.destination) headers['set-cookie'] = `${formCookie}=${csrf}; Secure; HttpOnly; SameSite=Strict; Path=/`;
   return new Response(request.method === 'HEAD' ? null : body, {status: params.status ?? 200, headers});
 }
@@ -65,19 +65,20 @@ export async function t4bsEnrollment(request, context) {
       return managerView(request,'Player access ended. Acceptance history preserved.');
     }
     if(!read) {
-      const data = await form(request,{accept:['code'],play:[]});
+      const data = await form(request,{accept:['code'],play:[],account:[]});
       if(data.command === 'accept') principal = await store.accept(tenant,identity,data.code);
       else {
-        const response = await tenantSessionRoutes(new Request(issuer+'/api/session/authorize',{method:'POST',headers:{origin:issuer,'content-type':'application/json',cookie:request.headers.get('cookie')||''},body:JSON.stringify({hostname:'play.t4bs.com'})}),{...context,tenant:tenantExperience('greenput',registry)});
+        const host = data.command === 'account' ? 'account.t4bs.com' : 'play.t4bs.com';
+        const response = await tenantSessionRoutes(new Request(issuer+'/api/session/authorize',{method:'POST',headers:{origin:issuer,'content-type':'application/json',cookie:request.headers.get('cookie')||''},body:JSON.stringify({hostname:host})}),{...context,tenant:tenantExperience('greenput',registry)});
         if(!response?.ok) return err(response?.status??503,'session-unavailable');
         const {action,proof} = await response.json();
-        if(action !== 'https://play.t4bs.com/api/session/claim' || !/^[a-zA-Z0-9_-]{43}$/.test(proof)) return err(503,'session-unavailable');
-        return view(request,{title:'Confirm sign-in',description:'Continue within one minute to start a game session. You can cancel and return to your membership.',destination:true,forms:[{action,proof,button:'Continue to play.t4bs.com'}],links:[{href:join,label:'Cancel'}]});
+        if(action !== 'https://' + host + '/api/session/claim' || !/^[a-zA-Z0-9_-]{43}$/.test(proof)) return err(503,'session-unavailable');
+        return view(request,{title:'Confirm sign-in',description:'Continue within one minute to start a game session. You can cancel and return to your membership.',destination:host,forms:[{action,proof,button:'Continue to ' + host}],links:[{href:join,label:'Cancel'}]});
       }
     }
     const active = principal.memberships.some(m=>m.siteId==='t4bs' && m.role==='player'&&m.active===true);
     const manager = principal.memberships.some(m=>m.siteId==='t4bs' && m.role==='admin'&&m.active===true);
-    return view(request,{title:active?'T4BS membership':'Join T4BS',description:active?'Your player access is active.':'Use the invitation code for your verified email. A waitlist signup does not grant access.',forms:active?[{command:'play',button:'Open game'}]:[{command:'accept',button:'Accept invitation',fields:[{name:'code',label:'Invitation code',pattern:'[A-Za-z0-9_-]{43}',minlength:43,maxlength:43,spellcheck:false}]}],links:manager?[{href:manage,label:'Manage invitations'}]:[]});
+    return view(request,{title:active?'T4BS membership':'Join T4BS',description:active?'Your player access is active.':'Use the invitation code for your verified email. A waitlist signup does not grant access.',forms:active?[{command:'play',button:'Open game'},{command:'account',button:'View game history'}]:[{command:'accept',button:'Accept invitation',fields:[{name:'code',label:'Invitation code',pattern:'[A-Za-z0-9_-]{43}',minlength:43,maxlength:43,spellcheck:false}]}],links:manager?[{href:manage,label:'Manage invitations'}]:[]});
   } catch(error) {return err(error instanceof TenantRequestError?error.status:503,'unavailable');}
 }
 function managerView(request,notice) {
