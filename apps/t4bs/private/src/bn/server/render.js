@@ -233,6 +233,7 @@ export function renderPage(ctx, assets, playHost = false) {
     title: TITLES[ctx.route] ?? TITLES["home"],
     description: SITE_DESCRIPTION,
     canonicalUrl: `${origin}${ctx.pathname}`,
+    remoteFonts: !playHost,
     route: ctx.route,
     cssAssets: assets.css,
     jsAsset: assets.js,

@@ -47,7 +47,7 @@ export async function t4bsEnrollment(request, context) {
   if(!portal || !store) return err(503,'unavailable');
   const tenant = tenantExperience('t4bs',registry);
   const identity = await resolvePortalIdentity(request,portal);
-  if(!identity) return view(request,{title:'Sign in to continue',description:'A verified GreenPut account is required for T4BS invitations.',status:401,links:[{href:'https://app.greenput.com/portal/login',label:'Sign in to GreenPut'}]});
+  if(!identity) return view(request,{title:'Sign in to continue',description:'A verified GreenPut account is required for T4BS invitations.',status:401,links:[{href:'https://app.greenput.com/portal/login',label:'Sign in to GreenPut'},{href:'https://play.t4bs.com/owner/login',label:'Game owner sign-in'}]});
   let principal = await store.principal(tenant,identity);
   const read = request.method !== 'POST';
   try {

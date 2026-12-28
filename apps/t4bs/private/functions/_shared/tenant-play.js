@@ -64,8 +64,8 @@ export async function tenantPlay(ctx, render) {
   }
   // Only the session exchange and the shared passkey ceremony run before
   // authentication. Forward them through the service binding, never HTTP.
-  if ((read && ["/signed-out", "/favicon.svg", "/favicon.ico", "/favicon-light.png",
-    "/favicon-dark.png", "/apple-touch-icon.png"].includes(path)) || claim || ["/api/session/logout", "/api/session/current", "/owner/login", "/owner/logout",
+  if (read && ["/favicon.svg", "/favicon.ico", "/favicon-light.png", "/favicon-dark.png", "/apple-touch-icon.png", "/_bn/fonts/alata-latin.woff2", "/_bn/fonts/instrument-sans-latin-variable.woff2", "/_bn/fonts/red-hat-mono-latin-variable.woff2", "/_bn/fonts/OFL.txt"].includes(path)) return protect(await render(ctx));
+  if ((read && path === "/signed-out") || claim || ["/api/session/logout", "/api/session/current", "/owner/login", "/owner/logout",
     "/owner/api/auth/login/options", "/owner/api/auth/login/verify"].includes(path)) {
     return protect(await env.OWNER.fetch(request));
   }
