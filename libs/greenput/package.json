@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.js",
     "./tenant": "./src/tenant.js",
+    "./governance": "./src/governance.js",
     "./tenant-request": "./src/tenant-request.js",
     "./enrollment": "./src/enrollment.js",
     "./preparation": "./src/preparation.js",

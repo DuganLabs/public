@@ -7,6 +7,7 @@ import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { fontResponse } from './font-response.js';
 import { tenantOverview } from './overview.js';
+import { providerGrantsConfigured, providerGrantsPage } from './provider-grants.js';
 import { activeManifest, registrationContext } from './registration-routes.js';
 
 const headers = {
@@ -56,6 +57,7 @@ function adminTools(tenant, env) {
   if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
     links.push({href:'/team',label:'Team'});
   }
+  if (providerGrantsConfigured(env, tenant)) links.push({href:'/provider-grants',label:'Provider grants'});
   if (env.GREENPUT_OVERVIEW_ENABLED === 'true') links.unshift({href:'/overview',label:'Overview'});
   return links;
 }
@@ -80,7 +82,8 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const read = request.method === 'GET' || request.method === 'HEAD';
   const {pathname} = url;
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
-  if (admin && !overview && !['/',paths.login,paths.logout].includes(pathname)
+  const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
+  if (admin && !overview && !provider && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -143,6 +146,9 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     }
     if (!principal.owner || principal.subject !== env.GREENPUT_OWNER_ID) return fail(403,'forbidden');
     if (admin) {
+      if (provider) return await providerGrantsPage(request, env, {
+        tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
+      });
       if (overview && !url.search) {
         if (!read) return fail(405,'method-not-allowed');
         return await tenantOverview(tenant,env,{links,brand,nonce,head:request.method === 'HEAD'});
