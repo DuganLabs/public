@@ -70,13 +70,20 @@ if ! out=$(node tools/pm/sync.mjs 2>&1); then
 else
   echo "guard: $out"
 fi
-# 8. The committed repo index is current (it holds no boards; those are generated). Needs the Nx graph, so only when installed.
+# 8. The repository index is derived, like the PM boards. Reject tracked output
+#    even before dependencies are installed. Local preflight regenerates; hosted
+#    CI independently compares generated output after install.
+if ! tracked=$(git ls-files -- repo-index/INDEX.md repo-index/apps.md repo-index/routes.md repo-index/secrets.md repo-index/basenative.md repo-index/index.json repo-index/symbols.tsv); then
+  err "could not verify derived repo-index tracking policy"
+elif [[ -n "$tracked" ]]; then
+  err "derived repo-index files must not be tracked:"; echo "$tracked"
+fi
 if [[ -d node_modules/nx ]]; then
-  if ! out=$(node tools/repo-index/build.mjs --check 2>&1); then
-    err "repo-index is stale (run pnpm repo-index and commit repo-index/):"; echo "$out" | head -8
+  if ! out=$(node tools/repo-index/build.mjs 2>&1); then
+    err "repo-index generation or validation failed:"; echo "$out" | head -8
   fi
 else
-  echo "guard: warning: dependencies not installed, skipped repo-index --check (CI runs it after pnpm install)"
+  echo "guard: warning: Nx not installed; run pnpm install to generate repo-index (CI checks after install)"
 fi
 
 # 9. A rebased or force-pushed branch must not have lost test edits (tools/ci/rebase-guard.mjs, F27 T46 slip).
