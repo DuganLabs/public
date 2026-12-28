@@ -62,12 +62,13 @@ test('the signed-in household owner creates a project, edits a task and reads hi
         // tinted background, with a Highlight outline in forced colors.
         assert.ok(await control.evaluate((el, background) => {
           const style = getComputedStyle(el);
-          return el === document.activeElement && el.matches(':focus-visible')
-            && (style.outlineStyle !== 'none' || (el.matches('details > summary')
-              && style.textDecorationLine.includes('underline')
-              && parseFloat(style.textDecorationThickness) >= 2
-              && style.backgroundColor !== background
-              && style.backgroundColor !== 'rgba(0, 0, 0, 0)'));
+          if (el !== document.activeElement || !el.matches(':focus-visible')) return false;
+          if (!el.matches('details > summary')) return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 1;
+          const rect = el.getBoundingClientRect();
+          return style.textDecorationLine.includes('underline') && parseFloat(style.textDecorationThickness) >= 2
+            && style.textDecorationColor !== 'rgba(0, 0, 0, 0)'
+            && style.backgroundColor !== background && style.backgroundColor !== 'rgba(0, 0, 0, 0)'
+            && el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
         }, before));
         if (await control.evaluate(el => el.matches('details > summary'))) {
           const contrast = await control.evaluate(el => {

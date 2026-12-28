@@ -1,15 +1,12 @@
-import {
-  resolveAvailabilityForDate,
-  type DatedHours,
-  type WeekdayHours,
-} from '@greenput/shared/utils';
+import { resolveAvailabilityForDate } from '../../utils/src/availability.ts';
+import type { DatedHours, WeekdayHours } from '@greenput/shared/utils';
 import {
   addDays,
   assertTimezone,
   localDateOf,
   minutesOfDay,
   zonedTimeToUtc,
-} from './timezone';
+} from './timezone.ts';
 
 /** Start times sit on the half hour. Not finer — travel makes 15-minute precision false. */
 export const SLOT_GRID_MINUTES = 30;
