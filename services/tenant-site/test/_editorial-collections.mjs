@@ -50,5 +50,5 @@ export async function editorialFixture(t, siteId = 'visitnorthwood') {
     env.TENANT_LAUNCH_SITE = siteId;
     assert.equal((await send('launch')).status, 303);
   };
-  return { db, env, domain, origin, editor, worker, owner, run, get, send, article, publish, launch, draftVersion };
+  return { db, env, domain, origin, editor, worker, owner, run, get, form, send, article, publish, launch, draftVersion };
 }

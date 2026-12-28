@@ -632,12 +632,28 @@ describe('lead-fee and subscription webhooks', () => {
   });
 
   it('stores receipt_url from latest_charge and does not treat a job payment as a lead fee', async () => {
-    seedLedger();
+    const { workspaceId } = seedLedger();
+    sqlite.raw.exec(`
+      UPDATE workspaces SET stripe_account_id='shop-destination';
+      INSERT INTO customers(id,workspace_id,first_name,last_name,created_by)
+        SELECT 'buyer',workspace_id,'Sample','Customer',id FROM users LIMIT 1;
+      INSERT INTO opportunities(id,workspace_id,lead_id,customer_id,title,created_by)
+        SELECT 'opportunity',workspace_id,id,'buyer','Sample',created_by FROM leads LIMIT 1;
+      INSERT INTO jobs(id,workspace_id,opportunity_id,customer_id,job_number,title,scheduled_start,scheduled_end,total,created_by)
+        SELECT 'job',workspace_id,id,customer_id,'001',title,'2026-01-01','2026-01-02',200,created_by FROM opportunities;
+      UPDATE payments SET job_id='job',customer_id='buyer' WHERE stripe_payment_intent_id='pi_123';
+    `);
     const res = await post({
       type: 'payment_intent.succeeded',
       data: {
         object: {
           id: 'pi_123',
+          amount: 200,
+          amount_received: 200,
+          currency: 'usd',
+          status: 'succeeded',
+          metadata: { workspace_id: workspaceId, job_id: 'job' },
+          transfer_data: { destination: 'shop-destination' },
           latest_charge: 'ch_test',
           payment_method_types: ['card'],
         },

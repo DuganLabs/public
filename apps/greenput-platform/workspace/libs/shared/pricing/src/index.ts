@@ -59,6 +59,7 @@ export {
   loadFlow,
   loadFlowByVersion,
   createSession,
+  loadPublicSession,
   loadSession,
   sessionAnswers,
   sessionEnv,

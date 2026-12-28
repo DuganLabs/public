@@ -293,6 +293,26 @@ describe('POST /quote/start', () => {
 });
 
 describe('GET and POST /quote/s/:id', () => {
+  it('keeps account quotes out of public quote and appointment links', async () => {
+    const publicId = await start();
+    const id = 'account_' + publicId;
+    sqlite.raw
+      .prepare('UPDATE pricing_quote_sessions SET id = ? WHERE id = ?')
+      .run(id, publicId);
+    const changes = () =>
+      sqlite.raw.prepare('SELECT total_changes() AS n').get();
+    const before = changes();
+    for (const suffix of ['', '/book', '/booked', '/reschedule', '/cancel']) {
+      const path = '/quote/s/' + id + suffix;
+      for (const req of [get(path), post(path, form({}))]) {
+        expect(await handleQuoteRequest(req, env, workspace)).toEqual({
+          kind: 'none',
+        });
+      }
+    }
+    expect(changes()).toEqual(before);
+  });
+
   it('shows the first screen, then the next one after it is answered', async () => {
     const id = await start();
     expect(await currentHtml(id)).toContain('Where do you want the charger?');
