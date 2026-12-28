@@ -83,6 +83,30 @@
       "permitted_purpose": "marketing_email_and_doi",
       "review_status": "lawyer_review_pending"
     },
+    "command": {
+      "field": "command",
+      "label": "Archive decision",
+      "category": "owner_activity",
+      "ccpaCategory": "Archive release or withdrawal",
+      "stored": true,
+      "purposeIds": [
+        "archive_publication"
+      ],
+      "retention": [
+        {
+          "categoryId": "tenant_archive_decisions",
+          "label": "Archive publication decisions, article references and revision digests (draft pending review)",
+          "period": "24 months",
+          "trigger": "after the event was recorded",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
+        }
+      ],
+      "sensitive": false,
+      "sensitive_category": null,
+      "permitted_purpose": "archive_publication",
+      "review_status": "lawyer_review_pending"
+    },
     "consent": {
       "field": "consent",
       "label": "Consent checkbox choice",
@@ -618,6 +642,21 @@
       "sensitive": false,
       "sensitive_category": null,
       "permitted_purpose": "owner_authentication_and_security",
+      "review_status": "lawyer_review_pending"
+    },
+    "stamp": {
+      "field": "stamp",
+      "label": "Archive review stamp",
+      "category": "verification",
+      "ccpaCategory": "Archive review state check",
+      "stored": false,
+      "purposeIds": [
+        "archive_publication"
+      ],
+      "retention": [],
+      "sensitive": false,
+      "sensitive_category": null,
+      "permitted_purpose": "archive_publication",
       "review_status": "lawyer_review_pending"
     },
     "username": {
@@ -6591,6 +6630,70 @@
       "policyPath": "/privacy",
       "forms": [
         {
+          "id": "archive_decision",
+          "label": "Archive scan review (optional)",
+          "path": "admin.warrenmd.com/archive/review/<slug>",
+          "audience": "owner",
+          "source": "services/tenant-site/src/archive.js",
+          "fields": [
+            {
+              "field": "command",
+              "label": "Archive decision",
+              "category": "owner_activity",
+              "ccpaCategory": "Archive release or withdrawal",
+              "stored": true,
+              "purposeIds": [
+                "archive_publication"
+              ],
+              "retention": [
+                {
+                  "categoryId": "tenant_archive_decisions",
+                  "label": "Archive publication decisions, article references and revision digests (draft pending review)",
+                  "period": "24 months",
+                  "trigger": "after the event was recorded",
+                  "action": "kept unchanged (append-only record) for the stated period",
+                  "lawyer_review_pending": true
+                }
+              ],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "archive_publication",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "csrf",
+              "label": "Form verification value",
+              "category": "verification",
+              "ccpaCategory": "Request verification",
+              "stored": false,
+              "purposeIds": [
+                "archive_publication"
+              ],
+              "retention": [],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "archive_publication",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "stamp",
+              "label": "Archive review stamp",
+              "category": "verification",
+              "ccpaCategory": "Archive review state check",
+              "stored": false,
+              "purposeIds": [
+                "archive_publication"
+              ],
+              "retention": [],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "archive_publication",
+              "review_status": "lawyer_review_pending"
+            }
+          ],
+          "noticeRequired": false
+        },
+        {
           "id": "doi_verify",
           "label": "Double opt-in verification form",
           "path": "/verify",
@@ -6891,15 +6994,19 @@
       "fields": [
         "cf-turnstile-response",
         "code",
+        "command",
         "consent",
         "consent_version",
+        "csrf",
         "email",
         "q",
         "setupToken",
         "source",
+        "stamp",
         "username"
       ],
       "purposeIds": [
+        "archive_publication",
         "lead_intake_and_routing",
         "marketing_email_and_doi",
         "owner_authentication_and_security",
@@ -6918,12 +7025,19 @@
       "categories": [
         "consent_proof",
         "identifiers",
+        "owner_activity",
         "owner_credentials",
         "owner_search",
         "security_signals",
         "verification"
       ],
       "purposes": [
+        {
+          "id": "archive_publication",
+          "purpose": "Record and check the release, withdrawal or supersession of a reviewed WarrenMD scan for a published revision",
+          "lawfulBasis": "legitimate_interests",
+          "gdprArticle": "Proposed basis pending assessment of necessity, interests and safeguards before activation"
+        },
         {
           "id": "lead_intake_and_routing",
           "purpose": "Consumer lead intake, spam/dedup screening, and routing to a matched service contractor",
@@ -7005,6 +7119,14 @@
           "trigger": "after last use",
           "action": "managed outside the retention job (documented separately)",
           "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "tenant_archive_decisions",
+          "label": "Archive publication decisions, article references and revision digests (draft pending review)",
+          "period": "24 months",
+          "trigger": "after the event was recorded",
+          "action": "kept unchanged (append-only record) for the stated period",
+          "lawyer_review_pending": true
         }
       ],
       "sensitiveClassification": {
@@ -7028,6 +7150,13 @@
             "review_status": "lawyer_review_pending"
           },
           {
+            "field": "command",
+            "sensitive": false,
+            "sensitive_category": null,
+            "permitted_purpose": "archive_publication",
+            "review_status": "lawyer_review_pending"
+          },
+          {
             "field": "consent",
             "sensitive": false,
             "sensitive_category": null,
@@ -7039,6 +7168,13 @@
             "sensitive": false,
             "sensitive_category": null,
             "permitted_purpose": "tcpa_consent_proof_ledger",
+            "review_status": "lawyer_review_pending"
+          },
+          {
+            "field": "csrf",
+            "sensitive": false,
+            "sensitive_category": null,
+            "permitted_purpose": null,
             "review_status": "lawyer_review_pending"
           },
           {
@@ -7067,6 +7203,13 @@
             "sensitive": false,
             "sensitive_category": null,
             "permitted_purpose": "owner_authentication_and_security",
+            "review_status": "lawyer_review_pending"
+          },
+          {
+            "field": "stamp",
+            "sensitive": false,
+            "sensitive_category": null,
+            "permitted_purpose": "archive_publication",
             "review_status": "lawyer_review_pending"
           },
           {

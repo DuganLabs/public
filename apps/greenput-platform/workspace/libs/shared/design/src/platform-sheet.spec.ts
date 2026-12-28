@@ -18,6 +18,15 @@ describe('embedded platform sheet', () => {
     expect(PLATFORM_COMPONENTS_CSS).toContain('[data-bn="bn-button"]');
   });
 
+  it('keeps dark accent and muted ink overrides on screens only', () => {
+    expect(GP_PLATFORM_ACCENT_CSS).toContain(
+      '@media screen and (prefers-color-scheme: dark)',
+    );
+    expect(GP_PLATFORM_ACCENT_CSS).toMatch(
+      /@media screen \{\s*\[data-theme="dark"\]/,
+    );
+  });
+
   it('writes the GreenPut leaf onto the canonical accent token', () => {
     expect(GP_PLATFORM_ACCENT_CSS).toContain(
       `--color-accent: ${GP_BRAND_LEAF};`,

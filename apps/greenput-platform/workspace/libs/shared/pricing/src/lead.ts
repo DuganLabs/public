@@ -1,5 +1,6 @@
 import {
-  attachLead,
+  attachLeadStatement,
+  type D1StatementLike,
   attributionUserId,
   type D1Like,
   type QuoteSessionRow,
@@ -69,6 +70,17 @@ export interface CreateLeadInput {
 export async function createLeadFromQuote(
   input: CreateLeadInput,
 ): Promise<LeadFromQuote | null> {
+  const prepared = await prepareQuoteLead(input);
+  if (!prepared) return null;
+  for (const statement of prepared.statements) await statement.run();
+  return prepared.lead;
+}
+
+// Callers with a larger atomic intake can include these same writes in
+// their D1 batch without creating a second version of the lead mapping.
+export async function prepareQuoteLead(
+  input: CreateLeadInput,
+): Promise<{ lead: LeadFromQuote; statements: D1StatementLike[] } | null> {
   const { db, session, machine, answers, result } = input;
   const now = input.now ?? new Date().toISOString();
 
@@ -94,7 +106,7 @@ export async function createLeadFromQuote(
   // on the session, which is the authoritative form.
   const value = estimatedValueCents(result);
 
-  await db
+  const insertLead = db
     .prepare(
       `INSERT INTO leads (
          id, workspace_id, first_name, last_name, email, phone, preferred_contact,
@@ -118,12 +130,11 @@ export async function createLeadFromQuote(
       now,
       now,
       attributedTo,
-    )
-    .run();
+    );
 
   // The raw answers, kept verbatim. The quote is a commitment; what was said to
   // produce it has to be recoverable without replaying the graph.
-  await db
+  const submission = db
     .prepare(
       `INSERT INTO form_submissions (id, workspace_id, lead_id, form_data, source_url, ip_address, processed, created_at)
        VALUES (?,?,?,?,?,?,1,?)`,
@@ -143,10 +154,9 @@ export async function createLeadFromQuote(
       input.sourceUrl ?? session.source_url,
       null,
       now,
-    )
-    .run();
+    );
 
-  await db
+  const activity = db
     .prepare(
       `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
        VALUES (?,?,?,'lead',?,?,?,?)`,
@@ -168,12 +178,17 @@ export async function createLeadFromQuote(
         qualified,
       }),
       now,
-    )
-    .run();
+    );
 
-  await attachLead(db, session.id, leadId, now);
-
-  return { leadId, firstName, lastName, email, phone };
+  return {
+    lead: { leadId, firstName, lastName, email, phone },
+    statements: [
+      insertLead,
+      submission,
+      activity,
+      attachLeadStatement(db, session.id, leadId, now),
+    ],
+  };
 }
 
 /**

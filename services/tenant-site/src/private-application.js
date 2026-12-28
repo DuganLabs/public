@@ -9,11 +9,15 @@ import { fontResponse } from './font-response.js';
 import { faviconSvg } from '@duganlabs/basenative/logo';
 import { siteIcon } from './private-hosts.js';
 import { tenantOverview } from './overview.js';
-import { providerGrantsConfigured, providerGrantsPage } from './provider-grants.js';
+import { providerGrantsConfigured, providerGrantsPage, providerMapped } from './provider-grants.js';
 import { jobScheduleConfigured, jobSchedulePage } from './job-schedule.js';
-import { estimatesConfigured, serviceEstimatePage } from './service-estimates.js';
+import { servicePermissionsPage } from './service-permissions.js';
+import { serviceRequestsPage } from './service-requests.js';
+import { estimatesConfigured, requestAccountConfigured, serviceEstimatePage } from './service-estimates.js';
 import { listingClaimsPage } from './listing-claims.js';
+import { archiveAdmin } from './archive.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
+import { frameworkConfigured, frameworkReviewPage } from './framework-review.js';
 import { reviewProjectInquiries, inquiriesConfigured } from './project-inquiries.js';
 
 const headers = {
@@ -21,7 +25,7 @@ const headers = {
   'x-robots-tag': 'noindex, nofollow, noarchive',
 };
 // Login documents already name these public, bundled brand files. Keep the
-// exact allowlist inside the existing enabled canonical admin gate; no sessions.
+// exact allowlist inside the enabled canonical admin or request account gate; no sessions.
 const adminIconTypes = Object.freeze({
   '/favicon.svg': 'image/svg+xml', '/favicon.ico': 'image/x-icon',
   '/favicon-light.png': 'image/png', '/favicon-dark.png': 'image/png',
@@ -67,13 +71,18 @@ function adminTools(tenant, env) {
     if (tenant.siteId === 'duganlabs') links.push({href:'/operations',label:'Operations'});
     if (typeof env.STUDIO_USAGE?.getWithMetadata === 'function') links.push({href:'/costs',label:'Costs'});
   }
+  if (frameworkConfigured(env,tenant)) links.push({href:'/releases',label:'Framework releases'},{href:'/framework-components',label:'Component review'});
   if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
     links.push({href:'/team',label:'Team'});
   }
   if (inquiriesConfigured(env, tenant)) links.push({href:'/inquiries',label:'Project inquiries'});
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
+  if (env.WARRENMD_ARCHIVE_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.warrenmd && env.TENANT_PUBLICATION_SITE === tenant.siteId && env.TENANT_LAUNCH_SITE === tenant.siteId) links.push({href:'/archive',label:'Archive materials'});
   if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
-  if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) links.push({href:'/services',label:'Service estimates'});
+  if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) {
+    links.push({href:'/services',label:'Service estimates'});
+    if (providerMapped(env,tenant,TENANT_EXPERIENCES)) links.push({href:'/service-readiness',label:'Service readiness'});
+  }
   if (providerGrantsConfigured(env, tenant)) links.push({href:'/provider-grants',label:'Provider grants'});
   if (env.GREENPUT_OVERVIEW_ENABLED === 'true') links.unshift({href:'/overview',label:'Overview'});
   return links;
@@ -90,25 +99,31 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   if (!match) return null;
   const {tenant,route} = match;
   const admin = route.surface === 'admin' && route.access === 'roles' && route.publication === 'application';
-  const kind = admin ? 'admin' : applicationKind(tenant, route, env);
+  const account = route.hostname === 'account.hipowerinc.com' && route.surface === 'account'
+    && route.access === 'roles' && route.publication === 'application'
+    && requestAccountConfigured(env, TENANT_EXPERIENCES, tenant);
+  const kind = admin ? 'admin' : account ? 'account' : applicationKind(tenant, route, env);
   const links = admin ? adminTools(tenant,env) : [];
-  if (!kind || (admin ? !links.length : typeof adapters[kind] !== 'function')) return null;
+  if (!kind || (admin ? !links.length : !account && typeof adapters[kind] !== 'function')) return null;
   if (admin && url.origin !== 'https://' + route.hostname) return fail(404,'not-found');
   if (env.ALLOW_PREVIEW_HOST === 'true' || url.origin !== 'https://' + route.hostname) return fail(403,'forbidden');
-  const paths = admin ? OWNER_PATHS : mountPaths('/owner');
+  const paths = admin || account ? OWNER_PATHS : mountPaths('/owner');
   const read = request.method === 'GET' || request.method === 'HEAD';
   const {pathname} = url;
   // T4BS already has its own dedicated, separately gated brand handler.
-  const publicAdminIcon = admin && tenant.siteId !== 't4bs'
+  const publicAdminIcon = (admin || account) && tenant.siteId !== 't4bs'
     && read && !url.search && Object.hasOwn(adminIconTypes, pathname);
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
+  const archive = admin && (pathname === '/archive' || pathname.startsWith('/archive/')) && links.some(link=>link.href==='/archive');
   const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
   const inquiries = admin && pathname === '/inquiries' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
-  const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
-    && links.some(link => link.href === '/services');
-  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !claims && !inquiries && !['/',paths.login,paths.logout].includes(pathname)
+  const framework = admin && ['/releases','/framework-components'].includes(pathname) && links.some(link => link.href === pathname);
+  const readiness = admin && pathname === '/service-readiness' && links.some(link => link.href === pathname);
+  const estimates = readiness || (admin && (pathname === '/services' || pathname.startsWith('/services/'))
+    && links.some(link => link.href === '/services'));
+  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !framework && !claims && !archive && !inquiries && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -126,7 +141,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
         ...(svg ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}),
       }});
     }
-    const assets = (!admin && fontResponse(request, '/owner')) || fontResponse(request);
+    const assets = (!admin && !account && fontResponse(request, '/owner')) || fontResponse(request);
     if (assets) return assets;
     const page = body => new Response(request.method === 'HEAD' ? null : body, {
       headers:htmlHeaders(nonce,{allowScript:true,allowFonts:true,extra:headers}),
@@ -135,9 +150,15 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       ...await registrationContext(env,TENANT_EXPERIENCES), registry:TENANT_EXPERIENCES,
       tenant, sessionKey:env.GREENPUT_HANDOFF_KEY, adminEnabled:env.GREENPUT_ADMIN_HANDOFF_ENABLED === 'true',
     });
-    if (!admin && read && pathname === '/login') return redirect(paths.login);
+    if (!admin && !account && read && pathname === '/login') return redirect(paths.login);
+    // A separate host sign-in may interrupt review. Resume only a fixed,
+    // local, read-only destination, never a command or an arbitrary URL.
+    const resumable = path => account
+      ? /^\/requests(?:\/estimate\/[a-z][a-z0-9-]{0,63}\/[a-f0-9]{64})?$/.test(path)
+      : admin && (links.some(link => link.href === path)
+        || (links.some(link => link.href === '/services') && /^\/services\/[a-z][a-z0-9-]{0,63}$/.test(path)));
     if (read && pathname === paths.login) {
-      if (url.search && !(admin && url.searchParams.size === 1 && links.some(link => link.href === url.searchParams.get('next')))) {
+      if (url.search && !(url.searchParams.size === 1 && resumable(url.searchParams.get('next')))) {
         return redirect(paths.login);
       }
       return page(login(brand,{nonce,host:url.hostname,enrolled:true,paths}));
@@ -175,17 +196,28 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     });
     if (!canAccessExperience(tenant, url.hostname, principal)) {
       if (!principal && !request.headers.get('cookie')?.includes('dl_owner_session=')) {
-        if (read && !pathname.startsWith('/api/')) return redirect(paths.login);
+        if (read && !pathname.startsWith('/api/')) {
+          const resume = (account || estimates) && !url.search && resumable(pathname);
+          return redirect(resume ? paths.login + '?next=' + encodeURIComponent(pathname) : paths.login);
+        }
         return fail(401,'sign-in-required');
       }
       return fail(403,'forbidden');
     }
     if (!principal.owner || principal.subject !== env.GREENPUT_OWNER_ID) return fail(403,'forbidden');
+    if (account) {
+      const scope = {tenant, registry:TENANT_EXPERIENCES, identity:principal, entry, manifest, nonce};
+      return ['/', '/actions'].includes(pathname)
+        ? await servicePermissionsPage(request, env, scope)
+        : await serviceRequestsPage(request, env, scope);
+    }
     if (admin) {
       if (inquiries) return await reviewProjectInquiries(request,env,{entry,tenant,registry:TENANT_EXPERIENCES,principal,manifest,nonce});
       if (jobs) return await jobSchedulePage(request, env, {
         entry, tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
       });
+      if (archive) return await archiveAdmin(request,env,{tenant,registry:TENANT_EXPERIENCES,entry,principal,manifest,nonce});
+      if (framework) return frameworkReviewPage(request,env,{tenant,principal,brand,nonce});
       if (claims) return await listingClaimsPage(request, env, { tenant, registry:TENANT_EXPERIENCES, principal, entry, manifest, nonce });
       if (estimates) return await serviceEstimatePage(request, env, { entry, tenant, principal, nonce });
       if (provider) return await providerGrantsPage(request, env, {

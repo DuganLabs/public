@@ -112,6 +112,31 @@ test('schedule: consent/disclosure >= 4y and audit log >= 24m', () => {
   assert.ok(by.compliance_audit_log.retentionDays >= AUDIT_MIN_RETENTION_DAYS);
 });
 
+test('archive decisions remain append-only beyond the proposed audit interval', async () => {
+  const category = RETENTION_SCHEDULE.categories.find(c => c.table === 'tenant_archive_decisions');
+  assert.equal(category.action, 'append_only_retain');
+  assert.equal(category.trigger, 'event_recorded');
+  assert.equal(category.retentionMonths, 24);
+  assert.equal(category.lawyer_review_pending, true);
+  assert.equal(category.runner, undefined);
+  const { db, DB } = setup();
+  const tenant = db.prepare("INSERT INTO tenants (slug, name, domain) VALUES ('archive', 'Archive', 'archive.example')").run().lastInsertRowid;
+  const digest = 'a'.repeat(64);
+  db.prepare(`INSERT INTO tenant_site_configs (tenant_id,version,status,manifest_json,manifest_sha256)
+    VALUES (?,1,'published','{}',?)`).run(tenant, digest);
+  db.prepare(`INSERT INTO tenant_archive_decisions
+    (tenant_id,version,slug,manifest_sha256,record_sha256,action,actor,recorded_at)
+    VALUES (?,1,'sample',?,?,'release','primary_owner',?)`).run(tenant, digest, 'b'.repeat(64), daysAgo(900));
+  const decisions = () => db.prepare('SELECT * FROM tenant_archive_decisions').all();
+  const before = decisions();
+  const report = await runRetentionJob({ db: DB, now: NOW, mode: 'live' });
+  assert.equal(report.categories.tenant_archive_decisions.skipped, 'retained_by_policy');
+  assert.deepEqual(decisions(), before);
+  assert.throws(() => db.exec("UPDATE tenant_archive_decisions SET action='withdraw'"), /append-only/);
+  assert.throws(() => db.exec('DELETE FROM tenant_archive_decisions'), /append-only/);
+  assert.deepEqual(decisions(), before);
+});
+
 test('schedule: validator fails loudly on bad entries', () => {
   const mut = (id, patch) => { const s = clone(RETENTION_SCHEDULE); Object.assign(s.categories.find((c) => c.id === id), patch); return s; };
   assert.throws(() => validateRetentionSchedule(mut('consent_records', { retentionDays: 1460 })), RetentionScheduleError);

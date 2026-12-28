@@ -10,7 +10,7 @@ import {
   listSessionEvents,
   loadFlow,
   loadFlowByVersion,
-  loadSession,
+  loadPublicSession,
   PhotoError,
   previousStateId,
   recordScreen,
@@ -256,7 +256,7 @@ async function loadSessionFor(
   sessionId: string,
   workspaceId: string,
 ): Promise<{ session: QuoteSessionRow; flow: LoadedFlow } | null> {
-  const session = await loadSession(db, sessionId);
+  const session = await loadPublicSession(db, sessionId);
   // Scoped to the tenant whose site this is: a session id from another
   // contractor's site reads as absent here, not as someone else's form.
   if (!session || session.workspace_id !== workspaceId) return null;
