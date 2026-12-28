@@ -336,7 +336,7 @@ describe('services/tenant-site Worker (T920101)', () => {
     assert.equal(leadPostRes.status, 401);
   });
 
-  it('serves all 11 real domains cleanly without errors', async () => {
+  it('shows one coming-soon waitlist and separate owner access on all 11 public apexes', async () => {
     const configs = loadAllDomainConfigs();
     assert.equal(configs.length, 11);
     const store = makeSeededStore(configs);
@@ -350,8 +350,19 @@ describe('services/tenant-site Worker (T920101)', () => {
       assert.equal(html.includes('--bn-'), false, `${cfg.domain} leaked --bn-`);
       assert.equal(/\bstyle\s*=/i.test(html), false, `${cfg.domain} leaked inline style=`);
       assert.match(html, /gtag\("consent","default"/, `${cfg.domain} missing Consent Mode v2`);
-      if (cfg.slug !== 'greenput') assert.doesNotMatch(html, /app\.greenput\.com/);
-      if (cfg.slug !== 'basenative') assert.doesNotMatch(html, /href="#preview"|basenative-framework\/workspace/);
+      assert.match(html, />Coming soon</, cfg.domain);
+      assert.match(html, /Early access is by invitation only/, cfg.domain);
+      const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
+      for (const [, href] of main.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+        assert.ok(['#lead', '/privacy'].includes(href), cfg.domain + ' unexpected main link ' + href);
+      }
+      assert.doesNotMatch(html, /app\.greenput\.com|href="#preview"|basenative-framework\/workspace|class="signin"|Send request/);
+      const forms = [...html.matchAll(/<form id="lead".*?<\/form>/g)];
+      assert.equal(forms.length, 1, cfg.domain);
+      assert.match(forms[0][0], />Join waitlist<\/button>/);
+      assert.match(forms[0][0], /autocomplete="email" required/);
+      assert.deepEqual([...forms[0][0].matchAll(/<input [^>]*name="([^"]+)"/g)].map(match => match[1]),
+        ['email', 'consent', 'consent_version'], cfg.domain);
       if (!['greenput', 'basenative'].includes(cfg.slug)) assert.doesNotMatch(html, /data-bn="photo"/);
       const headerMatch = html.match(/<header[\s\S]*?<\/header>/);
       const footerMatch = html.match(/<footer class="foot"[\s\S]*?<\/footer>/);
@@ -368,7 +379,9 @@ describe('services/tenant-site Worker (T920101)', () => {
     const res = await worker.fetch(new Request(url));
     assert.equal(res.status, 200, url);
     assert.equal(res.headers.get('x-greenput-tenant'), slug, url);
-    const main = (await res.text()).match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+    const html = await res.text();
+    assert.doesNotMatch(html, /app\.greenput\.com|href="#preview"|class="signin"|id="lead"/, url);
+    const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
     const prose = main.match(/<article\b[^>]*data-variant="prose"[^>]*>([\s\S]*?)<\/article>/)?.[1] ?? '';
     assert.match(prose, path === '/privacy' ? /<h1>Privacy/ : /<h1>Terms/, url);
     // Ignore navigation, consent, the title and any date line when checking the document itself.
@@ -404,12 +417,79 @@ describe('services/tenant-site Worker (T920101)', () => {
     }
   });
 
-  it('keeps campaign media and portal links on the matching home, with the published signup', async () => {
+  it('keeps existing custom host actions even for a site with the same slug', async () => {
+    const config = loadAllDomainConfigs().find(cfg => cfg.slug === 'greenput');
+    config.hostnames.push({ hostname: 'custom.example.com', role: 'public_apex' });
+    const home = config.manifest.pages.find(page => page.path === '/');
+    const link = { label: 'Open workspace', href: '/workspace' };
+    config.manifest.header = { links: [link] };
+    home.sections.find(s => s.type === 'hero').props.primaryCta = link;
+    home.sections.find(s => s.type === 'lead-capture-form').props.signin = link;
+    const worker = createTenantSiteWorker({ store: makeSeededStore([config]) });
+    const homePage = async domain => (await worker.fetch(new Request('https://' + domain + '/'))).text();
+    assert.doesNotMatch(await homePage('greenput.com'), /Open workspace/);
+    const custom = await homePage('custom.example.com');
+    assert.match(custom, /Open workspace/);
+    assert.doesNotMatch(custom, /Join waitlist|data-bn="photo"/);
+  });
+
+  it('holds published product routes outside the portfolio launch surface', async () => {
+    const config = loadAllDomainConfigs().find(c => c.slug === 'greenput');
+    const other = structuredClone(config.manifest.pages.find(page => page.path === '/privacy'));
+    other.path = '/workspace';
+    other.sections[0].props = { title: 'Workspace details', sections: [{ paragraphs: ['Private content'] }] };
+    config.manifest.pages.push(other);
+    const worker = createTenantSiteWorker({ store: makeSeededStore([config]) });
+    for (const method of ['GET', 'HEAD']) {
+      const response = await worker.fetch(new Request('https://greenput.com/workspace', { method }));
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.doesNotMatch(await response.text(), /Workspace details|Private content/);
+    }
+  });
+
+  it('submits only an email signup with matching consent even on the private inquiry tenant', async () => {
+    const worker = createTenantSiteWorker({ store: makeSeededStore(loadAllDomainConfigs()) });
+    const env = { LEADS: makeMockLeadsBinding() };
+    const home = 'https://hipowerinc.com/';
+    const submit = consent => worker.fetch(new Request(home + 'api/lead', {
+      method: 'POST',
+      body: new URLSearchParams({
+        email: 'visitor@example.com', consent, 'cf-turnstile-response': 'test-response',
+        name: 'Ignore', interest: 'Ignore', phone: 'Ignore', service: 'Ignore', source: 'other',
+      }),
+    }), env);
+    const bad = await submit('');
+    assert.equal(env.LEADS.calls.length, 0);
+    const failure = await worker.fetch(new Request(bad.headers.get('location')), env);
+    assert.match(await failure.text(), /role="status"[^>]*>Please tick the box/);
+    for (const consent of ['1', 'yes']) {
+      const res = await submit(consent);
+      assert.equal(res.status, 303);
+      assert.equal(res.headers.get('location'), home + 'verify');
+      const { body } = env.LEADS.calls.at(-1);
+      assert.equal(body.source, 'hipowerinc');
+      assert.equal(body.page, home);
+      assert.equal(body.name, null);
+      assert.equal(body.interest, null);
+      assert.equal(body.phone, undefined);
+      assert.equal(body.service, undefined);
+      assert.equal(body.token, 'test-response');
+      assert.ok(body.doi);
+      const page = await (await worker.fetch(new Request(home), env)).text();
+      const wording = page.match(/<span class="consent-text">(.*?)<\/span>/)?.[1].replace(/<[^>]+>/g, '');
+      assert.equal(wording, body.consentText);
+    }
+    const verify = await worker.fetch(new Request(home + 'verify'), env);
+    assert.equal(verify.status, 200);
+    assert.match(await verify.text(), /Enter your code/);
+  });
+
+  it('keeps GreenPut campaign photos and the waitlist without public portal links', async () => {
     const worker = createTenantSiteWorker({ store: makeSeededStore(loadAllDomainConfigs()) });
     const read = (path, method = 'GET') => worker.fetch(new Request('https://greenput.com' + path, { method }));
     const page = await (await read('/')).text();
-    assert.match(page, /href="https:\/\/app\.greenput\.com\/login"/);
-    assert.match(page, /href="https:\/\/app\.greenput\.com\/portal\/login"/);
+    assert.doesNotMatch(page, /app\.greenput\.com|Customer portal|Business sign in/);
     assert.match(page, /href="#lead"/);
     assert.match(page, /form id="lead".*action="\/api\/lead"/);
     assert.match(page, /label for="lead-default-consent"/);
@@ -424,27 +504,13 @@ describe('services/tenant-site Worker (T920101)', () => {
     for (const path of ['/privacy', '/terms']) assert.doesNotMatch(await (await read(path)).text(), /data-bn="photo"|app\.greenput\.com/);
   });
 
-  it('keeps the responsive BaseNative demo, source links and signup on the public homepage', async () => {
+  it('keeps responsive BaseNative photos and signup without a public product demo or source links', async () => {
     const worker = createTenantSiteWorker({ store: makeSeededStore(loadAllDomainConfigs()), enablePrivateApps: true });
     const read = (path, method = 'GET') => worker.fetch(new Request('https://basenative.com' + path, { method }));
     const page = await (await read('/')).text();
-    const repo = 'https://github.com/DuganLabs/public/';
-    const framework = '/main/apps/basenative-framework/workspace/';
-    assert.ok(page.includes('href="' + repo + 'blob' + framework + 'docs/getting-started.md"'));
-    assert.ok(page.includes('href="' + repo + 'tree' + framework + 'examples/starter"'));
     assert.doesNotMatch(page, /app\.greenput\.com|basenative-docs\.pages\.dev|<iframe\b/);
-    for (const id of ['preview', 'lead']) {
-      assert.ok(page.includes('href="#' + id + '"'), 'missing link to ' + id);
-      assert.equal(page.split(' id="' + id + '"').length, 2, 'expected one ' + id + ' target');
-    }
-    const preview = page.slice(page.indexOf(' id="preview"'), page.indexOf(' id="lead"'));
-    assert.ok(preview.includes('href="' + repo + 'blob/main/libs/basenative/src/components.js#L61"'));
-    const finishes = ['primary', 'ghost', 'glass'];
-    assert.deepEqual([...preview.matchAll(/<input type="radio" name="finish" value="(\w+)"/g)].map(m => m[1]), finishes);
-    for (const finish of finishes) {
-      assert.ok(preview.includes('data-sample="' + finish + '"'));
-      assert.ok(preview.includes('href="#lead" data-bn="button" data-variant="' + finish + '"'));
-    }
+    assert.doesNotMatch(page, /github\.com|id="preview"|name="finish"|data-sample=/);
+    assert.match(page, /href="#lead"/);
     assert.match(page, /<form id="lead"[^>]+method="post"[^>]+action="\/api\/lead"/);
     assert.match(page, /label for="lead-default-consent"/);
     const photos = page.match(/<img data-bn="photo"[^>]+>/g) ?? [];

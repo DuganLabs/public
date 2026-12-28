@@ -31,7 +31,6 @@ const responses = {
   workspaces: [workspace, { ...workspace, id: 'garden', name: 'Garden & Stone', user_count: 3, lead_count: 7, job_count: 3 }],
   'workspaces/example': { ...workspace, users }, users,
   activity: [{ created_at, action: 'created', entity_type: 'job', ...users[0] }],
-  'feature-flags': [{ name: 'intake_panel_photo', enabled: false, description: 'Allow panel photos.' }],
 };
 
 mkdirSync(output, { recursive: true });
@@ -90,9 +89,8 @@ try {
       return false;
     }), 'brand stays on one line');
     assert.match(await page.locator('#activity-body').innerText(), /job/i);
-    const flag = page.getByRole('switch', { name: 'Electrical panel photos' });
-    assert.equal(await flag.isChecked(), false);
-    assert.equal(await flag.evaluate(el => getComputedStyle(el).appearance), 'none');
+    assert.equal(await page.locator('#sec-flags, a[href="#sec-flags"]').count(), 0);
+    assert.doesNotMatch(await page.locator('main').innerText(), /electrical panel|intake_panel_photo/i);
     const theme = page.locator('footer [data-bn=appearance]');
     assert.equal(await theme.isVisible(), true);
     if (touch) assert.ok((await theme.boundingBox()).width < 170, 'compact appearance switcher');

@@ -149,3 +149,15 @@ test('title-only, hidden, chrome-only, swapped and wrong-tenant legal pages fail
     return true;
   });
 });
+test('post-release checks require an invitation-only waitlist without a product link on each apex', async () => {
+  const copy = '<main>Coming soon. Early access is by invitation only.<form action="/api/lead"><input type="email"><button>Join waitlist</button></form></main>';
+  const verify = (alter) => verifyTenantSites({waitlist:true, retryMs:0, fetchImpl:async url=>{
+    const host = new URL(url).host;
+    if (!domains.includes(host)) return ok(host);
+    return home(host.split('.')[0], html + (host === 'greenput.com' ? alter(copy) : copy));
+  }});
+  assert.equal((await verify(s=>s)).checks, 15);
+  await assert.rejects(verify(()=>''), /waitlist copy/);
+  await assert.rejects(verify(s=>s.replace('email','text')), /waitlist form/);
+  await assert.rejects(verify(s=>s+'<a href="https://app.greenput.com/login">Sign in</a>'), /public product link/);
+});

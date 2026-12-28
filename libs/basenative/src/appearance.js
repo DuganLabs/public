@@ -104,21 +104,39 @@ export const APPEARANCE_CSS = `@layer components {
     min-height:2.75rem;padding:0 .62rem;border-radius:.85rem;font:var(--font-footnote,.875rem/1.25 system-ui,sans-serif);font-weight:550;color:var(--color-text-label-2)}
   fieldset[data-bn="appearance"] span>b{font-weight:inherit}
   fieldset[data-bn="appearance"] :checked+span{background:var(--color-background-grouped-2);color:var(--color-tint-strong)}
-  /* Match the footer's optical scale. The hit areas stay at least 44px. */
   footer fieldset[data-bn="appearance"]{inline-size:max-content;flex:0 0 auto}
-  footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label{min-inline-size:44px;min-block-size:44px}
-  footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label input+span{font-size:.8125rem;gap:.28rem;padding-inline:.53rem}
+  footer fieldset[data-bn="appearance"] span>b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   footer fieldset[data-bn="appearance"] svg{width:1rem;height:1rem}
-  @media(max-width:40rem){
-    footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label input+span{padding:0}
-    footer fieldset[data-bn="appearance"] span>b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-    footer fieldset[data-bn="appearance"] input:focus+span{outline:2px solid currentColor;outline-offset:-3px}
-  }
   /* WebKit can drop :focus-visible as arrow keys move native radio focus. */
   fieldset[data-bn="appearance"] :focus-visible+span,
   fieldset[data-bn="appearance"][data-keyboard] label:focus-within :checked+span{outline:2px solid var(--color-focus-ring,var(--color-tint-strong));outline-offset:-2px}
   @media(max-width:23rem){fieldset[data-bn="appearance"] span{padding-inline:.42rem}}
   @media(forced-colors:active){fieldset[data-bn="appearance"] :checked+span{border:2px solid Highlight}}
+}
+/* The footer uses an icon rail. Keep the full touch targets independent
+   of the 30px visible selection, including on hosts that load glass last. */
+footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{
+  display:grid;grid-template-columns:repeat(3,44px);padding:0;gap:0;background:none;
+  border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate
+}
+footer fieldset[data-bn="appearance"]>[data-bn="segmented"]::before{
+  inset-block:7px;inset-inline-start:0;inline-size:44px;border-radius:999px;
+  background:var(--glass-fill,var(--color-fill-3));box-shadow:none
+}
+footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label{
+  min-inline-size:44px;min-block-size:44px;padding:0;align-items:center;justify-content:stretch
+}
+footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label input+span{
+  padding:0;min-height:30px;min-block-size:30px;inline-size:100%;border-radius:999px
+}
+footer fieldset[data-bn="appearance"]>[data-bn="segmented"] input:focus-visible+span{
+  outline:2px solid currentColor;outline-offset:-2px
+}
+@media(max-width:18rem){
+  footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{grid-template-columns:44px}
+  footer fieldset[data-bn="appearance"]>[data-bn="segmented"]::before{
+    inset-block:0 auto;block-size:44px;inset-inline:0;inline-size:auto
+  }
 }`;
 
 export const PAGE_APPEARANCE_CSS = `@layer components {

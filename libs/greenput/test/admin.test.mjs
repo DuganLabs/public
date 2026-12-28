@@ -50,7 +50,7 @@ test('signed-out /admin redirects 302 to /login?next=%2Fadmin, POST is 403, apex
   assert.equal(upstreamCalls.length, 0);
 });
 
-test('signed-in owner sees Admin link on hub and full /admin console with strict CSP, noindex, no-store, 5 sections', async () => {
+test('signed-in owner sees Admin link on hub and full /admin console with strict CSP, noindex, no-store, 4 sections', async () => {
   const upstreamCalls = [];
   const env = baseEnv(upstreamCalls);
   const c = await ownerCookie(env);
@@ -109,11 +109,9 @@ test('signed-in owner sees Admin link on hub and full /admin console with strict
   assert.ok(html.includes(`<script nonce="${nonce}">`));
   assert.doesNotMatch(html, / style="/, 'strict CSP: no inline style attributes');
 
-  // Verify 5 sections appear in exact required order
-  const order = ['sec-metrics', 'sec-workspaces', 'sec-users', 'sec-activity', 'sec-flags'];
-  const indices = order.map((id) => html.indexOf(`id="${id}"`));
-  for (let i = 0; i < indices.length; i++) assert.ok(indices[i] > 0, `missing ${order[i]}`);
-  for (let i = 1; i < indices.length; i++) assert.ok(indices[i] > indices[i - 1], `${order[i]} must follow ${order[i - 1]}`);
+  const sections = [...html.matchAll(/<section hidden id="sec-([a-z-]+)"/g)].map(match => match[1]);
+  assert.deepEqual(sections, ['metrics', 'workspaces', 'users', 'activity']);
+  assert.doesNotMatch(html, /sec-flags|flags-body|intake_panel_photo|Platform features|Electrical panel photos/i);
 
   // HEAD returns 200 with empty body; POST returns 405
   const head = await worker.fetch(new Request('https://private.greenput.com/admin', { method: 'HEAD', headers: { cookie: c } }), env, ctx);
@@ -153,7 +151,7 @@ test('CDO design token & a11y invariants: no raw hex colors, reduced motion, foc
   assert.equal(resolveAdminApiOrigin('private.greenput.com', { GREENPUT_API_URL: 'https://api.example.test/' }), 'https://api.example.test');
 });
 
-async function renderAdmin({ rows = [], flags = [], owner = false, authStatus = 200, patch } = {}) {
+async function renderAdmin({ rows = [], owner = false, authStatus = 200 } = {}) {
   // Render the shipped client with in-memory responses. The browser
   // suite checks the real table and list semantics, layout and focus.
   const node = tag => ({
@@ -174,14 +172,12 @@ async function renderAdmin({ rows = [], flags = [], owner = false, authStatus = 
     const path = new URL(url).pathname;
     calls.push([init.method || 'GET', path]);
     if (path === '/api/admin/auth/me' && authStatus !== 200) return { ok: false, status: authStatus };
-    if (init.method === 'PATCH') return patch(JSON.parse(init.body));
-    const data = path === '/api/admin/auth/me' ? { user: {} } : path === '/api/admin/activity' ? rows :
-      path === '/api/admin/feature-flags' ? flags : [];
+    const data = path === '/api/admin/auth/me' ? { user: {} } : path === '/api/admin/activity' ? rows : [];
     return { ok: true, status: 200, json: async () => ({ data }) };
   };
   new Function('document', 'fetch', ADMIN_JS)(document, read);
   await new Promise(resolve => setImmediate(resolve));
-  return { calls, activity: boxes['activity-body'], features: boxes['flags-body'], status: boxes['admin-auth-msg'],
+  return { calls, activity: boxes['activity-body'], status: boxes['admin-auth-msg'],
     actions: boxes['admin-auth-actions'].children };
 }
 
@@ -225,38 +221,11 @@ test('activity identifies the object, action and workspace in API order and UTC 
   assert.doesNotMatch(JSON.stringify(activity), /omitted|change_order|2026-02-31|Editor|Test|00000000/);
 });
 
-test('one real feature gets one labeled switch with platform scope, confirmed feedback and usable Undo', async () => {
-  const name = 'intake_panel_photo';
-  const flags = [{ name, enabled: false, configured: false }];
-  const reader = await renderAdmin({ flags });
-  assert.doesNotMatch(JSON.stringify(reader.features), /switch|intake_panel_photo|state-pill/);
-  const writes = [];
-  const { features, calls } = await renderAdmin({ owner: true, flags, patch: ({ enabled }) => {
-    writes.push(enabled);
-    return writes.length > 2 ? { ok: false, status: 503 } :
-      { ok: true, status: 200, json: async () => ({ data: { name, enabled } }) };
-  } });
-  const [info, controls] = features.children[0].children[0].children;
-  const [title, detail, notice] = info.children;
-  assert.equal(title.textContent, 'Electrical panel photos');
-  assert.match(detail.textContent, /Off for all workspaces.*quote request.*contractor review/);
-  assert.equal(controls.children.length, 1);
-  const toggle = controls.children[0].children[0];
-  assert.equal(toggle.attrs.role, 'switch');
-  assert.equal(toggle.attrs['aria-label'], title.textContent);
-  assert.equal(toggle.attrs['aria-describedby'], detail.attrs.id);
-  toggle.checked = true;
-  await toggle.change();
-  assert.match(detail.textContent, /On for all workspaces/);
-  assert.equal(notice.children[1].textContent, 'Undo');
-  await notice.children[1].click();
-  assert.equal(toggle.checked, false);
-  assert.match(detail.textContent, /Off for all workspaces/);
-  toggle.checked = true;
-  await toggle.change();
-  assert.equal(toggle.checked, false);
-  assert.match(notice.textContent, /Could not confirm/);
-  assert.deepEqual(writes, [true, false, true]);
-  assert.ok(calls.filter(([method]) => method === 'PATCH').every(([, path]) => path === '/api/admin/feature-flags/' + name));
-  assert.doesNotMatch(JSON.stringify(features), /intake_panel_photo|state-pill/);
+test('admin requests only platform records and never reads or writes service flags', async () => {
+  assert.doesNotMatch(ADMIN_JS, /feature-flags|intake_panel_photo|loadFlags|patchFlag/);
+  for (const owner of [true, false]) {
+    const { calls } = await renderAdmin({ owner });
+    assert.deepEqual(calls, ['auth/me', 'metrics', 'workspaces', 'users', 'activity'].map(
+      route => ['GET', '/api/admin/' + route]));
+  }
 });
