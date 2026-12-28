@@ -82,10 +82,12 @@ const PORTAL_HOME_SHEET = defineSheet(`
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr;
+  min-inline-size: 0;
   background: var(--gp-bg);
   color: var(--gp-text);
 }
 [data-gp-portal-header] {
+  min-inline-size: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -96,6 +98,8 @@ const PORTAL_HOME_SHEET = defineSheet(`
   border-bottom: 1px solid var(--gp-rule);
 }
 [data-gp-portal-brand] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: var(--gp-space-2);
@@ -104,6 +108,8 @@ const PORTAL_HOME_SHEET = defineSheet(`
   text-decoration: none;
 }
 [data-gp-portal-user] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -112,6 +118,7 @@ const PORTAL_HOME_SHEET = defineSheet(`
   color: var(--gp-text-muted);
 }
 [data-gp-portal-main] {
+  min-inline-size: 0;
   max-width: var(--gp-pane-max);
   width: 100%;
   margin-inline: auto;
@@ -122,6 +129,9 @@ const PORTAL_HOME_SHEET = defineSheet(`
   align-items: start;
 }
 [data-gp-portal-card] {
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   background: var(--gp-surface);
   border: 1px solid var(--gp-rule);
   border-radius: var(--gp-radius-lg);
@@ -139,6 +149,8 @@ const PORTAL_HOME_SHEET = defineSheet(`
 }
 [data-gp-portal-card-head] h1,
 [data-gp-portal-card-head] h2 {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font-family: var(--gp-font-display);
   font-size: var(--gp-text-lg);
@@ -167,6 +179,9 @@ const PORTAL_HOME_SHEET = defineSheet(`
   gap: var(--gp-space-1);
 }
 [data-gp-portal-rooms] button {
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   width: 100%;
   text-align: start;
   display: grid;
@@ -198,6 +213,8 @@ const PORTAL_HOME_SHEET = defineSheet(`
   align-content: end;
 }
 [data-gp-portal-msg] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   max-width: 78%;
   padding: var(--gp-space-2) var(--gp-space-3);
   border-radius: var(--gp-radius-md);
@@ -224,8 +241,12 @@ const PORTAL_HOME_SHEET = defineSheet(`
   padding: var(--gp-space-3) var(--gp-space-4);
   border-top: 1px solid var(--gp-rule);
 }
-[data-gp-portal-composer] input { flex: 1; }
+[data-gp-portal-composer][hidden] { display: none; }
+[data-gp-portal-composer] input { flex: 1 1 0; min-inline-size: 0; }
+[data-gp-portal-composer] button { flex: 0 0 auto; }
 [data-gp-portal-side] {
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--gp-space-4);
 }
@@ -238,7 +259,10 @@ const PORTAL_HOME_SHEET = defineSheet(`
   font-size: var(--gp-text-sm);
 }
 [data-gp-portal-list] li {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--gp-space-2);
   padding-block: var(--gp-space-1);
@@ -255,7 +279,7 @@ const PORTAL_HOME_SHEET = defineSheet(`
 }
 [data-gp-portal-notice][hidden] { display: none; }
 @media (max-width: 68rem) {
-  [data-gp-portal-main] { grid-template-columns: 1fr; }
+  [data-gp-portal-main] { grid-template-columns: minmax(0, 1fr); }
 }
 `);
 
@@ -532,7 +556,7 @@ export function renderPortalHomeRoute(
     }).dispose,
     effect(() => {
       const list = rooms();
-      const current = activeRoom();
+      // Rebuild only when the room data changes, not when selection changes.
       clear(roomsList);
       if (list.length === 0) {
         roomsList.append(
@@ -545,7 +569,7 @@ export function renderPortalHomeRoute(
           'button',
           {
             type: 'button',
-            'aria-current': current?.id === room.id ? 'true' : 'false',
+            'aria-current': 'false',
             'data-testid': `portal-room-${room.id}`,
           },
           el('strong', {}, room.providerName ?? room.name),
@@ -560,6 +584,18 @@ export function renderPortalHomeRoute(
         });
         roomsList.append(el('li', {}, btn));
       }
+    }).dispose,
+    effect(() => {
+      const current = activeRoom();
+      const list = rooms();
+      list.forEach((room, index) => {
+        roomsList.children[index]
+          ?.querySelector('button')
+          ?.setAttribute(
+            'aria-current',
+            current?.id === room.id ? 'true' : 'false',
+          );
+      });
     }).dispose,
     effect(() => {
       const msg = errorMsg();
