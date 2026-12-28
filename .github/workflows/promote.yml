@@ -36,12 +36,14 @@ on:
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
+  # Queue only eligible jobs. The game checks the shared Worker during
+  # promotion, and the API and app form one ordered release.
   promote:
+    concurrency:
+      group: deploy-production-${{ (inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'tenant-site-worker' || 'greenput' }}
+      queue: max
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839'
     runs-on: ubuntu-24.04
     environment: production
@@ -81,6 +83,9 @@ jobs:
   # Completion is a separate trusted push event: the original build is never
   # executed here. Both paths download the exact retained artifact by digest.
   auto-stage:
+    concurrency:
+      group: deploy-staging-tenant-site-worker
+      queue: max
     if: >-
       github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
       github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push' &&
@@ -109,6 +114,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   auto-promote:
+    concurrency:
+      group: deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}
+      queue: max
     if: >-
       github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&

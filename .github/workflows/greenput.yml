@@ -49,8 +49,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # PRs: newest push wins. main: never kill an in-flight staging/production deploy.
+  # One release owns the legacy staging/API/Pages sequence end to end.
+  # Checks and completion events must never replace a queued main build.
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.release_target != 'check-only' && 'deploy-production-greenput' || format('greenput-ci-{0}', github.event_name == 'pull_request' && github.ref || github.run_id) }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
