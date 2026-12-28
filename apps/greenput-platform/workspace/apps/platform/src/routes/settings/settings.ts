@@ -51,6 +51,10 @@ import type {
   UsageLedgerEntry,
 } from '../../api/billing.js';
 import type { ApiKey } from '../../api/api-keys.js';
+import {
+  canEnterRecoveryCode,
+  recoveryUnavailable,
+} from '../../api/recovery.js';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
@@ -3258,7 +3262,7 @@ function renderSecurityPanel(deps: PlatformDeps): {
 
   const node = el(
     'div',
-    {},
+    { 'data-bn-panel-form': '' },
     el('h2', {}, 'Security'),
     el(
       'p',
@@ -3267,7 +3271,7 @@ function renderSecurityPanel(deps: PlatformDeps): {
         ? 'Add a passkey to this device for fast, password-free sign-in.'
         : 'This browser does not support passkeys. Try a recent Chrome, Safari, Edge, or Firefox.',
     ),
-    enrollBtn,
+    el('div', { 'data-bn-toolbar': '' }, enrollBtn),
     messageNode,
     recovery.node,
   );
@@ -3296,12 +3300,11 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
 } {
   const cleanups: Cleanup[] = [];
   const masked = signal<string | null>(null);
-  const configured = signal(false);
+  const configured = signal<boolean | null>(null);
   const stage = signal<'idle' | 'code'>('idle');
   const busy = signal(false);
-  const message = signal<{ kind: 'success' | 'error'; text: string } | null>(
-    null,
-  );
+  type Notice = 'success' | 'error' | 'notice';
+  const message = signal<{ kind: Notice; text: string } | null>(null);
   let pendingPhone = '';
 
   const summary = el('p', {
@@ -3314,6 +3317,8 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     autocomplete: 'tel',
     inputmode: 'tel',
     placeholder: '(949) 555-0199',
+    'data-bn-input': '',
+    size: '14',
     'data-testid': 'settings-recovery-phone',
   }) as HTMLInputElement;
 
@@ -3322,6 +3327,8 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     autocomplete: 'one-time-code',
     inputmode: 'numeric',
     maxlength: '6',
+    'data-bn-input': '',
+    size: '6',
     'data-testid': 'settings-recovery-code',
   }) as HTMLInputElement;
 
@@ -3369,8 +3376,23 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     hidden: true,
   });
 
-  function say(kind: 'success' | 'error', text: string): void {
+  function say(kind: Notice, text: string): void {
     message.set({ kind, text });
+  }
+
+  function clearPendingCode(): void {
+    pendingPhone = '';
+    codeInput.value = '';
+    stage.set('idle');
+  }
+
+  function explainUnavailable(): void {
+    clearPendingCode();
+    say(
+      'error',
+      'Text recovery is unavailable. Your recovery number has not changed. Add a passkey or try again later.',
+    );
+    phoneInput.focus();
   }
 
   function describe(err: unknown): string {
@@ -3382,7 +3404,7 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     }
     if (e?.status === 429) return 'Too many attempts. Wait a minute and retry.';
     if (e?.status === 0)
-      return "We couldn't reach Greenput. Check your connection.";
+      return "We couldn't reach GreenPut. Check your connection.";
     if (e?.status === 401) return 'That code is wrong or has expired.';
     return 'That did not work. Try again.';
   }
@@ -3391,10 +3413,14 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     effect(() => {
       const has = configured();
       const at = masked();
-      summary.textContent = has
-        ? `Codes go to ${at ?? 'your saved number'}. Use a number only you carry — not your business line, which is published on your website.`
-        : 'No recovery number yet. Without one, losing every passkey means losing the account. Use a number only you carry — not your business line, which is published on your website.';
       removeBtn.hidden = !has;
+      if (has === null) {
+        summary.textContent = 'Checking your recovery number…';
+        return;
+      }
+      summary.textContent = has
+        ? `Recovery number: ${at ?? 'saved'}. Use a personal mobile number. Your business line is published on your website.`
+        : 'No recovery number yet. Without one, losing every passkey means losing the account. Use a number only you carry — not your business line, which is published on your website.';
     }).dispose,
   );
 
@@ -3402,14 +3428,16 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     effect(() => {
       const onCode = stage() === 'code';
       codeField.hidden = !onCode;
+      codeInput.disabled = !onCode;
       confirmBtn.hidden = !onCode;
-      sendBtn.textContent = onCode ? 'Send another code' : 'Send a code';
+      sendBtn.textContent = onCode ? 'Resend code' : 'Send a code';
     }).dispose,
   );
 
   cleanups.push(
     effect(() => {
       const working = busy();
+      phoneInput.readOnly = working;
       for (const b of [sendBtn, confirmBtn, removeBtn]) b.disabled = working;
     }).dispose,
   );
@@ -3422,18 +3450,20 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
         return;
       }
       messageNode.textContent = m.text;
-      if (m.kind === 'error') {
-        messageNode.setAttribute('data-bn-error', '');
-        messageNode.removeAttribute('data-bn-saved');
-      } else {
-        messageNode.setAttribute('data-bn-saved', '');
-        messageNode.removeAttribute('data-bn-error');
-      }
+      messageNode.toggleAttribute('data-bn-error', m.kind === 'error');
+      messageNode.toggleAttribute('data-bn-saved', m.kind === 'success');
+      messageNode.toggleAttribute('data-bn-notice', m.kind === 'notice');
       messageNode.hidden = false;
     }).dispose,
   );
 
   cleanups.push(
+    on(phoneInput, 'input', () => {
+      if (pendingPhone && toE164(phoneInput.value) !== pendingPhone) {
+        clearPendingCode();
+        message.set(null);
+      }
+    }),
     on(sendBtn, 'click', () => {
       void (async () => {
         const phone = toE164(phoneInput.value);
@@ -3446,18 +3476,20 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
         }
         busy.set(true);
         message.set(null);
+        clearPendingCode();
         try {
           const started = await deps.recovery.startBinding(phone);
+          if (!canEnterRecoveryCode(started.data)) return explainUnavailable();
           pendingPhone = phone;
           stage.set('code');
           codeInput.value = '';
           say(
-            started.data.delivery === 'log' ? 'error' : 'success',
-            started.data.delivery === 'log'
-              ? 'No SMS provider is configured on this deployment, so no text will arrive. The code is in the Worker log (`wrangler tail greenput-api`). Until that is set up, a recovery number is not a working way back in — add a passkey instead.'
-              : 'Code sent. Enter it below to finish.',
+            'notice',
+            'Check your messages and enter the six-digit code below.',
           );
+          codeInput.focus();
         } catch (err) {
+          if (recoveryUnavailable(err)) return explainUnavailable();
           say('error', describe(err));
         } finally {
           busy.set(false);
@@ -3469,6 +3501,12 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
   cleanups.push(
     on(confirmBtn, 'click', () => {
       void (async () => {
+        if (!pendingPhone || toE164(phoneInput.value) !== pendingPhone) {
+          clearPendingCode();
+          say('error', 'Request a new code for this number.');
+          phoneInput.focus();
+          return;
+        }
         const code = codeInput.value.replace(/\D/g, '');
         if (code.length !== 6) {
           say('error', 'Enter the six digits from the text message.');
@@ -3478,13 +3516,20 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
         message.set(null);
         try {
           const res = await deps.recovery.confirmBinding(pendingPhone, code);
+          if (res.data?.configured !== true) {
+            say(
+              'error',
+              'We could not confirm this number. Check the code and try again.',
+            );
+            return;
+          }
           configured.set(res.data.configured);
           masked.set(res.data.masked);
-          stage.set('idle');
+          clearPendingCode();
           phoneInput.value = '';
-          codeInput.value = '';
           say('success', 'Recovery number saved.');
         } catch (err) {
+          if (recoveryUnavailable(err)) return explainUnavailable();
           say('error', describe(err));
         } finally {
           busy.set(false);
@@ -3524,12 +3569,13 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
           }
 
           const res = await deps.recovery.clear();
+          clearPendingCode();
           configured.set(res.data.configured);
           masked.set(res.data.masked);
           say(
             passkeys === 0 ? 'error' : 'success',
             passkeys === 0
-              ? 'Recovery number removed. This account now has no way to sign in after this session ends — add a passkey below.'
+              ? 'Recovery number removed. This account now has no way to sign in after this session ends. Add a passkey on this page.'
               : passkeys === 1
                 ? 'Recovery number removed. One passkey is all that is left, so losing that device loses the account.'
                 : 'Recovery number removed.',
@@ -3546,22 +3592,26 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
   void (async () => {
     try {
       const res = await deps.recovery.status();
+      // A later successful confirmation outranks this initial lookup.
+      if (configured.peek() !== null) return;
       configured.set(res.data.configured);
       masked.set(res.data.masked);
     } catch {
-      // Non-fatal: the section still works, it just cannot say what is saved.
+      if (configured.peek() === null)
+        summary.textContent =
+          'Could not load your saved recovery number. Try again later.';
     }
   })();
 
   const node = el(
     'section',
-    { 'data-bn-recovery-phone': '' },
+    { 'data-bn-recovery-phone': '', 'data-bn-panel-form': '' },
     el('h3', {}, 'Recovery phone'),
     summary,
+    messageNode,
     phoneField,
     codeField,
-    el('div', { 'data-bn-form-footer': '' }, sendBtn, confirmBtn, removeBtn),
-    messageNode,
+    el('div', { 'data-bn-toolbar': '' }, confirmBtn, sendBtn, removeBtn),
   );
 
   return {

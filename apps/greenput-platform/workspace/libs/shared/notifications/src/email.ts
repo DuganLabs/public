@@ -8,6 +8,7 @@ export interface EmailPayload {
 }
 
 export interface EmailResult {
+  /** Provider acceptance only. Delivery is unconfirmed. */
   success: boolean;
   error?: string;
   messageId?: string;
@@ -15,6 +16,13 @@ export interface EmailResult {
 
 const SENDGRID_MAIL_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 const SENDER_NAME = 'GreenPut';
+
+// Callers can persist error in notification_log. Use local categories and
+// numeric status only, since provider details may contain private links.
+function failedEmail(error: string): EmailResult {
+  console.error(error);
+  return { success: false, error };
+}
 
 /**
  * Send a transactional email. Preferred path: the Cloudflare Email Sending
@@ -39,9 +47,7 @@ export async function sendEmail(
     ]
       .filter(Boolean)
       .join(', ');
-    const error = `Email is not configured (missing: ${missing}).`;
-    console.error(error, { to: payload.to, subject: payload.subject });
-    return { success: false, error };
+    return failedEmail(`Email is not configured (missing: ${missing}).`);
   }
 
   if (env.EMAIL) return sendViaCloudflare(env.EMAIL, env.EMAIL_FROM, payload);
@@ -64,16 +70,15 @@ async function sendViaCloudflare(
     });
     return { success: true, messageId: result.messageId };
   } catch (err: unknown) {
-    const code =
-      err instanceof Error && 'code' in err && typeof err.code === 'string'
-        ? err.code
-        : undefined;
-    const message = err instanceof Error ? err.message : 'Unknown email error';
-    console.error('Cloudflare email send failed:', code ?? '', message);
-    return {
-      success: false,
-      error: code ? `Cloudflare ${code}: ${message}` : message,
-    };
+    const missingDomain =
+      err instanceof Error &&
+      'code' in err &&
+      err.code === 'E_SENDER_DOMAIN_NOT_AVAILABLE';
+    return failedEmail(
+      missingDomain
+        ? 'Cloudflare E_SENDER_DOMAIN_NOT_AVAILABLE'
+        : 'Cloudflare email send failed',
+    );
   }
 }
 
@@ -118,19 +123,12 @@ async function sendViaSendGrid(
     });
 
     if (!response.ok) {
-      const text = await response.text();
-      console.error('SendGrid send failed:', response.status, text);
-      return {
-        success: false,
-        error: `SendGrid ${response.status}: ${text}`,
-      };
+      return failedEmail(`SendGrid ${response.status}`);
     }
 
     const messageId = response.headers.get('x-message-id') ?? undefined;
     return { success: true, ...(messageId ? { messageId } : {}) };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown email error';
-    console.error('Email send error:', message);
-    return { success: false, error: message };
+  } catch {
+    return failedEmail('SendGrid request failed');
   }
 }

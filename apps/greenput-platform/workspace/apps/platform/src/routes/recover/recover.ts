@@ -16,6 +16,10 @@
 import { signal, effect } from '@basenative/runtime';
 import type { AuthUser } from '@basenative/auth-webauthn';
 import { toE164 } from '@greenput/shared/utils';
+import {
+  canEnterRecoveryCode,
+  recoveryUnavailable,
+} from '../../api/recovery.js';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
@@ -28,6 +32,7 @@ type Step = 'phone' | 'code';
 /** What went wrong, in terms this screen can say something true about. */
 export type RecoverFailure =
   | 'invalid-phone'
+  | 'sms-unavailable'
   | 'rate-limited'
   | 'offline'
   | 'bad-code'
@@ -53,6 +58,7 @@ export function classifyRecoverError(err: unknown): RecoverFailure {
   const status = e.status;
   const code = typeof e.code === 'string' ? e.code : '';
 
+  if (recoveryUnavailable(err)) return 'sms-unavailable';
   if (status === 429) {
     // Two different 429s reach here and they need different advice: the
     // route-level IP limiter ("wait a minute") and the per-code attempt
@@ -74,14 +80,15 @@ export function classifyRecoverError(err: unknown): RecoverFailure {
 export const RECOVER_MESSAGES: Record<RecoverFailure, string> = {
   'invalid-phone':
     'That does not look like a phone number. Include the country code: +1 949 555 0199, or +44 20 7946 0958.',
+  'sms-unavailable':
+    'Text recovery is unavailable. Go back to sign in with a passkey, or try again later.',
   'rate-limited':
     'Too many attempts from this network. Wait a minute, then try once more — reloading the page will not help.',
-  offline: "We couldn't reach Greenput. Check your connection and try again.",
-  'bad-code':
-    'That code is wrong or has expired. Codes last five minutes — request a new one.',
+  offline: "We couldn't reach GreenPut. Check your connection and try again.",
+  'bad-code': 'That code is wrong or has expired. Request a new code.',
   locked:
     'Too many incorrect codes, so that one has been cancelled. Request a new code to try again.',
-  'no-account': 'No Greenput account uses this number for recovery.',
+  'no-account': 'No GreenPut account uses this number for recovery.',
   server: 'Something went wrong on our side. Try again in a moment.',
   unknown: 'That did not work. Try again, or request a new code.',
 };
@@ -92,12 +99,16 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   const step = signal<Step>('phone');
   const busy = signal(false);
   const failure = signal<RecoverFailure | null>(null);
-  /** The E.164 number the code was sent to, once step 1 succeeds. */
+  /** The E.164 number used to request a code, once step 1 succeeds. */
   let sentTo = '';
 
   const { root, card } = buildAuthCard({
-    heading: 'Greenput',
-    lede: 'Signing in another way, when your passkey is not available.',
+    heading: 'Account recovery',
+    illustration: {
+      src: '/images/field.webp',
+      caption: 'Business portal',
+    },
+    lede: 'Use the personal mobile number saved for recovery.',
     testId: 'recover',
   });
 
@@ -105,6 +116,8 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   const phoneInput = el('input', {
     type: 'tel',
     name: 'recovery-phone',
+    'data-bn-input': '',
+    size: '14',
     autocomplete: 'tel',
     inputmode: 'tel',
     placeholder: '(949) 555-0199',
@@ -125,11 +138,7 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   const phoneStep = el(
     'form',
     { 'data-bn-auth-step': 'phone', novalidate: '' },
-    el(
-      'p',
-      {},
-      'Enter the personal mobile number on your Greenput account. This is not your business number — your business number is on your website, so we never send sign-in codes there.',
-    ),
+    el('p', {}, 'Your public business line cannot receive sign-in codes.'),
     formField('Personal mobile number', phoneInput, 'recover-phone'),
     el('div', { 'data-bn-auth-actions': '' }, sendButton),
   );
@@ -138,6 +147,8 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   const codeInput = el('input', {
     type: 'text',
     name: 'one-time-code',
+    'data-bn-input': '',
+    size: '6',
     // Lets iOS and Android offer the code straight from the SMS.
     autocomplete: 'one-time-code',
     inputmode: 'numeric',
@@ -183,11 +194,11 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   // Deliberately does not say "we sent you a code": the API answers the same
   // whether or not that number is on an account, so claiming one was sent
   // would be a guess — and, said confidently, would turn this screen into a
-  // way to find out who has a Greenput account.
+  // way to find out who has a GreenPut account.
   const sentNotice = el(
     'p',
     { 'data-bn-notice': '', 'data-testid': 'recover-sent-notice' },
-    'If that number is on a Greenput account, a six-digit code is on its way. It expires in five minutes.',
+    'If that number is on a GreenPut account, check your messages for a six-digit code.',
   );
 
   const codeStep = el(
@@ -239,12 +250,15 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
       const current = step();
       phoneStep.hidden = current !== 'phone';
       codeStep.hidden = current !== 'code';
+      phoneStep.inert = phoneStep.hidden;
+      codeStep.inert = codeStep.hidden;
     }).dispose,
   );
 
   cleanups.push(
     effect(() => {
       const isBusy = busy();
+      phoneInput.readOnly = isBusy;
       for (const button of [
         sendButton,
         verifyButton,
@@ -274,6 +288,17 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
     }).dispose,
   );
 
+  function showFailure(kind: RecoverFailure): false {
+    if (kind === 'sms-unavailable') {
+      step.set('phone');
+      sentTo = '';
+      codeInput.value = '';
+      phoneInput.focus();
+    }
+    failure.set(kind);
+    return false;
+  }
+
   async function requestCode(phoneRaw: string): Promise<boolean> {
     const phone = toE164(phoneRaw);
     if (!phone) {
@@ -285,20 +310,12 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
     failure.set(null);
     try {
       const res = await deps.recovery.sendCode(phone);
-      // Whether this deployment can send SMS at all is a property of the
-      // deployment, identical for every caller, so saying it reveals nothing
-      // about who has an account — and not saying it meant this screen
-      // promised a text that no configured provider was going to send.
-      if (res.data.delivery === 'log') {
-        sentNotice.textContent =
-          'This deployment has no SMS provider configured, so no text will arrive. The code is written to the Worker log — whoever runs Greenput can read it with `wrangler tail greenput-api`.';
-        sentNotice.setAttribute('data-bn-tone', 'warn');
-      }
+      if (!canEnterRecoveryCode(res.data))
+        return showFailure('sms-unavailable');
       sentTo = phone;
       return true;
     } catch (err) {
-      failure.set(classifyRecoverError(err));
-      return false;
+      return showFailure(classifyRecoverError(err));
     } finally {
       busy.set(false);
     }
@@ -320,6 +337,7 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     on(codeStep, 'submit', (event) => {
       event.preventDefault();
+      if (!sentTo || busy.peek()) return;
       void (async () => {
         const code = codeInput.value.replace(/\D/g, '');
         if (code.length !== 6) {
@@ -338,7 +356,7 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
           deps.auth.setUser(user);
           await deps.router.navigate('/dashboard', { replace: true });
         } catch (err) {
-          failure.set(classifyRecoverError(err));
+          showFailure(classifyRecoverError(err));
         } finally {
           busy.set(false);
         }
@@ -357,6 +375,7 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     on(startOverButton, 'click', () => {
       sentTo = '';
+      codeInput.value = '';
       failure.set(null);
       step.set('phone');
       phoneInput.focus();

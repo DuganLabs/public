@@ -556,7 +556,7 @@ describe('Security → recovery phone', () => {
         jsonResponse({ data: { configured: false, masked: null } }),
       );
       f.respond('/api/auth/otp/recovery/start', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       );
     });
 
@@ -585,7 +585,7 @@ describe('Security → recovery phone', () => {
         jsonResponse({ data: { configured: false, masked: null } }),
       );
       f.respond('/api/auth/otp/recovery/start', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       );
     });
 
@@ -598,6 +598,41 @@ describe('Security → recovery phone', () => {
     expect(call?.body).toEqual({ phone: '+19495550199' });
   });
 
+  it.each(['unavailable', 'legacy'])(
+    'preserves the saved number and avoids an empty code step when SMS is %s',
+    async (mode) => {
+      const { element } = await openSecurity((f) => {
+        f.respond(/\/api\/auth\/otp\/recovery$/, () =>
+          jsonResponse({ data: { configured: true, masked: '••• 0101' } }),
+        );
+        f.respond('/api/auth/otp/recovery/start', () =>
+          mode === 'legacy'
+            ? jsonResponse({ data: { sent: true, delivery: 'log' } })
+            : jsonResponse(
+                { error: { code: 'SMS_UNAVAILABLE', message: 'Unavailable' } },
+                { status: 503 },
+              ),
+        );
+      });
+      q<HTMLInputElement>(element, 'settings-recovery-phone').value =
+        '9495550199';
+      q<HTMLButtonElement>(element, 'settings-recovery-send').click();
+      await tick();
+      expect(
+        q(element, 'settings-recovery-code').closest('[data-bn-field]'),
+      ).toHaveProperty('hidden', true);
+      expect(q(element, 'settings-recovery-message').textContent).toMatch(
+        /passkey/i,
+      );
+      for (const id of ['settings-recovery-phone', 'settings-recovery-code']) {
+        expect(q(element, id).hasAttribute('data-bn-input')).toBe(true);
+      }
+      expect(q(element, 'settings-recovery-summary').textContent).toContain(
+        '0101',
+      );
+    },
+  );
+
   it('never stores a number that was not proved by a code', async () => {
     // Two steps on purpose: a recovery channel nobody has shown they can
     // receive is not a recovery channel, and a typo here is a silent lockout
@@ -607,7 +642,7 @@ describe('Security → recovery phone', () => {
         jsonResponse({ data: { configured: false, masked: null } }),
       );
       f.respond('/api/auth/otp/recovery/start', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       );
     });
 
@@ -624,6 +659,51 @@ describe('Security → recovery phone', () => {
       q(element, 'settings-recovery-code').closest('[data-bn-field]'),
     ).toHaveProperty('hidden', false);
     expect(q(element, 'settings-recovery-confirm').hidden).toBe(false);
+  });
+
+  it('clears a pending confirmation when the destination changes and during a failed resend', async () => {
+    let accepted = true;
+    const { element, fake } = await openSecurity((f) => {
+      f.respond(/\/api\/auth\/otp\/recovery$/, () =>
+        jsonResponse({ data: { configured: true, masked: '••• 0101' } }),
+      );
+      f.respond('/api/auth/otp/recovery/start', () =>
+        accepted
+          ? jsonResponse({ data: { sent: true, delivery: 'sms' } })
+          : jsonResponse(
+              { error: { code: 'SMS_UNAVAILABLE', message: 'Unavailable' } },
+              { status: 503 },
+            ),
+      );
+    });
+    const phone = q<HTMLInputElement>(element, 'settings-recovery-phone');
+    const code = q<HTMLInputElement>(element, 'settings-recovery-code');
+    const submit = q<HTMLButtonElement>(element, 'settings-recovery-send');
+    const confirm = q<HTMLButtonElement>(element, 'settings-recovery-confirm');
+    phone.value = '9495550199';
+    for (const operation of ['edit', 'resend']) {
+      submit.click();
+      await tick();
+      expect(confirm.hidden).toBe(false);
+      code.value = '12';
+      if (operation === 'edit') {
+        phone.value = '9495550102';
+        phone.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        accepted = false;
+        submit.click();
+      }
+      await tick();
+      expect(code.value).toBe('');
+      expect(confirm.hidden).toBe(true);
+      expect(phone.value).toBe('9495550102');
+      expect(q(element, 'settings-recovery-summary').textContent).toContain(
+        '0101',
+      );
+      expect(
+        fake.calls.filter((call) => call.url.endsWith('/recovery/confirm')),
+      ).toHaveLength(0);
+    }
   });
 
   it('surfaces the API refusal when the business number is used', async () => {
@@ -656,13 +736,55 @@ describe('Security → recovery phone', () => {
     expect(message.hasAttribute('data-bn-error')).toBe(true);
   });
 
+  it.each(['unavailable', 'unconfirmed'])(
+    'keeps the masked number when confirmation is %s',
+    async (mode) => {
+      const { element } = await openSecurity((f) => {
+        f.respond(/\/api\/auth\/otp\/recovery$/, () =>
+          jsonResponse({ data: { configured: true, masked: '••• 0101' } }),
+        );
+        f.respond('/api/auth/otp/recovery/start', () =>
+          jsonResponse({ data: { sent: true, delivery: 'sms' } }),
+        );
+        f.respond('/api/auth/otp/recovery/confirm', () =>
+          mode === 'unavailable'
+            ? jsonResponse(
+                { error: { code: 'SMS_UNAVAILABLE', message: 'Unavailable' } },
+                { status: 503 },
+              )
+            : jsonResponse({ data: { configured: false, masked: null } }),
+        );
+      });
+      const phone = q<HTMLInputElement>(element, 'settings-recovery-phone');
+      const code = q<HTMLInputElement>(element, 'settings-recovery-code');
+      const message = q(element, 'settings-recovery-message');
+      phone.value = '9495550199';
+      q<HTMLButtonElement>(element, 'settings-recovery-send').click();
+      await tick();
+      expect(message.hasAttribute('data-bn-saved')).toBe(false);
+      code.value = '123456';
+      q<HTMLButtonElement>(element, 'settings-recovery-confirm').click();
+      await tick();
+      expect(message.hasAttribute('data-bn-error')).toBe(true);
+      expect(message.textContent).not.toMatch(/saved|sent|verified/i);
+      expect(q(element, 'settings-recovery-summary').textContent).toContain(
+        '0101',
+      );
+      if (mode === 'unavailable') {
+        expect(code.disabled).toBe(true);
+        expect(code.value).toBe('');
+        expect(q(element, 'settings-recovery-confirm').hidden).toBe(true);
+      }
+    },
+  );
+
   it('updates the summary after the code is confirmed', async () => {
     const { element } = await openSecurity((f) => {
       f.respond(/\/api\/auth\/otp\/recovery$/, () =>
         jsonResponse({ data: { configured: false, masked: null } }),
       );
       f.respond('/api/auth/otp/recovery/start', () =>
-        jsonResponse({ data: { sent: true } }),
+        jsonResponse({ data: { sent: true, delivery: 'sms' } }),
       );
       f.respond('/api/auth/otp/recovery/confirm', () =>
         jsonResponse({ data: { configured: true, masked: '••• ••• 0199' } }),

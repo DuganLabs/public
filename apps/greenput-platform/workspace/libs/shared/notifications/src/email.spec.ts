@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { sendEmail } from './email';
 import type { NotificationEnv as Env } from './env';
 
@@ -11,15 +11,17 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
   };
 }
 
-describe('sendEmail (Twilio SendGrid)', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
+beforeEach(() => {
+  vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline test'));
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('sendEmail (Twilio SendGrid)', () => {
   it('fails when SENDGRID_API_KEY or EMAIL_FROM is not set and does not report a send', async () => {
-    const errorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
     const env = makeEnv({ EMAIL_FROM: 'noreply@greenput.com' });
 
     const result = await sendEmail(env, {
@@ -30,7 +32,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/SENDGRID_API_KEY/);
-    expect(errorSpy).toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(result.error);
   });
 
   it('calls Twilio SendGrid v3 mail/send API with Bearer auth when configured', async () => {
@@ -39,7 +41,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
       SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
 
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    const fetchSpy = vi.mocked(fetch).mockResolvedValue(
       new Response(null, {
         status: 202,
         headers: { 'x-message-id': 'sg-msg-001' },
@@ -83,10 +85,10 @@ describe('sendEmail (Twilio SendGrid)', () => {
       EMAIL_FROM: 'noreply@greenput.com',
       SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('Bad request', { status: 400 }),
+    vi.mocked(fetch).mockResolvedValue(
+      new Response('Details include a synthetic recipient and link', {
+        status: 400,
+      }),
     );
 
     const result = await sendEmail(env, {
@@ -96,7 +98,8 @@ describe('sendEmail (Twilio SendGrid)', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('SendGrid 400');
+    expect(result.error).toBe('SendGrid 400');
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(result.error);
   });
 
   it('handles fetch exceptions gracefully', async () => {
@@ -104,9 +107,7 @@ describe('sendEmail (Twilio SendGrid)', () => {
       EMAIL_FROM: 'noreply@greenput.com',
       SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Network down'));
+    vi.mocked(fetch).mockRejectedValue(new Error('Network down'));
 
     const result = await sendEmail(env, {
       to: 'user@example.com',
@@ -115,16 +116,16 @@ describe('sendEmail (Twilio SendGrid)', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe('Network down');
+    expect(result.error).toBe('SendGrid request failed');
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(result.error);
   });
 
-  it('non-Error exception uses unknown error message', async () => {
+  it('omits non-Error exception details', async () => {
     const env = makeEnv({
       EMAIL_FROM: 'noreply@greenput.com',
       SENDGRID_API_KEY: TEST_SENDGRID_KEY,
     });
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue('string error');
+    vi.mocked(fetch).mockRejectedValue('string error');
 
     const result = await sendEmail(env, {
       to: 'u@e.com',
@@ -133,15 +134,11 @@ describe('sendEmail (Twilio SendGrid)', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe('Unknown email error');
+    expect(result.error).toBe('SendGrid request failed');
   });
 });
 
 describe('sendEmail (Cloudflare Email Sending binding)', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
   function makeBinding(
     impl: (message: unknown) => Promise<{ messageId: string }>,
   ) {
@@ -153,7 +150,7 @@ describe('sendEmail (Cloudflare Email Sending binding)', () => {
     const { binding, send } = makeBinding(async () => ({
       messageId: '<cf-msg-001@notify.greenput.com>',
     }));
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi.mocked(fetch);
     const env = makeEnv({
       EMAIL: binding,
       EMAIL_FROM: 'leads@notify.greenput.com',
@@ -201,7 +198,7 @@ describe('sendEmail (Cloudflare Email Sending binding)', () => {
 
   it('prefers the binding over SendGrid when both are configured', async () => {
     const { binding, send } = makeBinding(async () => ({ messageId: 'm' }));
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi.mocked(fetch);
     const env = makeEnv({
       EMAIL: binding,
       EMAIL_FROM: 'leads@notify.greenput.com',
@@ -220,9 +217,6 @@ describe('sendEmail (Cloudflare Email Sending binding)', () => {
   });
 
   it('fails, without calling the binding, when EMAIL_FROM is missing', async () => {
-    const errorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
     const { binding, send } = makeBinding(async () => ({ messageId: 'm' }));
     const env = makeEnv({ EMAIL: binding });
 
@@ -235,11 +229,10 @@ describe('sendEmail (Cloudflare Email Sending binding)', () => {
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/EMAIL_FROM/);
     expect(send).not.toHaveBeenCalled();
-    expect(errorSpy).toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(result.error);
   });
 
   it('reports the Cloudflare error code when the binding rejects', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const err = Object.assign(new Error('domain not onboarded'), {
       code: 'E_SENDER_DOMAIN_NOT_AVAILABLE',
     });
@@ -258,23 +251,27 @@ describe('sendEmail (Cloudflare Email Sending binding)', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe(
-      'Cloudflare E_SENDER_DOMAIN_NOT_AVAILABLE: domain not onboarded',
-    );
+    expect(result.error).toBe('Cloudflare E_SENDER_DOMAIN_NOT_AVAILABLE');
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(result.error);
   });
 
-  it('handles a binding error with no code and a non-Error throw', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('omits untrusted binding error codes and messages', async () => {
     const env = makeEnv({ EMAIL_FROM: 'leads@notify.greenput.com' });
 
     const typeErr = makeBinding(async () => {
-      throw new TypeError('bad message');
+      throw Object.assign(new TypeError('bad message'), {
+        code: 'synthetic recipient',
+      });
     });
     const a = await sendEmail(
       { ...env, EMAIL: typeErr.binding },
       { to: 'a@example.com', subject: 'S', html: '<p>H</p>' },
     );
-    expect(a).toEqual({ success: false, error: 'bad message' });
+    expect(a).toEqual({
+      success: false,
+      error: 'Cloudflare email send failed',
+    });
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(a.error);
 
     const strErr = makeBinding(async () => {
       throw 'boom';
@@ -283,11 +280,13 @@ describe('sendEmail (Cloudflare Email Sending binding)', () => {
       { ...env, EMAIL: strErr.binding },
       { to: 'a@example.com', subject: 'S', html: '<p>H</p>' },
     );
-    expect(b).toEqual({ success: false, error: 'Unknown email error' });
+    expect(b).toEqual({
+      success: false,
+      error: 'Cloudflare email send failed',
+    });
   });
 
   it('names the missing piece when neither the binding nor SendGrid is configured', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const env = makeEnv({ EMAIL_FROM: 'leads@notify.greenput.com' });
 
     const result = await sendEmail(env, {
