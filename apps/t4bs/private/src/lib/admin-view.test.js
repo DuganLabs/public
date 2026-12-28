@@ -49,6 +49,10 @@ describe("renderScheduleList", () => {
     assert.match(html, /data-today/);
     assert.match(html, /fills on first play/);
     assert.match(html, /pinned/);
+    assert.match(html, /<details data-bn="accordion"[^>]*><summary>Previous days \(1\)/);
+    assert.match(html, /<label class="sr-only" for="pin-2026-09-13">Pin a puzzle to 2026-09-13<\/label>/);
+    assert.match(html, /<select id="pin-2026-09-13" required data-bn-region="pin"><option value="" selected>Choose puzzle/);
+    assert.match(html, /data-bn-option-stacked/);
   });
 });
 
