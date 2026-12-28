@@ -82,7 +82,7 @@ export function beaconTag(token, nonce) {
   return `<script defer nonce="${esc(nonce)}" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${token}"}'></script>`;
 }
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, mountedOwner = false }) {
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
@@ -97,7 +97,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="${tc.light}">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${tc.dark}">
 <meta name="color-scheme" content="light dark">${bodyClass === 'owner-portal' ? bnAppearanceScript(nonce) : ''}
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${minimal ? '' : html`<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-light.png" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
@@ -116,9 +116,9 @@ ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageU
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
-<meta name="twitter:image" content="${ogUrl}">
+<meta name="twitter:image" content="${ogUrl}">`}
 <style nonce="${nonce}">${raw(CSS)}${raw(themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}</style>
-${raw(orgJsonLd(c))}
+${minimal ? '' : raw(orgJsonLd(c))}
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
@@ -474,6 +474,17 @@ ${footer(c)}`;
     path: '/',
     noindex: todo || !!c.noindex,
     scripts: (hasForm ? `<script nonce="${esc(nonce)}">${CLIENT}</script>` : '') + beaconTag(analytics, nonce),
+  });
+}
+
+export function signInLinkPage(c, { nonce, href }) {
+  const body = html`<main id="main" tabindex="-1" class="center">${bnCard({
+    variant: 'auth', mark: markEl(c), title: c.name,
+    content: html`<div class="auth-form">${bnButton({ href, label: 'Sign in', rel: 'noreferrer' })}</div>`,
+  })}</main>`;
+  return layout(c, {
+    title: 'Sign in · ' + c.name, description: 'Sign in to ' + c.name + '.',
+    nonce, body, noindex: true, minimal: true,
   });
 }
 
