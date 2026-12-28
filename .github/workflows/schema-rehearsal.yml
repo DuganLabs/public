@@ -1,0 +1,53 @@
+name: Isolated D1 schema rehearsal
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/schema-rehearsal.yml'
+      - 'tools/deploy/schema-rehearsal.mjs'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact reviewed main SHA
+        required: true
+      synthetic_confirmed:
+        description: Confirm only two unbound synthetic rehearsal databases
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: isolated-d1-schema-rehearsal
+  cancel-in-progress: false
+jobs:
+  schema:
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.source == github.sha && inputs.synthetic_confirmed))
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: node --test tools/deploy/test/schema-rehearsal.test.mjs
+      - name: Apply exact reviewed SQL to empty scratch databases only
+        env:
+          REHEARSAL_SOURCE: ${{ github.event_name == 'push' && github.sha || inputs.source }}
+          SYNTHETIC_CONFIRMED: ${{ github.event_name == 'push' || inputs.synthetic_confirmed }}
+          REHEARSAL_BEFORE: ${{ github.event.before }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node tools/deploy/schema-rehearsal.mjs
+      - name: Retain schema and rollback-bookmark receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: schema-rehearsal-${{ github.sha }}
+          path: schema-rehearsal-receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
