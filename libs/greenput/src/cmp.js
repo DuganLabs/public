@@ -1,3 +1,4 @@
+import { iconReference, withIconSprite } from '@duganlabs/basenative';
 // duganlabs T19 / brief F17: shared Consent Management Platform (CMP) package for GreenPut tenants.
 //
 // One shared banner + preferences layer + no-JS POST fallback built on BaseNative semantic tokens,
@@ -564,7 +565,7 @@ export function renderCmpMarkup(configInput, state) {
   <div class="cmp-card">
     <div class="cmp-head">
       <h2 id="dl-cmp-banner-title" class="cmp-title">${copy.heading}</h2>
-      <button type="button" class="cmp-close" data-cmp-action="dismiss" aria-label="${copy.dismissLabel}">&times;</button>
+      <button type="button" class="cmp-close" data-cmp-action="dismiss" aria-label="${copy.dismissLabel}">${raw(iconReference('close'))}</button>
     </div>
     <p class="cmp-intro">${copy.intro} <a href="${config.privacyPath}">${copy.privacyLinkLabel}</a>.</p>
     ${renderGpcNotice(copy, state.gpc)}
@@ -582,7 +583,7 @@ export function renderCmpMarkup(configInput, state) {
   <div class="cmp-dialog" role="dialog" aria-modal="true" aria-labelledby="dl-cmp-modal-title" tabindex="-1">
     <div class="cmp-head">
       <h2 id="dl-cmp-modal-title" class="cmp-title">${copy.heading}</h2>
-      <button type="button" class="cmp-close" data-cmp-close aria-label="${copy.closeLabel}">&times;</button>
+      <button type="button" class="cmp-close" data-cmp-close aria-label="${copy.closeLabel}">${raw(iconReference('close'))}</button>
     </div>
     <p class="cmp-intro">${copy.intro} <a href="${config.privacyPath}">${copy.privacyLinkLabel}</a>.</p>
     ${renderGpcNotice(copy, state.gpc)}
@@ -864,7 +865,9 @@ export async function injectCmpIntoResponse(response, request, configInput = {})
   const htmlText = await response.text();
   const nonceMatch = htmlText.match(/<style nonce="([^"]+)">/);
   if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && !htmlText.includes('<footer class="foot"')) return new Response(htmlText, { status: response.status, headers: response.headers });
-  if (!nonceMatch) return new Response(htmlText, { status: response.status, headers: response.headers });
+  if (!nonceMatch || htmlText.includes('<section id="dl-cmp-banner" class="cmp-banner"')) {
+    return new Response(htmlText, { status: response.status, headers: response.headers });
+  }
   const nonce = nonceMatch[1];
 
   const state = resolveCmpRequestState(request, config);
@@ -906,5 +909,5 @@ export async function injectCmpIntoResponse(response, request, configInput = {})
   headers.set('vary', existingVary ? existingVary + ', Cookie, Sec-GPC' : 'Cookie, Sec-GPC');
   headers.set('cache-control', 'private, no-cache, no-transform');
 
-  return new Response(out, { status: response.status, headers });
+  return new Response(withIconSprite(out), { status: response.status, headers });
 }

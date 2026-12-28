@@ -1,6 +1,7 @@
 import { html, raw, esc } from './escape.js';
 import { CSS } from './styles.js';
 import { icon, iconSprite } from './icons.js';
+import { withIconSprite } from './document-icons.js';
 import { iconReference } from './icon-reference.js';
 import { bnAccordion } from './accordion.js';
 import { bnAppearance, APPEARANCE_CSS, bnAppearanceScript } from './appearance.js';
@@ -86,7 +87,7 @@ export function layout(c, { title, description, nonce, body, path = '/', noindex
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
   const tc = themeColors(c.theme);
-  return '<!doctype html>' + html`<html lang="en">
+  return withIconSprite('<!doctype html>' + html`<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -124,7 +125,7 @@ ${raw(orgJsonLd(c))}
 ${body}
 ${raw(scripts)}
 </body>
-</html>`.s;
+</html>`.s);
 }
 
 function nav(c, { login = true } = {}) {
@@ -288,7 +289,7 @@ export function codePage(c, { nonce, path = '/verify', home = '/', title = 'Ente
     title,
     subtitle: text || undefined,
     content: codeForm(c, { email, error }),
-    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+    back: bnButton({ href: home, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
   })}</main>`;
   return layout(c, { title: title + ' · ' + c.name, description: title, nonce, body, path, noindex: true });
 }
@@ -472,7 +473,7 @@ export function login(c, { nonce, host, enrolled = false, paths = OWNER_PATHS })
   <noscript><p class="noscript-note">Passkey sign-in needs JavaScript. Turn it on and reload this page.</p></noscript>
   ${enrolled ? '' : bnButton({ href: paths.setup, label: 'Set up a passkey', variant: 'quiet' })}`,
     meta: html`${raw(icon('shield', 14))}<span>Secured by BaseNative</span>`,
-    back: bnButton({ href: `https://${c.domain}/`, label: `← Back to ${c.name}`, variant: 'back' }),
+    back: bnButton({ href: `https://${c.domain}/`, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
   })}</main>`;
   return layout(c, {
     title: `Sign in · ${c.name}`,
@@ -555,7 +556,7 @@ export function message(c, { nonce, title, text, status = 'Not found', path = '/
     mark: markEl(c),
     title,
     subtitle: text,
-    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+    back: bnButton({ href: home, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
   })}</main>`;
   return layout(c, { title: `${status} · ${c.name}`, description: text, nonce, body, path, noindex: true });
 }
@@ -571,7 +572,7 @@ export function actionPage(c, { nonce, title, text, path = '/', home = '/', acti
     title,
     subtitle: text,
     content: html`${form}${links.length ? html`<p class="muted">${links.map((l) => html`<a href="${l.href}">${l.label}</a> `)}</p>` : ''}`,
-    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+    back: bnButton({ href: home, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
   })}</main>`;
   return layout(c, { title: title + ' · ' + c.name, description: text, nonce, body, path, noindex: true });
 }
@@ -592,7 +593,7 @@ export function bookingPage(c, { nonce, path, home, token, act, d }) {
     title,
     subtitle: text,
     content: forms,
-    back: bnButton({ href: home, label: `← Back to ${c.name}`, variant: 'back' }),
+    back: bnButton({ href: home, icon: raw(iconReference('back')), label: `Back to ${c.name}`, variant: 'back' }),
   })}</main>`;
   return layout(c, { title: `${title} · ${c.name}`, description: text, nonce, body, path, noindex: true });
 }
