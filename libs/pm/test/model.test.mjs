@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseProduct, parseBoard, parseBrief, parseCard, serializeProduct, serializeBoard, serializeBrief, serializeCard, loadPm, newId, cardOrder, summary, acProgress, parseEpics } from '../src/model.js';
 import { applyProposals, parseProposals, queueItems, report, buildPrompt } from '../src/runner.js';
 import { product, board, brief } from './fixtures.mjs';
@@ -133,7 +134,7 @@ test('queue (Ready column -> meshq argv) and report are deterministic', () => {
 test('every app board, brief and the epics file lint clean, round-trip, and hold no emails', async () => {
   const root = new URL('../../../', import.meta.url);
   const { readAll } = await import(new URL('tools/pm/lib.mjs', root));
-  const { pms, epics, errors } = readAll(new URL('.', root).pathname);
+  const { pms, epics, errors } = readAll(fileURLToPath(root));
   assert.deepEqual(errors, []);
   assert.ok(pms.length >= 11, `expected every domain app, got ${pms.length}`);
   assert.ok(epics.length >= 1);
