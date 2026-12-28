@@ -1,5 +1,5 @@
 // Use the same synthetic Worker and ledger as the service author, in a fresh browser.
-// Only the three expected job writes can reach the Worker. No payment or sending.
+// Allow only the expected job writes. Marking paid never charges or sends.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -9,13 +9,15 @@ import { platformAssets } from './_service-authoring.mjs';
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
 const output = new URL('../../../dist/audit/contractor-journey/', import.meta.url);
 
-export async function confirmWork({ width, api, portal, job, read, advance }) {
+export async function confirmWork({ width, api, portal, job, read, advance, paidReview }) {
   const { assets, csp } = platformAssets();
   const phone = width === 390;
   const colorScheme = phone !== (process.env.GREENPUT_REVERSE_SCHEMES === '1') ? 'light' : 'dark';
   const browser = await launchBrowser(chromium);
   const path = '/api/jobs/' + job.id;
-  const endpoint = path + '/invoice/reviewed';
+  const operation = paidReview ? 'paid' : 'invoice';
+  const endpoint = path + '/' + operation + '/reviewed';
+  const expected = paidReview ? [endpoint] : [path, path, endpoint];
   const allowed = [
     '/api/auth/me',
     '/api/dashboard/stats',
@@ -30,7 +32,8 @@ export async function confirmWork({ width, api, portal, job, read, advance }) {
   const errors = [],
     writes = [];
   let issuedLink,
-    reviews = 0;
+    reviews = 0,
+    refreshed = false;
   try {
     const page = await browser.newPage({
       offline: true,
@@ -73,18 +76,17 @@ export async function confirmWork({ width, api, portal, job, read, advance }) {
         if (method === 'GET') {
           assert.ok(allowed.includes(key));
           if (key === path + '/billing-review') reviews++;
+          if (key === '/api/jobs' && writes.includes(endpoint)) refreshed = true;
         } else {
           const start = writes.length === 0;
-          const invoice = writes.length === 2;
-          assert.ok(writes.length < 3);
-          assert.equal(method, invoice ? 'POST' : 'PATCH');
-          assert.equal(key, invoice ? endpoint : path);
+          assert.equal(key, expected[writes.length]);
+          assert.equal(method, key === endpoint ? 'POST' : 'PATCH');
           assert.equal(url.search, '');
           body = req.postDataJSON();
           assert.deepEqual(
             body,
-            invoice
-              ? { jobNumber: job.job_number, customerId: job.customer_id, total: job.total }
+            key === endpoint
+              ? paidReview ?? { jobNumber: job.job_number, customerId: job.customer_id, total: job.total }
               : {
                   status: start ? 'in_progress' : 'completed',
                   [start ? 'actualStart' : 'actualEnd']: new Date().toISOString(),
@@ -98,8 +100,10 @@ export async function confirmWork({ width, api, portal, job, read, advance }) {
         assert.equal(response.headers.get('access-control-allow-origin'), portal);
         assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
         if (key === endpoint) {
-          issuedLink = (await response.clone().json()).share.url;
-          // A completed issue can lose its response. Recovery must read back, not reissue.
+          const result = await response.clone().json();
+          assert.equal(result.data.status, paidReview ? 'paid' : 'invoiced');
+          if (!paidReview) issuedLink = result.share.url;
+          // The write committed before the reply was lost. Recover by reading back.
           if (phone) return await route.fulfill({ status: 502, headers: cors, body: 'Gateway error' });
         }
         await route.fulfill({
@@ -132,38 +136,41 @@ export async function confirmWork({ width, api, portal, job, read, advance }) {
     };
     const button = (id) => page.getByTestId(id + '-' + job.id);
     await page.clock.setFixedTime(new Date());
-    const response = await page.goto(portal + '/dashboard');
+    const response = await page.goto(portal + (paidReview ? '/jobs' : '/dashboard'));
     assert.equal(response.headers()['content-security-policy'], csp);
-    await button('run-start').waitFor();
-    const run = page.locator('[data-bn-run-item]');
-    assert.match(await run.innerText(), /\$300\.00/);
-    assert.ok((await run.innerText()).includes(job.job_number));
-    await capture('scheduled');
-    await activate(button('run-start'));
-    await button('run-finish').waitFor();
-    advance(40);
-    await page.clock.setFixedTime(new Date());
-    await activate(button('run-finish'));
-    await run.getByText('Done', { exact: true }).waitFor();
-    await capture('completed');
-    advance(1);
-    await page.clock.setFixedTime(new Date());
-    await activate(page.locator('a[href="/jobs"]:visible').first());
+    if (!paidReview) {
+      await button('run-start').waitFor();
+      const run = page.locator('[data-bn-run-item]');
+      assert.match(await run.innerText(), /\$300\.00/);
+      assert.ok((await run.innerText()).includes(job.job_number));
+      await capture('scheduled');
+      await activate(button('run-start'));
+      await button('run-finish').waitFor();
+      advance(40);
+      await page.clock.setFixedTime(new Date());
+      await activate(button('run-finish'));
+      await run.getByText('Done', { exact: true }).waitFor();
+      await capture('completed');
+      advance(1);
+      await page.clock.setFixedTime(new Date());
+      await activate(page.locator('a[href="/jobs"]:visible').first());
+    }
     const dialog = page.getByRole('alertdialog');
-    const cancel = page.getByTestId('jobs-mark-invoice-cancel');
-    const confirm = page.getByTestId('jobs-mark-invoice-confirm');
-    const trigger = button('jobs-invoice');
+    const cancel = page.getByTestId('jobs-mark-' + operation + '-cancel');
+    const confirm = page.getByTestId('jobs-mark-' + operation + '-confirm');
+    const trigger = button('jobs-' + operation);
     for (const visit of [1, 2]) {
       // Exercise touch first. Reopen with Enter so the tap highlight has
       // cleared before capturing the exact amount due for review.
       if (phone && visit === 2) await trigger.press('Enter');
       else await activate(trigger);
-      await dialog.getByText('Job value $300.00', { exact: true }).waitFor();
+      await dialog.getByText('Job value $' + (paidReview ? '280.01' : '300.00'), { exact: true }).waitFor();
+      if (paidReview) assert.match(await dialog.innerText(), /Verify payment separately/);
       assert.ok(await dialog.getByText('Customer · Sample Client', { exact: true }).isVisible());
       assert.ok(await dialog.getByText(job.title, { exact: true }).isVisible());
       assert.ok(await cancel.evaluate((el) => document.activeElement === el));
       assert.equal(reviews, visit);
-      assert.equal(writes.length, 2);
+      assert.equal(writes.length, expected.length - 1);
       if (visit === 1) {
         if (phone) await cancel.tap();
         else await page.keyboard.press('Escape');
@@ -173,11 +180,30 @@ export async function confirmWork({ width, api, portal, job, read, advance }) {
     }
     assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     assert.ok(await confirm.isEnabled());
-    await capture('invoice-review');
+    await capture(operation + '-review');
     await activate(confirm);
     await dialog.waitFor({ state: 'detached' });
-    await button('jobs-paid').waitFor();
     const share = page.getByTestId('jobs-share');
+    if (paidReview) {
+      await button('jobs-request-review').waitFor();
+      assert.ok(await share.isHidden());
+      if (phone) {
+        const error = page.getByTestId('jobs-action-error');
+        await error.waitFor();
+        assert.equal(
+          await error.innerText(),
+          `After refreshing, ${job.job_number} is marked paid. Verify the payment separately.`,
+        );
+      }
+      await page.getByText('Marked paid', { exact: true }).waitFor();
+      assert.ok(refreshed);
+      assert.ok(await trigger.isHidden());
+      await capture(phone ? 'paid-recovered' : 'marked-paid');
+      assert.deepEqual(writes, expected);
+      assert.deepEqual(errors, []);
+      return;
+    }
+    await button('jobs-paid').waitFor();
     if (phone) {
       const error = page.getByTestId('jobs-action-error');
       await error.filter({ hasText: /is invoiced\. Check the invoice before sharing\./ }).waitFor();
@@ -190,7 +216,7 @@ export async function confirmWork({ width, api, portal, job, read, advance }) {
     // Keep the synthetic link in memory. Never fetch, log, send or capture it.
     assert.ok(issuedLink && (await field.inputValue()) === issuedLink, 'Wrong invoice link');
     assert.match(await share.innerText(), /Nothing has been sent/);
-    assert.deepEqual(writes, [path, path, endpoint]);
+    assert.deepEqual(writes, expected);
     assert.deepEqual(errors, []);
   } catch (error) {
     if (errors.length) throw new Error(errors.join('\n'), { cause: error });
