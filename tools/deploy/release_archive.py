@@ -1,0 +1,104 @@
+"""Fetch one successful main build into a fresh directory outside the checkout."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import zipfile
+
+REPO = "DuganLabs/public"
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def api(path, binary=False):
+    data = subprocess.check_output(
+        ["gh", "api", "--hostname", "github.com", f"repos/{REPO}/actions/{path}"],
+        timeout=90, stderr=subprocess.DEVNULL,
+    )
+    return data if binary else json.loads(data)
+
+
+def extract(archive, dest, prefix="", single=None):
+    dest.mkdir()
+    seen = set()
+    with zipfile.ZipFile(archive) as z:
+        require(sum(i.file_size for i in z.infolist()) <= 256 * 1024**2, "Archive too large")
+        for item in z.infolist():
+            name = item.filename
+            if not name.startswith(prefix):
+                continue
+            member = name[len(prefix):]
+            if not member or (single and member != single):
+                continue
+            parts = member.removesuffix("/").split("/")
+            require(all(re.fullmatch(r"[a-zA-Z0-9_@+~-][a-zA-Z0-9_@+.~-]*", p) for p in parts)
+                    and name == item.orig_filename and member.casefold() not in seen
+                    and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFDIR if item.is_dir() else stat.S_IFREG)
+                    and parts[0].lower() not in ("functions", "wrangler.toml", "wrangler.json", "wrangler.jsonc"),
+                    "Unexpected archive member")
+            seen.add(member.casefold())
+            if not item.is_dir():
+                out = dest.joinpath(*parts)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with out.open("xb") as f:
+                    f.write(z.read(item))
+    if single:
+        require((dest / single).is_file(), "Missing selected file")
+
+
+def prepare(env):
+    target, source, run, digest = (env[k] for k in ("TARGET", "SOURCE", "RUN_ID", "ARCHIVE"))
+    require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and env["GITHUB_REF"] == "refs/heads/main"
+            and env["GITHUB_REPOSITORY"] == REPO, "Manual main dispatch only")
+    require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
+            and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
+    name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source,
+            "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
+    workflow = "ci" if name.startswith("dist-") else "greenput"
+    path = "runs/" + run
+    record = api(path)
+    require(record["id"] == int(run) and record["run_attempt"] == 1
+            and record["event"] == "push" and record["head_branch"] == "main"
+            and record["head_sha"] == source and record["conclusion"] == "success"
+            and record["status"] == "completed" and record["head_repository"]["full_name"] == REPO
+            and record["path"] == f".github/workflows/{workflow}.yml", "Expected successful main build")
+    pool = api(path + "/artifacts?per_page=100")
+    require(len(pool["artifacts"]) == pool["total_count"], "Incomplete artifact list")
+    root = Path(env["RUNNER_TEMP"]) / "promotion"
+    root.mkdir()
+    def download(label, filename, pin=None):
+        matches = [a for a in pool["artifacts"] if a["name"] == label]
+        require(len(matches) == 1 and not matches[0]["expired"], "Missing or ambiguous artifact")
+        a = matches[0]
+        require(0 < a["size_in_bytes"] < 100 * 1024**2, "Invalid artifact size")
+        data = api(f"artifacts/{int(a['id'])}/zip", True)
+        sha = hashlib.sha256(data).hexdigest()
+        require((pin is None or pin == sha) and a["digest"] == "sha256:" + sha, "Archive digest mismatch")
+        (root / filename).write_bytes(data)
+        print(label, a["id"], sha)
+
+    download(name, "build.zip", digest)
+    if target == "t4bs":
+        download("t4bs-review-" + source + "-1", "review.zip")
+        extract(root / "review.zip", root / "receipt", single="review.json")
+        extract(root / "build.zip", root / "t4bs-game", "t4bs-game/")
+        # Reconcile a co-selected Worker against its already deployed module.
+        plan = json.loads((root / "receipt/review.json").read_text())["plan"]
+        if plan["scope"] == "reconcile":
+            extract(root / "build.zip", root / "shared", "tenant-site-worker/", "index.js")
+    elif target == "greenput-app":
+        extract(root / "build.zip", root / "dist")
+        require((root / "dist/index.html").is_file() and not (root / "dist/_worker.js").exists(),
+                "Expected a static Pages build")
+    else:
+        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" else "", "index.js")
+
+
+if __name__ == "__main__":
+    prepare(os.environ)

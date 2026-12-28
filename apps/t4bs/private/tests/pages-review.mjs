@@ -78,8 +78,18 @@ export function prepare({ root, evidence, expected, archive, extracted, output }
   for (const key of ["commit", "run", "archive", "config", "manifest"]) {
     assert.equal(evidence[key], expected[key], "different " + key);
   }
-  assert.deepEqual(evidence.plan, { staging_apps: [], production_apps: [game], scope: "game-only" },
-    "unresolved deployment selection");
+  if (evidence.plan.scope === "reconcile" && expected.liveTenant) {
+    // The shared Worker must already serve the exact co-selected module.
+    // Neither a missing stage nor a forced or broader selection is accepted.
+    assert.deepEqual(evidence.plan, { staging_apps: ["tenant-site-worker"],
+      production_apps: ["tenant-site-worker", game], scope: "reconcile" });
+    assert.match(expected.liveTenant, digest);
+    assert.equal(sha(readFileSync(join(extracted, "shared/index.js"))), expected.liveTenant,
+      "co-selected tenant module differs from production");
+  } else {
+    assert.deepEqual(evidence.plan, { staging_apps: [], production_apps: [game], scope: "game-only" },
+      "unresolved deployment selection");
+  }
   assert.equal(sha(readFileSync(archive)), expected.archive, "archive changed");
   const config = readFileSync(join(root, directory, "wrangler.toml"));
   const manifest = readFileSync(join(root, directory, "deploy.json"));
