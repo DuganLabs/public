@@ -4,6 +4,7 @@
 //
 // Zero custom HTML/CSS outside BaseNative; zero secrets; zero Node-only builtins.
 import deployment from '../deploy.json' with { type: 'json' };
+import { pendingBusinessAccess } from './pendingbusiness-access.js';
 import { fontResponse } from './font-response.js';
 import { registrationRoute } from './registration-routes.js';
 import { publicationRoute } from './publication.js';
@@ -521,6 +522,9 @@ export function createTenantSiteWorker({
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
+      if (enablePrivateApps && url.hostname === 'app.pendingbusiness.com') {
+        return pendingBusinessAccess(request, env, { store, auth, nonce: newNonce() });
+      }
       if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/'))) {
         const registration = await registrationRoute(request, env, { store });
         if (registration) return registration;
