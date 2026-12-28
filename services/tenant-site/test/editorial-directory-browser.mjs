@@ -131,7 +131,8 @@ test('directory search and category use only published page text, with no stored
   }
 
   const context=await browser.newContext({ javaScriptEnabled:false, offline:true, serviceWorkers:'block', viewport:{width:320,height:720} });
-  t.after(() => context.close());
+  // Close this parent-scoped browser before the fixture database teardown.
+  try {
   const nav=[],blocked=[];
   await intercept(context,nav,blocked);
   const page=await context.newPage();
@@ -140,4 +141,5 @@ test('directory search and category use only published page text, with no stored
   assert.equal(await page.getByRole('searchbox').count(),0);
   assert.deepEqual(blocked,[]);
   assert.equal(writes(),baseline);
+  } finally { await context.close(); }
 });

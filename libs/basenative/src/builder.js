@@ -166,6 +166,20 @@ function eventWhen(item) {
   return html`${date}${range}${time}${item.place ? ' · ' + item.place : ''}`;
 }
 
+// Preserve published date, time, venue and summary in the accessible link.
+// If every visible field is identical, expose the public path for just the
+// tied destinations (never an author-supplied private or external link).
+function articleListRows(items) {
+  const normalize=value=>String(value??'').normalize().trim().replace(/\s+/g,' ').toLowerCase();
+  const key=item=>JSON.stringify([item.title,item.subjectDate,item.endDate,item.startTime,item.endTime,item.timeZone,
+    item.place,item.category,item.detail,item.summary].map(normalize));
+  const counts=new Map();
+  for(const item of items) counts.set(key(item),(counts.get(key(item))??0)+1);
+  return items.map(item=>({title:item.title,href:item.href,detail:html`
+    ${item.subjectDate?html`${eventWhen(item)} · `:item.place||item.detail?html`${item.category??''} · ${item.detail??item.place} · `:''}${item.summary}
+    ${counts.get(key(item))>1 && /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.href)?html` · ${item.href}`:''}` }));
+}
+
 export const COMPOSITE_REGISTRY = Object.freeze({
   'article-list': composite('article-list', 'Linked editorial summaries in reading order', (props = {}, ctx = {}) => html`
     ${props.pageTitle ? bnSection({ heading: props.pageTitle, headingLevel: 1, content: html`<p>${props.description}</p>` }) : ''}
@@ -176,11 +190,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
         nonce: 'BN_DIRECTORY_NONCE', introduction: false,
         empty: 'Try a different name or area, or clear the filters to see all listings.',
       })
-      : bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: (props.items ?? []).map(item => ({
-        title: item.title, href: item.href, detail: item.subjectDate
-          ? html`${eventWhen(item)} · ${item.summary}`
-          : html`${item.place || item.detail ? html`${item.category ?? ''} · ${item.detail ?? item.place} · ` : ''}${item.summary}`,
-      })) })}`),
+      : bnGroupedList({ heading: props.heading, ariaLabel: props.heading, items: articleListRows(props.items ?? []) })}`),
   article: composite('article', 'Article with byline, category, summary and plain-text body', (props = {}) =>
     bnSection({ variant: 'prose', heading: props.title || 'Article', headingLevel: 1,
       content: html`<p>${props.categoryHref?html`<a href="${safeHref(props.categoryHref)}">${props.category}</a>`:props.category} · By ${props.authorHref?html`<a href="${safeHref(props.authorHref)}">${props.author}</a>`:props.author}</p>

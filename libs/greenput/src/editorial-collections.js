@@ -274,7 +274,9 @@ export function collectionManifest(manifest, path, { registry, now = Date.now(),
     description = 'Browse projects by date, starting with the most recent.';
     heading = 'Selected work';
   } else {
-    records.sort((a,b) => (b.releaseAt ?? '').localeCompare(a.releaseAt ?? '') || byTitle(a,b));
+    // Preserve the immutable editorial entry order, latest additions first.
+    // Editing or canceling an older record never claims a newer publication.
+    records.reverse();
     description = 'Read the latest published articles.';
     heading = 'Articles';
   }

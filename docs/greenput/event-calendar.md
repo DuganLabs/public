@@ -35,3 +35,5 @@ The Worker test can also use the exact local dry-run bundle by setting
 boundaries, a fractional offset in Intl fallback, organizer-zone precedence,
 revalidation, invalid records and tenant isolation. These fixtures do not
 establish VisitNorthwood's location or actual event facts.
+
+A saved calendar or directory address can outlive its final listed entry. The response stays HTTP 404 and unindexed; it offers the generated public article list only when that list exists in the currently released site. The recovery page does not reveal the earlier listing's dates, organizer or venue. Later article summaries are shown newest-addition first; edits and cancellations retain the existing URL and do not claim a new entry position. Repeated event titles retain the reviewed date, organizer clock, zone, venue and summary in the link name. Only otherwise identical public rows add their own visible destination path; correcting one occurrence removes the extra path while the others remain readable.
