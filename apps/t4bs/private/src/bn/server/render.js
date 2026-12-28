@@ -197,7 +197,8 @@ function renderView(ctx) {
  * }} ctx
  * @param {{ js: string, css: string[] }} assets
  */
-export function renderPage(ctx, assets) {
+export function renderPage(ctx, assets, playHost = false) {
+  const origin = playHost ? "https://play.t4bs.com" : PRIVATE_ORIGIN;
   const headerCtx = {
     route: ctx.route,
     user: ctx.user,
@@ -231,7 +232,7 @@ export function renderPage(ctx, assets) {
   const layoutCtx = {
     title: TITLES[ctx.route] ?? TITLES["home"],
     description: SITE_DESCRIPTION,
-    canonicalUrl: `${PRIVATE_ORIGIN}${ctx.pathname}`,
+    canonicalUrl: `${origin}${ctx.pathname}`,
     route: ctx.route,
     cssAssets: assets.css,
     jsAsset: assets.js,
@@ -239,7 +240,7 @@ export function renderPage(ctx, assets) {
     ssrStateJson: safeJson(ssrState),
   };
 
-  const wrapped = render(layoutHtml, layoutCtx);
+  const wrapped = render(playHost ? layoutHtml.replaceAll(PRIVATE_ORIGIN, origin) : layoutHtml, layoutCtx);
 
   // <script> tags with `type="module"` are deliberately not processed
   // by @basenative/server (it skips non-JSON scripts to avoid attribute

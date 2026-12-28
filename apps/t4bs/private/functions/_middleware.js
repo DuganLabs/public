@@ -9,9 +9,23 @@
 import { shouldRenderSsr } from "../src/bn/route-table.js";
 import { renderSsr } from "./_shared/ssr.js";
 import { harden } from "./_shared/security.js";
+import { tenantPlay } from "./_shared/tenant-play.js";
 import { ownerLoginUrl } from "./_shared/owner-session.js";
 
 export const onRequest = async (ctx) => {
+  if (new URL(ctx.request.url).hostname !== "play.t4bs.com") return renderRequest(ctx);
+  try {
+    const response = await tenantPlay(ctx, renderRequest);
+    // The passkey form carries a nonce-bound script policy from the Worker.
+    return response.headers.has("content-security-policy") ? response : harden(response, { request: ctx.request });
+  } catch {
+    return harden(new Response(null, { status: 503, headers: {
+      "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex",
+    } }), { request: ctx.request });
+  }
+};
+
+const renderRequest = async (ctx) => {
   const { request, next } = ctx;
   const url = new URL(request.url);
 
@@ -61,13 +75,13 @@ async function renderError(ctx, err) {
     route: "not-found",
     pathname: url.pathname,
     user: null,
-    error: String(err?.message || err || "render failed"),
+    error: ctx.env.PLAY_USER ? "Please try again." : String(err?.message || err || "render failed"),
     daily: null,
     play: null,
     submit: { existingCategories: [] },
     moderate: { pending: null, forbidden: false },
     admin: { elevated: null, currentHandle: null, forbidden: false },
-  }, assets);
+  }, assets, !!ctx.env.PLAY_USER);
   return new Response(html, {
     status: 500,
     headers: {

@@ -56,7 +56,7 @@ export const onRequestPost = async ({ request, env }) => {
   if (typeof grid !== "string" || grid.length === 0 || grid.length > 1024) return error("bad-grid", 400);
 
   const id = shortId();
-  const cards = d1ShareCards(env.DB);
+  const cards = d1ShareCards(env.DB, !!env.PLAY_USER);
 
   await cards.create({
     id,

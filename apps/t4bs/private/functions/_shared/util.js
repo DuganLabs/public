@@ -24,6 +24,7 @@ export async function readJson(request) {
 /* The signed-in game user: the shared /owner passkey session, resolved by the
    hub (./owner-session.js, t4bs/T7). null when signed out. */
 export async function currentUser(request, env) {
+  if (new URL(request.url).hostname === "play.t4bs.com") return env.PLAY_USER ?? null;
   return await ownerUser(request, env);
 }
 
@@ -39,9 +40,9 @@ export function isModerator(user)    { const r = getRole(user); return r === "ad
 
 // Identical scope on the server-rendered page and the client boot path.
 // Never expose a game row id or use browser progress as authorization.
-export async function publicPlayer(user, _env) {
+export async function publicPlayer(user, env) {
   if (!user?.id) return null;
-  const namespace = "private-progress:";
+  const namespace = env.PLAY_USER ? "play-progress:" : "private-progress:";
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(namespace + user.id));
   return {
     progress: Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join(""),

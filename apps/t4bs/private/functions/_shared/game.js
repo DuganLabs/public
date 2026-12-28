@@ -16,7 +16,7 @@ export function gameEngine(env, playerKey = null) {
   const dailies = d1Dailies(env.DB);
   return createEngine({
     puzzles: d1Puzzles(env.DB),
-    sessions: d1Sessions(env.DB, playerKey),
+    sessions: d1Sessions(env.DB, env.PLAY_USER, playerKey),
     onFinish: async ({ state, outcome }) => {
       if (state.mode !== "daily" || !state.playerKey || !state.day) return;
       await dailies.record({

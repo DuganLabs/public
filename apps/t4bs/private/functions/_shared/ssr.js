@@ -120,7 +120,7 @@ export async function renderSsr({ request, env }) {
     pathname: url.pathname,
     user,
     daily: fetched.daily,
-    error: dataError ? String(dataError?.message || dataError) : null,
+    error: dataError ? env.PLAY_USER ? "Please try again." : String(dataError?.message || dataError) : null,
     play: fetched.play,
     submit: {
       existingCategories: fetched.categories,
@@ -139,7 +139,7 @@ export async function renderSsr({ request, env }) {
   };
 
   const assets = await assetsPromise;
-  const html = renderPage(ctx, assets);
+  const html = renderPage(ctx, assets, !!env.PLAY_USER);
 
   /* `private` keeps shared caches (CDN, ISP) out so per-user content
      (the header, the streak, today's played-or-not) stays user-private;
