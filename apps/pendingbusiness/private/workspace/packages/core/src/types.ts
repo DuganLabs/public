@@ -89,6 +89,8 @@ export interface Situation {
   liabilities: Liability[];
   /** Sum of liability minimum payments plus `HouseholdProfile.monthlyLivingExpenses`. */
   fixedObligationsMonthly: number;
+  /** A legacy expense failed validation before adding the minimums. */
+  unverifiedLivingExpenses?: true;
   liquidityFloorMonthly: number;
   kidsCount: number;
   augustaDays: number;
@@ -106,7 +108,16 @@ export interface Waterfall {
   taxReserve: number;
   fixedObligations: number;
   liquidityReserve: number;
-  debtAvalanche: { liabilityId: number | null; amount: number };
+  debtAvalanche: {
+    /** The single ID only for a one-target allocation. */
+    liabilityId: number | null;
+    /** Sum of the ordered preview rows. */
+    amount: number;
+    allocations: { liabilityId: number; amount: number }[];
+    /** Reserved minimums could not be verified against fixed obligations. */
+    withheld?: 'minimums';
+  };
+  /** End-of-preview remainder, retained under the historical field name. */
   discretionary: number;
   /**
    * The amount by which reserves and obligations exceed gross in, as a

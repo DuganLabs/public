@@ -1,10 +1,13 @@
 import type { Env } from '../env.js';
 import { sessionUserId, authRequired } from '../auth/session.js';
-import { routeCash } from '@pendingbusiness/core';
+import {
+  isScenarioAmount,
+  MAX_SCENARIO_INPUT,
+  monthlyReserveIssue,
+  routeCash,
+} from '@pendingbusiness/core';
+import { jsonError } from './onboarding.js';
 import { loadSituation } from './situation.js';
-
-/** Mirrored in apps/site/src/main.ts as MAX_SCENARIO_INPUT for the live preview. */
-const MAX_SCENARIO_INPUT = 1_000_000;
 
 export async function listScenarios(request: Request, env: Env): Promise<Response> {
   const userId = await sessionUserId(request, env);
@@ -61,35 +64,24 @@ export async function postScenario(request: Request, env: Env): Promise<Response
     persist?: unknown;
   };
 
-  if (
-    typeof greenputMonthlyNet !== 'number' ||
-    !Number.isFinite(greenputMonthlyNet) ||
-    greenputMonthlyNet < 0 ||
-    greenputMonthlyNet > MAX_SCENARIO_INPUT
-  ) {
+  if (!isScenarioAmount(greenputMonthlyNet)) {
     return Response.json(
       {
         error: {
           code: 'INVALID_INPUT',
-          message: `greenputMonthlyNet must be a number between 0 and ${MAX_SCENARIO_INPUT}.`,
+          message: `greenputMonthlyNet must be between 0 and ${MAX_SCENARIO_INPUT} with at most two decimal places.`,
           field: 'greenputMonthlyNet',
         },
       },
       { status: 400 },
     );
   }
-  if (
-    oneTimeIncome !== undefined &&
-    (typeof oneTimeIncome !== 'number' ||
-      !Number.isFinite(oneTimeIncome) ||
-      oneTimeIncome < 0 ||
-      oneTimeIncome > MAX_SCENARIO_INPUT)
-  ) {
+  if (oneTimeIncome !== undefined && !isScenarioAmount(oneTimeIncome)) {
     return Response.json(
       {
         error: {
           code: 'INVALID_INPUT',
-          message: `oneTimeIncome must be a number between 0 and ${MAX_SCENARIO_INPUT}.`,
+          message: `oneTimeIncome must be between 0 and ${MAX_SCENARIO_INPUT} with at most two decimal places.`,
           field: 'oneTimeIncome',
         },
       },
@@ -121,6 +113,17 @@ export async function postScenario(request: Request, env: Env): Promise<Response
     );
   }
 
+  const issue = monthlyReserveIssue(situation);
+  if (issue) {
+    const name =
+      issue === 'monthlyLivingExpenses' ? 'monthly living expenses' : 'the monthly liquidity floor';
+    return jsonError(
+      409,
+      'UNVERIFIED_RESERVE',
+      `Check ${name} in Settings. Enter a non-negative amount up to $1,000,000 with at most two decimal places.`,
+      issue,
+    );
+  }
   const inputs =
     oneTimeIncome === undefined ? { greenputMonthlyNet } : { greenputMonthlyNet, oneTimeIncome };
   const result = routeCash(situation, inputs);
@@ -133,7 +136,21 @@ export async function postScenario(request: Request, env: Env): Promise<Response
       .run();
   }
 
-  return Response.json(result);
+  // Another tab can edit a balance after the dashboard loads. Describe only
+  // the targets used in this calculation, outside the stored comparison.
+  const targets = new Set(result.waterfall.debtAvalanche.allocations.map(row => row.liabilityId));
+  const targetBalances = situation.liabilities
+    .filter(row => row.userId === userId && targets.has(row.id))
+    .map(({ id, label, principal, rateApr, minPaymentMonthly }) => ({
+      id,
+      label,
+      principal,
+      rateApr,
+      minPaymentMonthly,
+    }));
+  return Response.json(targetBalances.length ? { ...result, targetBalances } : result, {
+    headers: { 'Cache-Control': 'private, no-store' },
+  });
 }
 
 /**

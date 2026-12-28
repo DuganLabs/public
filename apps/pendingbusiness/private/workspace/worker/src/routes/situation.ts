@@ -1,8 +1,11 @@
 import type { Env } from '../env.js';
 import { sessionUserId, authRequired } from '../auth/session.js';
-import type { IncomeSource, Liability, Situation } from '@pendingbusiness/core';
+import type { IncomeSource, Situation } from '@pendingbusiness/core';
+import { loadLiabilities } from './liabilities.js';
 import {
   nextTaxThreshold,
+  isLiabilityAmount,
+  isScenarioAmount,
   stackedMarginal,
   bracketsFor,
   FILING_LABELS,
@@ -121,20 +124,7 @@ export async function loadSituation(env: Env, userId: number): Promise<Situation
       has_401k_match: number;
     }>();
 
-  const liabilityRows = await env.DB.prepare(
-    'SELECT id, user_id, label, principal, rate_apr, min_payment_monthly, type, priority FROM liabilities WHERE user_id = ? ORDER BY priority, rate_apr DESC',
-  )
-    .bind(userId)
-    .all<{
-      id: number;
-      user_id: number;
-      label: string;
-      principal: number;
-      rate_apr: number;
-      min_payment_monthly: number;
-      type: string;
-      priority: number;
-    }>();
+  const liabilities = await loadLiabilities(env, userId);
 
   const incomeSources: IncomeSource[] = incomeRows.results.map(r => ({
     id: r.id,
@@ -146,22 +136,18 @@ export async function loadSituation(env: Env, userId: number): Promise<Situation
     has401kMatch: r.has_401k_match === 1,
   }));
 
-  const liabilities: Liability[] = liabilityRows.results.map(r => ({
-    id: r.id,
-    userId: r.user_id,
-    label: r.label,
-    principal: r.principal,
-    rateApr: r.rate_apr,
-    minPaymentMonthly: r.min_payment_monthly,
-    type: r.type as Liability['type'],
-    priority: r.priority,
-  }));
-
   // Minimum debt payments plus the household's living expenses. Every figure
   // below comes from the user's own row — nothing in this function is a
   // literal (situation.test.ts reads this file and checks).
+  const living = household.monthlyLivingExpenses;
+  const validLiving = isScenarioAmount(living);
   const fixedObligationsMonthly =
-    liabilities.reduce((s, l) => s + l.minPaymentMonthly, 0) + household.monthlyLivingExpenses;
+    validLiving && liabilities.every(l => isLiabilityAmount(l.minPaymentMonthly))
+      ? liabilities.reduce(
+          (cents, l) => cents + Math.round(l.minPaymentMonthly * 100),
+          Math.round(living * 100),
+        ) / 100
+      : liabilities.reduce((total, l) => total + l.minPaymentMonthly, living);
 
   return {
     userId: userRow.id,
@@ -170,6 +156,7 @@ export async function loadSituation(env: Env, userId: number): Promise<Situation
     incomeSources,
     liabilities,
     fixedObligationsMonthly,
+    ...(!validLiving && { unverifiedLivingExpenses: true as const }),
     liquidityFloorMonthly: household.liquidityFloorMonthly,
     kidsCount: household.kidsCount,
     augustaDays: household.augustaDays,

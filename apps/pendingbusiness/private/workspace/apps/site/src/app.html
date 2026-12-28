@@ -7,6 +7,7 @@
     <meta name="description" content="PendingBusiness — treasury OS dashboard." />
     <meta name="color-scheme" content="light dark" />
     <!--brand:theme-color-->
+    <script src="/bn-appearance.js"></script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PendingBusiness" />
     <meta property="og:title" content="Dashboard · PendingBusiness" />
@@ -41,7 +42,7 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <!--brand:mask-icon-->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -49,6 +50,7 @@
     <link rel="canonical" href="https://pendingbusiness.com/app" />
     <link rel="stylesheet" href="/brand.pendingbusiness.css" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/bn-appearance.css" />
   </head>
   <body data-bn-page="app">
     <a class="skip" href="#main">Skip to content</a>
@@ -131,13 +133,31 @@
           Scenario runner
           <small>tax reserve &middot; fixed &middot; liquidity floor &middot; avalanche</small>
         </h2>
-        <p>Route one month of income and watch where every dollar lands.</p>
-        <form id="scenario-form" novalidate>
+        <p id="scenario-help">
+          Enter income in dollars with up to two decimal places. Fixed obligations include each
+          monthly minimum. To cap extra payments, this preview assumes the full minimum could reduce
+          principal. Remaining funds go to the next eligible debt in APR order. Exact payoff amounts
+          are unknown. Saving keeps a copy for comparison. No payment is made.
+        </p>
+        <form
+          id="scenario-form"
+          method="post"
+          action="/app"
+          aria-labelledby="scenario-heading"
+          aria-describedby="scenario-help"
+          novalidate
+        >
           <!--bn:scenario-fields-->
           <output id="scenario-status" aria-live="polite"></output>
         </form>
 
         <figure data-bn="waterfall" id="waterfall">
+          <output
+            id="allocation-note"
+            for="greenput-input onetime-input"
+            aria-label="Allocation check"
+            aria-live="polite"
+          ></output>
           <div id="waterfall-rows"></div>
           <dl data-bn="waterfall-meta">
             <div>
@@ -302,11 +322,7 @@
       </aside>
     </main>
 
-    <footer>
-      <p>
-        <small>PendingBusiness &middot; DuganLabs &middot; <time datetime="2026">2026</time></small>
-      </p>
-    </footer>
+    <!--bn:site-footer-->
 
     <script type="module" src="/main.js"></script>
   </body>

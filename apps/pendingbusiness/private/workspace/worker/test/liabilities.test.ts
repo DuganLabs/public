@@ -10,6 +10,7 @@ import {
   deleteLiability,
 } from '../src/routes/liabilities.js';
 import { loadSituation } from '../src/routes/situation.js';
+import { postScenario, listScenarios } from '../src/routes/scenario.js';
 import type { Env } from '../src/env.js';
 import { LIABILITY_TYPES } from '@pendingbusiness/core';
 import { createSqliteD1, signIn, type SqliteD1 } from './helpers/sqlite-d1.js';
@@ -108,17 +109,107 @@ describe('/api/liabilities', () => {
     expect(situation?.fixedObligationsMonthly).toBe(120); // + 0 living expenses for a new user
   });
 
-  it('lists in avalanche order: priority first, then APR descending', async () => {
+  it.each(['principal', 'minPaymentMonthly'])(
+    'rejects fractional cents on creation and edit of %s',
+    async field => {
+      const invalid = await postLiability(req('POST', { ...VALID, [field]: 0.001 }, mallory), env);
+      expect(invalid.status).toBe(400);
+      expect(await invalid.json()).toMatchObject({
+        error: { field, message: expect.stringMatching(/decimal places/) },
+      });
+      expect((await loadSituation(env, malloryId))?.liabilities).toEqual([]);
+      const row = { ...VALID, principal: 10_000_000, minPaymentMonthly: 0.29 };
+      const created = await postLiability(req('POST', row, mallory), env);
+      expect(created.status).toBe(201);
+      const { liability } = (await created.json()) as Envelope;
+      const params = { id: String(liability?.id) };
+      const edit = await patchLiability(
+        req('PATCH', { [field]: 1.989 }, mallory),
+        env,
+        ctx,
+        params,
+      );
+      expect(edit.status).toBe(400);
+      expect(await edit.json()).toMatchObject({ error: { field } });
+      expect((await loadSituation(env, malloryId))?.liabilities).toMatchObject([row]);
+      const corrected = await patchLiability(
+        req('PATCH', { [field]: 0 }, mallory),
+        env,
+        ctx,
+        params,
+      );
+      expect(corrected.status).toBe(200);
+    },
+  );
+
+  it('explains a legacy minimum, preserves that snapshot and resumes rollover after correction', async () => {
+    for (const [label, principal, rateApr] of [
+      ['First', 500, 0.12],
+      ['Second', 100, 0.06],
+    ] as const) {
+      const added = await postLiability(
+        req('POST', { ...VALID, label, principal, rateApr, minPaymentMonthly: 0 }, mallory),
+        env,
+      );
+      expect(added.status).toBe(201);
+    }
+    const saved = await loadSituation(env, malloryId);
+    const first = saved!.liabilities[0]!.id;
+    d1.raw.prepare('UPDATE liabilities SET min_payment_monthly=0.001 WHERE id=?').run(first);
+    const preview = async (persist: boolean) => {
+      const response = await postScenario(
+        req('POST', { greenputMonthlyNet: 0, oneTimeIncome: 600.01, persist }, mallory),
+        env,
+      );
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const held = await preview(true);
+    expect(held).toMatchObject({
+      waterfall: {
+        debtAvalanche: { withheld: 'minimums', amount: 0, allocations: [] },
+        discretionary: 600.01,
+      },
+    });
+    expect((await loadSituation(env, malloryId))?.liabilities[0]?.minPaymentMonthly).toBe(0.001);
+    const repair = await patchLiability(
+      req('PATCH', { minPaymentMonthly: 0.29 }, mallory),
+      env,
+      ctx,
+      { id: String(first) },
+    );
+    expect(repair.status).toBe(200);
+    expect(await preview(false)).toMatchObject({
+      waterfall: {
+        fixedObligations: 0.29,
+        debtAvalanche: { amount: 599.71, allocations: [{ amount: 499.71 }, { amount: 100 }] },
+        discretionary: 0.01,
+      },
+    });
+    const history = await listScenarios(req('GET', undefined, mallory), env);
+    expect(await history.json()).toMatchObject({ scenarios: [{ result: held }] });
+  });
+
+  it('uses the preview order in Settings and the dashboard, including both tie breakers', async () => {
     await postLiability(req('POST', { ...VALID, label: 'Low APR', rateApr: 0.05 }, mallory), env);
     await postLiability(req('POST', { ...VALID, label: 'High APR', rateApr: 0.29 }, mallory), env);
     await postLiability(
-      req('POST', { ...VALID, label: 'Pinned', rateApr: 0.01, priority: 1 }, mallory),
+      req('POST', { ...VALID, label: 'Lowest APR', rateApr: 0.01, priority: 1 }, mallory),
       env,
     );
+    for (const label of ['Earlier tie', 'Later tie']) {
+      await postLiability(
+        req('POST', { ...VALID, label, rateApr: 0.29, priority: 2 }, mallory),
+        env,
+      );
+    }
     const { liabilities } = (await (
       await listLiabilities(req('GET', undefined, mallory), env)
     ).json()) as Envelope;
-    expect(liabilities?.map(l => l.label)).toEqual(['Pinned', 'High APR', 'Low APR']);
+    const order = ['Earlier tie', 'Later tie', 'High APR', 'Low APR', 'Lowest APR'];
+    expect(liabilities?.map(l => l.label)).toEqual(order);
+    const situation = await loadSituation(env, malloryId);
+    expect(situation?.liabilities).toEqual(liabilities);
   });
 
   it('PATCH updates only the fields sent', async () => {

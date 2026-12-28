@@ -11,22 +11,32 @@ import type { Env } from '../src/env.js';
  * fake reports whatever `changes` it is told to — so the per-user isolation
  * of the delete lives in tenancy.test.ts, where rows are modelled.
  *
- * (test/scenario.test.js beside this file is a node:test script that vitest's
- * `test/**\/*.test.ts` include never runs; it is not the harness the pipeline
- * executes.)
+ * The adjacent node:test script exercises the same production calculation.
+ * This Vitest suite also checks the actual Worker request and response.
  */
 
 interface Fake {
   env: Env;
   prepared: string[];
+  snapshots: string[];
 }
 
-function fake(opts: { session?: boolean; deleteChanges?: number } = {}): Fake {
+function fake(
+  opts: {
+    session?: boolean;
+    expenses?: number;
+    floor?: number;
+    deleteChanges?: number;
+    liabilities?: Record<string, number | string>[];
+  } = {},
+): Fake {
   const prepared: string[] = [];
+  const snapshots: string[] = [];
   const session = opts.session ?? true;
   let nextSql = '';
   const stmt = {
-    bind() {
+    bind(...args: unknown[]) {
+      if (nextSql.startsWith('INSERT INTO scenarios')) snapshots.push(String(args[3]));
       return stmt;
     },
     first: async () => {
@@ -43,8 +53,8 @@ function fake(opts: { session?: boolean; deleteChanges?: number } = {}): Fake {
           // The household profile (0006_household_profile.sql), on the row
           // rather than in the worker; the shortfall fixture below adds up
           // from these.
-          monthly_living_expenses: 5_000,
-          liquidity_floor_monthly: 200,
+          monthly_living_expenses: opts.expenses ?? 5_000,
+          liquidity_floor_monthly: opts.floor ?? 200,
           kids_count: 3,
           augusta_days: 14,
           augusta_daily_rate: 350,
@@ -70,6 +80,7 @@ function fake(opts: { session?: boolean; deleteChanges?: number } = {}): Fake {
         };
       }
       if (nextSql.includes('FROM liabilities')) {
+        if (opts.liabilities) return { results: opts.liabilities };
         return {
           results: [
             {
@@ -101,6 +112,7 @@ function fake(opts: { session?: boolean; deleteChanges?: number } = {}): Fake {
   } as unknown as D1Database;
   return {
     prepared,
+    snapshots,
     env: {
       DB,
       ASSETS: {} as Fetcher,
@@ -135,6 +147,129 @@ const inserts = (f: Fake): string[] =>
   f.prepared.filter(s => s.startsWith('INSERT INTO scenarios'));
 
 describe('POST /api/scenario — persist flag', () => {
+  it('refuses an unverified household reserve before preview or save', async () => {
+    for (const [field, records] of [
+      ['monthlyLivingExpenses', { expenses: 915.254 }],
+      ['liquidityFloorMonthly', { floor: 105.001 }],
+    ] as const) {
+      for (const persist of [false, true]) {
+        const f = fake(records);
+        const res = await postScenario(post({ greenputMonthlyNet: 8000, persist }), f.env);
+        expect(res.status).toBe(409);
+        const body = await res.json();
+        expect(body).toMatchObject({ error: { code: 'UNVERIFIED_RESERVE', field } });
+        expect(body).not.toHaveProperty('waterfall');
+        expect(inserts(f)).toEqual([]);
+      }
+    }
+  });
+
+  it('rejects each fractional-cent field before reading balances or saving a snapshot', async () => {
+    for (const field of ['greenputMonthlyNet', 'oneTimeIncome']) {
+      for (const persist of [false, true]) {
+        const f = fake();
+        const res = await postScenario(
+          post({ greenputMonthlyNet: 0, [field]: 0.009, persist }),
+          f.env,
+        );
+        expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({
+          error: {
+            code: 'INVALID_INPUT',
+            field,
+            message: expect.stringContaining('decimal places'),
+          },
+        });
+        expect(f.prepared.some(sql => sql.includes('FROM liabilities'))).toBe(false);
+        expect(inserts(f)).toEqual([]);
+      }
+    }
+  });
+
+  it('accepts two exact-cent inputs without saving the preview', async () => {
+    const f = fake();
+    const res = await postScenario(post({ greenputMonthlyNet: 0.29, oneTimeIncome: 0.1 }), f.env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ waterfall: { grossIn: 0.39 } });
+    expect(inserts(f)).toEqual([]);
+  });
+
+  it('rolls the next cent after reserving each minimum and leaves only the excess unallocated', async () => {
+    // Reverse APR order and priority deliberately. The paid balance comes
+    // first by APR but cannot absorb any of the remaining cash.
+    const base = { user_id: 1, type: 'cc', min_payment_monthly: 0, priority: 1 };
+    const second = { ...base, id: 2, label: 'Second', principal: 10.01, rate_apr: 0.06 };
+    const first = { ...base, id: 3, label: 'First', principal: 9600, rate_apr: 0.18, priority: 2 };
+    const paid = { ...base, id: 1, label: 'Paid', principal: 0, rate_apr: 0.25 };
+    const reserved = { minimum: 80, nextMinimum: 0.01, fixed: 5080.01, firstExtra: 9520 };
+    const zero = { minimum: 0, nextMinimum: 0, fixed: 5000, firstExtra: 9600 };
+    for (const fixture of [
+      { ...reserved, income: 14800.02, nextExtra: 0.01, total: 9520.01, excess: 0 },
+      { ...reserved, income: 14810.02, nextExtra: 10, total: 9530, excess: 0.01 },
+      { ...zero, income: 14810.02, nextExtra: 10.01, total: 9610.01, excess: 0.01 },
+    ]) {
+      const { minimum, nextMinimum, fixed, income, firstExtra, nextExtra, total, excess } = fixture;
+      const f = fake({
+        liabilities: [
+          { ...second, min_payment_monthly: nextMinimum },
+          { ...first, min_payment_monthly: minimum },
+          paid,
+        ],
+      });
+      const response = await postScenario(
+        post({ greenputMonthlyNet: 0, oneTimeIncome: income }),
+        f.env,
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        waterfall: {
+          grossIn: income,
+          fixedObligations: fixed,
+          liquidityReserve: 200,
+          debtAvalanche: {
+            liabilityId: null,
+            amount: total,
+            allocations: [
+              { liabilityId: 3, amount: firstExtra },
+              { liabilityId: 2, amount: nextExtra },
+            ],
+          },
+          discretionary: excess,
+          shortfall: 0,
+        },
+      });
+      expect(f.prepared.some(sql => /^(INSERT|UPDATE|DELETE)\b/i.test(sql))).toBe(false);
+    }
+  });
+
+  it('only describes allocated balances on the response and keeps labels out of history', async () => {
+    const base = { user_id: 1, type: 'cc', min_payment_monthly: 10, priority: 1 };
+    const f = fake({
+      liabilities: [
+        { ...base, id: 1, label: 'Unallocated', principal: 200, rate_apr: 0.05 },
+        { ...base, id: 2, label: 'Changed card', principal: 100, rate_apr: 0.12 },
+      ],
+    });
+    for (const persist of [false, true]) {
+      const response = await postScenario(
+        post({ greenputMonthlyNet: 0, oneTimeIncome: 5310, persist }),
+        f.env,
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      const { targetBalances, ...result } = (await response.json()) as Record<string, unknown>;
+      expect(targetBalances).toEqual([
+        { id: 2, label: 'Changed card', principal: 100, rateApr: 0.12, minPaymentMonthly: 10 },
+      ]);
+      expect(result).toMatchObject({
+        waterfall: { debtAvalanche: { allocations: [{ liabilityId: 2, amount: 90 }] } },
+      });
+      expect(f.snapshots.map(json => JSON.parse(json))).toEqual(persist ? [result] : []);
+      expect(f.snapshots.join('')).not.toContain('Changed card');
+    }
+    expect(f.prepared.filter(sql => sql.includes('FROM liabilities'))).toHaveLength(2);
+  });
+
   it('computes without writing a row when persist is omitted (the live preview)', async () => {
     const f = fake();
     const res = await postScenario(post({ greenputMonthlyNet: 5000 }), f.env);

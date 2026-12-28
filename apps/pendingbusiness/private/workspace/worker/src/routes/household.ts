@@ -7,7 +7,7 @@
  */
 import type { Env } from '../env.js';
 import { sessionUserId, authRequired } from '../auth/session.js';
-import type { HouseholdProfile } from '@pendingbusiness/core';
+import { isScenarioAmount, type HouseholdProfile } from '@pendingbusiness/core';
 import { jsonError } from './onboarding.js';
 import { numberField, type NumberBounds } from './fields.js';
 
@@ -126,6 +126,17 @@ export async function patchHousehold(request: Request, env: Env): Promise<Respon
     );
     if (checked.message !== undefined)
       return jsonError(400, 'INVALID_INPUT', checked.message, field);
+    if (
+      (field === 'monthlyLivingExpenses' || field === 'liquidityFloorMonthly') &&
+      !isScenarioAmount(checked.value)
+    ) {
+      return jsonError(
+        400,
+        'INVALID_INPUT',
+        `${field} must have at most two decimal places.`,
+        field,
+      );
+    }
     updates.push({ column: HOUSEHOLD_COLUMNS[field], value: checked.value });
   }
   if (updates.length === 0) {

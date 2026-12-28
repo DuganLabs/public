@@ -131,12 +131,9 @@ function redirectToOnboarding(): void {
 /**
  * Navigate away immediately, deferring past `DOMContentLoaded` if the
  * document is still parsing. A 401/403 interception can fire this during
- * initial page load (a signed-out visit to /app or /welcome) —
- * assigning `location.href` at that point raced the page's
- * `@view-transition { navigation: auto }` opt-in and threw an uncaught
- * `InvalidStateError` (see styles.css's `prefers-reduced-motion` guard for
- * the other half of this fix). `replace` also keeps the auth bounce out of
- * history, so back doesn't return to the page that never rendered.
+ * initial page load (a signed-out visit to /app or /welcome).
+ * Wait until the document is ready and keep the auth bounce out of
+ * history so back doesn't return to a page that never rendered.
  * Exported so other load-time redirects (welcome.ts's onboarding bootstrap)
  * share the same guard.
  */

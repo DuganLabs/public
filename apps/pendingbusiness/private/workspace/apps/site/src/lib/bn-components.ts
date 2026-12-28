@@ -130,12 +130,12 @@ export function renderDialog(opts: RenderDialogOptions = {}): string {
   const closeBtn = closable
     ? '<button data-bn="dialog-close" aria-label="Close" type="button">&times;</button>'
     : '';
-  const headerHtml = `<div data-bn="dialog-header">${opts.title ? `<h2 data-bn="dialog-title" id="${titleId}">${escapeText(opts.title)}</h2>` : ''}${closeBtn}</div>`;
+  const headerHtml = `<header data-bn="dialog-header">${opts.title ? `<h2 data-bn="dialog-title" id="${titleId}">${escapeText(opts.title)}</h2>` : ''}${closeBtn}</header>`;
   const descHtml = opts.description
     ? `<p data-bn="dialog-description" id="${descId}">${escapeText(opts.description)}</p>`
     : '';
   const bodyHtml = `<div data-bn="dialog-body">${descHtml}${opts.content ?? ''}</div>`;
-  const footerHtml = opts.footer ? `<div data-bn="dialog-footer">${opts.footer}</div>` : '';
+  const footerHtml = opts.footer ? `<footer data-bn="dialog-footer">${opts.footer}</footer>` : '';
   return `<dialog data-bn="dialog" data-size="${escapeAttr(size)}" id="${escapeAttr(id)}"${openAttr}${modalAttrs}${labelledBy}${describedBy}${extra(opts.attrs)}>${headerHtml}${bodyHtml}${footerHtml}</dialog>`;
 }
 

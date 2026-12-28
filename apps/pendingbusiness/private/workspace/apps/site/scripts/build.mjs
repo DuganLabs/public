@@ -2,6 +2,11 @@ import { build } from 'esbuild';
 import { mkdir, copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bnAppearanceSource } from '../../../../../../../libs/basenative/src/appearance.js';
+import {
+  STANDALONE_APPEARANCE_CSS,
+  STANDALONE_CONTROL_CSS,
+} from '../../../../../../../libs/basenative/src/standalone-appearance.js';
 import { renderPartials } from './partials.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -18,6 +23,13 @@ const brand = JSON.parse(await readFile(brandJsonSrc, 'utf8'));
 
 await mkdir(outDir, { recursive: true });
 await copyFile(brandCssSrc, resolve(outDir, 'brand.pendingbusiness.css'));
+// The shared pre-paint controller stays same-origin under the site's existing policy.
+await writeFile(resolve(outDir, 'bn-appearance.js'), bnAppearanceSource(), 'utf8');
+await writeFile(
+  resolve(outDir, 'bn-appearance.css'),
+  STANDALONE_APPEARANCE_CSS + STANDALONE_CONTROL_CSS,
+  'utf8',
+);
 
 await build({
   entryPoints: [

@@ -7,6 +7,7 @@
     <meta name="description" content="Manage your PendingBusiness passkeys." />
     <meta name="color-scheme" content="light dark" />
     <!--brand:theme-color-->
+    <script src="/bn-appearance.js"></script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PendingBusiness" />
     <meta property="og:title" content="Account · PendingBusiness" />
@@ -38,7 +39,7 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <!--brand:mask-icon-->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -46,6 +47,7 @@
     <link rel="canonical" href="https://pendingbusiness.com/account" />
     <link rel="stylesheet" href="/brand.pendingbusiness.css" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/bn-appearance.css" />
   </head>
   <body data-bn-page="account">
     <a class="skip" href="#main">Skip to content</a>
@@ -116,11 +118,7 @@
       </section>
     </main>
 
-    <footer>
-      <p>
-        <small>PendingBusiness · DuganLabs · <time datetime="2026">2026</time></small>
-      </p>
-    </footer>
+    <!--bn:site-footer-->
 
     <script type="module" src="/account.js"></script>
   </body>

@@ -532,6 +532,14 @@
     backdrop-filter: blur(8px);
     border-block-end: 1px solid var(--rule);
 
+    /* The published BaseNative sheet still hides every page header at rail
+       widths. Restore native display until its masthead rule is scoped. */
+    &:not([hidden]):not(
+        :has(+ aside[data-variant='sidebar']:not([hidden]) + main[data-variant='default'])
+      ) {
+      display: revert;
+    }
+
     & > nav {
       max-inline-size: 84rem;
       margin-inline: auto;
@@ -618,8 +626,7 @@
       order: 3;
       flex-basis: 100%;
       margin-inline-start: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
+      /* Section links already wrap. Keep their keyboard outlines visible. */
     }
   }
 
@@ -1866,20 +1873,8 @@
   }
 }
 
-/*
- * Cross-page navigation transitions. Modern browsers (Chrome/Edge 126+,
- * Safari 18+) cross-fade navigation between same-origin pages with this
- * one declaration. Older browsers ignore it — pure progressive enhancement.
- * Gated on prefers-reduced-motion: a visitor who asked for reduced motion
- * shouldn't get the cross-fade, and skipping it here also avoids racing a
- * load-time auth redirect (see lib/auth-fetch.ts's navigateNow) against a
- * transition the browser just started capturing.
- */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
+/* Leave document navigation native. A page transition could abort on
+   account and sign-in navigation before the destination was styled. */
 
 /*
  * Forced-colors: every semantic tone falls back to the system palette, and

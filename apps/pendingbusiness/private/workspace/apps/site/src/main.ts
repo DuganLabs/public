@@ -19,8 +19,14 @@ import { signal, computed } from '@basenative/runtime';
 import {
   compareDailyExample,
   type ExampleCashMetrics,
+  avalancheOrder,
+  isLiabilityAmount,
   FILING_SHORT_LABELS,
   isFilingStatus,
+  isScenarioAmount,
+  LIABILITY_TYPE_LABELS,
+  MAX_SCENARIO_INPUT,
+  type LiabilityType,
   type LiquidityDay,
 } from '@pendingbusiness/core';
 import { apiFetch } from './lib/auth-fetch.js';
@@ -47,7 +53,7 @@ interface Liability {
   principal: number;
   rateApr: number;
   minPaymentMonthly: number;
-  type: string;
+  type: LiabilityType;
   priority: number;
 }
 interface Situation {
@@ -92,7 +98,13 @@ interface Waterfall {
   taxReserve: number;
   fixedObligations: number;
   liquidityReserve: number;
-  debtAvalanche: { liabilityId: number | null; amount: number };
+  debtAvalanche: {
+    liabilityId: number | null;
+    amount: number;
+    /** Older snapshots store only the single target and original amount. */
+    allocations?: { liabilityId: number; amount: number }[];
+    withheld?: 'minimums';
+  };
   discretionary: number;
   /** Positive when reserves and obligations exceed gross in; 0 otherwise. */
   shortfall: number;
@@ -102,6 +114,14 @@ interface ScenarioResult {
   waterfall: Waterfall;
   nextThreshold: Threshold;
   magiProjection: number;
+}
+type TargetBalance = Pick<
+  Liability,
+  'id' | 'label' | 'principal' | 'rateApr' | 'minPaymentMonthly'
+>;
+// Older responses may omit the transient labels. Never guess from a separate read.
+interface ScenarioPreview extends ScenarioResult {
+  targetBalances?: TargetBalance[];
 }
 interface SavedScenario {
   id: number;
@@ -139,7 +159,8 @@ interface MeResponse {
 const me = signal<MeResponse | null>(null);
 const situation = signal<SituationResponse | null>(null);
 const situationError = signal<string | null>(null);
-const scenario = signal<ScenarioResult | null>(null);
+const scenario = signal<ScenarioPreview | null>(null);
+const previewUnavailable = signal(false);
 const savedScenarios = signal<SavedScenario[]>([]);
 const savedError = signal<string | null>(null);
 const savedLoaded = signal<boolean>(false);
@@ -187,24 +208,26 @@ const TYPE_LABELS: Readonly<Record<string, string>> = {
   other: 'Other',
 };
 
-function liabilityLabel(id: number | null, liabilities: readonly Liability[]): string {
+function liabilityLabel(id: number | null, liabilities: readonly TargetBalance[]): string {
   if (id === null) return 'no target';
   const l = liabilities.find(x => x.id === id);
-  return l ? `${l.label} @ ${pct(l.rateApr)}` : `#${id}`;
+  return l
+    ? `Debt #${l.id} · ${l.label} @ ${pct(l.rateApr)} · ${usd(l.principal, 2)} balance` +
+        (l.minPaymentMonthly > 0 ? ` · ${usd(l.minPaymentMonthly, 2)} minimum reserved` : '')
+    : `Debt #${id} · Balance unavailable`;
 }
 
 // ─── derived signals ─────────────────────────────────────────
 
-const totalDebt = computed(() => {
-  const s = situation();
-  if (!s) return null;
-  return s.situation.liabilities.reduce((sum, l) => sum + l.principal, 0);
-});
+function liabilityTotal(rows: readonly Liability[], key: 'principal' | 'minPaymentMonthly') {
+  if (!rows.every(row => isLiabilityAmount(row[key]))) return null;
+  return rows.reduce((sum, row) => sum + row[key], 0);
+}
 
 const sortedLiabilities = computed<readonly Liability[]>(() => {
   const s = situation();
   if (!s) return [];
-  return [...s.situation.liabilities].sort((a, b) => b.rateApr - a.rateApr);
+  return [...s.situation.liabilities].sort(avalancheOrder);
 });
 
 // ─── header identity ─────────────────────────────────────────
@@ -293,14 +316,17 @@ bindAttr('stat-next-distance', 'data-tone', () =>
 );
 
 bindText('stat-debt', () => {
-  const v = totalDebt();
-  return v == null ? DASH : usdOwed(v);
+  const s = situation();
+  if (!s) return DASH;
+  const v = liabilityTotal(s.situation.liabilities, 'principal');
+  return v === null ? 'Unverified' : usdOwed(v);
 });
 bindText('stat-debt-note', () => {
   const s = situation();
   if (!s) return 'across all tracked liabilities';
   const n = s.situation.liabilities.length;
-  const min = s.situation.liabilities.reduce((sum, l) => sum + l.minPaymentMonthly, 0);
+  const min = liabilityTotal(s.situation.liabilities, 'minPaymentMonthly');
+  if (min === null) return `${n} liabilities · Unverified minimums`;
   return `${n} liabilities · ${usd(min)}/mo minimum`;
 });
 
@@ -361,26 +387,59 @@ bindTable<IncomeSource>(
 
 // ─── liabilities ─────────────────────────────────────────────
 // APR is the decision variable, so it gets two decimals and the caution
-// badge; principal gets the magnitude bar. Exactly one row is emphasised:
-// the avalanche target.
+// badge; principal gets the magnitude bar. Emphasise the first allocation
+// in the current preview. The first listed debt may already be paid off.
 
-const maxPrincipal = computed(() => Math.max(0, ...sortedLiabilities().map(l => l.principal)));
+const maxPrincipal = computed(() =>
+  Math.max(
+    0,
+    ...sortedLiabilities()
+      .map(l => l.principal)
+      .filter(isLiabilityAmount),
+  ),
+);
+const allocationOrder = computed(() => {
+  const preview = scenario();
+  const rows = preview?.waterfall.debtAvalanche.allocations ?? [];
+  const targets = new Map(preview?.targetBalances?.map(row => [row.id, row]));
+  return new Map(
+    rows.map(({ liabilityId }, i) => [
+      liabilityId,
+      { order: i + 1, basis: targets.get(liabilityId) },
+    ]),
+  );
+});
+
+function ledgerOrder(row: Liability) {
+  const allocation = allocationOrder().get(row.id);
+  if (!allocation) return;
+  const { basis, order } = allocation;
+  if (
+    !basis ||
+    basis.label !== row.label ||
+    basis.principal !== row.principal ||
+    basis.rateApr !== row.rateApr ||
+    basis.minPaymentMonthly !== row.minPaymentMonthly
+  )
+    return 'Reload to check';
+  return order;
+}
 
 bindTable<Liability>(
   'liability-rows',
   {
-    caption: 'Highest APR first — the avalanche order.',
+    caption: 'Highest APR first. Ties use the lower priority number, then the lower record ID.',
     emptyMessage: 'No liabilities tracked.',
     footLabel: 'Total',
     skeletonRows: 5,
-    rowVariant: (_l, i) => (i === 0 ? 'emphasis' : undefined),
+    rowVariant: l => (ledgerOrder(l) === 1 ? 'emphasis' : undefined),
     columns: [
       {
         key: 'label',
         label: 'Liability',
         identity: true,
         width: '30%',
-        cell: (l, i) => identity(l.label, `${i + 1} · ${l.type.replace(/_/g, ' ')}`),
+        cell: l => identity(l.label, `Debt #${l.id} · ${LIABILITY_TYPE_LABELS[l.type] ?? l.type}`),
       },
       {
         key: 'principal',
@@ -388,8 +447,14 @@ bindTable<Liability>(
         numeric: true,
         primary: true,
         width: '20%',
-        cell: l => figure(usdOwed(l.principal), { bar: fraction(l.principal, maxPrincipal()) }),
-        foot: rows => figure(usdOwed(rows.reduce((sum, r) => sum + r.principal, 0))),
+        cell: l =>
+          isLiabilityAmount(l.principal)
+            ? figure(usdOwed(l.principal, 2), { bar: fraction(l.principal, maxPrincipal()) })
+            : figure('Unverified'),
+        foot: rows => {
+          const total = liabilityTotal(rows, 'principal');
+          return figure(total === null ? 'Unverified' : usdOwed(total, 2));
+        },
       },
       {
         key: 'rateApr',
@@ -403,15 +468,27 @@ bindTable<Liability>(
         label: 'Min / mo',
         numeric: true,
         width: '18%',
-        cell: l => figure(usd(l.minPaymentMonthly)),
-        foot: rows => figure(usd(rows.reduce((sum, r) => sum + r.minPaymentMonthly, 0))),
+        cell: l =>
+          figure(
+            isLiabilityAmount(l.minPaymentMonthly) ? usd(l.minPaymentMonthly, 2) : 'Unverified',
+          ),
+        foot: rows => {
+          const total = liabilityTotal(rows, 'minPaymentMonthly');
+          return figure(total === null ? 'Unverified' : usd(total, 2));
+        },
       },
       {
         key: 'target',
         label: 'Status',
         width: '16%',
-        cell: (l, i) => {
-          if (i === 0) return badge('avalanche target', 'primary');
+        cell: l => {
+          if (!isLiabilityAmount(l.principal)) return note('Check principal');
+          if (!isLiabilityAmount(l.minPaymentMonthly)) return note('Check minimum');
+          const order = ledgerOrder(l);
+          if (typeof order === 'string') return note(order);
+          if (order === 1) return badge('avalanche target', 'primary');
+          if (order) return note(`Preview #${order}`);
+          if (l.principal === 0) return note('No balance');
           if (l.rateApr >= HOT_APR) return badge('over line', 'warning');
           return note(DASH);
         },
@@ -611,7 +688,7 @@ bindAttr('salt-status', 'data-tone', () => {
 interface Step {
   label: string;
   detail?: string;
-  amount: number;
+  amount: number | string;
   /** Signed presentation: deductions render negative. */
   outflow: boolean;
   residual?: boolean;
@@ -621,35 +698,48 @@ const waterfallSteps = computed<readonly Step[]>(() => {
   const s = scenario();
   if (!s) return [];
   const w = s.waterfall;
-  const liabilities = situation()?.situation.liabilities ?? [];
+  const liabilities = s.targetBalances ?? [];
   // A month that does not cover itself has one number that matters more
   // than any other: the size of the hole. It takes the residual emphasis
-  // from Discretionary (which is then a meaningless $0.00), so at most one
+  // from Unallocated (which is then a meaningless $0.00), so at most one
   // row is ever emphasised.
-  const short = w.shortfall > 0;
+  const held = w.debtAvalanche.withheld === 'minimums';
+  const short = !held && w.shortfall > 0;
+  const allocations = w.debtAvalanche.allocations;
+  const targets = allocations?.length ? allocations : [w.debtAvalanche];
   return [
     { label: 'Gross in', amount: w.grossIn, outflow: false },
     { label: 'Tax reserve', detail: '33% of SE net', amount: w.taxReserve, outflow: true },
-    { label: 'Fixed obligations', amount: w.fixedObligations, outflow: true },
-    { label: 'Liquidity floor', detail: '457(b)', amount: w.liquidityReserve, outflow: true },
-    ...(short
+    {
+      label: 'Fixed obligations',
+      detail: 'Includes monthly minimums',
+      amount: held ? 'Unverified' : w.fixedObligations,
+      outflow: true,
+    },
+    { label: 'Liquidity floor', amount: w.liquidityReserve, outflow: true },
+    ...(short || held
       ? [
           {
             label: 'Shortfall',
-            detail: 'this month does not cover itself',
-            amount: w.shortfall,
+            detail: held ? 'Check monthly minimums' : 'this month does not cover itself',
+            amount: held ? 'Unverified' : w.shortfall,
             outflow: true,
-            residual: true,
+            residual: short,
           },
         ]
       : []),
-    {
-      label: 'Debt avalanche',
-      detail: liabilityLabel(w.debtAvalanche.liabilityId, liabilities),
-      amount: w.debtAvalanche.amount,
+    ...targets.map((row, i) => ({
+      label: targets.length === 1 ? 'Debt avalanche' : `Debt ${i + 1} of ${targets.length}`,
+      detail: held ? 'Check monthly minimums' : liabilityLabel(row.liabilityId, liabilities),
+      amount: held ? 'On hold' : row.amount,
       outflow: true,
+    })),
+    {
+      label: 'Unallocated',
+      amount: held ? 'Unverified' : w.discretionary,
+      outflow: false,
+      residual: !short && !held,
     },
-    { label: 'Discretionary', amount: w.discretionary, outflow: false, residual: !short },
   ];
 });
 
@@ -659,19 +749,27 @@ const grossIn = computed(() => scenario()?.waterfall.grossIn ?? 0);
 // covered month that is gross in; in a short month an outflow can exceed it,
 // and scaling to gross in would draw a $5,650 obligation against $1,000 of
 // income as the same full bar as one that consumed exactly the income.
-const barScale = computed(() =>
-  waterfallSteps().reduce((max, step) => Math.max(max, step.amount), grossIn()),
-);
+const barScale = computed(() => {
+  let max = grossIn();
+  for (const step of waterfallSteps()) {
+    if (typeof step.amount !== 'number') return null;
+    max = Math.max(max, step.amount);
+  }
+  return max;
+});
 
+bindHidden('waterfall', previewUnavailable);
 bindTable<Step>(
   'waterfall-rows',
   {
     // Read at render time, inside bindTable's effect, so the caption follows
     // the scenario without the primitive having to accept a signal.
     get caption(): string {
+      if (scenario()?.waterfall.debtAvalanche.withheld)
+        return 'Monthly preview. Check monthly minimums before comparing amounts.';
       return (scenario()?.waterfall.shortfall ?? 0) > 0
         ? 'One month of income — it does not cover the month.'
-        : 'One month of income, routed.';
+        : 'Monthly preview. Daily cash availability is unknown.';
     },
     emptyMessage: 'Enter an amount above to route a month.',
     skeletonRows: 6,
@@ -690,12 +788,14 @@ bindTable<Step>(
         numeric: true,
         primary: true,
         width: '45%',
-        // 2 dp: one specific transfer is being executed, so cents are the
-        // instruction — unlike the ledgers, which sit at treasury scale.
-        cell: step =>
-          figure(step.outflow ? usdOwed(step.amount, 2) : usd(step.amount, 2), {
-            bar: fraction(step.amount, barScale()),
-          }),
+        // Keep cents visible so the comparison uses the same precision as the preview.
+        cell: step => {
+          if (typeof step.amount !== 'number') return figure(step.amount);
+          const scale = barScale();
+          return figure(step.outflow ? usdOwed(step.amount, 2) : usd(step.amount, 2), {
+            bar: scale === null ? undefined : fraction(step.amount, scale),
+          });
+        },
       },
     ],
   },
@@ -711,6 +811,26 @@ bindTable<Step>(
     return { status: 'ready', rows: waterfallSteps() };
   },
 );
+
+// The waterfall shows every capped row. Announce the total and remainder
+// without treating the recorded principal as a payoff quote.
+bindText('allocation-note', () => {
+  const current = scenario();
+  if (!current || situationError()) return '';
+  const preview = current.waterfall;
+  const allocation = preview.debtAvalanche;
+  if (allocation.withheld === 'minimums')
+    return 'Extra payments are on hold. Check each monthly minimum in Settings and enter amounts to the cent. The unallocated amount is unverified.';
+  const count = allocation.allocations?.length ?? 0;
+  if (count <= 1 && preview.discretionary <= 0) return '';
+  const remainder = `${usd(preview.discretionary, 2)} remains unallocated.`;
+  if (count > 1)
+    return `The preview allocates ${usd(allocation.amount, 2)} across ${count} balances. ${remainder}`;
+  if (allocation.liabilityId === null) return `No eligible target. ${remainder}`;
+  const target = current.targetBalances?.find(row => row.id === allocation.liabilityId);
+  if (!target) return `The recorded principal for this allocation is unavailable. ${remainder}`;
+  return `The preview caps the extra amount for ${target.label} at ${usd(allocation.amount, 2)}. ${remainder}`;
+});
 
 bindText('wf-threshold', () => {
   const s = scenario();
@@ -865,10 +985,46 @@ if (example && billDeadline) {
 
 const savedRows = document.getElementById('saved-rows');
 
+function allocationLabel(s: SavedScenario): string {
+  const { debtAvalanche: plan, shortfall, discretionary } = s.result.waterfall;
+  if (plan.withheld === 'minimums') return 'On hold · check minimums';
+  // Zero extra payments and zero unallocated cash occur on both sides of
+  // the boundary. Only the saved result can distinguish a gap from a tie.
+  const gap =
+    shortfall > 0 && isLiabilityAmount(shortfall) ? `Monthly shortfall · ${usd(shortfall, 2)}` : '';
+  if (!plan.allocations)
+    return gap ? `Earlier single-target model · ${gap}` : 'Earlier single-target model';
+  const count = plan.allocations.length;
+  if (!count) {
+    if (gap) return gap;
+    if (shortfall === 0 && discretionary === 0) return 'Monthly break-even';
+    return 'No extra allocation';
+  }
+  return count === 1 ? '1 balance' : `${count} balances`;
+}
+
+function savedAllocation(s: SavedScenario): string {
+  const saved = stamp(s.createdAt);
+  const name = identity(`Scenario #${s.id}`, saved);
+  const count = allocationLabel(s);
+  const plan = s.result.waterfall.debtAvalanche;
+  if (plan.withheld || !plan.allocations?.length) return name + note(count);
+
+  // The saved IDs and order are independent of subsequent edits to the debts.
+  const label = escapeAttr(`${count} in scenario #${s.id} saved ${saved}`);
+  const debts = plan.allocations
+    .map(row => `<li>${identity(`Debt #${row.liabilityId}`, usdOwed(row.amount, 2))}</li>`)
+    .join('');
+  return (
+    name +
+    `<details><summary aria-label="${label}">${text(count)}</summary><ol>${debts}</ol></details>`
+  );
+}
+
 bindTable<SavedScenario>(
   savedRows,
   {
-    caption: 'Runs kept for comparison.',
+    caption: 'Open a balance count to see the saved debt IDs and simulated amounts in order.',
     emptyMessage: 'No saved scenarios yet — run one above and press Save scenario.',
     skeletonRows: 3,
     columns: [
@@ -876,35 +1032,51 @@ bindTable<SavedScenario>(
         key: 'createdAt',
         label: 'Saved',
         identity: true,
-        width: '22%',
-        cell: s => identity(stamp(s.createdAt)),
+        width: '16%',
+        cell: savedAllocation,
       },
       {
         key: 'in',
-        label: 'SE in / mo',
+        label: 'SE net / mo',
         numeric: true,
-        width: '16%',
-        cell: s => figure(usd(s.inputs.greenputMonthlyNet)),
+        width: '13%',
+        cell: s => figure(usd(s.inputs.greenputMonthlyNet, 2)),
+      },
+      {
+        key: 'oneTimeIncome',
+        label: 'One-time',
+        numeric: true,
+        width: '13%',
+        cell: s => figure(usd(s.inputs.oneTimeIncome ?? 0, 2)),
       },
       {
         key: 'avalanche',
-        label: 'To avalanche',
+        label: 'Avalanche',
         numeric: true,
-        width: '16%',
-        cell: s => figure(usdOwed(s.result.waterfall.debtAvalanche.amount)),
+        width: '13%',
+        cell: s =>
+          figure(
+            s.result.waterfall.debtAvalanche.withheld
+              ? 'On hold'
+              : usdOwed(s.result.waterfall.debtAvalanche.amount, 2),
+          ),
       },
       {
         key: 'discretionary',
-        label: 'Discretionary',
+        label: 'Unallocated',
         numeric: true,
-        primary: true,
-        width: '16%',
-        cell: s => figure(usd(s.result.waterfall.discretionary)),
+        width: '15%',
+        cell: s =>
+          figure(
+            s.result.waterfall.debtAvalanche.withheld
+              ? 'Unverified'
+              : usd(s.result.waterfall.discretionary, 2),
+          ),
       },
       {
         key: 'threshold',
-        label: 'Next threshold',
-        width: '18%',
+        label: 'Threshold',
+        width: '13%',
         cell: s =>
           s.result.nextThreshold.amount === null
             ? badge('all crossed', 'warning')
@@ -913,15 +1085,15 @@ bindTable<SavedScenario>(
       {
         key: 'actions',
         label: 'Actions',
-        width: '12%',
+        width: '17%',
         // A cell is an HTML string and `bindTable` rewrites the container on
         // every run, so no listener can live here — the row id rides on a
         // data attribute and one delegated click handler below picks it up.
         cell: s =>
           renderButton('Delete', {
-            variant: 'destructive',
-            size: 'sm',
-            attrs: `data-delete-scenario="${escapeAttr(String(s.id))}" aria-label="Delete scenario saved ${escapeAttr(stamp(s.createdAt))}"`,
+            variant: 'default',
+            size: 'lg',
+            attrs: `data-delete-scenario="${escapeAttr(String(s.id))}" aria-label="Delete scenario #${escapeAttr(String(s.id))} saved ${escapeAttr(stamp(s.createdAt))}"`,
           }),
       },
     ],
@@ -943,17 +1115,16 @@ savedRows?.addEventListener('click', event => {
   const button = target.closest<HTMLButtonElement>('[data-delete-scenario]');
   if (!button) return;
   const id = Number(button.dataset.deleteScenario);
-  if (!Number.isInteger(id)) return;
+  if (!Number.isSafeInteger(id) || id < 1) return;
   void deleteScenario(id, button);
 });
 
 async function deleteScenario(id: number, button: HTMLButtonElement): Promise<void> {
   const row = savedScenarios().find(s => s.id === id);
+  if (!row) return;
   const ok = await confirmDialog({
-    title: 'Delete this scenario?',
-    body: row
-      ? `The run saved ${stamp(row.createdAt)} (${usd(row.inputs.greenputMonthlyNet)} SE in / mo) will be removed. This cannot be undone.`
-      : 'This saved run will be removed. This cannot be undone.',
+    title: `Delete scenario #${row.id}?`,
+    body: `Saved ${stamp(row.createdAt)} · ${allocationLabel(row)}. This removes only the saved simulation and cannot be undone.`,
     confirmLabel: 'Delete',
     cancelLabel: 'Keep',
     destructive: true,
@@ -1088,34 +1259,50 @@ const seInput = document.getElementById('greenput-input');
 const otInput = document.getElementById('onetime-input');
 
 let previewTimer: number | null = null;
+let previewRevision = 0;
+let previewError = '';
+function scenarioError(message: string, save: boolean, revision: number): void {
+  if (revision !== previewRevision) {
+    if (save && statusMsg() === 'Saving…')
+      setStatus('Could not confirm the previous save.', 'error');
+    return;
+  }
+  scenario.set(null);
+  previewUnavailable.set(true);
+  // A successful preview may clear its own error, never a failed save.
+  previewError = save ? '' : message;
+  setStatus(message, 'error');
+}
 function schedulePreview(): void {
-  if (previewTimer) window.clearTimeout(previewTimer);
+  // Invalidate older responses as soon as typing starts, including during
+  // the debounce interval. An earlier result must not replace the new one.
+  previewRevision++;
+  scenario.set(null);
+  previewUnavailable.set(false);
+  if (previewTimer !== null) window.clearTimeout(previewTimer);
   previewTimer = window.setTimeout(() => {
+    previewTimer = null;
     void runScenario(false);
   }, 250);
 }
 
-/** Mirrors the worker's postScenario cap (worker/src/routes/scenario.ts). */
-const MAX_SCENARIO_INPUT = 1_000_000;
-
 /**
- * Parses one scenario input. Blank reads as 0 (the field's empty state, not
- * a mistake); a negative, non-finite, or too-large value is a mistake and
- * returns `null` so the caller can surface it instead of silently clamping
- * to 0 (which used to preview $0.00 for e.g. "-5" with no feedback).
+ * A blank amount means zero. Invalid amounts, including fractional cents,
+ * leave the preview unavailable until the reader corrects the field.
  */
 function readAmount(el: Element | null): number | null {
+  if (el instanceof HTMLInputElement && el.validity.badInput) return null;
   const raw = (el as HTMLInputElement | null)?.value ?? '';
   if (raw.trim() === '') return 0;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n < 0 || n > MAX_SCENARIO_INPUT) return null;
-  return n;
+  return isScenarioAmount(n) ? n : null;
 }
 
 function markInvalid(el: Element | null, invalid: boolean): void {
   if (!(el instanceof HTMLInputElement)) return;
-  if (invalid) el.setAttribute('aria-invalid', 'true');
-  else el.removeAttribute('aria-invalid');
+  el.setAttribute('aria-invalid', String(invalid));
+  if (invalid) el.setAttribute('aria-describedby', 'scenario-status');
+  else el.removeAttribute('aria-describedby');
 }
 
 function readInputs(): { greenputMonthlyNet: number; oneTimeIncome: number } | null {
@@ -1128,12 +1315,19 @@ function readInputs(): { greenputMonthlyNet: number; oneTimeIncome: number } | n
 }
 
 async function runScenario(save: boolean): Promise<void> {
+  if (save && previewTimer !== null) {
+    window.clearTimeout(previewTimer);
+    previewTimer = null;
+  }
+  const revision = ++previewRevision;
   const inputs = readInputs();
   if (!inputs) {
-    setStatus(
-      `Enter a non-negative amount of at most ${MAX_SCENARIO_INPUT.toLocaleString()}.`,
-      'error',
+    scenarioError(
+      `Preview unavailable. Enter a non-negative amount up to ${MAX_SCENARIO_INPUT.toLocaleString()} with at most two decimal places.`,
+      false,
+      revision,
     );
+    if (save) form?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
     return;
   }
   const { greenputMonthlyNet, oneTimeIncome } = inputs;
@@ -1151,20 +1345,41 @@ async function runScenario(save: boolean): Promise<void> {
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      setStatus(`Couldn't run scenario (HTTP ${res.status}). Try again.`, 'error');
+      if (res.status === 409) {
+        const body = await res.json().catch(() => null);
+        if (body?.error?.code === 'UNVERIFIED_RESERVE' && typeof body.error.message === 'string') {
+          scenarioError(
+            `${save ? 'Scenario not saved' : 'Preview unavailable'}. ${body.error.message}`,
+            save,
+            revision,
+          );
+          return;
+        }
+      }
+      scenarioError(`Couldn't run scenario (HTTP ${res.status}). Try again.`, save, revision);
       return;
     }
-    const data = (await res.json()) as ScenarioResult;
+    const data = (await res.json()) as ScenarioPreview;
+    if (save) void loadSaved();
+    if (revision !== previewRevision) {
+      if (save && statusMsg() === 'Saving…') setStatus('Previous inputs saved.', 'ok');
+      return;
+    }
     scenario.set(data);
+    previewUnavailable.set(false);
     if (save) {
       setStatus('Saved.', 'ok');
-      window.setTimeout(() => setStatus(''), 2000);
-      void loadSaved();
+      window.setTimeout(() => {
+        if (statusMsg() === 'Saved.') setStatus('');
+      }, 2000);
+    } else if (previewError && statusMsg() === previewError) {
+      previewError = '';
+      setStatus('');
     }
   } catch (err) {
     const message =
       err instanceof Error ? `Couldn't run scenario: ${err.message}` : 'Network error. Try again.';
-    setStatus(message, 'error');
+    scenarioError(message, save, revision);
   }
 }
 

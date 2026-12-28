@@ -7,6 +7,7 @@
     <meta name="description" content="Finish your PendingBusiness onboarding." />
     <meta name="color-scheme" content="light dark" />
     <!--brand:theme-color-->
+    <script src="/bn-appearance.js"></script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PendingBusiness" />
     <meta property="og:title" content="Welcome · PendingBusiness" />
@@ -38,7 +39,7 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <!--brand:mask-icon-->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -46,6 +47,7 @@
     <link rel="canonical" href="https://pendingbusiness.com/welcome" />
     <link rel="stylesheet" href="/brand.pendingbusiness.css" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/bn-appearance.css" />
   </head>
   <body data-bn-page="welcome">
     <a class="skip" href="#main">Skip to content</a>
@@ -81,15 +83,19 @@
           step, then the dashboard opens up.
         </p>
         <output id="onboarding-status" aria-live="polite"></output>
-        <form id="onboarding-form" novalidate><!--bn:onboarding-fields--></form>
+        <form
+          id="onboarding-form"
+          method="post"
+          action="/welcome"
+          aria-labelledby="onboarding-heading"
+          novalidate
+        >
+          <!--bn:onboarding-fields-->
+        </form>
       </section>
     </main>
 
-    <footer>
-      <p>
-        <small>PendingBusiness · DuganLabs · <time datetime="2026">2026</time></small>
-      </p>
-    </footer>
+    <!--bn:site-footer-->
 
     <script type="module" src="/welcome.js"></script>
   </body>

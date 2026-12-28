@@ -7,7 +7,7 @@
  * shaped like the reader, so renaming a control in scripts/partials.mjs
  * without updating the reader fails here.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 // @ts-expect-error — plain ESM build script, no declaration file.
@@ -23,6 +23,7 @@ import {
   readHouseholdForm,
   readIncomeForm,
   readLiabilityForm,
+  watchCorrection,
 } from '../src/lib/settings-forms.js';
 
 const SRC = resolve(process.cwd(), 'src');
@@ -66,6 +67,9 @@ describe('settings page structure', () => {
       expect(section?.querySelector(`h2 > output#${statusId}[aria-live]`), statusId).not.toBeNull();
       const f = section?.querySelector(`form#${formId}`);
       expect(f, formId).not.toBeNull();
+      expect(f?.getAttribute('method')).toBe('post');
+      expect(f?.getAttribute('action')).toBe('/settings');
+      expect(f?.getAttribute('aria-labelledby')).toBe(heading);
       expect(f?.getAttribute('novalidate')).not.toBeNull();
       expect(f?.querySelector('button[type="submit"]'), `${formId} submit`).not.toBeNull();
     }
@@ -129,6 +133,8 @@ describe('household form', () => {
         /Monthly living expenses must be a number between 0 and 1,000,000\./,
       ],
       ['monthlyLivingExpenses', '1000001', /between 0 and 1,000,000/],
+      ['monthlyLivingExpenses', '915.254', /Monthly living expenses.*two decimal places/],
+      ['liquidityFloorMonthly', '105.001', /Liquidity floor, monthly.*two decimal places/],
       ['kidsCount', '1.5', /Children must be a whole number between 0 and 20\./],
       ['augustaDays', '15', /Augusta rule days must be a whole number between 0 and 14\./],
       [
@@ -157,7 +163,27 @@ describe('household form', () => {
     expect(el?.id).toBe('household-scorp-split');
     expect(el?.getAttribute('aria-invalid')).toBe('true');
     expect(markInvalid(f, null)).toBeNull();
-    expect(f.querySelector('[aria-invalid]')).toBeNull();
+    expect(el?.getAttribute('aria-invalid')).toBe('false');
+    expect(f.querySelector('[aria-invalid="true"]')).toBeNull();
+  });
+
+  it('links only the current error after the existing hint until the named field is corrected', () => {
+    const f = form('household-form');
+    let cleared = 0;
+    watchCorrection(f, () => cleared++);
+    const input = f.elements.namedItem('scorpSalarySplitPercent') as HTMLInputElement;
+    const hint = input.getAttribute('aria-describedby');
+    expect(hint).toBe('household-scorp-split-help');
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    markInvalid(f, 'scorpSalarySplit');
+    expect(input.getAttribute('aria-describedby')).toBe(hint + ' household-status');
+    for (const value of ['101', '', '100']) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(cleared).toBe(value === '100' ? 1 : 0);
+    }
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(input.getAttribute('aria-describedby')).toBe(hint);
   });
 });
 
@@ -260,6 +286,71 @@ describe('liability form', () => {
         priority: 100,
       },
     });
+  });
+
+  it('keeps the debt number through validation and returns to the correct same-name row', async () => {
+    const first = { ...ROW, label: 'Card "A"' };
+    const second = { ...first, id: 8, priority: 101 };
+    const requests = vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      if (input === '/api/liabilities') return Response.json({ liabilities: [first, second] });
+      if (input === '/api/household') return Response.json({ household: PROFILE });
+      return Response.json({ incomeSources: [], configured: false, accounts: [] });
+    });
+    try {
+      await import('../src/settings.js');
+      const f = form('liability-form');
+      await vi.waitFor(() => expect(document.querySelector('[data-edit="8"]')).toBeTruthy());
+      const edit = document.querySelector<HTMLButtonElement>('[data-edit="8"]')!;
+      const save = f.querySelector<HTMLButtonElement>('#liability-save')!;
+      const cancel = f.querySelector<HTMLButtonElement>('#liability-cancel')!;
+      const label = f.querySelector('label[for="liability-label"]')!;
+      const group = edit.closest('[data-bn="actions"][role="group"]');
+      expect(group?.getAttribute('aria-label')).toBe('Debt #8 · Card "A"');
+      expect(group?.querySelectorAll('button')).toHaveLength(2);
+      expect(group?.querySelector('[data-delete="8"]')).toBeTruthy();
+      expect(edit.getAttribute('aria-label')).toBe('Edit Debt #8 · Card "A"');
+      expect(document.querySelector('[data-delete="3"]')?.getAttribute('aria-label')).toBe(
+        'Delete Debt #3 · Card "A"',
+      );
+      requests.mockClear();
+      edit.click();
+      expect(editingId(f)).toBe(8);
+      expect(document.activeElement?.id).toBe('liability-label');
+      set(f, 'principal', '0.001');
+      save.click();
+      expect(document.activeElement?.id).toBe('liability-principal');
+      expect(label.textContent).toBe('Liability · Debt #8');
+      expect(save.textContent).toBe('Save liability #8');
+      cancel.focus();
+      cancel.click();
+      expect(document.activeElement).toBe(edit);
+      expect(editingId(f)).toBeNull();
+      expect(label.textContent).toBe('Liability');
+      expect(save.textContent).toBe('Save liability');
+      expect(cancel.hidden).toBe(true);
+      expect(requests).not.toHaveBeenCalled();
+    } finally {
+      requests.mockRestore();
+    }
+  });
+
+  it.each(['principal', 'minPaymentMonthly'])('requires whole cents for %s', field => {
+    const f = form('liability-form');
+    fillLiabilityForm(f, ROW);
+    for (const amount of ['0.001', '1.989']) {
+      set(f, field, amount);
+      const read = readLiabilityForm(f);
+      expect(read).toMatchObject({
+        ok: false,
+        field,
+        message: expect.stringMatching(/decimal places/),
+      });
+      expect(markInvalid(f, field)?.getAttribute('aria-invalid')).toBe('true');
+    }
+    for (const amount of ['0', '0.29', '1000000']) {
+      set(f, field, amount);
+      expect(readLiabilityForm(f)).toMatchObject({ ok: true, body: { [field]: Number(amount) } });
+    }
   });
 
   it('defaults a new row’s priority to 100 and refuses an APR over 100%', () => {

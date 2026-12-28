@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 
 /**
  * W-4 Scenario and Situation API Tests
@@ -126,52 +127,32 @@ function createMockRequest(body = null) {
 // Test Helpers
 // ============================================================================
 
-/**
- * Mock version of routeCash for testing
- * Simulates the cash routing calculation
- */
-function routeCash(situation, inputs) {
-  const w2GrossAnnual = situation.incomeSources
-    .filter(s => s.type === 'w2')
-    .reduce((sum, s) => sum + s.grossAnnual, 0);
+// The standalone Node suite uses the Worker's production waterfall. Resolve
+// local ESM imports against the unbuilt TypeScript sources only during load.
+const core = new URL('../../packages/core/src/', import.meta.url);
+const hook = registerHooks({
+  resolve(specifier, context, next) {
+    if (context.parentURL?.startsWith(core.href) && /^\.{1,2}\/.*\.js$/.test(specifier)) {
+      return next(specifier.slice(0, -3) + '.ts', context);
+    }
+    return next(specifier, context);
+  },
+});
+const { routeCash } = await import(new URL('routing/waterfall.ts', core)).finally(() =>
+  hook.deregister(),
+);
 
-  const seAnnualProjection = inputs.greenputMonthlyNet * 12 + (inputs.oneTimeIncome ?? 0);
-  const magiProjection = w2GrossAnnual + seAnnualProjection;
-
-  const grossIn = inputs.greenputMonthlyNet + (inputs.oneTimeIncome ?? 0);
-  const SE_TAX_RESERVE_RATE = 0.33;
-  const taxReserve = round2(inputs.greenputMonthlyNet * SE_TAX_RESERVE_RATE);
-  const fixedObligations = situation.fixedObligationsMonthly;
-  const liquidityReserve = situation.liquidityFloorMonthly;
-
-  let remaining = grossIn - taxReserve - fixedObligations - liquidityReserve;
-  if (remaining < 0) remaining = 0;
-
-  // Simple avalanche: highest APR first
-  const avalanche = avalancheTarget(situation.liabilities, remaining);
-  const afterAvalanche = Math.max(0, remaining - avalanche.amount);
-
+function debt(id, principal, rateApr, minPaymentMonthly, type = 'cc') {
   return {
-    inputs,
-    waterfall: {
-      grossIn: round2(grossIn),
-      taxReserve,
-      fixedObligations: round2(fixedObligations),
-      liquidityReserve: round2(liquidityReserve),
-      debtAvalanche: { liabilityId: avalanche.liabilityId, amount: round2(avalanche.amount) },
-      discretionary: round2(afterAvalanche),
-    },
-    nextThreshold: { name: 'Next bracket', amount: 200000, distance: 50000 },
-    magiProjection: round2(magiProjection),
+    id,
+    userId: 1,
+    label: 'Sample ' + id,
+    principal,
+    rateApr,
+    minPaymentMonthly,
+    type,
+    priority: id,
   };
-}
-
-function avalancheTarget(liabilities, surplus) {
-  if (surplus <= 0 || liabilities.length === 0) {
-    return { liabilityId: null, amount: 0 };
-  }
-  const sorted = [...liabilities].sort((a, b) => b.rateApr - a.rateApr);
-  return { liabilityId: sorted[0].id, amount: surplus };
 }
 
 function round2(n) {
@@ -503,7 +484,7 @@ describe('Scenario Endpoints', () => {
         filingStatus: 'mfj',
         state: 'CA',
         incomeSources: [{ id: 1, type: 'w2', grossAnnual: 120000 }],
-        liabilities: [{ id: 1, principal: 450000, rateApr: 0.045, minPaymentMonthly: 2400 }],
+        liabilities: [debt(1, 450000, 0.045, 2400, 'mortgage')],
         fixedObligationsMonthly: 5000,
         liquidityFloorMonthly: 200,
         kidsCount: 3,
@@ -542,7 +523,7 @@ describe('Scenario Endpoints', () => {
       assert.equal(result.waterfall.taxReserve, 3300);
       assert.equal(result.waterfall.fixedObligations, 5000);
       assert.equal(result.waterfall.liquidityReserve, 200);
-      assert.ok(result.waterfall.discretionary >= 0);
+      assert.equal(result.waterfall.discretionary, afterLiquidity);
     });
 
     it('handles zero discretionary after obligations', () => {
@@ -557,16 +538,15 @@ describe('Scenario Endpoints', () => {
       const result = routeCash(situation, inputs);
 
       // 8500 - 2805 (33%) - 8000 - 500 = -2805 -> clamps to 0
-      assert.ok(result.waterfall.discretionary >= 0);
+      assert.equal(result.waterfall.discretionary, 0);
+      assert.equal(result.waterfall.shortfall, 2805);
     });
 
     it('redirects surplus to debt avalanche targeting highest APR', () => {
       const situation = {
+        userId: 1,
         incomeSources: [{ type: 'w2', grossAnnual: 100000 }],
-        liabilities: [
-          { id: 1, principal: 5000, rateApr: 0.24, minPaymentMonthly: 150 },
-          { id: 2, principal: 25000, rateApr: 0.05, minPaymentMonthly: 300 },
-        ],
+        liabilities: [debt(1, 5000, 0.24, 150), debt(2, 25000, 0.05, 300, 'student')],
         fixedObligationsMonthly: 500,
         liquidityFloorMonthly: 200,
       };
@@ -576,6 +556,9 @@ describe('Scenario Endpoints', () => {
 
       // Avalanche should target liability 1 (24% > 5%)
       assert.equal(result.waterfall.debtAvalanche.liabilityId, 1);
+      assert.deepEqual(result.waterfall.debtAvalanche.allocations, [
+        { liabilityId: 1, amount: 640 },
+      ]);
     });
 
     it('includes oneTimeIncome in gross and MAGI calculation', () => {
@@ -916,16 +899,7 @@ describe('Integration Tests', () => {
       filingStatus: 'mfj',
       state: 'CA',
       incomeSources: [{ type: 'w2', grossAnnual: 120000 }],
-      liabilities: [
-        {
-          id: 1,
-          principal: 450000,
-          rateApr: 0.045,
-          minPaymentMonthly: 2400,
-          type: 'mortgage',
-          priority: 1,
-        },
-      ],
+      liabilities: [debt(1, 450000, 0.045, 2400, 'mortgage')],
       fixedObligationsMonthly: 7400,
       liquidityFloorMonthly: 200,
       kidsCount: 3,
@@ -949,8 +923,9 @@ describe('Integration Tests', () => {
 
   it('scenario computation respects situation constraints', async () => {
     const situation = {
+      userId: 1,
       incomeSources: [{ type: 'w2', grossAnnual: 100000 }],
-      liabilities: [{ id: 1, principal: 10000, rateApr: 0.24, minPaymentMonthly: 300 }],
+      liabilities: [debt(1, 10000, 0.24, 300)],
       fixedObligationsMonthly: 5000,
       liquidityFloorMonthly: 200,
     };
@@ -976,9 +951,9 @@ describe('Integration Tests', () => {
         { id: 2, type: 'se', grossAnnual: 0, employer: null },
       ],
       liabilities: [
-        { id: 1, principal: 450000, rateApr: 0.045, minPaymentMonthly: 2400, type: 'mortgage' },
-        { id: 2, principal: 25000, rateApr: 0.05, minPaymentMonthly: 300, type: 'student' },
-        { id: 3, principal: 5000, rateApr: 0.18, minPaymentMonthly: 150, type: 'cc' },
+        debt(1, 450000, 0.045, 2400, 'mortgage'),
+        debt(2, 25000, 0.05, 300, 'student'),
+        debt(3, 5000, 0.18, 150),
       ],
       fixedObligationsMonthly: 7850,
       liquidityFloorMonthly: 500,
@@ -994,6 +969,15 @@ describe('Integration Tests', () => {
     const aggressiveInputs = { greenputMonthlyNet: 8000, oneTimeIncome: 25000 };
     const aggressive = routeCash(situation, aggressiveInputs);
     assert.ok(aggressive.waterfall);
+    assert.deepEqual(aggressive.waterfall.debtAvalanche, {
+      liabilityId: null,
+      amount: 22010,
+      allocations: [
+        { liabilityId: 3, amount: 4850 },
+        { liabilityId: 2, amount: 17160 },
+      ],
+    });
+    assert.equal(aggressive.waterfall.discretionary, 0);
 
     // Aggressive scenario should allocate more to debt
     assert.ok(
