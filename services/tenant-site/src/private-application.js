@@ -13,6 +13,7 @@ import { providerGrantsConfigured, providerGrantsPage } from './provider-grants.
 import { jobScheduleConfigured, jobSchedulePage } from './job-schedule.js';
 import { estimatesConfigured, serviceEstimatePage } from './service-estimates.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
+import { frameworkConfigured, frameworkReviewPage } from './framework-review.js';
 
 const headers = {
   'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
@@ -65,6 +66,7 @@ function adminTools(tenant, env) {
     if (tenant.siteId === 'duganlabs') links.push({href:'/operations',label:'Operations'});
     if (typeof env.STUDIO_USAGE?.getWithMetadata === 'function') links.push({href:'/costs',label:'Costs'});
   }
+  if (frameworkConfigured(env,tenant)) links.push({href:'/releases',label:'Framework releases'},{href:'/framework-components',label:'Component review'});
   if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
     links.push({href:'/team',label:'Team'});
   }
@@ -100,9 +102,10 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
+  const framework = admin && ['/releases','/framework-components'].includes(pathname) && links.some(link => link.href === pathname);
   const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
     && links.some(link => link.href === '/services');
-  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !['/',paths.login,paths.logout].includes(pathname)
+  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !framework && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -179,6 +182,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       if (jobs) return await jobSchedulePage(request, env, {
         entry, tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
       });
+      if (framework) return frameworkReviewPage(request,env,{tenant,principal,brand,nonce});
       if (estimates) return await serviceEstimatePage(request, env, { entry, tenant, principal, nonce });
       if (provider) return await providerGrantsPage(request, env, {
         tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
