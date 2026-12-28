@@ -356,6 +356,41 @@ describe('POST /api/public/intake/sessions', () => {
 });
 
 describe('POST /api/public/intake/sessions/:id/answers', () => {
+  it('keeps account quotes private while preserving workspace review', async () => {
+    const publicId = await start();
+    const id = 'account_' + publicId;
+    sqlite.raw
+      .prepare('UPDATE pricing_quote_sessions SET id = ? WHERE id = ?')
+      .run(id, publicId);
+    await enablePhotos();
+    const changes = () =>
+      sqlite.raw.prepare('SELECT total_changes() AS n').get();
+    const before = changes();
+    const path = '/api/public/intake/sessions/' + id;
+    for (const req of [
+      request('GET', path),
+      request('GET', path + '/quote'),
+      request('POST', path + '/answers', {
+        stateId: 'charger_location',
+        input: { charger_location: 'attached_garage_inside' },
+      }),
+    ]) {
+      const res = await publicIntakeRouter.fetch(req, env);
+      expect(res.status).toBe(404);
+    }
+    expect((await uploadPhoto(id)).status).toBe(404);
+    expect(changes()).toEqual(before);
+    const review = '/api/intake/sessions/' + id;
+    const own = await intakeRouter.fetch(authed('GET', review), env);
+    expect(own.status).toBe(200);
+    expect((await bodyOf<{ id: string }>(own)).data.id).toBe(id);
+    const other = await intakeRouter.fetch(
+      authed('GET', review, 'another'),
+      env,
+    );
+    expect(other.status).toBe(404);
+  });
+
   async function start(): Promise<string> {
     const res = await publicIntakeRouter.fetch(
       request('POST', '/api/public/intake/sessions', {

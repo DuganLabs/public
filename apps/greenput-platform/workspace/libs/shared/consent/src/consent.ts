@@ -109,6 +109,16 @@ function isConsentField(value: string): value is ConsentField {
 export async function recordConsent(
   input: RecordConsentInput,
 ): Promise<ConsentRecord> {
+  const { statement, record } = prepareConsent(input);
+  await statement.run();
+  return record;
+}
+
+/** Prepare an identical consent record for an atomic quote and lead commit. */
+export function prepareConsent(input: RecordConsentInput): {
+  statement: D1StatementLike;
+  record: ConsentRecord;
+} {
   const fields = [...new Set(input.fields)];
   for (const f of fields) {
     if (!isConsentField(f)) {
@@ -130,7 +140,7 @@ export async function recordConsent(
 
   const id = input.newId();
   const grantedAt = input.now ?? new Date().toISOString();
-  await input.db
+  const statement = input.db
     .prepare(
       `INSERT INTO consent_records
          (id, workspace_id, lead_id, consumer_id, consumer_phone, consumer_email,
@@ -152,10 +162,9 @@ export async function recordConsent(
       input.consentText,
       grantedAt,
       grantedAt,
-    )
-    .run();
+    );
 
-  return {
+  const record: ConsentRecord = {
     id,
     workspaceId: input.workspaceId,
     leadId: input.leadId ?? null,
@@ -171,6 +180,7 @@ export async function recordConsent(
     revokedAt: null,
     revokeSource: null,
   };
+  return { statement, record };
 }
 
 interface ConsentRow {

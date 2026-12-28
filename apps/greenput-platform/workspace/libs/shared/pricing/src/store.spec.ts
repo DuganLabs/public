@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
 import {
   attachLead,
+  accountQuoteId,
+  loadPublicSession,
   completeSession,
   createSession,
   listPublishedFlows,
@@ -138,6 +140,18 @@ describe('loadFlow', () => {
 });
 
 describe('sessions', () => {
+  it('rejects account sessions before reading any quote data', async () => {
+    const noReads: D1Like = {
+      prepare() {
+        throw new Error('Unexpected quote lookup');
+      },
+    };
+    const id = accountQuoteId();
+    expect(id).toMatch(/^account_/);
+    expect(await loadPublicSession(noReads, id)).toBeNull();
+    expect(await loadPublicSession(noReads, '')).toBeNull();
+  });
+
   let flow: LoadedFlow;
 
   beforeEach(async () => {

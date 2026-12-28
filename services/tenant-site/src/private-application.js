@@ -11,7 +11,9 @@ import { siteIcon } from './private-hosts.js';
 import { tenantOverview } from './overview.js';
 import { providerGrantsConfigured, providerGrantsPage } from './provider-grants.js';
 import { jobScheduleConfigured, jobSchedulePage } from './job-schedule.js';
-import { estimatesConfigured, serviceEstimatePage } from './service-estimates.js';
+import { servicePermissionsPage } from './service-permissions.js';
+import { serviceRequestsPage } from './service-requests.js';
+import { estimatesConfigured, requestAccountConfigured, serviceEstimatePage } from './service-estimates.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
 
 const headers = {
@@ -19,7 +21,7 @@ const headers = {
   'x-robots-tag': 'noindex, nofollow, noarchive',
 };
 // Login documents already name these public, bundled brand files. Keep the
-// exact allowlist inside the existing enabled canonical admin gate; no sessions.
+// exact allowlist inside the enabled canonical admin or request account gate; no sessions.
 const adminIconTypes = Object.freeze({
   '/favicon.svg': 'image/svg+xml', '/favicon.ico': 'image/x-icon',
   '/favicon-light.png': 'image/png', '/favicon-dark.png': 'image/png',
@@ -86,16 +88,19 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   if (!match) return null;
   const {tenant,route} = match;
   const admin = route.surface === 'admin' && route.access === 'roles' && route.publication === 'application';
-  const kind = admin ? 'admin' : applicationKind(tenant, route, env);
+  const account = route.hostname === 'account.hipowerinc.com' && route.surface === 'account'
+    && route.access === 'roles' && route.publication === 'application'
+    && requestAccountConfigured(env, TENANT_EXPERIENCES, tenant);
+  const kind = admin ? 'admin' : account ? 'account' : applicationKind(tenant, route, env);
   const links = admin ? adminTools(tenant,env) : [];
-  if (!kind || (admin ? !links.length : typeof adapters[kind] !== 'function')) return null;
+  if (!kind || (admin ? !links.length : !account && typeof adapters[kind] !== 'function')) return null;
   if (admin && url.origin !== 'https://' + route.hostname) return fail(404,'not-found');
   if (env.ALLOW_PREVIEW_HOST === 'true' || url.origin !== 'https://' + route.hostname) return fail(403,'forbidden');
-  const paths = admin ? OWNER_PATHS : mountPaths('/owner');
+  const paths = admin || account ? OWNER_PATHS : mountPaths('/owner');
   const read = request.method === 'GET' || request.method === 'HEAD';
   const {pathname} = url;
   // T4BS already has its own dedicated, separately gated brand handler.
-  const publicAdminIcon = admin && tenant.siteId !== 't4bs'
+  const publicAdminIcon = (admin || account) && tenant.siteId !== 't4bs'
     && read && !url.search && Object.hasOwn(adminIconTypes, pathname);
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
@@ -120,7 +125,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
         ...(svg ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}),
       }});
     }
-    const assets = (!admin && fontResponse(request, '/owner')) || fontResponse(request);
+    const assets = (!admin && !account && fontResponse(request, '/owner')) || fontResponse(request);
     if (assets) return assets;
     const page = body => new Response(request.method === 'HEAD' ? null : body, {
       headers:htmlHeaders(nonce,{allowScript:true,allowFonts:true,extra:headers}),
@@ -129,9 +134,15 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       ...await registrationContext(env,TENANT_EXPERIENCES), registry:TENANT_EXPERIENCES,
       tenant, sessionKey:env.GREENPUT_HANDOFF_KEY, adminEnabled:env.GREENPUT_ADMIN_HANDOFF_ENABLED === 'true',
     });
-    if (!admin && read && pathname === '/login') return redirect(paths.login);
+    if (!admin && !account && read && pathname === '/login') return redirect(paths.login);
+    // A separate host sign-in may interrupt review. Resume only a fixed,
+    // local, read-only destination, never a command or an arbitrary URL.
+    const resumable = path => account
+      ? /^\/requests(?:\/estimate\/[a-z][a-z0-9-]{0,63}\/[a-f0-9]{64})?$/.test(path)
+      : admin && (links.some(link => link.href === path)
+        || (links.some(link => link.href === '/services') && /^\/services\/[a-z][a-z0-9-]{0,63}$/.test(path)));
     if (read && pathname === paths.login) {
-      if (url.search && !(admin && url.searchParams.size === 1 && links.some(link => link.href === url.searchParams.get('next')))) {
+      if (url.search && !(url.searchParams.size === 1 && resumable(url.searchParams.get('next')))) {
         return redirect(paths.login);
       }
       return page(login(brand,{nonce,host:url.hostname,enrolled:true,paths}));
@@ -169,12 +180,21 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     });
     if (!canAccessExperience(tenant, url.hostname, principal)) {
       if (!principal && !request.headers.get('cookie')?.includes('dl_owner_session=')) {
-        if (read && !pathname.startsWith('/api/')) return redirect(paths.login);
+        if (read && !pathname.startsWith('/api/')) {
+          const resume = (account || estimates) && !url.search && resumable(pathname);
+          return redirect(resume ? paths.login + '?next=' + encodeURIComponent(pathname) : paths.login);
+        }
         return fail(401,'sign-in-required');
       }
       return fail(403,'forbidden');
     }
     if (!principal.owner || principal.subject !== env.GREENPUT_OWNER_ID) return fail(403,'forbidden');
+    if (account) {
+      const scope = {tenant, registry:TENANT_EXPERIENCES, identity:principal, entry, manifest, nonce};
+      return ['/', '/actions'].includes(pathname)
+        ? await servicePermissionsPage(request, env, scope)
+        : await serviceRequestsPage(request, env, scope);
+    }
     if (admin) {
       if (jobs) return await jobSchedulePage(request, env, {
         entry, tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,

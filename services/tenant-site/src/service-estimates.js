@@ -151,7 +151,9 @@ function verifiedOffer(row, now) {
     JSON.stringify(compiled.machine) !== row.graph_json ||
     JSON.stringify(compiled.rateCard) !== row.rates_json
   ) return null;
-  return { ...compiled, definition };
+  return { ...compiled, definition, revision: row.revision, revisionId: row.current_version_id,
+    rateId: row.rate_card_version_id, publicationId: row.publication_id, definitionJson: row.definition_json,
+    publisherVerifiedAt: row.email_verified_at, publishedAt: row.published_at };
 }
 
 async function offers(env, entry, requested) {
@@ -349,6 +351,16 @@ export async function serviceEstimatePage(request, env, { entry, tenant, princip
     if (!release) return errors(404);
     const values = await readAnswers(request, release);
     const detail = questions(release, values, path);
+    // A revision reference carries neither contact data nor authority.
+    // The account shows the only qualifying path for explicit confirmation.
+    const continuation = requestsConfigured(env, TENANT_EXPERIENCES, TENANT_EXPERIENCES.hipowerinc)
+      && values.length === release.definition.qualification.length
+      && values.every((value, i) => value === release.definition.qualification[i].qualifiesWhen);
+    if (continuation) detail.sections.push({
+      title: 'Request an appointment',
+      description: 'Already linked to HiPowerInc? Review the answers and sharing terms in your account before sending a request.',
+      items: [{ title: 'Review in your HiPower account', href: 'https://account.hipowerinc.com/requests/estimate/' + slug + '/' + release.token }],
+    });
     return page({
       title: release.definition.name,
       ...bnRelationship({
@@ -378,4 +390,24 @@ export function requestAccountConfigured(env, registry, tenant) {
     && env.HIPOWER_REQUESTS_ENABLED === 'true' && typeof env.GREENPUT_DB?.batch === 'function'
     && env.GREENPUT_DB !== env.DB && typeof env.TENANT_WORKSPACES?.hipowerinc === 'string'
     && /^[a-zA-Z0-9_-]{1,128}$/.test(env.TENANT_WORKSPACES.hipowerinc);
+}
+
+export function requestsConfigured(env, registry, tenant) {
+  const operator = env.GREENPUT_PROVIDER_OPERATOR;
+  const policy = env.HIPOWER_REQUEST_POLICY;
+  const key = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+  return requestAccountConfigured(env, registry, tenant) && estimatesConfigured(env, registry, tenant)
+    && key(operator?.subject) && operator.subject === env.GREENPUT_OWNER_ID && key(operator.actorId)
+    && operator.workspaceId === env.TENANT_WORKSPACES.hipowerinc
+    && key(policy?.id) && key(policy.version) && policy.workspaceId === operator.workspaceId
+    && typeof env.LEADS?.fetch === 'function';
+}
+
+export async function currentOffer(env, entry, slug) {
+  if (!requestsConfigured(env,TENANT_EXPERIENCES,TENANT_EXPERIENCES.hipowerinc)
+    || !slugPattern.test(slug) || entry?.hostname !== 'hipowerinc.com' || entry.role !== 'public_apex'
+    || entry.canonicalOrigin !== 'https://hipowerinc.com' || entry.config?.status !== 'published'
+    || entry.config.manifest?.siteId !== 'hipowerinc' || entry.slug !== 'hipowerinc'
+    || !entry.tenantId || entry.tenantId !== entry.config.tenantId) return null;
+  return (await offers(env, entry, slug))[0] ?? null;
 }

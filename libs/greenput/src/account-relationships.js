@@ -23,7 +23,7 @@ function duration(ms) {
   }
 }
 
-export function accountRelationships(data, { token, invalidPolicy, now = Date.now() }) {
+export function accountRelationships(data, { token, invalidPolicy, now = Date.now(), action = '/actions' }) {
   if (!token) throw new TypeError('Missing account form token');
   const { grants, connections, transactions, history, policies, retention } = data;
   const names = new Map(connections.map((c) => [c.workspaceId, c.name]));
@@ -119,5 +119,5 @@ export function accountRelationships(data, { token, invalidPolicy, now = Date.no
     description: connections.length ? '' : 'No businesses connected yet.',
     items: connections.map(c => ({ title: c.name })),
   }];
-  return bnRelationship({ sections, sidebar, token });
+  return bnRelationship({ sections, sidebar, token, action });
 }

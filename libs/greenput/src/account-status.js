@@ -55,14 +55,17 @@ const formCookie = '__Host-account-form';
 
 // Tie a short-lived host-only form to the verified account that saw it.
 // The cookie carries neither an account identifier nor a consent decision.
-async function formStamp(token, consumerId, verifiedAt) {
-  const input = new TextEncoder().encode(JSON.stringify([token, consumerId, verifiedAt]));
+export async function formStamp(token, consumerId, verifiedAt, binding = []) {
+  const input = new TextEncoder().encode(JSON.stringify([token, consumerId, verifiedAt, ...binding]));
   const digest = await crypto.subtle.digest('SHA-256', input);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function applyPermission(request, service, consumerId, person) {
-  if (request.headers.get('origin') !== 'https://account.greenput.com') {
+// A tenant account supplies its own host, cookie and server-resolved relationship.
+export async function applyPermission(request, service, consumerId, person, {
+  origin = 'https://account.greenput.com', cookie = formCookie, binding, workspaceId, relationship,
+} = {}) {
+  if (request.headers.get('origin') !== origin) {
     throw new TenantRequestError(403, 'forbidden');
   }
   if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/x-www-form-urlencoded') {
@@ -70,7 +73,7 @@ async function applyPermission(request, service, consumerId, person) {
   }
   const form = new URLSearchParams(await readBoundedText(request, 2048));
   const token = form.get('token');
-  if (!UUID.test(token) || singleCookie(request, formCookie) !== await formStamp(token, consumerId, person.email_verified_at)) {
+  if (!UUID.test(token) || singleCookie(request, cookie) !== await formStamp(token, consumerId, person.email_verified_at, binding)) {
     throw new TenantRequestError(403, 'expired-form');
   }
   const action = form.get('action');
@@ -86,7 +89,10 @@ async function applyPermission(request, service, consumerId, person) {
       || !keys.every(key => form.getAll(key).length === 1)) {
     throw new TenantRequestError(400, 'invalid-body');
   }
-  const account = service.account({ consumerId, workspaceId: form.get('workspaceId'), verifiedIdentity: person });
+  if (workspaceId !== undefined && form.get('workspaceId') !== workspaceId) {
+    throw new TenantRequestError(403, 'forbidden');
+  }
+  const account = service.account({ consumerId, workspaceId: workspaceId ?? form.get('workspaceId'), verifiedIdentity: person, relationship });
   if (action === 'revoke') {
     // A former link is not a reason to prevent revocation.
     await account.revoke(form.get('grantId'));
@@ -96,8 +102,14 @@ async function applyPermission(request, service, consumerId, person) {
   }
   return new Response(null, { status: 303, headers: {
     ...privateHeaders, location: '/',
-    'set-cookie': formCookie + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
+    'set-cookie': cookie + '=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0',
   } });
+}
+
+export function permissionError(err) {
+  return err.message === 'job-required' ? 'Choose a completed job before granting access.'
+    : err.message === 'invalid-grant' ? 'Choose at least one field before granting access.'
+    : 'Unable to save this change. Refresh your account and check your permissions.';
 }
 
 export function accountStatusRequest(url, env) {
@@ -138,9 +150,7 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
       status = [400, 403, 404, 413, 415].includes(err.status) ? err.status : 503;
       if (err instanceof TenantRequestError) return json({ error: err.message }, status);
       invalidPolicy = err.policyId;
-      error = err.message === 'job-required' ? 'Choose a completed job before granting access.'
-        : err.message === 'invalid-grant' ? 'Choose at least one field before granting access.'
-        : 'Unable to save this change. Refresh your account and check your permissions.';
+      error = permissionError(err);
     }
   }
 

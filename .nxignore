@@ -3,6 +3,11 @@
 apps/greenput-platform/workspace/**
 !apps/greenput-platform/workspace/libs/
 !apps/greenput-platform/workspace/libs/shared/
+!apps/greenput-platform/workspace/apps/
+!apps/greenput-platform/workspace/apps/tenant-site/
+!apps/greenput-platform/workspace/apps/tenant-site/src/
+!apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts
+!apps/greenput-platform/workspace/libs/shared/consent/
 !apps/greenput-platform/workspace/libs/shared/pricing/
 !apps/greenput-platform/workspace/libs/shared/models/
 !apps/greenput-platform/workspace/libs/shared/scheduling/
@@ -13,5 +18,6 @@ apps/greenput-platform/workspace/libs/shared/*/src/*.spec.ts
 !apps/greenput-platform/workspace/schema.sql
 !apps/greenput-platform/workspace/migrations/
 !apps/greenput-platform/workspace/migrations/052-service-authoring.sql
+!apps/greenput-platform/workspace/migrations/059-service-requests.sql
 apps/pendingbusiness/private/workspace/
 apps/basenative-framework/workspace/
