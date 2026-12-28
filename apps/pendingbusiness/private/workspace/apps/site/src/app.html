@@ -152,6 +152,43 @@
         </figure>
       </section>
 
+      <section aria-labelledby="daily-heading" id="daily-liquidity" data-span="full">
+        <h2 id="daily-heading">Daily cash availability <small>Unknown for your accounts</small></h2>
+        <p>
+          The monthly preview estimates how much remains after reserves, bills and debt payments. It
+          cannot tell whether cash arrives before a bill is due. A daily check needs a date range, a
+          cash floor, opening and independently verified closing balances, dated settled and pending
+          transactions, and the amounts and deadlines of unpaid bills.
+        </p>
+        <div id="daily-control" hidden>
+          <p id="daily-label">
+            Compare a fictional deposit. Select the same example again to close it.
+          </p>
+          <div role="group" aria-labelledby="daily-label" data-bn="actions">
+            <!--bn:daily-example-->
+          </div>
+        </div>
+        <p id="daily-case" hidden>
+          Start with $100 on February 28, 2028 and a $20 floor. A $30 payment leaves $60 due on a
+          $90 bill. The $60 deposit is dated February 29. This example saves nothing.
+          <strong id="daily-due-label">Choose the fictional bill deadline.</strong>
+        </p>
+        <div
+          id="daily-deadline"
+          role="group"
+          aria-labelledby="daily-due-label"
+          data-bn="actions"
+          hidden
+        >
+          <!--bn:daily-deadline-->
+        </div>
+        <p>
+          <output id="daily-result" aria-label="Daily example result" aria-live="polite"></output>
+        </p>
+        <div id="daily-comparison" hidden></div>
+        <div id="daily-rows" hidden></div>
+      </section>
+
       <section aria-labelledby="accounts-heading" id="accounts" data-span="full">
         <h2 id="accounts-heading">Connected accounts <small id="accounts-meta">&mdash;</small></h2>
         <dl data-bn="readout" id="accounts-totals">
