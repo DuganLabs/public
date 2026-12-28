@@ -34,7 +34,11 @@ The contractor cases follow one replacement service through the owner-gated HiPo
 
 The calendar check moves 15, 30, 60 and 180-minute visits to 08:15 by touch and keyboard. Each move must preserve the end time relative to the new start, leave the next appointment reachable and write only once. Both themes must keep the event label, time, focus ring and drop target legible.
 
-A separate synthetic booking tests a credit followed by a $280.01 invoice. A simulated processor success and its replay produce one payment record before staff mark the job paid. On a phone, the reply to the staff action is lost. Jobs must recover the saved status without writing again. Check that the customer history counts one job and the $5 platform fee stays pending. The control case marks the job paid without any payment record. These checks establish record handling only. Independent merchant delivery and settlement evidence are still required.
+In the credited booking, open the $300 invoice review in one tab and approve a $19.99 credit in another. Confirming the old review must return 409. The job stays completed with no invoice link, issue date, paid date or billing event. Reopen the review and check $280.01 before issuing the invoice.
+
+A simulated processor success and its replay produce one payment record. Before the staff mark, the customer list and detail must both show zero jobs marked paid. After the mark both must show one job at $280.01, even when the phone loses the response. The $5 platform fee stays pending. A separate control verifies that a staff mark alone creates no payment. Independent merchant delivery and settlement evidence are still required.
+
+The shared invoice link and private invoice currently reflect later edits to the job title and site address. The issue date, recipient and amount stay unchanged in this rehearsal. Staff notes remain private. The operator must review whether issued documents should reflect later edits before commercial acceptance.
 
 ### Job review compatibility
 
