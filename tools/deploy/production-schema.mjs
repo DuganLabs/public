@@ -94,6 +94,13 @@ async function main() {
   assert.equal(run.actor.id, 23459839);
   const { artifacts } = await gh('/artifacts');
   assert(artifacts.some(a => a.name === 'schema-rehearsal-'+rehearsalSource && a.digest === rehearsalDigest && !a.expired), 'Exact successful rehearsal receipt missing');
+  // The separate one-shot concurrency group avoids pending-run replacement. It
+  // must nevertheless never overlap an existing code promotion. All active
+  // Promote workflow runs (including queued, waiting and pending) hold writes.
+  const promotionRuns = await fetch('https://api.github.com/repos/DuganLabs/public/actions/workflows/promote.yml/runs?per_page=100',{headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error'});
+  assert(promotionRuns.ok,'Cannot establish promotion concurrency state');
+  const promotions = (await promotionRuns.json()).workflow_runs;
+  assert(Array.isArray(promotions) && promotions.every(r=>r.status==='completed'),'Another promotion run is active; hold schema without writes');
   // Do not migrate against an unexpected serving revision or a superseded approval.
   const readMetadata = async path => {
     const response = await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+path,{headers:{Authorization:'Bearer '+token},redirect:'error'});
