@@ -2,8 +2,8 @@
   "schema": "greenput.privacy.inventory.v1",
   "inventoryVersion": "f12-inventory-v1",
   "policyVersion": "f12-policy-v1",
-  "lawfulBasisRegisterVersion": "f17-register-v1",
-  "retentionScheduleVersion": "f16-retention-v1",
+  "lawfulBasisRegisterVersion": "f17-register-v2",
+  "retentionScheduleVersion": "f16-retention-v2",
   "lawyer_review_pending": true,
   "livePrivacyCopyStatus": "unchanged_pending_cdo_and_lawyer_signoff",
   "controller": {
@@ -238,6 +238,30 @@
       "sensitive": false,
       "sensitive_category": null,
       "permitted_purpose": null,
+      "review_status": "lawyer_review_pending"
+    },
+    "digest": {
+      "field": "digest",
+      "label": "Project release digest",
+      "category": "verification",
+      "ccpaCategory": "Published project reference",
+      "stored": true,
+      "purposeIds": [
+        "project_inquiry"
+      ],
+      "retention": [
+        {
+          "categoryId": "project_inquiries",
+          "label": "Project questions, contact details and review evidence (draft subject to approval)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "sensitive": false,
+      "sensitive_category": null,
+      "permitted_purpose": "project_inquiry",
       "review_status": "lawyer_review_pending"
     },
     "email": {
@@ -485,6 +509,30 @@
       "permitted_purpose": "owner_authentication_and_security",
       "review_status": "lawyer_review_pending"
     },
+    "question": {
+      "field": "question",
+      "label": "Project question",
+      "category": "service_request",
+      "ccpaCategory": "Project correspondence",
+      "stored": true,
+      "purposeIds": [
+        "project_inquiry"
+      ],
+      "retention": [
+        {
+          "categoryId": "project_inquiries",
+          "label": "Project questions, contact details and review evidence (draft subject to approval)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "sensitive": false,
+      "sensitive_category": null,
+      "permitted_purpose": "project_inquiry",
+      "review_status": "lawyer_review_pending"
+    },
     "sellerId": {
       "field": "sellerId",
       "label": "Seller",
@@ -635,6 +683,30 @@
       "permitted_purpose": "owner_authentication_and_security",
       "review_status": "lawyer_review_pending"
     },
+    "version": {
+      "field": "version",
+      "label": "Project release version",
+      "category": "verification",
+      "ccpaCategory": "Published project reference",
+      "stored": true,
+      "purposeIds": [
+        "project_inquiry"
+      ],
+      "retention": [
+        {
+          "categoryId": "project_inquiries",
+          "label": "Project questions, contact details and review evidence (draft subject to approval)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
+        }
+      ],
+      "sensitive": false,
+      "sensitive_category": null,
+      "permitted_purpose": "project_inquiry",
+      "review_status": "lawyer_review_pending"
+    },
     "zip": {
       "field": "zip",
       "label": "ZIP code",
@@ -665,6 +737,11 @@
       "consentVersion": "v1",
       "policyVersion": "f12-policy-v1",
       "note": "legacy consent wording"
+    },
+    {
+      "consentVersion": "project-inquiry-v1",
+      "policyVersion": "f12-policy-v1",
+      "note": "optional project inquiry only"
     },
     {
       "consentVersion": "v2",
@@ -6122,6 +6199,190 @@
             }
           ],
           "noticeRequired": false
+        },
+        {
+          "id": "project_inquiry",
+          "label": "Project inquiry (optional)",
+          "path": "/inquiries/<project>",
+          "audience": "consumer",
+          "source": "libs/basenative/src/project-inquiry.js",
+          "fields": [
+            {
+              "field": "cf-turnstile-response",
+              "label": "Turnstile bot-check token",
+              "category": "security_signals",
+              "ccpaCategory": "Internet activity (bot-check token)",
+              "stored": false,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "consent",
+              "label": "Consent checkbox choice",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent choice and proof record",
+              "stored": true,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [
+                {
+                  "categoryId": "project_inquiries",
+                  "label": "Project questions, contact details and review evidence (draft subject to approval)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "consent_version",
+              "label": "Consent wording version shown",
+              "category": "consent_proof",
+              "ccpaCategory": "Consent disclosure version shown",
+              "stored": true,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [
+                {
+                  "categoryId": "project_inquiries",
+                  "label": "Project questions, contact details and review evidence (draft subject to approval)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "csrf",
+              "label": "Form verification value",
+              "category": "verification",
+              "ccpaCategory": "Request verification",
+              "stored": false,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "digest",
+              "label": "Project release digest",
+              "category": "verification",
+              "ccpaCategory": "Published project reference",
+              "stored": true,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [
+                {
+                  "categoryId": "project_inquiries",
+                  "label": "Project questions, contact details and review evidence (draft subject to approval)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "email",
+              "label": "Email address",
+              "category": "identifiers",
+              "ccpaCategory": "Identifiers (email address)",
+              "stored": true,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [
+                {
+                  "categoryId": "project_inquiries",
+                  "label": "Project questions, contact details and review evidence (draft subject to approval)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "question",
+              "label": "Project question",
+              "category": "service_request",
+              "ccpaCategory": "Project correspondence",
+              "stored": true,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [
+                {
+                  "categoryId": "project_inquiries",
+                  "label": "Project questions, contact details and review evidence (draft subject to approval)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            },
+            {
+              "field": "version",
+              "label": "Project release version",
+              "category": "verification",
+              "ccpaCategory": "Published project reference",
+              "stored": true,
+              "purposeIds": [
+                "project_inquiry"
+              ],
+              "retention": [
+                {
+                  "categoryId": "project_inquiries",
+                  "label": "Project questions, contact details and review evidence (draft subject to approval)",
+                  "period": "1 year",
+                  "trigger": "after last use",
+                  "action": "managed outside the retention job (documented separately)",
+                  "lawyer_review_pending": true
+                }
+              ],
+              "sensitive": false,
+              "sensitive_category": null,
+              "permitted_purpose": "project_inquiry",
+              "review_status": "lawyer_review_pending"
+            }
+          ],
+          "noticeRequired": true
         }
       ],
       "fields": [
@@ -6129,16 +6390,21 @@
         "code",
         "consent",
         "consent_version",
+        "csrf",
+        "digest",
         "email",
         "q",
+        "question",
         "setupToken",
         "source",
-        "username"
+        "username",
+        "version"
       ],
       "purposeIds": [
         "lead_intake_and_routing",
         "marketing_email_and_doi",
         "owner_authentication_and_security",
+        "project_inquiry",
         "tcpa_consent_proof_ledger"
       ],
       "saleOrShare": {
@@ -6157,6 +6423,7 @@
         "owner_credentials",
         "owner_search",
         "security_signals",
+        "service_request",
         "verification"
       ],
       "purposes": [
@@ -6177,6 +6444,12 @@
           "purpose": "Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle",
           "lawfulBasis": "legitimate_interests",
           "gdprArticle": "GDPR Art. 6(1)(f) & Art. 32"
+        },
+        {
+          "id": "project_inquiry",
+          "purpose": "Review a question about a published WarrenDugan project and respond only to that inquiry",
+          "lawfulBasis": "consent",
+          "gdprArticle": "Proposed consent basis pending review before activation"
         },
         {
           "id": "tcpa_consent_proof_ledger",
@@ -6241,6 +6514,14 @@
           "trigger": "after last use",
           "action": "managed outside the retention job (documented separately)",
           "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "project_inquiries",
+          "label": "Project questions, contact details and review evidence (draft subject to approval)",
+          "period": "1 year",
+          "trigger": "after last use",
+          "action": "managed outside the retention job (documented separately)",
+          "lawyer_review_pending": true
         }
       ],
       "sensitiveClassification": {
@@ -6278,6 +6559,20 @@
             "review_status": "lawyer_review_pending"
           },
           {
+            "field": "csrf",
+            "sensitive": false,
+            "sensitive_category": null,
+            "permitted_purpose": null,
+            "review_status": "lawyer_review_pending"
+          },
+          {
+            "field": "digest",
+            "sensitive": false,
+            "sensitive_category": null,
+            "permitted_purpose": "project_inquiry",
+            "review_status": "lawyer_review_pending"
+          },
+          {
             "field": "email",
             "sensitive": false,
             "sensitive_category": null,
@@ -6289,6 +6584,13 @@
             "sensitive": false,
             "sensitive_category": null,
             "permitted_purpose": "owner_authentication_and_security",
+            "review_status": "lawyer_review_pending"
+          },
+          {
+            "field": "question",
+            "sensitive": false,
+            "sensitive_category": null,
+            "permitted_purpose": "project_inquiry",
             "review_status": "lawyer_review_pending"
           },
           {
@@ -6310,6 +6612,13 @@
             "sensitive": false,
             "sensitive_category": null,
             "permitted_purpose": "owner_authentication_and_security",
+            "review_status": "lawyer_review_pending"
+          },
+          {
+            "field": "version",
+            "sensitive": false,
+            "sensitive_category": null,
+            "permitted_purpose": "project_inquiry",
             "review_status": "lawyer_review_pending"
           }
         ]

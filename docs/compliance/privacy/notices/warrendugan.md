@@ -20,3 +20,11 @@
 - Retention: Consent disclosure versions shown to consumers: 4 years after last use; Signup and double opt-in consent events (append-only ledger): 4 years after last use; Consent ledger records (grants, revocations, proof-of-consent stubs): 4 years after last use; Exact consent wording versions shown on forms: 4 years after last use; Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent): 4 years after the lead is closed or the last contact, whichever is later
 - Full policy: [warrendugan.com/privacy](/privacy) (draft policy version f12-policy-v1)
 
+## Project inquiry (optional) (/inquiries/<project>)
+
+- Categories collected: Consent choice and proof record; Consent disclosure version shown; Identifiers (email address); Internet activity (bot-check token); Project correspondence; Published project reference; Request verification
+- Purposes: Review a question about a published WarrenDugan project and respond only to that inquiry
+- Sold or shared: No
+- Retention: Project questions, contact details and review evidence (draft subject to approval): 1 year after last use
+- Full policy: [warrendugan.com/privacy](/privacy) (draft policy version f12-policy-v1)
+

@@ -72,3 +72,27 @@ Email is a separate choice. A published home must contain exactly one reviewed d
 ### Editorial picker behavior
 
 The article editor progressively enhances its native single selects, date/time inputs and UTC release field with the shared BaseNative anchored picker. The selected value stays on the actual native control; typeahead, navigation and Escape never save a draft. Linked profile choices expose the public profile slug separately from the title, with long labels stacked. The generated BoxSized article index and VisitNorthwood directory use the same picker for their local category filter, leaving all rows visible with scripts disabled. Only these trusted surfaces emit the nonce-bound controller, reserve one SVG sprite and use the shared keyboard/touch semantics. At 320 CSS pixels with doubled text the editorial form remains within its grid; changing theme or cancelling the picker leaves fields intact. A selected date/time is not published until the existing explicit draft-save and publication steps.
+
+### Project inquiries (dormant)
+
+WarrenDugan project correspondence is independent of reader subscriptions,
+lead delivery and contractor routing. Only a listed, current public project
+can advertise the dedicated inquiry form. Both the tenant and LEADS Workers
+require the existing explicit inquiry opt-in, and the tenant also requires its
+reviewed publication and launch settings. The form is pinned to its release
+and dedicated disclosure. A changed or removed project or a pause during
+verification cannot add an inquiry. The primary owner can review a retained
+question but only link the exact active published project; restoring the
+prior revision restores the link. Marking it reviewed does not send email.
+
+The separate encrypted store is covered by the existing subject-access/export
+and erasure workflow even if intake is disabled; a legal hold stops erasure
+and a matching withdrawal stops review. Retention and the purpose/inventory
+entries are drafts, pending policy and legal review, with no automated inquiry
+cleanup. No new DNS route, production flag, provider account or migration is
+applied by this implementation. Release still requires explicit review.
+
+Local acceptance: `node --test services/tenant-site/test/project-inquiry.test.mjs`
+and `node --test services/tenant-site/test/project-inquiry-browser.mjs` with
+`TEST_COLLECTION_WORKER` set to a local dry-run artifact. These use synthetic
+in-memory data and stubbed bot verification, no actual delivery or provider call.

@@ -815,6 +815,10 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     <p><a href="/feed.xml" type="application/rss+xml">RSS feed</a></p>
     ${publication.email && page.path!=='/' ? html`<p><a href="/#lead">Choose email updates</a>. Confirm your own address; this does not create an account. Use the unsubscribe link in any email to opt out.</p>` : ''}` }));
 
+  if (ctx.siteId === 'warrendugan' && page.path.startsWith('/articles/') && !page.meta.noindex
+      && runtimeHooks.projectInquiry === '/inquiries/' + page.path.slice('/articles/'.length)) {
+    mainSections.push(bnSection({heading:'Project inquiry', content: html`<p><a href="${runtimeHooks.projectInquiry}">Ask a question about this project</a></p>`}));
+  }
   // Only the trusted generated public index can enhance its one category
   // select. The native select remains the wire value and no category is
   // persisted or transmitted by the picker.

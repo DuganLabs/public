@@ -18,6 +18,7 @@ import { listingClaimsPage } from './listing-claims.js';
 import { archiveAdmin } from './archive.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
 import { frameworkConfigured, frameworkReviewPage } from './framework-review.js';
+import { reviewProjectInquiries, inquiriesConfigured } from './project-inquiries.js';
 
 const headers = {
   'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
@@ -74,6 +75,7 @@ function adminTools(tenant, env) {
   if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
     links.push({href:'/team',label:'Team'});
   }
+  if (inquiriesConfigured(env, tenant)) links.push({href:'/inquiries',label:'Project inquiries'});
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
   if (env.WARRENMD_ARCHIVE_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.warrenmd && env.TENANT_PUBLICATION_SITE === tenant.siteId && env.TENANT_LAUNCH_SITE === tenant.siteId) links.push({href:'/archive',label:'Archive materials'});
   if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
@@ -115,12 +117,13 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const archive = admin && (pathname === '/archive' || pathname.startsWith('/archive/')) && links.some(link=>link.href==='/archive');
   const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
+  const inquiries = admin && pathname === '/inquiries' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
   const framework = admin && ['/releases','/framework-components'].includes(pathname) && links.some(link => link.href === pathname);
   const readiness = admin && pathname === '/service-readiness' && links.some(link => link.href === pathname);
   const estimates = readiness || (admin && (pathname === '/services' || pathname.startsWith('/services/'))
     && links.some(link => link.href === '/services'));
-  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !framework && !claims && !archive && !['/',paths.login,paths.logout].includes(pathname)
+  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !framework && !claims && !archive && !inquiries && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -209,6 +212,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
         : await serviceRequestsPage(request, env, scope);
     }
     if (admin) {
+      if (inquiries) return await reviewProjectInquiries(request,env,{entry,tenant,registry:TENANT_EXPERIENCES,principal,manifest,nonce});
       if (jobs) return await jobSchedulePage(request, env, {
         entry, tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
       });
