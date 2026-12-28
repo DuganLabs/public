@@ -9,7 +9,7 @@ import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
 import { withIconSprite } from './document-icons.js';
 import { bnAccordion } from './accordion.js';
-import { photo, kicker, symbol, featureRow, SHOWCASE_CSS } from './showcase.js';
+import { photo, kicker, symbol, featureRow, buttonPreview, SHOWCASE_CSS, PREVIEW_CSS } from './showcase.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
 import {
@@ -157,8 +157,12 @@ export const COMPOSITE_REGISTRY = Object.freeze({
   hero: composite('hero', 'Primary page hero with optional eyebrow, CTAs, and feature panel', (props = {}, ctx = {}) => {
     const showcase = ctx.runtimeHooks?.showcase;
     const picture = photo(showcase?.hero, true);
-    if (picture && ctx.signupLabel && !props.primaryCta) {
-      props = { ...props, primaryCta: { href: '#lead', label: ctx.signupLabel } };
+    if (picture) {
+      props = {
+        ...props,
+        primaryCta: props.primaryCta ?? showcase.action ?? (ctx.signupLabel && { href: '#lead', label: ctx.signupLabel }),
+        secondaryCta: props.secondaryCta ?? showcase.secondary,
+      };
     }
     const heading = props.headline ?? props.heading ?? ctx.siteName ?? '';
     const lede = props.subheadline ?? props.description ?? '';
@@ -687,7 +691,7 @@ body{background:var(--glass-canvas);color:var(--glass-ink)}
 function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false, showcase } = {}) {
   const palette = emitBrandCss(manifest.brand, manifest.siteId, { pageAppearance });
   const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure
-    + (pageAppearance && publicGlass ? publicMaterial + (showcase ? SHOWCASE_CSS : '') : '');
+    + (pageAppearance && publicGlass ? publicMaterial + (showcase ? SHOWCASE_CSS : '') + (showcase?.buttonPreview ? PREVIEW_CSS : '') : '');
   if (/<\/style/i.test(css)) {
     throw new Error('Generated CSS must not contain </style');
   }
@@ -718,8 +722,9 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
   const mainSections = page.sections.map((section) => {
     const entry = COMPOSITE_REGISTRY[section.type];
     const output = entry.render(section.props ?? {}, ctx);
-    return section.type === 'lead-capture-form' && runtimeHooks.showcase?.feature
-      ? html`${featureRow(runtimeHooks.showcase.feature)}${output}` : output;
+    if (section.type !== 'lead-capture-form' || !runtimeHooks.showcase) return output;
+    const { feature, buttonPreview: preview } = runtimeHooks.showcase;
+    return html`${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
   });
 
   const footerProps = {

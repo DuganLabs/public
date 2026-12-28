@@ -1,5 +1,6 @@
 import { baseSecurityHeaders } from '@duganlabs/basenative/headers';
 import photos from '../tenants/greenput/photos.json' with { type: 'json' };
+import layers from '../tenants/basenative/photos.json' with { type: 'json' };
 
 // Only first-party public assets. Nothing in a tenant manifest selects a host,
 // configures a redirect or grants access to another tenant's media.
@@ -22,7 +23,29 @@ const greenput = {
   },
 };
 
+const guide = {
+  label: 'Get started',
+  href: 'https://github.com/DuganLabs/public/blob/main/apps/basenative-framework/workspace/docs/getting-started.md',
+};
+const basenative = {
+  photos: layers,
+  headerLinks: [{ label: 'GitHub', href: 'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace' }, guide],
+  showcase: {
+    category: 'Open-source UI library',
+    hero: {
+      src: '/_bn/media/layers-75ab3e5071e48dd8.webp', smallSrc: '/_bn/media/layers-36d6079739f8f0dc.webp',
+      square: true, alt: 'Three floating layers of frosted glass, amber and graphite',
+    },
+    action: { label: 'Try a component', href: '#preview' },
+    secondary: { label: 'Starter code', href: 'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace/examples/starter' },
+    icons: ['layers', 'spark', 'shield'],
+    buttonPreview: { source: 'https://github.com/DuganLabs/public/blob/main/libs/basenative/src/components.js#L61' },
+    signup: { title: 'Follow BaseNative', text: 'Get an email when new components and examples are ready.' },
+  },
+};
+
 export function matchShowcase(siteId, hostname) {
+  if (siteId === 'basenative' && hostname === 'basenative.com') return basenative;
   return siteId === 'greenput' && hostname === 'greenput.com' ? greenput : null;
 }
 

@@ -1,4 +1,5 @@
 import { describe, it } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import {
   createD1TenantConfigStore,
@@ -60,6 +61,25 @@ function makeMockLeadsBinding({ configByHost = {}, onLead = null } = {}) {
       return new Response(JSON.stringify({ error: 'not-found' }), { status: 404 });
     },
   };
+}
+
+async function campaignPhoto(read, src) {
+  assert.match(src, /^\/_bn\/media\/[a-z0-9-]+-[a-f0-9]{16}\.webp$/);
+  const photo = await read(src);
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get('content-type'), 'image/webp');
+  assert.equal(photo.headers.get('cross-origin-resource-policy'), 'same-origin');
+  assert.match(photo.headers.get('cache-control'), /immutable/);
+  const data = Buffer.from(await photo.arrayBuffer());
+  assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(data.length < 240000);
+  assert.ok(src.endsWith(createHash('sha256').update(data).digest('hex').slice(0, 16) + '.webp'));
+  const head = await read(src, 'HEAD');
+  assert.equal(head.status, 200);
+  assert.equal(head.body, null);
+  assert.equal((await read(src + '?other')).status, 404);
+  assert.equal((await read(src, 'POST')).status, 404);
+  return data;
 }
 
 const sampleContent = {
@@ -330,6 +350,9 @@ describe('services/tenant-site Worker (T920101)', () => {
       assert.equal(html.includes('--bn-'), false, `${cfg.domain} leaked --bn-`);
       assert.equal(/\bstyle\s*=/i.test(html), false, `${cfg.domain} leaked inline style=`);
       assert.match(html, /gtag\("consent","default"/, `${cfg.domain} missing Consent Mode v2`);
+      if (cfg.slug !== 'greenput') assert.doesNotMatch(html, /app\.greenput\.com/);
+      if (cfg.slug !== 'basenative') assert.doesNotMatch(html, /href="#preview"|basenative-framework\/workspace/);
+      if (!['greenput', 'basenative'].includes(cfg.slug)) assert.doesNotMatch(html, /data-bn="photo"/);
       const headerMatch = html.match(/<header[\s\S]*?<\/header>/);
       const footerMatch = html.match(/<footer class="foot"[\s\S]*?<\/footer>/);
       assert.ok(headerMatch && !headerMatch[0].includes('Owner sign in'), `${cfg.domain} header must not contain Owner sign in`);
@@ -341,7 +364,6 @@ describe('services/tenant-site Worker (T920101)', () => {
   });
 
   it('keeps campaign media and portal links on the matching home, with the published signup', async () => {
-    const { createHash } = await import('node:crypto');
     const worker = createTenantSiteWorker({ store: makeSeededStore(loadAllDomainConfigs()) });
     const read = (path, method = 'GET') => worker.fetch(new Request('https://greenput.com' + path, { method }));
     const page = await (await read('/')).text();
@@ -355,22 +377,68 @@ describe('services/tenant-site Worker (T920101)', () => {
     const images = [...page.matchAll(/<img data-bn="photo"[^>]*src="([^"]+)"/g)];
     assert.equal(images.length, 2);
     for (const [, src] of images) {
-      const photo = await read(src);
-      assert.equal(photo.status, 200);
-      assert.equal(photo.headers.get('content-type'), 'image/webp');
-      assert.equal(photo.headers.get('cross-origin-resource-policy'), 'same-origin');
-      assert.match(photo.headers.get('cache-control'), /immutable/);
-      const data = Buffer.from(await photo.arrayBuffer());
-      assert.equal(data.toString('ascii', 8, 12), 'WEBP');
-      assert.ok(data.length < 240000);
-      assert.ok(src.endsWith(createHash('sha256').update(data).digest('hex').slice(0, 16) + '.webp'));
-      assert.equal((await read(src, 'HEAD')).body, null);
-      assert.equal((await read(src + '?other')).status, 404);
+      await campaignPhoto(read, src);
       assert.equal((await worker.fetch(new Request('https://basenative.com' + src))).status, 404);
     }
     for (const path of ['/privacy', '/terms']) assert.doesNotMatch(await (await read(path)).text(), /data-bn="photo"|app\.greenput\.com/);
-    const other = await worker.fetch(new Request('https://basenative.com/'));
-    assert.doesNotMatch(await other.text(), /data-bn="photo"|app\.greenput\.com/);
+  });
+
+  it('keeps the responsive BaseNative demo, source links and signup on the public homepage', async () => {
+    const worker = createTenantSiteWorker({ store: makeSeededStore(loadAllDomainConfigs()), enablePrivateApps: true });
+    const read = (path, method = 'GET') => worker.fetch(new Request('https://basenative.com' + path, { method }));
+    const page = await (await read('/')).text();
+    const repo = 'https://github.com/DuganLabs/public/';
+    const framework = '/main/apps/basenative-framework/workspace/';
+    assert.ok(page.includes('href="' + repo + 'blob' + framework + 'docs/getting-started.md"'));
+    assert.ok(page.includes('href="' + repo + 'tree' + framework + 'examples/starter"'));
+    assert.doesNotMatch(page, /app\.greenput\.com|basenative-docs\.pages\.dev|<iframe\b/);
+    for (const id of ['preview', 'lead']) {
+      assert.ok(page.includes('href="#' + id + '"'), 'missing link to ' + id);
+      assert.equal(page.split(' id="' + id + '"').length, 2, 'expected one ' + id + ' target');
+    }
+    const preview = page.slice(page.indexOf(' id="preview"'), page.indexOf(' id="lead"'));
+    assert.ok(preview.includes('href="' + repo + 'blob/main/libs/basenative/src/components.js#L61"'));
+    const finishes = ['primary', 'ghost', 'glass'];
+    assert.deepEqual([...preview.matchAll(/<input type="radio" name="finish" value="(\w+)"/g)].map(m => m[1]), finishes);
+    for (const finish of finishes) {
+      assert.ok(preview.includes('data-sample="' + finish + '"'));
+      assert.ok(preview.includes('href="#lead" data-bn="button" data-variant="' + finish + '"'));
+    }
+    assert.match(page, /<form id="lead"[^>]+method="post"[^>]+action="\/api\/lead"/);
+    assert.match(page, /label for="lead-default-consent"/);
+    const photos = page.match(/<img data-bn="photo"[^>]+>/g) ?? [];
+    assert.equal(photos.length, 1);
+    const [image] = photos;
+    assert.match(image, /width="1200"/);
+    assert.match(image, /height="1200"/);
+    assert.match(image, /alt="[^"]+"/);
+    assert.match(image, /fetchpriority="high"/);
+    const primary = image.match(/ src="([^"]+)"/)?.[1];
+    const choices = image.match(/ srcset="([^"]+)"/)?.[1].split(/,\s*/);
+    assert.equal(choices?.length, 2);
+    assert.ok(choices.includes(primary + ' 1200w'));
+    const small = choices.find(item => item.endsWith(' 640w'))?.split(' ')[0];
+    assert.notEqual(primary, small);
+    for (const [src, width] of [[primary, 1200], [small, 640]]) {
+      const bytes = await campaignPhoto(read, src);
+      // Check the VP8 frame dimensions as well as the advertised responsive descriptors.
+      assert.equal(bytes.toString('ascii', 12, 16), 'VP8 ');
+      assert.equal(bytes.readUInt16LE(26) & 0x3fff, width);
+      assert.equal(bytes.readUInt16LE(28) & 0x3fff, width);
+      assert.equal((await worker.fetch(new Request('https://greenput.com' + src))).status, 404);
+    }
+    for (const path of ['/privacy', '/terms']) {
+      const legal = await read(path);
+      assert.equal(legal.status, 200);
+      assert.doesNotMatch(await legal.text(), /data-bn="photo"|href="#preview"|basenative-framework\/workspace/);
+    }
+    // No owner auth configured here. The private gate must fail closed even for public asset paths.
+    // wave2-private.test.mjs covers the configured gate's redirect to /login.
+    for (const path of ['/playground/', primary, small]) {
+      const gated = await worker.fetch(new Request('https://private.basenative.com' + path));
+      assert.equal(gated.status, 403);
+      assert.doesNotMatch(gated.headers.get('content-type') ?? '', /image\//);
+    }
   });
 
   it('derives manifest tenant descriptor accurately', () => {
