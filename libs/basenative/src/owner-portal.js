@@ -7,6 +7,9 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
 .revision-workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
   gap:var(--spacing-5);margin-block:var(--spacing-5);overflow-wrap:anywhere}
 .revision-workspace>div,.workspace-section,.workspace-section form{display:grid;align-content:start;gap:var(--spacing-4);min-inline-size:0}
+/* A long option at 200% text must not expand the editor's implicit grid track. */
+.revision-workspace .workspace-section form{grid-template-columns:minmax(0,1fr)}
+.revision-workspace .lf-row{min-inline-size:0}
 .workspace-section{padding:var(--spacing-5);border-radius:var(--size-radius-lg);
   color:var(--glass-ink);background:var(--glass-pane);box-shadow:var(--glass-shadow)}
 .workspace-section :is(h2,h3,p){margin:0}
@@ -206,5 +209,8 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
 @media(prefers-reduced-motion:reduce){
   :root,.owner-portal,.owner-portal *,.owner-portal ::before,.owner-portal ::after{transition:none!important;animation:none!important}
 }
-
+}
+@layer states{
+/* Keep the skip target below the sticky owner bar. */
+.owner-portal .bar + main[tabindex="-1"]{scroll-margin-block-start:calc(var(--owner-bar-size) + var(--spacing-safe-top) + var(--spacing-3))}
 }`;

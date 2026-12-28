@@ -9,6 +9,7 @@ export { createPasskeyAuth } from './auth/passkeys.js';
 export { CSS } from './styles.js';
 export { withBrand, validateBrand, deriveTheme, themeColors, emitBrandCss, emitBrandTokens } from './brand.js';
 export { icon, icons } from './icons.js';
+export { bnAccordion } from './accordion.js';
 export { iconReference } from './icon-reference.js';
 export { bnAppearance } from './appearance.js';
 export { withIconSprite } from './document-icons.js';

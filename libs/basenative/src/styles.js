@@ -1,3 +1,4 @@
+import { NATIVE_CONTROL_CSS } from './native-controls.js';
 import { PAGE_LIGHT_GUARD, PAGE_DARK_ROOT } from './appearance.js';
 // BaseNative unified stylesheet (E18 / F17, ADR 0011, docs/design-system/).
 // iOS-foundation visual language: Liquid Glass translucent chrome, grouped/inset surface hierarchy,
@@ -138,6 +139,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;min-height:100vh;min-height:100svh;overflow-x:clip;display:flex;flex-direction:column;font:var(--font-body);letter-spacing:var(--font-body-tracking);color:var(--color-text-label);background:var(--color-background-grouped);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:inherit}
 main{flex:1 0 auto}
+main:focus:not(:focus-visible){outline:none}
 .app{flex:1 0 auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
 /* Bridge emitBrandCss (--color-tint*) into --accent* for builder.js rendered pages */
 [data-template]{--accent-fill:var(--color-tint);--accent-ring:var(--color-tint-ring);--accent-ink:var(--color-text-on-tint);--accent-strong:var(--color-tint-strong);--accent-soft:var(--color-tint-fill)}
@@ -411,8 +413,10 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 }
 @layer states{
 :focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
-/* The skip target moves focus without drawing a ring around an entire panel. */
-main[tabindex="-1"]:focus{outline:none}
+/* Keep the skip target visible without drawing a ring around the whole
+   workspace. Retain the normal ring if a title is missing or hidden. */
+main[tabindex="-1"]:focus-visible:has(h1:not(:empty,[hidden],[aria-hidden=true],[hidden] *,[aria-hidden=true] *)){outline:none}
+main[tabindex="-1"]:focus-visible h1{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
 .field:focus-within{box-shadow:0 0 0 2px var(--color-tint-strong,var(--color-tint)),var(--shadow-raised)}
 .field input:focus{outline:none}
 .lf-row input:focus,.lf-row select:focus,.lf-row textarea:focus,.control input:focus,.control input:focus-visible,.control select:focus,.control textarea:focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:2px;border-color:var(--color-tint-strong,var(--color-tint))}
@@ -438,7 +442,7 @@ main[tabindex="-1"]:focus{outline:none}
 @media (pointer:coarse){.foot a{min-height:var(--size-target-min)}.consent input{width:28px;height:28px;min-width:28px;min-height:28px}}
 @media (prefers-reduced-motion:reduce){
   :root{--motion-spring-duration:0.01ms;--motion-spring-bouncy-duration:0.01ms;--motion-spring-stiff-duration:0.01ms;--motion-fade-duration:0.01ms}
-  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important;scroll-behavior:auto!important}
   .btn:active:not([disabled]),.hubcard:hover,.point:hover{transform:none}
 }
 @media (forced-colors:active){:focus-visible,.card.auth #passkey-btn.is-load-focus,.field:focus-within,.control input:focus{outline:2px solid Highlight;outline-offset:3px}.btn,.chip[aria-current=page]{border:1px solid ButtonText}.field,.search input,.navlink,.chip,.btn.ghost,.control input{border-color:CanvasText}}
@@ -451,7 +455,8 @@ main[tabindex="-1"]:focus{outline:none}
   .cmp-card .cmp-close{width:44px;height:44px}
   .cmp-card .cmp-equal-pair{grid-template-columns:minmax(0,1fr)}
   .cmp-card .cmp-btn{padding-inline:min(4vw,1.25rem)}
-}`;
+}
+${NATIVE_CONTROL_CSS}`;
 
 export const CSS = baseCss();
 export const PAGE_CSS = baseCss(PAGE_LIGHT_GUARD, `:is([data-theme="dark"],${PAGE_DARK_ROOT})`);

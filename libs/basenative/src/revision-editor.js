@@ -1,4 +1,5 @@
 import { html } from './escape.js';
+import { bnAccordion } from './accordion.js';
 import { bnWorkspaceSection } from './workspace-section.js';
 import { bnAlert, bnButton, bnField, bnGroupedList } from './components.js';
 import { ownerPage } from './render.js';
@@ -18,7 +19,7 @@ function bnRevisionVisibility({ visibility, version }, published, comingSoon) {
       title: row.title + ' - ' + row.path,
       detail: html`<strong>Before - ${row.before}</strong>${row.beforeDetail ? html`<br>${row.beforeDetail}` : ''}<br><strong>After restore - ${row.after}</strong>${row.afterDetail ? html`<br>${row.afterDetail}` : ''}`,
     })) });
-    groups.push(start ? html`<details><summary>${label}</summary>${list}</details>` : list);
+    groups.push(start ? bnAccordion({ summary: label, content: list }) : list);
   }
   return bnWorkspaceSection('Article visibility and details', html`
     <p><strong>${changes.length ? changes.length + ' article visibility, timing or detail changes.' : 'No changes to current visibility or upcoming releases.'}</strong>
@@ -118,9 +119,9 @@ function bnArticleEditor({ state, article, limits, action, previewHref, token, c
   const optional = ['collection','subjectDate','place','source','citation','release','listing','searchTitle','searchDescription','authorSlug','categorySlug','endDate','startTime','endTime','timeZone'];
   const inputType = name => ['collection','listing','authorSlug','categorySlug'].includes(name) ? 'select' : name === 'release' ? 'datetime-local'
     : name === 'endDate' ? 'date' : ['startTime','endTime'].includes(name) ? 'time' : name === 'source' ? 'url' : 'text';
-  const options = name => name==='authorSlug'||name==='categorySlug' ? [{value:'',label:'Plain text'},...(profiles[name==='authorSlug'?'authors':'categories']??[]).map(item=>({value:item.slug,label:item.title}))] : name === 'collection'
+  const options = name => name==='authorSlug'||name==='categorySlug' ? [{value:'',label:'Plain text'},...(profiles[name==='authorSlug'?'authors':'categories']??[]).map(item=>({value:item.slug,label:item.title,secondaryLabel:item.slug,stacked:item.title.length>40}))] : name === 'collection'
     ? [{ value: '', label: 'Regular article' }, ...collectionChoices.map(({ value, label }) => ({ value, label }))]
-    : name === 'listing' ? [{ value: 'listed', label: 'Listed' }, { value: 'unlisted', label: 'Direct link only' }] : [];
+    : name === 'listing' ? [{ value: 'listed', label: 'Listed', secondaryLabel:'Public article lists' }, { value: 'unlisted', label: 'Direct link only', secondaryLabel:'Exclude from public lists' }] : [];
   return {
     content: bnWorkspaceSection(editing ? 'Edit article' : 'New article', html`
       <form method="post" action="${action}" aria-label="Article">
@@ -163,7 +164,7 @@ export function revisionEditor(c, options) {
   const { state, action, article, notice, error, articlesHref } = options;
   const title = article ? 'Articles' : state.review ? 'Review revision ' + state.review.version : 'Site publishing';
   const { content, sidebar } = article ? bnArticleEditor(options) : bnRevisionEditor(options);
-  return ownerPage(c, { ...options, title, path: action, content: html`
+  return ownerPage(c, { ...options, title, path: action, picker: Boolean(article && !options.profileKind), content: html`
     <div class="owner-heading"><h1>${title}</h1>
       ${articlesHref ? bnButton({ href: articlesHref, label: article ? 'Site publishing' : 'Articles', variant: 'ghost' }) : ''}
     </div>

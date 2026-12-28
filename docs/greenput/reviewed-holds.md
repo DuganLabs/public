@@ -8,7 +8,7 @@ The fresh schema includes the already-merged 049 governance tables and the 057 r
 
 Offline verification only:
 
-    node --test libs/greenput/test/hold-audit.test.mjs
+    node --test libs/greenput/test/hold-audit.test.mjs libs/greenput/test/governance-holds.test.mjs
     node apps/greenput-platform/workspace/scripts/db/check-migration-coverage.mjs
 
-The synthetic fixture checks exact review evidence, invalid scopes, replay and competing decisions, rollback, immutable receipts and unchanged revoked grant snapshots. T703009 remains open until shared governance integration and dependencies provide reviewed access and retention lifecycle acceptance. No provider, operator authority, migration deployment or erasure is enabled.
+The synthetic fixture checks exact review evidence, invalid scopes, replay and competing decisions, rollback, immutable receipts and unchanged revoked grant snapshots. The shared governance core now delegates to the reviewed receipt primitive through an optional resolver. Existing request handlers do not supply one. The retention eligibility function only counts due snapshots and rejects attempts to disable dry-run; a hold release is audited without changing the underlying grant or restoring access. No provider, operator authority, migration deployment or erasure is enabled.
