@@ -63,16 +63,19 @@ export function createGovernance({ db, leads, now = Date.now }) {
   const query = (sql, ...args) => db.prepare(sql).bind(...args);
   const rows = async (...args) => (await query(...args).all()).results;
 
-  function account({ consumerId, workspaceId = null }) {
+  function account({ consumerId, workspaceId = null, verifiedIdentity = null }) {
     requireValue(validId(consumerId) && (workspaceId === null || validId(workspaceId)));
     const scope = [consumerId, workspaceId, workspaceId];
+    // The Worker binds decisions to the exact verified account the form used.
+    const verification = verifiedIdentity ? [verifiedIdentity.email, verifiedIdentity.email_verified_at] : [];
+    const sameAccount = verifiedIdentity ? ' AND a.email = ? AND a.email_verified_at = ?' : '';
 
     async function overview() {
       const at = now();
       const profile = await query(`SELECT a.first_name AS firstName, a.last_name AS lastName,
         a.email, a.verified_phone AS phone
         FROM consumer_accounts a
-        WHERE a.id = ? AND a.email_verified_at IS NOT NULL`, consumerId).first();
+        WHERE a.id = ? AND a.email_verified_at IS NOT NULL${sameAccount}`, consumerId, ...verification).first();
       requireValue(profile);
       const connections = await rows(`SELECT w.id AS workspaceId, w.name, b.source, l.created_at AS connectedAt
         FROM consumer_provider_links l ${linkedAccount}
@@ -127,7 +130,7 @@ export function createGovernance({ db, leads, now = Date.now }) {
     async function grant({ policyId, version, fields, jobId = null }) {
       requireValue(workspaceId && validId(policyId), 400, 'invalid-grant');
       const row = await query(`SELECT p.*, b.tenant_id, b.contractor_id, l.id AS link_id
-        ${activePolicy} AND p.id = ?`, ...scope, now(), policyId).first();
+        ${activePolicy} AND p.id = ?${sameAccount}`, ...scope, now(), policyId, ...verification).first();
       requireValue(row && row.version === version);
       const policy = policyDetails(row);
       if (!validFields(fields)) {
@@ -140,9 +143,10 @@ export function createGovernance({ db, leads, now = Date.now }) {
       const at = now();
       const keep = row.mode === 'grant_keep';
       let triggerAt = keep ? at : null;
+      let job;
       if (row.retention_trigger === 'job_completed') {
         requireValue(validId(jobId), 400, 'job-required');
-        const job = await query(`SELECT j.actual_end FROM jobs j JOIN consumer_provider_links l
+        job = await query(`SELECT j.customer_id, j.actual_end FROM jobs j JOIN consumer_provider_links l
           ON l.customer_id = j.customer_id AND l.workspace_id = j.workspace_id
           WHERE l.id = ? AND j.id = ? AND j.status IN ('completed','invoiced','paid')`,
           row.link_id, jobId).first();
@@ -151,9 +155,9 @@ export function createGovernance({ db, leads, now = Date.now }) {
       } else requireValue(jobId === null, 400, 'unexpected-job');
       const expires = at + row.access_ms;
       const until = keep ? triggerAt + row.retention_ms : null;
-      requireValue(Number.isSafeInteger(expires) && (!keep || (Number.isSafeInteger(until) && until >= expires)));
+      requireValue(Number.isSafeInteger(expires) && (!keep || (Number.isSafeInteger(until) && until > expires)));
       const id = crypto.randomUUID();
-      // Recheck the active relationship and disclosure in the same transaction
+      // Recheck the relationship, disclosure and selected completion in the transaction
       // that captures the selected snapshot and records the decision.
       const [insert] = await db.batch([
         query(`INSERT INTO consumer_data_grants
@@ -164,13 +168,18 @@ export function createGovernance({ db, leads, now = Date.now }) {
             p.explanation, p.purpose, p.mode, ?, ?, ?, p.retention_trigger, ?, ?, ?, ${keep ? projection(fields) : 'NULL'}
           ${activePolicy} AND p.id = ? AND p.version = ? AND p.fields_json = ? AND p.explanation = ?
           AND p.purpose = ? AND p.mode = ? AND p.access_ms = ? AND p.retention_ms IS ?
-          AND p.retention_trigger IS ? AND l.id = ? AND b.tenant_id = ? AND b.contractor_id = ?
+          AND p.retention_trigger IS ? AND l.id = ? AND b.tenant_id = ? AND b.contractor_id = ?${sameAccount}
+          AND (p.retention_trigger IS NOT 'job_completed' OR EXISTS (
+            SELECT 1 FROM jobs j WHERE j.id = ? AND j.workspace_id = l.workspace_id
+              AND j.customer_id = l.customer_id AND j.customer_id = ?
+              AND j.status IN ('completed','invoiced','paid') AND j.actual_end = ?))
           AND NOT EXISTS (SELECT 1 FROM consumer_data_grants existing
             WHERE existing.consumer_id = l.consumer_id AND existing.policy_id = p.id
             AND existing.revoked_at IS NULL AND existing.expires_at > ?)`,
           id, JSON.stringify(fields), at, expires, triggerAt, jobId, until, ...scope, at,
           policyId, version, row.fields_json, row.explanation, row.purpose, row.mode,
-          row.access_ms, row.retention_ms, row.retention_trigger, row.link_id, row.tenant_id, row.contractor_id, at),
+          row.access_ms, row.retention_ms, row.retention_trigger, row.link_id, row.tenant_id, row.contractor_id, ...verification,
+          jobId, job?.customer_id ?? null, job?.actual_end ?? null, at),
         query(`INSERT INTO consumer_data_events
           SELECT ?, workspace_id, id, consumer_id, 'grant', fields_json, granted_at
           FROM consumer_data_grants WHERE id = ?`, crypto.randomUUID(), id),
@@ -185,8 +194,10 @@ export function createGovernance({ db, leads, now = Date.now }) {
       const at = now();
       const [updated] = await db.batch([
         query(`UPDATE consumer_data_grants SET revoked_at = ?
-          WHERE id = ? AND consumer_id = ? AND workspace_id = ? AND revoked_at IS NULL`,
-          at, grantId, consumerId, workspaceId),
+          WHERE id = ? AND consumer_id = ? AND workspace_id = ? AND revoked_at IS NULL
+          AND EXISTS (SELECT 1 FROM consumer_accounts a WHERE a.id = consumer_id
+            AND a.email_verified_at IS NOT NULL${sameAccount})`,
+          at, grantId, consumerId, workspaceId, ...verification),
         query(`INSERT INTO consumer_data_events
           SELECT ?, workspace_id, id, consumer_id, 'revoke', fields_json, revoked_at
           FROM consumer_data_grants WHERE id = ? AND consumer_id = ? AND workspace_id = ?
