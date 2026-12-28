@@ -21,9 +21,11 @@ const browse=(before,label)=>({command:'browse',button:label,fields:[hidden('bef
 function view(request,params){
   const nonce=crypto.randomUUID().replaceAll('-',''),old=singleCookie(request,cookieName);
   const csrf=/^[a-f0-9]{32}$/.test(old)?old:crypto.randomUUID().replaceAll('-','');
-  const headers=htmlHeaders(nonce,{allowFonts:true,extra:{'cache-control':'private, no-store, no-transform','x-robots-tag':'noindex, nofollow, noarchive','referrer-policy':'same-origin'}});
+  // The shared trusted picker is added only to pages with actual choices.
+  const picker=params.forms?.some(form=>form.fields?.some(field=>field.type==='select'))===true;
+  const headers=htmlHeaders(nonce,{allowFonts:true,allowScript:picker,extra:{'cache-control':'private, no-store, no-transform','x-robots-tag':'noindex, nofollow, noarchive','referrer-policy':'same-origin'}});
   if(old!==csrf)headers['set-cookie']=`${cookieName}=${csrf}; Secure; HttpOnly; SameSite=Strict; Path=/`;
-  return new Response(request.method==='HEAD'?null:membershipForm(brand,{nonce,path,csrf,...params}),{status:params.status??200,headers});
+  return new Response(request.method==='HEAD'?null:membershipForm(brand,{nonce,path,csrf,...params,picker}),{status:params.status??200,headers});
 }
 async function form(request){
   if(request.headers.get('origin')!==origin)throw new TenantRequestError(403,'forbidden');
