@@ -24,8 +24,9 @@ export type InviteEmailDelivery =
   'not_requested' | 'pending' | 'accepted' | 'unconfirmed' | 'not_sent';
 export interface TeamInvitationStatus {
   userId: string;
-  state: 'pending' | 'accepted' | 'expired';
-  acceptedAt: string | null;
+  state: 'pending' | 'claimed' | 'enrolled' | 'expired';
+  claimedAt: string | null;
+  enrolledAt: string | null;
   expiresAt: string;
   emailDelivery: InviteEmailDelivery;
 }

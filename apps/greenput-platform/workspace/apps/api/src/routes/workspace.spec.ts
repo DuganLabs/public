@@ -661,14 +661,16 @@ describe('Team invitation email and lifecycle against isolated SQLite', () => {
         data: {
           userId: string;
           state: string;
-          acceptedAt: string | null;
+          claimedAt: string | null;
+          enrolledAt: string | null;
           emailDelivery: string;
         }[];
       };
     const pending = (await status()).data.find((x) => x.userId === userId);
     expect(pending).toMatchObject({
       state: 'pending',
-      acceptedAt: null,
+      claimedAt: null,
+      enrolledAt: null,
       emailDelivery: 'accepted',
     });
     expect(JSON.stringify(pending)).not.toContain(token);
@@ -680,8 +682,46 @@ describe('Team invitation email and lifecycle against isolated SQLite', () => {
     expect(
       (await status()).data.find((x) => x.userId === userId),
     ).toMatchObject({
-      state: 'accepted',
-      acceptedAt: time,
+      state: 'claimed',
+      claimedAt: time,
+      enrolledAt: null,
+      emailDelivery: 'accepted',
+    });
+    // An older credential is not evidence of enrollment from this claim.
+    await sqlite.db
+      .prepare(
+        'INSERT INTO webauthn_credentials (id,user_id,credential_id,public_key,created_at) VALUES (?,?,?,?,?)',
+      )
+      .bind(
+        'fixture-old',
+        userId,
+        'fixture-old-credential',
+        'fixture-key',
+        '2026-12-27 12:00:00',
+      )
+      .run();
+    expect(
+      (await status()).data.find((x) => x.userId === userId),
+    ).toMatchObject({ state: 'claimed', claimedAt: time, enrolledAt: null });
+    // SQLite credential timestamps are UTC and use second resolution.
+    await sqlite.db
+      .prepare(
+        'INSERT INTO webauthn_credentials (id,user_id,credential_id,public_key,created_at) VALUES (?,?,?,?,?)',
+      )
+      .bind(
+        'fixture-new',
+        userId,
+        'fixture-new-credential',
+        'fixture-key',
+        '2026-12-28 15:31:05',
+      )
+      .run();
+    expect(
+      (await status()).data.find((x) => x.userId === userId),
+    ).toMatchObject({
+      state: 'enrolled',
+      claimedAt: time,
+      enrolledAt: '2026-12-28T15:31:05.000Z',
       emailDelivery: 'accepted',
     });
     expect(

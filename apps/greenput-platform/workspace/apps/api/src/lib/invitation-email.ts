@@ -39,6 +39,9 @@ export async function teamInvitationStatus(
 ) {
   const rows = await env.DB.prepare(
     `SELECT i.id, i.user_id, i.expires_at, i.accepted_at,
+      (SELECT strftime('%Y-%m-%dT%H:%M:%fZ', MIN(julianday(c.created_at))) FROM webauthn_credentials c
+       WHERE c.user_id = i.user_id AND i.accepted_at IS NOT NULL
+         AND CAST(strftime('%s', c.created_at) AS INTEGER) >= CAST(strftime('%s', i.accepted_at) AS INTEGER)) AS enrolled_at,
       (SELECT a.action FROM activity_log a WHERE a.id = 'invite-email:' || i.id AND a.workspace_id = i.workspace_id) AS delivery_action
     FROM user_invitations i JOIN users u ON u.id = i.user_id AND u.workspace_id = i.workspace_id
     WHERE i.workspace_id = ? AND i.id = (SELECT j.id FROM user_invitations j
@@ -50,16 +53,23 @@ export async function teamInvitationStatus(
       user_id: string;
       expires_at: string;
       accepted_at: string | null;
+      enrolled_at: string | null;
       delivery_action: string | null;
     }>();
   return (rows.results ?? []).map((row) => ({
     userId: row.user_id,
+    // Legacy accepted_at is the token claim, before registration succeeds.
+    // The earliest still-present credential at/after the claim is evidence
+    // of passkey enrollment, not a durable historical acceptance receipt.
     state: row.accepted_at
-      ? ('accepted' as const)
+      ? row.enrolled_at
+        ? ('enrolled' as const)
+        : ('claimed' as const)
       : row.expires_at <= now
         ? ('expired' as const)
         : ('pending' as const),
-    acceptedAt: row.accepted_at,
+    claimedAt: row.accepted_at,
+    enrolledAt: row.enrolled_at,
     expiresAt: row.expires_at,
     emailDelivery: deliveryStatus(row.delivery_action),
   }));

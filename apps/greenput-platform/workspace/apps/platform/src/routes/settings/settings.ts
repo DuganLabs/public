@@ -1597,7 +1597,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       const state = res.data.status;
       const message =
         state === 'accepted'
-          ? 'Email accepted by the delivery provider. Recipient acceptance is separate.'
+          ? 'Email accepted by the delivery provider. Passkey enrollment is separate.'
           : state === 'not_sent'
             ? 'Email was not sent because the invitation closed.'
             : state === 'pending'
@@ -1716,11 +1716,13 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                       (() => {
                         const invite = invitations.get(user.id)!;
                         const state =
-                          invite.state === 'accepted' && invite.acceptedAt
-                            ? `Invite accepted ${new Date(invite.acceptedAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
-                            : invite.state === 'expired'
-                              ? 'Invite expired'
-                              : 'Invite pending';
+                          invite.state === 'enrolled' && invite.enrolledAt
+                            ? `Passkey enrolled ${new Date(invite.enrolledAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
+                            : invite.state === 'claimed' && invite.claimedAt
+                              ? `Link claimed ${new Date(invite.claimedAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}. Passkey enrollment pending`
+                              : invite.state === 'expired'
+                                ? 'Invite expired'
+                                : 'Invite pending';
                         const mail =
                           invite.emailDelivery === 'accepted'
                             ? 'Email accepted by provider'

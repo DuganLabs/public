@@ -1728,15 +1728,17 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
       }),
     );
     fake.respond(/\/api\/workspace$/, () => jsonResponse({ data: WORKSPACE }));
-    let invitedState: 'pending' | 'accepted' = 'pending';
+    let invitedState: 'pending' | 'claimed' | 'enrolled' = 'pending';
     fake.respond('/api/workspace/users/invitations', () =>
       jsonResponse({
         data: [
           {
             userId: 'u2',
             state: invitedState,
-            acceptedAt:
-              invitedState === 'accepted' ? '2026-09-19T12:00:00Z' : null,
+            claimedAt:
+              invitedState !== 'pending' ? '2026-09-19T12:00:00Z' : null,
+            enrolledAt:
+              invitedState === 'enrolled' ? '2026-09-19T12:01:00Z' : null,
             expiresAt: '2026-09-20T00:00:00Z',
             emailDelivery: 'accepted',
           },
@@ -1837,13 +1839,20 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     expect(
       q(view.element, 'settings-team-invitation-u2').textContent,
     ).toContain('Invite pending');
-    invitedState = 'accepted';
+    invitedState = 'claimed';
     q(view.element, 'settings-invite-refresh').click();
     await tick();
     await tick();
     expect(
       q(view.element, 'settings-team-invitation-u2').textContent,
-    ).toContain('Invite accepted');
+    ).toContain('Passkey enrollment pending');
+    invitedState = 'enrolled';
+    q(view.element, 'settings-invite-refresh').click();
+    await tick();
+    await tick();
+    expect(
+      q(view.element, 'settings-team-invitation-u2').textContent,
+    ).toContain('Passkey enrolled');
     const card = q(view.element, 'settings-invite-share');
     expect(card.hasAttribute('hidden')).toBe(false);
     expect(q(view.element, 'settings-invite-share-heading').textContent).toBe(
