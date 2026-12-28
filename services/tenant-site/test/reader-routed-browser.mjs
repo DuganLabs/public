@@ -44,3 +44,26 @@ test('actual routed owner reader native choices retain precise saved destination
     console.log(width,colorScheme,'routed private native choice verified');
   }
 });
+test('BoxSized missing last page recovers through the current publication by keyboard and touch without changing Saved',async t=>{
+  const x=await routedReader(t,{siteId:'boxsized',count:7});x.env.GREENPUT_READER_ENABLED='true';
+  const path='/reader/boxsized/2';assert.equal((await (await x.open(path,'Save')).submit()).status,303);
+  const row=x.portal.db.prepare('SELECT slug FROM consumer_reader_choices').get();
+  assert.equal((await x.send('hold',{slug:row.slug},x.editor+'/articles')).status,303);await x.publish();
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
+  for(const width of [320,1440]) for(const colorScheme of ['light','dark']) {
+    const context=await browser.newContext({viewport:{width,height:900},colorScheme,hasTouch:width===320,offline:true,javaScriptEnabled:false,serviceWorkers:'block',bypassCSP:false});
+    const page=await context.newPage();
+    await page.route('**/*',async route=>{
+      const req=route.request(),url=new URL(req.url());if(url.origin!==origin)return route.abort();
+      assert.equal(req.method(),'GET');const res=await x.run(url.host+url.pathname+url.search,{headers:{cookie:x.owner}});
+      await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
+    });
+    assert.equal((await page.goto(origin+path)).status(),404);
+    const recover=page.getByRole('link',{name:'Open BoxSized'});await recover.scrollIntoViewIfNeeded();
+    if(width===320)await recover.tap();else{await recover.focus();assert.ok(await recover.evaluate(el=>el.matches(':focus-visible')));await page.keyboard.press('Enter');}
+    await page.waitForURL(origin+'/reader/boxsized');assert.equal(await page.getByRole('button',{name:/Save ·/}).count(),6);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert.equal(x.portal.db.prepare('SELECT count(*) n FROM consumer_reader_choices').get().n,1);
+    await context.close();
+  }
+});
