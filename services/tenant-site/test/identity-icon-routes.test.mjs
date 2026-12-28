@@ -57,3 +57,31 @@ test('asset selection cannot extend to alias, unregistered or mismatched tenant 
   assert.equal((await normal.fetch(new Request('https://greenput.com/favicon-light.png/other'), {})).status, 404);
   assert.notEqual((await normal.fetch(new Request('https://greenput.com/favicon-light.png', { method: 'POST' }), {})).headers.get('content-type'), 'image/png');
 });
+
+
+test('canonical public landing, legal and private login documents link every generated themed variant', async t => {
+  t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected external request'));
+  const configs = loadAllDomainConfigs();
+  const worker = fixture(configs);
+  let checked = 0;
+  for (const { domain, slug } of configs) for (const path of ['/', '/privacy', '/terms', '/login']) {
+    const prefix = path === '/login' ? 'private.' : '';
+    const url = new URL(`https://${prefix}${domain}${path}`);
+    let response = await worker.fetch(new Request(url), {});
+    if (path === '/login' && ['pendingbusiness', 't4bs'].includes(slug)) {
+      assert.equal(response.status, 301);
+      const login = new URL(response.headers.get('location'), url);
+      assert.equal(login.origin, url.origin);
+      assert.equal(login.pathname, '/owner/login');
+      response = await worker.fetch(new Request(login), {});
+    }
+    assert.equal(response.status, 200, url.href);
+    const head = (await response.text()).split('</head>')[0];
+    for (const file of filenames) assert.equal(head.split(`href="/${file}"`).length, 2, url.href + file);
+    assert.match(head, /href="\/favicon-light\.png" type="image\/png" media="\(prefers-color-scheme: light\)"/);
+    assert.match(head, /href="\/favicon-dark\.png" type="image\/png" media="\(prefers-color-scheme: dark\)"/);
+    assert.match(head, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png">/);
+    checked++;
+  }
+  assert.equal(checked, 44);
+});

@@ -172,7 +172,7 @@ function renderNotFoundHtml({ manifest = null, siteName = 'GreenPut', title = 'P
   });
 }
 
-function renderPasskeyLoginHtml({ manifest, siteName, backHref = '/' }) {
+function renderPasskeyLoginHtml({ manifest, siteName, backHref = '/', siteIcons = false }) {
   const loginManifest = {
     schemaVersion: 1,
     siteId: manifest.siteId,
@@ -204,7 +204,7 @@ function renderPasskeyLoginHtml({ manifest, siteName, backHref = '/' }) {
     ],
   };
   return renderSitePage(loginManifest, '/login', {
-    legalDocs: [],
+    legalDocs: [], siteIcons,
   });
 }
 
@@ -812,7 +812,7 @@ export function createTenantSiteWorker({
 
       // Private host passkey login page, owner-setup, logout, and WebAuthn API.
       if (ownerHost && isRead && pathname === '/login') {
-        const loginRendered = renderPasskeyLoginHtml({ manifest, siteName, backHref: '/' });
+        const loginRendered = renderPasskeyLoginHtml({ manifest, siteName, backHref: '/', siteIcons: canonicalIconIdentity });
         return htmlResponse(loginRendered, nonce, {
           status: 200,
           cacheControl: 'no-store',
@@ -924,6 +924,7 @@ export function createTenantSiteWorker({
         ownerFooterHref,
         pageAppearance: !ownerHost,
         publicGlass,
+        siteIcons: canonicalIconIdentity,
         ...(notice ? { legalBody: key => publishedNotice(notice, key) } : {}),
         ...(waitlist ? { privacyLinkPrefix: 'See our ', showcase, leadError, joinedNote } : {}),
         legalDocs: [
