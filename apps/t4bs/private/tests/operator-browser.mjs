@@ -356,6 +356,13 @@ async function moderation(x) {
   } else {
     assert.ok(await summary.evaluate(el => el.matches(":focus-visible")), "keyboard focus remains visible after opening");
   }
+  const categories = main.locator('details[name="mod-catalogue"]');
+  assert.ok(await categories.count() > 1, "catalogue fixture has distinct category disclosures");
+  const other = categories.locator('summary').filter({ hasNotText: /outdoors/i }).first();
+  await activate(other);
+  assert.equal(await categories.locator('summary').filter({ hasText: /outdoors/i }).evaluate(el => el.parentElement.open), false);
+  await activate(summary);
+  assert.equal(await categories.locator('summary').filter({ hasNotText: /outdoors/i }).first().evaluate(el => el.parentElement.open), false);
   await x.capture("catalogue-open");
   const link = main.getByRole("link", { name: /preview.*walk in the park/i });
   assert.equal(await link.getAttribute("href"), "/play?play=101");
