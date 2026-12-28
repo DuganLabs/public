@@ -88,17 +88,30 @@ export async function rehearse({ source, request, receipt }) {
     entry.finalBookmark = await bookmark(t);
   }
 }
+export function authorize(env, runGit = git) {
+  const source = env.REHEARSAL_SOURCE;
+  assert.equal(env.GITHUB_ACTIONS, 'true');
+  assert.equal(env.GITHUB_REPOSITORY, 'DuganLabs/public');
+  assert.equal(env.GITHUB_REF, 'refs/heads/main');
+  assert.equal(env.GITHUB_ACTOR_ID, '23459839');
+  assert.equal(env.SYNTHETIC_CONFIRMED, 'true');
+  assert.equal(source, env.GITHUB_SHA);
+  assert.match(source, /^[a-f0-9]{40}$/);
+  assert.equal(source, runGit('rev-parse', 'HEAD').trim());
+  assert.equal(env.CLOUDFLARE_ACCOUNT_ID, account);
+  if (env.GITHUB_EVENT_NAME === 'push') {
+    const before = env.REHEARSAL_BEFORE;
+    assert.match(before, /^[a-f0-9]{40}$/);
+    assert.notEqual(before, '0'.repeat(40));
+    runGit('merge-base', '--is-ancestor', before, source);
+    assert(runGit('diff', '--name-only', before, source, '--', '.github/workflows/schema-rehearsal.yml', 'tools/deploy/schema-rehearsal.mjs').trim(), 'No rehearsal source path changed');
+  } else {
+    assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
+  }
+  return source;
+}
 async function main() {
-  const source = process.env.REHEARSAL_SOURCE;
-  assert.equal(process.env.GITHUB_ACTIONS, 'true');
-  assert.equal(process.env.GITHUB_EVENT_NAME, 'workflow_dispatch');
-  assert.equal(process.env.GITHUB_REPOSITORY, 'DuganLabs/public');
-  assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
-  assert.equal(process.env.GITHUB_ACTOR_ID, '23459839');
-  assert.equal(process.env.SYNTHETIC_CONFIRMED, 'true');
-  assert.equal(source, process.env.GITHUB_SHA);
-  assert.equal(source, git('rev-parse', 'HEAD').trim());
-  assert.equal(process.env.CLOUDFLARE_ACCOUNT_ID, account);
+  const source = authorize(process.env);
   const token = process.env.CLOUDFLARE_API_TOKEN;
   assert(token, 'Missing staging D1 API token');
   const request = async (t, method, suffix, body) => {

@@ -1,5 +1,10 @@
 name: Isolated D1 schema rehearsal
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/schema-rehearsal.yml'
+      - 'tools/deploy/schema-rehearsal.mjs'
   workflow_dispatch:
     inputs:
       source:
@@ -17,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   schema:
-    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && inputs.source == github.sha && inputs.synthetic_confirmed
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.source == github.sha && inputs.synthetic_confirmed))
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 10
@@ -32,8 +37,9 @@ jobs:
       - run: node --test tools/deploy/test/schema-rehearsal.test.mjs
       - name: Apply exact reviewed SQL to empty scratch databases only
         env:
-          REHEARSAL_SOURCE: ${{ inputs.source }}
-          SYNTHETIC_CONFIRMED: ${{ inputs.synthetic_confirmed }}
+          REHEARSAL_SOURCE: ${{ github.event_name == 'push' && github.sha || inputs.source }}
+          SYNTHETIC_CONFIRMED: ${{ github.event_name == 'push' || inputs.synthetic_confirmed }}
+          REHEARSAL_BEFORE: ${{ github.event.before }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node tools/deploy/schema-rehearsal.mjs
