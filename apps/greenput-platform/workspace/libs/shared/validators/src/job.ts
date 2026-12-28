@@ -60,8 +60,12 @@ export const UpdateJobSchema = z
     actualEnd: z.string().datetime().nullable(),
     total: z.number().nonnegative(),
     notes: z.string().max(5000),
-    invoicedAt: z.string().datetime().nullable(),
-    paidAt: z.string().datetime().nullable(),
+    // Only the billing actions set these. Reject a mixed edit in full, even
+    // when a client sends database column names that Zod would strip.
+    invoicedAt: z.never(),
+    paidAt: z.never(),
+    invoiced_at: z.never(),
+    paid_at: z.never(),
     lineItems: z.array(LineItemSchema),
     // `null` unassigns; absent leaves the assignee alone (GP-034).
     assignedTo: z.string().uuid().nullable(),

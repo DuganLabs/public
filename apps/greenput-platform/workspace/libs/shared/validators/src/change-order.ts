@@ -24,6 +24,7 @@ export const CreateChangeOrderSchema = z
 
 export const DecideChangeOrderSchema = z.object({
   note: z.string().max(2000).optional().default(''),
+  expectedJobTotal: z.number().int().nonnegative().optional(),
 });
 
 export type CreateChangeOrderInput = z.infer<typeof CreateChangeOrderSchema>;

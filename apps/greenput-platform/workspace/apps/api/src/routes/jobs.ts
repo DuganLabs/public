@@ -248,6 +248,14 @@ jobsRouter.post(
     const user = (req as any).user;
     const body = (req as any).validatedBody as Record<string, unknown>;
 
+    const status = (body.status as string | undefined) ?? 'scheduled';
+    if ((ROUTE_ONLY_JOB_STATUSES as readonly string[]).includes(status)) {
+      return error(
+        'Use the invoice and mark-paid actions to record billing.',
+        409,
+        'INVALID_TRANSITION',
+      );
+    }
     const rejected = await assigneeRejection(env, workspaceId, body.assignedTo);
     if (rejected) return rejected;
 
@@ -266,7 +274,6 @@ jobsRouter.post(
       : 1000;
     const jobNumber = `#${lastNum + 1}`;
 
-    const status = (body.status as string | undefined) ?? 'scheduled';
     const scheduledStart = (body.scheduledStart as string | undefined) ?? now;
     const scheduledEnd = (body.scheduledEnd as string | undefined) ?? now;
     const lineItems = (body.lineItems as Array<Record<string, unknown>>) ?? [];
@@ -360,6 +367,83 @@ jobsRouter.post(
   },
 );
 
+type JobSnapshot = {
+  id: string;
+  total: number;
+  status: string;
+  scheduled_start: string;
+  scheduled_end: string;
+  updated_at: string;
+};
+
+function readJobSnapshot(db: Env['DB'], workspaceId: string, jobId: string) {
+  return db
+    .prepare(
+      'SELECT id, status, scheduled_start, scheduled_end, updated_at, total FROM jobs WHERE id = ? AND workspace_id = ?',
+    )
+    .bind(jobId, workspaceId)
+    .first<JobSnapshot>();
+}
+
+// The audit row is a claim, as in BILLING_CLAIM below. Recheck the original
+// state inside every batch (including lane retries). A lost claim must make
+// the job and slot writes no-ops and never reach a deposit callback.
+function jobEdit(
+  db: Env['DB'],
+  workspaceId: string,
+  userId: string,
+  job: JobSnapshot,
+  action: 'updated' | 'no_show',
+  now: string,
+) {
+  const id = newId();
+  const claimed = 'EXISTS (SELECT 1 FROM activity_log WHERE id = ?)';
+  return {
+    id,
+    write: (assignments: string, values: unknown[]) => [
+      db
+        .prepare(
+          `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
+         SELECT ?, workspace_id, ?, 'job', id, ?, ?, ? FROM jobs
+         WHERE id = ? AND workspace_id = ? AND status = ? AND scheduled_start = ? AND scheduled_end = ? AND updated_at = ? AND total = ?`,
+        )
+        .bind(
+          id,
+          userId,
+          action,
+          action === 'no_show'
+            ? JSON.stringify({ scheduledStart: job.scheduled_start })
+            : null,
+          now,
+          job.id,
+          workspaceId,
+          job.status,
+          job.scheduled_start,
+          job.scheduled_end,
+          job.updated_at,
+          job.total,
+        ),
+      db
+        .prepare(
+          `UPDATE jobs SET ${assignments} WHERE id = ? AND workspace_id = ? AND ${claimed}`,
+        )
+        .bind(...values, job.id, workspaceId, id),
+    ],
+    // The lane helper returns the chosen lane, not D1 statement counts.
+    // Scope the normal response read to this edit before any settlement.
+    read: () =>
+      db
+        .prepare(
+          `SELECT * FROM jobs WHERE id = ? AND workspace_id = ? AND ${claimed}`,
+        )
+        .bind(job.id, workspaceId, id)
+        .first<Record<string, unknown>>(),
+  };
+}
+
+const changedJob = () =>
+  error('The job changed. Refresh and try again.', 409, 'JOB_CHANGED');
+
 // PATCH /api/jobs/:id
 jobsRouter.patch(
   '/:id',
@@ -369,16 +453,7 @@ jobsRouter.patch(
     const user = (req as any).user;
     const jobId = req.params!['id'];
 
-    const existing = await env.DB.prepare(
-      'SELECT id, status, scheduled_start, scheduled_end FROM jobs WHERE id = ? AND workspace_id = ?',
-    )
-      .bind(jobId, workspaceId)
-      .first<{
-        id: string;
-        status: string;
-        scheduled_start: string;
-        scheduled_end: string;
-      }>();
+    const existing = await readJobSnapshot(env.DB, workspaceId, jobId);
 
     if (!existing) return notFound('Job');
 
@@ -430,8 +505,6 @@ jobsRouter.patch(
       'actual_start',
       'actual_end',
       'notes',
-      'invoiced_at',
-      'paid_at',
       'assigned_to',
     ];
 
@@ -440,8 +513,6 @@ jobsRouter.patch(
       scheduledEnd: 'scheduled_end',
       actualStart: 'actual_start',
       actualEnd: 'actual_end',
-      invoicedAt: 'invoiced_at',
-      paidAt: 'paid_at',
       assignedTo: 'assigned_to',
     };
 
@@ -456,19 +527,15 @@ jobsRouter.patch(
       }
     }
 
-    vals.push(jobId, workspaceId);
-
-    const update = () =>
-      env.DB.prepare(
-        `UPDATE jobs SET ${sets.join(', ')} WHERE id = ? AND workspace_id = ?`,
-      ).bind(...vals);
-    const audit = () =>
-      env.DB.prepare(
-        `
-    INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, created_at)
-    VALUES (?, ?, ?, 'job', ?, 'updated', ?)
-  `,
-      ).bind(newId(), workspaceId, user.id, jobId, now);
+    const edit = jobEdit(
+      env.DB,
+      workspaceId,
+      user.id,
+      existing,
+      'updated',
+      now,
+    );
+    const update = () => edit.write(sets.join(', '), vals);
 
     // GP-104: the update and the slot bookkeeping are one batch. Cancelling
     // frees the job's half-hours; a new schedule (the panel, or the calendar
@@ -480,9 +547,8 @@ jobsRouter.patch(
       body.scheduledStart !== undefined || body.scheduledEnd !== undefined;
     if (nextStatus === 'cancelled') {
       await env.DB.batch([
-        update(),
-        slotDeleteStatement(env.DB, jobId),
-        audit(),
+        ...update(),
+        slotDeleteStatement(env.DB, jobId, edit.id),
       ]);
     } else if (scheduleChanged || existing.status === 'cancelled') {
       const slotStarts = slotStartsFor(
@@ -490,20 +556,26 @@ jobsRouter.patch(
         (body.scheduledEnd as string | undefined) ?? existing.scheduled_end,
       );
       const lane = await bookInFreeLane(env.DB, workspaceId, (lane) => [
-        update(),
-        slotDeleteStatement(env.DB, jobId),
-        ...slotInsertStatements(env.DB, {
-          workspaceId,
-          jobId,
-          lane,
-          slotStarts,
-        }),
-        audit(),
+        ...update(),
+        slotDeleteStatement(env.DB, jobId, edit.id),
+        ...slotInsertStatements(
+          env.DB,
+          {
+            workspaceId,
+            jobId,
+            lane,
+            slotStarts,
+          },
+          edit.id,
+        ),
       ]);
       if (lane === null) return slotTaken();
     } else {
-      await env.DB.batch([update(), audit()]);
+      await env.DB.batch(update());
     }
+
+    const updated = await edit.read();
+    if (!updated) return changedJob();
 
     // Booking-deposit settlement rides the same transitions (fee
     // paper v2 §3, lib/deposits.ts): completing a job applies its
@@ -528,9 +600,6 @@ jobsRouter.patch(
       }).catch(() => undefined);
     }
 
-    const updated = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?')
-      .bind(jobId)
-      .first<Record<string, unknown>>();
     const items = await env.DB.prepare(
       'SELECT * FROM job_line_items WHERE job_id = ?',
     )
@@ -931,7 +1000,7 @@ async function markPaid(
 // POST /api/jobs/:id/no-show — the customer never showed for a scheduled
 // job: with an inside-window cancel, one of the two forfeit cases in
 // fee paper v2 §3. The job is cancelled and its slots freed — the same
-// two statements a cancel uses (GP-104) — and the booking deposit is
+// guarded batch a cancel uses (GP-104) — and the booking deposit is
 // captured with GreenPut's delivered-lead fee taken first and the
 // remainder going to the shop for the held slot (lib/deposits.ts).
 jobsRouter.post('/:id/no-show', async (req: IRequest, env: Env) => {
@@ -939,14 +1008,10 @@ jobsRouter.post('/:id/no-show', async (req: IRequest, env: Env) => {
   const user = (req as any).user;
   const jobId = req.params!['id'];
 
-  const job = await env.DB.prepare(
-    'SELECT * FROM jobs WHERE id = ? AND workspace_id = ?',
-  )
-    .bind(jobId, workspaceId)
-    .first<Record<string, unknown>>();
+  const job = await readJobSnapshot(env.DB, workspaceId, jobId);
 
   if (!job) return notFound('Job');
-  if (job['status'] !== 'scheduled') {
+  if (job.status !== 'scheduled') {
     return error(
       'Only a scheduled job can be marked no-show',
       409,
@@ -955,23 +1020,13 @@ jobsRouter.post('/:id/no-show', async (req: IRequest, env: Env) => {
   }
 
   const now = new Date().toISOString();
+  const edit = jobEdit(env.DB, workspaceId, user.id, job, 'no_show', now);
   await env.DB.batch([
-    env.DB.prepare(
-      'UPDATE jobs SET status = ?, updated_at = ? WHERE id = ? AND workspace_id = ?',
-    ).bind('cancelled', now, jobId, workspaceId),
-    slotDeleteStatement(env.DB, jobId),
-    env.DB.prepare(
-      `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
-       VALUES (?, ?, ?, 'job', ?, 'no_show', ?, ?)`,
-    ).bind(
-      newId(),
-      workspaceId,
-      user.id,
-      jobId,
-      JSON.stringify({ scheduledStart: job['scheduled_start'] }),
-      now,
-    ),
+    ...edit.write('status = ?, updated_at = ?', ['cancelled', now]),
+    slotDeleteStatement(env.DB, jobId, edit.id),
   ]);
+  const updated = await edit.read();
+  if (!updated) return changedJob();
 
   const forfeiture = await forfeitDeposit(env, {
     workspaceId,
@@ -979,10 +1034,6 @@ jobsRouter.post('/:id/no-show', async (req: IRequest, env: Env) => {
     reason: 'no_show',
     actorUserId: user.id,
   }).catch(() => null);
-
-  const updated = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?')
-    .bind(jobId)
-    .first<Record<string, unknown>>();
 
   return entity(WIRE_JOB, updated, {
     deposit: forfeiture?.deposit ?? null,

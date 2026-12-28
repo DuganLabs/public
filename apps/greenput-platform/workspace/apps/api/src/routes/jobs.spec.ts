@@ -1,8 +1,17 @@
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  it,
+  expect,
+  onTestFinished,
+  vi,
+} from 'vitest';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
 import type { Env } from '../env';
 import { INVOICE_CSP } from '@greenput/shared/documents';
+import * as deposits from '../lib/deposits';
 import { jobsRouter } from './jobs';
 
 function makeEnv() {
@@ -205,6 +214,25 @@ describe('GET /api/jobs/:id', () => {
 });
 
 describe('POST /api/jobs', () => {
+  it.each(['invoiced', 'paid'])(
+    'does not create a job as %s without billing actions',
+    async (status) => {
+      const { env, firstMock } = makeEnv();
+      const res = await jobsRouter.fetch(
+        postReq('/', {
+          title: 'New job',
+          opportunityId: '550e8400-e29b-41d4-a716-446655440000',
+          customerId: '550e8400-e29b-41d4-a716-446655440001',
+          status,
+        }),
+        env,
+      );
+      expect(res.status).toBe(409);
+      expect(firstMock).not.toHaveBeenCalled();
+      expect(env.DB.batch).not.toHaveBeenCalled();
+    },
+  );
+
   it('returns 400 when required fields missing', async () => {
     const { env } = makeEnv();
     const res = await jobsRouter.fetch(postReq('/', {}), env);
@@ -604,7 +632,10 @@ describe('double booking against schema.sql (GP-104)', () => {
     env = { DB: sqlite.db } as unknown as Env;
   });
 
-  afterEach(() => sqlite.close());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    sqlite.close();
+  });
 
   function setLanes(n: number) {
     sqlite.raw
@@ -762,8 +793,10 @@ describe('double booking against schema.sql (GP-104)', () => {
   it('a reschedule onto a taken slot is 409 and the job keeps its old time', async () => {
     const a = await bookedId('Stays', NINE, ELEVEN);
     await bookedId('Afternoon', ONE, THREE);
+    const history = sqlite.rows('activity_log');
     const res = await patch(a, { scheduledStart: ONE, scheduledEnd: THREE });
     expect(res.status).toBe(409);
+    expect(sqlite.rows('activity_log')).toEqual(history);
     const row = sqlite
       .rows<{ id: string; scheduled_start: string }>('jobs')
       .find((r) => r.id === a);
@@ -802,6 +835,181 @@ describe('double booking against schema.sql (GP-104)', () => {
     const a = await bookedId('Started', NINE, ELEVEN);
     expect((await patch(a, { status: 'in_progress' })).status).toBe(200);
     expect(slotsOf(a)).toHaveLength(4);
+  });
+
+  it.each(['finish', 'cancel', 'reschedule', 'no-show'])(
+    'a delayed %s cannot unwind a finished and invoiced job or settle its deposit',
+    async (action) => {
+      const id = await bookedId('Repair', NINE, ELEVEN);
+      if (action !== 'no-show') {
+        expect((await patch(id, { status: 'in_progress' })).status).toBe(200);
+      }
+      const apply = vi
+        .spyOn(deposits, 'applyDeposit')
+        .mockResolvedValue({
+          settled: false,
+          deposit: null,
+          reason: 'no_deposit',
+        });
+      const release = vi
+        .spyOn(deposits, 'releaseDeposit')
+        .mockResolvedValue({
+          settled: false,
+          deposit: null,
+          reason: 'no_deposit',
+        });
+      const forfeit = vi
+        .spyOn(deposits, 'forfeitDeposit')
+        .mockResolvedValue({
+          settled: false,
+          deposit: null,
+          reason: 'no_deposit',
+        });
+      const snapshot = () =>
+        ['jobs', 'job_slots', 'activity_log'].map((table) =>
+          sqlite.rows(table),
+        );
+      let invoiced: ReturnType<typeof snapshot> | undefined;
+      const batch = env.DB.batch.bind(env.DB);
+      env.DB.batch = async <T>(statements: D1PreparedStatement[]) => {
+        // The delayed request passed its status check. Commit the other
+        // operator's Finish and reviewed invoice before its transaction.
+        env.DB.batch = batch;
+        const finish = await patch(id, {
+          status: 'completed',
+          actualEnd: ELEVEN,
+        });
+        expect(finish.status).toBe(200);
+        const { data } = (await finish.json()) as {
+          data: { jobNumber: string; total: number };
+        };
+        const invoice = await jobsRouter.fetch(
+          withUser(
+            req(`/${id}/invoice/reviewed`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                jobNumber: data.jobNumber,
+                total: data.total,
+                customerId: CUSTOMER,
+              }),
+            }),
+          ),
+          env,
+        );
+        expect(invoice.status).toBe(200);
+        invoiced = snapshot();
+        const results = await batch<T>(statements);
+        expect(results.every((result) => result.meta.changes === 0)).toBe(true);
+        return results;
+      };
+      const response =
+        action === 'no-show'
+          ? await jobsRouter.fetch(
+              withUser(req(`/${id}/no-show`, { method: 'POST' })),
+              env,
+            )
+          : await patch(
+              id,
+              action === 'finish'
+                ? { status: 'completed', actualEnd: HALF_ELEVEN }
+                : action === 'cancel'
+                  ? { status: 'cancelled' }
+                  : { scheduledStart: ONE, scheduledEnd: THREE },
+            );
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        error: { code: 'JOB_CHANGED' },
+      });
+      expect(snapshot()).toEqual(invoiced);
+      expect(apply).toHaveBeenCalledTimes(1);
+      expect(release).not.toHaveBeenCalled();
+      expect(forfeit).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not finish a job against another total even within one clock tick', async () => {
+    const id = await bookedId('Repair', NINE, ELEVEN);
+    const history = sqlite.rows('activity_log');
+    const apply = vi.spyOn(deposits, 'applyDeposit').mockResolvedValue({
+      settled: false,
+      deposit: null,
+      reason: 'no_deposit',
+    });
+    const batch = env.DB.batch.bind(env.DB);
+    env.DB.batch = async (statements) => {
+      env.DB.batch = batch;
+      // Another change order committed in this same millisecond. Keep the
+      // original schedule, status and updated_at to isolate the price check.
+      sqlite.raw
+        .prepare('UPDATE jobs SET total = total + 1 WHERE id=?')
+        .run(id);
+      return batch(statements);
+    };
+    const res = await patch(id, { status: 'completed' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: { code: 'JOB_CHANGED' } });
+    expect(sqlite.rows('activity_log')).toEqual(history);
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('rechecks the original schedule on a lane retry even if status is unchanged', async () => {
+    setLanes(2);
+    const id = await bookedId('Repair', NINE, ELEVEN);
+    await bookedId('Other', ONE, THREE);
+    const batch = env.DB.batch.bind(env.DB);
+    let attempts = 0;
+    env.DB.batch = async (statements) => {
+      if (++attempts === 2) {
+        env.DB.batch = batch;
+        expect((await patch(id, { scheduledEnd: HALF_ELEVEN })).status).toBe(
+          200,
+        );
+      }
+      return batch(statements);
+    };
+    const response = await patch(id, {
+      scheduledStart: ONE,
+      scheduledEnd: THREE,
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'JOB_CHANGED' },
+    });
+    expect(slotsOf(id)).toHaveLength(5);
+    expect(slotsOf(id)[4]).toBe(ELEVEN);
+    expect(
+      sqlite.raw
+        .prepare(
+          "SELECT COUNT(*) AS n FROM activity_log WHERE entity_id=? AND action='updated'",
+        )
+        .get(id),
+    ).toMatchObject({ n: 1 });
+  });
+
+  it('does not record a no-show or call settlement after the job disappears', async () => {
+    const id = await bookedId('Repair', NINE, ELEVEN);
+    const forfeit = vi
+      .spyOn(deposits, 'forfeitDeposit')
+      .mockResolvedValue({
+        settled: false,
+        deposit: null,
+        reason: 'no_deposit',
+      });
+    const history = sqlite.rows('activity_log');
+    const batch = env.DB.batch.bind(env.DB);
+    env.DB.batch = async (statements) => {
+      env.DB.batch = batch;
+      sqlite.raw.prepare('DELETE FROM jobs WHERE id=?').run(id);
+      return batch(statements);
+    };
+    const res = await jobsRouter.fetch(
+      withUser(req(`/${id}/no-show`, { method: 'POST' })),
+      env,
+    );
+    expect(res.status).toBe(409);
+    expect(sqlite.rows('activity_log')).toEqual(history);
+    expect(forfeit).not.toHaveBeenCalled();
   });
 
   it('deleting a job cascades to its slot rows', async () => {
@@ -1642,9 +1850,10 @@ describe('PATCH status transitions against schema.sql', () => {
                  '2027-01-01T00:00:00Z', '2027-01-01T00:00:00Z', '${OWNER}')`,
       ],
     });
+    const store = sqlite;
+    onTestFinished(() => store.close());
     env = { DB: sqlite.db, ENVIRONMENT: 'production' } as unknown as Env;
   };
-  afterEach(() => sqlite?.close());
 
   const patch = (body: unknown) => {
     const req = makeReq(
@@ -1666,6 +1875,25 @@ describe('PATCH status transitions against schema.sql', () => {
     sqlite
       .rows<{ id: string; status: string }>('jobs')
       .find((j) => j.id === JOB)?.status;
+
+  it.each(['invoicedAt', 'paidAt', 'invoiced_at', 'paid_at'])(
+    'rejects the entire edit if it sets or clears the billing stamp %s',
+    async (field) => {
+      seed('paid');
+      const before = sqlite.rows('jobs');
+      const audit = sqlite.rows('activity_log');
+      for (const value of ['2027-01-02T11:00:00Z', null]) {
+        const result = await patch({
+          notes: 'Should not be saved',
+          [field]: value,
+        });
+        expect(result.status).toBe(400);
+      }
+      expect(sqlite.rows('jobs')).toEqual(before);
+      expect(sqlite.rows('activity_log')).toEqual(audit);
+      expect((await patch({ notes: 'General note' })).status).toBe(200);
+    },
+  );
 
   // Every ordered pair of distinct statuses, written out by hand so the
   // test does not just replay the table it is checking.
