@@ -1,7 +1,9 @@
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
 import { json, error, notFound, forbidden, newId } from '../lib/response';
-import { entity, entityArray, entityShared } from '../lib/serialize';
+import { entity, entityArray, entityShared, toWire } from '../lib/serialize';
+import { serviceAuthoringEnabled } from '../lib/service-authoring';
+import { verifiedServiceOperator } from './services';
 import { WIRE_WORKSPACE, WIRE_WORKSPACE_USER } from '@greenput/shared/models';
 import { inviteShareLink, maskPhone, toE164 } from '@greenput/shared/utils';
 import { NO_PASSWORD } from '../lib/password';
@@ -27,6 +29,21 @@ workspaceRouter.get('/', async (req: IRequest, env: Env) => {
     .first<Record<string, unknown>>();
 
   if (!workspace) return notFound('Workspace');
+  if (
+    serviceAuthoringEnabled(workspaceId, env) &&
+    (await verifiedServiceOperator(req as unknown as Request, env).catch(
+      () => false,
+    ))
+  ) {
+    // Never persist a capability in the editable workspace record. The API
+    // independently verifies the current operator on every service request.
+    const response = json({
+      data: toWire(WIRE_WORKSPACE, workspace),
+      capabilities: { serviceRevisions: true },
+    });
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
   return entity(WIRE_WORKSPACE, workspace);
 });
 

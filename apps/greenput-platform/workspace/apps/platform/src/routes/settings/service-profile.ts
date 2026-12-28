@@ -4,6 +4,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { el, clear } from '../../lib/dom.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { field } from '../shared/field.js';
+import { renderServiceRevisions } from './services.js';
 
 const sheet = defineSheet(BN_EDITOR_CSS);
 const key = (s: string) =>
@@ -40,18 +41,32 @@ export function renderServiceProfile(deps: PlatformDeps) {
   });
   const user = deps.auth.user();
   let disposed = false;
+  let revisions: ReturnType<typeof renderServiceRevisions> | undefined;
   const allowed = () => {
     const current = deps.auth.user();
     return (
       !disposed &&
-      !!user?.workspaceId &&
+      !!user?.id &&
+      !!user.workspaceId &&
       user.id === current?.id &&
       current.workspaceId === user.workspaceId &&
       ['owner', 'admin'].includes(current.role)
     );
   };
+  const jump = el(
+    'div',
+    { 'data-bn-editor-actions': '' },
+    action('Go to estimate pricing', () => revisions?.focus()),
+  );
+  function closeRevisions() {
+    jump.remove();
+    revisions?.dispose();
+    revisions?.node.remove();
+    revisions = undefined;
+  }
   const dispose = () => {
     disposed = true;
+    closeRevisions();
   };
   if (!allowed()) {
     root.append(
@@ -87,11 +102,18 @@ export function renderServiceProfile(deps: PlatformDeps) {
     showError('');
     status.textContent = 'Loading your services…';
     try {
-      const { data } = await deps.workspace.get();
+      const { data, capabilities } = await deps.workspace.get();
       if (disposed) return;
       if (!allowed() || data.id !== user?.workspaceId) throw Error();
       status.textContent = '';
       build(data);
+      // Only the authenticated workspace response may opt this profile in.
+      // Older deployments keep their existing behavior without an extra GET.
+      if (capabilities?.serviceRevisions === true) {
+        revisions = renderServiceRevisions(deps, allowed);
+        heading.append(jump);
+        root.append(revisions.node);
+      }
     } catch {
       if (disposed) return;
       status.textContent = '';
@@ -344,7 +366,12 @@ export function renderServiceProfile(deps: PlatformDeps) {
       status.textContent = 'Saving…';
       showError('');
       try {
-        const { data: current } = await deps.workspace.get();
+        const { data: current, capabilities } = await deps.workspace.get();
+        if (
+          capabilities?.serviceRevisions !== true ||
+          current.id !== user?.workspaceId
+        )
+          closeRevisions();
         if (!allowed() || profile(current) !== profile(original)) {
           showError(
             'The workspace changed. Reload and review its services before saving.',

@@ -362,34 +362,63 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   );
 
   // ── tabs ───────────────────────────────────────────────────────────────
-  const tabList = el('nav', { 'data-bn-settings-tabs': '', role: 'tablist' });
-  function renderTabs(active: TabId): void {
-    clear(tabList);
-    for (const t of TABS) {
-      const btn = el(
-        'button',
-        {
-          type: 'button',
-          'data-bn-settings-tab': '',
-          id: `settings-tab-${t.id}`,
-          'aria-controls': 'settings-content',
-          'data-testid': `settings-tab-${t.id}`,
-          role: 'tab',
-          'aria-selected': active === t.id ? 'true' : 'false',
-        },
-        t.label,
-      );
-      if (active === t.id) btn.setAttribute('data-bn-active', '');
-      btn.addEventListener('click', () => tab.set(t.id));
-      tabList.append(btn);
-    }
-  }
-  cleanups.push(
-    effect(() => {
-      renderTabs(tab());
-    }).dispose,
+  const tabList = el('nav', {
+    'data-bn-settings-tabs': '',
+    role: 'tablist',
+    'aria-orientation': 'vertical',
+    'aria-label': 'Settings',
+  });
+  const compact = window.matchMedia('(max-width: 720px)');
+  // The shared BaseNative picker controller enhances this select. Detach
+  // its whole host on resize to retain the face, value and event handlers.
+  const picker = el(
+    'select',
+    {
+      'data-bn-input': '',
+      'aria-label': 'Settings section',
+      'aria-controls': 'settings-content',
+    },
+    ...TABS.map(({ id, label }) => el('option', { value: id }, label)),
   );
-
+  const pickerHost = el('div', { 'data-bn-field': '' }, picker);
+  picker.addEventListener('change', () => {
+    const item = TABS.find((t) => t.id === picker.value);
+    if (item) tab.set(item.id);
+  });
+  const buttons = TABS.map(({ id, label }) => {
+    const button = el(
+      'button',
+      {
+        type: 'button',
+        'data-bn-settings-tab': '',
+        id: 'settings-tab-' + id,
+        'aria-controls': 'settings-content',
+        'data-testid': 'settings-tab-' + id,
+        role: 'tab',
+      },
+      label,
+    );
+    button.addEventListener('click', () => tab.set(id));
+    tabList.append(button);
+    return button;
+  });
+  // Move focus independently of activation. Exploring adjacent settings
+  // with arrow keys must not discard an unsaved service or price draft.
+  tabList.addEventListener('keydown', (event) => {
+    const at = buttons.findIndex((button) => event.target === button);
+    if (at < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = {
+      ArrowLeft: at - 1,
+      ArrowUp: at - 1,
+      ArrowRight: at + 1,
+      ArrowDown: at + 1,
+      Home: 0,
+      End: buttons.length - 1,
+    }[event.key];
+    if (index === undefined) return;
+    event.preventDefault();
+    buttons[(index + buttons.length) % buttons.length]?.focus();
+  });
   // ── panel slot ─────────────────────────────────────────────────────────
   const panelSlot = el('section', {
     'data-bn-settings-panel': '',
@@ -398,6 +427,44 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     'data-testid': 'settings-panel',
   });
 
+  const layout = el('div', { 'data-bn-settings': '' }, tabList, panelSlot);
+  function markActive(id: TabId) {
+    const item = TABS.find((t) => t.id === id);
+    if (!item) return;
+    picker.value = id;
+    buttons.forEach((button, i) => {
+      const active = TABS[i]?.id === id;
+      button.setAttribute('aria-selected', String(active));
+      button.toggleAttribute('data-bn-active', active);
+      button.tabIndex = active ? 0 : -1;
+    });
+    if (compact.matches) {
+      panelSlot.setAttribute('role', 'region');
+      panelSlot.removeAttribute('aria-labelledby');
+      panelSlot.setAttribute('aria-label', item.label);
+    } else {
+      panelSlot.setAttribute('role', 'tabpanel');
+      panelSlot.removeAttribute('aria-label');
+      panelSlot.setAttribute('aria-labelledby', 'settings-tab-' + id);
+    }
+  }
+  function syncNavigation() {
+    const focused =
+      pickerHost.contains(document.activeElement) ||
+      tabList.contains(document.activeElement);
+    if (compact.matches) tabList.replaceWith(pickerHost);
+    else pickerHost.replaceWith(tabList);
+    markActive(tab());
+    if (focused)
+      (compact.matches
+        ? picker
+        : buttons.find((b) => b.tabIndex === 0)
+      )?.focus();
+  }
+  syncNavigation();
+  cleanups.push(on(compact, 'change', syncNavigation));
+  cleanups.push(effect(() => markActive(tab())).dispose);
+
   // Each tab's render function. Returns dispose so we can clean up its
   // resources when switching tabs.
   let activeDispose: Cleanup | null = null;
@@ -405,7 +472,6 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     activeDispose?.();
     activeDispose = null;
     clear(panelSlot);
-    panelSlot.setAttribute('aria-labelledby', `settings-tab-${id}`);
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
       services: () => renderServiceProfile(deps),
@@ -432,7 +498,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     'section',
     { 'data-bn-list-route': '', 'data-bn-route': 'settings' },
     header,
-    el('div', { 'data-bn-settings': '' }, tabList, panelSlot),
+    layout,
   );
 
   return {

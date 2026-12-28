@@ -54,6 +54,7 @@ export * from './wire';
 // The per-booked-lead rate card and meter insert (WS-1), shared by the
 // API and the tenant site's booking commits.
 export * from './lead-rate-card';
+export type { ServiceDefinition } from './service-definition';
 // The D1 half of the lead-receive gate (CARD_REQUIRED / DELIVERY_PAUSED).
 export * from './lead-receive-gate';
 // The demo shop is never billed.

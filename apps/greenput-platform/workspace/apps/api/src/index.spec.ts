@@ -24,6 +24,7 @@ interface TestEnv {
   SESSIONS: unknown;
   ENVIRONMENT: string;
   ADMIN_SETUP_TOKEN?: string;
+  SERVICE_AUTHORING_WORKSPACE_ID?: string;
 }
 
 function makeEnv(overrides: Partial<TestEnv> = {}) {
@@ -91,6 +92,94 @@ beforeEach(() => {
 
 afterEach(() => {
   sqlite.close();
+});
+
+describe('private service authoring through the Worker', () => {
+  it('requires explicit workspace opt-in and rechecks the operator after Settings loads', async () => {
+    sqlite.raw.exec(`
+      INSERT INTO workspaces (id,name,billing_status) VALUES ('site','Sample','active');
+      INSERT INTO users (id,workspace_id,first_name,last_name,email,role,password_hash,email_verified_at)
+        VALUES ('operator','site','Test','Owner','operator@example.com','owner','',datetime('now'));
+      INSERT INTO consumer_data_businesses (workspace_id,tenant_id,contractor_id,source,access_limit_per_minute)
+        VALUES ('site',1,1,'hipowerinc',3);
+    `);
+    const now = Date.now();
+    kv.set(
+      'session:fixture',
+      JSON.stringify({
+        id: 'operator',
+        workspaceId: 'site',
+        role: 'owner',
+        email: 'operator@example.com',
+        firstName: 'Test',
+        lastName: 'Owner',
+        createdAt: now,
+        expiresAt: now + 3600000,
+      }),
+    );
+    const headers = { cookie: 'gp_session=fixture' };
+    const workspace = () => call('/api/workspace', { headers });
+    const list = () => call('/api/services', { headers });
+    const preview = (origin = 'https://app.greenput.site') =>
+      call('/api/services', {
+        method: 'POST',
+        headers: { ...headers, origin, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'preview',
+          definition: {
+            slug: 'ev-charger-install',
+            name: 'Sample',
+            description: 'Synthetic visit',
+            qualification: [
+              {
+                question: 'Is there access?',
+                why: 'Access is required.',
+                qualifiesWhen: 'yes',
+              },
+            ],
+            durationMinutes: 75,
+            hourlyRateCents: 24000,
+            spreadPercent: 10,
+          },
+        }),
+      });
+    expect((await call('/api/services')).status).toBe(401);
+    const previous = await (await workspace()).json();
+    expect(previous).toMatchObject({ data: { id: 'site' } });
+    expect(previous).not.toHaveProperty('capabilities');
+    expect((await list()).status).toBe(404);
+    currentEnv.SERVICE_AUTHORING_WORKSPACE_ID = 'another';
+    expect(await (await workspace()).json()).toEqual(previous);
+    expect((await preview()).status).toBe(404);
+    currentEnv.SERVICE_AUTHORING_WORKSPACE_ID = 'site';
+    const enabled = await workspace();
+    expect(enabled.headers.get('cache-control')).toContain('no-store');
+    expect(await enabled.json()).toEqual({
+      ...(previous as object),
+      capabilities: { serviceRevisions: true },
+    });
+    expect((await list()).status).toBe(200);
+    expect(
+      (await call('/api/services?workspace=site', { headers })).status,
+    ).toBe(404);
+    expect((await preview('https://example.com')).status).toBe(403);
+    expect(await (await preview()).json()).toMatchObject({
+      data: { appointmentMinutes: 90 },
+    });
+    sqlite.raw.exec("UPDATE users SET role='tech'");
+    expect(await (await workspace()).json()).toEqual(previous);
+    expect((await list()).status).toBe(403);
+    expect((await preview()).status).toBe(403);
+    sqlite.raw.exec(
+      "UPDATE users SET role='owner'; UPDATE workspaces SET billing_status='past_due'",
+    );
+    expect((await preview()).status).toBe(402);
+    expect(
+      sqlite.raw
+        .prepare('SELECT COUNT(*) AS n FROM workspace_service_revisions')
+        .get(),
+    ).toMatchObject({ n: 0 });
+  });
 });
 
 describe('private enrollment policy at the Worker boundary', () => {

@@ -4,6 +4,9 @@ export interface Env {
   CHAT_ROOM: DurableObjectNamespace;
   ENVIRONMENT: string;
 
+  // Optional internal workspace pilot. Absent by default in every environment.
+  SERVICE_AUTHORING_WORKSPACE_ID?: string;
+
   // Where apps/brand-assets serves every workspace's share card and mark
   // (https://brand.greenput.com in production; empty in staging and preview,
   // which have no such hostname). Read by POST /api/auth/register only, to hand
