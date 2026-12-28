@@ -10,6 +10,7 @@ import { publicationRoute } from './publication.js';
 import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
 import { householdPublic, householdComingSoon } from './household-public.js';
+import { documentationHost } from './documentation-host.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
   renderPublicPreview,
@@ -528,6 +529,9 @@ export function createTenantSiteWorker({
           },
         });
       }
+
+      const documentation = await documentationHost(request, env);
+      if (documentation) return documentation;
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);

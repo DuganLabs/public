@@ -34,3 +34,6 @@ export {
   bnSection,
   bnStatGrid,
 } from './components.js';
+
+export { builderCatalog, builderReference } from './catalog.js';
+export { bnWorkspace, bnWorkspaceSection, bnWorkspaceDirectory, documentationStyles } from './catalog-workspace.js';
