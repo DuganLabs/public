@@ -20,8 +20,13 @@ const purposes = {
 };
 
 export function providerGrantsConfigured(env, tenant, registry = TENANT_EXPERIENCES) {
+  return env.GREENPUT_PROVIDER_GRANTS_ENABLED === 'true' && providerMapped(env, tenant, registry);
+}
+
+// A mapping alone does not grant either feature or establish active membership.
+export function providerMapped(env, tenant, registry) {
   const operator = env.GREENPUT_PROVIDER_OPERATOR;
-  return env.GREENPUT_PROVIDER_GRANTS_ENABLED === 'true' && env.ALLOW_PREVIEW_HOST !== 'true'
+  return env.ALLOW_PREVIEW_HOST !== 'true'
     && registry === TENANT_EXPERIENCES && tenant === registry.hipowerinc
     && tenant.registration === 'owner-only' && tenant.projectMode === 'business'
     && typeof env.GREENPUT_OWNER_ID === 'string' && !!env.GREENPUT_OWNER_ID
