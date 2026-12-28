@@ -145,6 +145,8 @@ describe('/api/household', () => {
       [{ monthlyLivingExpenses: 'lots' }, 'monthlyLivingExpenses'],
       [{ monthlyLivingExpenses: Number.NaN }, 'monthlyLivingExpenses'],
       [{ monthlyLivingExpenses: 1_000_001 }, 'monthlyLivingExpenses'],
+      [{ kidsCount: 2, monthlyLivingExpenses: 915.254 }, 'monthlyLivingExpenses'],
+      [{ monthlyLivingExpenses: 0.29, liquidityFloorMonthly: 105.001 }, 'liquidityFloorMonthly'],
       [{ liquidityFloorMonthly: -5 }, 'liquidityFloorMonthly'],
       [{ kidsCount: 1.5 }, 'kidsCount'],
       [{ kidsCount: 21 }, 'kidsCount'],

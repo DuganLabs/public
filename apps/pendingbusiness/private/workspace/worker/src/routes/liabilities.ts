@@ -6,7 +6,12 @@
  */
 import type { Env } from '../env.js';
 import { sessionUserId, authRequired } from '../auth/session.js';
-import { LIABILITY_TYPES, type Liability } from '@pendingbusiness/core';
+import {
+  avalancheOrder,
+  isLiabilityAmount,
+  LIABILITY_TYPES,
+  type Liability,
+} from '@pendingbusiness/core';
 import { jsonError } from './onboarding.js';
 import { idParam, numberField, oneOfField, stringField } from './fields.js';
 
@@ -82,6 +87,13 @@ function readFields(body: unknown, partial: boolean): { fields: Partial<Fields> 
   if (has('principal') || !partial) {
     const c = numberField(b.principal, 'principal', { min: 0, max: MAX_PRINCIPAL });
     if (c.message !== undefined) return jsonError(400, 'INVALID_INPUT', c.message, 'principal');
+    if (!isLiabilityAmount(c.value))
+      return jsonError(
+        400,
+        'INVALID_INPUT',
+        'Principal must have at most two decimal places.',
+        'principal',
+      );
     fields.principal = c.value;
   }
   if (has('rateApr') || !partial) {
@@ -99,6 +111,13 @@ function readFields(body: unknown, partial: boolean): { fields: Partial<Fields> 
     });
     if (c.message !== undefined)
       return jsonError(400, 'INVALID_INPUT', c.message, 'minPaymentMonthly');
+    if (!isLiabilityAmount(c.value))
+      return jsonError(
+        400,
+        'INVALID_INPUT',
+        'Monthly minimum must have at most two decimal places.',
+        'minPaymentMonthly',
+      );
     fields.minPaymentMonthly = c.value;
   }
   if (has('priority')) {
@@ -130,15 +149,18 @@ function notFound(): Response {
   return jsonError(404, 'NOT_FOUND', 'Liability not found.');
 }
 
+/** Both ledgers show all rows. Only the preview determines payoff eligibility. */
+export async function loadLiabilities(env: Env, userId: number): Promise<Liability[]> {
+  const rows = await env.DB.prepare(`SELECT ${COLUMNS} FROM liabilities WHERE user_id = ?`)
+    .bind(userId)
+    .all<Row>();
+  return rows.results.map(liabilityFromRow).sort(avalancheOrder);
+}
+
 export async function listLiabilities(request: Request, env: Env): Promise<Response> {
   const userId = await sessionUserId(request, env);
   if (userId == null) return authRequired();
-  const rows = await env.DB.prepare(
-    `SELECT ${COLUMNS} FROM liabilities WHERE user_id = ? ORDER BY priority, rate_apr DESC`,
-  )
-    .bind(userId)
-    .all<Row>();
-  return Response.json({ liabilities: rows.results.map(liabilityFromRow) });
+  return Response.json({ liabilities: await loadLiabilities(env, userId) });
 }
 
 export async function postLiability(request: Request, env: Env): Promise<Response> {

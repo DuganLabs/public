@@ -21,7 +21,12 @@ import type {
   Liability,
   LiabilityType,
 } from '@pendingbusiness/core';
-import { INCOME_TYPES, LIABILITY_TYPES } from '@pendingbusiness/core';
+import {
+  INCOME_TYPES,
+  LIABILITY_TYPES,
+  isLiabilityAmount,
+  isScenarioAmount,
+} from '@pendingbusiness/core';
 
 export type FormRead<T> = { ok: true; body: T } | { ok: false; field: string; message: string };
 
@@ -136,11 +141,38 @@ export function percentToFraction(percent: number): number {
  * Returns the control so the caller can focus it.
  */
 export function markInvalid(form: HTMLFormElement, field: string | null): Element | null {
-  for (const el of form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
-  if (!field) return null;
-  const el = control(form, CONTROL_FOR_FIELD[field] ?? field);
-  el?.setAttribute('aria-invalid', 'true');
-  return el;
+  const section = form.closest('section');
+  const output = section?.querySelector('output');
+  const status = output?.id;
+  const invalid = field ? control(form, CONTROL_FOR_FIELD[field] ?? field) : null;
+  // Keep the same live output and put the correction by the control. The
+  // section heading can be a full screen above the focused field on mobile.
+  const destination = invalid?.closest('[data-bn="field"]') ?? section?.querySelector('h2');
+  if (output && destination && output.parentElement !== destination) destination.append(output);
+  for (const el of form.querySelectorAll('input:not([type="hidden"]), select')) {
+    el.setAttribute('aria-invalid', String(el === invalid));
+    if (!status) continue;
+    const hints = (el.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/)
+      .filter(id => id && id !== status);
+    if (el === invalid) hints.push(status);
+    if (hints.length) el.setAttribute('aria-describedby', hints.join(' '));
+    else el.removeAttribute('aria-describedby');
+  }
+  return invalid;
+}
+
+/** Leave unrelated hints intact and clear an error only when that field is fixed. */
+export function watchCorrection(form: HTMLFormElement, clear: () => void): void {
+  markInvalid(form, null);
+  form.addEventListener('input', event => {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement)) return;
+    if (field.getAttribute('aria-invalid') !== 'true' || !field.validity.valid) return;
+    if (field.required && !field.value.trim()) return;
+    markInvalid(form, null);
+    clear();
+  });
 }
 
 // ── household ───────────────────────────────────────────────
@@ -165,6 +197,10 @@ export function readHouseholdForm(form: HTMLFormElement): FormRead<HouseholdProf
   };
   for (const r of Object.values(reads)) if (!r.ok) return r;
   const v = (k: keyof typeof reads): number => (reads[k] as { body: number }).body;
+  for (const field of ['monthlyLivingExpenses', 'liquidityFloorMonthly'] as const) {
+    if (!isScenarioAmount(v(field)))
+      return fail(form, field, 'must have at most two decimal places.');
+  }
   return {
     ok: true,
     body: {
@@ -246,10 +282,14 @@ export function readLiabilityForm(form: HTMLFormElement): FormRead<LiabilityBody
   if (!type.ok) return type;
   const principal = readRequiredNumber(form, 'principal');
   if (!principal.ok) return principal;
+  if (!isLiabilityAmount(principal.body))
+    return fail(form, 'principal', 'must have at most two decimal places.');
   const apr = readRequiredNumber(form, 'rateAprPercent');
   if (!apr.ok) return apr;
   const minPayment = readRequiredNumber(form, 'minPaymentMonthly');
   if (!minPayment.ok) return minPayment;
+  if (!isLiabilityAmount(minPayment.body))
+    return fail(form, 'minPaymentMonthly', 'must have at most two decimal places.');
   const priority = readRequiredNumber(form, 'priority');
   if (!priority.ok) return priority;
   return {

@@ -33,10 +33,8 @@ function fixSign(text: string): string {
 }
 
 /**
- * Ledger currency. `dp` is the column's precision — 0 for balances and
- * principals (treasury scale, cents are noise at $612,400), 2 for the routing
- * waterfall (one specific transfer is being executed, so cents are the
- * instruction).
+ * Use whole dollars for summary metrics. Use two decimal places in both
+ * liability tables and the routing preview so the payoff caps can be checked.
  */
 export function usd(n: number | null | undefined, dp = 0): string {
   if (n == null || !Number.isFinite(n)) return DASH;

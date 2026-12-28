@@ -46,9 +46,48 @@ describe('partial substitution', () => {
     for (const name of used) expect(Object.keys(partials)).toContain(name);
     for (const name of Object.keys(partials)) expect([...used]).toContain(name);
   });
+
+  it('renders one shared theme selector outside every form and loads the controller before styles', async () => {
+    const pages = (await readdir(SRC)).filter(f => f.endsWith('.html'));
+    for (const page of pages) {
+      const html = renderPartials(await readFile(resolve(SRC, page), 'utf8'), page) as string;
+      const script = '<script src="/bn-appearance.js"></script>';
+      const css = '<link rel="stylesheet" href="/bn-appearance.css" />';
+      expect(html.split(script), page).toHaveLength(2);
+      expect(html.split(css), page).toHaveLength(2);
+      expect(html.indexOf(script)).toBeGreaterThan(html.indexOf('name="color-scheme"'));
+      expect(html.indexOf(script)).toBeLessThan(html.indexOf('rel="stylesheet"'));
+      expect(html.indexOf(css)).toBeGreaterThan(html.indexOf('href="/styles.css"'));
+      expect(html.indexOf(css)).toBeLessThan(html.indexOf('</head>'));
+      const footers = html.match(/<footer\b[^>]*data-bn="site-footer"[^>]*>[\s\S]*?<\/footer>/g);
+      expect(footers, page).toHaveLength(1);
+      const footer = footers?.[0] ?? '';
+      expect(html.indexOf(footer)).toBeGreaterThan(html.lastIndexOf('</form>'));
+      expect(footer).toContain('<fieldset data-bn="appearance" hidden>');
+      expect(footer).toContain('>Theme</legend>');
+      expect([...html.matchAll(/name="bn-appearance" value="(\w+)"/g)].map(m => m[1])).toEqual([
+        'system',
+        'light',
+        'dark',
+      ]);
+    }
+  });
 });
 
 describe('form fields', () => {
+  it('keeps fallback submissions on the same page and out of query strings', async () => {
+    for (const page of ['app.html', 'settings.html', 'welcome.html']) {
+      const html = renderPartials(await readFile(resolve(SRC, page), 'utf8')) as string;
+      const forms = html.match(/<form\b[^>]*>/g) ?? [];
+      expect(forms.length).toBeGreaterThan(0);
+      for (const form of forms) {
+        expect(form).toContain('method="post"');
+        expect(form).toContain(`action="/${page.slice(0, -5)}"`);
+      }
+      expect(html).not.toMatch(/\bform(?:method|action)=/i);
+    }
+  });
+
   it('keeps every id and name the views query', () => {
     const all = Object.values(partials).join('');
     for (const id of [

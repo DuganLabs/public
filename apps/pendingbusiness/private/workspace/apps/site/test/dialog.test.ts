@@ -113,7 +113,10 @@ describe('confirmDialog', () => {
     const cancel = dlg.querySelector<HTMLButtonElement>('button[value="cancel"]')!;
     expect(confirm.dataset.variant).toBe('destructive');
     // Cancel stays a neutral variant.
-    expect(cancel.dataset.variant).toBe('secondary');
+    expect(cancel.dataset.variant).toBe('default');
+    expect(cancel.autofocus).toBe(true);
+    expect(cancel.dataset.size).toBe('lg');
+    expect(confirm.dataset.size).toBe('lg');
     cancel.click();
     await promise;
   });

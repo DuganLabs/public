@@ -28,6 +28,9 @@
  * exists only because renderInput has no adornment slot; it goes away the day
  * one lands upstream.
  */
+import { iconSprite } from '../../../../../../../libs/basenative/src/icons.js';
+import { bnFooter } from '../../../../../../../libs/basenative/src/components.js';
+import { html } from '../../../../../../../libs/basenative/src/escape.js';
 import { renderButton, renderInput, renderSelect } from './bn-components.mjs';
 
 /**
@@ -77,6 +80,15 @@ const MAX_AUGUSTA_DAYS = 14;
 const MAX_PRIORITY = 1_000;
 
 export const PARTIALS = {
+  'site-footer':
+    iconSprite(['system', 'light', 'dark']) +
+    bnFooter({
+      copyright: html`<small
+        >PendingBusiness · DuganLabs · <time datetime="2026">2026</time></small
+      >`,
+      appearance: true,
+    }).s,
+
   // The app's own login and enrolment forms are retired (brief F5): sign-in
   // and new passkeys are the shared /owner login and /owner/owner-setup.
   'logout-button': renderButton('Log out', {
@@ -276,11 +288,13 @@ export const PARTIALS = {
     }) +
     renderButton('Save income source', {
       variant: 'primary',
+      size: 'lg',
       type: 'submit',
       attrs: 'id="income-save"',
     }) +
     renderButton('Cancel edit', {
-      variant: 'secondary',
+      variant: 'default',
+      size: 'lg',
       type: 'button',
       attrs: 'id="income-cancel" hidden',
     }),
@@ -316,7 +330,7 @@ export const PARTIALS = {
       type: 'number',
       label: 'APR (%)',
       required: true,
-      helpText: 'The avalanche pays the highest APR first.',
+      helpText: 'The preview starts with the highest APR.',
       attrs: 'min="0" max="100" step="0.01" inputmode="decimal" data-field="xs"',
     }) +
     renderInput({
@@ -335,16 +349,18 @@ export const PARTIALS = {
       label: 'Priority',
       value: '100',
       helpText:
-        'Rows sort by priority first, then APR. Leave every row at 100 and the order is pure avalanche.',
+        'For equal APRs, a lower number comes first. Priority never overrides a higher APR.',
       attrs: `min="1" max="${MAX_PRIORITY}" step="1" inputmode="numeric" data-field="xs"`,
     }) +
     renderButton('Save liability', {
       variant: 'primary',
+      size: 'lg',
       type: 'submit',
       attrs: 'id="liability-save"',
     }) +
     renderButton('Cancel edit', {
-      variant: 'secondary',
+      variant: 'default',
+      size: 'lg',
       type: 'button',
       attrs: 'id="liability-cancel" hidden',
     }),
@@ -361,7 +377,7 @@ export const PARTIALS = {
       type: 'number',
       label: 'Self\u2011employed net, monthly',
       value: '8000',
-      attrs: 'min="0" max="1000000" step="500" inputmode="decimal" data-money',
+      attrs: 'min="0" max="1000000" step="0.01" inputmode="decimal" data-money',
     }) +
     renderInput({
       name: 'oneTimeIncome',
@@ -369,7 +385,7 @@ export const PARTIALS = {
       type: 'number',
       label: 'One\u2011time income',
       value: '0',
-      attrs: 'min="0" max="1000000" step="100" inputmode="decimal" data-money',
+      attrs: 'min="0" max="1000000" step="0.01" inputmode="decimal" data-money',
     }) +
     renderButton('Save scenario', {
       variant: 'primary',

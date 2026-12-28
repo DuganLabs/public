@@ -66,6 +66,52 @@ const WARREN_SPARSE: Situation = {
 };
 
 describe('routeCash', () => {
+  it('rejects sub-cent income before adding fields or allocating the next cent', () => {
+    for (const inputs of [
+      { greenputMonthlyNet: 0, oneTimeIncome: 0.009 },
+      { greenputMonthlyNet: 8000, oneTimeIncome: 5260.259 },
+      { greenputMonthlyNet: 0.001, oneTimeIncome: 0.009 },
+      { greenputMonthlyNet: 0.005 },
+    ]) {
+      expect(() => routeCash(WARREN_SPARSE, inputs)).toThrow(RangeError);
+    }
+  });
+
+  it('accepts exact cents even when multiplication or addition introduces floating-point noise', () => {
+    const situation = {
+      ...WARREN_SPARSE,
+      fixedObligationsMonthly: 0.1 + 0.2,
+      liquidityFloorMonthly: 0,
+      liabilities: [
+        { ...WARREN_SPARSE.liabilities[0], principal: 0.11, minPaymentMonthly: 0.1 },
+        { ...WARREN_SPARSE.liabilities[1], principal: 0.21, minPaymentMonthly: 0.2 },
+      ],
+    };
+    const result = routeCash(situation, { greenputMonthlyNet: 0.29, oneTimeIncome: 0.13 });
+    expect(result.waterfall.grossIn).toBe(0.42);
+    expect(result.waterfall.debtAvalanche.allocations.map(row => row.amount)).toEqual([0.01, 0.01]);
+    expect(result.waterfall.discretionary).toBe(0);
+    const sum = routeCash(situation, { greenputMonthlyNet: 0.1, oneTimeIncome: 0.2 });
+    expect(sum.waterfall.grossIn).toBe(0.3);
+    expect(sum.waterfall.shortfall).toBe(0.03);
+  });
+
+  it('never rounds an uncertain floor or bill down to make a cent available', () => {
+    for (const change of [
+      { fixedObligationsMonthly: 3000.004 },
+      { liquidityFloorMonthly: 200.001 },
+      { liquidityFloorMonthly: Number.NaN },
+      { liquidityFloorMonthly: -1 },
+    ]) {
+      expect(() =>
+        routeCash(
+          { ...WARREN_SPARSE, ...change },
+          { greenputMonthlyNet: 0, oneTimeIncome: 3200.01 },
+        ),
+      ).toThrow(/reserve/i);
+    }
+  });
+
   it('reserves 33% of SE net for taxes', () => {
     const result = routeCash(WARREN_SPARSE, { greenputMonthlyNet: 10_000 });
     expect(result.waterfall.taxReserve).toBe(3_300);
@@ -312,6 +358,121 @@ describe('routeCash', () => {
       const result = routeCash(WARREN_SPARSE, { greenputMonthlyNet: 10_000 });
       expect(result.waterfall.shortfall).toBe(0);
       expect(routedTotal(result)).toBeCloseTo(result.waterfall.grossIn, 2);
+    });
+
+    it('routes the next cent to the next eligible balance, preserving the final remainder', () => {
+      const [first, second] = WARREN_SPARSE.liabilities;
+      const situation = {
+        ...WARREN_SPARSE,
+        liabilities: [
+          { ...first, id: 30, userId: 2, rateApr: 0.4 },
+          { ...first, id: 31, principal: 0, minPaymentMonthly: 0, rateApr: 0.3 },
+          { ...first, principal: 499.99, minPaymentMonthly: 0 },
+          { ...second, minPaymentMonthly: 0 },
+        ],
+      };
+      const result = routeCash(situation, { greenputMonthlyNet: 0, oneTimeIncome: 3700 });
+      expect(result.waterfall.debtAvalanche).toEqual({
+        liabilityId: null,
+        amount: 500,
+        allocations: [
+          { liabilityId: first.id, amount: 499.99 },
+          { liabilityId: second.id, amount: 0.01 },
+        ],
+      });
+      expect(result.waterfall.discretionary).toBe(0);
+      expect(routedTotal(result)).toBeCloseTo(result.waterfall.grossIn, 2);
+      const excess = routeCash(situation, { greenputMonthlyNet: 0, oneTimeIncome: 13_700 });
+      expect(excess.waterfall.debtAvalanche.amount).toBe(10_499.99);
+      expect(excess.waterfall.discretionary).toBe(0.01);
+      expect(routedTotal(excess)).toBeCloseTo(excess.waterfall.grossIn, 2);
+    });
+
+    it('keeps a valid minimum but skips a legacy fractional principal for monthly extras', () => {
+      const [first, second] = WARREN_SPARSE.liabilities;
+      const situation = {
+        ...WARREN_SPARSE,
+        fixedObligationsMonthly: 0.1,
+        liquidityFloorMonthly: 0,
+        liabilities: [
+          { ...first, principal: 0.289, minPaymentMonthly: 0.1 },
+          { ...second, principal: 0.29, minPaymentMonthly: 0 },
+        ],
+      };
+      const result = routeCash(situation, { greenputMonthlyNet: 0, oneTimeIncome: 0.4 });
+      expect(result.waterfall.debtAvalanche).toEqual({
+        liabilityId: second.id,
+        amount: 0.29,
+        allocations: [{ liabilityId: second.id, amount: 0.29 }],
+      });
+      expect(result.waterfall.fixedObligations).toBe(0.1);
+      expect(result.waterfall.discretionary).toBe(0.01);
+      expect(situation.liabilities[0].principal).toBe(0.289);
+    });
+
+    it('caps extras after same-debt minimums and leaves recorded principal unchanged', () => {
+      const [first, second] = WARREN_SPARSE.liabilities;
+      const situation = {
+        ...WARREN_SPARSE,
+        fixedObligationsMonthly: 995.25,
+        liquidityFloorMonthly: 105,
+        liabilities: [
+          { ...first, principal: 9600, minPaymentMonthly: 80 },
+          { ...second, principal: 10, minPaymentMonthly: 0 },
+        ],
+      };
+      const preview = (oneTimeIncome: number) =>
+        routeCash(situation, { greenputMonthlyNet: 8000, oneTimeIncome });
+      const exact = preview(5260.25);
+      expect(exact.waterfall.debtAvalanche.allocations).toEqual([
+        { liabilityId: first.id, amount: 9520 },
+      ]);
+      const nextCent = preview(5260.26);
+      expect(nextCent.waterfall.debtAvalanche.allocations).toEqual([
+        { liabilityId: first.id, amount: 9520 },
+        { liabilityId: second.id, amount: 0.01 },
+      ]);
+      const excess = preview(5340.26);
+      expect(excess.waterfall.discretionary).toBe(70.01);
+      expect(excess.waterfall.debtAvalanche.amount).toBe(9530);
+      expect(situation.liabilities[0].principal).toBe(9600);
+      for (const result of [exact, nextCent, excess]) {
+        expect(result.waterfall.fixedObligations).toBe(995.25);
+        expect(result.waterfall.liquidityReserve).toBe(105);
+        expect(routedTotal(result)).toBeCloseTo(result.waterfall.grossIn, 2);
+      }
+    });
+
+    it('skips a balance already covered by the minimum and handles decimal cents exactly', () => {
+      const [first, second] = WARREN_SPARSE.liabilities;
+      const situation = {
+        ...WARREN_SPARSE,
+        liabilities: [
+          { ...first, principal: 5, minPaymentMonthly: 5 },
+          { ...second, principal: 0.3, minPaymentMonthly: 0.29 },
+        ],
+      };
+      const inputs = { greenputMonthlyNet: 0, oneTimeIncome: 3201 };
+      const result = routeCash(situation, inputs);
+      expect(result.waterfall.debtAvalanche.allocations).toEqual([
+        { liabilityId: second.id, amount: 0.01 },
+      ]);
+      expect(result.waterfall.discretionary).toBe(0.99);
+      expect(routedTotal(result)).toBe(3201);
+      for (const minimum of [5.001, 5.29, 5.3]) {
+        const inconsistent = {
+          ...situation,
+          fixedObligationsMonthly: 5.28,
+          liabilities: [
+            { ...first, principal: 50, minPaymentMonthly: minimum },
+            situation.liabilities[1],
+          ],
+        };
+        const unknown = routeCash(inconsistent, inputs);
+        expect(unknown.waterfall.debtAvalanche.allocations).toEqual([]);
+        expect(unknown.waterfall.debtAvalanche.withheld).toBe('minimums');
+        expect(routedTotal(unknown)).toBeCloseTo(3201, 2);
+      }
     });
 
     it('waterfall amounts still sum to gross input when the month falls short', () => {

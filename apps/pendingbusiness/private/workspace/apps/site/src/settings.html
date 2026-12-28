@@ -10,6 +10,7 @@
     />
     <meta name="color-scheme" content="light dark" />
     <!--brand:theme-color-->
+    <script src="/bn-appearance.js"></script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PendingBusiness" />
     <meta property="og:title" content="Settings · PendingBusiness" />
@@ -44,7 +45,7 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <!--brand:mask-icon-->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -52,6 +53,7 @@
     <link rel="canonical" href="https://pendingbusiness.com/settings" />
     <link rel="stylesheet" href="/brand.pendingbusiness.css" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/bn-appearance.css" />
   </head>
   <body data-bn-page="settings">
     <a class="skip" href="#main">Skip to content</a>
@@ -93,7 +95,14 @@
           The monthly facts every figure on the dashboard is computed from. Until you set them the
           waterfall runs on zeros.
         </p>
-        <form id="household-form" novalidate autocomplete="off">
+        <form
+          id="household-form"
+          method="post"
+          action="/settings"
+          aria-labelledby="household-heading"
+          novalidate
+          autocomplete="off"
+        >
           <!--bn:household-fields-->
         </form>
       </section>
@@ -104,7 +113,14 @@
         </h2>
         <p>Annual gross by source. W-2 wages drive the tax projection.</p>
         <div id="income-rows"></div>
-        <form id="income-form" novalidate autocomplete="off">
+        <form
+          id="income-form"
+          method="post"
+          action="/settings"
+          aria-labelledby="income-heading"
+          novalidate
+          autocomplete="off"
+        >
           <input type="hidden" name="id" value="" />
           <!--bn:income-fields-->
         </form>
@@ -114,9 +130,19 @@
         <h2 id="liabilities-heading">
           Liabilities <output id="liabilities-status" aria-live="polite"></output>
         </h2>
-        <p>Every debt the avalanche can target. Minimum payments count as fixed obligations.</p>
+        <p>
+          The preview reserves minimum payments first. Extra cash goes to eligible balances in order
+          and skips paid debts.
+        </p>
         <div id="liability-rows"></div>
-        <form id="liability-form" novalidate autocomplete="off">
+        <form
+          id="liability-form"
+          method="post"
+          action="/settings"
+          aria-labelledby="liabilities-heading"
+          novalidate
+          autocomplete="off"
+        >
           <input type="hidden" name="id" value="" />
           <!--bn:liability-fields-->
         </form>
@@ -132,7 +158,14 @@
             >dashboard.plaid.com/developers/keys</a
           >.
         </p>
-        <form id="plaid-creds-form" novalidate autocomplete="off">
+        <form
+          id="plaid-creds-form"
+          method="post"
+          action="/settings"
+          aria-labelledby="plaid-creds-heading"
+          novalidate
+          autocomplete="off"
+        >
           <!--bn:plaid-creds-fields-->
         </form>
       </section>
@@ -150,11 +183,7 @@
       </section>
     </main>
 
-    <footer>
-      <p>
-        <small>PendingBusiness · DuganLabs · <time datetime="2026">2026</time></small>
-      </p>
-    </footer>
+    <!--bn:site-footer-->
 
     <script type="module" src="/settings.js"></script>
   </body>

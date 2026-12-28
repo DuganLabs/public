@@ -15,7 +15,11 @@ import { signal, effect } from '@basenative/runtime';
 import { renderButton } from './lib/bn-components.js';
 import { escapeAttr } from '@basenative/runtime/shared/escape';
 import type { HouseholdProfile, IncomeSource, Liability } from '@pendingbusiness/core';
-import { INCOME_TYPE_LABELS, LIABILITY_TYPE_LABELS } from '@pendingbusiness/core';
+import {
+  INCOME_TYPE_LABELS,
+  LIABILITY_TYPE_LABELS,
+  isLiabilityAmount,
+} from '@pendingbusiness/core';
 import { bindText, bindAttr } from './lib/bind.js';
 import { formatTimestamp } from './lib/dates.js';
 import { apiFetch } from './lib/auth-fetch.js';
@@ -33,6 +37,7 @@ import {
   readHouseholdForm,
   readIncomeForm,
   readLiabilityForm,
+  watchCorrection,
   type FormRead,
 } from './lib/settings-forms.js';
 
@@ -427,6 +432,7 @@ async function loadHousehold(): Promise<void> {
 }
 
 if (householdForm instanceof HTMLFormElement) {
+  watchCorrection(householdForm, () => setHouseholdStatus(''));
   householdForm.addEventListener('submit', async event => {
     event.preventDefault();
     await withSubmitting(householdForm, async () => {
@@ -462,6 +468,8 @@ if (householdForm instanceof HTMLFormElement) {
 
 interface Ledger<T extends { id: number }> {
   noun: string;
+  /** The same stable reference shown beside the label in the ledger. */
+  reference?: (row: T) => string;
   endpoint: string;
   /** The key the worker's list envelope and single-row envelope use. */
   listKey: string;
@@ -478,7 +486,7 @@ interface Ledger<T extends { id: number }> {
   describe: (row: T) => string;
 }
 
-function actionsColumn<T extends { id: number; label: string }>(noun: string): Column<T> {
+function actionsColumn<T extends { id: number }>(target: (row: T) => string): Column<T> {
   // A cell is an HTML string and `bindTable` rewrites the container on every
   // run, so no listener can live here — the row id rides on a data attribute
   // and one delegated click handler in `wireLedger` picks it up.
@@ -486,17 +494,23 @@ function actionsColumn<T extends { id: number; label: string }>(noun: string): C
     key: 'actions',
     label: 'Actions',
     width: '20%',
-    cell: row =>
-      renderButton('Edit', {
-        variant: 'secondary',
-        size: 'sm',
-        attrs: `data-edit="${escapeAttr(String(row.id))}" aria-label="Edit ${noun} ${escapeAttr(row.label)}"`,
-      }) +
-      renderButton('Delete', {
+    cell: row => {
+      // The responsive table places one value beside each column label.
+      // Keep both actions in that value, including when they wrap.
+      const id = escapeAttr(String(row.id));
+      const name = escapeAttr(target(row));
+      const edit = renderButton('Edit', {
+        variant: 'default',
+        size: 'lg',
+        attrs: `data-edit="${id}" aria-label="Edit ${name}"`,
+      });
+      const remove = renderButton('Delete', {
         variant: 'destructive',
-        size: 'sm',
-        attrs: `data-delete="${escapeAttr(String(row.id))}" aria-label="Delete ${noun} ${escapeAttr(row.label)}"`,
-      }),
+        size: 'lg',
+        attrs: `data-delete="${id}" aria-label="Delete ${name}"`,
+      });
+      return `<div data-bn="actions" role="group" aria-label="${name}">${edit}${remove}</div>`;
+    },
   };
 }
 
@@ -510,6 +524,8 @@ function wireLedger<T extends { id: number; label: string }>(
   const statusState = signal<StatusState>(null);
   const rowsEl = document.getElementById(ledger.rowsId);
   const form = document.getElementById(ledger.formId);
+  const rowName = (row: T) =>
+    ledger.reference ? `${ledger.reference(row)} · ${row.label}` : row.label;
 
   bindText(ledger.statusId, statusText);
   bindAttr(ledger.statusId, 'data-state', () => statusState() ?? null);
@@ -541,7 +557,10 @@ function wireLedger<T extends { id: number; label: string }>(
       caption: ledger.caption,
       emptyMessage: ledger.emptyMessage,
       skeletonRows: 3,
-      columns: [...ledger.columns, actionsColumn<T>(ledger.noun)],
+      columns: [
+        ...ledger.columns,
+        actionsColumn<T>(row => (ledger.reference ? rowName(row) : `${ledger.noun} ${row.label}`)),
+      ],
     },
     () => {
       if (loadError())
@@ -552,6 +571,7 @@ function wireLedger<T extends { id: number; label: string }>(
   );
 
   if (!(form instanceof HTMLFormElement)) return load;
+  watchCorrection(form, () => setStatus(''));
   const cancel = form.querySelector<HTMLButtonElement>('button[type="button"]');
 
   const startEditing = (row: T | null): void => {
@@ -559,14 +579,18 @@ function wireLedger<T extends { id: number; label: string }>(
     markInvalid(form, null);
     if (cancel) cancel.hidden = row === null;
     if (row) {
-      setStatus(`Editing ${row.label}.`);
+      setStatus(`Editing ${rowName(row)}.`);
       form.querySelector<HTMLElement>('input:not([type="hidden"]), select')?.focus();
     }
   };
 
   cancel?.addEventListener('click', () => {
+    const id = editingId(form);
     startEditing(null);
     setStatus('');
+    // The ledger can re-render during an edit. Find the current button by
+    // record number rather than keeping a detached node or a row position.
+    if (id) rowsEl?.querySelector<HTMLButtonElement>(`button[data-edit="${id}"]`)?.focus();
   });
 
   form.addEventListener('submit', async event => {
@@ -598,7 +622,7 @@ function wireLedger<T extends { id: number; label: string }>(
       const saved = data[ledger.rowKey];
       startEditing(null);
       setStatus(
-        `${id ? 'Updated' : 'Added'} ${saved?.label ?? ledger.noun}. The dashboard now uses it.`,
+        `${id ? 'Updated' : 'Added'} ${saved ? rowName(saved) : ledger.noun}. The dashboard now uses it.`,
         'ok',
       );
       await load();
@@ -621,7 +645,7 @@ function wireLedger<T extends { id: number; label: string }>(
     if (!row) return;
     void (async () => {
       const ok = await confirmDialog({
-        title: `Delete this ${ledger.noun}?`,
+        title: `Delete ${ledger.reference?.(row) ?? `this ${ledger.noun}`}?`,
         body: `${ledger.describe(row)} This cannot be undone, and the dashboard will stop counting it.`,
         confirmLabel: 'Delete',
         cancelLabel: 'Keep',
@@ -634,11 +658,11 @@ function wireLedger<T extends { id: number; label: string }>(
           method: 'DELETE',
         });
         if (!res.ok) {
-          setStatus(`Couldn't delete ${row.label}: ${await errorMessage(res)}`, 'error');
+          setStatus(`Couldn't delete ${rowName(row)}: ${await errorMessage(res)}`, 'error');
           return;
         }
         if (editingId(form) === id) startEditing(null);
-        setStatus(`Deleted ${row.label}.`, 'ok');
+        setStatus(`Deleted ${rowName(row)}.`, 'ok');
       } catch (err) {
         setStatus(
           err instanceof Error ? `Couldn't delete: ${err.message}` : 'Network error. Try again.',
@@ -698,15 +722,18 @@ const loadIncome = wireLedger<IncomeSource>({
   describe: s => `${s.label} (${usd(s.grossAnnual)} / yr) will be removed.`,
 });
 
+const debtReference = (row: Liability) => `Debt #${row.id}`;
+
 const loadLiabilities = wireLedger<Liability>({
   noun: 'liability',
+  reference: debtReference,
   endpoint: '/api/liabilities',
   listKey: 'liabilities',
   rowKey: 'liability',
   rowsId: 'liability-rows',
   formId: 'liability-form',
   statusId: 'liabilities-status',
-  caption: 'Priority first, then highest APR — the avalanche order.',
+  caption: 'Highest APR first. Ties use the lower priority number, then the lower record ID.',
   emptyMessage: 'No liabilities yet — add one below.',
   columns: [
     {
@@ -714,7 +741,8 @@ const loadLiabilities = wireLedger<Liability>({
       label: 'Liability',
       identity: true,
       width: '28%',
-      cell: l => identity(l.label, LIABILITY_TYPE_LABELS[l.type] ?? l.type),
+      cell: l =>
+        identity(l.label, `${debtReference(l)} · ${LIABILITY_TYPE_LABELS[l.type] ?? l.type}`),
     },
     {
       key: 'principal',
@@ -722,7 +750,7 @@ const loadLiabilities = wireLedger<Liability>({
       numeric: true,
       primary: true,
       width: '16%',
-      cell: l => figure(usdOwed(l.principal)),
+      cell: l => figure(isLiabilityAmount(l.principal) ? usdOwed(l.principal, 2) : 'Unverified'),
     },
     {
       key: 'rateApr',
@@ -736,7 +764,8 @@ const loadLiabilities = wireLedger<Liability>({
       label: 'Min / mo',
       numeric: true,
       width: '14%',
-      cell: l => figure(usd(l.minPaymentMonthly)),
+      cell: l =>
+        figure(isLiabilityAmount(l.minPaymentMonthly) ? usd(l.minPaymentMonthly, 2) : 'Unverified'),
     },
     {
       key: 'priority',
@@ -746,9 +775,18 @@ const loadLiabilities = wireLedger<Liability>({
       cell: l => figure(String(l.priority)),
     },
   ],
-  fill: fillLiabilityForm,
+  fill: (form, row) => {
+    fillLiabilityForm(form, row);
+    // Keep the number beside the field and save action even if the status
+    // is above the viewport or has been replaced by a validation message.
+    const label = form.querySelector('label[for="liability-label"]');
+    const save = form.querySelector('#liability-save');
+    if (label) label.textContent = row ? `Liability · ${debtReference(row)}` : 'Liability';
+    if (save) save.textContent = row ? `Save liability #${row.id}` : 'Save liability';
+  },
   read: readLiabilityForm,
-  describe: l => `${l.label} (${usd(l.principal)} at ${pct(l.rateApr)}) will be removed.`,
+  describe: l =>
+    `${l.label} (${isLiabilityAmount(l.principal) ? usd(l.principal, 2) : 'Unverified principal'} at ${pct(l.rateApr)}) will be removed.`,
 });
 
 void loadHousehold();

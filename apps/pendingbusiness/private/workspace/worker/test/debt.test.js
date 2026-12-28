@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 
 /**
  * Debt Priority / Avalanche Tests
@@ -32,15 +33,23 @@ function createMockEnv() {
   };
 }
 
-/**
- * Simple avalanche target algorithm for testing
- */
-function avalancheTarget(liabilities, surplus) {
-  if (surplus <= 0 || liabilities.length === 0) {
-    return { liabilityId: null, amount: 0 };
-  }
-  const sorted = [...liabilities].sort((a, b) => b.rateApr - a.rateApr);
-  return { liabilityId: sorted[0].id, amount: surplus };
+// The standalone Node suite loads the same TypeScript as the worker.
+// Resolve its one compiled import for the unbuilt checkout.
+const model = new URL('../../packages/core/src/debt/avalanche.ts', import.meta.url);
+const hook = registerHooks({
+  resolve(specifier, context, next) {
+    if (context.parentURL === model.href && specifier === '../types.js') {
+      return { shortCircuit: true, url: new URL('../types.ts', model).href };
+    }
+    return next(specifier, context);
+  },
+});
+const { avalancheOrder, avalancheTarget } = await import(model.href).finally(() =>
+  hook.deregister(),
+);
+
+function debt(fields) {
+  return { userId: 1, type: 'cc', minPaymentMonthly: 0, priority: 100, ...fields };
 }
 
 describe('Debt Priority / Avalanche Endpoints', () => {
@@ -50,7 +59,7 @@ describe('Debt Priority / Avalanche Endpoints', () => {
       assert.deepEqual(liabilities, []);
     });
 
-    it('returns all user liabilities sorted by priority then APR', () => {
+    it('orders by APR before priority', () => {
       const liabilities = [
         {
           id: 1,
@@ -78,7 +87,11 @@ describe('Debt Priority / Avalanche Endpoints', () => {
         },
       ];
 
-      assert.equal(liabilities.length, 3);
+      liabilities.sort(avalancheOrder);
+      assert.deepEqual(
+        liabilities.map(row => row.id),
+        [1, 3, 2],
+      );
       assert.equal(liabilities[0].label, 'CC High Interest');
       assert.equal(liabilities[0].rateApr, 0.24);
     });
@@ -115,14 +128,14 @@ describe('Debt Priority / Avalanche Endpoints', () => {
     });
   });
 
-  describe('POST /api/debt/avalanche-allocation', () => {
+  describe('read-only allocation model', () => {
     it('allocates surplus to highest APR liability', () => {
       const liabilities = [
         { id: 1, label: 'CC', principal: 5000, rateApr: 0.24, minPaymentMonthly: 150 },
         { id: 2, label: 'Student', principal: 40000, rateApr: 0.06, minPaymentMonthly: 400 },
       ];
 
-      const result = avalancheTarget(liabilities, 1000);
+      const result = avalancheTarget(liabilities.map(debt), 1000);
       assert.equal(result.liabilityId, 1);
       assert.equal(result.amount, 1000);
     });
@@ -130,7 +143,7 @@ describe('Debt Priority / Avalanche Endpoints', () => {
     it('returns null target when surplus is zero', () => {
       const liabilities = [{ id: 1, label: 'CC', principal: 5000, rateApr: 0.24 }];
 
-      const result = avalancheTarget(liabilities, 0);
+      const result = avalancheTarget(liabilities.map(debt), 0);
       assert.equal(result.liabilityId, null);
       assert.equal(result.amount, 0);
     });
@@ -138,7 +151,7 @@ describe('Debt Priority / Avalanche Endpoints', () => {
     it('returns null target when surplus is negative', () => {
       const liabilities = [{ id: 1, label: 'CC', principal: 5000, rateApr: 0.24 }];
 
-      const result = avalancheTarget(liabilities, -500);
+      const result = avalancheTarget(liabilities.map(debt), -500);
       assert.equal(result.liabilityId, null);
       assert.equal(result.amount, 0);
     });
@@ -156,18 +169,23 @@ describe('Debt Priority / Avalanche Endpoints', () => {
         { id: 3, label: 'CC2', principal: 2000, rateApr: 0.18, minPaymentMonthly: 100 },
       ];
 
-      const result = avalancheTarget(liabilities, 1000);
-      assert.equal(result.liabilityId, 1); // 24% APR is highest
+      const result = avalancheTarget(liabilities.map(debt), 1000);
+      assert.equal(result.liabilityId, null);
+      assert.deepEqual(result.allocations, [
+        { liabilityId: 1, amount: 500 },
+        { liabilityId: 3, amount: 500 },
+      ]);
+      assert.equal(result.unallocated, 0);
       assert.equal(result.amount, 1000);
     });
 
-    it('handles equal APRs by selecting first in stable order', () => {
+    it('breaks equal APR and priority ties by record ID', () => {
       const liabilities = [
         { id: 1, label: 'Debt A', principal: 10000, rateApr: 0.15, minPaymentMonthly: 200 },
         { id: 2, label: 'Debt B', principal: 5000, rateApr: 0.15, minPaymentMonthly: 100 },
       ];
 
-      const result = avalancheTarget(liabilities, 500);
+      const result = avalancheTarget(liabilities.reverse().map(debt), 500);
       assert.equal(result.liabilityId, 1);
       assert.equal(result.amount, 500);
     });
@@ -337,8 +355,8 @@ describe('Debt Priority / Avalanche Endpoints', () => {
 
     it('does not mutate input liabilities array', () => {
       const liabilities = [
-        { id: 1, principal: 5000, rateApr: 0.24 },
-        { id: 2, principal: 10000, rateApr: 0.06 },
+        debt({ id: 1, label: 'Second', principal: 5000, rateApr: 0.06 }),
+        debt({ id: 2, label: 'First', principal: 10000, rateApr: 0.24 }),
       ];
 
       const original = JSON.stringify(liabilities);

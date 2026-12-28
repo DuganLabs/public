@@ -185,6 +185,14 @@ describe('site rules', () => {
     expect(bundled).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important/);
   });
 
+  it('restores native header display outside the BaseNative sidebar shell', () => {
+    const header = bundled.slice(bundled.lastIndexOf('body > header {')).split('& > nav')[0]!;
+    expect(header).toContain(
+      '&:not([hidden]):not(:has(+ aside[data-variant=sidebar]:not([hidden])',
+    );
+    expect(header).toMatch(/\+ main\[data-variant=default\]\)\)\s*\{\s*display:\s*revert;/);
+  });
+
   it('ships no display rule that could outrank [hidden] without !important', () => {
     // Every rule that sets display on a [data-bn] contract must be beatable
     // by the reset above — i.e. none of them may be !important themselves.

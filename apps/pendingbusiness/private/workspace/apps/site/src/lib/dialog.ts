@@ -41,12 +41,14 @@ export function confirmDialog(opts: ConfirmOpts): Promise<boolean> {
     document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const cancelHtml = renderButton(opts.cancelLabel ?? 'Cancel', {
-    variant: 'secondary',
+    variant: 'default',
+    size: 'lg',
     type: 'submit',
-    attrs: 'value="cancel"',
+    attrs: opts.destructive ? 'value="cancel" autofocus' : 'value="cancel"',
   });
   const confirmHtml = renderButton(opts.confirmLabel ?? 'Confirm', {
     variant: opts.destructive ? 'destructive' : 'primary',
+    size: 'lg',
     type: 'submit',
     attrs: 'value="confirm"',
   });
@@ -55,7 +57,8 @@ export function confirmDialog(opts: ConfirmOpts): Promise<boolean> {
     id: nextId('confirm-dialog'),
     title: opts.title,
     description: opts.body,
-    footer: `<form method="dialog">${cancelHtml}${confirmHtml}</form>`,
+    attrs: opts.destructive ? 'data-variant="destructive"' : 'data-variant="default"',
+    footer: `<form method="dialog" data-bn="actions">${cancelHtml}${confirmHtml}</form>`,
     modal: true,
     closable: false,
   });
