@@ -90,7 +90,7 @@ export const siteIconLinks = html`<link rel="icon" href="/favicon.svg" type="ima
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false }) {
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false, pickerSymbolsIncluded = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
@@ -127,7 +127,7 @@ ${minimal || pageOnly ? '' : raw(orgJsonLd(c))}
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 ${body}
-${raw(scripts)}${picker ? html`<script nonce="${nonce}">${raw(bnPickerSource())}</script>${raw(iconSprite(pickerIcons))}` : ''}
+${raw(scripts)}${picker ? html`<script nonce="${nonce}"${pickerSymbolsIncluded ? ' data-bn-picker-runtime' : ''}>${raw(bnPickerSource())}</script>${pickerSymbolsIncluded ? '' : raw(iconSprite(pickerIcons))}` : ''}
 </body>
 </html>`.s);
 }
@@ -676,13 +676,13 @@ export const mountPaths = (prefix) => {
 const ownerIcons = ['inbox', 'lock', 'layers', 'spark', 'trend', 'shield', 'calendar', 'clock', 'card', 'check', 'outward', 'arrow', 'back', 'down', 'system', 'light', 'dark'];
 const ownerIcon = (name, size) => iconReference(ownerIcons.includes(name) ? name : 'spark', size);
 
-export function ownerPage(c, { nonce, email, context, paths, title, path, content, pageOnly = false }) {
-  const body = html`${raw(iconSprite(ownerIcons))}
+export function ownerPage(c, { nonce, email, context, paths, title, path, content, pageOnly = false, picker = false }) {
+  const body = html`${raw(iconSprite(picker ? [...ownerIcons, ...pickerIcons] : ownerIcons))}
     ${ownerBar(c, null, paths)}
     <main id="main" tabindex="-1" class="wrap page">${content}</main>
     ${bnFooter({ className: 'owner-footer', content: html`<span>${context ?? html`Signed in as <bdi>${email}</bdi>`}</span>${bnAppearance(pageOnly)}` })}`;
   return layout(c, { title: `${title} · ${c.name}`, description: 'Private area.', nonce, body, path,
-    bodyClass: 'owner-portal', noindex: true, mountedOwner: paths.hub === '/owner', pageOnly });
+    bodyClass: 'owner-portal', noindex: true, mountedOwner: paths.hub === '/owner', pageOnly, picker, pickerSymbolsIncluded: picker });
 }
 
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {

@@ -1,6 +1,6 @@
 import { html, raw } from './escape.js';
 import { bnButton, bnField, bnGroupedList } from './components.js';
-import { icon } from './icons.js';
+import { iconReference } from './icon-reference.js';
 
 // Filter only the text already available to this visitor. No form submission,
 // suggestion endpoint, persisted preferences, analytics or secondary index.
@@ -100,7 +100,7 @@ export function bnFilterableList({ heading, items, description }, {
       href: item.href, title: item.title,
       subtitle: html`<span data-category="${categoryLabel(item.category)}">${item.category}</span> · ${item.detail ?? item.place}
         <span class="list-description">${item.summary}</span>`,
-      trailing: raw(icon('arrow')),
+      trailing: raw(iconReference('arrow', 16)),
     })) })}
   </div>${controls ? html`<script data-bn="list-filter" nonce="${nonce}">${raw(program)}</script>` : ''}`;
 }
