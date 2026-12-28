@@ -20,10 +20,34 @@ describe('resolveGreenPutApiBase', () => {
     );
   });
 
-  it('returns the workers preview host for *.pages.dev', () => {
-    expect(resolveGreenPutApiBase({ hostname: 'demo-pr-1.pages.dev' })).toBe(
-      'https://greenput-api.greenput.workers.dev',
-    );
+  it('maps only the exact staging Pages project to the stage Worker', () => {
+    expect(
+      resolveGreenPutApiBase({ hostname: 'greenput-app-staging.pages.dev' }),
+    ).toBe('https://greenput-api-staging.greenput.workers.dev');
+  });
+
+  it('preserves the two known production Pages origins', () => {
+    for (const hostname of [
+      'greenput-app.pages.dev',
+      'greenput-admin.pages.dev',
+    ]) {
+      expect(resolveGreenPutApiBase({ hostname })).toBe(
+        'https://greenput-api.greenput.workers.dev',
+      );
+    }
+  });
+
+  it('never sends an unknown Pages deployment or branch alias to production', () => {
+    for (const hostname of [
+      'demo-pr-1.pages.dev',
+      'preview.greenput-app.pages.dev',
+      'preview.greenput-admin.pages.dev',
+      'preview.greenput-app-staging.pages.dev',
+      'greenput-admin-staging.pages.dev',
+      'greenput-app-staging.pages.dev.example.org',
+    ]) {
+      expect(resolveGreenPutApiBase({ hostname })).toBe('');
+    }
   });
 
   it('returns empty string for localhost', () => {

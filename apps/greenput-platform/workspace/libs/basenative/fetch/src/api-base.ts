@@ -24,8 +24,19 @@ export function resolveGreenPutApiBase(
   if (!hostname) return '';
   if (hostname.endsWith('.greenput.com')) return 'https://api.greenput.com';
   if (hostname.endsWith('.greenput.site')) return 'https://api.greenput.site';
-  if (hostname.endsWith('.pages.dev')) {
+  // Pages staging is a distinct project. Never let it (or an unreviewed
+  // deployment alias) use the production API merely because it is on Pages.
+  // The stage Worker name is fixed by the reviewed staging configuration.
+  if (hostname === 'greenput-app-staging.pages.dev') {
+    return 'https://greenput-api-staging.greenput.workers.dev';
+  }
+  if (
+    hostname === 'greenput-app.pages.dev' ||
+    hostname === 'greenput-admin.pages.dev'
+  ) {
     return 'https://greenput-api.greenput.workers.dev';
   }
+  // Unknown Pages origins stay same-origin. They never fall back to a real
+  // GreenPut API; an isolated preview proxy would need separate review.
   return '';
 }
