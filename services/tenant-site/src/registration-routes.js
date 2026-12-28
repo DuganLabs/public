@@ -4,6 +4,14 @@ import { createRegistrationStore, invitationLeadSource, registrationRoutes, reso
 import { singleCookie } from '../../../libs/greenput/src/portal-session.js';
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 
+import { t4bsEnrollment } from './t4bs-enrollment.js';
+import { t4bsOwnerLogin, t4bsOwnerPaths } from './t4bs-owner-login.js';
+
+export function isT4bsRoute(url) {
+  return (url.hostname === 'account.greenput.com' && ['/join/t4bs', '/join/t4bs/invitations'].includes(url.pathname)) ||
+    (url.hostname === 'play.t4bs.com' && (url.pathname === '/api/play/access' || t4bsOwnerPaths.has(url.pathname)));
+}
+
 const fail = (status, error) => json({ ok: false, error }, status);
 
 async function registrationContext(env, registry) {
@@ -27,7 +35,8 @@ export async function registrationRoute(request, env, { store, registry = TENANT
   const url = new URL(request.url);
   const registration = url.pathname.startsWith('/api/registration/');
   const playAccess = url.pathname === '/api/play/access';
-  if (!registration && !playAccess && !url.pathname.startsWith('/api/session/')) return null;
+  const t4bs = isT4bsRoute(url);
+  if (!registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
   const match = resolveExperience(url.hostname, registry);
   if (!match || !['account', 'admin', 'play', 'api'].includes(match.route.surface)) return null;
   const { tenant, route } = match;
@@ -45,6 +54,9 @@ export async function registrationRoute(request, env, { store, registry = TENANT
         || (entry.slug ?? tenant.siteId) !== tenant.siteId
         || (entry.config.slug ?? tenant.siteId) !== tenant.siteId) return fail(404, 'unknown-site');
     const context = await registrationContext(env, registry);
+    if (t4bs && env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
+    if (t4bs && url.hostname === 'account.greenput.com') return await t4bsEnrollment(request, { ...context, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
+    if (t4bs && !playAccess) return await t4bsOwnerLogin(request, env, { ...context, tenant, registry, sessionKey: env.GREENPUT_HANDOFF_KEY });
     if (playAccess) {
       if (tenant.siteId !== 't4bs' || route.hostname !== 'play.t4bs.com' || env.T4BS_PLAY_ENABLED !== 'true') return fail(404, 'not-found');
       return await playPrincipal(request, env, tenant, context);
