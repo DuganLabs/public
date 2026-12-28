@@ -14,42 +14,13 @@
 import "../../styles.css";
 import "@basenative/keyboard/styles.css";
 import "@basenative/combobox/css";
-/* @basenative/components: tokens.css + components.css + states.css
-   bring in the `--bn-*` variables and the [data-bn="dialog"] /
-   [data-bn="tabs"] rules the new renderDialog()/renderTabs() markup
-   needs, each wrapped in its own `@layer tokens|components|states {}`
-   so importing them in this order registers that same relative layer
-   order (tokens before components before states) on first encounter —
-   no separate layer-order declaration needed for that.
-   (0.6.0 fixes the gap noted here against 0.5.0: `./layers.css` — the
-   package's own `@layer reset, tokens, layout, components, states;`
-   order declaration — is now a real exports-map subpath and no longer
-   404s the build. Still deliberately NOT imported, for a different
-   reason than before: T4BS's own styles.css declares its *own*
-   `@layer reset, app, keyboard;` up top, i.e. a layer also named
-   "reset". Cascade layers with the same name are the same layer
-   everywhere in the document, so importing the package's layers.css
-   would fold that name into the shared global layer order and — per
-   the browser's "insert new names right after the last already-known
-   name in this statement" merge rule — splice tokens/layout/components/
-   states in between T4BS's "reset" and "app" layers, instead of after
-   them as today's plain import-order registration achieves. That
-   flips whether T4BS's own "app"/"keyboard" layers outrank this
-   package's "components"/"states" layers for equal-specificity rules —
-   a real cascade-order change, not just a no-op order lock, and one
-   this pass isn't signing off on without a visual pass to back it up.
-   reset.css and layout.css remain unimported for the original reason:
-   T4BS already owns its own reset (styles.css, above) and doesn't use
-   the layout-grid component, so pulling those in is dead weight (or
-   worse, a same-named-layer collision) for no visual benefit.
-   ../../theme.css (below) carries T4BS's token mapping onto this
-   package's palette — it wins regardless of layer order because it's
-   deliberately unlayered (see that file's own comment). */
+/* Load component rules after our reset in both the SPA and the SSR hydrator. */
 import "@basenative/components/tokens.css";
+import "@basenative/components/button/styles.css";
 import "../../../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.css";
 import "@basenative/components/states.css";
 
-import { signal, effect } from "@basenative/runtime";
+import { signal, effect, batch } from "@basenative/runtime";
 import { createRouter, interceptLinks } from "@basenative/router";
 import { oncePerRound, playerProgress, reloadRestoredGame } from "../../lib/player-progress.js";
 import { nativeShare, mintShareCard, composeShareText } from "@basenative/share/client";
@@ -404,8 +375,8 @@ async function shareResult({ won, card }) {
       { category: s.category, score: score(), verdict: won ? "Solved" : "Busted", grid },
     );
     const r = await nativeShare({ text, url: shareUrl });
-    if (r?.status === "shared") return "✓ Shared";
-    if (r?.status === "copied") return "✓ Link copied";
+    if (r?.status === "shared") return "Shared";
+    if (r?.status === "copied") return "Link copied";
     return "Couldn't share";
   } catch {
     return "Couldn't share";
@@ -601,9 +572,13 @@ function canEnter(routeName) {
 /* Leaving a finished round: the daily's home is "/", where the done
    card now is; a preview goes home too — there is nothing else on /play. */
 function finishRound() {
-  round.clear();
+  // Publish the empty session and home view together. Otherwise the playing
+  // effect sees an empty round and writes to its own view signal.
+  batch(() => {
+    round.clear();
+    view.set("home");
+  });
   if (window.location.pathname !== "/") router.navigate("/");
-  view.set("home");
 }
 
 effect(() => {

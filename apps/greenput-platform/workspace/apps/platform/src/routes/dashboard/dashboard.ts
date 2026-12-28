@@ -501,8 +501,22 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
 
   const root = el(
     'section',
-    { 'data-bn-route': 'dashboard', 'data-testid': 'dashboard-route' },
-    header,
+    {
+      'data-bn-route': 'dashboard',
+      'data-bn-overview-page': '',
+      'data-testid': 'dashboard-route',
+    },
+    el(
+      'div',
+      { 'data-bn-overview': '' },
+      header,
+      el('img', {
+        src: '/images/field.webp',
+        alt: '',
+        width: '1440',
+        height: '960',
+      }),
+    ),
     status,
     runSection,
     el('div', { 'data-bn-deck': '' }, needsSection, activityCard),

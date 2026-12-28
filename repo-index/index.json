@@ -1863,6 +1863,7 @@
       "DOPPLER_TOKEN_PRD_LEADS",
       "DOPPLER_TOKEN_STG_LEADS",
       "EMAIL_FROM",
+      "GH_TOKEN",
       "GOOGLE_OAUTH_CLIENT_SECRET",
       "GREENPUT_ADMIN_SETUP_TOKEN",
       "GREENPUT_CALLS_APP_SECRET",
@@ -2124,7 +2125,8 @@
       "deploy-tools": {
         "secrets": [
           "CLOUDFLARE_ACCOUNT_ID",
-          "CLOUDFLARE_API_TOKEN"
+          "CLOUDFLARE_API_TOKEN",
+          "GH_TOKEN"
         ],
         "vars": []
       },

@@ -41,7 +41,7 @@ describe('consumer portal routes', () => {
     await tick();
 
     expect(view.element.querySelector('h1')?.textContent).toBe(
-      'Greenput Customer Portal',
+      'GreenPut Customer Portal',
     );
     const select = view.element.querySelector(
       '[data-testid="portal-provider-select"]',
@@ -51,12 +51,40 @@ describe('consumer portal routes', () => {
     expect(select.options[0]?.textContent).toContain('Connect later');
     expect(select.options[1]?.textContent).toContain('GreenPut Electric');
 
-    // Switch to Sign in tab and verify Passkey + Google/Apple OAuth + magic link
-    (
-      view.element.querySelector(
-        '[data-testid="portal-tab-signin"]',
-      ) as HTMLButtonElement
-    ).click();
+    const label = select.parentElement?.querySelector(
+      'span[aria-hidden="true"]',
+    );
+    select.value = 'ws-1';
+    select.dispatchEvent(new Event('change'));
+    expect(label?.textContent).toContain('GreenPut Electric');
+    expect(
+      new FormData(select.form as HTMLFormElement).get('workspaceId'),
+    ).toBe('ws-1');
+    const signup =
+      view.element.querySelector<HTMLButtonElement>('#portal-tab-signup');
+    const signin =
+      view.element.querySelector<HTMLButtonElement>('#portal-tab-signin');
+    if (!signup || !signin) throw new Error('Missing customer entry tabs');
+    expect(signup.tabIndex).toBe(0);
+    expect(signin.tabIndex).toBe(-1);
+    signup.focus();
+    signup.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    await tick();
+    expect(document.activeElement).toBe(signin);
+    expect(signin.tabIndex).toBe(0);
+    expect(signup.tabIndex).toBe(-1);
+    expect(
+      view.element.querySelector<HTMLElement>('#portal-signup-panel')?.hidden,
+    ).toBe(true);
+    signin.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+    );
+    await tick();
+    expect(document.activeElement).toBe(signup);
+    expect(signup.tabIndex).toBe(0);
+    signin.click();
     await tick();
     expect(
       view.element

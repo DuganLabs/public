@@ -71,7 +71,7 @@ function catalogueHtml(rows) {
 }
 
 /* Presentation shaping for the server's daily status — the template
-   only ever prints strings, so the emoji/streak/verdict decisions
+   only ever prints strings, so the streak/verdict decisions
    happen here rather than in template expressions.
    @param {any} daily */
 function shapeDaily(daily) {
@@ -82,7 +82,7 @@ function shapeDaily(daily) {
     day: daily.day || "",
     score: daily.score ?? 0,
     streak,
-    streakLabel: streak > 0 ? `\u{1F525}${streak}` : "0",
+    streakLabel: String(streak),
     bestStreak: daily.bestStreak || 0,
     daysPlayed: daily.daysPlayed || 0,
     resultLabel: daily.outcome === "won" ? "Solved" : "Busted",

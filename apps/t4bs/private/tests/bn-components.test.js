@@ -25,6 +25,8 @@ describe("BaseNative 3.x component helpers (t4bs-game)", () => {
 
   it("emits modal dialog, card, button, badge, accordion, table, tabs, spinner, skeleton hooks", () => {
     assert.match(renderButton("Play", { variant: "primary" }), /data-bn="button"[^>]*data-variant="primary"/);
+    assert.match(renderButton("Done", { variant: "secondary" }), /data-variant="default" data-size="md"/);
+    assert.match(renderButton("Reject", { variant: "destructive" }), /data-variant="destructive"/);
     assert.match(renderBadge("ok", { variant: "success" }), /data-bn="badge"[^>]*data-variant="success"/);
     assert.match(renderCard({ body: "<p>hi</p>" }), /data-bn="card"/);
     assert.match(renderDialog({ id: "d1", modal: true }), /aria-modal="true"[^>]*data-modal="true"/);

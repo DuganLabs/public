@@ -5,6 +5,7 @@
 // Zero custom HTML/CSS outside BaseNative; zero secrets; zero Node-only builtins.
 import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
+import { matchShowcase, photoResponse } from './showcase.js';
 import {
   renderPublicPreview,
   renderSitePage,
@@ -558,6 +559,8 @@ export function createTenantSiteWorker({
       }
 
       const publicGlass = !ownerHost && entry.role === 'public_apex';
+      const campaign = publicGlass && matchShowcase(siteId, hostname);
+      if (campaign && pathname.startsWith('/_bn/media/')) return photoResponse(request, campaign.photos);
       if (publicGlass && pathname.startsWith('/_bn/fonts/')) {
         const font = fontResponse(request);
         if (font) return font;
@@ -828,6 +831,8 @@ export function createTenantSiteWorker({
         ownerFooterHref,
         pageAppearance: !ownerHost,
         publicGlass,
+        ...(campaign && pathname === '/' && homePage?.template === 'LandingPage' && !isNoindex
+          ? { headerLinks: campaign.headerLinks, showcase: campaign.showcase } : {}),
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },

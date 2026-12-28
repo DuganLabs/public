@@ -63,7 +63,6 @@ export function createPlay({
      it. The image is the same PNG a chat app would render for the link. */
   const card       = signal(null);
   const announcement = signal("");
-  const dailyAfter = signal(null);
   let resultRecorded = false;
 
   const playing = computed(() => phase() === "playing");
@@ -225,7 +224,7 @@ export function createPlay({
   /* Every server response is the whole round; make it current. */
   function settle(r) {
     apply(r);
-    if (r.daily) { dailyAfter.set(r.daily); onDailyUpdate?.(r.daily); }
+    if (r.daily) onDailyUpdate?.(r.daily);
   }
 
   function friendly(e) {
@@ -711,8 +710,10 @@ export function createPlay({
     return `${k.bustedWords} word${k.bustedWords === 1 ? "" : "s"} busted · ${k.solvedWords} solved`;
   });
   bindText(endMode, () => {
-    const d = dailyAfter();
-    if (d) { const n = d.streak || 0; return n > 0 ? `Daily ${d.day} · streak 🔥${n}` : `Daily ${d.day} · streak reset`; }
+    // Applying the final round can remount play. Read its authoritative
+    // daily result instead of a signal on the previous view.
+    const d = session()?.daily;
+    if (d) { const n = d.streak || 0; return n > 0 ? `Daily ${d.day} · ${n}-day streak` : `Daily ${d.day} · streak reset`; }
     return session()?.mode === "daily" ? "Daily" : "Preview · streak untouched";
   });
   bindText(endScore, () => String(score()));

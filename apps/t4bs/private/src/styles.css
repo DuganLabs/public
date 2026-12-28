@@ -12,11 +12,7 @@
    `keyboard`. Without this, `* { margin: 0 }` was killing the
    `margin: 0 auto` on `[data-bn="kb-rows"]` and the on-screen keyboard
    was not centering on wide viewports.
-   bn-trinity comes first: @basenative/components 3.3.1 trinity.css (imported
-   with via bn-trinity.css) styles tag[data-variant]
-   markup, and T4BS renders [data-bn] markup styled by the compat copy of the
-   3.3.0 component rules. Keeping trinity in the lowest layer lets those
-   rules and the app styles win, so nothing T4BS renders changes. */
+   Component styles are loaded after this reset by both entry points. */
 @layer reset, app, keyboard;
 
 /* Fallback font stacks with swap display for FOUT resilience */
@@ -79,7 +75,7 @@ a.skip {
 a.skip:focus {
   transform: none; outline: 2px solid var(--color-text-label); outline-offset: 2px;
 }
-:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; border-radius: 4px; }
+:focus-visible:where(:not([data-bn="button"])) { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; border-radius: 4px; }
 
 /* PENDING / SKELETON / GATE — the three things a view can show instead
    of itself, all built from @basenative/components primitives
@@ -271,20 +267,14 @@ main[data-bn-view] [data-bn-region="play-sticky"] {
 [data-bn-region="help-body"] b[data-tone="yellow"] { color: var(--color-warning-strong); }
 [data-bn-region="help-body"] b[data-tone="red"]    { color: var(--color-danger-strong); }
 
-/* SHARED BUTTONS — markup now comes from @basenative/components'
-   renderButton(), i.e. <button data-bn="button" data-variant="primary|
-   secondary">. Colour, radius, height, focus ring and disabled state
-   all come from the package's own [data-bn="button"] rules reading the
-   --bn-* tokens theme.css maps onto T4BS's palette; what remains here
-   is the brand geometry those tokens can't express — Bebas Neue at 17px
-   with 2px tracking, full-bleed width, and the 9px rhythm between
-   stacked buttons.
-
-   `data-bn-variant="back"` adds the narrower max-width / extra top
-   margin for the "← Back" buttons in moderate / admin views. */
+/* BaseNative owns the control box, label, states and focus. Keep the
+   stacked layout and derive interactive tints from this theme's ink. */
 [data-bn="button"] {
-  display: flex; inline-size: 100%;
-  font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px;
+  --size-radius-button: var(--size-radius-pill);
+  --color-border-focus: var(--color-focus-ring);
+  --color-tint-hover: color-mix(in srgb, var(--color-tint) 90%, var(--color-text-label));
+  --color-tint-pressed: color-mix(in srgb, var(--color-tint) 80%, var(--color-text-label));
+  inline-size: 100%;
   margin-block-end: 9px;
 }
 [data-bn="button"]:last-child { margin-block-end: 0; }
@@ -321,25 +311,6 @@ a[data-bn-variant="leave"] {
 }
 a[data-bn-variant="leave"]:hover { border-color: var(--color-tint); color: var(--color-tint); }
 
-/* One standing correction, because upstream's default assumes a light
-   theme: the secondary variant paints itself var(--color-background),
-   which in T4BS IS the page background (#0C0B09), so the button would
-   dissolve into the page and leave only its border. Point it at the
-   raised surface — the same #1C1916 T4BS's secondary buttons have
-   always used. */
-[data-bn="button"][data-variant="secondary"] { background: var(--color-background-grouped-2); }
-
-/* Disabled buttons, T4BS's reading of "unavailable". The package already
-   dims to opacity .5, sets cursor: not-allowed and suppresses the hover
-   restyle (every variant's hover is :hover:not(:disabled)), so the only
-   thing left here is the brand part: a slightly deeper fade plus a
-   partial grayscale, which keeps the amber recognisable while making it
-   unmistakably inert. Added because a disabled primary rendered at full
-   strength — "SUBMIT FOR REVIEW" looked live while it silently refused
-   clicks, most visible now that the submit form blocks until at least
-   one starting letter is picked. */
-[data-bn="button"]:disabled { opacity: .4; filter: grayscale(.5); }
-
 /* SHARED FORMS — markup is <form data-bn-region="form"> with
    <p data-bn-region="field"> wrappers. The flabel attribute targets
    <span> stand-ins for <label> when there's no associated control
@@ -357,14 +328,6 @@ a[data-bn-variant="leave"]:hover { border-color: var(--color-tint); color: var(-
   transition: border-color .15s;
 }
 [data-bn-region="input"]:focus { border-color: var(--color-tint); }
-/* t4bs/T6 (pendingbusiness/F4 contrast AC). The critical inline reset sets
-   button{color:inherit} outside any @layer, which beats the components
-   layer's own primary-button colour: "SIGN IN WITH PASSKEY" measured
-   #F0EDE4 on #E8920A = 2.1:1. Restate the on-primary pairing (#1A0A00,
-   7.86:1) here, unlayered, so it wins; and give the secondary button the
-   3:1 UI boundary the inputs now carry. */
-[data-bn="button"][data-variant="primary"] { color: var(--color-text-on-tint); }
-[data-bn="button"][data-variant="secondary"] { border-color: var(--color-border-separator-opaque); }
 [data-bn-region="hint"] { font-size: 10px; color: var(--color-text-label-3); letter-spacing: .5px; }
 
 /* Error output — used standalone (lobby) and inside forms (submit/auth).
@@ -942,7 +905,7 @@ main[data-bn-view] section[data-bn-region="keyboard"][data-allin] { border-color
 /* END CARD — the "how" line under the verdict. */
 [data-bn-region="how"] { font-size: 13px; color: var(--color-text-label-2); margin: 4px 0 8px; }
 
-/* END-OF-ROUND LEDGER LINE — "Daily 2026-09-11 · streak 🔥3" or
+/* END-OF-ROUND LEDGER LINE — "Daily 2026-09-11 · 3-day streak" or
    "Free play · streak untouched". */
 [data-bn-region="end-mode"] {
   font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
@@ -1077,9 +1040,4 @@ main[data-bn-view="not-found"] > h1 {
   background: color-mix(in srgb, var(--color-danger-strong) 12%, var(--color-background-grouped-2));
   color: var(--color-danger-strong);
   border-color: var(--color-danger-strong);
-}
-[data-bn="button"][data-variant="secondary"] {
-  background: transparent;
-  color: var(--color-text-label);
-  border: 1px solid var(--color-border-separator-opaque);
 }

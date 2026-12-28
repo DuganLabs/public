@@ -340,6 +340,39 @@ describe('services/tenant-site Worker (T920101)', () => {
     }
   });
 
+  it('keeps campaign media and portal links on the matching home, with the published signup', async () => {
+    const { createHash } = await import('node:crypto');
+    const worker = createTenantSiteWorker({ store: makeSeededStore(loadAllDomainConfigs()) });
+    const read = (path, method = 'GET') => worker.fetch(new Request('https://greenput.com' + path, { method }));
+    const page = await (await read('/')).text();
+    assert.match(page, /href="https:\/\/app\.greenput\.com\/login"/);
+    assert.match(page, /href="https:\/\/app\.greenput\.com\/portal\/login"/);
+    assert.match(page, /href="#lead"/);
+    assert.match(page, /form id="lead".*action="\/api\/lead"/);
+    assert.match(page, /label for="lead-default-consent"/);
+    assert.match(page, /<use href="#bn-icon-calendar"/);
+    assert.match(page, /loading="lazy"/);
+    const images = [...page.matchAll(/<img data-bn="photo"[^>]*src="([^"]+)"/g)];
+    assert.equal(images.length, 2);
+    for (const [, src] of images) {
+      const photo = await read(src);
+      assert.equal(photo.status, 200);
+      assert.equal(photo.headers.get('content-type'), 'image/webp');
+      assert.equal(photo.headers.get('cross-origin-resource-policy'), 'same-origin');
+      assert.match(photo.headers.get('cache-control'), /immutable/);
+      const data = Buffer.from(await photo.arrayBuffer());
+      assert.equal(data.toString('ascii', 8, 12), 'WEBP');
+      assert.ok(data.length < 240000);
+      assert.ok(src.endsWith(createHash('sha256').update(data).digest('hex').slice(0, 16) + '.webp'));
+      assert.equal((await read(src, 'HEAD')).body, null);
+      assert.equal((await read(src + '?other')).status, 404);
+      assert.equal((await worker.fetch(new Request('https://basenative.com' + src))).status, 404);
+    }
+    for (const path of ['/privacy', '/terms']) assert.doesNotMatch(await (await read(path)).text(), /data-bn="photo"|app\.greenput\.com/);
+    const other = await worker.fetch(new Request('https://basenative.com/'));
+    assert.doesNotMatch(await other.text(), /data-bn="photo"|app\.greenput\.com/);
+  });
+
   it('derives manifest tenant descriptor accurately', () => {
     const manifest = contentToSiteManifest(
       { ...sampleContent, privateForm: true, signup: { enabled: true, doubleOptIn: { enabled: true } } },

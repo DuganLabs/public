@@ -13,18 +13,13 @@
 import "./styles.css";
 import "@basenative/keyboard/styles.css";
 import "@basenative/combobox/css";
-/* Kept in sync with src/bn/client/hydrate.js's @basenative/components
-   imports (see that file for why tokens/components/states, why not
-   layers.css, and why not the package's reset.css/layout.css) — this
-   file is documented above as "identical to [hydrate.js] minus the
-   SSR seed", and the toast/help-modal components it also
-   mounts now render [data-bn="dialog"]/[data-bn="tabs"] markup that
-   needs this CSS. */
+/* Load component rules after our reset in both the SPA and the SSR hydrator. */
 import "@basenative/components/tokens.css";
+import "@basenative/components/button/styles.css";
 import "../../../../services/tenant-site/tenants/t4bs/brand/brand.t4bs.css";
 import "@basenative/components/states.css";
 
-import { signal, effect } from "@basenative/runtime";
+import { signal, effect, batch } from "@basenative/runtime";
 import { createRouter, interceptLinks } from "@basenative/router";
 import { oncePerRound, playerProgress, reloadRestoredGame } from "./lib/player-progress.js";
 import { nativeShare, mintShareCard, composeShareText } from "@basenative/share/client";
@@ -227,9 +222,13 @@ function leavePlay() {
 }
 
 function finishRound() {
-  round.clear();
+  // Publish the empty session and home view together. Otherwise the playing
+  // effect sees an empty round and writes to its own view signal.
+  batch(() => {
+    round.clear();
+    view.set("home");
+  });
   if (window.location.pathname !== "/") router.navigate("/");
-  view.set("home");
 }
 
 function hydrateSession(s) {
@@ -315,8 +314,8 @@ async function shareResult({ won, card }) {
       { category: s.category, score: score(), verdict: won ? "Solved" : "Busted", grid },
     );
     const r = await nativeShare({ text, url: shareUrl });
-    if (r?.status === "shared") return "✓ Shared";
-    if (r?.status === "copied") return "✓ Link copied";
+    if (r?.status === "shared") return "Shared";
+    if (r?.status === "copied") return "Link copied";
     return "Couldn't share";
   } catch {
     return "Couldn't share";

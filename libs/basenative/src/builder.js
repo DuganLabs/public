@@ -9,6 +9,7 @@ import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
 import { withIconSprite } from './document-icons.js';
 import { bnAccordion } from './accordion.js';
+import { photo, kicker, symbol, featureRow, SHOWCASE_CSS } from './showcase.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
 import {
@@ -154,10 +155,16 @@ const composite = (id, description, render) => Object.freeze({ id, description, 
 
 export const COMPOSITE_REGISTRY = Object.freeze({
   hero: composite('hero', 'Primary page hero with optional eyebrow, CTAs, and feature panel', (props = {}, ctx = {}) => {
+    const showcase = ctx.runtimeHooks?.showcase;
+    const picture = photo(showcase?.hero, true);
+    if (picture && ctx.signupLabel && !props.primaryCta) {
+      props = { ...props, primaryCta: { href: '#lead', label: ctx.signupLabel } };
+    }
     const heading = props.headline ?? props.heading ?? ctx.siteName ?? '';
     const lede = props.subheadline ?? props.description ?? '';
     const primaryCta = props.primaryCta && typeof props.primaryCta === 'object'
-      ? bnButton({ href: safeHref(props.primaryCta.href), label: props.primaryCta.label ?? 'Get started', variant: 'primary' })
+      ? bnButton({ href: safeHref(props.primaryCta.href), label: props.primaryCta.label ?? 'Get started', variant: 'primary',
+          ...(picture ? { iconEnd: symbol('arrow'), attrs: { 'data-glass-action': 'true' } } : {}) })
       : '';
     const secondaryCta = props.secondaryCta && typeof props.secondaryCta === 'object'
       ? bnButton({ href: safeHref(props.secondaryCta.href), label: props.secondaryCta.label ?? 'Learn more', variant: 'ghost' })
@@ -185,12 +192,12 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     return bnSection({
       variant: 'wrap',
       content: bnHero({
-        eyebrow: props.eyebrow,
+        eyebrow: props.eyebrow ?? (picture ? kicker(showcase.category) : undefined),
         title: heading,
         subtitle: lede,
         content: ctas,
-        visual: visual || undefined,
-        solo: props.solo || visualItems.length === 0,
+        visual: picture || visual || undefined,
+        solo: !picture && (props.solo || visualItems.length === 0),
       }),
     });
   }),
@@ -198,8 +205,8 @@ export const COMPOSITE_REGISTRY = Object.freeze({
   'lead-capture-form': composite('lead-capture-form', 'Lead capture form with optional fields, consent checkbox, and Turnstile mount', (props = {}, ctx = {}) => {
     const hooks = ctx.runtimeHooks ?? {};
     const action = safeHref(hooks.leadFormAction ?? props.action ?? '/api/lead', '/api/lead');
-    const heading = props.heading ?? '';
-    const description = props.description ?? '';
+    const heading = props.heading ?? hooks.showcase?.signup?.title ?? '';
+    const description = props.description ?? hooks.showcase?.signup?.text ?? '';
     const submitLabel = props.submitLabel ?? 'Request info';
     const emailPlaceholder = props.emailPlaceholder ?? 'you@example.com';
     const fields = asArray(props.fields);
@@ -239,7 +246,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       type: 'checkbox',
       value: '1',
       required: true,
-      labelContent: html`${consentText} <a href="${privacyHref}">Privacy policy</a>.`,
+      labelContent: html`<label for="${fieldId}-consent">${consentText}</label> <a href="${privacyHref}">Privacy policy</a>.`,
     });
     const consentVersion = String(hooks.consentVersion ?? 'v2');
     const tsMount = tsKey ? html`<div id="ts" class="cf-turnstile" data-sitekey="${tsKey}" data-turnstile-sitekey="${tsKey}"></div>` : '';
@@ -487,7 +494,8 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     });
   }),
 
-  'points-grid': composite('points-grid', 'Numbered highlight cards grid', (props = {}) => {
+  'points-grid': composite('points-grid', 'Numbered highlight cards grid', (props = {}, ctx = {}) => {
+    const icons = ctx.runtimeHooks?.showcase?.icons;
     const heading = props.heading ?? '';
     const items = asArray(props.items);
     return bnSection({
@@ -497,7 +505,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
         variant: 'points',
         content: items.map((item, idx) => bnCard({
           variant: 'point',
-          badge: bnBadge({ label: String(item.number ?? idx + 1), variant: 'num', ariaHidden: true }),
+          badge: icons?.[idx] ? symbol(icons[idx]) : bnBadge({ label: String(item.number ?? idx + 1), variant: 'num', ariaHidden: true }),
           title: item.title ?? '',
           titleLevel: 2,
           body: item.body ?? item.description ?? '',
@@ -676,10 +684,10 @@ body{background:var(--glass-canvas);color:var(--glass-ink)}
 .foot{background:var(--glass-pane)}
 `;
 
-function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false } = {}) {
+function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false, showcase } = {}) {
   const palette = emitBrandCss(manifest.brand, manifest.siteId, { pageAppearance });
   const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure
-    + (pageAppearance && publicGlass ? publicMaterial : '');
+    + (pageAppearance && publicGlass ? publicMaterial + (showcase ? SHOWCASE_CSS : '') : '');
   if (/<\/style/i.test(css)) {
     throw new Error('Generated CSS must not contain </style');
   }
@@ -695,6 +703,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     brand: manifest.brand,
     pagePath: page.path,
     template: page.template,
+    signupLabel: page.sections.find(section => section.type === 'lead-capture-form')?.props?.submitLabel,
     runtimeHooks: runtimeHooks ?? {},
   };
 
@@ -708,7 +717,9 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
 
   const mainSections = page.sections.map((section) => {
     const entry = COMPOSITE_REGISTRY[section.type];
-    return entry.render(section.props ?? {}, ctx);
+    const output = entry.render(section.props ?? {}, ctx);
+    return section.type === 'lead-capture-form' && runtimeHooks.showcase?.feature
+      ? html`${featureRow(runtimeHooks.showcase.feature)}${output}` : output;
   });
 
   const footerProps = {

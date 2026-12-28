@@ -46,13 +46,15 @@ test.describe('Preview deployment smoke tests', () => {
       console.log(`[DEBUG] Console errors: ${consoleErrors.join(' | ')}`);
     }
 
-    // Wait for the app to bootstrap and render. Post-migration, the login
-    // card shows the "Greenput" brand heading (see <h1 id="login-title">
-    // in apps/platform/src/routes/login/login.ts) rather than the old
-    // Angular "Welcome" copy.
-    await expect(page.locator('h1')).toContainText('Greenput', {
+    // Assert the canonical brand and both portal entry points after bootstrap.
+    await expect(page.locator('h1')).toHaveText('GreenPut', {
       timeout: 10000,
     });
+    await expect(page.getByTestId('login-username')).toBeVisible();
+    await expect(page.getByTestId('login-consumer-link')).toHaveAttribute(
+      'href',
+      '/portal/login',
+    );
   });
 
   test('unauthenticated users are redirected to login', async ({ page }) => {

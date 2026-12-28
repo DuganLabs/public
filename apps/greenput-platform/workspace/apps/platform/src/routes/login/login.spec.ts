@@ -40,7 +40,7 @@ describe('renderLoginRoute', () => {
 
     document.body.append(view.element);
 
-    expect(view.element.querySelector('h1')?.textContent).toBe('Greenput');
+    expect(view.element.querySelector('h1')?.textContent).toBe('GreenPut');
     expect(view.element.querySelector('p')?.textContent).toMatch(
       /Sign in with your passkey/,
     );

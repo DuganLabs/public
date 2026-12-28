@@ -14,8 +14,9 @@ import { effect, signal } from '@basenative/runtime';
 import { resolveGreenPutApiBase } from '@basenative/fetch';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/types';
+import { multilinePicker } from '@greenput/shared/design';
 import type { PlatformDeps } from '../../deps.js';
-import { adoptSheet, defineSheet } from '../../styles/sheet.js';
+import { adoptSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { AUTH_CARD_SHEET, buildAuthCard } from '../shared/auth-card.js';
 import type { RouteView } from '../types.js';
@@ -29,77 +30,8 @@ interface ProviderSummary {
   readonly state: string;
 }
 
-const PORTAL_LOGIN_SHEET = defineSheet(`
-[data-gp-portal-tabs] {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--gp-space-2);
-  padding: var(--gp-space-1);
-  border-radius: var(--gp-radius-md);
-  background: var(--gp-surface-sunk);
-  margin-block-end: var(--gp-space-4);
-}
-[data-gp-portal-tabs] button {
-  min-block-size: var(--gp-tap-min);
-  border: 1px solid transparent;
-  border-radius: var(--gp-radius-sm);
-  background: transparent;
-  color: var(--gp-text-muted);
-  font-size: var(--gp-text-sm);
-  font-weight: var(--gp-weight-semibold);
-  cursor: pointer;
-}
-[data-gp-portal-tabs] button[aria-selected='true'] {
-  background: var(--gp-surface);
-  border-color: var(--gp-rule);
-  color: var(--gp-text-strong);
-  box-shadow: var(--gp-shadow-sm);
-}
-[data-gp-portal-form] {
-  display: grid;
-  gap: var(--gp-space-3);
-}
-[data-gp-portal-divider] {
-  display: flex;
-  align-items: center;
-  gap: var(--gp-space-2);
-  margin-block: var(--gp-space-3);
-  color: var(--gp-text-subtle);
-  font-size: var(--gp-text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--gp-tracking-label);
-}
-[data-gp-portal-divider]::before,
-[data-gp-portal-divider]::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--gp-rule);
-}
-[data-gp-portal-row] {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--gp-space-3);
-}
-[data-gp-portal-notice] {
-  display: grid;
-  gap: var(--gp-space-2);
-  padding: var(--gp-space-3);
-  border-radius: var(--gp-radius-md);
-  border: 1px solid var(--gp-success);
-  background: var(--gp-surface-sunk);
-  font-size: var(--gp-text-sm);
-  color: var(--gp-text);
-}
-[data-gp-portal-notice][hidden] { display: none; }
-@media (max-width: 32rem) {
-  [data-gp-portal-row] { grid-template-columns: 1fr; }
-}
-`);
-
 export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
   adoptSheet(AUTH_CARD_SHEET);
-  adoptSheet(PORTAL_LOGIN_SHEET);
 
   const apiBase = resolveGreenPutApiBase();
   const mode = signal<'signup' | 'signin'>('signup');
@@ -111,8 +43,12 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
   const cleanups: Cleanup[] = [];
 
   const { root, card } = buildAuthCard({
-    heading: 'Greenput Customer Portal',
-    lede: 'Connect with service providers, message live, and track jobs or estimates.',
+    heading: 'GreenPut Customer Portal',
+    illustration: {
+      src: '/images/doorstep.webp',
+      caption: 'Service at your door.',
+    },
+    lede: 'Message your provider and track jobs, estimates and invoices.',
     testId: 'portal-login',
   });
 
@@ -122,6 +58,8 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       type: 'button',
       role: 'tab',
       'aria-selected': 'true',
+      id: 'portal-tab-signup',
+      'aria-controls': 'portal-signup-panel',
       'data-testid': 'portal-tab-signup',
     },
     'Create account',
@@ -133,6 +71,8 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       type: 'button',
       role: 'tab',
       'aria-selected': 'false',
+      id: 'portal-tab-signin',
+      'aria-controls': 'portal-signin-panel',
       'data-testid': 'portal-tab-signin',
     },
     'Sign in',
@@ -143,7 +83,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     {
       role: 'tablist',
       'aria-label': 'Customer account options',
-      'data-gp-portal-tabs': '',
+      'data-bn-entry-tabs': '',
     },
     signupTabBtn,
     signinTabBtn,
@@ -157,7 +97,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
   });
 
   const noticeBox = el('output', {
-    'data-gp-portal-notice': '',
+    'data-bn-notice': '',
     role: 'status',
     'aria-live': 'polite',
     'data-testid': 'portal-login-notice',
@@ -214,6 +154,8 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     'data-bn-input': '',
     'data-testid': 'portal-provider-select',
   }) as HTMLSelectElement;
+  const providerChoice = multilinePicker(providerSelect);
+  cleanups.push(providerChoice.dispose);
 
   const signupSubmit = el(
     'button',
@@ -223,15 +165,15 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
       'data-bn-variant': 'primary',
       'data-testid': 'portal-signup-submit',
     },
-    'Create Customer Account',
+    'Create customer account',
   ) as HTMLButtonElement;
 
   const signupForm = el(
     'form',
-    { 'data-gp-portal-form': '', 'data-testid': 'portal-signup-form' },
+    { 'data-bn-auth-actions': '', 'data-testid': 'portal-signup-form' },
     el(
       'div',
-      { 'data-gp-portal-row': '' },
+      { 'data-bn-entry-row': '' },
       el(
         'label',
         { for: 'portal-first-name', 'data-bn-field': '' },
@@ -260,8 +202,8 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     el(
       'label',
       { for: 'portal-provider', 'data-bn-field': '' },
-      'Connect with a service provider (optional)',
-      providerSelect,
+      'Service provider (optional)',
+      providerChoice.element,
     ),
     signupSubmit,
   );
@@ -290,11 +232,11 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
 
   const passkeyForm = el(
     'form',
-    { 'data-gp-portal-form': '', 'data-testid': 'portal-passkey-form' },
+    { 'data-bn-auth-actions': '', 'data-testid': 'portal-passkey-form' },
     el(
       'label',
       { for: 'portal-passkey-email', 'data-bn-field': '' },
-      'Email (autofills saved passkey)',
+      'Email for your passkey',
       passkeyEmailInput,
     ),
     passkeyBtn,
@@ -353,11 +295,11 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
 
   const signinForm = el(
     'form',
-    { 'data-gp-portal-form': '', 'data-testid': 'portal-signin-form' },
+    { 'data-bn-auth-actions': '', 'data-testid': 'portal-signin-form' },
     el(
       'label',
       { for: 'portal-signin-email', 'data-bn-field': '' },
-      'Or sign in via email link',
+      'Email for your sign-in link',
       signinEmailInput,
     ),
     signinSubmit,
@@ -365,11 +307,17 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
 
   const signinPanel = el(
     'div',
-    { 'data-testid': 'portal-signin-panel', hidden: true },
+    {
+      id: 'portal-signin-panel',
+      role: 'tabpanel',
+      'aria-labelledby': 'portal-tab-signin',
+      'data-testid': 'portal-signin-panel',
+      hidden: true,
+    },
     passkeyForm,
-    el('div', { 'data-gp-portal-divider': '' }, 'or continue with'),
+    el('div', { 'data-bn-entry-divider': '' }, 'or continue with'),
     oauthNav,
-    el('div', { 'data-gp-portal-divider': '' }, 'magic link'),
+    el('div', { 'data-bn-entry-divider': '' }, 'or use email'),
     signinForm,
   );
 
@@ -379,16 +327,32 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     el(
       'p',
       {},
-      'Are you a service provider? ',
+      'Running a business? ',
       el(
         'a',
         { href: '/login', 'data-testid': 'portal-provider-login-link' },
-        'Sign in to your provider workspace',
+        'Provider sign-in',
       ),
     ),
   );
 
-  card.append(tabList, errorBanner, noticeBox, signupForm, signinPanel, footer);
+  const signupPanel = el(
+    'div',
+    {
+      id: 'portal-signup-panel',
+      role: 'tabpanel',
+      'aria-labelledby': 'portal-tab-signup',
+    },
+    signupForm,
+  );
+  card.append(
+    tabList,
+    errorBanner,
+    noticeBox,
+    signupPanel,
+    signinPanel,
+    footer,
+  );
 
   // ── Reactive bindings ──────────────────────────────────────────
   cleanups.push(
@@ -402,6 +366,9 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
         'aria-selected',
         m === 'signin' ? 'true' : 'false',
       );
+      signupTabBtn.tabIndex = m === 'signup' ? 0 : -1;
+      signinTabBtn.tabIndex = m === 'signin' ? 0 : -1;
+      signupPanel.hidden = m !== 'signup';
       if (m === 'signup') {
         signupForm.removeAttribute('hidden');
         signinPanel.setAttribute('hidden', '');
@@ -448,13 +415,7 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
     effect(() => {
       const list = providers();
       clear(providerSelect);
-      providerSelect.append(
-        el(
-          'option',
-          { value: '' },
-          'Connect later (browse providers inside portal)',
-        ),
-      );
+      providerSelect.append(el('option', { value: '' }, 'Connect later'));
       for (const p of list) {
         const location = [p.city, p.state].filter(Boolean).join(', ');
         const label = [p.name, p.trade ? `(${p.trade})` : '', location]
@@ -473,6 +434,21 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
 
   // ── Handlers ───────────────────────────────────────────────────
   cleanups.push(
+    on(tabList, 'keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+        return;
+      event.preventDefault();
+      const next =
+        event.key === 'Home'
+          ? signupTabBtn
+          : event.key === 'End'
+            ? signinTabBtn
+            : mode() === 'signup'
+              ? signinTabBtn
+              : signupTabBtn;
+      next.focus();
+      if (next.getAttribute('aria-selected') !== 'true') next.click();
+    }),
     on(signupTabBtn, 'click', () => {
       errorMsg.set(null);
       noticeMsg.set(null);

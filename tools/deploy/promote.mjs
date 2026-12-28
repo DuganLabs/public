@@ -8,6 +8,7 @@ import { prepare } from '../../apps/t4bs/private/tests/pages-review.mjs';
 import { checkProject, verifyPublic } from './verify-pages.mjs';
 import { verifyTenantSites } from './verify-tenant-sites.mjs';
 import { promoteWorker } from './promote-worker.mjs';
+import { publicChecks } from './public-check.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const { TARGET: project, SOURCE: source, PREVIOUS: previous, RUN_ID, ARCHIVE, RUNNER_TEMP,
@@ -47,20 +48,22 @@ async function releasePages() {
     console.log(prepare({ root: process.cwd(), evidence, expected,
       archive: join(root, 'build.zip'), extracted: root, output: cwd }));
   }
-  await verifyPublic(project);
+  const verify = publicChecks(project, source, () => verifyPublic(project));
+  await verify('pre', previous);
   await checkProject(project, previous, source);
   const cli = resolve('node_modules/wrangler/bin/wrangler.js');
   execFileSync(process.execPath, [cli, 'pages', 'deploy', 'dist', '--project-name', project,
     '--branch', 'main', '--commit-hash', source, '--no-bundle'], {
     cwd, stdio: 'inherit', timeout: 240000,
-    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+    env: { ...process.env, GH_TOKEN: undefined, WRANGLER_SEND_METRICS: 'false' },
   });
   let active;
   for (let i = 0; i < 8; i++) {
     await delay(4000);
     try {
       active = await checkProject(project, previous, source, true);
-      await verifyPublic(project);
+      await verify('post', active);
+      assert.equal(await checkProject(project, previous, source, true), active, 'Pages deployment changed');
       return { deployment: active };
     } catch (err) {
       if (i === 7) throw err;
@@ -87,7 +90,7 @@ async function promote() {
   const sha256 = sha(bytes);
   console.log('Worker SHA-256', sha256);
   return promoteWorker({ project, source, previous, bytes, sha256,
-    verify: project === 'greenput-api' ? verifyApi : verifyTenantSites });
+    verify: project === 'greenput-api' ? verifyApi : publicChecks(project, source, verifyTenantSites) });
 }
 
 if (import.meta.main) console.log(await promote());

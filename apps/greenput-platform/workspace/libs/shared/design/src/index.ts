@@ -166,3 +166,5 @@ export {
   type RenderCalendarOptions,
   type RenderPipelineOptions,
 } from './bn-calendar-pipeline.js';
+
+export { BN_ENTRY_CSS, multilinePicker } from './bn-entry.js';
