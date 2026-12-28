@@ -105,7 +105,13 @@ export const BN_ENTRY_CSS = `
   font-size:var(--gp-text-sm);
 }
 [data-bn-entry-divider]::before,[data-bn-entry-divider]::after {content:'';height:1px;flex:1;background:var(--glass-rule);}
-[data-bn-entry] :is(form,[role=tabpanel])[hidden] {display:none;}
+[data-bn-entry] :is(form,[role=tabpanel],[data-bn-entry-tabs],[data-bn-auth-actions])[hidden] {display:none;}
+[data-bn-entry] [data-bn-portal-links] {
+  display:flex;justify-content:center;flex-wrap:wrap;gap:0 var(--gp-space-3);
+}
+[data-bn-entry] [data-bn-auth-actions] h2 {
+  margin:0; font:400 1.25rem/1.25 var(--glass-display);
+}
 section[data-bn-inbox] {font-family:var(--glass-sans);background:var(--glass-grid);}
 [data-bn-inbox] [data-bn-entry-panel] {border:1px solid var(--glass-rule);box-shadow:var(--glass-shadow);background:var(--glass-surface);min-inline-size:0;}
 [data-bn-inbox] [data-bn-entry-panel] :is(h1,h2) {font:400 1.3rem/1.2 var(--glass-display);letter-spacing:-.025em;}

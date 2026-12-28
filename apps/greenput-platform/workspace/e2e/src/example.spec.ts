@@ -47,7 +47,7 @@ test.describe('Preview deployment smoke tests', () => {
     }
 
     // Assert the canonical brand and both portal entry points after bootstrap.
-    await expect(page.locator('h1')).toHaveText('GreenPut', {
+    await expect(page.locator('h1')).toHaveText('Business portal', {
       timeout: 10000,
     });
     await expect(page.getByTestId('login-username')).toBeVisible();

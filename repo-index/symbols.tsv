@@ -2734,7 +2734,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-glass-fill	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	352
 --gp-glass-fill	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	363
 --gp-good-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	179
---gp-good-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	168
+--gp-good-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	174
 --gp-good-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	181
 --gp-good-line	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	180
 --gp-green-100	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	89
@@ -2789,7 +2789,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-move-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	176
 --gp-move-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	178
 --gp-move-line	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	177
---gp-null-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	160
+--gp-null-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	166
 --gp-null-bg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	185
 --gp-null-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	187
 --gp-null-line	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	186
@@ -2811,7 +2811,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-primary-hover	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	157
 --gp-primary-hover	css-var	libs/basenative/src/record-detail.css	21
 --gp-primary-on-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	164
---gp-primary-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	161
+--gp-primary-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	167
 --gp-primary-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform.ts	50
 --gp-primary-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform.ts	60
 --gp-primary-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	162
@@ -2826,7 +2826,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-radius-xl	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	278
 --gp-radius-xl	css-var	libs/basenative/src/record-detail.css	29
 --gp-row-h	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	265
---gp-rule	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	156
+--gp-rule	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	162
 --gp-rule	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	147
 --gp-rule	css-var	libs/basenative/src/record-detail.css	12
 --gp-rule-on-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	150
@@ -2868,7 +2868,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-stack-section	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	342
 --gp-stack-title	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	248
 --gp-success	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	190
---gp-surface	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	154
+--gp-surface	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	160
 --gp-surface	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.spec.ts	200
 --gp-surface	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	125
 --gp-surface	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	351
@@ -2877,14 +2877,14 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-surface-ink	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	128
 --gp-surface-ink-raised	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	129
 --gp-surface-muted	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	127
---gp-surface-sunk	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	155
+--gp-surface-sunk	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	161
 --gp-surface-sunk	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	126
 --gp-surface-sunk	css-var	libs/basenative/src/record-detail.css	10
 --gp-tab-icon	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	304
 --gp-tab-stroke	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	305
 --gp-tap-min	css-var	apps/greenput-platform/workspace/apps/platform/src/styles/tokens.spec.ts	70
 --gp-tap-min	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	259
---gp-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	157
+--gp-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	163
 --gp-text	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	133
 --gp-text	css-var	libs/basenative/src/record-detail.css	15
 --gp-text-2xl	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	209
@@ -2894,7 +2894,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-text-base	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	206
 --gp-text-display	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	215
 --gp-text-lg	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	207
---gp-text-muted	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	158
+--gp-text-muted	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	164
 --gp-text-muted	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform.ts	48
 --gp-text-muted	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	135
 --gp-text-muted	css-var	libs/basenative/src/record-detail.css	17
@@ -2902,7 +2902,7 @@ _resetWasmForTest	function	apps/basenative-framework/workspace/packages/og-image
 --gp-text-on-ink-muted	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	138
 --gp-text-on-ink-subtle	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	142
 --gp-text-sm	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	205
---gp-text-strong	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	159
+--gp-text-strong	css-var	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	165
 --gp-text-strong	css-var	apps/greenput-platform/workspace/libs/shared/design/src/tokens.ts	134
 --gp-text-strong	css-var	libs/basenative/src/record-detail.css	16
 --gp-text-subtle	css-var	apps/greenput-platform/workspace/libs/shared/design/src/platform.ts	49
@@ -6389,7 +6389,7 @@ createWatcher	export	apps/basenative-framework/workspace/packages/hmr/src/index.
 createWatcher	function	apps/basenative-framework/workspace/packages/hmr/src/watcher.js	49
 createWatcher	function	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	32
 createWebAuthnClient	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	8
-createWebAuthnClient	function	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/webauthn-client.ts	160
+createWebAuthnClient	function	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/webauthn-client.ts	194
 createWebhook	function	apps/greenput-platform/workspace/mocks/data/webhooks.fixtures.ts	5
 CreateWebhookInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	83
 CreateWebhookInput	export	apps/greenput-platform/workspace/libs/shared/validators/src/webhook.ts	21
@@ -6997,6 +6997,7 @@ enforced	function	apps/basenative-framework/workspace/scripts/axiom-check.js	230
 ENFORCED	export	apps/basenative-framework/workspace/scripts/axiom-check.js	20
 engine	export	apps/basenative-framework/workspace/packages/realtime/src/index.js	18
 ENROL_FAILED_MESSAGE	export	apps/greenput-platform/workspace/apps/platform/src/routes/accept-invite/accept-invite.ts	48
+enrollCustomerPasskey	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/customer-passkey.ts	8
 ensureContrast	function	libs/basenative/src/brand.js	96
 ensureFill	function	libs/basenative/src/brand.js	177
 ensureIssue	function	apps/basenative-framework/workspace/packages/cli/src/lib/gh.js	79
@@ -9620,7 +9621,7 @@ MountTableOptions	export	apps/greenput-platform/workspace/apps/platform/src/rout
 mountTabs	function	apps/greenput-platform/workspace/apps/platform/src/routes/shared/tabs.ts	45
 MountTabsOptions	export	apps/greenput-platform/workspace/apps/platform/src/routes/shared/tabs.ts	28
 msUntilNextRollover	function	apps/t4bs/private/shared/daily.js	208
-multilinePicker	function	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	211
+multilinePicker	function	apps/greenput-platform/workspace/libs/shared/design/src/bn-entry.ts	217
 multilinePicker	export	apps/greenput-platform/workspace/libs/shared/design/src/index.ts	170
 MultipartPart	export	apps/basenative-framework/workspace/packages/upload/types/index.d.ts	22
 multiselect	export	apps/basenative-framework/workspace/examples/express/basenative-entry.js	42
@@ -10426,8 +10427,8 @@ popover	export	apps/basenative-framework/workspace/examples/express/public/basen
 popover	export	apps/basenative-framework/workspace/packages/components/src/index.js	49
 popover	export	apps/basenative-framework/workspace/packages/components/src/popover/index.js	48
 popover	export	apps/basenative-framework/workspace/packages/components/types/index.d.ts	103
-portalChatSocketUrl	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts	81
-PortalRouteParams	export	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts	284
+portalChatSocketUrl	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts	80
+PortalRouteParams	export	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts	283
 portalRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/customer-portal.ts	28
 portfolio	export	libs/pm/src/index.js	4
 PORTFOLIO_CSS	export	libs/pm/src/index.js	3
@@ -11218,8 +11219,8 @@ renderPng	function	apps/basenative-framework/workspace/packages/og-image/src/sat
 renderPng	function	apps/basenative-framework/workspace/packages/og-image/types/satori.d.ts	24
 renderPng	function	apps/t4bs/private/functions/_shared/og.js	101
 renderPolicyMarkdown	function	services/leads/src/privacy-inventory.js	595
-renderPortalHomeRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts	288
-renderPortalLoginRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-login.ts	33
+renderPortalHomeRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-home.ts	287
+renderPortalLoginRoute	function	apps/greenput-platform/workspace/apps/platform/src/routes/portal/portal-login.ts	28
 renderPostCard	function	apps/duganlabs/private/pages/js/post-view.js	90
 renderPostHeader	function	apps/duganlabs/private/pages/js/post-view.js	132
 renderPostNav	function	apps/duganlabs/private/pages/js/post-view.js	151
@@ -13405,9 +13406,9 @@ webauthnAdapter	function	apps/basenative-framework/workspace/packages/auth-webau
 WebAuthnAdapter	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	90
 WebAuthnAdapterOptions	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	78
 WebAuthnClient	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	9
-WebAuthnClient	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/webauthn-client.ts	22
+WebAuthnClient	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/webauthn-client.ts	19
 WebAuthnClientOptions	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	10
-WebAuthnClientOptions	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/webauthn-client.ts	17
+WebAuthnClientOptions	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/webauthn-client.ts	14
 webauthnRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/webauthn.ts	14
 WebAuthnStores	export	apps/basenative-framework/workspace/packages/auth-webauthn/types/server.d.ts	71
 webhook	export	apps/greenput-platform/workspace/libs/shared/validators/src/index.ts	85

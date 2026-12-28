@@ -50,6 +50,15 @@ describe('classifyAuthError', () => {
     expect(classifyAuthError(apiError({ status: 403 }))).toBe('no-credential');
   });
 
+  it('distinguishes a passkey for a different account from a missing endpoint', () => {
+    expect(
+      classifyAuthError(
+        apiError({ status: 404, code: 'CREDENTIAL_NOT_FOUND' }),
+      ),
+    ).toBe('no-credential');
+    expect(classifyAuthError(apiError({ status: 404 }))).toBe('unknown');
+  });
+
   it('calls a 5xx a server problem', () => {
     expect(classifyAuthError(apiError({ status: 500 }))).toBe('server');
     expect(classifyAuthError(apiError({ status: 503 }))).toBe('server');

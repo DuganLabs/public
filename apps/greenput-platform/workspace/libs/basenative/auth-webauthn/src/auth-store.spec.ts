@@ -21,6 +21,7 @@ function fakeWebauthn(
     authenticateConditional: vi.fn(async () => user),
     abortConditional: vi.fn(),
     register: vi.fn(async () => undefined),
+    registerConditional: vi.fn(async () => false),
     ...overrides,
   };
 }
@@ -254,6 +255,32 @@ describe('createAuthStore — loginWithPasskey', () => {
 });
 
 describe('createAuthStore — startConditionalPasskey', () => {
+  it('does not start autofill after explicit login wins the capability check', async () => {
+    let resolve!: (available: boolean) => void;
+    const available = new Promise<boolean>((done) => {
+      resolve = done;
+    });
+    vi.stubGlobal('PublicKeyCredential', {
+      isConditionalMediationAvailable: () => available,
+    });
+    try {
+      const wa = fakeWebauthn();
+      const redirectAfterLogin = vi.fn();
+      const store = createAuthStore({
+        api: makeApiClient(() => new Response(null, { status: 204 })),
+        webauthn: wa,
+        redirectAfterLogin,
+      });
+      const pending = store.startConditionalPasskey();
+      await expect(store.loginWithPasskey()).resolves.toBe(true);
+      resolve(true);
+      await expect(pending).resolves.toBe(false);
+      expect(wa.authenticateConditional).not.toHaveBeenCalled();
+      expect(redirectAfterLogin).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it('returns false when WebAuthn is unavailable', async () => {
     delete (globalThis as { PublicKeyCredential?: unknown })
       .PublicKeyCredential;

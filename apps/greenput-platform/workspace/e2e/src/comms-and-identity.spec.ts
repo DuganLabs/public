@@ -1,7 +1,7 @@
 /**
  * Playwright E2E tests covering:
  *  1. WebAuthn Passkeys Conditional UI (`autocomplete="username webauthn"`)
- *     + Chromium CDP virtual authenticator & Federated Google/Apple OAuth links.
+ *     + Chromium CDP virtual authenticator and separate account destinations.
  *  2. Onboarding `<gp-phone-verify>` unchecked-by-default SMS OTP checkbox
  *     separate from Terms, with `/privacy` & `/terms` links and numeric OTP input.
  *  3. Service Worker (`/sw.js`) registration + IndexedDB `greenput-comms-v1`
@@ -11,7 +11,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('GreenPut identity, compliance opt-in & offline sync', () => {
-  test('renders WebAuthn Conditional UI input, virtual authenticator support, and Google/Apple OAuth on /login', async ({
+  test('renders passkey-only sign-in and separate owner and customer destinations on /login', async ({
     page,
     context,
   }) => {
@@ -58,13 +58,13 @@ test.describe('GreenPut identity, compliance opt-in & offline sync', () => {
     await expect(username).toBeVisible();
     await expect(username).toHaveAttribute('autocomplete', 'username webauthn');
 
-    await expect(page.getByTestId('login-google-button')).toHaveAttribute(
+    await expect(page.locator('a[href*="/oauth/"]')).toHaveCount(0);
+    await expect(
+      page.getByRole('link', { name: 'Owner sign in' }),
+    ).toHaveAttribute('href', 'https://private.greenput.com/');
+    await expect(page.getByTestId('login-consumer-link')).toHaveAttribute(
       'href',
-      /\/api\/auth\/oauth\/google\/start$/,
-    );
-    await expect(page.getByTestId('login-apple-button')).toHaveAttribute(
-      'href',
-      /\/api\/auth\/oauth\/apple\/start$/,
+      '/portal/login',
     );
 
     await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });

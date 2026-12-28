@@ -40,7 +40,16 @@ describe('renderLoginRoute', () => {
 
     document.body.append(view.element);
 
-    expect(view.element.querySelector('h1')?.textContent).toBe('GreenPut');
+    expect(view.element.querySelector('h1')?.textContent).toBe(
+      'Business portal',
+    );
+    expect(view.element.querySelector('a[href*="oauth"]')).toBeNull();
+    expect(
+      view.element.querySelector('a[href="https://private.greenput.com/"]'),
+    ).not.toBeNull();
+    expect(
+      view.element.querySelector('a[href="/portal/login"]'),
+    ).not.toBeNull();
     expect(view.element.querySelector('p')?.textContent).toMatch(
       /Sign in with your passkey/,
     );
