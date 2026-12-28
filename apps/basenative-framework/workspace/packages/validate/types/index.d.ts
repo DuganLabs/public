@@ -6,6 +6,7 @@ export type Severity = 'error' | 'warning';
 export type Confidence = 'high' | 'medium' | 'low';
 
 export type DiagnosticCode =
+  | 'BN_E_UNSAFE_MARKUP'
   | 'BN_E_FOREIGN_DIRECTIVE'
   | 'BN_E_UNKNOWN_DIRECTIVE'
   | 'BN_E_CONTROL_FLOW_ON_ELEMENT'
@@ -14,7 +15,7 @@ export type DiagnosticCode =
   | 'BN_E_MALFORMED_FOR'
   | 'BN_E_ORPHAN_BRANCH';
 
-/** Blocking: the template will not render, or will render wrongly and silently. */
+/** Blocking: generated markup violates policy or would render incorrectly. */
 export const ERROR: 'error';
 /** Non-blocking: renders today, but relies on behaviour that is unspecified or fragile. */
 export const WARNING: 'warning';
@@ -33,6 +34,7 @@ export interface CodeMeta<S extends Severity = Severity, C extends Confidence = 
 }
 
 export const CODES: {
+  BN_E_UNSAFE_MARKUP: CodeMeta<'error', 'high'>;
   BN_E_FOREIGN_DIRECTIVE: CodeMeta<'error', 'high'>;
   BN_E_UNKNOWN_DIRECTIVE: CodeMeta<'error', 'medium'>;
   BN_E_CONTROL_FLOW_ON_ELEMENT: CodeMeta<'error', 'high'>;

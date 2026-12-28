@@ -14,8 +14,8 @@ dependencies in core.
 - **Open source.** Apache-2.0, published on npm.
 - **Web standards.** `<button>`, `<dialog>`, `<details>`, `<table>` and the popover
   API. No build step, no virtual DOM.
-- **AI-safe.** Templates are data the runtime never evals, so generated UI runs
-  under a strict CSP.
+- **Interpreted expressions.** Template expressions run without `eval` or
+  `new Function`. Review generated HTML before use.
 - **Agent-ready.** `npx -p @basenative/cli bn create my-app`, an MCP server
   (`@basenative/mcp`) and [llms.txt](https://basenative.com/llms.txt) put it in an
   agent's loop. See [basenative.com/ai](https://basenative.com/ai).
@@ -32,26 +32,40 @@ npm install @basenative/runtime @basenative/components
 
 ## Built for generated UI
 
-### 1. Model-generated templates cannot execute arbitrary code
+### 1. Review the template separately from its data
 
 The expression evaluator never calls `eval` or `new Function`. It implements a
 deliberate subset — identifiers, member and computed access, calls, literals,
 arithmetic, comparison, logical operators, ternary, array and object literals —
 and blocks access to `constructor`, `prototype`, and `__proto__`.
 
-This is the security boundary the whole idea rests on, so it is audited
-adversarially rather than assumed. See [SECURITY.md](SECURITY.md) for reporting.
+Treat a template like application source. `render()` and `hydrate()` assume the
+developer has reviewed the HTML, directives and functions available in the
+context. They preserve host scripts. A browser can act on markup before
+hydration starts. CSP is a separate deployment control.
+
+Use `validateTemplate()` on generated fragments. It rejects elements and
+attributes outside a limited vocabulary, including scripts, inline handlers
+and document embeds. MCP `render_preview` checks this policy before returning
+HTML as text. These checks help review. They cannot certify arbitrary HTML
+or isolate the effects of a handler. Keep unreviewed output as text. For
+untrusted input, prefer data supplied to a fixed, reviewed template.
 
 ### 2. `render()` takes a template string at runtime
 
-No build step means no compile step in the agent loop. A model emits a template and
-it renders immediately:
+The host chooses the template and supplies data at runtime.
 
 ```js
 import { render } from '@basenative/server';
 
 render('<template @if="user"><p>{{ user.name }}</p></template>', { user });
 ```
+
+Use plain text and ordinary attribute bindings for data. URL attributes such
+as `href="{{ path }}"` and `:href="path"` share a scheme check after evaluation
+on the server and on every reactive update. The host still controls allowed
+destinations. Reserve `raw()` for trusted HTML in text positions. See
+[SECURITY.md](SECURITY.md) for the scope of these checks.
 
 ### 3. The model can check its own output
 
@@ -315,9 +329,7 @@ reads the measurement.
 
 Zero production dependencies in the runtime.
 
-This is a supporting fact, not the argument. Bundle size is a fight with Svelte
-that BaseNative does not need to win — the CSP sandbox and runtime string rendering
-are the reasons to use it.
+The expression interpreter and runtime string rendering work without a build step.
 
 ---
 

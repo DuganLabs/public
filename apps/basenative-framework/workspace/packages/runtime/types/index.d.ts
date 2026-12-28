@@ -219,14 +219,14 @@ export function registerPlugin(plugin: SignalPlugin): () => void;
 // (isRaw, unwrapRaw, escapeText, escapeAttr, isUrlAttribute, sanitizeUrl,
 // findInterpolations) are subpath-only — see @basenative/runtime/shared/escape.
 
-/** Marker produced by `raw()`; exempt from HTML escaping in `{{ }}` interpolation. */
+/** Marker produced by `raw()` for trusted HTML in text interpolation. */
 export interface RawHtml {
   readonly value: string;
 }
 
 /**
- * Marks `value` as trusted markup, exempt from HTML escaping. Does not exempt the
- * value from the URL-scheme guard on href-style attribute bindings.
+ * Marks `value` as trusted markup in text positions. Attribute bindings still
+ * serialize the value as data and check URL schemes.
  */
 export function raw(value: unknown): RawHtml;
 

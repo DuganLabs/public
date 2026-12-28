@@ -44,26 +44,43 @@ BaseNative's expression engine (`src/shared/expression.js`) is designed to be Co
 - **Blocked properties** — `__proto__`, `prototype`, and `constructor` access is forbidden in expressions
 - **Automated verification** — `packages/runtime/src/csp.test.js` scans all shipped code for eval-like patterns
 
+## Template trust
+
+`render()` and `hydrate()` operate on reviewed application markup. Direct
+rendering preserves static HTML, including host scripts. The browser can act
+on it before hydration. The expression language can invoke functions supplied
+by the host. Give it only the capabilities required by the template.
+
+`@basenative/validate` checks generated fragments against an explicit element
+and attribute vocabulary. MCP `render_preview` requires that check first.
+Use these diagnostics to review generated source. Keep unreviewed output as
+plain text. The scanner cannot establish that arbitrary HTML is safe to mount.
+Use fixed templates with plain data for untrusted inputs.
+
 ## OWASP Considerations
 
 | Risk | Mitigation |
 |------|-----------|
-| Injection (A03) | Expression interpreter blocks arbitrary code execution; safe member access prevents prototype pollution |
-| XSS | `{{ }}` interpolation and `:attr` bindings are HTML-escaped on both the server and the client; URL-bearing attributes additionally reject executable schemes. Opt out per value with `raw()` |
+| Injection (A03) | The expression interpreter restricts syntax and property access. The host chooses callable functions. |
+| XSS | SSR escapes substituted data. The client writes plain text and attributes with DOM APIs. URL bindings additionally check schemes. |
 | Insecure Dependencies | Runtime has zero dependencies; server depends only on `node-html-parser`; CI runs `pnpm audit` |
-| Security Misconfiguration | CSP-compatible by design; no inline script generation |
+| Security Misconfiguration | Expressions require no dynamic code generation. Check host scripts and deferred streaming output against the deployed CSP. |
 
 ## Output Escaping
 
-`@basenative/server`'s `render()` and the client's attribute/text binding both escape
-interpolated **values**. Static template markup is never escaped — only substituted data.
+`@basenative/server` escapes interpolated **values**. The client uses
+`textContent` and `setAttribute` for ordinary bindings. Keep active content
+such as script, inline handlers, styles and `srcdoc` under developer control.
 
 - Text position: `&`, `<`, `>`
-- Attribute position: additionally `"`
+- Attribute position: additionally `"` and `'`
 - URL-bearing attributes (`href`, `src`, `action`, `formaction`, `poster`, …): values
   whose scheme is `javascript:`, `vbscript:`, `data:`, `blob:` or `file:` are dropped and
   reported as the `BN_UNSAFE_URL` diagnostic. Whitespace and control characters are
   stripped before that test, because browsers ignore them when resolving a URL.
+  Both `:href="path"` and `href="{{ path }}"` check the assembled value on the
+  server and on every client update. The host must restrict destinations
+  separately where required.
 
 Both sides share `@basenative/runtime/shared/escape`. That is deliberate: escaping used
 to exist on neither side, and the client's use of `textContent` meant hydration silently
@@ -85,10 +102,10 @@ a template directive or a config flag so that every exemption is greppable:
 grep -rn "raw(" src/
 ```
 
-Marking one value raw does not affect its neighbours — other substitutions in the same
-text node are still escaped. `raw()` does **not** exempt a value from the URL scheme
-guard: a `javascript:` URL is never emitted, because an author asking for trusted markup
-is not asking for script execution.
+Other substitutions in the same text node remain escaped. A `raw()` value
+used in an attribute still goes through the usual serialization and URL
+checks. The contents of a trusted HTML fragment supplied to `raw()` in a text
+position bypass escaping and receive no structural or URL inspection.
 
 Never pass unvalidated user input to `raw()`.
 

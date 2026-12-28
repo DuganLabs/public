@@ -1,7 +1,45 @@
 import { compileExpression } from '@basenative/runtime/shared/expression';
+import { isUrlAttribute, sanitizeUrl } from '@basenative/runtime/shared/escape';
 import { diagnostic, ERROR, WARNING, CONFIDENCE } from './codes.js';
 import { scanTags, scanInterpolations, spanAt } from './scan.js';
 import { foreignAttribute, FOREIGN_BLOCKS, FOREIGN_REACTIVITY } from './foreign.js';
+
+// Generated fragments have a smaller vocabulary than a trusted host document.
+// Keep it explicit. A new element or attribute needs review before admission.
+const ELEMENTS = new Set(`a abbr address article aside audio b bdi bdo blockquote br button
+  caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em fieldset
+  figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr i img input ins kbd label
+  legend li main mark menu meter nav ol optgroup option output p picture pre progress q rp rt
+  ruby s samp search section select small source span strong sub summary sup table tbody td
+  template textarea tfoot th thead time tr track u ul var video wbr svg path`.split(/\s+/));
+
+const VOID_ELEMENTS = new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
+
+const ATTRIBUTES = new Set(`accept accept-charset accesskey action alt anchor autocomplete autofocus
+  capture checked class cols colspan controls crossorigin datetime decoding default dir
+  disabled download draggable enctype enterkeyhint for form formaction formenctype formmethod
+  formnovalidate formtarget headers height hidden high href hreflang id inert inputmode kind
+  label lang list loading loop low max maxlength media method min minlength multiple muted name
+  novalidate open optimum pattern placeholder playsinline popover popovertarget popovertargetaction
+  poster preload readonly referrerpolicy rel required reversed role rows rowspan scope selected
+  size span spellcheck src srclang start step tabindex target title translate type value width
+  wrap`.split(/\s+/));
+
+function allowedAttribute(tag, { name, value }) {
+  const bound = name.startsWith(':');
+  const key = (bound ? name.slice(1) : name).toLowerCase();
+  // Only the icon vocabulary used by BaseNative controls. Paint servers
+  // and URL references are outside this subset.
+  if (tag === 'svg' || tag === 'path') {
+    if (key === 'fill' || key === 'stroke') return !bound && /^(none|currentColor)$/i.test(value);
+    return /^(viewbox|d|stroke-width|stroke-linecap|stroke-linejoin|role|aria-[a-z-]+)$/.test(key);
+  }
+  if (!ATTRIBUTES.has(key) && !/^(?:aria|data)-[a-z0-9_-]+$/.test(key)) return false;
+  if (bound || !value || !isUrlAttribute(key)) return true;
+  // The scanner sees source text. Decline character references in a possible
+  // scheme prefix instead of guessing how a DOM parser would decode them.
+  return !/^[^/?#]*&/.test(value) && sanitizeUrl(value) !== null;
+}
 
 /**
  * Directives BaseNative defines on a <template>. `feature` is contributed by
@@ -266,6 +304,13 @@ export function validateTemplate(source, options = {}) {
     }
 
     const isTemplate = tag.tagName === 'template';
+    if (!ELEMENTS.has(tag.tagName)) {
+      out.push(diagnostic('BN_E_UNSAFE_MARKUP', {
+        message: `<${tag.tagName}> is outside the generated HTML fragment policy`,
+        suggestion: 'Remove this element and its contents. For plain text use <p>{{ label }}</p>.',
+        span: spanAt(src, tag.offset),
+      }));
+    }
     const frame = { directives: new Set(), forItem: null, tagName: tag.tagName };
     const locals = localsAt();
 
@@ -282,6 +327,15 @@ export function validateTemplate(source, options = {}) {
             span,
           })
         );
+        continue;
+      }
+
+      if (!attr.name.startsWith('@') && !allowedAttribute(tag.tagName, attr)) {
+        out.push(diagnostic('BN_E_UNSAFE_MARKUP', {
+          message: `"${attr.name}" or its URL is outside the generated HTML fragment policy`,
+          suggestion: 'Remove this attribute. For a link use <a href="/">{{ label }}</a>.',
+          span,
+        }));
         continue;
       }
 
@@ -393,7 +447,7 @@ export function validateTemplate(source, options = {}) {
     }
 
     // Self-closing or void elements never open a scope.
-    const selfClosing = tag.raw.endsWith('/>');
+    const selfClosing = VOID_ELEMENTS.has(tag.tagName) || tag.raw.endsWith('/>');
     if (!selfClosing) stack.push(frame);
     else prevSibling = frame;
     if (!selfClosing) prevSibling = null;
