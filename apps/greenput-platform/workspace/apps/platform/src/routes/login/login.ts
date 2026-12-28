@@ -20,7 +20,7 @@
  */
 
 import { effect } from '@basenative/runtime';
-import { resolveGreenPutApiBase } from '@basenative/fetch';
+
 import type { AuthErrorKind } from '@basenative/auth-webauthn';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
@@ -44,11 +44,11 @@ export const LOGIN_MESSAGES: Record<AuthErrorKind, string> = {
     'Too many sign-in attempts from this network. Wait a minute, then try again — or use the recovery link below if you cannot wait.',
   offline: "We couldn't reach Greenput. Check your connection and try again.",
   'no-credential':
-    "That passkey isn't recognised. If you set Greenput up on another device, try there — or recover your account below.",
+    'This passkey did not match a business account. Choose your business passkey or switch to the customer or owner sign-in below.',
   cancelled:
-    'No passkey was offered. Either the prompt was dismissed, or this device has no Greenput passkey saved — recover your account below to add one.',
+    'Sign-in was cancelled or no business passkey was available. Try again with the device where you saved it.',
   'no-prompt':
-    'This device never showed a passkey prompt, so it probably has no passkey to offer. Try the device you set Greenput up on, or recover your account below.',
+    'The passkey request timed out. Try again or use the device where you saved your business passkey.',
   unsupported:
     'This browser cannot use passkeys. Try a recent Chrome, Safari, Edge or Firefox — or recover your account below.',
   server: 'Something went wrong on our side. Try again in a moment.',
@@ -59,19 +59,19 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
   adoptSheet(AUTH_CARD_SHEET);
 
   const { root, card } = buildAuthCard({
-    heading: 'GreenPut',
+    heading: 'Business portal',
     illustration: {
       src: '/images/field.webp',
       caption: 'Your day in the field.',
     },
-    lede: 'Sign in with your passkey to manage your jobs, estimates and invoices.',
+    lede: 'Sign in with your passkey to manage leads, jobs and invoices for your business.',
     testId: 'login',
   });
 
   const usernameHint = el(
     'p',
     { id: 'login-passkey-hint', 'data-bn-secondary': '' },
-    'Use autofill to find a saved passkey.',
+    'Optional. Use autofill to find your business passkey.',
   );
 
   const usernameInput = el('input', {
@@ -79,7 +79,7 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     name: 'username',
     type: 'email',
     autocomplete: 'username webauthn',
-    autofocus: true,
+
     'aria-describedby': 'login-passkey-hint',
     placeholder: 'you@company.com',
     'data-bn-input': '',
@@ -89,7 +89,7 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
   const usernameField = el(
     'label',
     { for: 'username', 'data-bn-field': '' },
-    'Email',
+    'Business email',
     usernameInput,
   );
 
@@ -112,35 +112,7 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     button,
   );
 
-  const apiBase = resolveGreenPutApiBase();
-  const oauthNav = el(
-    'nav',
-    {
-      'aria-label': 'Federated sign-in',
-      'data-bn-auth-actions': '',
-      'data-testid': 'login-oauth-actions',
-    },
-    el(
-      'a',
-      {
-        href: `${apiBase}/api/auth/oauth/google/start`,
-        'data-bn-button': '',
-        'data-bn-variant': 'secondary',
-        'data-testid': 'login-google-button',
-      },
-      'Sign in with Google',
-    ),
-    el(
-      'a',
-      {
-        href: `${apiBase}/api/auth/oauth/apple/start`,
-        'data-bn-button': '',
-        'data-bn-variant': 'secondary',
-        'data-testid': 'login-apple-button',
-      },
-      'Sign in with Apple',
-    ),
-  );
+  // A business sign-in must never start a federated account-creation flow.
 
   const errorBanner = el('output', {
     'data-bn-error': '',
@@ -176,18 +148,18 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
       el('a', { href: '/onboarding' }, 'Create a provider account'),
     ),
     el(
-      'p',
-      {},
-      'Need service? ',
+      'nav',
+      { 'aria-label': 'Other portals', 'data-bn-portal-links': '' },
       el(
         'a',
         { href: '/portal/login', 'data-testid': 'login-consumer-link' },
         'Customer portal',
       ),
+      el('a', { href: 'https://private.greenput.com/' }, 'Owner sign in'),
     ),
   );
 
-  card.append(errorBanner, liveStatus, passkeyForm, oauthNav, footer);
+  card.append(errorBanner, liveStatus, passkeyForm, footer);
 
   const cleanups: Cleanup[] = [];
 
@@ -196,10 +168,7 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
       const message = deps.auth.error();
       const kind = deps.auth.errorKind();
       if (message) {
-        // `message` is whatever the transport surfaced (often a bare "Not
-        // Found" or a DOMException string) and is not for end users. Log it
-        // for debugging; show the sentence that matches what went wrong.
-        console.error('Passkey sign-in failed:', message);
+        // Transport messages can contain identifiers. Show just the classification.
         errorBanner.textContent = LOGIN_MESSAGES[kind ?? 'unknown'];
         errorBanner.removeAttribute('hidden');
       } else {

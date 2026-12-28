@@ -1,6 +1,6 @@
 /**
- * `/verify-email` — Confirms an email verification token for either a
- * provider (`users`) or a consumer (`customers`) via `GET /api/auth/email/verify`.
+ * `/verify-email` — Confirms an email verification token for a
+ * provider, CRM customer, or global consumer via `GET /api/auth/email/verify`.
  */
 
 import { effect, signal } from '@basenative/runtime';
@@ -100,7 +100,10 @@ export function renderVerifyEmailRoute(_deps: PlatformDeps): RouteView {
       state.set('verified');
       detail.set(`Your email address (${body.data.email ?? ''}) is verified.`);
       nextHref.set(
-        body.data.subjectType === 'customer' ? '/portal' : '/dashboard',
+        body.data.subjectType === 'consumer' ||
+          body.data.subjectType === 'customer'
+          ? '/portal'
+          : '/dashboard',
       );
     } catch {
       state.set('error');

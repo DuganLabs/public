@@ -13,8 +13,7 @@
 import { effect, signal } from '@basenative/runtime';
 import { resolveGreenPutApiBase } from '@basenative/fetch';
 import { platformMark } from '../../brand.generated.js';
-import { startRegistration } from '@simplewebauthn/browser';
-import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/types';
+import { enrollCustomerPasskey } from './customer-passkey.js';
 import {
   CommsSyncEngine,
   type CommsEngineStatus,
@@ -912,38 +911,7 @@ export function renderPortalHomeRoute(
     headerNotice.set(null);
     enrollPasskeyBtn.disabled = true;
     try {
-      const optRes = await fetch(
-        `${apiBase}/api/portal/webauthn/register/options`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        },
-      );
-      if (!optRes.ok) {
-        errorMsg.set('Could not start passkey enrollment.');
-        return;
-      }
-      const optBody = (await optRes.json()) as {
-        data: PublicKeyCredentialCreationOptionsJSON;
-      };
-      const attestation = await startRegistration({
-        optionsJSON: optBody.data,
-      });
-      const verifyRes = await fetch(
-        `${apiBase}/api/portal/webauthn/register/verify`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(attestation),
-        },
-      );
-      if (!verifyRes.ok) {
-        errorMsg.set('Could not verify passkey registration.');
-        return;
-      }
+      await enrollCustomerPasskey(apiBase);
       headerNotice.set('Passkey saved to your account.');
     } catch (err) {
       if (err instanceof Error && err.name === 'NotAllowedError') {

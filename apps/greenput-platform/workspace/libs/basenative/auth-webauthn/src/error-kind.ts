@@ -74,7 +74,11 @@ export function classifyAuthError(err: unknown): AuthErrorKind {
     // status 0 is the client's own "no response arrived" — network_error or
     // timeout. It is the only case where "check your connection" is honest.
     if (failure.status === 0) return 'offline';
-    if (failure.status === 401 || failure.status === 403) {
+    if (
+      failure.status === 401 ||
+      failure.status === 403 ||
+      (failure.status === 404 && failure.code === 'CREDENTIAL_NOT_FOUND')
+    ) {
       return 'no-credential';
     }
     if (failure.status >= 500) return 'server';

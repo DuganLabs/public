@@ -110,6 +110,8 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
     null,
   );
   const _sessionChecked: Signal<boolean> = signal(false);
+  // Feature detection itself can finish after a click or route disposal.
+  let conditionalAttempt = 0;
 
   /** Set both halves of the error state together so they can never disagree. */
   function setError(err: unknown, fallback: string): void {
@@ -155,6 +157,7 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
   async function loginWithPasskey(
     attempt: PasskeyAttemptOptions = {},
   ): Promise<boolean> {
+    abortConditionalPasskey();
     _loading.set(true);
     clearError();
     try {
@@ -174,10 +177,13 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
   }
 
   async function startConditionalPasskey(): Promise<boolean> {
-    if (!isWebAuthnAvailable()) return false;
+    if (_loading() || !isWebAuthnAvailable()) return false;
+    const attempt = ++conditionalAttempt;
     if (!(await isConditionalMediationAvailable())) return false;
+    if (attempt !== conditionalAttempt) return false;
     try {
       const user = await webauthn.authenticateConditional();
+      if (attempt !== conditionalAttempt) return false;
       await afterLogin(user);
       return true;
     } catch {
@@ -186,12 +192,14 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
   }
 
   function abortConditionalPasskey(): void {
+    conditionalAttempt++;
     webauthn.abortConditional();
   }
 
   async function enrollPasskey(
     attempt: PasskeyAttemptOptions = {},
   ): Promise<void> {
+    abortConditionalPasskey();
     _loading.set(true);
     clearError();
     try {
@@ -217,7 +225,9 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
   }
 
   async function enrollConditionalPasskey(): Promise<boolean> {
-    if (typeof webauthn.registerConditional !== 'function') return false;
+    if (_loading() || typeof webauthn.registerConditional !== 'function')
+      return false;
+    abortConditionalPasskey();
     try {
       return await webauthn.registerConditional();
     } catch {
@@ -226,6 +236,7 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
   }
 
   async function logout(): Promise<void> {
+    abortConditionalPasskey();
     try {
       await options.api.post('/api/auth/logout', {});
     } catch {
