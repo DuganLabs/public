@@ -14,6 +14,7 @@ import { jobScheduleConfigured, jobSchedulePage } from './job-schedule.js';
 import { servicePermissionsPage } from './service-permissions.js';
 import { serviceRequestsPage } from './service-requests.js';
 import { estimatesConfigured, requestAccountConfigured, serviceEstimatePage } from './service-estimates.js';
+import { listingClaimsPage } from './listing-claims.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
 
 const headers = {
@@ -71,6 +72,7 @@ function adminTools(tenant, env) {
     links.push({href:'/team',label:'Team'});
   }
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
+  if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
   if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) links.push({href:'/services',label:'Service estimates'});
   if (providerGrantsConfigured(env, tenant)) links.push({href:'/provider-grants',label:'Provider grants'});
   if (env.GREENPUT_OVERVIEW_ENABLED === 'true') links.unshift({href:'/overview',label:'Overview'});
@@ -103,11 +105,12 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const publicAdminIcon = (admin || account) && tenant.siteId !== 't4bs'
     && read && !url.search && Object.hasOwn(adminIconTypes, pathname);
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
+  const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
   const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
     && links.some(link => link.href === '/services');
-  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !['/',paths.login,paths.logout].includes(pathname)
+  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !claims && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -199,6 +202,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       if (jobs) return await jobSchedulePage(request, env, {
         entry, tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
       });
+      if (claims) return await listingClaimsPage(request, env, { tenant, registry:TENANT_EXPERIENCES, principal, entry, manifest, nonce });
       if (estimates) return await serviceEstimatePage(request, env, { entry, tenant, principal, nonce });
       if (provider) return await providerGrantsPage(request, env, {
         tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
