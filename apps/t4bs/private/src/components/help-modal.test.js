@@ -96,9 +96,11 @@ describe("helpDialogHtml", () => {
       /keyboard[^<]*known to be in the phrase/i,
       "the keyboard never claims a letter is somewhere in the phrase — that is the letter bank's job",
     );
-    assert.match(html, /&check;|✓/);
-    assert.match(html, /&#9670;|◆/);
-    assert.match(html, /&#10005;|✕/);
+    assert.match(html, /<use href="#bn-icon-check"\/>/);
+    assert.match(html, /<use href="#bn-icon-diamond"\/>/);
+    assert.match(html, /<use href="#bn-icon-close"\/>/);
+    assert.match(html, /<use href="#bn-icon-bolt"\/>/);
+    assert.doesNotMatch(html, /&check;|✓|◆|✕|⚡/);
   });
 
   it("states the rules: attempts per word, a bust reveals and the round goes on, stakes, reveals, ALL IN, par", () => {

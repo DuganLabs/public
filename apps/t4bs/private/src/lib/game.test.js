@@ -14,11 +14,11 @@ import {
 
 
 describe("KEY_STATE_INFO — non-colour cues", () => {
-  it("gives every non-default keyboard state its own glyph and aria suffix", () => {
+  it("gives every non-default keyboard state its own shared SVG symbol and aria suffix", () => {
     const states = Object.keys(KEY_STATE_INFO);
     assert.deepEqual(states.sort(), ["absent", "green", "yellow"]);
     for (const s of states) {
-      assert.ok(KEY_STATE_INFO[s].glyph, `${s} needs a non-empty glyph`);
+      assert.ok(KEY_STATE_INFO[s].icon, `${s} needs a shared SVG symbol`);
       assert.ok(KEY_STATE_INFO[s].ariaSuffix, `${s} needs a non-empty aria suffix`);
     }
   });
@@ -33,10 +33,10 @@ describe("KEY_STATE_INFO — non-colour cues", () => {
     assert.match(KEY_STATE_INFO.absent.ariaSuffix, /unavailable/i, "an absent key is disabled and must say so");
   });
 
-  it("is distinguishable without colour: no two states share a glyph or an aria suffix", () => {
-    const glyphs = Object.values(KEY_STATE_INFO).map(v => v.glyph);
+  it("is distinguishable without colour: no two states share a symbol or an aria suffix", () => {
+    const icons = Object.values(KEY_STATE_INFO).map(v => v.icon);
     const suffixes = Object.values(KEY_STATE_INFO).map(v => v.ariaSuffix);
-    assert.equal(new Set(glyphs).size, glyphs.length, "glyphs must be unique per state");
+    assert.equal(new Set(icons).size, icons.length, "symbols must be unique per state");
     assert.equal(new Set(suffixes).size, suffixes.length, "aria suffixes must be unique per state");
   });
 });
