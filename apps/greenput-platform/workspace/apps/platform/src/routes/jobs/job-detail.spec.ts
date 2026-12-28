@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Job, WorkspaceUser } from '@greenput/shared/models';
 import { jobPatch, renderJobDetailRoute, scheduleLabel } from './job-detail.js';
 import { toDateTimeLocal } from '../../lib/datetime.js';
@@ -156,6 +156,12 @@ function signIn(deps: PlatformDeps, role: string): void {
 }
 
 describe('renderJobDetailRoute', () => {
+  beforeEach(() => {
+    const host = vi
+      .spyOn(window.location, 'hostname', 'get')
+      .mockReturnValue('app.greenput.com');
+    return () => host.mockRestore();
+  });
   let dispose: (() => void) | null = null;
   afterEach(() => {
     dispose?.();
@@ -919,6 +925,29 @@ describe('renderJobDetailRoute', () => {
     },
   );
 
+  it('keeps the private invoice without a public copy action on staging', async () => {
+    vi.spyOn(window.location, 'hostname', 'get').mockReturnValue(
+      'greenput-app-staging.pages.dev',
+    );
+    const fake = createFakeFetch();
+    serve(
+      fake,
+      job({
+        status: 'invoiced',
+        invoicedAt: '2026-04-09T00:00:00Z',
+        invoiceToken: 'tok-123',
+      }),
+    );
+    await mount(fake);
+    expect(q('job-detail-private-invoice').getAttribute('href')).toContain(
+      '/api/jobs/j1/invoice',
+    );
+    expect(
+      document.querySelector('[data-testid="job-detail-invoice-link"]'),
+    ).toBeNull();
+    expect(q<HTMLInputElement>('job-detail-share-url').value).toBe('');
+  });
+
   it('shows the job number and focuses the invoice link on an invoiced job', async () => {
     const fake = createFakeFetch();
     serve(
@@ -942,7 +971,7 @@ describe('renderJobDetailRoute', () => {
     expect(card.textContent).toContain('#1001');
     expect(document.activeElement).toBe(q('job-detail-share-url'));
     expect(q<HTMLInputElement>('job-detail-share-url').value).toMatch(
-      /^https:\/\/rivertown\.greenput\.(com|site)\/invoice\/tok-123$/,
+      /^https:\/\/rivertown\.greenput\.com\/invoice\/tok-123$/,
     );
     expect(q('job-detail-share-heading').textContent).toBe(
       'Invoice link ready to share',

@@ -12,47 +12,15 @@ import {
  * teammate can actually open, not the one this request happened to arrive on.
  */
 
-/** The platform SPA origins an invite link may point at, by environment. */
-const APP_ORIGIN_BY_ENVIRONMENT: Record<string, string> = {
-  production: 'https://app.greenput.com',
-  staging: 'https://app.greenput.site',
-  development: 'http://localhost:4200',
-};
-
 /**
- * The platform origins this API already serves (see getAllowedOrigin in
- * middleware/auth.ts). Only these may be echoed back into a link: an Origin
- * header is caller-controlled, and a link that points wherever the caller
- * says is an invitation to phish the invitee.
+ * Only the canonical portal can receive a team invitation. An Origin header
+ * or Pages branch name does not establish where a teammate can sign in.
+ * No hosted staging or preview portal has been approved for delivery.
  */
-const APP_ORIGIN_PATTERNS: readonly RegExp[] = [
-  /^https:\/\/app\.greenput\.(com|site)$/,
-  /^https:\/\/([a-z0-9-]+\.)?greenput-app(-staging)?\.pages\.dev$/,
-  /^http:\/\/localhost:\d+$/,
-];
-
-/**
- * The origin of the platform SPA — where `/accept-invite/:token` lives.
- *
- * The request's own Origin when it is a known platform host (this is what
- * makes a preview deployment's link open on that preview), otherwise the
- * environment's canonical one. Preview has no canonical host of its own and
- * falls back to production's, which is still a Greenput door.
- */
-export function appOrigin(
-  env: Pick<Env, 'ENVIRONMENT'>,
-  requestOrigin: string | null | undefined,
-): string {
-  if (
-    requestOrigin &&
-    APP_ORIGIN_PATTERNS.some((pattern) => pattern.test(requestOrigin))
-  ) {
-    return requestOrigin;
-  }
-  return (
-    APP_ORIGIN_BY_ENVIRONMENT[env.ENVIRONMENT] ??
-    APP_ORIGIN_BY_ENVIRONMENT['production']
-  );
+export function appOrigin(env: Pick<Env, 'ENVIRONMENT'>): string | null {
+  if (env.ENVIRONMENT === 'production') return 'https://app.greenput.com';
+  if (env.ENVIRONMENT === 'development') return 'http://localhost:4200';
+  return null;
 }
 
 /** The three `workspaces` columns a public site address depends on. */

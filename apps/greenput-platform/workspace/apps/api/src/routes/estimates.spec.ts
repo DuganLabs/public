@@ -456,46 +456,54 @@ VALUES ('${OPP}', '${WS}', 'lead-1', '200A Panel Upgrade', 'open', 265213, 'Pane
 
   // GP-008. `send` used to be a status flip; the public proposal page at
   // <slug>.greenput.com/proposal/<id> existed and nothing linked to it.
-  it('send answers with the public proposal URL for the contractor to pass on', async () => {
-    const created = (await (
-      await estimatesRouter.fetch(
-        authed('/', {
-          method: 'POST',
-          body: JSON.stringify({
-            title: 'Service upgrade',
-            opportunityId: OPP,
-            lineItems: [
-              {
-                type: 'labor',
-                description: 'Labor',
-                quantity: 1,
-                unitPrice: 1000,
-              },
-            ],
+  it.each(['production', 'staging'])(
+    'only offers a proposal link on a verified tenant host (%s)',
+    async (environment) => {
+      env.ENVIRONMENT = environment;
+      const created = (await (
+        await estimatesRouter.fetch(
+          authed('/', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: 'Service upgrade',
+              opportunityId: OPP,
+              lineItems: [
+                {
+                  type: 'labor',
+                  description: 'Labor',
+                  quantity: 1,
+                  unitPrice: 1000,
+                },
+              ],
+            }),
           }),
-        }),
-        env,
-      )
-    ).json()) as { data: { id: string } };
+          env,
+        )
+      ).json()) as { data: { id: string } };
 
-    const res = await estimatesRouter.fetch(
-      authed(`/${created.data.id}/send`, { method: 'POST' }),
-      env,
-    );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      data: { status: string };
-      share?: { url: string; message: string };
-    };
-    expect(body.data.status).toBe('sent');
-    // The seed's workspace slug is `demo`; the id is the capability, no token.
-    expect(body.share?.url).toBe(
-      `https://demo.greenput.com/proposal/${created.data.id}`,
-    );
-    expect(body.share?.message).toContain(body.share?.url);
-    expect(body.share?.message).toContain('Service upgrade');
-    expect(body.share?.message).not.toMatch(/\bsent\b/i);
-  });
+      const res = await estimatesRouter.fetch(
+        authed(`/${created.data.id}/send`, { method: 'POST' }),
+        env,
+      );
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        data: { status: string };
+        share?: { url: string; message: string };
+      };
+      expect(body.data.status).toBe('sent');
+      if (environment === 'staging') {
+        expect(body.share).toBeUndefined();
+        return;
+      }
+      // The seed's workspace slug is `demo`; the id is the capability, no token.
+      expect(body.share?.url).toBe(
+        `https://demo.greenput.com/proposal/${created.data.id}`,
+      );
+      expect(body.share?.message).toContain(body.share?.url);
+      expect(body.share?.message).toContain('Service upgrade');
+      expect(body.share?.message).not.toMatch(/\bsent\b/i);
+    },
+  );
 
   it('stores each line item type and hands it back on GET', async () => {
     const created = await estimatesRouter.fetch(

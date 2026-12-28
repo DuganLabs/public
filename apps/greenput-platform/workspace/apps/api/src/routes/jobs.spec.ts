@@ -1784,12 +1784,18 @@ describe('POST /api/jobs/:id/invoice and /paid over the real schema (GP-008)', (
     expect(body.share?.message).not.toMatch(/\bsent\b/i);
   });
 
-  it('is staging-aware: the link is on greenput.site there', async () => {
+  it('keeps an isolated staging invoice private even with an active custom domain', async () => {
     env = { DB: sqlite.db, ENVIRONMENT: 'staging' } as unknown as Env;
-    const body = (await (await invoice()).json()) as Body;
-    expect(body.share?.url).toMatch(
-      /^https:\/\/demo\.greenput\.site\/invoice\//,
-    );
+    sqlite.raw
+      .prepare(
+        "UPDATE workspaces SET custom_hostname='www.sample.example', custom_domain_status='active' WHERE id=?",
+      )
+      .run(WS);
+    const res = await invoice();
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Body;
+    expect(body.data.status).toBe('invoiced');
+    expect(body.share).toBeUndefined();
   });
 
   it('omits share, not the invoice, when the workspace has no site address', async () => {

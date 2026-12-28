@@ -58,7 +58,7 @@ beforeEach(() => {
       ),
     ],
   });
-  env = { DB: sqlite.db, ENVIRONMENT: 'test' } as unknown as Env;
+  env = { DB: sqlite.db, ENVIRONMENT: 'production' } as unknown as Env;
   db = sqlite.db as unknown as D1Like;
 });
 afterEach(() => sqlite.close());
@@ -162,6 +162,7 @@ describe('workspace service releases', () => {
       { id: 'other' },
       { role: 'tech' },
       { origin: 'https://other.example.invalid' },
+      { origin: '' },
       { apiKey: true },
     ]) {
       expect((await call(action, options)).status).toBe(403);

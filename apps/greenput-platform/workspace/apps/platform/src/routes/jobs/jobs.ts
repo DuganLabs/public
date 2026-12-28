@@ -821,7 +821,12 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
               await deps.jobs.markPaid(id, review);
             else if (review) {
               const res = await deps.jobs.invoice(id, review);
-              if (res.share && !disposed && originalList === listRevision)
+              if (
+                res.share &&
+                !disposed &&
+                originalList === listRevision &&
+                tenantDomainForHostname(window.location.hostname)
+              )
                 showInvoice(job, res.share);
             } else if (action === 'start' || action === 'finish') {
               await deps.jobs.update(id, jobTransition(action, job));
@@ -1651,7 +1656,8 @@ function jobActions(job: Job): HTMLElement {
   // existed has none, and offers no link rather than a broken one.
   if (
     (job.status === 'invoiced' || job.status === 'paid') &&
-    job.invoiceToken
+    job.invoiceToken &&
+    tenantDomainForHostname(window.location.hostname)
   ) {
     actions.append(
       actionButton({

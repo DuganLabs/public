@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Estimate } from '@greenput/shared/models';
 import { estimatePatch, renderEstimateDetailRoute } from './estimate-detail.js';
 import { rowsFromLineItems } from './costing.js';
@@ -104,6 +104,12 @@ function signIn(deps: PlatformDeps, role: string): void {
 }
 
 describe('renderEstimateDetailRoute', () => {
+  beforeEach(() => {
+    const host = vi
+      .spyOn(window.location, 'hostname', 'get')
+      .mockReturnValue('app.greenput.com');
+    return () => host.mockRestore();
+  });
   let dispose: (() => void) | null = null;
   afterEach(() => {
     dispose?.();
@@ -310,6 +316,39 @@ describe('renderEstimateDetailRoute', () => {
     expect(q('estimate-detail-proposal-link')).not.toBeNull();
   });
 
+  it('records Mark sent without suggesting a share when no public link is available', async () => {
+    const fake = createFakeFetch();
+    const server = serve(fake, estimate());
+    fake.respond('/api/estimates/e1/send', () => {
+      Object.assign(server.current(), { status: 'sent' });
+      return jsonResponse({ data: server.current() });
+    });
+    await mount(fake);
+    q('estimate-detail-send').click();
+    await tick();
+    await tick();
+    await tick();
+    expect(q('estimate-detail-share').hasAttribute('hidden')).toBe(true);
+    expect(q<HTMLInputElement>('estimate-detail-share-url').value).toBe('');
+    expect(q('estimate-detail-notice').textContent).toBe(
+      'Marked sent. No public proposal link is available.',
+    );
+    expect(q('estimate-detail-accept')).not.toBeNull();
+  });
+
+  it('withholds the copy action for a saved proposal on a preview', async () => {
+    vi.spyOn(window.location, 'hostname', 'get').mockReturnValue(
+      'preview.greenput-app.pages.dev',
+    );
+    const fake = createFakeFetch();
+    serve(fake, estimate({ status: 'sent', sentAt: '2026-04-10T00:00:00Z' }));
+    await mount(fake);
+    expect(
+      document.querySelector('[data-testid="estimate-detail-proposal-link"]'),
+    ).toBeNull();
+    expect(q<HTMLInputElement>('estimate-detail-share-url').value).toBe('');
+  });
+
   it('Copy proposal link on a sent estimate builds the link from the workspace slug', async () => {
     const fake = createFakeFetch();
     serve(fake, estimate({ status: 'sent', sentAt: '2026-04-10T00:00:00Z' }));
@@ -317,7 +356,7 @@ describe('renderEstimateDetailRoute', () => {
     q('estimate-detail-proposal-link').click();
     await tick();
     expect(q<HTMLInputElement>('estimate-detail-share-url').value).toMatch(
-      /^https:\/\/rivertown\.greenput\.(com|site)\/proposal\/e1$/,
+      /^https:\/\/rivertown\.greenput\.com\/proposal\/e1$/,
     );
   });
 

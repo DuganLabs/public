@@ -15,6 +15,7 @@ import {
   sendContractorSms,
   smsSegmentCount,
   TWILIO_US_SMS_SEGMENT_MICRO_USD,
+  twilioSmsStatusCallbackUrl,
 } from './usage-balance';
 
 const SCHEMA = resolve(__dirname, '../../../../schema.sql');
@@ -34,7 +35,7 @@ describe('prepaid SMS balance', () => {
   function env(overrides: Partial<Env> = {}): Env {
     return {
       DB: sqlite.db,
-      ENVIRONMENT: 'test',
+      ENVIRONMENT: 'production',
       ...overrides,
     } as Env;
   }
@@ -172,6 +173,50 @@ describe('prepaid SMS balance', () => {
     expect(ledger(id)).toEqual([]);
     expect(log).toHaveBeenCalled();
     expect(await assertCanReceiveLeads(env(), id)).toEqual({ ok: true });
+  });
+
+  it.each([
+    { environment: 'staging', billing: false, balance: 0 },
+    { environment: 'staging', billing: true, balance: 0 },
+    { environment: 'staging', billing: true, balance: 5_000_000 },
+    { environment: 'preview', billing: false, balance: 0 },
+    { environment: 'preview', billing: true, balance: 0 },
+    { environment: 'unknown', billing: true, balance: 5_000_000 },
+  ])(
+    'refuses $environment SMS before sending or billing (billing=$billing, balance=$balance)',
+    async ({ environment, billing, balance }) => {
+      const id = seed(balance);
+      stubFetch();
+      const stage = env({
+        ENVIRONMENT: environment,
+        ...twilioEnv,
+        ...(billing ? { STRIPE_SECRET_KEY: 'sk_test' } : {}),
+      });
+      const prepared = vi.spyOn(stage.DB, 'prepare');
+      const result = await sendContractorSms(stage, {
+        workspaceId: id,
+        to: '+15551110000',
+        body: 'Hello',
+      });
+      expect(result).toMatchObject({ ok: false, reason: 'DELIVERY_DISABLED' });
+      expect(prepared).not.toHaveBeenCalled();
+      expect(urls).toEqual([]);
+      expect(balanceOf(id)).toBe(balance);
+      expect(ledger(id)).toEqual([]);
+    },
+  );
+
+  it('keeps the production callback out of staging', async () => {
+    const stage = env({ ENVIRONMENT: 'staging', ...twilioEnv });
+    expect(twilioSmsStatusCallbackUrl(stage)).toBeNull();
+    expect(twilioSmsStatusCallbackUrl(env({ ENVIRONMENT: 'production' }))).toBe(
+      CALLBACK,
+    );
+    const response = await twilioSmsWebhookRouter.fetch(
+      new Request(CALLBACK, { method: 'POST' }),
+      stage,
+    );
+    expect(response.status).toBe(503);
   });
 
   it('does not top up or debit when Stripe is configured and Twilio is not', async () => {

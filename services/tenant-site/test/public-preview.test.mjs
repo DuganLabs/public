@@ -6,7 +6,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { unstable_readConfig as readConfig } from 'wrangler';
 import { buildSeedSql, loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
-import worker from '../src/index.js';
+import { compiledWorker } from './_compiled-worker.mjs';
+const worker = process.env.TENANT_WORKER_SHA256
+  ? await compiledWorker(process.env.TENANT_WORKER_SHA256)
+  : (await import('../src/index.js')).default;
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const plan = JSON.parse(read('../deploy.json'));
