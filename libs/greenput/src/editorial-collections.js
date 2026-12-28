@@ -322,6 +322,19 @@ export function articleAvailability(manifest, {now = Date.now()} = {}) {
 
 // Reader choices are derived from the published homepage and its actual
 // reviewed feed. Never synthesize an email relationship from an article.
+// Derived exclusively from reviewed public record fields; reused by RSS and reading choices.
+export function editorialPublicDetail(article) {
+  let detail = article.subjectDate ?? article.place ?? '';
+  if (article.startTime) {
+    detail += ' ' + article.startTime;
+    if (article.endTime) detail += ' to ' + (article.endDate && article.endDate !== article.subjectDate ? article.endDate + ' ' : '') + article.endTime;
+    detail += ' (' + article.timeZone + ')';
+  }
+  if (article.endDate && article.endDate !== article.subjectDate && !article.endTime) detail += ' through ' + article.endDate;
+  if (article.collection === 'event') detail += ' · ' + article.place;
+  return detail;
+}
+
 export function publicationChannels(manifest, origin, {registry,now=Date.now()}={}) {
   if (origin !== 'https://' + manifest?.siteId + '.com' || manifest.pages.some(page=>page.path==='/feed.xml')) return null;
   const home=manifest.pages.find(page=>page.path==='/');
@@ -344,14 +357,7 @@ export function editorialFeed(manifest, origin, { registry, now = Date.now() } =
     .filter(path => collectionManifest(manifest, path, { registry, now }));
   const paths = ['/', ...collectionPaths, ...profilePaths(manifest,{now}), ...articles.map(article => article.href)];
   const notice = article => {
-    let detail = article.subjectDate ?? article.place ?? '';
-    if (article.startTime) {
-      detail += ' ' + article.startTime;
-      if (article.endTime) detail += ' to ' + (article.endDate && article.endDate !== article.subjectDate ? article.endDate + ' ' : '') + article.endTime;
-      detail += ' (' + article.timeZone + ')';
-    }
-    if (article.endDate && article.endDate !== article.subjectDate && !article.endTime) detail += ' through ' + article.endDate;
-    if (article.collection === 'event') detail += ' · ' + article.place;
+    const detail = editorialPublicDetail(article);
     return detail ? detail + ' - ' + article.summary : article.summary;
   };
   return {

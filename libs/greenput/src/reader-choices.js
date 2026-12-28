@@ -1,6 +1,6 @@
 // Dormant account-domain core: no HTTP endpoint, delivery or provider call.
 // The caller is the verified universal account service, never a request body.
-import { editorialRecord, collectionManifest } from './editorial-collections.js';
+import { editorialRecord, collectionManifest, editorialPublicDetail } from './editorial-collections.js';
 import { TENANT_EXPERIENCES } from './experiences.js';
 import { address } from './portal-session.js';
 
@@ -32,7 +32,7 @@ export function readerPublicationProjection(entry, site, { publicationSite, laun
     const path = page?.path;
     const record = editorialRecord(page, site, { now, listed: true, manifest });
     if (record) records.set(path, { slug: path.slice('/articles/'.length), title: record.title,
-      summary: record.summary, href: origin + path, ...(record.place ? { place: record.place } : {}) });
+      summary: record.summary, href: origin + path, ...(record.place ? { place: record.place } : {}), ...(record.collection==='event'?{eventDetail:editorialPublicDetail(record)}:{}) });
   }
   const directoryPage = site === 'visitnorthwood' ? collectionManifest(manifest, '/directory', { now }) : null;
   const directory = (directoryPage?.pages.find(page => page.path === '/directory')?.sections[0]?.props.items ?? [])
