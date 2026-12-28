@@ -23,7 +23,9 @@ test('generated BoxSized index filters only published credits and remains useful
   assert.equal((await x.article({...entry,authorSlug:'team'})).status,303);
   assert.equal((await x.article({...entry,slug:'peer',title:'Peer article',category:'Other'})).status,303);
   assert.equal((await x.article({...entry,slug:'unlisted',title:'Hidden entry',listing:'unlisted'})).status,303);
+  assert.equal((await x.article({...entry,slug:'future',title:'Scheduled filter marker',release:'2099-10-10T06:30'})).status,303);
   await x.publish();await x.launch();
+  assert.equal((await x.article({...entry,slug:'reviewed',editing:'reviewed',title:'Draft filter marker',authorSlug:'team'})).status,303);
   const writes=x.db.prepare('SELECT total_changes() AS count').get().count;
   const browser=await launchBrowser(chromium);t.after(()=>browser.close());
   const setup=async (options,requests)=>{
@@ -46,6 +48,9 @@ test('generated BoxSized index filters only published credits and remains useful
     assert.equal(await list.locator('li:visible').count(),2);
     await search.fill('Reviewed team');assert.equal(await list.locator('li:visible').count(),1);
     await search.fill('Hidden body keyword');assert.equal(await list.locator('li:visible').count(),0);
+    for(const privateTerm of ['Scheduled filter marker','Draft filter marker','Hidden entry']){
+      await search.fill(privateTerm);assert.equal(await list.locator('li:visible').count(),0);
+    }
     if(width===390) await reset.tap();else await reset.click();
     assert.equal(await list.locator('li:visible').count(),2);assert.equal(await search.inputValue(),'');
     await search.fill('Reviewed team');const link=list.getByRole('link',{name:/Article title/});
