@@ -59,6 +59,14 @@
       "cache": false,
       "options": { "command": "node --test services/tenant-site/test/workspace-editor-browser.mjs services/tenant-site/test/owner-mount-browser.mjs" }
     },
+    "commercial-journey": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "apps/greenput-platform/workspace",
+        "command": "node node_modules/vitest/vitest.mjs run --config ../../../services/tenant-site/test/commerce.config.mjs"
+      }
+    },
     "deploy": {
       "executor": "nx:run-commands",
       "dependsOn": ["build"],

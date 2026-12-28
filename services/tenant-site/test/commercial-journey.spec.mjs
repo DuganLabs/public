@@ -1,0 +1,1071 @@
+// Exercise the existing account, owner schedule, job, invoice and payment handlers
+// against one in-memory business database. No network, provider or live binding.
+// HIPOWER_INVOICE_BROWSER=1 additionally replays the three exact response bodies
+// with their delivered policies in offline Chromium.
+import { iconReference as disclosureIcon } from '../../../libs/basenative/src/icon-reference.js';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { createHmac } from 'node:crypto';
+import { workspaceRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/workspace.ts';
+import { adminRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/admin.ts';
+import { changeOrdersRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/change-orders.ts';
+import { jobsRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/jobs.ts';
+import { paymentsRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/payments.ts';
+import * as processor from '../../../apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts';
+import invoiceSite from '../../../apps/greenput-platform/workspace/apps/tenant-site/src/index.ts';
+import { publicIntakeRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/intake.ts';
+import { handleQuoteRequest } from '../../../apps/greenput-platform/workspace/apps/tenant-site/src/intake-routes.ts';
+import { replaceEstimate, service } from './_estimates.mjs';
+import { account, requestFixture, submit, choose } from './_service-requests.mjs';
+import { slotLabel, visitLength } from '../src/service-time.js';
+
+const origin = 'hipowerinc.com';
+// Configure the synthetic merchant via the normal workspace contract. Use
+// the compact BaseNative glyph as a portable, offline workspace image.
+const merchantSource = new URL('../tenants/hipowerinc/', import.meta.url);
+const merchantName = JSON.parse(readFileSync(new URL('content.json', merchantSource), 'utf8')).name;
+const merchantImage =
+  'data:image/svg+xml,' +
+  encodeURIComponent(readFileSync(new URL('brand/favicon.svg', merchantSource), 'utf8').trim());
+const jobNote = 'Sample staff scheduling reminder';
+const workspace = {
+  id: 'synthetic',
+  name: 'Fixture',
+  slug: 'fixture',
+  trade: 'electrical',
+  phone: '',
+  email: '',
+  logo_url: null,
+  street: '',
+  city: '',
+  state: '',
+  zip: '',
+};
+const serviceName = 'Replacement offer';
+const api = 'https://api.greenput.com';
+const portal = 'https://app.greenput.com';
+async function exercisePayment(site, job, user, checkHistories) {
+  const workspaceId = user.workspaceId;
+  const db = site.portal;
+  const env = {
+    DB: site.env.GREENPUT_DB,
+    ENVIRONMENT: 'test',
+    STRIPE_SECRET_KEY: crypto.randomUUID(),
+    STRIPE_WEBHOOK_SECRET: crypto.randomUUID(),
+  };
+  const intentId = 'fixture-' + crypto.randomUUID();
+  const metadata = { workspace_id: workspaceId, job_id: job.id };
+  const amount = job.total;
+  const currency = 'usd';
+  db.prepare('UPDATE workspaces SET stripe_account_id=? WHERE id=?').run('fixture', workspaceId);
+  const initiate = (scope) =>
+    paymentsRouter.fetch(
+      Object.assign(
+        new Request(api + '/api/payments/intent', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jobId: job.id, amount, currency }),
+        }),
+        { workspaceId: scope, user: { ...user, workspaceId: scope } },
+      ),
+      env,
+    );
+  const create = vi.spyOn(processor, 'createPaymentIntent').mockResolvedValue({ id: intentId });
+  let paymentId;
+  try {
+    expect((await initiate('other')).status).toBe(404);
+    expect(create).not.toHaveBeenCalled();
+    const started = await initiate(workspaceId);
+    expect(started.status).toBe(201);
+    paymentId = (await started.json()).data.paymentId;
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][1]).toMatchObject({ amount, currency, metadata, connectedAccountId: 'fixture' });
+  } finally {
+    create.mockRestore();
+  }
+
+  const event = async (type, id = intentId, signed = true, patch = {}) => {
+    const body = JSON.stringify({
+      type,
+      data: {
+        object: {
+          id,
+          amount,
+          currency,
+          metadata,
+          amount_received: type === 'payment_intent.succeeded' ? amount : 0,
+          status: type === 'payment_intent.succeeded' ? 'succeeded' : 'requires_payment_method',
+          transfer_data: { destination: 'fixture' },
+          ...patch,
+        },
+      },
+    });
+    const timestamp = Math.floor(Date.now() / 1000);
+    const digest = createHmac('sha256', env.STRIPE_WEBHOOK_SECRET)
+      .update(timestamp + '.' + body)
+      .digest('hex');
+    const headers = signed ? { 'stripe-signature': `t=${timestamp},v1=${digest}` } : {};
+    return paymentsRouter.fetch(new Request(api + '/api/payments/webhook', { method: 'POST', body, headers }), env);
+  };
+  const histories = async (status) => {
+    const views = await checkHistories(status);
+    for (const { body } of Object.values(views)) {
+      expect(body).not.toContain(paymentId);
+      expect(body).not.toContain(intentId);
+    }
+  };
+  const read = () =>
+    db
+      .prepare(
+        `SELECT id,job_id,workspace_id,customer_id,amount,currency,status,created_at
+    FROM payments WHERE stripe_payment_intent_id=?`,
+      )
+      .get(intentId);
+  const record = read();
+  expect(record).toMatchObject({
+    id: paymentId,
+    job_id: job.id,
+    workspace_id: workspaceId,
+    customer_id: job.customer_id,
+    amount,
+    currency,
+    status: 'pending',
+  });
+  expect(Date.parse(record.created_at)).toBeGreaterThanOrEqual(Date.parse(job.invoiced_at));
+  const success = 'payment_intent.succeeded';
+  expect((await event(success, intentId, false)).status).toBe(400);
+  expect((await event(success, 'unrelated')).status).toBe(200);
+  for (const patch of [
+    { amount: amount + 1 },
+    { amount_received: amount - 1 },
+    { currency: 'eur' },
+    { metadata: { ...metadata, job_id: 'unrelated' } },
+    { metadata: { ...metadata, workspace_id: 'other' } },
+    { transfer_data: { destination: 'other' } },
+  ]) {
+    expect((await event(success, intentId, true, patch)).status).toBe(200);
+    expect(read()).toEqual(record);
+  }
+  await histories('Pending');
+  expect((await event('payment_intent.payment_failed')).status).toBe(200);
+  expect(read().status).toBe('failed');
+  await histories('Failed');
+  // A retried intent succeeds. Duplicate delivery must not create a new
+  // record, mark the job paid, credit the customer or collect a lead fee.
+  for (let i = 0; i < 2; i++) {
+    expect((await event(success)).status).toBe(200);
+    expect(read()).toEqual({ ...record, status: 'succeeded' });
+    await histories('Succeeded');
+  }
+  expect((await event('payment_intent.payment_failed')).status).toBe(200);
+  expect(read()).toEqual({ ...record, status: 'succeeded' });
+  expect(db.prepare('SELECT status,paid_at FROM jobs WHERE id=?').get(job.id)).toEqual({
+    status: 'invoiced',
+    paid_at: null,
+  });
+  expect(db.prepare('SELECT total_job_value,job_count FROM customers WHERE id=?').get(job.customer_id)).toEqual({
+    total_job_value: 0,
+    job_count: 0,
+  });
+  // Rehearse an inconsistent customer link on the very same payment.
+  db.exec('SAVEPOINT mismatch');
+  try {
+    db.prepare(
+      `INSERT INTO customers(id,workspace_id,first_name,last_name,created_by)
+      VALUES ('unrelated',?,'Other','Client',?)`,
+    ).run(workspaceId, user.id);
+    db.prepare("UPDATE payments SET customer_id='unrelated' WHERE id=?").run(paymentId);
+    await histories(null);
+  } finally {
+    db.exec('ROLLBACK TO mismatch; RELEASE mismatch');
+  }
+  // The existing record has no refund amount. A late event cannot restore
+  // success or replace that historical status with a decline.
+  db.exec('SAVEPOINT historical_refund');
+  try {
+    db.prepare("UPDATE payments SET status='refunded' WHERE id=?").run(paymentId);
+    await event(success);
+    await event('payment_intent.payment_failed');
+    await histories('Refunded');
+  } finally {
+    db.exec('ROLLBACK TO historical_refund; RELEASE historical_refund');
+  }
+  await histories('Succeeded');
+}
+
+// Replay the three booking views and public tab icons from the fixture.
+// No credentials, live URLs or persisted HTML are needed for visual review.
+const browserReview = process.env.HIPOWER_INVOICE_BROWSER === '1';
+const extendedService =
+  'Additional inspection of the sample system with a long item reference ' + 'Example'.repeat(9);
+const creditLine = 'CO-1001: Unused conduit';
+const workTitle = 'Work recorded by HiPowerInc';
+const unverified = 'Customer acceptance is unverified.';
+const comparison = (credited) => (credited ? '4.99 USD below the estimate' : 'Within the estimate');
+function expectWork(text, work, label) {
+  for (const item of ['Recorded work time', work.utc, work.duration, unverified]) {
+    expect(text, label).toContain(item);
+  }
+}
+function expectNoWork(text, work, label) {
+  for (const item of [workTitle, 'Recorded work time', work.utc, work.duration, unverified]) {
+    expect(text, label).not.toContain(item);
+  }
+}
+async function inspectInvoices(frames, site) {
+  const widths = [320, 390, 768, 1440];
+  const themes = ['light', 'dark'];
+  const { launchBrowser } = await import('../../../tools/audit/visual-qa.mjs');
+  const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
+  const browser = await launchBrowser(chromium);
+  const root = 'https://fixture.invalid/';
+  const paper = new Map();
+  try {
+    // The detached fixture has a reserved origin. Supply only the same brand
+    // files the actual customer page declares, without any session cookies.
+    const icons = new Map();
+    for (const name of ['favicon.svg', 'favicon.ico', 'favicon-light.png', 'favicon-dark.png']) {
+      const response = await site.worker.fetch(new Request('https://' + account + '/' + name), site.env);
+      expect(response.status, name).toBe(200);
+      expect(response.headers.has('set-cookie')).toBe(false);
+      expect(response.headers.get('content-type')).toMatch(/^image\//);
+      icons.set(root + name, {
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    }
+    for (const width of widths)
+      for (const colorScheme of themes) {
+        const touch = width === 390 || width === 768;
+        const page = await browser.newPage({
+          viewport: { width, height: 844 },
+          colorScheme,
+          hasTouch: touch,
+          offline: true,
+          javaScriptEnabled: true,
+          bypassCSP: false,
+          serviceWorkers: 'block',
+          reducedMotion: 'reduce',
+        });
+        const unexpected = [];
+        let next;
+        await page.route('**/*', (route) => {
+          const req = route.request();
+          if (req.method() === 'GET' && req.resourceType() === 'other' && icons.has(req.url())) {
+            return route.fulfill(icons.get(req.url()));
+          }
+          if (req.url() !== next.url || req.method() !== 'GET' || !req.isNavigationRequest()) {
+            unexpected.push(req.resourceType());
+            return route.abort();
+          }
+          const headers = new Headers(next.headers);
+          headers.delete('set-cookie');
+          return route.fulfill({ status: 200, headers: Object.fromEntries(headers), body: next.body });
+        });
+        for (const { state, reference, number, invoiceNumber, issuedLabel, views, work } of frames)
+          for (const [key, response] of Object.entries(views)) {
+            const label = [state, width, colorScheme, key].join('-');
+            const credited = state === 'credit';
+            next = { ...response, url: root + state + '/' + key };
+            const displayed = await page.goto(next.url);
+            {
+              const policy = response.headers['content-security-policy'];
+              expect(Boolean(policy) && displayed.headers()['content-security-policy'] === policy, label).toBe(
+                true,
+              );
+              expect(displayed.headers()['cache-control'], label).toContain('no-store');
+              expect((await page.context().cookies()).length, label).toBe(0);
+            }
+            const text = await page.locator('main').innerText();
+            expect(text, label).toContain('This job status does not confirm a payment.');
+            if (key === 'invoice') {
+              expectNoWork(text, work, label);
+              expect(await page.locator('main header strong').innerText(), label).toBe(merchantName);
+              expect(text, label).not.toContain(jobNote);
+              if (credited) {
+                const logo = page.locator('main header img');
+                expect(await logo.getAttribute('alt'), label).toBe('');
+                expect(
+                  await logo.evaluate(
+                    (el) => el.complete && el.naturalWidth > 0 && getComputedStyle(el).objectFit === 'contain',
+                  ),
+                  label,
+                ).toBe(true);
+              } else {
+                expect(await page.locator('main header svg').count(), label).toBe(1);
+              }
+              expect(await page.locator('main dd').allTextContents(), label).toContain(invoiceNumber);
+              expect(text, label).toContain('Invoice total');
+              expect(text, label).not.toMatch(/Total Due|Payment is due|Succeeded|Refunded/);
+              const tables = page.getByRole('table');
+              const fits = () =>
+                page
+                  .locator('[data-bn="bn-scroll"]')
+                  .evaluateAll(
+                    (boxes) =>
+                      boxes.length > 0 &&
+                      boxes.every((box) => box.scrollWidth === box.clientWidth && box.scrollLeft === 0),
+                  );
+              expect(await fits(), label).toBe(true);
+              expect(text, label).not.toContain('Job Address');
+              const lines =
+                state === 'multiple'
+                  ? [
+                      [serviceName, '1', '$150.00', '$150.00'],
+                      [extendedService, '3', '$50.00', '$150.00'],
+                    ]
+                  : [[serviceName, '1', '$300.00', '$300.00']];
+              if (credited) {
+                lines.push([creditLine, '1.5', '-$13.33', '-$19.99']);
+                expect(text.match(/\$280\.01/g), label).toHaveLength(2);
+              }
+              expect(await tables.count(), label).toBe(lines.length);
+              for (const [name, ...values] of lines) {
+                const table = page.getByRole('table', { name, exact: true });
+                expect(await table.getByRole('columnheader').allTextContents(), label).toEqual([
+                  'Qty',
+                  'Unit Price',
+                  'Total',
+                ]);
+                expect(await table.getByRole('cell').allTextContents(), label).toEqual(values);
+              }
+              const gap = await page.locator('[data-bn="bn-badge"]').evaluate((badge) => {
+                const note = [...document.querySelectorAll('[data-bn="bn-note"]')].find(
+                  (el) => el.textContent === 'This job status does not confirm a payment.',
+                );
+                return note.getBoundingClientRect().top - badge.getBoundingClientRect().bottom;
+              });
+              expect(gap, label).toBeLessThan(16);
+              const print = page.getByRole('button', { name: 'Print / Save as PDF' });
+              await page.keyboard.press('Tab');
+              expect(
+                await print.evaluate(
+                  (button) => button === document.activeElement && button.matches(':focus-visible'),
+                ),
+                label,
+              ).toBe(true);
+              {
+                // Verify the actual action under the delivered policy without
+                // opening a system dialog or sending anything to a printer.
+                await page.evaluate(() => {
+                  let calls = 0;
+                  window.print = () => {
+                    calls++;
+                  };
+                  window.countPrintRequests = () => calls;
+                });
+                if (touch) await print.tap();
+                else await page.keyboard.press('Enter');
+                expect(await page.evaluate(() => window.countPrintRequests()), label).toBe(1);
+              }
+              if (width === 768) {
+                await page.emulateMedia({ media: 'print' });
+                const ink = await page
+                  .locator('main')
+                  .evaluate((main) =>
+                    [
+                      main,
+                      ...main.querySelectorAll('h1, caption, td, th, [data-bn="bn-note"], [data-bn="bn-badge"]'),
+                    ].map((el) => getComputedStyle(el).color),
+                  );
+                // Most printers omit backgrounds. The paper palette must remain
+                // readable regardless of the screen setting.
+                expect(await page.locator('html').evaluate((el) => getComputedStyle(el).colorScheme)).toBe('light');
+                if (colorScheme === 'light') paper.set(state, ink);
+                else expect(ink, label).toEqual(paper.get(state));
+                expect(await print.isVisible(), label).toBe(false);
+                expect(await fits(), label).toBe(true);
+                const printed = await page.locator('main').innerText();
+                expect(printed.trim(), label).toBe(text.replace('Print / Save as PDF', '').trim());
+                await page.screenshot({
+                  fullPage: true,
+                  path: fileURLToPath(
+                    new URL('../../../dist/audit/hipower-invoice/' + label + '-print.png', import.meta.url),
+                  ),
+                });
+                const pdf = await page.pdf({
+                  format: 'Letter',
+                  tagged: true,
+                  path: fileURLToPath(
+                    new URL('../../../dist/audit/hipower-invoice/' + label + '-print.pdf', import.meta.url),
+                  ),
+                });
+                expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+                await page.emulateMedia({ media: 'screen' });
+              }
+            } else {
+              expect(text, label).toContain(reference);
+              const manual = state === 'manual' || state === 'multiple' || state === 'credit';
+              const total = credited ? '280.01 USD' : '300.00 USD';
+              const recorded =
+                state === 'refunded' ? 'Original payment 300.00 USD · Refunded' : total + ' · Succeeded';
+              if (key === 'operator') {
+                expectWork(text, work, label);
+                const disclosure = page.locator('main summary').filter({ hasText: 'Invoice details · ' + number });
+                expect(text, label).toContain(
+                  'Payment records · ' + (manual ? 'Unknown' : state === 'refunded' ? 'Refunded' : 'Succeeded'),
+                );
+                expect(text, label).toContain(
+                  state === 'withdrawn' ? 'Contact withdrawn' : 'Email consent recorded',
+                );
+                expect(await page.locator('details[open]').count(), label).toBe(0);
+                if (touch) await disclosure.tap();
+                else {
+                  for (
+                    let i = 0;
+                    i < 12 && !(await disclosure.evaluate((el) => el === document.activeElement));
+                    i++
+                  ) {
+                    await page.keyboard.press('Tab');
+                  }
+                  expect(
+                    await disclosure.evaluate(
+                      (el) => el === document.activeElement && el.matches(':focus-visible'),
+                    ),
+                    label,
+                  ).toBe(true);
+                  await page.keyboard.press('Enter');
+                }
+                const shown = await page.locator('main details[open]').innerText();
+                expect(shown, label).toContain(issuedLabel);
+                expect(shown, label).toContain('Invoice total · ' + total);
+                expect(shown, label).toContain('Line subtotal · ' + total);
+                if (credited) expect(shown, label).toContain('2 lines match the invoice total');
+                expect(shown, label).toContain(manual ? 'No linked payment records' : recorded);
+                if (state === 'refunded') expect(shown, label).toContain('Refund amount unavailable');
+                // Keep the sticky navigation at the top of full-page captures.
+                await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+              } else if (state === 'withdrawn') {
+                expectNoWork(text, work, label);
+                expect(text, label).not.toContain(issuedLabel);
+                expect(text, label).not.toContain('Invoice number');
+                expect(text, label).toContain('You withdrew permission for this request.');
+                expect(text, label).not.toMatch(/Recorded payments|300\.00 USD/);
+              } else {
+                expectWork(text, work, label);
+                expect(text, label).toContain(workTitle);
+                expect(text, label).toContain('Recorded duration');
+                expect(text, label).toContain('Invoice number · ' + invoiceNumber);
+                expect(text, label).toContain(issuedLabel);
+                expect(text, label).toContain('Invoice total · ' + total);
+                expect(text, label).toContain(comparison(credited));
+                expect(text, label).toContain(manual ? 'No payment records are linked' : recorded);
+              }
+            }
+            expect(unexpected, label).toEqual([]);
+            const capture = 'hipower-invoice/' + label;
+            await page.screenshot({
+              fullPage: true,
+              path: fileURLToPath(new URL('../../../dist/audit/' + capture + '.png', import.meta.url)),
+            });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label).toBe(
+              true,
+            );
+          }
+        await page.close();
+      }
+    expect(paper.size).toBe(frames.length);
+  } finally {
+    await browser.close();
+  }
+}
+
+it.each(['confirm', 'manual', 'direct finish', 'credit'])(
+  'merchant and customer evidence for one linked booking, %s',
+  async (action) => {
+    const cleanup = [];
+    const credited = action === 'credit',
+      withPayment = action === 'confirm';
+    const workspaceId = 'test-business';
+    const user = { workspaceId, id: 'tester', role: 'owner' };
+    try {
+      const site = await requestFixture(
+        {
+          after: (cb) => cleanup.unshift(cb),
+          mock: {
+            method(target, key, fn) {
+              const spy = vi.spyOn(target, key).mockImplementation(fn);
+              cleanup.unshift(() => spy.mockRestore());
+            },
+          },
+        },
+        { approved: false },
+      );
+      const configured = await workspaceRouter.fetch(
+        Object.assign(
+          new Request(api + '/api/workspace', {
+            method: 'PATCH',
+            headers: { origin: portal, 'content-type': 'application/json' },
+            body: JSON.stringify({ name: merchantName, logoUrl: credited ? merchantImage : null }),
+          }),
+          { workspaceId, user },
+        ),
+        { DB: site.env.GREENPUT_DB, ENVIRONMENT: 'test' },
+      );
+      expect(configured.status).toBe(200);
+      expect((await configured.json()).data.name).toBe(merchantName);
+      // Choose the synthetic terms before consent. The appointment is more
+      // than a day out, so the one-hour unit-test grant would have expired.
+      const day = 24 * 60 * 60 * 1000;
+      site.portal.prepare('UPDATE consumer_data_policies SET access_ms=?,retention_ms=?').run(4 * day, 5 * day);
+
+      await site.grant();
+      const original = (await site.estimate()).target;
+      replaceEstimate(site.portal);
+      expect((await site.visit()).status).toBe(404);
+      site.env.HIPOWER_SERVICE_RELEASES.publications = { [service]: 'next-publication' };
+      expect((await site.open(original)).response.status).toBe(409);
+      const revision = 'next-fsm';
+      const path = await submit(site);
+      const list = await site.open(path);
+      expect(list.html).toContain('$285.00 to $315.00');
+      const reference = list.html.match(/Request reference · [0-9A-F]{4}(?:-[0-9A-F]{4}){2}/)?.[0];
+      const { book, start } = await choose(site, path);
+      const jobs = (view = '') => site.get('admin.' + origin + '/jobs' + (view ? '?view=' + view : ''));
+      expect(reference).toBeTruthy();
+      site.env.HIPOWER_JOBS_ENABLED = 'true';
+      const queued = await (await jobs('requests')).text();
+      for (const field of [reference, serviceName, 'Email consent recorded', 'Lead status · Qualified']) {
+        expect(queued).toContain(field);
+      }
+      const count = (table) => site.portal.prepare('SELECT count(*) AS n FROM ' + table).get().n;
+      expect(count('lead_meter_events')).toBe(0);
+      expect((await book()).status).toBe(303);
+      expect((await book()).status).toBe(303);
+      expect(count('jobs')).toBe(1);
+      expect(count('lead_meter_events')).toBe(1);
+      expect(count('consent_records')).toBe(1);
+      expect(count('consumer_service_requests')).toBe(1);
+      // Even the exact internal session reference is never a public quote capability.
+      const session = site.portal.prepare('SELECT id FROM pricing_quote_sessions').get();
+      const legacy = await publicIntakeRouter.fetch(
+        new Request(api + '/api/public/intake/sessions/' + session.id),
+        { DB: site.env.GREENPUT_DB, ENVIRONMENT: 'test' },
+      );
+      expect(legacy.status).toBe(404);
+      const legacySite = await handleQuoteRequest(
+        new Request('https://fixture.greenput.com/quote/s/' + session.id),
+        { DB: site.env.GREENPUT_DB, ENVIRONMENT: 'test' },
+        { ...workspace, id: workspaceId },
+      );
+      expect(legacySite.kind).toBe('none');
+      expect(
+        site.portal.prepare('SELECT fsm_version_id,quote_low,quote_high FROM pricing_quote_sessions').get(),
+      ).toMatchObject({ fsm_version_id: revision, quote_low: 285, quote_high: 315 });
+      const requestId = path.split('/').at(-1);
+      const job = site.portal
+        .prepare(
+          `SELECT j.* FROM jobs j JOIN consumer_service_bookings b ON b.job_id=j.id
+        JOIN consumer_service_requests r ON r.id=b.request_id AND r.customer_id=j.customer_id
+        WHERE r.id=? AND r.session_id=? AND r.revision_id=?`,
+        )
+        .get(requestId, session.id, revision);
+      expect(job).toMatchObject({
+        workspace_id: workspaceId,
+        customer_id: 'linked',
+        total: 30000,
+        status: 'scheduled',
+      });
+      expect(Date.parse(job.scheduled_start)).toBe(Date.parse(start));
+      // Distinguish the original appointment from the merchant's recorded
+      // work, even after invoicing and a later manual job status change.
+      const actual = {
+        startUtc: new Date(Date.parse(job.scheduled_start) + 5 * 60000).toISOString(),
+        endUtc: new Date(Date.parse(job.scheduled_end) - 2 * 60000).toISOString(),
+      };
+      const work = { utc: slotLabel(actual, 'UTC'), duration: visitLength(actual) };
+      expect(work.duration).toBe('83 minutes');
+      const number = 'Job #' + job.job_number.replace(/^#/, '');
+      const scheduled = await (await jobs()).text();
+      expect(scheduled).toContain(number + ' · Scheduled');
+      expect(scheduled).toContain(reference);
+      expect(await (await jobs('requests')).text()).not.toContain(reference);
+      const env = { DB: site.env.GREENPUT_DB, ENVIRONMENT: 'test' };
+      // Query the protected route with the synthetic platform identity
+      // supplied by its middleware. Job, payment and fee share one fixture.
+      const adminRead = (path) =>
+        adminRouter.fetch(
+          Object.assign(new Request(api + '/api/admin/' + path), {
+            adminSession: { isAdmin: true, adminId: 'fixture', email: 'admin@example.invalid' },
+          }),
+          env,
+        );
+      const finalCents = credited ? 28001 : 30000;
+      const finalPrice = credited ? '280.01' : '300.00';
+      // The existing schema deliberately reports unknown fee totals until
+      // migration 060 supplies reversal evidence. Verify the underlying
+      // linked pending row separately from any aggregate and merchant receipt.
+      const reversals = site.portal
+        .prepare('PRAGMA table_info(lead_meter_events)')
+        .all()
+        .some((column) => column.name === 'refund_status');
+      const platformRecords = async (status, cents = finalCents) => {
+        const response = await adminRead('metrics');
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toContain('no-store');
+        const { data } = await response.json();
+        const none = { count: 0, cents: 0 };
+        expect(data).not.toHaveProperty('revenue');
+        expect(data.jobs).toBe(1);
+        expect(data.records).toEqual({
+          jobValue: { count: 1, cents },
+          customerPayments:
+            status === 'Succeeded' ? { count: 1, cents: finalCents } : status === 'mismatch' ? null : none,
+          pendingFees: reversals ? { count: 1, cents: 500 } : null,
+          paidFees: reversals ? none : null,
+        });
+        expect(
+          site.portal
+            .prepare('SELECT workspace_id,job_id,price_usd,status,payment_status FROM lead_meter_events')
+            .all(),
+        ).toEqual([
+          { workspace_id: workspaceId, job_id: job.id, price_usd: 5, status: 'pending', payment_status: null },
+        ]);
+        return data;
+      };
+      await platformRecords(null, 30000);
+      const transition = (suffix, body) =>
+        jobsRouter.fetch(
+          Object.assign(
+            new Request(api + '/api/jobs/' + job.id + suffix, {
+              method: body ? 'PATCH' : 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body ?? {}),
+            }),
+            { workspaceId, user },
+          ),
+          env,
+        );
+      const invoice = () =>
+        jobsRouter.fetch(
+          Object.assign(new Request(api + '/api/jobs/' + job.id + '/invoice'), { workspaceId, user }),
+          env,
+        );
+      let share, issuedLabel;
+      const invoiceNumber = job.job_number;
+      const invoices = async (marked) => {
+        const documents = [];
+        for (const response of [await invoice(), await invoiceSite.fetch(new Request(share), env)]) {
+          expect(response.status).toBe(200);
+          expect(response.headers.get('cache-control')).toContain('no-store');
+          const html = await response.text();
+          expect(html).toContain('<dt>Invoice No</dt><dd>' + invoiceNumber + '</dd>');
+          expect(html).not.toContain(reference);
+          expect(html).toContain('Sample Client');
+          expect(html).toContain('<strong>' + merchantName + '</strong>');
+          expect(html.includes(merchantImage)).toBe(credited);
+          expect(html).not.toMatch(/Booked by the homeowner|<h2>Notes<\/h2>/);
+          expect(html).not.toContain(jobNote);
+          expect(html).not.toMatch(/Additional outlet|Extra receptacle|CO-1002/);
+          expect(html).toContain('<caption data-bn="bn-row"><strong>' + serviceName + '</strong></caption>');
+          expect(html).toContain('<dt>Subtotal</dt><dd>$' + finalPrice + '</dd>');
+          expect(html).toContain('<dt>Invoice total</dt><dd><strong>$' + finalPrice + '</strong>');
+          if (credited) {
+            expect(html).toContain('<caption data-bn="bn-row"><strong>' + creditLine + '</strong></caption>');
+            expect(html).toContain('<td>-$19.99</td>');
+          }
+          expect(html).not.toMatch(/PAID|Total Due|Payment is due|Succeeded|Refunded|Payment records/);
+          expect(html.includes('Job marked paid')).toBe(marked);
+          expect(html.includes('This job status does not confirm a payment.')).toBe(marked);
+          documents.push({ body: html, headers: Object.fromEntries(response.headers) });
+        }
+        expect(documents[0].body).toBe(documents[1].body);
+        const policy = documents[0].headers['content-security-policy'];
+        expect(policy).toMatch(/script-src 'sha256-[A-Za-z0-9+/]+=*';/);
+        expect(documents[1].headers['content-security-policy']).toBe(policy);
+        return documents[1];
+      };
+      const changes = () => site.portal.prepare('SELECT total_changes() AS n').get().n;
+      const histories = async (status, { marked = false, withdrawn = false, lines = credited ? 2 : 1 } = {}) => {
+        const customer = await site.open(path);
+        const before = changes();
+        const operator = await jobs('history');
+        expect(customer.response.status).toBe(200);
+        expect(operator.status).toBe(200);
+        const schedule = await operator.text();
+        expect(changes()).toBe(before);
+        expect(operator.headers.get('cache-control')).toContain('no-store');
+        expect(operator.headers.get('content-security-policy')).toContain("script-src 'none'");
+        expect(schedule).toContain(number + ' · ' + (marked ? 'Marked paid' : 'Invoiced'));
+        expectWork(schedule, work, 'merchant history');
+        expect(schedule.includes('Contact withdrawn')).toBe(withdrawn);
+        expect(schedule.includes('Email consent recorded')).toBe(!withdrawn);
+        expect(schedule).not.toMatch(/Sample Client|sample@example|test-business/);
+        for (const id of [job.id, session.id, requestId]) expect(schedule).not.toContain(id);
+        expect(schedule).toContain('Payment records · ' + (status ?? 'Unknown'));
+        const details =
+          schedule.match(/<details data-bn="accordion" data-variant="default">[\s\S]*?<\/details>/g) ?? [];
+        expect(details).toHaveLength(1);
+        const [evidence] = details;
+        expect(evidence).toContain('<summary>Invoice details · ' + number + disclosureIcon('down') + '</summary>');
+        expect(evidence).toContain(issuedLabel);
+        expect(evidence).toContain('Invoice total · ' + finalPrice + ' USD');
+        expect(evidence).toContain('Line subtotal · ' + finalPrice + ' USD');
+        expect(evidence).toContain((lines === 1 ? '1 line matches' : '2 lines match') + ' the invoice total');
+        expect(evidence).toContain(
+          'Balance, void status and settlement are unverified. GreenPut fees are separate.',
+        );
+        expect(evidence).not.toMatch(
+          /Totals differ|Invoice issue time unknown|Payment details unavailable|Earlier job payment/,
+        );
+        expect(customer.html).toContain(marked ? 'Job marked paid' : 'Invoiced');
+        const token = site.portal.prepare('SELECT invoice_token FROM jobs WHERE id=?').get(job.id).invoice_token;
+        for (const html of [schedule, customer.html]) {
+          expect(html).toContain(reference);
+          expect(html.includes('This job status does not confirm a payment.')).toBe(marked);
+          expect(html).not.toContain(token);
+          expect(html).not.toContain(creditLine);
+          if (status !== 'Succeeded') expect(html).not.toContain('· Succeeded');
+        }
+        if (withdrawn) {
+          expectNoWork(customer.html, work, 'withdrawn receipt');
+          expect(customer.html).not.toContain(issuedLabel);
+          expect(customer.html).not.toContain('Invoice number');
+          expect(customer.html).toContain('You withdrew permission for this request.');
+          expect(customer.html).not.toMatch(/Recorded payments|300\.00 USD/);
+        } else {
+          expectWork(customer.html, work, 'customer receipt');
+          expect(customer.html).toContain(workTitle);
+          expect(customer.html).toContain('Recorded duration');
+          expect(customer.html).toContain('Invoice number · ' + invoiceNumber);
+          expect(customer.html).toContain(issuedLabel);
+          expect(customer.html).toContain('$285.00 to $315.00');
+          expect(customer.html).toContain('Invoice total · ' + finalPrice + ' USD');
+          expect(customer.html).toContain(comparison(credited));
+        }
+        for (const html of withdrawn ? [evidence] : [evidence, customer.html]) {
+          const amounts = html.match(/[\d,]+\.\d\d USD · [A-Za-z]+/g) ?? [];
+          expect(amounts).toEqual(status ? [finalPrice + ' USD · ' + status] : []);
+          if (status === 'Refunded') {
+            expect(html).toContain('Original payment ' + finalPrice + ' USD · Refunded');
+            expect(html).toContain('Refund amount unavailable');
+          }
+        }
+        if (!status) {
+          expect(evidence).toContain('No linked payment records');
+          expect(customer.html).toContain('No payment records are linked to this appointment.');
+        }
+        return {
+          operator: { body: schedule, headers: Object.fromEntries(operator.headers) },
+          customer: { body: customer.html, headers: Object.fromEntries(customer.response.headers) },
+        };
+      };
+      const frames = [];
+      const review = async (state, status, options) => {
+        await platformRecords(status);
+        const views = await histories(status, { marked: true, ...options });
+        const document = await invoices(true);
+        frames.push({
+          state,
+          reference,
+          number,
+          invoiceNumber,
+          issuedLabel,
+          work,
+          views: { invoice: document, ...views },
+        });
+        return document.body;
+      };
+      vi.useFakeTimers({ toFake: ['Date'] });
+      site.env.HIPOWER_PAYMENT_HISTORY_ENABLED = 'true';
+      try {
+        if (action === 'direct finish') {
+          site.env.HIPOWER_WORK_RECEIPT_ENABLED = 'true';
+          site.env.HIPOWER_INVOICE_REVIEW_ENABLED = 'true';
+          vi.setSystemTime(new Date(actual.endUtc));
+          const changed = await transition('', { status: 'completed', actualEnd: actual.endUtc });
+          expect(changed.status).toBe(200);
+          expect(site.portal.prepare('SELECT actual_start,actual_end FROM jobs WHERE id=?').get(job.id)).toEqual({
+            actual_start: null,
+            actual_end: actual.endUtc,
+          });
+          expect((await transition('/invoice')).status).toBe(200);
+          for (const text of [(await site.open(path)).html, await (await jobs('history')).text()]) {
+            expect(text).toContain('Recorded finish');
+            expect(text).toContain(actual.endUtc.replace('T', ' ').replace('.000Z', ' UTC'));
+            expect(text).toContain('Duration unavailable');
+            expect(text).not.toMatch(/Recorded duration|Recorded work time unavailable/);
+            expect(text).toContain('Invoice total · 300.00 USD');
+          }
+          expect(count('jobs')).toBe(1);
+          expect(count('lead_meter_events')).toBe(1);
+          expect(count('payments')).toBe(0);
+          return;
+        }
+        for (const [status, field, time] of [
+          ['in_progress', 'actualStart', actual.startUtc],
+          ['completed', 'actualEnd', actual.endUtc],
+        ]) {
+          vi.setSystemTime(new Date(time));
+          const changed = await transition('', { status, [field]: time });
+          expect(changed.status).toBe(200);
+          expect((await changed.json()).data.status).toBe(status);
+        }
+        expect(site.portal.prepare('SELECT actual_start,actual_end FROM jobs WHERE id=?').get(job.id)).toEqual({
+          actual_start: actual.startUtc,
+          actual_end: actual.endUtc,
+        });
+        expectNoWork((await site.open(path)).html, work, 'customer default');
+        expectNoWork(await (await jobs('history')).text(), work, 'merchant default');
+        site.env.HIPOWER_WORK_RECEIPT_ENABLED = 'true';
+        expectWork((await site.open(path)).html, work, 'customer before invoice');
+        expectWork(await (await jobs('history')).text(), work, 'merchant before invoice');
+        if (action === 'manual') {
+          // Reopening preserves the recorded interval in GreenPut. It cannot
+          // establish a second visit or remain visible as completed work.
+          expect((await transition('', { status: 'in_progress' })).status).toBe(200);
+          expectNoWork((await site.open(path)).html, work, 'reopened job');
+          expectNoWork(await (await jobs('history')).text(), work, 'reopened history');
+          expect((await transition('', { status: 'completed' })).status).toBe(200);
+          const finished = (await site.open(path)).html;
+          expectWork(finished, work, 'completed again');
+          expect(finished.split('Recorded duration')).toHaveLength(2);
+        }
+        expect((await invoice()).status).toBe(400);
+        if (credited) {
+          // A separate booking returns unused materials. The original estimate
+          // stays on file while an approved, signed line revises the invoice.
+          const change = (path, body = {}) =>
+            changeOrdersRouter.fetch(
+              Object.assign(
+                new Request(api + '/api/change-orders/' + path, {
+                  method: 'POST',
+                  headers: { 'content-type': 'application/json' },
+                  body: JSON.stringify(body),
+                }),
+                { workspaceId, user },
+              ),
+              env,
+            );
+          const proposed = await change('', {
+            jobId: job.id,
+            title: 'Material credit',
+            lineItems: [{ description: 'Unused conduit', quantity: 1.5, unitPrice: -1333 }],
+          });
+          expect(proposed.status).toBe(201);
+          const { data: order } = await proposed.json();
+          expect(order).toMatchObject({
+            jobId: job.id,
+            status: 'proposed',
+            number: 'CO-1001',
+            totalBefore: 30000,
+            priceDelta: -1999,
+          });
+          await platformRecords(null, 30000);
+          const approve = () => change(order.id + '/approve');
+          expect((await approve()).status).toBe(200);
+          expect((await approve()).status).toBe(409);
+          expect(
+            site.portal
+              .prepare(
+                `SELECT total_after FROM change_order_events
+            WHERE workspace_id=? AND change_order_id=? AND action='approved'`,
+              )
+              .all(workspaceId, order.id),
+          ).toEqual([{ total_after: 28001 }]);
+          expect(
+            site.portal
+              .prepare(
+                `SELECT quantity,unit_price,total FROM job_line_items
+            WHERE job_id=? AND description=?`,
+              )
+              .all(job.id, creditLine),
+          ).toEqual([{ quantity: 1.5, unit_price: -1333, total: -1999 }]);
+          expect(
+            site.portal
+              .prepare('SELECT quote_low,quote_high FROM pricing_quote_sessions WHERE id=?')
+              .get(session.id),
+          ).toEqual({ quote_low: 285, quote_high: 315 });
+          await platformRecords(null);
+        }
+        // Editing a job note through the normal staff action must not turn
+        // it into a line on either invoice, even after sharing the document.
+        const saveNote = async (note) => {
+          const edit = await transition('', { notes: note });
+          expect(edit.status).toBe(200);
+          expect(
+            site.portal.prepare('SELECT notes FROM jobs WHERE id=? AND workspace_id=?').get(job.id, workspaceId)
+              .notes,
+          ).toBe(note);
+        };
+        if (action === 'credit') await saveNote(jobNote);
+        for (const [operation, status] of [
+          ['invoice', 'invoiced'],
+          ['paid', 'paid'],
+        ]) {
+          vi.setSystemTime(Date.now() + 60000);
+          const attempt = () => transition('/' + operation);
+          const results = await Promise.all([attempt(), attempt()]);
+          expect(results.map((r) => r.status).sort(), operation).toEqual([200, 409]);
+          const accepted = await results.find((r) => r.ok).json();
+          expect(accepted.data.status).toBe(status);
+          {
+            const refused = await results.find((r) => !r.ok).json();
+            expect(refused.error.code).toBe('INVALID_TRANSITION');
+          }
+          expect((await attempt()).status).toBe(400);
+          if (operation === 'invoice') {
+            const issued = site.portal.prepare('SELECT * FROM jobs WHERE id=?').get(job.id);
+            expect(Date.parse(issued.invoiced_at)).toBeGreaterThan(Date.parse(issued.actual_end));
+            issuedLabel =
+              'Issued ' +
+              new Date(issued.invoiced_at).toLocaleString('en-US', {
+                timeZone: 'UTC',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZoneName: 'short',
+              });
+            expect(issued.total).toBe(finalCents);
+            expect(count('job_line_items')).toBe(credited ? 2 : 1);
+            share = accepted.share.url;
+            const original = await invoices(false);
+            if (action === 'credit') {
+              await saveNote(jobNote + ' revised');
+              expect((await invoices(false)).body).toBe(original.body);
+              expect((await site.open(path)).html).not.toContain(jobNote);
+            }
+            expect(count('payments')).toBe(0);
+            // Enabling the receipt does not disclose amounts to the merchant.
+            const summary = await (await jobs('history')).text();
+            expect(summary).toContain(number + ' · Invoiced');
+            expectWork(summary, work, 'merchant without invoice review');
+            expect(summary).not.toMatch(/Invoice details|USD/);
+            site.env.HIPOWER_INVOICE_REVIEW_ENABLED = 'true';
+            await histories(null);
+            vi.setSystemTime(Date.now() + 60000);
+            if (withPayment) {
+              await exercisePayment(site, issued, user, async (status) => {
+                // One case changes the customer link on a succeeded row.
+                const mismatched =
+                  !status && site.portal.prepare("SELECT id FROM payments WHERE status='succeeded'").get();
+                await platformRecords(mismatched ? 'mismatch' : status);
+                return histories(status);
+              });
+              expect((await invoices(false)).body).toBe(original.body);
+            }
+            if (action === 'confirm') {
+              site.env.HIPOWER_WORK_RECEIPT_ENABLED = 'false';
+              const justPayments = (await site.open(path)).html;
+              expectNoWork(justPayments, work, 'customer with payment history only');
+              expect(justPayments).toContain('300.00 USD · Succeeded');
+              expect(justPayments).not.toMatch(/Invoice total ·|Invoice number/);
+              expect(justPayments).not.toContain(issuedLabel);
+              const justInvoice = await (await jobs('history')).text();
+              expectNoWork(justInvoice, work, 'merchant with invoice review only');
+              expect(justInvoice).toContain('Invoice total · 300.00 USD');
+              site.env.HIPOWER_WORK_RECEIPT_ENABLED = 'true';
+              site.env.HIPOWER_PAYMENT_HISTORY_ENABLED = 'false';
+              const justWork = (await site.open(path)).html;
+              expectWork(justWork, work, 'customer without payment history');
+              expect(justWork).toContain('Invoice number · ' + invoiceNumber);
+              expect(justWork).toContain(issuedLabel);
+              expect(justWork).toContain('Invoice total · 300.00 USD');
+              expect(justWork).not.toMatch(/Recorded payments|300\.00 USD · Succeeded/);
+              expect(await (await jobs('history')).text()).toContain('300.00 USD · Succeeded');
+              site.env.HIPOWER_PAYMENT_HISTORY_ENABLED = 'true';
+              site.env.HIPOWER_INVOICE_REVIEW_ENABLED = 'false';
+              const hidden = await (await jobs('history')).text();
+              expectWork(hidden, work, 'merchant with invoice review paused');
+              expect(hidden).toContain('Payment records · Succeeded');
+              expect(hidden).not.toMatch(/Invoice details|USD/);
+              expect((await site.open(path)).html).toContain('300.00 USD · Succeeded');
+              site.env.HIPOWER_INVOICE_REVIEW_ENABLED = 'true';
+              const operator = site.env.GREENPUT_PROVIDER_OPERATOR;
+              site.env.GREENPUT_PROVIDER_OPERATOR = { ...operator, workspaceId: 'other' };
+              expect((await jobs('history')).status).toBe(404);
+              site.env.GREENPUT_PROVIDER_OPERATOR = operator;
+              site.portal.exec('SAVEPOINT demotion');
+              try {
+                site.portal
+                  .prepare("UPDATE users SET role='admin' WHERE id=? AND workspace_id=?")
+                  .run(user.id, workspaceId);
+                expect((await jobs('history')).status).toBe(403);
+              } finally {
+                site.portal.exec('ROLLBACK TO demotion; RELEASE demotion');
+              }
+            }
+          }
+        }
+        if (action === 'confirm') {
+          const marked = await review('retried', 'Succeeded');
+          site.portal.exec('SAVEPOINT after_mark');
+          try {
+            site.portal.prepare("UPDATE payments SET status='refunded' WHERE job_id=?").run(job.id);
+            expect(await review('refunded', 'Refunded')).toBe(marked);
+          } finally {
+            site.portal.exec('ROLLBACK TO after_mark; RELEASE after_mark');
+          }
+          const receipt = await site.open(path);
+          expect((await receipt.post('withdraw')).status).toBe(303);
+          expect(await review('withdrawn', 'Succeeded', { withdrawn: true })).toBe(marked);
+          expect(
+            site.portal
+              .prepare(
+                `SELECT c.revoke_source FROM consent_records c
+            JOIN consumer_service_requests r ON r.consent_id=c.id WHERE r.id=?`,
+              )
+              .get(requestId).revoke_source,
+          ).toBe('consumer_account');
+        } else if (credited) {
+          await review('credit', null);
+        } else {
+          await review('manual', null);
+          // Keep the same job and total. Roll back the two-line layout fixture.
+          site.portal.exec('SAVEPOINT invoice_layout');
+          try {
+            site.portal
+              .prepare('UPDATE job_line_items SET unit_price=15000,total=15000 WHERE job_id=?')
+              .run(job.id);
+            site.portal
+              .prepare(
+                `INSERT INTO job_line_items(id,job_id,description,quantity,unit_price,total)
+              VALUES ('sample-line',?,?,3,5000,15000)`,
+              )
+              .run(job.id, extendedService);
+            await review('multiple', null, { lines: 2 });
+          } finally {
+            site.portal.exec('ROLLBACK TO invoice_layout; RELEASE invoice_layout');
+          }
+        }
+        expect((await site.open('/requests')).html).toContain('Job marked paid');
+        expect(count('payments')).toBe(withPayment ? 1 : 0);
+      } finally {
+        vi.useRealTimers();
+      }
+      if (browserReview) await inspectInvoices(frames, site);
+      expect(
+        site.portal
+          .prepare('SELECT total_job_value,job_count FROM customers WHERE workspace_id=? AND id=?')
+          .get(workspaceId, job.customer_id),
+      ).toMatchObject({ total_job_value: finalCents, job_count: 1 });
+      expect(
+        site.portal
+          .prepare(
+            `SELECT action FROM activity_log WHERE workspace_id=? AND entity_type='job'
+        AND entity_id=? AND action IN ('invoiced','paid') ORDER BY action`,
+          )
+          .all(workspaceId, job.id),
+      ).toEqual([{ action: 'invoiced' }, { action: 'paid' }]);
+      expect(count('lead_meter_events')).toBe(1);
+      expect(
+        site.portal
+          .prepare('SELECT workspace_id,job_id,price_usd,status,payment_status FROM lead_meter_events')
+          .get(),
+      ).toEqual({
+        workspace_id: workspaceId,
+        job_id: job.id,
+        price_usd: 5,
+        status: 'pending',
+        payment_status: null,
+      });
+    } finally {
+      for (const close of cleanup) await close();
+    }
+  },
+  browserReview ? 120000 : 10000,
+);

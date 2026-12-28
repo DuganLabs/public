@@ -30,16 +30,17 @@ const accountActions = {
   download: 'Download used', correct: 'Account name corrected', erase: 'Account erasure step processed',
 };
 
-function requestHistory({ requests, requestsUnavailable, requestsLimited }) {
+function requestHistory({ requests, requestsUnavailable, requestsLimited }, hasServiceRequests = false) {
   const notes = [];
   if (requestsLimited) notes.push('Showing up to five requests, with outstanding releases first.');
   if (requestsUnavailable) notes.push('Some statuses are unavailable. Check again before submitting another request.');
-  if (!requests.length && !requestsUnavailable) notes.push('No requests to show for this verified account.');
+  if (!requests.length && !requestsUnavailable) notes.push(hasServiceRequests
+    ? 'No requests about your account data.' : 'No requests to show for this verified account.');
   if (requests.some(item => item.accountAction === 'erase')) {
     notes.push('Some records may be retained. Account processing is separate from the final request decision.');
   }
   return {
-    title: 'Request status', description: notes.join(' '),
+    title: hasServiceRequests ? 'Data request status' : 'Request status', description: notes.join(' '),
     rows: requests.map(item => ({
       title: requestTypes[item.type] + ' · ' + requestStates[item.status],
       detail: ['Submitted ' + time(Date.parse(item.requestedAt)),
@@ -118,7 +119,7 @@ export function accountStatusRequest(url, env) {
       || (env.GREENPUT_ACCOUNT_PERMISSIONS_ENABLED === 'true' && url.pathname === '/actions'));
 }
 
-export async function accountStatus(request, env, { tenant, identity, manifest, nonce }) {
+export async function accountStatus(request, env, { tenant, identity, manifest, nonce, loadServiceSummary }) {
   const url = new URL(request.url);
   const action = url.pathname === '/actions';
   if (!accountStatusRequest(url, env) || url.origin !== 'https://account.greenput.com'
@@ -161,10 +162,11 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
   if (permissions) {
     const token = crypto.randomUUID();
     const extra = { ...privateHeaders, 'referrer-policy': 'same-origin' };
-    let parts;
+    let parts, serviceSummary;
     try {
       const overview = await service.account({ consumerId, verifiedIdentity: person }).overview();
-      parts = accountRelationships(overview, { token, invalidPolicy });
+      serviceSummary = await loadServiceSummary?.(overview.connections).catch(() => undefined);
+      parts = accountRelationships(overview, { token, invalidPolicy, serviceSummary });
       extra['set-cookie'] = formCookie + '=' + await formStamp(token, consumerId, person.email_verified_at)
         + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=900';
     } catch {
@@ -178,7 +180,7 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
       WHERE id=? AND email=? AND email_verified_at=?`)
       .bind(consumerId, person.email, person.email_verified_at).first();
     if (!current) return json({ error: 'forbidden' }, 403);
-    const history = bnEnrollmentParts({ sections: [requestHistory(data)] });
+    const history = bnEnrollmentParts({ sections: [requestHistory(data, Boolean(serviceSummary))] });
     const body = bnWorkspace({ manifest, nonce, privateApp: true, title: 'Your account', context: 'GreenPut',
       links: [{ href: '/', label: 'Refresh status' }], content: parts?.content ?? history.content,
       sidebar: parts ? [...history.content, ...parts.sidebar] : [], error });
