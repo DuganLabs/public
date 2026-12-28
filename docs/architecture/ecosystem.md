@@ -45,3 +45,7 @@ The [route configuration](../../services/tenant-site/wrangler.toml) and [private
 4. The product owner verifies the invited journey and separate owner access. A green build of [the sign-in client](https://github.com/DuganLabs/public/pull/572) proves neither that the API enforces invitation eligibility nor that an existing device passkey works.
 
 Keep cross-portfolio acceptance open until the common journeys and each applicable product journey are independently verified.
+
+## T4BS synthetic invitation and player removal
+
+The verified invitation, invite-only game and reviewed player-membership removal implementation merged in [PR 594](https://github.com/DuganLabs/public/pull/594). [Tenant experience evidence](../greenput/tenant-experiences.md) records the exact SQLite and compiled browser acceptance, preserved owner passkey RP, live member check and isolation. This is source-level completion for T940305 and T940206, not permission to enable the play host or use existing production passkeys, data, or routes. The deployed game and public coming-soon site remain unchanged; broader rollout and player history are separate scopes.
