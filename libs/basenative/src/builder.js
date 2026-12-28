@@ -792,6 +792,15 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     }
   }
 
+  // A trusted released publication may add a simple reader choice. This is
+  // not a manifest control and never creates an account, embeds a widget,
+  // personalizes the page or starts a network request.
+  const publication = runtimeHooks.publication?.feed === 'https://' + ctx.siteId + '.com/feed.xml' && !page.meta.noindex
+    ? runtimeHooks.publication : null;
+  if(publication) mainSections.push(bnSection({heading:'Follow this publication', content:html`
+    <p><a href="/feed.xml" type="application/rss+xml">RSS feed</a></p>
+    ${publication.email && page.path!=='/' ? html`<p><a href="/#lead">Choose email updates</a>. Confirm your own address; this does not create an account. Use the unsubscribe link in any email to opt out.</p>` : ''}` }));
+
   const footerProps = {
     siteName: ctx.siteName,
     links: runtimeHooks.legalDocs ?? manifest.navigation?.footer,
@@ -814,6 +823,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     : '';
   const doc = html`<!doctype html>
 <html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${publication ? html`<link rel="alternate" type="application/rss+xml" title="${ctx.siteName}" href="${publication.feed}">` : ''}
 <title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${runtimeHooks.siteIcons === true ? siteIconLinks : ''}<style>${raw(css)}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}</body></html>`;
 

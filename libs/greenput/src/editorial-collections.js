@@ -295,6 +295,20 @@ export function collectionManifest(manifest, path, { registry, now = Date.now(),
   }] };
 }
 
+// Reader choices are derived from the published homepage and its actual
+// reviewed feed. Never synthesize an email relationship from an article.
+export function publicationChannels(manifest, origin, {registry,now=Date.now()}={}) {
+  if (origin !== 'https://' + manifest?.siteId + '.com' || manifest.pages.some(page=>page.path==='/feed.xml')) return null;
+  const home=manifest.pages.find(page=>page.path==='/');
+  const feed=editorialFeed(manifest,origin,{registry,now});
+  if(!home||!feed)return null;
+  const forms=home.sections.filter(section=>section.type==='lead-capture-form');
+  const email=forms.length===1 && forms[0].props?.mode==='email-signup' && forms[0].props.doubleOptIn===true;
+  const index=collectionManifest(manifest,'/articles',{registry,now});
+  const recent=index?.pages.find(page=>page.path==='/articles')?.sections[0]?.props?.items?.slice(0,5)??[];
+  return {feed,email,recent};
+}
+
 export function editorialFeed(manifest, origin, { registry, now = Date.now() } = {}) {
   if (!isEditorialSite(manifest?.siteId) || manifest.pages.find(page=>page.path==='/')?.meta?.noindex) return null;
   const articles = manifest.pages.map(page => editorialRecord(page, manifest.siteId, { now, listed: true, manifest })).filter(Boolean);
