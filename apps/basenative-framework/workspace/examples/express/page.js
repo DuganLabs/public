@@ -359,7 +359,7 @@ export function playgroundPreviewCsp() {
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "img-src 'self' data:",
+    "img-src data:",
     "connect-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
@@ -388,9 +388,11 @@ export function siteSecurityHeaders({ preview = false, version = getAssetVersion
  */
 export function renderPlaygroundPreview() {
   const version = getAssetVersion();
+  // Reuse the canonical artwork, with no image request from the preview.
+  const icon = readFileSync(join(__dirname, 'public', 'favicon.svg')).toString('base64');
   return readFileSync(join(__dirname, 'public', 'playground-preview.html'), 'utf-8')
     .replace(/((?:href|src)=")(\/[^"]+\.(?:css|js))"/g, `$1$2?v=${version}"`)
-    .replace('</head>', () => `  ${importMap(version)}\n  </head>`);
+    .replace('</head>', () => `  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${icon}" />\n  ${importMap(version)}\n  </head>`);
 }
 
 const TEST_SIGNAL_ITEMS = [

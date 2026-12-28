@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // /playground: the CodePen for BaseNative, built into the site. Its
 // chrome is rendered server-side from @basenative/components, and the
@@ -160,5 +161,44 @@ test.describe('Playground', () => {
       page.locator('section[aria-label="Console"] li', { hasText: 'Counter mounted' }),
     ).toBeVisible();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+});
+
+// Independently exercise the real image policy. Other screenshot tests in
+// this suite inherit bypassCSP so they can inject visual-only fixtures.
+// No external request is issued by this test.
+test.describe('Preview tab artwork under browser CSP', () => {
+  test.use({ bypassCSP: false });
+
+  test('the sandboxed preview uses the exact embedded favicon and permits only data images', async ({ page }) => {
+    const requests = [];
+    await page.route('**/favicon.svg?preview-image-policy-fixture', route => {
+      requests.push(route.request().url());
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' });
+    });
+    const response = await page.request.get('/playground/preview');
+    expect(response.headers()['content-security-policy'].split('; ').find(d => d.startsWith('img-src '))).toBe('img-src data:');
+    await page.goto('/playground');
+    const preview = page.locator('iframe#preview');
+    await expect(preview).toHaveAttribute('src', '/playground/preview');
+    await expect(preview).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin');
+    const mark = page.frameLocator('iframe#preview').locator('head link[rel="icon"]');
+    await expect(mark).toHaveCount(1);
+    const href = await mark.getAttribute('href');
+    expect(href).toMatch(/^data:image\/svg\+xml;base64,/);
+    expect(Buffer.from(href.split(',')[1], 'base64')).toEqual(readFileSync(new URL('../../examples/express/public/favicon.svg', import.meta.url)));
+    const outcomes = await mark.evaluate(async (link, data) => {
+      const load = src => new Promise(resolve => {
+        const img = new link.ownerDocument.defaultView.Image();
+        img.onload = () => resolve(img.naturalWidth > 0);
+        img.onerror = () => resolve(false);
+        img.src = src;
+      });
+      const actual = await load(data);
+      const blocked = await load('/favicon.svg?preview-image-policy-fixture');
+      return { actual, blocked };
+    }, href);
+    expect(outcomes).toEqual({ actual: true, blocked: false });
+    expect(requests).toEqual([]);
   });
 });
