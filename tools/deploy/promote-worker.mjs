@@ -125,16 +125,16 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     return bindings;
   }
 
-  async function publicFailure() {
+  async function publicFailure(phase, id) {
     try {
-      if (await verify() !== false) return '';
+      if (await verify(phase, id) !== false) return '';
     } catch (error) {
       return tenantFailure(error) ?? 'Public verification failed.';
     }
     return 'Public verification failed.';
   }
 
-  const preflight = await publicFailure();
+  const preflight = await publicFailure('pre', previous);
   check(!preflight, 'Worker preflight failed. ' + preflight);
   const initial = await inspect(previous);
   const original = await current(previous, previous, null, project === 'gp-tenant-site' ? initial : null);
@@ -167,7 +167,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     try {
       await current(version, version, deployment);
       await inspect(version, initial);
-      diagnostic = await publicFailure();
+      diagnostic = await publicFailure('post', version);
       check(!diagnostic, 'Worker public check failed');
       await current(version, version, deployment);
       return { version, deployment };

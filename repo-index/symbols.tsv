@@ -6742,6 +6742,7 @@ Delta	export	apps/basenative-framework/workspace/packages/evals/types/index.d.ts
 deltaE2000	function	libs/basenative/src/brand.js	137
 deltaE2000	function	tools/brand/color-metrics.mjs	31
 DEMO_WORKSPACE_SLUG	export	apps/greenput-platform/workspace/libs/shared/models/src/demo-workspace.ts	10
+denied	function	tools/deploy/public-check.mjs	12
 DENIED	export	libs/greenput/src/consent-mode.js	42
 DEPOSIT_PATH	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts	36
 DEPOSIT_PATH	export	apps/greenput-platform/workspace/libs/shared/utils/src/share-links.ts	27
@@ -9418,6 +9419,7 @@ maskPhone	export	apps/greenput-platform/workspace/libs/shared/utils/src/index.ts
 maskPhone	function	apps/greenput-platform/workspace/libs/shared/utils/src/phone.ts	167
 maskPhone	function	services/leads/src/preferences.js	114
 match	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
+matches	function	tools/deploy/public-check.mjs	21
 matchRoute	export	apps/basenative-framework/workspace/packages/router/src/index.js	2
 matchRoute	function	apps/basenative-framework/workspace/packages/router/src/match.js	40
 matchRoute	function	apps/basenative-framework/workspace/packages/router/types/index.d.ts	40
@@ -10595,6 +10597,7 @@ proxy	export	apps/basenative-framework/workspace/packages/hmr/src/index.js	13
 ProxyOptions	export	apps/basenative-framework/workspace/packages/hmr/types/index.d.ts	98
 PSEUDONYM_PREFIX	export	services/leads/src/dsar.js	26
 PSEUDONYM_PREFIX	export	services/leads/src/retention.js	217
+publicChecks	function	tools/deploy/public-check.mjs	42
 publicConsentRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/consent.ts	11
 publicIntakeRouter	export	apps/greenput-platform/workspace/apps/api/src/routes/intake.ts	99
 PublicKeyCredentialCreationOptionsJSON	export	apps/greenput-platform/workspace/libs/basenative/auth-webauthn/src/index.ts	35
@@ -10797,6 +10800,7 @@ readVarOf	export	apps/greenput-platform/workspace/libs/shared/pricing/src/index.
 readVarOf	function	apps/greenput-platform/workspace/libs/shared/pricing/src/predicates.ts	15
 REASONS	export	libs/usage/src/collect.js	29
 REASONS	export	libs/usage/src/index.js	2
+receipt	function	tools/deploy/external-proof.mjs	6
 receiptUrlForPaymentIntent	function	apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts	597
 ReceiveBlock	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-billing-gate.ts	49
 ReceiveBlockCode	export	apps/greenput-platform/workspace/apps/api/src/lib/lead-billing-gate.ts	47
@@ -13324,6 +13328,7 @@ verifyCredentials	function	apps/pendingbusiness/private/workspace/worker/src/pla
 verifyDoi	function	services/leads/src/links.js	45
 verifyDsarRequest	function	services/leads/src/dsar.js	427
 verifyEmailToken	function	apps/greenput-platform/workspace/apps/api/src/lib/email-validation.ts	176
+verifyExternal	function	tools/deploy/external-proof.mjs	18
 verifyLink	function	services/leads/src/links.js	20
 verifyOwnerSession	function	libs/basenative/src/auth/webauthn.js	72
 verifyOwnerSession	export	libs/basenative/src/index.js	20
