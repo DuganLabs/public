@@ -9,7 +9,9 @@
  * keeping the browser bundle small (no node-html-parser in client chunks).
  */
 
-import { dismissButton, iconReference } from "../../../../../libs/basenative/src/icon-reference.js";
+import { dismissButton } from "../../../../../libs/basenative/src/icon-reference.js";
+import { bnAccordion } from "../../../../../libs/basenative/src/accordion.js";
+import { raw } from "../../../../../libs/basenative/src/escape.js";
 import { button } from "@basenative/components/button";
 import { alert } from "@basenative/components/alert";
 import { badge } from "@basenative/components/badge";
@@ -127,16 +129,15 @@ export function renderDialog(opts = {}) {
 export function renderAccordion(opts = {}) {
   const id = opts.id || nextId("accordion");
   const items = opts.items ?? [];
-  const exclusiveName = opts.multiple ? "" : ` name="${escapeAttr(id)}"`;
+  const exclusiveName = opts.multiple ? undefined : id;
   const itemsHtml = items.map((item) => {
     const vm = accordion.create({
       summary: item.title,
       bodyHtml: item.content,
       open: Boolean(item.open),
     });
-    const openAttr = vm.open() ? " open" : "";
-    const itemId = item.id ? ` id="${escapeAttr(item.id)}"` : "";
-    return `<details data-bn="accordion-item"${exclusiveName}${itemId}${openAttr}><summary data-bn="accordion-header">${escapeText(vm.summary())}${iconReference("down")}</summary><div data-bn="accordion-content">${vm.bodyHtml()}</div></details>`;
+    return bnAccordion({ kind: "accordion-item", id: item.id, name: exclusiveName,
+      open: vm.open(), summary: vm.summary(), content: raw(vm.bodyHtml()) });
   }).join("");
   return `<div data-bn="accordion" id="${escapeAttr(id)}"${extra(opts.attrs)}>${itemsHtml}</div>`;
 }

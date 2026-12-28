@@ -37,10 +37,9 @@ const rel = (f) => relative(root, f);
 
 describe("@basenative/components adoption", () => {
   it("product views use shared select and disclosure renderers", () => {
-    // The local component bridge is a renderer, not a product view. Tests
+    // The component bridge uses the same native shared renderer; test files
     // intentionally contain fixture markup and are not product route code.
     const offenders = files.filter(f => f.endsWith(".js") && !f.endsWith(".test.js"))
-      .filter(f => !/lib[/\\]bn-components\.js$/.test(f))
       .filter(f => /<(?:select|details)(?:\s|>|\$)/i.test(read(f))).map(rel);
     assert.deepEqual(offenders, [], "Use BaseNative field and accordion renderers in product views");
   });
