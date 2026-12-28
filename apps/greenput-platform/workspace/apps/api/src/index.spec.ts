@@ -120,7 +120,9 @@ describe('private service authoring through the Worker', () => {
     const headers = { cookie: 'gp_session=fixture' };
     const workspace = () => call('/api/workspace', { headers });
     const list = () => call('/api/services', { headers });
-    const preview = (origin = 'https://app.greenput.site') =>
+    const preview = (
+      origin = 'https://greenput-api-staging.greenput.workers.dev',
+    ) =>
       call('/api/services', {
         method: 'POST',
         headers: { ...headers, origin, 'content-type': 'application/json' },
@@ -163,6 +165,8 @@ describe('private service authoring through the Worker', () => {
       (await call('/api/services?workspace=site', { headers })).status,
     ).toBe(404);
     expect((await preview('https://example.com')).status).toBe(403);
+    expect((await preview('https://app.greenput.site')).status).toBe(403);
+    expect((await preview('https://app.greenput.com')).status).toBe(403);
     expect(await (await preview()).json()).toMatchObject({
       data: { appointmentMinutes: 90 },
     });

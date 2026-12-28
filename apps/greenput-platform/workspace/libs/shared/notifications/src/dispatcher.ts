@@ -57,14 +57,15 @@ export type NotificationEvent =
  * and ungated (marketing contact, and any other caller that does not
  * inject one). A hook that returns `USAGE_EXHAUSTED` or `SEND_FAILED`
  * does not send, and the dispatcher delivers the same notice by email
- * so it is not dropped. Push has no transport, so email is that delivery.
+ * so it is not dropped. A disabled delivery channel cannot initiate a
+ * fallback. Push has no transport, so email is that delivery.
  */
 export interface SmsBillingHook {
   send(args: { workspaceId: string; to: string; body: string }): Promise<
     | { ok: true; sid?: string | null }
     | {
         ok: false;
-        reason: 'USAGE_EXHAUSTED' | 'SEND_FAILED';
+        reason: 'USAGE_EXHAUSTED' | 'SEND_FAILED' | 'DELIVERY_DISABLED';
         error?: string;
       }
   >;
@@ -307,7 +308,12 @@ async function deliverSms(
     error: result.error ?? result.reason,
   });
 
-  if (params.emailAlreadyQueued || !params.emailFallback) return;
+  if (
+    result.reason === 'DELIVERY_DISABLED' ||
+    params.emailAlreadyQueued ||
+    !params.emailFallback
+  )
+    return;
   const email = params.emailFallback;
   await sendAndLog(env, {
     workspaceId: params.workspaceId,

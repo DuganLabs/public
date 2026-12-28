@@ -32,11 +32,23 @@ describe('documentLocation', () => {
     ).resolves.toBe('https://demo.greenput.com/quote?flow=panel');
   });
 
-  it('uses the staging domain for a staging host', async () => {
-    await expect(
-      documentLocation('greenput.site', '/invoice', '', {}),
-    ).resolves.toBe('https://demo.greenput.site/invoice');
-  });
+  it.each(['greenput.site', 'greenput-staging.pages.dev', 'unknown.example'])(
+    'does not redirect staged documents from %s',
+    async (hostname) => {
+      await expect(
+        documentLocation(
+          hostname,
+          '/invoice/' + ID,
+          '',
+          db({
+            slug: 'fixture',
+            custom_hostname: 'www.tenant.example',
+            custom_domain_status: 'active',
+          }),
+        ),
+      ).resolves.toBeNull();
+    },
+  );
 
   it('sends a proposal to the workspace that owns it', async () => {
     await expect(

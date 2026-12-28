@@ -71,14 +71,27 @@ export function eligible(target, files) {
   return changed ? 'eligible' : 'unchanged';
 }
 
+// Dedicated stage archives contain only the compiled module. Production never
+// consumes them; both JS selection and the Python verifier prefer this exact
+// name only for public staging. Never guess membership of a generic archive.
+export function retainedArtifact(context, target, artifacts) {
+  check(context.root === rootTargets.has(target), 'Wrong artifact family');
+  if (target === 'gp-tenant-site') {
+    if (artifacts.some(a => a.name.startsWith('t4bs-review-'))) return null;
+    const proofs=artifacts.filter(a=>a.name==='tenant-product-review-'+context.source+'-1');
+    if(proofs.length!==1||proofs[0].expired||!/^sha256:[a-f0-9]{64}$/.test(proofs[0].digest)) return null;
+  }
+  const label = target === 'gp-tenant-site-staging' ? 'public-stage-' + context.source : context.root ? 'dist-' + context.source : target === 'greenput-api' ? 'worker-bundle' : 'platform-dist';
+  const matches = artifacts.filter(a => a.name === label);
+  if (matches.length !== 1 || matches[0].expired || !/^sha256:[a-f0-9]{64}$/.test(matches[0].digest)) return null;
+  return matches[0].digest.slice(7);
+}
 export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release }) {
   check(mode === 'production' || mode === 'staging', 'Unknown release mode');
   const result = [];
   if (mode === 'staging' && !context.root) return result;
   const targets = mode === 'staging' ? ['gp-tenant-site-staging'] : context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
   for (const target of targets) {
-    const archive = await artifact(target);
-    if (!archive) { result.push({ target, status: 'held: no eligible artifact' }); continue; }
     if (!await current()) { result.push({ target, status: 'held: main advanced' }); break; }
     const active = await pin(target);
     if (active.source === context.source) { result.push({ target, status: 'unchanged' }); continue; }
@@ -86,6 +99,8 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
       const status = eligible(target === 'gp-tenant-site-staging' ? 'gp-tenant-site' : target, await changes(active.source));
       if (status !== 'eligible') { result.push({ target, status }); continue; }
     }
+    const archive = await artifact(target);
+    if (!archive) { result.push({ target, status: 'held: eligible source has no verified artifact' }); continue; }
     if (target === 'greenput-app') {
       const api = await pin('greenput-api');
       if (api.source !== context.source && eligible('greenput-api', await changes(api.source)) !== 'unchanged') {
@@ -119,15 +134,7 @@ async function automatic(mode, env) {
   };
   const pool = await gh('actions/runs/' + run + '/artifacts?per_page=100');
   check(pool.artifacts?.length === pool.total_count, 'Incomplete artifact inventory');
-  const artifact = async target => {
-    check(context.root === rootTargets.has(target), 'Wrong artifact family');
-    // The game/tenant co-selected Worker remains under the separate Pages review.
-    if (target === 'gp-tenant-site' && pool.artifacts.some(a => a.name.startsWith('t4bs-review-'))) return null;
-    const label = context.root ? 'dist-' + source : target === 'greenput-api' ? 'worker-bundle' : 'platform-dist';
-    const matches = pool.artifacts.filter(a => a.name === label);
-    if (matches.length !== 1 || matches[0].expired || !/^sha256:[a-f0-9]{64}$/.test(matches[0].digest)) return null;
-    return matches[0].digest.slice(7);
-  };
+  const artifact = async target => retainedArtifact(context, target, pool.artifacts);
   const pin = async target => {
     if (workerTargets.has(target)) {
       const base = '/workers/scripts/' + target;

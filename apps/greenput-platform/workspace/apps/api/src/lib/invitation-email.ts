@@ -135,7 +135,9 @@ export async function emailTeamInvitation(
   if (existing !== 'not_requested') return { ok: true, status: existing };
   // Only the existing configured transactional SendGrid path; no staging,
   // no fallback to a mock success, and no new runtime settings or secrets.
+  const origin = appOrigin(env);
   if (
+    !origin ||
     env.ENVIRONMENT !== 'production' ||
     !env.EMAIL_FROM ||
     !env.SENDGRID_API_KEY ||
@@ -219,7 +221,7 @@ export async function emailTeamInvitation(
       .run();
     return { ok: false, reason: 'CLOSED' };
   }
-  const share = inviteShareLink(appOrigin(env, null), params.token, {
+  const share = inviteShareLink(origin, params.token, {
     businessName: row.workspace_name,
     inviteeFirstName: row.first_name,
     expiresAt: row.expires_at,

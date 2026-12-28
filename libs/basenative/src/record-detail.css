@@ -1,5 +1,89 @@
 /* BaseNative record views. Use on any dynamic definition list, entry
    history or responsive table. Status hues come from the Badge variants. */
+/* Keep the identity and its controls intact when rows wrap. The enhanced
+   picker inserts a wrapper around the select. Size either form of the field. */
+[data-bn="record-stack"]:not([hidden]),
+[data-bn="record-editor"]:not([hidden]) {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-4, 1rem);
+}
+[data-bn="record-stack"] > [data-bn-section-header] {
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  gap: var(--spacing-2, .5rem);
+  margin-block-end: 0;
+}
+[data-bn="record-editor"] {
+  container-type: inline-size;
+}
+[data-bn="record-editor"] > [data-bn-field-grid] {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 32rem) {
+  [data-bn="record-editor"] > [data-bn-field-grid] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+[data-bn="record-editor"] > [data-bn-form-footer] {
+  margin-block-start: 0;
+  flex-wrap: wrap;
+}
+[data-bn="record-editor"] > output:not([hidden]) {
+  display: block;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-md, .75rem);
+}
+[data-bn="record-controls"] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-3, .75rem);
+  padding: var(--spacing-3, .75rem);
+  border: 1px solid var(--glass-rim, var(--color-border-separator));
+  border-radius: var(--radius-lg, 1rem);
+}
+[data-bn="record-controls"] > [data-bn-summary] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-3, .75rem);
+  flex: 1 1 15rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+[data-bn="record-controls"] [data-bn-avatar] {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--glass-fill);
+  color: var(--glass-primary);
+  font-size: .875rem;
+  font-weight: 600;
+}
+[data-bn="record-controls"] > [data-bn-controls] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-2, .5rem);
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  justify-content: end;
+}
+[data-bn="record-controls"] [data-bn-controls] > :is(select, [data-bn-picker-host]) {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  max-inline-size: 14rem;
+}
+@media (pointer: coarse) {
+  :is([data-bn="record-editor"], [data-bn="record-controls"]) :is(input, select, button) {
+    min-block-size: 48px;
+    font-size: max(1rem, 1em);
+  }
+}
 @media screen {
   /* The adopted record sheet serves both field and office layouts. Bind
      the older host vocabulary at the shell, including portal dialogs that
@@ -20,6 +104,11 @@
     --gp-primary-text: var(--glass-primary);
     --gp-primary-hover: var(--glass-ink);
     --gp-primary-fg: var(--glass-canvas);
+    /* The shared prominent hover rule and the adopted route sheet must
+       resolve to the same foreground and fill in either load order. */
+    --gp-button-fill: var(--gp-primary);
+    --gp-button-fill-hover: var(--gp-primary-hover);
+    --gp-button-fg: var(--gp-primary-fg);
     --gp-primary-tint: var(--glass-fill);
     --gp-focus: var(--glass-primary);
     --gp-font-sans: var(--glass-sans);

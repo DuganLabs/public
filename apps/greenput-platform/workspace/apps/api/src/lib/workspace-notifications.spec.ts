@@ -15,7 +15,7 @@ describe('workspace notification SMS billing', () => {
   function env(overrides: Partial<Env> = {}): Env {
     return {
       DB: sqlite.db,
-      ENVIRONMENT: 'test',
+      ENVIRONMENT: 'production',
       STRIPE_SECRET_KEY: 'sk_test',
       TWILIO_ACCOUNT_SID: 'AC_TEST',
       TWILIO_AUTH_TOKEN: 'token',
@@ -185,6 +185,30 @@ describe('workspace notification SMS billing', () => {
       { channel: 'sms', status: 'sent', error_msg: null },
     ]);
   });
+
+  it.each(['preview', 'staging'])(
+    'does not reroute disabled %s SMS to email',
+    async (environment) => {
+      const { workspaceId, userId } = seed(5_000_000);
+      prefer(userId, 'sms');
+      stubTwilio();
+      await dispatchWorkspaceNotification(env({ ENVIRONMENT: environment }), {
+        type: 'new_lead',
+        workspaceId,
+        leadName: 'Ada',
+        source: 'website',
+      });
+      expect(urls).toEqual([]);
+      expect(ledger(workspaceId)).toEqual([]);
+      expect(logs(workspaceId)).toEqual([
+        {
+          channel: 'sms',
+          status: 'failed',
+          error_msg: 'Contractor SMS is unavailable in this environment.',
+        },
+      ]);
+    },
+  );
 
   it('emails the notice when the usage balance blocks the SMS', async () => {
     const { workspaceId, userId } = seed(0);

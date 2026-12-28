@@ -30,13 +30,13 @@ describe('public document paths', () => {
     expect(appDocumentHref('app.greenput.com', '/quote', '')).toBe(
       'https://greenput.com/quote',
     );
-    expect(appDocumentHref('app.greenput.site', '/invoice/abc', '?x=1')).toBe(
-      'https://greenput.site/invoice/abc?x=1',
+    expect(appDocumentHref('app.greenput.com', '/invoice/abc', '?x=1')).toBe(
+      'https://greenput.com/invoice/abc?x=1',
     );
     expect(appDocumentHref('greenput.com', '/quote', '')).toBeNull();
     expect(appDocumentHref('app.greenput.com', '/dashboard', '')).toBeNull();
-    expect(referenceTenantOrigin('app.greenput.site')).toBe(
-      'https://demo.greenput.site',
+    expect(referenceTenantOrigin('app.greenput.com')).toBe(
+      'https://demo.greenput.com',
     );
   });
 });
@@ -46,9 +46,7 @@ describe('publicSiteOrigin', () => {
     expect(publicSiteOrigin({ slug: 'rivertown' }, 'greenput.com')).toBe(
       'https://rivertown.greenput.com',
     );
-    expect(publicSiteOrigin({ slug: 'rivertown' }, 'greenput.site')).toBe(
-      'https://rivertown.greenput.site',
-    );
+    expect(publicSiteOrigin({ slug: 'rivertown' }, null)).toBeNull();
   });
 
   it('prefers an ACTIVE custom domain and ignores a pending one', () => {
@@ -81,17 +79,45 @@ describe('publicSiteOrigin', () => {
 });
 
 describe('tenant domain', () => {
-  it('is greenput.site only for staging', () => {
-    expect(tenantDomainForEnvironment('staging')).toBe('greenput.site');
+  it('only offers customer addresses for a production deployment', () => {
     expect(tenantDomainForEnvironment('production')).toBe('greenput.com');
-    expect(tenantDomainForEnvironment('development')).toBe('greenput.com');
-    expect(tenantDomainForEnvironment(undefined)).toBe('greenput.com');
+    for (const env of [
+      'staging',
+      'development',
+      'preview',
+      'unknown',
+      undefined,
+    ]) {
+      expect(tenantDomainForEnvironment(env)).toBeNull();
+    }
+    expect(tenantDomainForHostname('app.greenput.com')).toBe('greenput.com');
+    expect(tenantDomainForHostname('greenput-app.pages.dev')).toBe(
+      'greenput.com',
+    );
   });
 
-  it('follows the platform hostname', () => {
-    expect(tenantDomainForHostname('app.greenput.site')).toBe('greenput.site');
-    expect(tenantDomainForHostname('app.greenput.com')).toBe('greenput.com');
-    expect(tenantDomainForHostname('localhost')).toBe('greenput.com');
+  it.each([
+    'app.greenput.site',
+    'greenput-app-staging.pages.dev',
+    'branch.greenput-app.pages.dev',
+    'staging.greenput.com',
+    'localhost',
+    'preview.example',
+  ])('never rebuilds a customer link on %s', (hostname) => {
+    const domain = tenantDomainForHostname(hostname);
+    expect(domain).toBeNull();
+    expect(appDocumentHref(hostname, '/invoice/sample')).toBeNull();
+    expect(referenceTenantOrigin(hostname)).toBeNull();
+    expect(
+      publicSiteOrigin(
+        {
+          slug: 'demo',
+          customHostname: 'www.demo.example',
+          customDomainStatus: 'active',
+        },
+        domain,
+      ),
+    ).toBeNull();
   });
 });
 

@@ -394,7 +394,8 @@ export function renderJobDetailRoute(
       // token existed has none, and offers no link rather than a broken one.
       if (
         !(job.status === 'invoiced' || job.status === 'paid') ||
-        !job.invoiceToken
+        !job.invoiceToken ||
+        !tenantDomainForHostname(window.location.hostname)
       ) {
         return [message.element];
       }

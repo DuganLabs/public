@@ -1720,6 +1720,77 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     return node;
   }
 
+  it('keeps the team visible without collecting invitation details on a preview', async () => {
+    const host = vi
+      .spyOn(window.location, 'hostname', 'get')
+      .mockReturnValue('greenput-app-staging.pages.dev');
+    try {
+      const fake = createFakeFetch();
+      fake.respond('/api/workspace/users', () =>
+        jsonResponse({
+          data: [user({ id: 'u1', firstName: 'Sample', lastName: 'Member' })],
+        }),
+      );
+      fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+      const deps = buildTestDeps({ fetch: fake.fetch });
+      deps.auth.user.set({ ...user({}), workspaceId: WORKSPACE.id });
+      const view = renderSettingsRoute(deps);
+      dispose = view.dispose;
+      document.body.append(view.element);
+      await tick();
+      q(view.element, 'settings-tab-team').click();
+      await tick();
+      await tick();
+      expect(view.element.textContent).toContain('Sample Member');
+      expect(view.element.textContent).toContain(
+        'Team invitations are unavailable in this environment.',
+      );
+      expect(
+        view.element.querySelector(
+          '[data-testid="settings-invite-toggle"],[data-bn-invite-form]',
+        ),
+      ).toBeNull();
+      expect(fake.calls.some((call) => call.method === 'POST')).toBe(false);
+    } finally {
+      host.mockRestore();
+    }
+  });
+
+  it.each(['owner', 'admin', 'tech', 'office'] as const)(
+    'matches team actions to the %s role',
+    async (role) => {
+      const fake = createFakeFetch();
+      fake.respond('/api/workspace/users', () =>
+        jsonResponse({
+          data: [user({ role }), user({ id: 'u2', role: 'tech' })],
+        }),
+      );
+      fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+      const deps = buildTestDeps({ fetch: fake.fetch });
+      const view = renderSettingsRoute(deps);
+      dispose = view.dispose;
+      document.body.append(view.element);
+      await tick();
+      q(view.element, 'settings-tab-team').click();
+      await tick();
+      expect(view.element.querySelector('[data-bn-invite-form]')).toBeNull();
+      deps.auth.user.set({ ...user({ role }), workspaceId: WORKSPACE.id });
+      await tick();
+      await tick();
+      const visible = (id: string) =>
+        Boolean(view.element.querySelector(`[data-testid="${id}"]`));
+      expect(view.element.querySelectorAll('[data-bn-team-row]')).toHaveLength(
+        2,
+      );
+      expect(visible('settings-invite-toggle')).toBe(
+        role === 'owner' || role === 'admin',
+      );
+      expect(visible('settings-team-remove-u1')).toBe(false);
+      expect(visible('settings-team-remove-u2')).toBe(role === 'owner');
+      expect(visible('settings-team-role-u2')).toBe(role === 'owner');
+    },
+  );
+
   it('emails by default with copy fallback and separately refreshes recipient acceptance', async () => {
     const fake = createFakeFetch();
     fake.respond(/\/api\/workspace\/users$/, () =>
@@ -1769,6 +1840,20 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
         const url = typeof input === 'string' ? input : input.toString();
         if (init?.method === 'POST' && url.endsWith('/api/workspace/users')) {
           posts.push(String(init.body));
+          if (posts.length === 2)
+            return Promise.resolve(
+              jsonResponse(
+                {
+                  error: {
+                    code: 'INVITATION_UNAVAILABLE',
+                    message: 'Invitations are unavailable here.',
+                  },
+                },
+                { status: 503 },
+              ),
+            );
+          if (posts.length === 3)
+            return Promise.resolve(jsonResponse({ data: user({ id: 'u3' }) }));
           return Promise.resolve(invitePost());
         }
         if (
@@ -1783,14 +1868,7 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
         return fake.fetch(input, init);
       }) as typeof fetch,
     });
-    deps.auth.user.set({
-      id: 'u1',
-      workspaceId: 'w1',
-      role: 'owner',
-      firstName: 'Fixture',
-      lastName: 'Owner',
-      email: 'owner@example.invalid',
-    });
+    deps.auth.user.set({ ...user({}), workspaceId: WORKSPACE.id });
     const view = renderSettingsRoute(deps);
     dispose = view.dispose;
     document.body.append(view.element);
@@ -1816,6 +1894,9 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     }
     const form = view.element.querySelector('form[data-bn-invite-form]');
     if (!form) throw new Error('missing invite form');
+    const role = q<HTMLSelectElement>(view.element, 'settings-invite-role');
+    role.value = 'office';
+    role.dispatchEvent(new Event('change', { bubbles: true }));
     form.dispatchEvent(
       new Event('submit', { bubbles: true, cancelable: true }),
     );
@@ -1853,6 +1934,8 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     expect(
       q(view.element, 'settings-team-invitation-u2').textContent,
     ).toContain('Passkey enrolled');
+    expect(posts[0]).toContain('office');
+    expect(role.value).toBe('tech');
     const card = q(view.element, 'settings-invite-share');
     expect(card.hasAttribute('hidden')).toBe(false);
     expect(q(view.element, 'settings-invite-share-heading').textContent).toBe(
@@ -1865,5 +1948,42 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
       q(view.element, 'settings-invite-share-expires').textContent,
     ).toMatch(/works once and expires/);
     expect(card.textContent).not.toMatch(/invite sent/i);
+
+    q(view.element, 'settings-invite-toggle').click();
+    await tick();
+    expect(card.hidden).toBe(true);
+    expect(q(view.element, 'settings-invite-delivery').hidden).toBe(true);
+    expect(
+      q<HTMLInputElement>(view.element, 'settings-invite-share-url').value,
+    ).toBe('');
+    for (const [id, value] of [
+      ['settings-invite-firstName', 'Sam'],
+      ['settings-invite-lastName', 'Reed'],
+      ['settings-invite-email', 'sam@example.com'],
+    ] as const) {
+      const input = q<HTMLInputElement>(view.element, id);
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const alert = form.querySelector('[role="alert"]');
+    for (const message of [
+      'Invitations are unavailable here.',
+      'No invite link is available. Nothing was sent.',
+    ]) {
+      form.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
+      await tick();
+      await tick();
+      await tick();
+      expect(alert?.textContent).toBe(message);
+      expect(form.hasAttribute('hidden')).toBe(false);
+      expect(card.hidden).toBe(true);
+      expect(
+        q<HTMLInputElement>(view.element, 'settings-invite-email').value,
+      ).toBe('sam@example.com');
+    }
+    expect(posts).toHaveLength(3);
+    expect(emailPosts).toHaveLength(1);
   });
 });

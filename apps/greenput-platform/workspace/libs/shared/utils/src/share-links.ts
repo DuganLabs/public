@@ -55,39 +55,40 @@ export function appDocumentHref(
 ): string | null {
   if (!isPublicDocumentPath(pathname)) return null;
   const domain = tenantDomainForHostname(hostname);
-  if (hostname.toLowerCase() !== `app.${domain}`) return null;
+  if (!domain || hostname.toLowerCase() !== `app.${domain}`) return null;
   const query = search && !search.startsWith('?') ? `?${search}` : search;
   return `https://${domain}${pathname}${query}`;
 }
 
 /** The reference micro-site, when a document has no owning workspace. */
-export function referenceTenantOrigin(hostname: string): string {
-  return `https://demo.${tenantDomainForHostname(hostname)}`;
+export function referenceTenantOrigin(hostname: string): string | null {
+  const domain = tenantDomainForHostname(hostname);
+  return domain ? `https://demo.${domain}` : null;
 }
 /** Path of the accept-invite screen on the platform, followed by the token. */
 export const ACCEPT_INVITE_PATH = '/accept-invite/';
 
-/** Which registrable domain the tenant micro-sites hang off. */
-export type TenantDomain = 'greenput.com' | 'greenput.site';
+/** A preview has no customer-facing site until its delivery hosts are verified. */
+export type TenantDomain = 'greenput.com';
 
-/**
- * The tenant domain for a Worker's `ENVIRONMENT` var: staging sites are
- * `<slug>.greenput.site`; everything else — production, development, preview
- * — builds a production URL, because that is the only one a homeowner can
- * open. (Preview tenants are reached by `?slug=` on a workers.dev host, which
- * is not a link to hand a customer.)
- */
 export function tenantDomainForEnvironment(
   environment: string | null | undefined,
-): TenantDomain {
-  return environment === 'staging' ? 'greenput.site' : 'greenput.com';
+): TenantDomain | null {
+  return environment === 'production' ? 'greenput.com' : null;
 }
 
-/** The same decision from the hostname the platform SPA is served on. */
-export function tenantDomainForHostname(hostname: string): TenantDomain {
-  return hostname === 'greenput.site' || hostname.endsWith('.greenput.site')
-    ? 'greenput.site'
-    : 'greenput.com';
+/** Reopening a saved record must follow the same delivery rule as issuing it. */
+export function tenantDomainForHostname(hostname: string): TenantDomain | null {
+  switch (hostname.toLowerCase()) {
+    case 'greenput.com':
+    case 'www.greenput.com':
+    case 'app.greenput.com':
+    case 'greenput-app.pages.dev':
+    case 'greenput.pages.dev':
+      return 'greenput.com';
+    default:
+      return null;
+  }
 }
 
 /**
@@ -111,8 +112,10 @@ export interface PublicSiteSource {
  */
 export function publicSiteOrigin(
   workspace: PublicSiteSource,
-  domain: TenantDomain,
+  domain: TenantDomain | null,
 ): string | null {
+  // A custom hostname on a copied workspace must not override the environment.
+  if (!domain) return null;
   if (workspace.customDomainStatus === 'active' && workspace.customHostname) {
     return `https://${workspace.customHostname}`;
   }

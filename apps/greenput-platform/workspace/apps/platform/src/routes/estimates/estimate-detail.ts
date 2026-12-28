@@ -10,9 +10,8 @@
  * conversion). Subtotal, tax and total are never sent — the API derives
  * them, so there is one place that decides what an estimate adds up to.
  *
- * Nothing here sends anything. "Mark sent" flips the status and shows the
- * share card with the link for the contractor to pass on themselves; a
- * status that says sent must mean the contractor sent it.
+ * "Mark sent" records the status without sending anything. Only offer
+ * sharing when the workspace has a usable public link.
  */
 
 import { computed, signal } from '@basenative/runtime';
@@ -108,11 +107,18 @@ export function renderEstimateDetailRoute(
   cleanups.push(share.dispose);
 
   const markSent = async (estimate: Estimate): Promise<void> => {
+    share.hide();
     try {
       const res = await deps.estimates.send(estimate.id);
-      if (res.share) share.show(res.share, SHARE_HEADING);
-      else share.hide();
-      detail.notify('Marked sent. Nothing was sent for you — share the link.');
+      const link = tenantDomainForHostname(window.location.hostname)
+        ? res.share
+        : null;
+      if (link) share.show(link, SHARE_HEADING);
+      detail.notify(
+        link
+          ? 'Marked sent. Nothing was sent for you — share the link.'
+          : 'Marked sent. No public proposal link is available.',
+      );
     } catch (err) {
       detail.notify(
         err instanceof Error ? err.message : 'Could not mark it sent.',
@@ -139,9 +145,8 @@ export function renderEstimateDetailRoute(
       ? publicSiteOrigin(ws, tenantDomainForHostname(window.location.hostname))
       : null;
     if (!ws || !origin) {
-      detail.notify(
-        'This workspace has no site address yet, so there is no public proposal link.',
-      );
+      share.hide();
+      detail.notify('No public proposal link is available.');
       return;
     }
     share.show(
@@ -223,7 +228,10 @@ export function renderEstimateDetailRoute(
       }
       // The public proposal page answers for sent and accepted estimates
       // only (apps/tenant-site), so those are the ones that have a link.
-      if (estimate.status === 'sent' || estimate.status === 'accepted') {
+      if (
+        (estimate.status === 'sent' || estimate.status === 'accepted') &&
+        tenantDomainForHostname(window.location.hostname)
+      ) {
         nodes.push(
           action(
             'Copy proposal link',

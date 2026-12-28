@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+import sys
 import zipfile
 
 REPO = "DuganLabs/public"
@@ -52,6 +53,22 @@ def extract(archive, dest, prefix="", single=None):
         require((dest / single).is_file(), "Missing selected file")
 
 
+
+def verify_tenant_receipt(receipt, module, source, run, attempt):
+    proof = json.loads(Path(receipt).read_text(encoding="utf-8"))
+    worker = Path(module).read_bytes()
+    expected = {
+        "schemaVersion": 1, "scope": "tenant-production-offline",
+        "source": source, "run": run, "attempt": attempt,
+        "sha256": hashlib.sha256(worker).hexdigest(), "uncompressedBytes": len(worker),
+        "publicHosts": 32, "routeChecks": 64, "privateRoutePatterns": 13,
+        "total": 66, "screenshots": 132,
+    }
+    require(len(worker) > 0 and type(proof) is dict and proof == expected
+            and all(type(proof[k]) is type(v) for k, v in expected.items()),
+            "Missing or mismatched tenant production proof")
+    print("Verified tenant production proof", source, expected["sha256"])
+
 def prepare(env):
     target, source, run, digest = (env[k] for k in ("TARGET", "SOURCE", "RUN_ID", "ARCHIVE"))
     require(env["GITHUB_REF"] == "refs/heads/main" and env["GITHUB_REPOSITORY"] == REPO,
@@ -73,8 +90,8 @@ def prepare(env):
     require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
             and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
     name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source,
-            "gp-tenant-site-staging": "dist-" + source, "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
-    workflow = "ci" if name.startswith("dist-") else "greenput"
+            "gp-tenant-site-staging": "public-stage-" + source, "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
+    workflow = "ci" if target in ("t4bs", "gp-tenant-site", "gp-tenant-site-staging") else "greenput"
     path = "runs/" + run
     record = api(path)
     require(record["id"] == int(run) and record["run_attempt"] == 1
@@ -106,13 +123,23 @@ def prepare(env):
         plan = json.loads((root / "receipt/review.json").read_text())["plan"]
         if plan["scope"] == "reconcile":
             extract(root / "build.zip", root / "shared", "tenant-site-worker/", "index.js")
+    elif target == "gp-tenant-site":
+        download("tenant-product-review-" + source + "-1", "product-review.zip")
+        extract(root / "product-review.zip", root / "product-receipt", single="receipt.json")
+        extract(root / "build.zip", root / "candidate", "tenant-site-worker/", "index.js")
+        verify_tenant_receipt(root / "product-receipt/receipt.json", root / "candidate/index.js", source, run, "1")
+        (root / "candidate").rename(root / "dist")
     elif target == "greenput-app":
         extract(root / "build.zip", root / "dist")
         require((root / "dist/index.html").is_file() and not (root / "dist/_worker.js").exists(),
                 "Expected a static Pages build")
     else:
-        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" else "", "index.js")
+        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" and target != "gp-tenant-site-staging" else "", "index.js")
 
 
 if __name__ == "__main__":
-    prepare(os.environ)
+    if len(sys.argv) == 4 and sys.argv[1] == "--check-tenant-receipt":
+        verify_tenant_receipt(sys.argv[2], sys.argv[3], os.environ["GITHUB_SHA"], os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
+    else:
+        require(len(sys.argv) == 1, "Unexpected archive arguments")
+        prepare(os.environ)

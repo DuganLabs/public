@@ -26,7 +26,7 @@ import {
   withTimeout,
 } from '@basenative/auth-webauthn';
 import { TWILIO_US_SMS_SEGMENT_MICRO_USD } from '@greenput/shared/models';
-import { toE164 } from '@greenput/shared/utils';
+import { tenantDomainForHostname, toE164 } from '@greenput/shared/utils';
 import {
   DEFAULT_BRAND_ACCENT_COLOR,
   DEFAULT_BRAND_PRIMARY_COLOR,
@@ -125,6 +125,12 @@ const NOTIFICATION_EVENTS: ReadonlyArray<{
 const NOTIFICATION_CHANNELS: NotificationChannel[] = ['email', 'sms', 'push'];
 
 const ROLES: UserRole[] = ['owner', 'admin', 'tech', 'office'];
+const ROLE_LABELS: Record<UserRole, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  tech: 'Technician',
+  office: 'Office',
+};
 
 /** Checkbox painted as an Apple 27 switch. `aria-checked` follows `.checked`. */
 function bindSwitch(input: HTMLInputElement): HTMLInputElement {
@@ -208,26 +214,6 @@ const SETTINGS_SHEET = defineSheet(`
   color: var(--gp-text-muted);
 }
 [data-bn-team-grid] { display: grid; gap: var(--gp-space-2); }
-[data-bn-team-row] {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: var(--gp-space-3);
-  padding: var(--gp-space-2);
-  border: 1px solid var(--gp-rule);
-  border-radius: var(--gp-radius-md);
-}
-[data-bn-team-row] [data-bn-avatar] {
-  background: var(--gp-primary);
-  color: var(--gp-primary-fg);
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--gp-radius-full);
-  display: grid;
-  place-items: center;
-  font-weight: 600;
-  font-size: var(--gp-text-sm);
-}
 [data-bn-color-row] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
@@ -1474,6 +1460,9 @@ function renderNotificationsPanel(deps: PlatformDeps): {
 // ── Team panel ───────────────────────────────────────────────────────────
 function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const cleanups: Cleanup[] = [];
+  // A direct Team URL can mount before the session has finished loading.
+  // Subscribe the active tab so its actions follow the resolved role.
+  const viewer = deps.auth.user();
   const resource = createResource<{ data: WorkspaceUser[] }>(
     () => deps.workspace.listUsers(),
     { auto: true },
@@ -1484,8 +1473,12 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const inviteError = signal<string | null>(null);
   // Team invitations have two independent states: provider acceptance and
   // recipient acceptance. Keep the copy link available even when email fails.
+  const host = window.location.hostname;
+  const acceptedHost = Boolean(
+    tenantDomainForHostname(host) || host === 'localhost',
+  );
   const manager = (): boolean =>
-    ['owner', 'admin'].includes(deps.auth.user()?.role ?? '');
+    acceptedHost && ['owner', 'admin'].includes(deps.auth.user()?.role ?? '');
   const invitationStatus = createResource<{ data: TeamInvitationStatus[] }>(
     () => deps.workspace.listInvitationStatus(),
     { auto: manager() },
@@ -1626,6 +1619,15 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       void emailCurrent();
     }),
   );
+  function clearDelivery(): void {
+    generation++;
+    emailBusy = false;
+    currentInvite = null;
+    deliveryStatus.textContent = '';
+    emailBtn.disabled = false;
+    delivery.hidden = true;
+    share.hide();
+  }
   function prepareDelivery(userId: string, url: string): void {
     generation++;
     emailBusy = false;
@@ -1637,7 +1639,13 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       const match = /^\/accept-invite\/([a-zA-Z0-9_-]{1,128})$/.exec(
         value.pathname,
       );
-      if (match && !value.search && !value.hash && manager())
+      if (
+        match &&
+        value.origin === 'https://app.greenput.com' &&
+        !value.search &&
+        !value.hash &&
+        manager()
+      )
         currentInvite = { userId, token: match[1]! };
     } catch {
       /* Keep manual copy available. */
@@ -1665,7 +1673,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
           'aria-label': `${user.firstName} ${user.lastName} role`,
         }) as HTMLSelectElement;
         for (const role of ROLES) {
-          const opt = el('option', { value: role }, role);
+          const opt = el('option', { value: role }, ROLE_LABELS[role]);
           if (role === user.role) opt.setAttribute('selected', '');
           roleSelect.append(opt);
         }
@@ -1682,6 +1690,8 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
             type: 'button',
             'data-bn-button': '',
             'data-bn-variant': 'ghost',
+            'data-destructive': 'true',
+            'data-variant': 'ghost',
             'data-testid': `settings-team-remove-${user.id}`,
             'aria-label': `Remove ${user.firstName} ${user.lastName}`,
           },
@@ -1694,53 +1704,58 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
         list.append(
           el(
             'div',
-            { 'data-bn-team-row': '' },
+            { 'data-bn-team-row': '', 'data-bn': 'record-controls' },
             el(
               'div',
-              { 'data-bn-avatar': '', 'aria-hidden': 'true' },
-              initials,
+              { 'data-bn-summary': '' },
+              el(
+                'div',
+                { 'data-bn-avatar': '', 'aria-hidden': 'true' },
+                initials,
+              ),
+              el(
+                'div',
+                {},
+                el('strong', {}, `${user.firstName} ${user.lastName}`),
+                el('div', { 'data-bn-secondary': '' }, user.email),
+                ...(invitations.has(user.id)
+                  ? [
+                      el(
+                        'div',
+                        {
+                          'data-bn-secondary': '',
+                          'data-testid': `settings-team-invitation-${user.id}`,
+                        },
+                        (() => {
+                          const invite = invitations.get(user.id)!;
+                          const state =
+                            invite.state === 'enrolled' && invite.enrolledAt
+                              ? `Passkey enrolled ${new Date(invite.enrolledAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
+                              : invite.state === 'claimed' && invite.claimedAt
+                                ? `Link claimed ${new Date(invite.claimedAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}. Passkey enrollment pending`
+                                : invite.state === 'expired'
+                                  ? 'Invite expired'
+                                  : 'Invite pending';
+                          const mail =
+                            invite.emailDelivery === 'accepted'
+                              ? 'Email accepted by provider'
+                              : invite.emailDelivery === 'unconfirmed'
+                                ? 'Email unconfirmed'
+                                : invite.emailDelivery === 'pending'
+                                  ? 'Email request pending'
+                                  : invite.emailDelivery === 'not_sent'
+                                    ? 'Email not sent'
+                                    : 'Email not requested';
+                          return `${state}. ${mail}.`;
+                        })(),
+                      ),
+                    ]
+                  : []),
+              ),
             ),
-            el(
-              'div',
-              {},
-              el('strong', {}, `${user.firstName} ${user.lastName}`),
-              el('div', { 'data-bn-secondary': '' }, user.email),
-              ...(invitations.has(user.id)
-                ? [
-                    el(
-                      'div',
-                      {
-                        'data-bn-secondary': '',
-                        'data-testid': `settings-team-invitation-${user.id}`,
-                      },
-                      (() => {
-                        const invite = invitations.get(user.id)!;
-                        const state =
-                          invite.state === 'enrolled' && invite.enrolledAt
-                            ? `Passkey enrolled ${new Date(invite.enrolledAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
-                            : invite.state === 'claimed' && invite.claimedAt
-                              ? `Link claimed ${new Date(invite.claimedAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}. Passkey enrollment pending`
-                              : invite.state === 'expired'
-                                ? 'Invite expired'
-                                : 'Invite pending';
-                        const mail =
-                          invite.emailDelivery === 'accepted'
-                            ? 'Email accepted by provider'
-                            : invite.emailDelivery === 'unconfirmed'
-                              ? 'Email unconfirmed'
-                              : invite.emailDelivery === 'pending'
-                                ? 'Email request pending'
-                                : invite.emailDelivery === 'not_sent'
-                                  ? 'Email not sent'
-                                  : 'Email not requested';
-                        return `${state}. ${mail}.`;
-                      })(),
-                    ),
-                  ]
-                : []),
-            ),
-            roleSelect,
-            removeBtn,
+            viewer?.role === 'owner' && viewer.id !== user.id
+              ? el('div', { 'data-bn-controls': '' }, roleSelect, removeBtn)
+              : el('span', { 'data-bn-secondary': '' }, ROLE_LABELS[user.role]),
           ),
         );
       }
@@ -1776,7 +1791,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     'data-testid': 'settings-invite-role',
   }) as HTMLSelectElement;
   for (const role of ROLES) {
-    roleInput.append(el('option', { value: role }, role));
+    roleInput.append(el('option', { value: role }, ROLE_LABELS[role]));
   }
   roleInput.value = 'tech';
   for (const [input, key] of [
@@ -1812,7 +1827,11 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     'Invite teammate',
   );
   cleanups.push(
-    on(inviteBtn, 'click', () => showInvite.set(!showInvite.peek())),
+    on(inviteBtn, 'click', () => {
+      clearDelivery();
+      inviteError.set(null);
+      showInvite.set(!showInvite.peek());
+    }),
   );
 
   const submitBtn = el(
@@ -1834,7 +1853,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
 
   const invitePanel = el(
     'form',
-    { 'data-bn-invite-form': '', hidden: true },
+    { 'data-bn-invite-form': '', 'data-bn': 'record-editor', hidden: true },
     inviteFields,
     ...(manager()
       ? [
@@ -1855,6 +1874,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       else invitePanel.setAttribute('hidden', '');
     }).dispose,
     effect(() => {
+      inviteBtn.disabled = submitting();
       submitBtn.disabled = submitting();
       submitBtn.textContent = submitting()
         ? 'Creating…'
@@ -1874,6 +1894,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     }).dispose,
     on(invitePanel, 'submit', async (event) => {
       event.preventDefault();
+      if (submitting.peek() || !manager()) return;
       const f = inviteForm.peek();
       fnInput.removeAttribute('aria-invalid');
       lnInput.removeAttribute('aria-invalid');
@@ -1893,20 +1914,20 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       inviteError.set(null);
       try {
         const res = await deps.workspace.invite(f);
-        if (res.share) {
-          share.show(res.share, 'Invite link ready to share');
-          prepareDelivery(res.data.id, res.share.url);
-          if (emailByDefault.peek() && manager()) await emailCurrent();
-        } else {
-          share.hide();
-          delivery.hidden = true;
-          currentInvite = null;
-          generation++;
+        if (!res.share) {
+          clearDelivery();
+          inviteError.set('No invite link is available. Nothing was sent.');
+          await resource.reload();
+          return;
         }
+        share.show(res.share, 'Invite link ready to share');
+        prepareDelivery(res.data.id, res.share.url);
+        if (emailByDefault.peek() && manager()) await emailCurrent();
         showInvite.set(false);
         fnInput.value = '';
         lnInput.value = '';
         emailInput.value = '';
+        roleInput.value = 'tech';
         inviteForm.set({
           firstName: '',
           lastName: '',
@@ -1925,22 +1946,27 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     }),
   );
 
-  const node = el(
-    'div',
-    {},
-    el(
-      'header',
-      { 'data-bn-section-header': '' },
-      el('h2', {}, 'Team'),
-      inviteBtn,
-      refreshStatus,
-    ),
-    statusNotice,
-    invitePanel,
-    share.element,
-    delivery,
-    list,
+  const header = el(
+    'header',
+    { 'data-bn-section-header': '' },
+    el('h2', {}, 'Team'),
   );
+  const node = el('div', { 'data-bn': 'record-stack' }, header);
+  // Withhold the entire form on previews, including when the API is older.
+  const canInvite = viewer?.role === 'owner' || viewer?.role === 'admin';
+  if (canInvite && acceptedHost) {
+    header.append(inviteBtn, refreshStatus);
+    node.append(statusNotice, invitePanel, share.element, delivery);
+  } else if (canInvite) {
+    node.append(
+      el(
+        'p',
+        { 'data-bn-secondary': '' },
+        'Team invitations are unavailable in this environment.',
+      ),
+    );
+  }
+  node.append(list);
 
   return {
     node,
