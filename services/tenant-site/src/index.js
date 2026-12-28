@@ -14,7 +14,8 @@ import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
 import { publicationRoute, preview } from './publication.js';
 import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView, publicationChannels } from '@duganlabs/greenput/editorial-collections';
-import { createExperienceRegistry } from '@duganlabs/greenput/experiences';
+import { createExperienceRegistry, TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
+import { publicArchive } from './archive.js';
 import { householdPublic, householdComingSoon } from './household-public.js';
 import { documentationHost } from './documentation-host.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
@@ -944,6 +945,9 @@ export function createTenantSiteWorker({
         const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && env.TENANT_PUBLICATION_SITE === siteId &&
           env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' && isEditorialSite(siteId);
         const now = Date.now();
+        const archive = releasedSite && siteId==='warrenmd' ? await publicArchive(request,env,{registry:TENANT_EXPERIENCES,tenant:TENANT_EXPERIENCES.warrenmd,entry},manifest) : null;
+        if(archive?.response)return archive.response;
+        if(archive?.recovery)editorialRecovery=archive.recovery;
         const choices = releasedSite ? articleCollections(siteId, registry) : [];
         const channels = releasedSite ? publicationChannels(manifest,url.origin,{registry,now}) : null;
         const publishedCollections = new Map();
@@ -975,7 +979,7 @@ export function createTenantSiteWorker({
             });
           }
         }
-        const releasedCollection = publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
+        const releasedCollection = archive?.shelf || publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
         const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now, manifest });
         if (portfolio && !waitlist && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
@@ -1008,8 +1012,9 @@ export function createTenantSiteWorker({
           published = { ...published, header: { ...published.header, links: [...publishedCollections.keys()].map(path =>
             ({ href: path, label: path === '/articles' ? 'Articles' : choices.find(choice => choice.path === path).title })) } };
         }
+        if(archive?.hasApproved && (pathname==='/timeline' || archive.shelf || archive.documentFigure)) published={...published,header:{...published.header,links:[...(published.header?.links??[]).filter(link=>link.href!=='/archive'),{href:'/archive',label:'Archive'}]}};
         rendered = renderSitePage(published, pathname, {
-          ...hooks, ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
+          ...hooks, ...(archive?.documentFigure?{documentFigure:archive.documentFigure}:{}), ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
           ...(editorialPage || publishChannels && !email ? {turnstileSiteKey:'',joinedNote:null,directoryFilter}:{}),
         });
       } catch {

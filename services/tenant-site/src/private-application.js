@@ -15,6 +15,7 @@ import { servicePermissionsPage } from './service-permissions.js';
 import { serviceRequestsPage } from './service-requests.js';
 import { estimatesConfigured, requestAccountConfigured, serviceEstimatePage } from './service-estimates.js';
 import { listingClaimsPage } from './listing-claims.js';
+import { archiveAdmin } from './archive.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
 import { frameworkConfigured, frameworkReviewPage } from './framework-review.js';
 
@@ -74,6 +75,7 @@ function adminTools(tenant, env) {
     links.push({href:'/team',label:'Team'});
   }
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
+  if (env.WARRENMD_ARCHIVE_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.warrenmd && env.TENANT_PUBLICATION_SITE === tenant.siteId && env.TENANT_LAUNCH_SITE === tenant.siteId) links.push({href:'/archive',label:'Archive materials'});
   if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
   if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) {
     links.push({href:'/services',label:'Service estimates'});
@@ -110,6 +112,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const publicAdminIcon = (admin || account) && tenant.siteId !== 't4bs'
     && read && !url.search && Object.hasOwn(adminIconTypes, pathname);
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
+  const archive = admin && (pathname === '/archive' || pathname.startsWith('/archive/')) && links.some(link=>link.href==='/archive');
   const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
@@ -117,7 +120,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const readiness = admin && pathname === '/service-readiness' && links.some(link => link.href === pathname);
   const estimates = readiness || (admin && (pathname === '/services' || pathname.startsWith('/services/'))
     && links.some(link => link.href === '/services'));
-  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !framework && !claims && !['/',paths.login,paths.logout].includes(pathname)
+  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !framework && !claims && !archive && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -209,6 +212,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       if (jobs) return await jobSchedulePage(request, env, {
         entry, tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
       });
+      if (archive) return await archiveAdmin(request,env,{tenant,registry:TENANT_EXPERIENCES,entry,principal,manifest,nonce});
       if (framework) return frameworkReviewPage(request,env,{tenant,principal,brand,nonce});
       if (claims) return await listingClaimsPage(request, env, { tenant, registry:TENANT_EXPERIENCES, principal, entry, manifest, nonce });
       if (estimates) return await serviceEstimatePage(request, env, { entry, tenant, principal, nonce });

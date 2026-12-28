@@ -13,18 +13,21 @@ DuganLabs (GreenPut) (Controller / Business (CCPA)).
 
 - consent_proof: Consent choice and proof record; Consent disclosure version shown (fields: consent, consent_version)
 - identifiers: Identifiers (email address) (fields: email)
+- owner_activity: Archive release or withdrawal (fields: command)
 - owner_credentials: Owner account identifier (passkey login); Owner enrollment token (fields: setupToken, username)
 - owner_search: Owner search filter (lead source); Owner search query (lead email or name) (fields: q, source)
 - security_signals: Internet activity (bot-check token) (fields: cf-turnstile-response)
-- verification: Verification code (double opt-in) (fields: code)
+- verification: Archive review state check; Request verification; Verification code (double opt-in) (fields: code, csrf, stamp)
 
 ## Sources
 
 - directly from the consumer through the forms on this site
 - automatically from the browser and network request (bot-check token, IP address hashed before storage, user agent)
+- from the primary owner during private archive review
 
 ## Purposes and lawful bases
 
+- Record and check the release, withdrawal or supersession of a reviewed WarrenMD scan for a published revision (lawful basis: legitimate_interests, Proposed basis pending assessment of necessity, interests and safeguards before activation)
 - Consumer lead intake, spam/dedup screening, and routing to a matched service contractor (lawful basis: consent, GDPR Art. 6(1)(a))
 - Email subscription double opt-in verification and transactional/marketing email delivery (lawful basis: consent, GDPR Art. 6(1)(a))
 - Owner WebAuthn passkey authentication, ephemeral auth challenges, and infrastructure backup lifecycle (lawful basis: legitimate_interests, GDPR Art. 6(1)(f) & Art. 32)
@@ -43,11 +46,13 @@ No sensitive personal information category is collected by these forms; pending 
 - cloudflare_email_sending
 - cloudflare_infrastructure
 - internal_compliance_only
+- internal_owner_only
 - matched_contractor_under_terms
 - regulators_on_lawful_request
 
 ## International transfers
 
+- Proposed Cloudflare D1 storage of decisions subject to review
 - US / Cloudflare D1
 - US / Cloudflare D1 managed backups
 - US / Cloudflare global edge
@@ -64,6 +69,7 @@ No sensitive personal information category is collected by these forms; pending 
 | Exact consent wording versions shown on forms | 4 years | after last use | kept unchanged (append-only record) for the stated period |
 | Lead contact details (name, email, phone, ZIP, interest, IP hash, user agent) | 4 years | after the lead is closed or the last contact, whichever is later | personal details removed; consent-proof stub kept |
 | Owner passkey credentials (owner email, public key) | 1 year | after last use | managed outside the retention job (documented separately) |
+| Archive publication decisions, article references and revision digests (draft pending review) | 24 months | after the event was recorded | kept unchanged (append-only record) for the stated period |
 
 ## Your California rights (CCPA/CPRA)
 

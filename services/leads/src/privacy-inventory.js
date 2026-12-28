@@ -34,6 +34,10 @@ export const SPI_REVIEW_APPROVED = 'approved';
 export const SPI_REVIEW_STATUSES = Object.freeze([SPI_REVIEW_PENDING, SPI_REVIEW_APPROVED, 'rejected']);
 
 export const FIELD_CATALOG = Object.freeze({
+  // Request verification inherits its purpose from the form where it appears.
+  csrf: F('verification', 'Request verification', [], [], 'Form verification value', false),
+  command: F('owner_activity', 'Archive release or withdrawal', ['archive_publication'], ['tenant_archive_decisions'], 'Archive decision'),
+  stamp: F('verification', 'Archive review state check', ['archive_publication'], [], 'Archive review stamp', false),
   email: F('identifiers', 'Identifiers (email address)', ['marketing_email_and_doi', 'lead_intake_and_routing'], ['leads_pii'], 'Email address'),
   name: F('identifiers', 'Identifiers (name)', ['lead_intake_and_routing'], ['leads_pii'], 'Name'),
   phone: F('identifiers', 'Identifiers (phone number)', ['lead_intake_and_routing'], ['leads_pii'], 'Mobile phone number'),
@@ -66,6 +70,7 @@ export const FIELD_CATALOG = Object.freeze({
 // Shared forms rendered by the kits, and how to find their markup. Field lists are NOT declared here: they are
 // read from the markup, so a field added to a form shows up in the scan and fails the drift check until declared.
 export const FORM_CATALOG = Object.freeze({
+  archive_decision: { file: 'services/tenant-site/src/archive.js', marker: 'function reviewForm(', enrollment: true, audience: 'owner', path: 'admin.warrenmd.com/archive/review/<slug>', label: 'Archive scan review (optional)' },
   email_signup: { file: 'libs/basenative/src/render.js', marker: '<form id="lead" class="signup" method="post"', audience: 'consumer', path: '/ (public apex)', label: 'Email signup form' },
   pilot_lead: { file: 'libs/basenative/src/render.js', marker: '<form id="lead" class="signup lf"', audience: 'consumer', path: '/ (lead form) or private.<domain>/lead-form', label: 'Pilot lead form' },
   doi_verify: { file: 'libs/basenative/src/render.js', marker: '<form id="verify"', audience: 'consumer', path: '/verify', label: 'Double opt-in verification form' },
@@ -107,6 +112,17 @@ export function scanCatalogForm(formId, readFile) {
   const found = new Set();
   let idx = text.indexOf(def.marker);
   if (idx === -1) throw new Error('privacy-inventory: form marker not found for ' + formId + ' in ' + def.file);
+  if (def.enrollment) {
+    // Local BaseNative enrollment forms supply csrf and command. Read the
+    // named fields from the host's form declaration, including hidden inputs.
+    const end = text.indexOf('\n}', idx);
+    if (end < 0) throw new Error('privacy-inventory: incomplete form declaration for ' + formId);
+    const fragment = text.slice(idx, end);
+    found.add('csrf');
+    if (/\bcommand\s*:/.test(fragment)) found.add('command');
+    for (const m of fragment.matchAll(/\bname\s*:\s*['"]([A-Za-z0-9_-]+)['"]/g)) found.add(m[1]);
+    return [...found].sort();
+  }
   while (idx !== -1) {
     let fragment;
     if (def.window) {
@@ -136,6 +152,7 @@ export function formsForSite(content, entrySource) {
   if (/preferencesRoute|@duganlabs\/greenput\/preferences/.test(entrySource ?? '')) {
     forms.push('preferences_request_link', 'preferences_toggles', 'preferences_unsubscribe');
   }
+  if (content.domain === 'warrenmd.com') forms.push('archive_decision');
   if (content.domain === 't4bs.com') forms.push('t4bs_phrase_submit');
   return forms;
 }
@@ -184,11 +201,12 @@ const SITE_FORMS = Object.freeze({
   theduganhouse: base(),
   visitnorthwood: base(),
   warrendugan: base(),
-  warrenmd: base(),
+  warrenmd: base(['archive_decision']),
 });
 
 // Declared collected fields per form (reviewed declarations; the drift check compares the scan against these).
 const DECLARED_FORM_FIELDS = Object.freeze({
+  archive_decision: ['command', 'csrf', 'stamp'],
   email_signup: ['cf-turnstile-response', 'consent', 'consent_version', 'email'],
   pilot_lead: ['cf-turnstile-response', 'consent', 'consent_version', 'email', 'name', 'phone', 'service', 'sms_consent', 'zip'],
   doi_verify: ['code', 'email'],
@@ -446,8 +464,9 @@ function retentionFor(ids) {
   }));
 }
 
-function fieldDetail(name) {
-  const f = FIELD_CATALOG[name];
+function fieldDetail(name, formId) {
+  const base = FIELD_CATALOG[name];
+  const f = formId === 'archive_decision' && name === 'csrf' ? { ...base, purposes: ['archive_publication'], permitted_purpose: 'archive_publication' } : base;
   return {
     field: name,
     label: f.label,
@@ -483,7 +502,7 @@ export function buildInventoryDocument(inv = PRIVACY_INVENTORY) {
     consentPolicyVersionMap: CONSENT_POLICY_VERSION_MAP.map((m) => ({ ...m })),
     sites: inv.sites.map((s) => ({
       ...s,
-      forms: s.forms.map((f) => ({ ...f, fields: f.fields.map(fieldDetail) })),
+      forms: s.forms.map((f) => ({ ...f, fields: f.fields.map(name=>fieldDetail(name,f.id)) })),
       categories: sorted(s.fields.map((f) => FIELD_CATALOG[f].category)),
       purposes: purposesFor(s.purposeIds),
       retention: retentionFor(sorted(s.fields.flatMap((f) => FIELD_CATALOG[f].retention))),
@@ -530,7 +549,7 @@ export function buildNoticeDraft(site) {
     lawyer_review_pending: true,
     status: 'draft_not_published',
     forms: consumerForms.map((f) => {
-      const details = f.fields.map(fieldDetail);
+      const details = f.fields.map(name=>fieldDetail(name,f.id));
       return {
         form: f.id,
         label: f.label,
@@ -560,7 +579,8 @@ export function buildPolicyDraft(site) {
       ccpaCategories: sorted(details.filter((d) => d.category === c).map((d) => d.ccpaCategory)),
       fields: sorted(details.filter((d) => d.category === c).map((d) => d.field)),
     })),
-    sources: ['directly from the consumer through the forms on this site', 'automatically from the browser and network request (bot-check token, IP address hashed before storage, user agent)'],
+    sources: ['directly from the consumer through the forms on this site', 'automatically from the browser and network request (bot-check token, IP address hashed before storage, user agent)',
+      ...(site.forms.some(f => f.id === 'archive_decision') ? ['from the primary owner during private archive review'] : [])],
     purposes: purposesFor(site.purposeIds),
     saleOrShare: site.saleOrShare,
     sensitivePersonalInformation: site.sensitivePersonalInformation,

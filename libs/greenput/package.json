@@ -39,6 +39,7 @@
     "./experiences": "./src/experiences.js",
     "./visitnorthwood-events": "./src/visitnorthwood-events.js",
     "./editorial-collections": "./src/editorial-collections.js",
+    "./archive-media": "./src/archive-media.js",
     "./invitations": "./src/invitations.js",
     "./handoff": "./src/handoff.js",
     "./projects": "./src/projects.js"
