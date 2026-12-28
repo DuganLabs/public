@@ -6,5 +6,6 @@ export * from './tax/fica.js';
 export * from './tax/thresholds.js';
 export * from './debt/avalanche.js';
 export * from './routing/waterfall.js';
+export * from './routing/liquidity.js';
 export * from './scorp/compare.js';
 export * from './augusta.js';

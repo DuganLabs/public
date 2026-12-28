@@ -16,10 +16,16 @@
  *  - Exactly one emphasised row per table (§5.7).
  */
 import { signal, computed } from '@basenative/runtime';
-import { FILING_SHORT_LABELS, isFilingStatus } from '@pendingbusiness/core';
+import {
+  compareDailyExample,
+  type ExampleCashMetrics,
+  FILING_SHORT_LABELS,
+  isFilingStatus,
+  type LiquidityDay,
+} from '@pendingbusiness/core';
 import { apiFetch } from './lib/auth-fetch.js';
 import { errorMessage } from './lib/api-error.js';
-import { bindText, bindAttr, bindStyleVar } from './lib/bind.js';
+import { bindText, bindAttr, bindHidden, bindStyleVar } from './lib/bind.js';
 import { withSubmitting } from './lib/forms.js';
 import { confirmDialog } from './lib/dialog.js';
 import { bindTable, figure, identity, badge, note, text, type TableState } from './lib/table.js';
@@ -714,6 +720,146 @@ bindText('wf-threshold', () => {
     : `${s.nextThreshold.name} · ${usd(s.nextThreshold.distance)} away`;
 });
 bindText('wf-magi', () => (scenario() ? usd(scenario()!.magiProjection) : DASH));
+
+function dailyExample(choice: string, deadline: string) {
+  const example = compareDailyExample(choice, deadline);
+  if (!example) return null;
+  const { settledCents, result, comparison } = example;
+  const close = `Example closing balance on February 29 is ${usd(settledCents / 100, 2)}.`;
+  if (result.status === 'unknown' || !comparison) {
+    const issue =
+      result.status === 'unknown' &&
+      result.reason === 'unreconciled' &&
+      result.differenceCents !== null
+        ? `The balance differs from settled transactions by ${usd(Math.abs(result.differenceCents) / 100, 2)}.`
+        : 'The dated evidence is incomplete.';
+    return {
+      message: `${close} ${issue} Daily coverage is unknown. No autopay comparison is available.`,
+      rows: [],
+      comparison: [],
+    };
+  }
+  const timing =
+    choice === 'pending'
+      ? 'The pending deposit does not count.'
+      : 'The deposit settles on the due date. Without an arrival time, the preview counts the bill first.';
+  const finding =
+    result.status === 'shortfall'
+      ? `${timing} Cash falls ${usd(result.peakShortfallCents / 100, 2)} below the floor on ${result.firstShortfall}.`
+      : 'The deposit settles before the bill is due. Cash stays at or above the floor through March 1.';
+  const difference = comparison.sameDailyLows
+    ? 'The preview and ordinary autopay have the same daily lows and gaps.'
+    : 'The daily lows differ. Compare the two examples below.';
+  return {
+    message: `${close} The balance matches settled transactions. ${finding} ${difference}`,
+    rows: result.days,
+    comparison: comparison.rows,
+  };
+}
+
+// A deposit can be deselected to close the example. While open, exactly one
+// deadline stays selected as the reader switches between deposit states.
+function dailyChoice(group: HTMLElement, initial = '') {
+  const choice = signal(initial);
+  for (const button of group.querySelectorAll('button')) {
+    const selected = () => choice() === button.value;
+    button.addEventListener('click', () => choice.set(!initial && selected() ? '' : button.value));
+    bindAttr(button, 'aria-pressed', () => String(selected()));
+    bindAttr(button, 'data-variant', () => (selected() ? 'primary' : 'default'));
+  }
+  return choice;
+}
+
+const example = document.getElementById('daily-control');
+const billDeadline = document.getElementById('daily-deadline');
+if (example && billDeadline) {
+  const choice = dailyChoice(example);
+  const deadline = dailyChoice(billDeadline, '2028-03-01');
+  const daily = computed(() => dailyExample(choice(), deadline()));
+  bindHidden('daily-case', () => !daily());
+  bindHidden(billDeadline, () => !daily());
+  bindHidden('daily-rows', () => !daily()?.rows.length);
+  bindHidden('daily-comparison', () => !daily()?.comparison.length);
+  bindText('daily-result', () => daily()?.message ?? '');
+  bindTable<ExampleCashMetrics>(
+    'daily-comparison',
+    {
+      get caption() {
+        const due = deadline() === '2028-02-29' ? 'February 29' : 'March 1';
+        return `Same ledger and $20 floor. On ${due} the preview reserves the remaining $60 and ordinary autopay debits it. Both examples exclude fees and interest.`;
+      },
+      emptyMessage: 'No matched figures to show.',
+      columns: [
+        {
+          key: 'method',
+          label: 'Example',
+          identity: true,
+          cell: row => identity(row.method === 'preview' ? 'Daily preview' : 'Ordinary autopay'),
+        },
+        {
+          key: 'lowest',
+          label: 'Lowest cash',
+          numeric: true,
+          cell: row => figure(usd(row.lowestCents / 100, 2)),
+        },
+        {
+          key: 'gap',
+          label: 'Largest gap',
+          numeric: true,
+          cell: row => figure(usd(row.peakShortfallCents / 100, 2)),
+        },
+        {
+          key: 'days',
+          label: 'Days below floor',
+          numeric: true,
+          cell: row => figure(String(row.daysBelowFloor)),
+        },
+      ],
+    },
+    () => ({ status: 'ready', rows: daily()?.comparison ?? [] }),
+  );
+  bindTable<LiquidityDay>(
+    'daily-rows',
+    {
+      caption:
+        'Example only. The daily low counts bills before deposits. March 1 has no observed close.',
+      emptyMessage: 'No daily figures to show.',
+      columns: [
+        { key: 'date', label: 'Date', identity: true, cell: day => identity(day.date) },
+        {
+          key: 'reserve',
+          label: 'New reserve',
+          numeric: true,
+          cell: day => figure(usd(day.reservedCents / 100, 2)),
+        },
+        {
+          key: 'close',
+          label: 'Settled close',
+          numeric: true,
+          cell: day =>
+            figure(day.settledCloseCents === null ? DASH : usd(day.settledCloseCents / 100, 2)),
+        },
+        {
+          key: 'low',
+          label: 'Daily low',
+          numeric: true,
+          cell: day => figure(usd(day.lowCents / 100, 2)),
+        },
+        {
+          key: 'gap',
+          label: 'Below floor',
+          numeric: true,
+          cell: day =>
+            figure(usd(day.shortfallCents / 100, 2), {
+              tone: day.shortfallCents ? 'loss' : undefined,
+            }),
+        },
+      ],
+    },
+    () => ({ status: 'ready', rows: daily()?.rows ?? [] }),
+  );
+  example.removeAttribute('hidden');
+}
 
 // ─── saved scenarios ─────────────────────────────────────────
 
