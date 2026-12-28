@@ -1,9 +1,10 @@
+import { PAGE_LIGHT_GUARD, PAGE_DARK_ROOT } from './appearance.js';
 // BaseNative unified stylesheet (E18 / F17, ADR 0011, docs/design-system/).
 // iOS-foundation visual language: Liquid Glass translucent chrome, grouped/inset surface hierarchy,
 // 11 Dynamic Type styles, 0.5px hairlines, capsule buttons, segmented controls, 44px touch targets,
 // spring motion presets collapsing under prefers-reduced-motion, light/dark + increased contrast parity.
 // Zero retired prefixed tokens, zero hardcoded hex colors, zero web fonts, zero framework bloat.
-export const CSS = String.raw`@layer tokens,layout,components,states;
+const baseCss = (guard = '', dark = '[data-theme="dark"]') => String.raw`@layer tokens,layout,components,states;
 @layer tokens{
 :root{
   color-scheme:light dark;
@@ -76,7 +77,7 @@ export const CSS = String.raw`@layer tokens,layout,components,states;
   --material-thick-blur:30px;--material-thick-saturate:190%;--material-thick-tint:rgb(249 249 249 / 0.84);--material-thick-highlight:inset 0 1px 0 rgb(255 255 255 / 0.62);--material-thick-shadow:0 16px 40px rgb(0 0 0 / 0.16);
 }
 @media (prefers-color-scheme:dark){:root{--bg:#0b0c0e;--surface:#131418;--fg:#f3f4f6;--muted:#a3a7b0;--faint:#9499a3;--line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.22);--control-border:#8b909b;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -16px rgba(0,0,0,.6);--ok:#5bd08f;--err:#ff8a80}}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"])${guard}{
   --color-background:rgb(0 0 0);--color-background-2:rgb(28 28 30);--color-background-3:rgb(44 44 46);
   --color-background-grouped:rgb(0 0 0);--color-background-grouped-2:rgb(28 28 30);--color-background-grouped-3:rgb(44 44 46);
   --color-text-label:rgb(255 255 255);--color-text-label-2:rgb(235 235 245 / 0.72);--color-text-label-3:rgb(235 235 245 / 0.65);--color-text-label-4:rgb(235 235 245 / 0.42);--color-text-label-placeholder:rgb(235 235 245 / 0.55);
@@ -91,7 +92,7 @@ export const CSS = String.raw`@layer tokens,layout,components,states;
   --material-regular-tint:rgb(30 30 32 / 0.68);--material-regular-highlight:inset 0 1px 0 rgb(255 255 255 / 0.18);--material-regular-shadow:0 12px 32px rgb(0 0 0 / 0.45);
   --material-thick-tint:rgb(28 28 30 / 0.86);--material-thick-highlight:inset 0 1px 0 rgb(255 255 255 / 0.22);--material-thick-shadow:0 16px 40px rgb(0 0 0 / 0.52);
 }}
-[data-theme="dark"]{
+${dark}{
   --color-background:rgb(0 0 0);--color-background-2:rgb(28 28 30);--color-background-3:rgb(44 44 46);
   --color-background-grouped:rgb(0 0 0);--color-background-grouped-2:rgb(28 28 30);--color-background-grouped-3:rgb(44 44 46);
   --color-text-label:rgb(255 255 255);--color-text-label-2:rgb(235 235 245 / 0.72);--color-text-label-3:rgb(235 235 245 / 0.65);--color-text-label-4:rgb(235 235 245 / 0.42);--color-text-label-placeholder:rgb(235 235 245 / 0.55);
@@ -113,7 +114,7 @@ export const CSS = String.raw`@layer tokens,layout,components,states;
     --color-fill:rgb(120 120 128 / 0.34);--color-fill-2:rgb(120 120 128 / 0.28);--color-fill-3:rgb(118 118 128 / 0.22);
     --material-regular-tint:var(--color-background-grouped-2);--material-thick-tint:var(--color-background-grouped-2);
   }
-  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"])${guard}{
     --color-text-label-2:rgb(245 245 252);--color-text-label-3:rgb(228 228 238);
     --color-border-separator:var(--color-border-separator-opaque);
     --color-fill:rgb(120 120 128 / 0.56);--color-fill-2:rgb(120 120 128 / 0.48);--color-fill-3:rgb(118 118 128 / 0.38);
@@ -412,3 +413,6 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 }
 @media (forced-colors:active){:focus-visible,.card.auth #passkey-btn.is-load-focus,.field:focus-within,.control input:focus{outline:2px solid Highlight;outline-offset:3px}.btn,.chip[aria-current=page]{border:1px solid ButtonText}.field,.search input,.navlink,.chip,.btn.ghost,.control input{border-color:CanvasText}}
 }`;
+
+export const CSS = baseCss();
+export const PAGE_CSS = baseCss(PAGE_LIGHT_GUARD, `:is([data-theme="dark"],${PAGE_DARK_ROOT})`);

@@ -1,3 +1,4 @@
+import { PAGE_LIGHT_GUARD, PAGE_DARK_ROOT } from './appearance.js';
 import { contrastRatio } from '@basenative/theme/contrast';
 
 // Brand system: one primary color per site -> the whole light + dark theme, with
@@ -378,7 +379,7 @@ export function emitBrandTokens(brand, domain) {
  * Emit canonical unprefixed BaseNative CSS custom properties (LF line endings, trailing newline).
  * Zero --bn-* tokens (ADR 0011).
  */
-export function emitBrandCss(brand, domain) {
+export function emitBrandCss(brand, domain, { pageAppearance = false } = {}) {
   const t = emitBrandTokens(brand, domain);
   const { light, dark } = t;
   // Dark token block, shared by the system-preference branch and the explicit
@@ -432,14 +433,14 @@ export function emitBrandCss(brand, domain) {
     // chosen light via <html data-theme="light">. Without the :not() guard an
     // explicit light choice would be overridden on a dark OS.
     '@media (prefers-color-scheme: dark) {',
-    '  :root:not([data-theme="light"]) {',
+    `  :root:not([data-theme="light"])${pageAppearance ? PAGE_LIGHT_GUARD : ''} {`,
     ...darkTokens('    '),
     '  }',
     '}',
     // Explicit dark: <html data-theme="dark"> forces dark tokens regardless of
     // the OS preference. This is what makes the theme toggle work on every
     // domain that consumes brand.<domain>.css.
-    ':root[data-theme="dark"] {',
+    pageAppearance ? `:is(:root[data-theme="dark"],${PAGE_DARK_ROOT}) {` : ':root[data-theme="dark"] {',
     ...darkTokens('  '),
     '}',
     '',

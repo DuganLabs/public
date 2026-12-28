@@ -9,6 +9,8 @@ export { createPasskeyAuth } from './auth/passkeys.js';
 export { CSS } from './styles.js';
 export { withBrand, validateBrand, deriveTheme, themeColors, emitBrandCss, emitBrandTokens } from './brand.js';
 export { icon, icons } from './icons.js';
+export { iconReference } from './icon-reference.js';
+export { withIconSprite } from './document-icons.js';
 export { hasMark, inlineMark, faviconSvg } from './logo.js';
 export { marks, MARK_KEYS } from './marks/index.js';
 export { requireOwner, allowedOwners, verifyAccessJwt } from './auth/access.js';

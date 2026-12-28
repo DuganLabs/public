@@ -815,9 +815,11 @@ export function createTenantSiteWorker({
         leadFormAction: '/api/lead',
         turnstileSiteKey,
         consentVersion: CONSENT_VERSION,
-        onPrivacySettingsHref: '/cookie-settings',
+        // The public consent layer renders one settings link with a no-script fallback.
+        onPrivacySettingsHref: ownerHost ? '/cookie-settings' : undefined,
         ownerLoginHref: ownerHost ? '/login' : undefined,
         ownerFooterHref,
+        pageAppearance: !ownerHost,
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },

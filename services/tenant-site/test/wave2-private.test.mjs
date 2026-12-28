@@ -36,7 +36,37 @@ async function ownerCookie(email = OWNER_EMAIL) {
 }
 
 describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
-  it('limits appearance and local type to owner views at each registered mount', async t => {
+  it('renders the page theme and late consent and verification controls as one sprite on every apex', async t => {
+    const external = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const env = { LEADS: { fetch: async () => Response.json({ ok: false }, { status: 404 }) } };
+    for (const { domain } of loadAllDomainConfigs()) {
+      for (const path of ['/', '/terms', '/privacy', '/verify']) {
+        const res = await worker.fetch(new Request('https://' + domain + path), env, { waitUntil() {} });
+        assert.equal(res.status, 200, domain + path);
+        const body = await res.text();
+        assert.equal(body.match(/data-bn="icon-sprite"/g)?.length, 1, domain + path);
+        assert.doesNotMatch(body, /<script data-bn="appearance"|← Back to|&times;/);
+        const names = path === '/verify' ? ['back'] : ['system', 'light', 'dark'];
+        if (body.includes('class="cmp-close"')) names.push('close');
+        for (const name of names) {
+          assert.ok(body.includes('<use href="#bn-icon-' + name + '"'), name + ' on ' + domain + path);
+          assert.equal(body.split('id="bn-icon-' + name + '"').length, 2);
+        }
+        if (path !== '/verify') {
+          const footer = body.match(/<footer [^>]*data-bn="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0];
+          assert.match(footer, /<fieldset data-bn="appearance" data-scope="page">/);
+          assert.equal(footer.match(/name="bn-appearance"/g)?.length, 3);
+          assert.equal(footer.split('href="/cookie-settings"').length, 2);
+          assert.match(footer, /href="\/cookie-settings" data-cmp-open>Cookie settings<\/a>/);
+          assert.match(footer, /data-cmp-dns data-cmp-open/);
+        }
+      }
+    }
+    assert.equal(external.mock.callCount(), 0);
+  });
+
+  it('limits persistent appearance and local type to owner views at each registered mount', async t => {
     const external = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
     const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
     const cookie = await ownerCookie();

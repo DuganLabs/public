@@ -4,7 +4,10 @@
 // Zero GreenPut imports, zero Node-only builtins (runs identically in Node and Workers).
 import { html, raw, esc } from './escape.js';
 import { validateBrand, emitBrandCss } from './brand.js';
-import { CSS } from './styles.js';
+import { CSS, PAGE_CSS } from './styles.js';
+import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
+import { withIconSprite } from './document-icons.js';
+import { bnAccordion } from './accordion.js';
 import { marks } from './marks/index.js';
 import { glyphSvg } from './logo.js';
 import {
@@ -170,7 +173,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
             content: html`<div class="panel-head"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><small>${props.visualTitle ?? ctx.siteName ?? 'Overview'}</small></div>${bnGroupedList({
               inset: false,
               items: visualItems.map((item) => ({
-                icon: item.badge ?? '•',
+                icon: item.badge,
                 title: item.title ?? '',
                 subtitle: item.subtitle ?? '',
               })),
@@ -302,12 +305,12 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       legalDocs.push({ href: safeHref(ownerFooterHref), label: props.ownerFooterLabel ?? 'Owner sign in' });
     }
     const attribution = props.attributionText ? bnBadge({ text: props.attributionText, variant: 'attrib' }) : '';
-    return bnFooter({
-      copyright,
-      links: legalDocs,
-      attribution,
-      ariaLabel: 'Footer',
-    });
+    if (hooks.pageAppearance === true) {
+      const links = legalDocs.map(({ href, label }) => html`<a href="${safeHref(href)}">${label}</a>`);
+      const nav = links.length ? html`<nav aria-label="Footer">${links}</nav>` : '';
+      return bnFooter({ content: html`<span>${copyright}${attribution}</span>${bnAppearance(true)}${nav}` });
+    }
+    return bnFooter({ copyright, links: legalDocs, attribution, ariaLabel: 'Footer' });
   }),
 
   'consent-banner': composite('consent-banner', 'Accessible privacy consent banner with accept/decline/manage actions', (props = {}, ctx = {}) => {
@@ -459,7 +462,11 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       heading,
       content: bnCard({
         variant: 'panel',
-        content: items.map((item) => html`<details class="grouped-disclosure"><summary><b>${item.question ?? ''}</b></summary><p>${item.answer ?? ''}</p></details>`),
+        content: items.map((item) => bnAccordion({
+          className: 'grouped-disclosure',
+          summary: html`<b>${item.question ?? ''}</b>`,
+          content: html`<p>${item.answer ?? ''}</p>`,
+        })),
       }),
     });
   }),
@@ -627,8 +634,30 @@ export function validateSiteManifest(manifest) {
   return { valid: errors.length === 0, errors };
 }
 
-function buildCanonicalCss(manifest) {
-  const css = `${emitBrandCss(manifest.brand, manifest.siteId)}\n${CSS}`;
+const publicControls = `@layer components {
+  .foot fieldset[data-bn="appearance"]{min-inline-size:0}
+  .foot fieldset[data-bn="appearance"]>div{border-radius:var(--radius-pill,999px)}
+  .foot fieldset[data-bn="appearance"] span{border-radius:inherit}
+  .foot fieldset[data-bn="appearance"] svg{flex:none}
+  .foot nav a{min-block-size:var(--size-target-min)}
+  @media(max-width:40rem){
+    .foot fieldset[data-bn="appearance"]{width:100%}
+    .foot fieldset[data-bn="appearance"] span{gap:.25rem;padding-inline:.25rem}
+  }
+  @media(max-width:21rem){
+    .foot fieldset[data-bn="appearance"]>div{flex-direction:column;align-items:stretch;border-radius:1rem}
+  }
+}`;
+const disclosure = `@layer components {
+  .grouped-disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-2);list-style:none;min-block-size:var(--size-target-min);cursor:pointer}
+  .grouped-disclosure summary::-webkit-details-marker{display:none}
+  .grouped-disclosure summary svg{flex:none}
+  .grouped-disclosure[open] summary svg{transform:rotate(180deg)}
+}`;
+
+function buildCanonicalCss(manifest, { pageAppearance = false } = {}) {
+  const palette = emitBrandCss(manifest.brand, manifest.siteId, { pageAppearance });
+  const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure;
   if (/<\/style/i.test(css)) {
     throw new Error('Generated CSS must not contain </style');
   }
@@ -684,7 +713,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
 <title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}<style>${raw(css)}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}</body></html>`;
 
-  const docHtml = doc.s;
+  const docHtml = withIconSprite(doc.s);
   const etag = makeEtag(docHtml);
   const headers = {
     'content-type': 'text/html; charset=utf-8',
@@ -702,7 +731,7 @@ export function renderSitePage(manifest, pagePath = '/', runtimeHooks = {}) {
   if (!page) {
     throw new Error(`Page not found for path: ${pagePath}`);
   }
-  const css = buildCanonicalCss(manifest);
+  const css = buildCanonicalCss(manifest, runtimeHooks);
   return renderValidatedPage(manifest, page, css, runtimeHooks);
 }
 
@@ -736,7 +765,7 @@ export function compileSiteManifest(manifest, runtimeHooks = {}) {
   if (!validation.valid) {
     throw new Error(`Invalid SiteManifest: ${validation.errors.join('; ')}`);
   }
-  const css = buildCanonicalCss(manifest);
+  const css = buildCanonicalCss(manifest, runtimeHooks);
   const pages = {};
   const etagParts = [manifest.siteId, String(manifest.schemaVersion), makeEtag(css)];
   for (const page of manifest.pages) {
