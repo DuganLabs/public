@@ -86,7 +86,8 @@ export async function publicationRoute(request, env, entry, branded, nonce) {
     const who = await requireOwner(request, env);
     if (who.role !== 'owner' || who.dev || who.email.toLowerCase() !== allowedOwners(env)[0])
       return fail(403, 'owner-required');
-    const launchEnabled = env.TENANT_LAUNCH_SITE === siteId;
+    const launchEnabled = env.TENANT_LAUNCH_SITE === siteId &&
+      (siteId !== 'theduganhouse' || env.HOUSEHOLD_APP_ENABLED === 'true');
     const publisher = tenantPublisher(env.DB, { tenantId: entry.tenantId, siteId,
       authority: { owner: true, siteId, launch: launchEnabled } });
     if (isPreview) return preview(await publisher.read(), action.slice(previewHref.length) || '/', nonce, head);
