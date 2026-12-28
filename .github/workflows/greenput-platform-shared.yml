@@ -1,0 +1,93 @@
+# Shared inputs sit outside the nested Nx workspace. Check its actual platform
+# targets explicitly, without launching the GreenPut release/staging workflow.
+name: GreenPut platform shared inputs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'libs/basenative/src/appearance.js'
+      - 'libs/basenative/src/components.js'
+      - 'libs/basenative/src/danger.js'
+      - 'libs/basenative/src/escape.js'
+      - 'libs/basenative/src/icon-reference.js'
+      - 'libs/basenative/src/icons.js'
+      - 'libs/basenative/src/liquid-glass.js'
+      - 'libs/basenative/src/native-controls.js'
+      - 'libs/basenative/src/picker.js'
+      - 'libs/basenative/src/record-detail.css'
+      - 'libs/basenative/src/standalone-appearance.js'
+      - 'libs/basenative/src/temporal-picker.js'
+      - 'libs/basenative/scripts/font-files.mjs'
+      - 'apps/basenative-framework/workspace/packages/fonts/OFL.txt'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/alata-latin.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/instrument-sans-latin-variable.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/red-hat-mono-latin-variable.woff2'
+      - 'apps/greenput-platform/workspace/apps/platform/basenative-inputs.mjs'
+      - 'apps/greenput-platform/workspace/apps/platform/project.json'
+      - 'apps/greenput-platform/workspace/apps/platform/src/contract/basenative-inputs.spec.ts'
+      - 'tools/ci/platform-cache-proof.mjs'
+      - '.github/workflows/greenput-platform-shared.yml'
+      - '.nvmrc'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'libs/basenative/src/appearance.js'
+      - 'libs/basenative/src/components.js'
+      - 'libs/basenative/src/danger.js'
+      - 'libs/basenative/src/escape.js'
+      - 'libs/basenative/src/icon-reference.js'
+      - 'libs/basenative/src/icons.js'
+      - 'libs/basenative/src/liquid-glass.js'
+      - 'libs/basenative/src/native-controls.js'
+      - 'libs/basenative/src/picker.js'
+      - 'libs/basenative/src/record-detail.css'
+      - 'libs/basenative/src/standalone-appearance.js'
+      - 'libs/basenative/src/temporal-picker.js'
+      - 'libs/basenative/scripts/font-files.mjs'
+      - 'apps/basenative-framework/workspace/packages/fonts/OFL.txt'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/alata-latin.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/instrument-sans-latin-variable.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/red-hat-mono-latin-variable.woff2'
+      - 'apps/greenput-platform/workspace/apps/platform/basenative-inputs.mjs'
+      - 'apps/greenput-platform/workspace/apps/platform/project.json'
+      - 'apps/greenput-platform/workspace/apps/platform/src/contract/basenative-inputs.spec.ts'
+      - 'tools/ci/platform-cache-proof.mjs'
+      - '.github/workflows/greenput-platform-shared.yml'
+      - '.nvmrc'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform-shared:
+    name: Platform external input cache and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NX_NO_CLOUD: 'true'
+      NX_DAEMON: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          package_json_file: apps/greenput-platform/workspace/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
+      - name: Install locked public dependencies
+        working-directory: apps/greenput-platform/workspace
+        run: pnpm install --frozen-lockfile
+      - name: Verify actual platform rebuild and local cache restore
+        run: node tools/ci/platform-cache-proof.mjs --isolated
+      - name: Select platform tests explicitly
+        working-directory: apps/greenput-platform/workspace
+        run: pnpm exec nx run platform:test --outputStyle=static
