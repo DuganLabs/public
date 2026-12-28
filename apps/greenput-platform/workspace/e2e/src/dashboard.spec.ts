@@ -70,7 +70,13 @@ test.describe('Dashboard', () => {
     await page.goto('/dashboard', { waitUntil: 'load', timeout: 30000 });
     await expect(page.getByLabel('New leads')).toBeVisible({ timeout: 15000 });
     await expect(page.getByLabel('Active jobs')).toBeVisible();
-    await expect(page.getByLabel('Revenue')).toBeVisible();
+    const marked = page.getByLabel('Jobs marked paid', { exact: true });
+    await expect(marked).toBeVisible();
+    await expect(marked).toContainText('$125,000.00');
+    await expect(marked).toContainText(
+      'This status does not confirm a payment.',
+    );
+    await expect(page.getByLabel('Revenue', { exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Conversion rate')).toBeVisible();
   });
 
