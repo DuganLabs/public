@@ -360,9 +360,12 @@ paymentsRouter.post(
       }
     ).validatedBody;
 
-    // Verify job belongs to workspace
+    // Do not initiate a payment for a job whose customer has moved out of
+    // this workspace. Check the same relationship again at reconciliation.
     const job = await env.DB.prepare(
-      'SELECT * FROM jobs WHERE id = ? AND workspace_id = ?',
+      `SELECT j.customer_id, j.job_number FROM jobs j
+         JOIN customers c ON c.id=j.customer_id AND c.workspace_id=j.workspace_id
+        WHERE j.id=? AND j.workspace_id=?`,
     )
       .bind(body.jobId, workspaceId)
       .first<Record<string, unknown>>();
@@ -457,6 +460,99 @@ paymentsRouter.post(
   },
 );
 
+// The job intent above is a platform destination charge. Compare the amount
+// with the exact payment request (a job can have more than one payment).
+// The job credit, platform fee and any existing refund are independent.
+async function reconcileJobPayment(
+  env: Env,
+  pi: Record<string, unknown>,
+  paid: boolean,
+  now: string,
+) {
+  const metadata = pi['metadata'] as Record<string, unknown> | undefined;
+  const transfer = pi['transfer_data'] as Record<string, unknown> | undefined;
+  const workspace = metadata?.['workspace_id'];
+  const job = metadata?.['job_id'];
+  const destination = transfer?.['destination'];
+  const id = pi['id'];
+  const amount = pi['amount'];
+  const currency = pi['currency'];
+  if (
+    metadata?.['kind'] !== undefined ||
+    typeof id !== 'string' ||
+    !id.trim() ||
+    typeof workspace !== 'string' ||
+    !workspace.trim() ||
+    typeof job !== 'string' ||
+    !job.trim() ||
+    typeof destination !== 'string' ||
+    !destination.trim() ||
+    typeof amount !== 'number' ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    typeof currency !== 'string' ||
+    !/^[a-z]{3}$/i.test(currency) ||
+    (paid
+      ? pi['status'] !== 'succeeded' || pi['amount_received'] !== amount
+      : pi['status'] !== 'requires_payment_method' ||
+        pi['amount_received'] !== 0)
+  )
+    return;
+
+  // An intent can retry a decline. Success and refund are terminal here.
+  // Repeat all eligibility checks at the write, including after receipt I/O.
+  const scope = `stripe_payment_intent_id=? AND workspace_id=? AND job_id=?
+    AND amount=? AND lower(currency)=?
+    AND (status IN ('pending','processing') OR (status='failed' AND ?=1))
+    AND EXISTS (
+      SELECT 1 FROM jobs j
+      JOIN customers c ON c.id=j.customer_id AND c.workspace_id=j.workspace_id
+      JOIN workspaces w ON w.id=j.workspace_id
+      WHERE j.id=payments.job_id AND j.workspace_id=payments.workspace_id
+        AND j.customer_id=payments.customer_id AND w.stripe_account_id=?)
+    AND NOT EXISTS (SELECT 1 FROM lead_meter_events WHERE stripe_payment_intent_id=payments.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM deposits WHERE stripe_payment_intent_id=payments.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM workspace_usage_ledger WHERE stripe_payment_intent_id=payments.stripe_payment_intent_id)`;
+  const values = [
+    id,
+    workspace,
+    job,
+    amount,
+    currency.toLowerCase(),
+    paid ? 1 : 0,
+    destination,
+  ];
+  if (!paid) {
+    await env.DB.prepare(
+      `UPDATE payments SET status='failed',updated_at=? WHERE ${scope}`,
+    )
+      .bind(now, ...values)
+      .run();
+    return;
+  }
+
+  const candidate = await env.DB.prepare(
+    `SELECT id FROM payments WHERE ${scope}`,
+  )
+    .bind(...values)
+    .first<{ id: string }>();
+  if (!candidate) return;
+  // A missing latest_charge must not fail a matching success. Ignore stale
+  // events before looking up a charge so replays cannot clear a receipt.
+  const receipt = await receiptUrlForPaymentIntent(env, pi);
+  const methods = pi['payment_method_types'];
+  const method =
+    Array.isArray(methods) && typeof methods[0] === 'string'
+      ? methods[0]
+      : null;
+  await env.DB.prepare(
+    `UPDATE payments SET status='succeeded',payment_method_type=?,receipt_url=?,updated_at=?
+     WHERE id=? AND ${scope}`,
+  )
+    .bind(method, receipt, now, candidate.id, ...values)
+    .run();
+}
+
 // POST /api/payments/webhook — Stripe webhook handler (no auth — verified via signature)
 paymentsRouter.post('/webhook', async (req: IRequest, env: Env) => {
   if (!env.STRIPE_WEBHOOK_SECRET) {
@@ -480,6 +576,7 @@ paymentsRouter.post('/webhook', async (req: IRequest, env: Env) => {
   }
 
   const event = JSON.parse(rawBody) as {
+    account?: string;
     type: string;
     data: { object: Record<string, unknown> };
   };
@@ -487,37 +584,22 @@ paymentsRouter.post('/webhook', async (req: IRequest, env: Env) => {
   const now = new Date().toISOString();
 
   switch (event.type) {
-    case 'payment_intent.succeeded': {
-      const pi = event.data.object;
-      // receipt_url is on the Charge (latest_charge). PaymentIntent.charges
-      // was removed in API version 2022-11-15 and is absent on
-      // 2025-02-24.acacia. A missing charge does not fail the webhook.
-      const receiptUrl = await receiptUrlForPaymentIntent(env, pi);
-      await env.DB.prepare(
-        'UPDATE payments SET status = ?, payment_method_type = ?, receipt_url = ?, updated_at = ? WHERE stripe_payment_intent_id = ?',
-      )
-        .bind(
-          'succeeded',
-          (pi['payment_method_types'] as string[] | undefined)?.[0] ?? null,
-          receiptUrl,
-          now,
-          pi['id'],
-        )
-        .run();
-      await reconcileLeadFeeCharge(env, 'succeeded', pi, now);
-      await reconcileUsageTopUp(env, 'succeeded', pi);
-      break;
-    }
-
+    case 'payment_intent.succeeded':
     case 'payment_intent.payment_failed': {
       const pi = event.data.object;
-      await env.DB.prepare(
-        'UPDATE payments SET status = ?, updated_at = ? WHERE stripe_payment_intent_id = ?',
-      )
-        .bind('failed', now, pi['id'])
-        .run();
-      await reconcileLeadFeeCharge(env, 'failed', pi, now);
-      await reconcileUsageTopUp(env, 'failed', pi);
+      const metadata = pi['metadata'] as Record<string, unknown> | undefined;
+      const paid = event.type === 'payment_intent.succeeded';
+      if (
+        metadata?.['kind'] === undefined &&
+        metadata?.['job_id'] !== undefined
+      ) {
+        if (event.account == null)
+          await reconcileJobPayment(env, pi, paid, now);
+        return json({ received: true });
+      }
+      const result = paid ? 'succeeded' : 'failed';
+      await reconcileLeadFeeCharge(env, result, pi, now);
+      await reconcileUsageTopUp(env, result, pi);
       break;
     }
 
