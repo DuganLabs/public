@@ -59,8 +59,8 @@ permissions:
   pull-requests: read    # plan.mjs reads PR labels (force-deploy) for the pushed commit
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # PRs: newest push wins. main: never kill a deploy half-way.
+  # Supersede stale PR checks only. Every main push needs its own first attempt.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -395,6 +395,9 @@ jobs:
           NODE
 
   deploy-staging:
+    concurrency:
+      group: deploy-staging-${{ matrix.app }}
+      queue: max
     needs: [verify, e2e, release-scope]
     if: always() && github.event_name == 'workflow_dispatch' && needs.release-scope.result == 'success' && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.staging_apps != '[]' && needs.verify.outputs.staging_apps != ''
     strategy:
@@ -462,6 +465,9 @@ jobs:
   # Runs when staging succeeded, or when no staging deploy was needed (staging_apps empty:
   # unchanged bundles, or production-only legacy sites) and verify/e2e passed.
   deploy-production:
+    concurrency:
+      group: deploy-production-${{ matrix.app == 't4bs-game' && 'tenant-site-worker' || matrix.app }}
+      queue: max
     needs: [verify, e2e, release-scope, deploy-staging]
     if: always() && github.event_name == 'workflow_dispatch' && inputs.release_target == 'staging-and-production' && needs.release-scope.result == 'success' && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.production_apps != '[]' && needs.verify.outputs.production_apps != '' && (needs.deploy-staging.result == 'success' || (needs.deploy-staging.result == 'skipped' && (needs.verify.outputs.staging_apps == '[]' || needs.verify.outputs.staging_apps == '')))
     strategy:
