@@ -1,0 +1,686 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "name": "@basenative/admin",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/auth",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/auth-webauthn",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/builder",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/claude-config",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/cli",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/combobox",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/components",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/config",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/date",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/db",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/doppler",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/eslint-config",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/evals",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/favicon",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/fetch",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/flags",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/fonts",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/forms",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/hmr",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/i18n",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/icons",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/integrations",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/keyboard",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/logger",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/markdown",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/marketplace",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/mcp",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/middleware",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/notify",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/og-image",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/persist",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/realtime",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/router",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/runtime",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/server",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/share",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/station",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/tenant",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/theme",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/tsconfig",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/upload",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/validate",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/visual-builder",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    },
+    {
+      "name": "@basenative/wrangler-preset",
+      "version": "3.3.1",
+      "private": false,
+      "fixedGroup": 1,
+      "changelog": true
+    }
+  ],
+  "changesets": {
+    "access": "public",
+    "baseBranch": "main",
+    "fixed": [
+      [
+        "@basenative/admin",
+        "@basenative/auth",
+        "@basenative/auth-webauthn",
+        "@basenative/builder",
+        "@basenative/claude-config",
+        "@basenative/cli",
+        "@basenative/combobox",
+        "@basenative/components",
+        "@basenative/config",
+        "@basenative/date",
+        "@basenative/db",
+        "@basenative/doppler",
+        "@basenative/eslint-config",
+        "@basenative/evals",
+        "@basenative/favicon",
+        "@basenative/fetch",
+        "@basenative/flags",
+        "@basenative/fonts",
+        "@basenative/forms",
+        "@basenative/hmr",
+        "@basenative/i18n",
+        "@basenative/icons",
+        "@basenative/integrations",
+        "@basenative/keyboard",
+        "@basenative/logger",
+        "@basenative/markdown",
+        "@basenative/marketplace",
+        "@basenative/mcp",
+        "@basenative/middleware",
+        "@basenative/notify",
+        "@basenative/og-image",
+        "@basenative/persist",
+        "@basenative/realtime",
+        "@basenative/router",
+        "@basenative/runtime",
+        "@basenative/server",
+        "@basenative/share",
+        "@basenative/station",
+        "@basenative/tenant",
+        "@basenative/theme",
+        "@basenative/tsconfig",
+        "@basenative/upload",
+        "@basenative/validate",
+        "@basenative/visual-builder",
+        "@basenative/wrangler-preset"
+      ]
+    ],
+    "pending": []
+  },
+  "roadmap": [
+    {
+      "title": "v0.2 Trust Release",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "CSP-safe expression engine",
+          "markedComplete": true
+        },
+        {
+          "title": "keyed `@for` reconciliation",
+          "markedComplete": true
+        },
+        {
+          "title": "hydration diagnostics",
+          "markedComplete": true
+        },
+        {
+          "title": "browser support policy",
+          "markedComplete": true
+        },
+        {
+          "title": "README, changelog, governance, security docs",
+          "markedComplete": true
+        },
+        {
+          "title": "CI pipeline (test + lint on every PR)",
+          "markedComplete": true
+        },
+        {
+          "title": "ESLint + Prettier configuration",
+          "markedComplete": true
+        },
+        {
+          "title": "TypeScript type declarations",
+          "markedComplete": true
+        },
+        {
+          "title": "Changesets + release automation",
+          "markedComplete": true
+        },
+        {
+          "title": "Bundle size tracking",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v0.3 Pilot Release",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "router package (`@basenative/router`)",
+          "markedComplete": true
+        },
+        {
+          "title": "forms package (`@basenative/forms`)",
+          "markedComplete": true
+        },
+        {
+          "title": "semantic component baseline (`@basenative/components` — 15 components)",
+          "markedComplete": true
+        },
+        {
+          "title": "design tokens and theming (light/dark mode, density scales)",
+          "markedComplete": true
+        },
+        {
+          "title": "reference business app (`examples/enterprise/`)",
+          "markedComplete": true
+        },
+        {
+          "title": "published benchmark evidence (`benchmarks/`)",
+          "markedComplete": true
+        },
+        {
+          "title": "API reference documentation (`docs/api/`)",
+          "markedComplete": true
+        },
+        {
+          "title": "getting started guide (`docs/getting-started.md`)",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v0.4+",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "broader component/system coverage (button, input, textarea, checkbox, radio, toggle, select, alert, toast, table, pagination, badge, card, progress/spinner, skeleton)",
+          "markedComplete": true
+        },
+        {
+          "title": "design tokens and density guidance",
+          "markedComplete": true
+        },
+        {
+          "title": "accessibility matrices (`docs/accessibility.md`)",
+          "markedComplete": true
+        },
+        {
+          "title": "debug/devtools hooks (`enableDevtools()`, `window.__BASENATIVE_DEVTOOLS__`)",
+          "markedComplete": true
+        },
+        {
+          "title": "error boundary system (`createErrorBoundary()`, `renderWithBoundary()`)",
+          "markedComplete": true
+        },
+        {
+          "title": "SSR streaming support (`renderToStream()`, `renderToReadableStream()`)",
+          "markedComplete": true
+        },
+        {
+          "title": "migration guides (`docs/migration.md`)",
+          "markedComplete": true
+        },
+        {
+          "title": "release process documentation (`docs/releasing.md`)",
+          "markedComplete": true
+        },
+        {
+          "title": "enhanced CONTRIBUTING.md with development setup",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v0.5 Foundation & Tooling",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "configuration package (`@basenative/config` — env loading, validation, type-safe config)",
+          "markedComplete": true
+        },
+        {
+          "title": "middleware framework (`@basenative/middleware` — pipeline, CORS, rate-limit, CSRF, logger)",
+          "markedComplete": true
+        },
+        {
+          "title": "Express adapter (`@basenative/middleware/express`)",
+          "markedComplete": true
+        },
+        {
+          "title": "CLI tool (`@basenative/cli` — create, dev, build, generate commands)",
+          "markedComplete": true
+        },
+        {
+          "title": "project scaffolding (`npx create-basenative` — minimal, enterprise, api templates)",
+          "markedComplete": true
+        },
+        {
+          "title": "Docker support (Dockerfile, docker-compose)",
+          "markedComplete": true
+        },
+        {
+          "title": "E2E testing infrastructure (Playwright)",
+          "markedComplete": true
+        },
+        {
+          "title": "CI coverage reporting",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v0.6 Data & Auth",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "database adapter layer (`@basenative/db` — SQLite, PostgreSQL, Cloudflare D1)",
+          "markedComplete": true
+        },
+        {
+          "title": "query builder",
+          "markedComplete": true
+        },
+        {
+          "title": "authentication (`@basenative/auth` — sessions, password hashing, OAuth2/OIDC)",
+          "markedComplete": true
+        },
+        {
+          "title": "RBAC authorization (role hierarchies, route guards)",
+          "markedComplete": true
+        },
+        {
+          "title": "CSRF token integration with auth sessions",
+          "markedComplete": true
+        },
+        {
+          "title": "enterprise example with login, persistence, and role-based access",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v0.7 Observability & Data Fetching",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "structured logging (`@basenative/logger` — JSON output, transports, request context)",
+          "markedComplete": true
+        },
+        {
+          "title": "data fetching (`@basenative/fetch` — signal-based resources, caching, SSR preload)",
+          "markedComplete": true
+        },
+        {
+          "title": "date utilities (`@basenative/date` — formatting, timezones, relative time, calendars)",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v0.8 Platform Features",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "multi-tenancy (`@basenative/tenant` — context, row-level isolation, subdomain/path resolution)",
+          "markedComplete": true
+        },
+        {
+          "title": "internationalization (`@basenative/i18n` — `@t` directive, ICU messages, locale detection)",
+          "markedComplete": true
+        },
+        {
+          "title": "real-time (`@basenative/realtime` — SSE, WebSocket, signal integration, channels)",
+          "markedComplete": true
+        },
+        {
+          "title": "file uploads (`@basenative/upload` — multipart parsing, R2/S3 storage adapters)",
+          "markedComplete": true
+        },
+        {
+          "title": "feature flags (`@basenative/flags` — `@feature` directive, percentage rollouts)",
+          "markedComplete": true
+        },
+        {
+          "title": "email/notifications (`@basenative/notify` — email templates, SMTP/SendGrid transport)",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v1.0 Enterprise Release",
+      "markedComplete": true,
+      "items": [
+        {
+          "title": "lazy hydration (`@lazy` directive — `hydrateOnIdle`, `hydrateOnInteraction`, `hydrateOnMedia`)",
+          "markedComplete": true
+        },
+        {
+          "title": "Web Vitals integration (`observeLCP`, `observeFID`, `observeCLS`, `observeFCP`, `observeTTFB`, `observeINP`)",
+          "markedComplete": true
+        },
+        {
+          "title": "plugin system (`definePlugin()`, `createPluginRegistry()`, lifecycle hooks)",
+          "markedComplete": true
+        },
+        {
+          "title": "server adapters (Hono, Fastify, Cloudflare Workers)",
+          "markedComplete": true
+        },
+        {
+          "title": "enterprise documentation (architecture, deployment, security, scaling, multi-tenancy guides)",
+          "markedComplete": true
+        },
+        {
+          "title": "enterprise-v2 reference app (multi-tenant SaaS patterns)",
+          "markedComplete": true
+        },
+        {
+          "title": "comprehensive test coverage (1461 tests across 23 packages — 1442 unit + 19 integration)",
+          "markedComplete": true
+        },
+        {
+          "title": "Cloudflare Workers example (`examples/cloudflare-workers/`)",
+          "markedComplete": true
+        },
+        {
+          "title": "standalone Node.js server example (`examples/node/`)",
+          "markedComplete": true
+        }
+      ]
+    },
+    {
+      "title": "v1.x+ Platform & Ecosystem",
+      "markedComplete": false,
+      "items": [
+        {
+          "title": "BaseNative Cloud (hosted deployment, `bn deploy`)",
+          "markedComplete": false
+        },
+        {
+          "title": "component marketplace (`bn add <package>`)",
+          "markedComplete": false
+        },
+        {
+          "title": "visual builder (drag-and-drop page editor)",
+          "markedComplete": false
+        },
+        {
+          "title": "data grid (virtual scroll, column resize, cell editing, row selection)",
+          "markedComplete": false
+        },
+        {
+          "title": "combobox, date picker, time picker, command palette",
+          "markedComplete": false
+        }
+      ]
+    }
+  ]
+}

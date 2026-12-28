@@ -1056,7 +1056,9 @@ export function createTenantSiteWorker({
       });
 
       if(publicationLink) res.headers.set('link',publicationLink);
-      if (method === 'HEAD' || ownerHost || (!cmpConfig.enabled && !gtmOptIn)) {
+      // A HEAD describes the selected document without transmitting its HTML.
+      if (method === 'HEAD') return new Response(null, { status: res.status, headers: res.headers });
+      if (ownerHost || (!cmpConfig.enabled && !gtmOptIn)) {
         return res;
       }
 
