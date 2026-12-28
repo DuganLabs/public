@@ -428,6 +428,11 @@ describe('services/tenant-site Worker (T920101)', () => {
     const worker = createTenantSiteWorker({ store: makeSeededStore([config]) });
     const homePage = async domain => (await worker.fetch(new Request('https://' + domain + '/'))).text();
     assert.doesNotMatch(await homePage('greenput.com'), /Open workspace/);
+    for (const path of ['/privacy', '/terms']) {
+      const response = await worker.fetch(new Request('https://greenput.com' + path));
+      assert.equal(response.status, 200);
+      assert.doesNotMatch(await response.text(), /Open workspace/);
+    }
     const custom = await homePage('custom.example.com');
     assert.match(custom, /Open workspace/);
     assert.doesNotMatch(custom, /Join waitlist|data-bn="photo"/);

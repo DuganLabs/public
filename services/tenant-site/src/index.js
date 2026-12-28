@@ -865,7 +865,7 @@ export function createTenantSiteWorker({
         }
         const published = waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
-          : manifest;
+          : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest;
         rendered = renderSitePage(published, pathname, hooks);
       } catch {
         const notFound = renderNotFoundHtml({
