@@ -63,6 +63,8 @@ function makeGitFixture() {
   cpSync(join(REPO_ROOT, 'libs/pm/src'), join(work, 'libs/pm/src'), { recursive: true });
   cpSync(join(REPO_ROOT, 'libs/pm/agents'), join(work, 'libs/pm/agents'), { recursive: true });
   cpSync(join(REPO_ROOT, 'tools/pm'), join(work, 'tools/pm'), { recursive: true });
+  mkdirSync(join(work, 'tools/repo-index'), { recursive: true });
+  cpSync(join(REPO_ROOT, 'tools/repo-index/policy.mjs'), join(work, 'tools/repo-index/policy.mjs'));
 
   writeFileSync(join(work, '.gitignore'), 'BOARD.md\napps/*/pm/BOARD.md\napps/*/pm/pm.generated.js\npm/epics.generated.mjs\n');
 
@@ -354,10 +356,13 @@ test('AC4 guard: classifyChangedFiles detects cross-app PM edits and ignores gen
     'apps/beta/pm/cards/T9.md',
     'BOARD.md',
     'repo-index/index.json',
+    'repo-index/symbols.tsv',
+    'repo-index/README.md',
   ]);
   assert.deepEqual(res.appPmFiles, ['apps/alpha/pm/cards/T1.md']);
   assert.deepEqual(res.otherAppPmFiles, ['apps/beta/pm/cards/T9.md']);
-  assert.deepEqual(res.repoIndexFiles, ['repo-index/index.json']);
+  assert.deepEqual(res.repoIndexFiles, []);
+  assert.deepEqual(res.otherFiles, ['repo-index/README.md']);
 });
 
 test('AC5: evaluateCheckRuns and --merge leave PR open on red CI and squash-merge only on green CI', async () => {

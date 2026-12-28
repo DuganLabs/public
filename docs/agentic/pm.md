@@ -49,8 +49,7 @@ pm/epics.generated.mjs                  parsed pm/EPICS.md for the portfolio Wor
 ```
 
 - `node tools/pm/sync.mjs` lints everything and writes the generated files above (local only).
-- `node tools/pm/sync.mjs --check` runs in `nx run pm:test` in CI, and `pnpm repo-index --check`
-  runs there too. Each fails on any lint error (or, for the index, stale output) and names the file and the check
+- `node tools/pm/sync.mjs --check` runs in `nx run pm:test` in CI, and CI independently runs `pnpm repo-index --check` after install regenerates the index. Each fails on any lint error (or, for the index, stale output) and names the file and the check
   that failed.
 - Agents change these files only through PRs, so every change gets review, history and CI.
 - D1 is a **mirror** for the UI (phase 2), never the source of truth.
@@ -94,7 +93,7 @@ driver cannot fix that: GitHub's server-side merge ignores them. So the layout r
 |---|---|---|---|
 | Card, brief, product, epics | `apps/<app>/pm/cards/<ID>.md`, `pm/briefs/<ID>-slug.md`, `product.md`, `pm/EPICS.md` | yes | one file per item; a PR touches only the files of the items it changes; new ids are unique |
 | Per-app board view, `pm.generated.js`, `pm/epics.generated.mjs`, root `BOARD.md` | generated | **no** (`.gitignore`) | not in any diff |
-| `repo-index/*` | `pnpm repo-index` | yes | holds no boards and no totals, only per-symbol and per-project lines; `index.json` and `symbols.tsv` carry `merge=ours` locally |
+| Generated repo index views | `pnpm repo-index` | **no** (`.gitignore`) | generated from the combined checkout; only the bootstrap `repo-index/README.md` is tracked |
 
 `node tools/pm/sync.mjs` writes the generated files. `pnpm install` runs it (root `postinstall`), `tools/ci/guard.sh` runs it
 (so the pre-PR check regenerates and lints), and `nx run pm:test` runs `--check`. `--check` fails on an invalid source, on a
