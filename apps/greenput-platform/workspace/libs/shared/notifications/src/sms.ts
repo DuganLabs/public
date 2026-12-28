@@ -5,7 +5,7 @@ import type { NotificationEnv as Env } from './env';
  * in micro-USD (1 USD = 1_000_000). Carrier fees are not in this number;
  * a status-callback Price reconciles them. Cents cannot represent $0.0083.
  */
-export const TWILIO_US_SMS_SEGMENT_MICRO_USD = 8300;
+export { TWILIO_US_SMS_SEGMENT_MICRO_USD } from '../../models/src/sms-rate.mjs';
 
 /** 1 cent = 10_000 micro-USD. Top-ups are Stripe charges, so they stay in cents. */
 export const MICRO_USD_PER_CENT = 10_000;

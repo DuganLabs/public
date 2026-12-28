@@ -1,3 +1,4 @@
+import { bnAppearance } from './appearance.js';
 // Reusable pure-HTML semantic BaseNative component renderers (E18 / F17, ADR 0008, ADR 0011).
 // Every component uses semantic HTML, data-bn="*" hooks, canonical unprefixed BaseNative CSS
 // custom properties (styled in styles.js), and HTML escaping via ./escape.js.
@@ -558,6 +559,7 @@ export function bnFooter({
   badge,
   attribution,
   links = [],
+  appearance = false,
   ariaLabel = 'Footer',
   wrap = true,
   content,
@@ -571,7 +573,7 @@ export function bnFooter({
   const linkEls = asArray(links).map((l) => html`<a href="${safeHref(l.href)}">${l.label ?? l.href ?? ''}</a>`);
   const navEl = linkEls.length > 0 ? html`<nav aria-label="${ariaLabel}">${linkEls}</nav>` : '';
   const metaEl = html`<span>${copyright ?? ''}${parent ?? ''}${badge ?? ''}${attribution ?? ''}</span>`;
-  const inner = html`${metaEl}${navEl}`;
+  const inner = html`${metaEl}${appearance ? bnAppearance(appearance === 'page') : ''}${navEl}`;
   return html`<footer class="${cls}" data-bn="site-footer" data-variant="default"${renderAttrs(attrs)}>${wrap ? html`<div class="wrap">${inner}</div>` : inner}</footer>`;
 }
 

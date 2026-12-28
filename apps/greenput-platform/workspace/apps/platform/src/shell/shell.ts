@@ -1,5 +1,5 @@
 /**
- * App shell — the Greenput chrome around every route.
+ * App shell — the GreenPut chrome around every route.
  *
  * Two shapes, one set of links:
  *
@@ -21,11 +21,8 @@
  */
 
 import { effect, signal } from '@basenative/runtime';
-import {
-  GP_ICON_CLOSE,
-  GP_ICON_MENU,
-  greenputMark,
-} from '@greenput/shared/design';
+import { GP_ICON_CLOSE, GP_ICON_MENU } from '@greenput/shared/design';
+import { platformMark, platformName } from '../brand.generated.js';
 import type { PlatformDeps } from '../deps.js';
 import { adoptSheet, defineSheet } from '../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../lib/dom.js';
@@ -75,7 +72,7 @@ const SHEET = defineSheet(`
 [data-bn-shell] {
   min-height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
   grid-template-columns: minmax(0, 1fr);
   background: var(--gp-bg);
 }
@@ -111,9 +108,10 @@ const SHEET = defineSheet(`
   gap: var(--gp-space-2);
   color: var(--gp-text);
   text-decoration: none;
-  font-weight: var(--gp-weight-bold);
+  font-family: var(--font-family-wordmark, var(--gp-font-display));
+  font-weight: var(--font-wordmark-weight);
   font-size: var(--gp-text-base);
-  letter-spacing: var(--gp-tracking-tight);
+  letter-spacing: var(--font-wordmark-tracking);
   padding-block: var(--gp-space-2);
 }
 [data-bn-shell-brand] svg { flex: none; }
@@ -166,7 +164,7 @@ const SHEET = defineSheet(`
   font-weight: var(--gp-weight-medium);
   transition: background var(--gp-motion-1), color var(--gp-motion-1);
 }
-[data-bn-shell-rail] a svg,
+[data-bn-shell-rail] a:not([data-bn-rail-brand]) svg,
 [data-bn-shell-sheet] a svg {
   inline-size: 1.25rem;
   block-size: 1.25rem;
@@ -207,7 +205,7 @@ const SHEET = defineSheet(`
   margin: 0;
   border-radius: var(--gp-radius-md);
   background: var(--gp-green-800);
-  color: var(--gp-primary-text);
+  color: var(--gp-text-on-ink);
   display: grid;
   place-items: center;
   font-size: var(--gp-text-xs);
@@ -336,12 +334,13 @@ const SHEET = defineSheet(`
 
 @media (min-width: 64rem) {
   [data-bn-shell] {
-    grid-template-rows: 1fr;
+    grid-template-rows: 1fr auto;
     grid-template-columns: 14rem minmax(0, 1fr);
   }
   [data-bn-shell-header],
   [data-bn-shell-thumbbar] { display: none; }
   [data-bn-shell-rail] {
+    grid-row: 1 / -1;
     display: grid;
     grid-template-rows: auto 1fr auto;
     position: sticky;
@@ -350,7 +349,15 @@ const SHEET = defineSheet(`
     overflow-y: auto;
     border-inline-end: 1px solid var(--gp-rule);
   }
-  [data-bn-rail-brand] {
+  /* Keyboard traversal through a long nav keeps the home and account
+     links in view. Short windows can still scroll the whole rail. */
+  @media (min-height: 30rem) {
+    [data-bn-rail-nav] {
+      min-block-size: 0;
+      overflow-y: auto;
+    }
+  }
+  [data-bn-shell-rail] [data-bn-rail-brand] {
     display: flex;
     align-items: center;
     gap: var(--gp-space-2);
@@ -358,8 +365,9 @@ const SHEET = defineSheet(`
     color: var(--gp-text);
     text-decoration: none;
     font-size: var(--gp-text-lg);
-    font-weight: var(--gp-weight-black);
-    letter-spacing: var(--gp-tracking-tight);
+    font-family: var(--font-family-wordmark, var(--gp-font-display));
+    font-weight: var(--font-wordmark-weight);
+    letter-spacing: var(--font-wordmark-tracking);
   }
   [data-bn-rail-foot] {
     display: grid;
@@ -451,7 +459,10 @@ export interface ShellMount {
   dispose(): void;
 }
 
-export function renderShell(deps: PlatformDeps): ShellMount {
+export function renderShell(
+  deps: PlatformDeps,
+  footer: HTMLElement | null = null,
+): ShellMount {
   adoptSheet(SHEET);
 
   const skipLink = el(
@@ -561,8 +572,8 @@ export function renderShell(deps: PlatformDeps): ShellMount {
   const railBrand = el(
     'a',
     { href: '/dashboard', 'data-bn-rail-brand': '' },
-    htmlFragment(greenputMark({ size: 26 })),
-    el('span', {}, 'Greenput'),
+    htmlFragment(platformMark(26)),
+    el('span', {}, platformName),
   );
   const railNav = el(
     'nav',
@@ -582,8 +593,8 @@ export function renderShell(deps: PlatformDeps): ShellMount {
   const headerBrand = el(
     'a',
     { href: '/dashboard', 'data-bn-shell-brand': '' },
-    htmlFragment(greenputMark({ size: 22 })),
-    el('span', {}, 'Greenput'),
+    htmlFragment(platformMark(22)),
+    el('span', {}, platformName),
   );
   const headerTitle = el('span', { 'data-bn-shell-title': '' });
   const header = el(
@@ -692,12 +703,16 @@ export function renderShell(deps: PlatformDeps): ShellMount {
           'data-bn-bare': '',
         });
         root.append(skipLink, bareMainNode);
+        if (footer) root.append(footer);
       }
       return bareMainNode;
     }
     bareMainNode = null;
     if (!shellRoot.isConnected) {
       clear(root);
+      // Move the same BaseNative control between layouts so a route change
+      // cannot reset an override, even if local storage is unavailable.
+      if (footer) shellRoot.insertBefore(footer, thumbBar);
       root.append(skipLink, shellRoot);
     }
     return main;
@@ -731,10 +746,10 @@ export function renderShell(deps: PlatformDeps): ShellMount {
       const slot = applyLayout(bare);
 
       if (route?.meta?.title) {
-        document.title = `${route.meta.title} · Greenput`;
+        document.title = `${route.meta.title} · ${platformName}`;
         headerTitle.textContent = route.meta.title;
       } else {
-        document.title = 'Greenput';
+        document.title = platformName;
         headerTitle.textContent = '';
       }
 

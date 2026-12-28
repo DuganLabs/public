@@ -1,5 +1,5 @@
 /**
- * The platform's token layer: Greenput's shared visual language
+ * The platform's token layer: GreenPut's shared visual language
  * (`@greenput/shared/design`) plus the density knobs a field app needs and
  * canonical unprefixed BaseNative tokens mapped onto the `--gp-*` palette.
  *
@@ -13,7 +13,7 @@
  *      draws smaller, via the `[data-bn-tap]` hit expander below.
  *   3. A dark shell. The header is the brand ink, which anchors the page,
  *      cuts the glare of a full-width white bar in sun, and makes the app
- *      unmistakably Greenput at arm's length.
+ *      unmistakably GreenPut at arm's length.
  */
 
 import {
@@ -23,8 +23,13 @@ import {
   minifyCss,
 } from '@greenput/shared/design';
 
+import tenantBrand from '../brand/brand.greenput.css?raw';
+
+// Keep the tenant identity after the framework defaults in the same sheet.
+// Adopted styles take precedence over a separate document stylesheet.
 export const TOKEN_CSS = `${GP_PLATFORM_CSS}
 ${GP_TOKENS_CSS}
+${tenantBrand}
 
 /* ── Platform density ──────────────────────────────────────────────────── */
 :root {
@@ -178,8 +183,7 @@ a { color: var(--gp-primary-text); text-underline-offset: 0.15em; }
   --color-selected-bg: var(--gp-primary-tint);
   --color-selected-text: var(--gp-good-ink);
 
-  /* Typography */
-  --font-family: var(--gp-font-sans);
+  /* The platform already supplies --font-family, which --gp-font-sans uses. */
   --font-size-xs: var(--gp-text-xs);
   --font-size-sm: var(--gp-text-sm);
   --font-size-base: var(--gp-text-base);

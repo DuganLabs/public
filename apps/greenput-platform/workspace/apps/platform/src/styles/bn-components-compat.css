@@ -945,27 +945,6 @@
     color: var(--color-text);
     list-style: none;
   }
-  [data-bn='accordion-header']::before {
-    content: '\25B8';
-    font-size: 0.75em;
-    color: var(--color-accent-600);
-    transition: rotate var(--transition-fast);
-    flex-shrink: 0;
-    /* align-items is flex-start so multi-line summaries don't centre the
-     marker against the whole block; this offset re-centres it against the
-     first line only. Derived from the header's line-height (normal, 1.5)
-     and this marker's own font-size (0.75em of the header's): the gap
-     between the first line's box and this marker's own (smaller) box is
-     line-height / 6 of the marker's font-size — 0.25em at the current
-     tokens. A single-line header renders identically to before. */
-    margin-top: 0.25em;
-  }
-  [data-bn='accordion-header']::-webkit-details-marker {
-    display: none;
-  }
-  [data-bn='accordion-item'][open] > [data-bn='accordion-header']::before {
-    rotate: 90deg;
-  }
   [data-bn='accordion-header']:hover {
     background: var(--color-surface-subtle);
   }
@@ -1485,13 +1464,14 @@
     max-width: 28rem;
     width: 90vi;
     color: var(--color-text);
+    overflow-wrap: anywhere;
   }
   [data-bn='dialog']::backdrop {
     background: var(--scrim);
     backdrop-filter: blur(4px);
   }
   [data-bn='dialog'][data-size='sm'] {
-    max-width: 20rem;
+    max-width: 24rem;
   }
   [data-bn='dialog'][data-size='lg'] {
     max-width: 40rem;
@@ -1500,8 +1480,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--space-4) var(--space-5);
-    border-bottom: var(--border-width) solid var(--color-border);
+    gap: var(--spacing-2);
+    padding: var(--spacing-2) var(--spacing-5);
+    border-block-end: 1px solid var(--color-border);
   }
   [data-bn='dialog-title'] {
     font-size: var(--font-size-lg);
@@ -1511,14 +1492,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    flex: none;
+    inline-size: var(--size-control-height);
+    block-size: var(--size-control-height);
     border: none;
     background: transparent;
     border-radius: var(--radius-md);
     cursor: pointer;
     color: var(--color-text-muted);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-xl);
   }
   [data-bn='dialog-close']:hover {
     background: var(--color-surface-muted);
@@ -1529,19 +1511,20 @@
     outline: none;
   }
   [data-bn='dialog-body'] {
-    padding: var(--space-4) var(--space-5);
+    padding: var(--spacing-4) var(--spacing-5);
   }
   [data-bn='dialog-description'] {
-    margin: 0 0 var(--space-3);
+    margin: 0 0 var(--spacing-3);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
   [data-bn='dialog-footer'] {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
-    gap: var(--space-2);
-    padding: var(--space-4) var(--space-5);
-    border-top: var(--border-width) solid var(--color-border);
+    gap: var(--spacing-2);
+    padding: var(--spacing-4) var(--spacing-5);
+    border-block-start: 1px solid var(--color-border);
   }
 
   /* === Drawer === */

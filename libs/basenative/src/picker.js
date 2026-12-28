@@ -22,7 +22,7 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
 }
 [data-bn-picker-face] > :disabled + svg {opacity:.6}
 [data-bn-picker-face] > :disabled {cursor:default}
-[data-bn-picker-control][aria-expanded="true"] {anchor-name:--bn-current-picker}
+[data-bn-picker-control][data-bn-picker-open] {anchor-name:--bn-current-picker}
 [data-bn-picker-control]:focus-visible {
   outline:2px solid var(--color-focus-ring,var(--color-tint-strong,currentColor));outline-offset:2px;
 }
@@ -30,16 +30,16 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
    that already changes border color on focus. */
 [data-bn-picker-face] > select[data-bn-picker-control]:focus-visible {outline-offset:-2px}
 [data-bn="picker-panel"] {
-  --picker-accent:var(--color-tint-strong,var(--color-text-link,currentColor));
-  --picker-rule:var(--color-border,var(--color-border-separator,GrayText));
-  --picker-fill:var(--color-tint-fill,var(--color-fill-3,Canvas));
+  --picker-accent:var(--glass-ink,var(--color-tint-strong,var(--color-text-link,currentColor)));
+  --picker-rule:var(--glass-rim,var(--color-border,var(--color-border-separator,GrayText)));
+  --picker-fill:var(--glass-fill,var(--color-tint-fill,var(--color-fill-3,Canvas)));
   position:fixed; inset:auto; margin:0; padding:.375rem; box-sizing:border-box;
   /* Read final geometry even when a host changes transition durations. */
   transition-property:none;
   border:1px solid var(--picker-rule); border-radius:var(--size-radius-lg,1rem);
-  background:var(--color-surface,var(--color-background-grouped-2,Canvas));
-  color:var(--color-text-label,CanvasText); font:inherit; line-height:1.35;
-  text-align:start; box-shadow:0 .5rem 2rem rgb(0 0 0 / .16);
+  background:var(--glass-surface,var(--color-surface,var(--color-background-grouped-2,Canvas)));
+  color:var(--glass-ink,var(--color-text-label,CanvasText)); font:inherit; font-family:var(--glass-sans,inherit); line-height:1.35;
+  text-align:start; box-shadow:var(--glass-lift,0 .5rem 2rem rgb(0 0 0 / .16));
   z-index:2147483646; overflow:auto; overscroll-behavior:contain;
   max-inline-size:calc(100vw - 1rem); max-block-size:min(28rem, calc(100vh - 1rem));
   max-block-size:min(28rem, calc(100dvh - 1rem));
@@ -61,7 +61,7 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
   display:flex; flex:1; min-inline-size:0; align-items:baseline; flex-wrap:wrap; gap:.125rem .75rem;
 }
 [data-bn="picker-panel"] [data-option-label] small {
-  color:var(--color-text-label-2,currentColor); font-size:.875rem; font-weight:400;
+  color:var(--glass-muted,var(--color-text-label-2,currentColor)); font-size:.875rem; font-weight:400;
 }
 [data-bn="picker-panel"] [data-option-label="inline"] small {margin-inline-start:auto}
 [data-bn="picker-panel"] [data-option-label="stack"] {display:grid; font-weight:600}
@@ -101,6 +101,13 @@ function nameOf(input){
   label?.querySelectorAll('select,input,svg,button').forEach(n=>n.remove());
   return label?.textContent?.trim() || input.name || input.type;
 }
+// Only the single select is a combobox. Temporal inputs keep their native
+// semantics and point at a named dialog while it is open. CSS anchoring
+// uses the same state for both without imposing a role on either control.
+function setOpen(input,open){
+  input.toggleAttribute('data-bn-picker-open',open);
+  if(input.tagName==='SELECT')input.setAttribute('aria-expanded',String(open));
+}
 function close(restore=false){
   if(!current)return;
   const {input,panel,dispose,controls}=current;
@@ -110,7 +117,7 @@ function close(restore=false){
   input.removeAttribute('aria-activedescendant');
   if(controls===null)input.removeAttribute('aria-controls');
   else input.setAttribute('aria-controls',controls);
-  input.setAttribute('aria-expanded','false');
+  setOpen(input,false);
   if(restore && input.isConnected)input.focus({preventScroll:true});
 }
 function position({panel,input}){
@@ -248,7 +255,8 @@ function open(input,event){
   panel.id='bn-picker-'+(++serial);
   panel.setAttribute('role',select?'listbox':'dialog');
   panel.setAttribute('aria-label',nameOf(input));
-  input.setAttribute('aria-expanded','true');input.setAttribute('aria-controls',panel.id);
+  setOpen(input,true);
+  input.setAttribute('aria-controls',panel.id);
   if(typeof panel.showPopover==='function')panel.setAttribute('popover','manual');
   (input.closest('dialog[open]')||doc.body).append(panel);
   if(panel.hasAttribute('popover')){
@@ -374,7 +382,7 @@ function enhance(input){
   face.setAttribute('data-bn-picker-face','');
   input.setAttribute('data-bn-picker-control','');
   input.setAttribute('aria-haspopup',single?'listbox':'dialog');
-  input.setAttribute('aria-expanded','false');
+  setOpen(input,false);
   if(!single)input.setAttribute('aria-keyshortcuts','Alt+ArrowDown');
   if(!face.querySelector('svg'))face.append(icon(single?'down':input.type==='time'?'clock':'calendar'));
 }

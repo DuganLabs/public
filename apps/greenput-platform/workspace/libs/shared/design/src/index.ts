@@ -60,6 +60,8 @@ export {
   GP_ICONS,
   type GpIconName,
   GP_ICON_MENU,
+  GP_ICON_BACK,
+  GP_ICON_ALERT,
   GP_ICON_CLOSE,
   GP_ICON_PLUS,
   GP_ICON_CHEVRON_LEFT,
@@ -90,10 +92,10 @@ export {
   GP_PLAT_TINT_CONTRAST,
   GP_PLAT_TINT_TEXT,
   GP_PLAT_TINT_TEXT_DARK,
-  initPlatform,
   renderBnButton,
   type BnButtonOptions,
 } from './platform.js';
+export { initPlatform } from './platform.js';
 
 export {
   contrastRatio,
@@ -149,6 +151,7 @@ export {
 } from './bn-components.js';
 
 export {
+  hydrateCalendarEvents,
   initCalendarDragDrop,
   initPipelineDragDrop,
   renderCalendar,

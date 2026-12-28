@@ -96,6 +96,12 @@ export interface PhoneVerifiedDetail {
   readonly verifiedAt: string;
 }
 
+declare global {
+  interface HTMLElementEventMap {
+    'gp-phone-verified': CustomEvent<PhoneVerifiedDetail>;
+  }
+}
+
 interface StartVerifyResponse {
   readonly data: {
     readonly status: string;

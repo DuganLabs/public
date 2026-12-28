@@ -10,7 +10,7 @@
     "noImplicitOverride": true,
     "skipLibCheck": true,
     "lib": ["es2022", "dom", "dom.iterable"],
-    "types": ["vitest/globals", "node"]
+    "types": ["vitest/globals", "node", "vite/client"]
   },
   "include": ["src/**/*.ts"],
   // src/contract/reads-the-real-api.spec.ts drives the real Worker routers over

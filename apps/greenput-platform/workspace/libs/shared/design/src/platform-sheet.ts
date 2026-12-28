@@ -56,7 +56,7 @@ export const PLATFORM_TOKENS_CSS = `:root {
   --glass-frost-regular: 20px;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --color-background: var(--gp-ink-900);
     --color-background-primary: var(--gp-ink-900);
@@ -81,27 +81,29 @@ export const PLATFORM_TOKENS_CSS = `:root {
   }
 }
 
-[data-theme="dark"] {
-  --color-background: var(--gp-ink-900);
-  --color-background-primary: var(--gp-ink-900);
-  --color-background-secondary: var(--gp-ink-800);
-  --color-background-tertiary: var(--gp-ink-700);
-  --color-background-grouped-primary: var(--gp-ink-900);
-  --color-background-grouped-2: var(--gp-ink-800);
-  --color-bg: var(--color-background-secondary);
-  --color-fill-tertiary: var(--gp-ink-700);
-  --color-fill-vibrant-tertiary: var(--gp-ink-700);
-  --color-label-primary: var(--gp-ink-25);
-  --color-text-label: var(--gp-ink-25);
-  --color-text-label-2: var(--gp-ink-200);
-  --color-text-label-3: var(--gp-ink-300);
-  --color-separator-opaque: var(--gp-ink-600);
-  --color-border-separator-opaque: var(--gp-ink-400);
-  --color-segmented-control-selected-fill: var(--gp-ink-600);
-  --color-text-on-tint: var(--gp-ink-900);
-  --color-focus-ring: var(--gp-green-300);
-  --color-accent-blue: var(--gp-green-300);
-  --color-tab-bar-selection: var(--gp-green-300);
+@media screen {
+  [data-theme="dark"] {
+    --color-background: var(--gp-ink-900);
+    --color-background-primary: var(--gp-ink-900);
+    --color-background-secondary: var(--gp-ink-800);
+    --color-background-tertiary: var(--gp-ink-700);
+    --color-background-grouped-primary: var(--gp-ink-900);
+    --color-background-grouped-2: var(--gp-ink-800);
+    --color-bg: var(--color-background-secondary);
+    --color-fill-tertiary: var(--gp-ink-700);
+    --color-fill-vibrant-tertiary: var(--gp-ink-700);
+    --color-label-primary: var(--gp-ink-25);
+    --color-text-label: var(--gp-ink-25);
+    --color-text-label-2: var(--gp-ink-200);
+    --color-text-label-3: var(--gp-ink-300);
+    --color-separator-opaque: var(--gp-ink-600);
+    --color-border-separator-opaque: var(--gp-ink-400);
+    --color-segmented-control-selected-fill: var(--gp-ink-600);
+    --color-text-on-tint: var(--gp-ink-900);
+    --color-focus-ring: var(--gp-green-300);
+    --color-accent-blue: var(--gp-green-300);
+    --color-tab-bar-selection: var(--gp-green-300);
+  }
 }
 `;
 

@@ -15,6 +15,17 @@ Source Serif 4  (src/source-serif-4-latin-variable.woff2)
 DM Serif Display  (src/dm-serif-display-latin.woff2)
   Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.
 
+Alata  (src/alata-latin.woff2)
+  Copyright 2019 The Alata Project Authors (https://github.com/SorkinType/Alata)
+  Additional notice from the upstream OFL.txt:
+  Copyright 2016 The Alata Project Authors (https://github.com/SorkinType/Alata)
+
+Instrument Sans  (src/instrument-sans-latin-variable.woff2)
+  Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+
+Red Hat Mono  (src/red-hat-mono-latin-variable.woff2)
+  Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+
 BaseNative Sans, BaseNative Serif and BaseNative Mono
 (src/BaseNative-Sans.woff2, src/BaseNative-Serif.woff2, src/BaseNative-Mono.woff2)
   These are Modified Versions of Inter, Source Serif 4 and JetBrains Mono

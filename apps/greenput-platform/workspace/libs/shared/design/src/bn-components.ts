@@ -12,6 +12,10 @@ import { create as rawCreateBadge } from '@basenative/components/badge';
 import { create as rawCreateButton } from '@basenative/components/button';
 import { nextId, resetIds } from '@basenative/components/ids';
 import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
+import {
+  dismissButton,
+  iconReference,
+} from '../../../../../../../libs/basenative/src/icon-reference.js';
 
 export { nextId, resetIds };
 
@@ -111,7 +115,7 @@ export function renderAccordion(options: RenderAccordionOptions = {}): string {
     .map((item) => {
       const open = item.open ? ' open' : '';
       return `<details data-bn="accordion-item"${exclusiveName}${open}>
-  <summary data-bn="accordion-header">${escapeText(item.title ?? '')}</summary>
+  <summary data-bn="accordion-header">${escapeText(item.title ?? '')}${iconReference('down')}</summary>
   <div data-bn="accordion-content">${item.content ?? ''}</div>
 </details>`;
     })
@@ -146,7 +150,7 @@ export function renderAlert(
   let html = `<div data-bn="alert" data-variant="${escapeAttr(variant)}" role="${role}"${attrsSuffix(attrs)}>`;
   html += `<span data-bn="alert-content">${slot}</span>`;
   if (dismissible) {
-    html += `<button data-bn="alert-dismiss" type="button" aria-label="Dismiss">×</button>`;
+    html += dismissButton('alert');
   }
   html += `</div>`;
   return html;
@@ -262,9 +266,7 @@ export function renderDialog(options: RenderDialogOptions = {}): string {
   const labelAttrs =
     (title ? ` aria-labelledby="${titleId}"` : '') +
     (description ? ` aria-describedby="${descriptionId}"` : '');
-  const closeBtn = closable
-    ? `<button data-bn="dialog-close" aria-label="Close" type="button">&times;</button>`
-    : '';
+  const closeBtn = closable ? dismissButton('dialog') : '';
 
   return `<dialog data-bn="dialog" data-size="${escapeAttr(size)}" id="${escapeAttr(id)}"${openAttr}${modalAttrs}${labelAttrs}${attrsSuffix(attrs)}>
   <div data-bn="dialog-header">

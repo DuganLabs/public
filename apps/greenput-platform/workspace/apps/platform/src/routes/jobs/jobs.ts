@@ -28,6 +28,7 @@
 import { computed, effect, signal, type Signal } from '@basenative/runtime';
 import {
   initCalendarDragDrop,
+  hydrateCalendarEvents,
   renderCalendar,
   renderPipelineBlock,
   type CalendarDropEvent,
@@ -339,7 +340,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   // the resource re-runs by itself when the pager moves it.
   const jobsResource = createResource<ApiResponse<Job[]>>(
     () => deps.jobs.list({ page: page() }),
-    { auto: true },
+    { auto: false },
   );
   // The calendar: the shown week from `GET /api/jobs/schedule`, keyed on
   // `weekStart` — paging weeks fetches weeks. A day of slack either side,
@@ -353,7 +354,17 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
         localDate(addDays(start, 7)),
       );
     },
-    { auto: true },
+    { auto: false },
+  );
+  // Track page/week changes here. A manual reload on an auto resource
+  // otherwise triggers both its internal effect and an immediate read.
+  cleanups.push(
+    effect(() => {
+      void jobsResource.reload();
+    }).dispose,
+    effect(() => {
+      void scheduleResource.reload();
+    }).dispose,
   );
   const wonOppsResource = createResource<ApiResponse<Opportunity[]>>(
     () => deps.opportunities.list({ status: 'won' }),
@@ -751,10 +762,12 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     // the list page — the two no longer hold the same jobs.
     const block = blocks().find((b) => b.id === drop.eventId);
     if (!block) return;
-    const duration = Math.max(
-      new Date(block.end).getTime() - new Date(block.start).getTime(),
-      TWO_HOURS / 2,
-    );
+    const duration =
+      new Date(block.end).getTime() - new Date(block.start).getTime();
+    if (!Number.isFinite(duration) || duration <= 0) {
+      actionError.set('Check the job start and end times before rescheduling.');
+      return;
+    }
     void deps.jobs
       .update(block.id, {
         scheduledStart: start.toISOString(),
@@ -901,6 +914,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
           }),
         ),
       );
+      hydrateCalendarEvents(calendarHost);
     }).dispose,
   );
 
@@ -1096,7 +1110,7 @@ function jobColumns(
     {
       key: 'total',
       label: 'Total',
-      value: (job) => formatCurrency(job.total / 100),
+      value: (job) => formatCurrency(job.total / 100, { cents: true }),
       align: 'end',
     },
     {

@@ -459,7 +459,7 @@ describe('Security → recovery phone', () => {
   // or you can be locked out" whatever the account actually had — advice for a
   // situation the reader is not in, one click after their last way in was gone.
   it('refuses to quietly delete the last way into an account', async () => {
-    const confirmSpy = vi.fn(() => false);
+    const confirmSpy = vi.fn<typeof window.confirm>(() => false);
     vi.stubGlobal('confirm', confirmSpy);
     const { element, fake } = await openSecurity((f) => {
       f.respond(/\/api\/auth\/otp\/recovery$/, () =>

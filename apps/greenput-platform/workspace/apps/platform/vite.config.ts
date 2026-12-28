@@ -1,9 +1,96 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fontFiles } from '../../../../../libs/basenative/scripts/font-files.mjs';
+import {
+  GLASS_CSS,
+  GLASS_FONTS,
+} from '../../../../../libs/basenative/src/liquid-glass.js';
+import {
+  bnPickerSource,
+  PICKER_CSS,
+} from '../../../../../libs/basenative/src/picker.js';
+import { bnAppearanceSource } from '../../../../../libs/basenative/src/appearance.js';
+import { iconSprite } from '../../../../../libs/basenative/src/icons.js';
+import { bnFooter } from '../../../../../libs/basenative/src/components.js';
+import { APP_APPEARANCE_CSS } from '../../../../../libs/basenative/src/standalone-appearance.js';
 
 const repoRoot = resolve(__dirname, '..', '..');
 
+// Use the shared renderer at build time. Both dev and production serve the
+// controller as an external script, before the application starts, under
+// the existing application script policy.
+const appearance = [
+  [
+    'bn-appearance.js',
+    'text/javascript',
+    bnAppearanceSource() + bnPickerSource(),
+  ],
+  [
+    'bn-appearance.css',
+    'text/css',
+    GLASS_FONTS + APP_APPEARANCE_CSS + GLASS_CSS + PICKER_CSS,
+  ],
+  ...fontFiles(),
+] as const;
+
 export default defineConfig({
+  // Load only the shared sheet at build time. Dev needs no file access
+  // outside its own workspace and the controller adopts the CSS as usual.
+  define: {
+    __BN_RECORD_DETAIL_CSS__: JSON.stringify(
+      readFileSync(
+        resolve(
+          __dirname,
+          '../../../../../libs/basenative/src/record-detail.css',
+        ),
+        'utf8',
+      ),
+    ),
+  },
+  plugins: [
+    {
+      name: 'basenative-app-footer',
+      generateBundle() {
+        for (const [fileName, , source] of appearance)
+          this.emitFile({ type: 'asset', fileName, source });
+      },
+      configureServer(server) {
+        for (const [name, mime, source] of appearance) {
+          server.middlewares.use('/' + name, (_req, res) => {
+            res.setHeader('Content-Type', mime);
+            res.end(source);
+          });
+        }
+      },
+      transformIndexHtml(html) {
+        const footer = bnFooter({
+          wrap: false,
+          copyright: 'GreenPut',
+          appearance: true,
+          attrs: { 'data-bn-app-footer': true },
+        });
+        return {
+          // The app replaces its mount on navigation. Keep symbols outside it.
+          html: html
+            .replace('<!-- app-footer -->', () => String(footer))
+            .replace('</body>', () => iconSprite() + '</body>'),
+          tags: [
+            {
+              tag: 'script',
+              attrs: { src: '/bn-appearance.js' },
+              injectTo: 'head',
+            },
+            {
+              tag: 'link',
+              attrs: { rel: 'stylesheet', href: '/bn-appearance.css' },
+              injectTo: 'head',
+            },
+          ],
+        };
+      },
+    },
+  ],
   root: __dirname,
   publicDir: resolve(__dirname, 'public'),
   resolve: {

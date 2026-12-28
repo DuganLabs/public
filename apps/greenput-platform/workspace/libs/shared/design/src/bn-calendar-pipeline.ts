@@ -291,7 +291,7 @@ export function renderCalendar(options: RenderCalendarOptions): string {
     for (const segments of segmentsByDate.values()) {
       for (const { from, to } of segments) {
         lo = Math.min(lo, Math.floor(from));
-        hi = Math.max(hi, Math.ceil(Math.max(to, from + 0.5)));
+        hi = Math.max(hi, Math.ceil(to > from ? to : from + 0.5));
       }
     }
     hourStart = clampHour(hourStart ?? lo);
@@ -313,7 +313,7 @@ export function renderCalendar(options: RenderCalendarOptions): string {
   const headerCells = dates
     .map(
       (d) =>
-        `<div data-bn="calendar-day-header" data-date="${d}"${todayAttr(d)}${d === today ? ' aria-current="date"' : ''}>${formatDay(d)}</div>`,
+        `<div data-bn="calendar-day-header" data-date="${d}"${todayAttr(d)}${d === today ? ' aria-current="date"' : ''}><span>${formatDay(d)}</span></div>`,
     )
     .join('');
 
@@ -328,9 +328,10 @@ export function renderCalendar(options: RenderCalendarOptions): string {
   const dayColumns = dates
     .map((date, colIndex) => {
       const eventBlocks = (segmentsByDate.get(date) ?? [])
+        .sort((a, b) => a.from - b.from)
         .map(({ ev, from, to, continues }) => {
           const clampedFrom = Math.min(Math.max(from, hourStart), hourEnd);
-          const clampedTo = Math.min(Math.max(to, clampedFrom + 0.5), hourEnd);
+          const clampedTo = Math.min(to > from ? to : from + 0.5, hourEnd);
           const startOffset = clampedFrom - hourStart;
           const endOffset = clampedTo - hourStart;
           const firstRow = Math.floor(startOffset);
@@ -508,6 +509,85 @@ function itemLabel(el: HTMLElement, fallback: string): string {
   return title || fallback;
 }
 
+// Keep a single time scale across the week. The quarter-hour drag step
+// bounds the zoom, never the underlying interval or the label's time.
+function layoutCalendarWeek(grid: HTMLElement): void {
+  let hourRem = 3.5;
+  const columns = Array.from(
+    grid.querySelectorAll<HTMLElement>('[data-bn="calendar-day-column"]'),
+    (day) => {
+      const ends: number[] = [];
+      let compact = false;
+      const lanes = Array.from(
+        day.querySelectorAll<HTMLElement>('[data-bn="calendar-event"]'),
+        (el) => {
+          const { row, span, eventLead, eventTrail } = el.dataset;
+          const base = Number(row) - 1;
+          const start = Math.round((base + Number(eventLead ?? 0)) * 60);
+          const end = Math.round(
+            (base + Number(span) - Number(eventTrail ?? 0)) * 60,
+          );
+          const minutes = end - start;
+          if (minutes < 90) {
+            compact = true;
+            // 44px target and two 2px edge insets at default text size.
+            hourRem = Math.max(hourRem, (3 * 60) / Math.max(15, minutes));
+            el.setAttribute('data-compact', '');
+          }
+          // The renderer orders visits by start. Touching intervals share
+          // a lane, overlapping ones keep separate focus and hit areas.
+          let lane = ends.findIndex((freeAt) => freeAt <= start);
+          if (lane === -1) lane = ends.length;
+          ends[lane] = end;
+          return { el, lane };
+        },
+      );
+      const count = ends.length;
+      if (count > 1) {
+        for (const { el, lane } of lanes) {
+          el.style.setProperty('--calendar-start', `${(lane * 100) / count}%`);
+          el.style.setProperty(
+            '--calendar-end',
+            `${((count - lane - 1) * 100) / count}%`,
+          );
+        }
+      }
+      return compact || count > 1 ? 12 * count : 6;
+    },
+  );
+  if (columns.some((width) => width > 6)) {
+    grid.setAttribute('data-density', hourRem >= 6 ? 'quarters' : 'hourly');
+    grid.style.setProperty('--calendar-hour', `${hourRem}rem`);
+    grid.style.setProperty(
+      '--calendar-days',
+      columns.map((width) => `minmax(${width}rem, 1fr)`).join(' '),
+    );
+  }
+}
+
+// Run after each calendar render. Drag listeners stay on the host, but
+// an asynchronous refresh replaces the event nodes and their geometry.
+export function hydrateCalendarEvents(container: HTMLElement): void {
+  // Hydrate dynamic per-event visual offsets/colors via CSSOM setProperty (no inline style attributes in SSR markup).
+  if (typeof container.querySelectorAll === 'function') {
+    container
+      .querySelectorAll<HTMLElement>('[data-bn="calendar-grid"]')
+      .forEach(layoutCalendarWeek);
+    container
+      .querySelectorAll<HTMLElement>('[data-bn="calendar-event"]')
+      .forEach((evEl) => {
+        const color = evEl.dataset?.eventColor;
+        const rows = evEl.dataset?.eventRows;
+        const lead = evEl.dataset?.eventLead;
+        const trail = evEl.dataset?.eventTrail;
+        if (color) evEl.style.setProperty('--calendar-event-color', color);
+        if (rows) evEl.style.setProperty('--calendar-event-rows', rows);
+        if (lead) evEl.style.setProperty('--calendar-event-lead', lead);
+        if (trail) evEl.style.setProperty('--calendar-event-trail', trail);
+      });
+  }
+}
+
 export function initCalendarDragDrop(
   container: HTMLElement,
   callbacks: {
@@ -528,21 +608,7 @@ export function initCalendarDragDrop(
       `[data-bn="calendar-slot"][data-date="${date}"][data-hour="${hour}"]`,
     );
 
-  // Hydrate dynamic per-event visual offsets/colors via CSSOM setProperty (no inline style attributes in SSR markup).
-  if (typeof container.querySelectorAll === 'function') {
-    container
-      .querySelectorAll<HTMLElement>('[data-bn="calendar-event"]')
-      .forEach((evEl) => {
-        const color = evEl.dataset?.eventColor;
-        const rows = evEl.dataset?.eventRows;
-        const lead = evEl.dataset?.eventLead;
-        const trail = evEl.dataset?.eventTrail;
-        if (color) evEl.style.setProperty('--calendar-event-color', color);
-        if (rows) evEl.style.setProperty('--calendar-event-rows', rows);
-        if (lead) evEl.style.setProperty('--calendar-event-lead', lead);
-        if (trail) evEl.style.setProperty('--calendar-event-trail', trail);
-      });
-  }
+  hydrateCalendarEvents(container);
 
   let picked: { type: string; id: string; el: HTMLElement } | null = null;
   let target: { date: string; hour: number; minute: number } | null = null;
@@ -614,6 +680,9 @@ export function initCalendarDragDrop(
     release();
     picked = item;
     item.el.setAttribute('data-picked', '');
+    if (item.type === 'event') {
+      item.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
     target = initialTarget(item.el);
     showTarget();
     say(

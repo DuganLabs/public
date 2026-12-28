@@ -14,6 +14,11 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^production",
+        { "runtime": "node apps/platform/basenative-inputs.mjs test" }
+      ],
       "options": {
         "command": "pnpm exec vitest run --config apps/platform/vitest.config.ts"
       }
@@ -32,6 +37,11 @@
     },
     "build": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "production",
+        "^production",
+        { "runtime": "node apps/platform/basenative-inputs.mjs build" }
+      ],
       "options": {
         "command": "pnpm exec vite build --config apps/platform/vite.config.ts",
         "cwd": "."

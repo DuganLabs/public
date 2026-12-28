@@ -456,6 +456,21 @@ function primary(root: Element): HTMLButtonElement {
   return q<HTMLButtonElement>(root, 'onboarding-next');
 }
 
+function deferredRegistration() {
+  let pending: (() => void) | undefined;
+  return {
+    register: () =>
+      new Promise<void>((resolve) => {
+        pending = resolve;
+      }),
+    release() {
+      if (!pending) throw new Error('No passkey registration is pending');
+      pending();
+      pending = undefined;
+    },
+  };
+}
+
 function setField(root: Element, testid: string, value: string): void {
   const input = q<HTMLInputElement>(root, testid);
   input.value = value;
@@ -944,12 +959,9 @@ describe('onboarding — passkey enrolment step', () => {
   });
 
   it('disables the button while the authenticator sheet is up, and only then', async () => {
-    let release: (() => void) | null = null;
+    const { register, release } = deferredRegistration();
     const { root } = await mountAtPasskeyStep({
-      register: () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
+      register,
     });
 
     await clickPrimary(root);
@@ -957,7 +969,7 @@ describe('onboarding — passkey enrolment step', () => {
     expect(primary(root).disabled).toBe(true);
     expect(primary(root).textContent).toBe(PASSKEY_BUTTON_LABELS.enrolling);
 
-    release?.();
+    release();
     await tick();
     expect(primary(root).disabled).toBe(false);
   });
@@ -1064,18 +1076,13 @@ describe('onboarding — things toggled with `hidden` must actually disappear', 
   it('does not render the fallback during enrolment', async () => {
     // The specific frame that was wrong: phase `enrolling`, nothing decided,
     // and a panel on screen explaining what to do because it had not worked.
-    let release: (() => void) | null = null;
+    const { register, release } = deferredRegistration();
     restoreWebAuthn = setWebAuthnAvailable(true);
     const fake = createFakeFetch();
     stubHappyApi(fake);
     const deps = buildTestDeps({
       fetch: fake.fetch,
-      webauthn: createFakeWebAuthn(
-        () =>
-          new Promise<void>((resolve) => {
-            release = resolve;
-          }),
-      ),
+      webauthn: createFakeWebAuthn(register),
     });
     const view = renderOnboardingRoute(deps);
     dispose = view.dispose;
@@ -1096,7 +1103,7 @@ describe('onboarding — things toggled with `hidden` must actually disappear', 
       ).display,
     ).toBe('none');
 
-    release?.();
+    release();
     await tick();
   });
 });
