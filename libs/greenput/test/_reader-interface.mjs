@@ -12,7 +12,7 @@ export async function setup(t) {
   const account=fixture(t), site=await editorialFixture(t);
   const store=createD1TenantConfigStore(site.env.DB);
   const env={GREENPUT_DB:account.env.GREENPUT_DB,GREENPUT_DSAR_MODE:'reviewed',GREENPUT_ACCOUNT_PERMISSIONS_ENABLED:'true',
-    GREENPUT_OWNER_ID:'member',OWNER_EMAILS:'member@example.com'};
+    GREENPUT_OWNER_ID:'member',OWNER_EMAILS:'member@example.com',GREENPUT_READER_ENABLED:'true',GREENPUT_READER_EMAIL_ENABLED:'true'};
   const scope={tenant:TENANT_EXPERIENCES.greenput,identity:{verified:true,subject:'member',owner:true,
     memberships:[{siteId:'greenput',role:'owner',active:true}]},manifest,nonce:crypto.randomUUID().replaceAll('-',''),
     resolveReaderPublication:async id=>id==='visitnorthwood'?{entry:await store.getActiveByHostname(site.domain),

@@ -5,6 +5,8 @@ import { singleCookie } from '../../../libs/greenput/src/portal-session.js';
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { administrationPage, enrollmentPage, roleReviewRequest, teamPage } from '@duganlabs/greenput/enrollment';
 import { accountStatus, accountStatusRequest } from '../../../libs/greenput/src/account-status.js';
+import { dormantReaderPage } from '../../../libs/greenput/src/reader-interface.js';
+import { getDsarRequest } from '../../../libs/greenput/src/dsar.js';
 import { fontResponse } from './font-response.js';
 import { serviceRequestSummary } from './service-requests.js';
 
@@ -24,6 +26,9 @@ export function isT4bsRoute(url) {
 const fail = (status, error) => json({ ok: false, error }, status);
 
 export { roleReviewRequest, accountStatusRequest };
+export function readerRequest(url) {
+  return url.hostname === 'account.greenput.com' && (url.pathname === '/reader' || url.pathname.startsWith('/reader/'));
+}
 
 async function roleReview(request, env, options) {
   const url = new URL(request.url);
@@ -76,9 +81,10 @@ export async function registrationRoute(request, env, { store, registry = TENANT
   const registration = url.pathname.startsWith('/api/registration/');
   const review = roleReviewRequest(url, env);
   const status = accountStatusRequest(url, env);
+  const reader = readerRequest(url);
   const playAccess = url.pathname === '/api/play/access';
   const t4bs = isT4bsRoute(url);
-  if (!status && !review && !registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
+  if (!reader && !status && !review && !registration && !t4bs && !url.pathname.startsWith('/api/session/')) return null;
   const match = resolveExperience(url.hostname, registry);
   if (!match || !['account', 'admin', 'play', 'api'].includes(match.route.surface)) return null;
   const { tenant, route } = match;
@@ -87,11 +93,29 @@ export async function registrationRoute(request, env, { store, registry = TENANT
     || (registration && (tenant.siteId !== 'greenput' || !['account', 'api'].includes(route.surface)))) {
     return fail(404, 'not-found');
   }
+  if (reader && (registry !== TENANT_EXPERIENCES || tenant !== TENANT_EXPERIENCES.greenput ||
+      env.GREENPUT_READER_ENABLED !== 'true' || env.GREENPUT_DSAR_MODE !== 'reviewed' ||
+      env.GREENPUT_ACCOUNT_PERMISSIONS_ENABLED !== 'true')) return fail(404, 'not-found');
   if (!store?.getActiveByHostname) return fail(503, 'unavailable');
   try {
     const manifest = await activeManifest(store, tenant);
     if (!manifest) return fail(404, 'unknown-site');
     const context = await registrationContext(env, registry);
+    if (reader) {
+      const identity = await resolveExperiencePrincipal(request, tenant, {
+        ...context, ownerEnv: env, ownerSubject: env.GREENPUT_OWNER_ID,
+      });
+      const resolveReaderPublication = async site => {
+        const release = registry[site];
+        return release ? { entry: await store.getActiveByHostname(release.domain),
+          publicationSite: env.TENANT_PUBLICATION_SITE, launchSite: env.TENANT_LAUNCH_SITE } : null;
+      };
+      const email = env.GREENPUT_READER_EMAIL_ENABLED === 'true' && typeof env.LEADS?.fetch === 'function';
+      return await dormantReaderPage(request, env, { tenant, identity, manifest, resolveReaderPublication,
+        lookupReaderSubject: email ? uid => getDsarRequest(env.LEADS, uid) : undefined,
+        readerTransport: email ? request => env.LEADS.fetch(request) : undefined,
+        nonce: crypto.randomUUID().replaceAll('-', '') });
+    }
     if (status) {
       if (url.pathname.startsWith('/_bn/fonts/')) return fontResponse(request) ?? fail(404, 'not-found');
       const identity = await resolveExperiencePrincipal(request, tenant, {

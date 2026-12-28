@@ -182,7 +182,8 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
     if (!current) return json({ error: 'forbidden' }, 403);
     const history = bnEnrollmentParts({ sections: [requestHistory(data, Boolean(serviceSummary))] });
     const body = bnWorkspace({ manifest, nonce, privateApp: true, title: 'Your account', context: 'GreenPut',
-      links: [{ href: '/', label: 'Refresh status' }], content: parts?.content ?? history.content,
+      links: [{ href: '/', label: 'Refresh status' },
+        ...(env.GREENPUT_READER_ENABLED === 'true' ? [{ href: '/reader', label: 'Reading list' }] : [])], content: parts?.content ?? history.content,
       sidebar: parts ? [...history.content, ...parts.sidebar] : [], error });
     return new Response(body, { status, headers: htmlHeaders(nonce, { extra }) });
   }

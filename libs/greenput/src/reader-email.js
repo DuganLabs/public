@@ -19,22 +19,24 @@ export function readerEmail({db,person,lookup,transport}) {
   async function linkedSubject() {
     const linked=await current();check(subjectPattern.test(linked?.subject_id??''));
     const subject=linked.subject_id;
-    const receipt=await db.prepare(`SELECT r.request_uid,r.account_check,r.received_at,r.request_type
+    const receipt=await db.prepare(`SELECT r.request_uid,r.account_check,r.received_at,r.request_type,e.review_id,e.occurred_at
       FROM consumer_data_requests r JOIN consumer_data_request_events e ON e.request_uid=r.request_uid AND e.action='link'
       WHERE r.consumer_id=? AND r.verified_at=? AND r.subject_id=? AND e.review_id IS NOT NULL
       ORDER BY e.occurred_at DESC,e.rowid DESC LIMIT 1`).bind(person.id,person.email_verified_at,subject).first();
     // A reviewed link is mandatory. A local subject row alone is not proof.
-    check(receipt&&uidPattern.test(receipt.request_uid)&&receipt.account_check===await hash([receipt.request_uid,subject,person.email]));
+    check(receipt&&uidPattern.test(receipt.request_uid)&&typeof receipt.review_id==='string'&&receipt.review_id.length>0&&
+      Number.isSafeInteger(receipt.occurred_at)&&receipt.account_check===await hash([receipt.request_uid,subject,person.email]));
     const response=await lookup(receipt.request_uid);const proof=response?.data?.request;
     check(response?.ok&&response.status===200&&response.data?.ok===true&&proof?.source==='greenput'&&
       proof.intakeChannel==='web_form'&&proof.contactChannel==='email'&&proof.verificationMethod==='email_code'&&
       proof.requestUid===receipt.request_uid&&proof.subjectId===subject&&proof.requestType===receipt.request_type&&
       proof.clock?.receivedAt===receipt.received_at&&Date.parse(proof.verifiedAt)>=Date.parse(receipt.received_at)&&
+      receipt.occurred_at>=Date.parse(proof.verifiedAt)&&
       ['verified','in_progress','fulfilled'].includes(proof.status));
     check((await current())?.subject_id===subject);
     return subject;
   }
-  const call=(path,subject,extra={})=>transport(new Request('https://leads.internal/reader/'+path,{method:'POST',
+  const call=(path,subject,extra={})=>transport(new Request('https://leads.internal/reader/'+path,{method:'POST',redirect:'error',
     headers:{'content-type':'application/json'},body:JSON.stringify({email:person.email,subjectId:subject,...extra})}));
   async function list() {
     const subject=await linkedSubject();const result=await call('email',subject);
@@ -45,7 +47,7 @@ export function readerEmail({db,person,lookup,transport}) {
         (row.revision===undefined||row.status!=='unsubscribed'&&revisionPattern.test(row.revision)),503);
       seen.add(row.siteId);rows.push({siteId:row.siteId,status:row.status,...(row.revision?{revision:row.revision}:{})});
     }
-    check((await current())?.subject_id===subject);return rows;
+    check(await linkedSubject()===subject);return rows;
   }
   async function withdraw(siteId,revision) {
     check(publishers.has(siteId)&&revisionPattern.test(revision),400);
@@ -54,7 +56,8 @@ export function readerEmail({db,person,lookup,transport}) {
     const receipt=await result.json();check(receipt?.ok===true&&receipt.siteId===siteId&&receipt.status==='unsubscribed',503);
     // Cross-store requests cannot be atomic with account identity revocation.
     // If a link changed while receiving the receipt, do not claim success.
-    check((await current())?.subject_id===subject,409);return {status:'unsubscribed'};
+    try { check(await linkedSubject()===subject,409); } catch { check(false,409); }
+    return {status:'unsubscribed'};
   }
   return {list,withdraw};
 }
