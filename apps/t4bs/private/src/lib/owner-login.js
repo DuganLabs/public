@@ -28,5 +28,13 @@ export function signIn(next) {
 
 /** Sign out on the hub, which clears the shared session. */
 export function signOut() {
+  if (window.location.hostname === "play.t4bs.com") {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = OWNER_LOGOUT;
+    document.body.append(form);
+    form.submit();
+    return;
+  }
   window.location.assign(OWNER_LOGOUT);
 }

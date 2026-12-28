@@ -15,8 +15,11 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
   const id = idParam.replace(/\.png$/i, "");
   if (!/^[a-z0-9]{4,16}$/i.test(id)) return new Response("bad id", { status: 400 });
 
-  const cacheKey = `${KV_PREFIX}${id}`;
+  const cacheKey = `${KV_PREFIX}${env.PLAY_USER ? "play:" : ""}${id}`;
   const cache = env.OG_CACHE;
+
+  const card = await d1ShareCards(env.DB, !!env.PLAY_USER).get(id);
+  if (!card) return new Response("not found", { status: 404 });
 
   // Cache hit
   if (cache) {
@@ -28,8 +31,6 @@ export const onRequestGet = async ({ request: _request, env, params }) => {
     }
   }
 
-  const card = await d1ShareCards(env.DB).get(id);
-  if (!card) return new Response("not found", { status: 404 });
 
   let png;
   try {

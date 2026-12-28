@@ -55,6 +55,7 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
   const doi = resolveDoubleOptIn(c.signup);
   const cm = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/confirm\/([A-Za-z0-9_.-]{10,400})(\/resend)?$/) : null;
   const um = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/unsubscribe\/([A-Za-z0-9_.-]{10,400})(\/resubscribe)?$/) : null;
+  if (um?.[2] && c.signup?.unsubscribeOnly === true) return json({ error: 'not-found' }, 404);
   if (doi.enabled && !ownerHost && env.LEADS && path === '/verify' && (isRead || method === 'POST')) return verifyRoute({ c, request, env, isRead, nonce, path, home, page });
   if (um && (isRead ? !um[2] : method === 'POST')) return unsubscribeRoute({ c, request, env, doi, token: um[1], resubscribe: !!um[2], act: !isRead, mailer, nonce, path, home, page });
   if (cm && (isRead ? !cm[2] : method === 'POST')) return confirmRoute({ c, request, env, doi, token: cm[1], resend: !!cm[2], act: !isRead, mailer, nonce, path, home, page });
@@ -238,8 +239,11 @@ async function unsubscribeRoute({ c, request, env, doi, token, resubscribe, act,
     return page(message(c, { nonce, title: 'Try again later', text: 'We could not send the email. Please try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
   }
   const v = UNSUB_PAGES[key] ?? UNSUB_PAGES.invalid;
-  const action = key === 'ready' ? { href: '/unsubscribe/' + token, label: v.label } : key === 'unsubscribed' ? { href: '/unsubscribe/' + token + '/resubscribe', label: v.label } : null;
-  return page(actionPage(c, { nonce, title: v.title(c), text: v.text(c), path, home, action, links: [{ href: '/preferences', label: 'Manage preferences' }, { href: '/privacy', label: 'Privacy policy' }] }), v.status, { cache: 'no-store' });
+  const closed = c.signup?.unsubscribeOnly === true;
+  const action = key === 'ready' ? { href: '/unsubscribe/' + token, label: v.label } : !closed && key === 'unsubscribed' ? { href: '/unsubscribe/' + token + '/resubscribe', label: v.label } : null;
+  const text = closed && key === 'unsubscribed' ? 'We will no longer send updates to this address.' : v.text(c);
+  const links = closed ? [] : [{ href: '/preferences', label: 'Manage preferences' }, { href: '/privacy', label: 'Privacy policy' }];
+  return page(actionPage(c, { nonce, title: v.title(c), text, path, home, action, links }), v.status, { cache: 'no-store' });
 }
 
 // A failed read is unknown. Never manufacture zeros or an empty register.

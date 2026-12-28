@@ -5,7 +5,8 @@ import { probeOwner, gameUserFor, safeNext, ownerLoginUrl, OWNER_PROBE_URL } fro
 function hub(reply, seen = []) {
   return { fetch: async (url, init) => { seen.push({ url, headers: new Headers(init?.headers) }); return reply; } };
 }
-const req = (cookie, method = "GET") => new Request("https://private.t4bs.com/moderate", { method, headers: cookie ? { cookie } : {} });
+const host = "https://private.t4bs.com";
+const req = (cookie, method = "GET") => new Request(host + "/moderate", { method, headers: cookie ? { cookie, origin: host } : {} });
 
 function fakeDb(rows = []) {
   const writes = [];
@@ -28,7 +29,26 @@ describe("probeOwner()", () => {
     assert.deepEqual(who, { email: "owner@example.com", role: "owner", primary: true });
     assert.equal(seen[0].url, OWNER_PROBE_URL);
     assert.equal(seen[0].headers.get("x-owner-method"), "POST");
-    assert.match(seen[0].headers.get("cookie"), /dl_owner_session=tok/);
+    assert.equal(seen[0].headers.get("cookie"), "dl_owner_session=tok");
+  });
+  it("never probes for another origin, ambiguous identity or untrusted writes", async () => {
+    const seen = [];
+    const env = { OWNER: hub(Response.json({ ok: true, email: "owner@example.com", role: "owner", primary: true }), seen) };
+    const cookie = "dl_owner_session=tok";
+    for (const origin of ["https://play.t4bs.com", "https://admin.t4bs.com", "https://preview.example.com",
+      "http://private.t4bs.com", "http://localhost:8788", host + ":8443", host + "."]) {
+      assert.equal(await probeOwner(new Request(origin + "/admin", { headers: { cookie } }), env), null);
+    }
+    for (const value of ["dl_owner_session=", cookie + "; " + cookie, cookie + "; dl_owner_session="]) {
+      assert.equal(await probeOwner(req(value), env), null);
+    }
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      for (const origin of [null, "null", "https://admin.t4bs.com", host + ":8443"]) {
+        const headers = origin ? { cookie, origin } : { cookie };
+        assert.equal(await probeOwner(new Request(host + "/api/admin/puzzles", { method, headers }), env), null);
+      }
+    }
+    assert.equal(seen.length, 0);
   });
   it("never calls the hub without a dl_owner_session cookie", async () => {
     const seen = [];
@@ -66,6 +86,7 @@ describe("gameUserFor()", () => {
     const db = fakeDb([]);
     assert.equal(await gameUserFor({ email: "r@x", role: "reader", primary: true }, env(db)), null);
     assert.equal(await gameUserFor({ email: "o2@x", role: "owner", primary: false }, env(db)), null);
+    assert.equal(await gameUserFor({ email: "o2@x", role: "owner", primary: "false" }, env(db)), null);
     assert.equal(await gameUserFor(null, env(db)), null);
     assert.deepEqual(db.writes, []);
   });
@@ -74,7 +95,8 @@ describe("gameUserFor()", () => {
 describe("safeNext() / ownerLoginUrl()", () => {
   it("keeps a same-origin path and drops anything else", () => {
     assert.equal(safeNext("/moderate?x=1"), "/moderate?x=1");
-    for (const bad of ["", null, "https://evil.example", "//evil.example", "/\\evil", "/%2fevil", "/login", "/login?next=/x"]) assert.equal(safeNext(bad), "/", String(bad));
+    for (const bad of ["", null, "https://evil.example", "//evil.example", "/\\evil", "/%2fevil", "/login", "/login?next=/x",
+      "/\t/other.example", "/owner/login", "/login#target", "/game/../owner/login?next=/x"]) assert.equal(safeNext(bad), "/", String(bad));
   });
   it("builds the shared login URL with an encoded next", () => {
     assert.equal(ownerLoginUrl("/submit"), "/owner/login?next=%2Fsubmit");
@@ -85,6 +107,7 @@ describe("safeNext() / ownerLoginUrl()", () => {
 describe("fail closed", () => {
   it("an unknown or missing role from the hub is signed out", async () => {
     const c = "dl_owner_session=t";
+    assert.equal(await probeOwner(req(c), { OWNER: hub(Response.json({ ok: true, email: " ", role: "owner", primary: true })) }), null);
     for (const role of ["admin", "viewer", "", undefined, 1]) {
       const who = await probeOwner(req(c), { OWNER: hub(Response.json({ ok: true, email: "o@example.com", role, primary: true })) });
       assert.equal(who, null, String(role));
