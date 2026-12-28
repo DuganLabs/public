@@ -69,7 +69,7 @@ async function view(readers, email, person, location, token, command) {
       const published=await readers.browse(row.site);
       sections.push({title:publications.get(row.site),description:published?'':'Publication unavailable. Your follow is retained.',
         rows:(published?.records??[]).slice(0,3).map((item,index,all)=>({title:all.some(other=>other!==item&&labelKey(other.title)===labelKey(item.title))?
-          [item.title,item.place??item.summary,'Item '+(index+1)].join(' · '):item.title,detail:item.place??item.summary,href:item.href})),
+          [item.title,item.eventDetail??item.place??item.summary,'Item '+(index+1)].join(' · '):item.title,detail:item.eventDetail??item.place??item.summary,href:item.href})),
         forms:[await form({remove:true,id:row.id,fromSaved:true},'Unfollow '+publications.get(row.site),'Unfollow')]});
     }
   } else {
@@ -98,8 +98,8 @@ async function view(readers, email, person, location, token, command) {
       const repeats=visible.filter(other=>labelKey(other.title)===labelKey(item.title));
       // Include only currently public branch details/path. A withheld record
       // has an opaque choice ID used server-side and never exposes its slug.
-      const qualifier=repeats.length>1?[item.place??item.summary??publications.get(key),
-        'Item '+(offset+index+1)].filter(Boolean).join(' · '):item.place??'';
+      const qualifier=repeats.length>1?[item.eventDetail??item.place??item.summary??publications.get(key),
+        'Item '+(offset+index+1)].filter(Boolean).join(' · '):item.eventDetail??item.place??'';
       const label=[name,qualifier].filter(Boolean).join(' · ');
       const existing=isSaved?item:saved.find(row=>row.site===site&&row.slug===item.slug);
       const forms=[];
