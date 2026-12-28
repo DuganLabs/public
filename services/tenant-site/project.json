@@ -29,6 +29,19 @@
         "command": "node tools/deploy/build-worker.mjs tenant-site-worker"
       }
     },
+    "verify-portfolio": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "cache": false,
+      "options": {
+        "commands": [
+          "node --test services/tenant-site/test/signup-browser.mjs",
+          "node --test services/tenant-site/test/portfolio-browser.mjs",
+          "node services/tenant-site/test/_portfolio-evidence.mjs"
+        ],
+        "parallel": false
+      }
+    },
     "deploy": {
       "executor": "nx:run-commands",
       "dependsOn": ["build"],

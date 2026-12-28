@@ -52,7 +52,7 @@ async function command(request, articleEditor, limits) {
   return { ...Object.fromEntries(params), generation: Number(generation), version: Number(params.get('version')) };
 }
 
-function preview(state, path, nonce, head, registry) {
+export function preview(state, path, nonce, head, registry) {
   if (!state.draft || !state.manifest) return fail(404, 'no-draft');
   const source = ['/events','/directory','/timeline','/projects','/articles'].includes(path)
     ? collectionManifest(state.manifest, path, { registry, preview: true }) : state.manifest;
