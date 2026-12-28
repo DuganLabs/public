@@ -3,6 +3,7 @@ import { allowedOwners, requireOwner, builderCatalog, builderReference, bnWorksp
 import { baseSecurityHeaders, htmlHeaders } from '@duganlabs/basenative/headers';
 import { faviconSvg } from '@duganlabs/basenative/logo';
 import assets from '../tenants/basenative/brand/assets.generated.js';
+import factories from '../../../libs/basenative/src/framework-factories.generated.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
 
 // A separate, opt-in documentation origin. No tenant entry, customer data,
@@ -46,12 +47,13 @@ export async function documentationHost(request, env) {
   }
   if (path === '/llms.txt') {
     if (url.search) return held(request, 400, 'unexpected-parameter');
-    return readOnly(request, builderReference(), publicHeaders('text/plain; charset=utf-8'));
+    return readOnly(request, builderReference(factories), publicHeaders('text/plain; charset=utf-8'));
   }
 
   const interactive = path === '/playground';
   const guide = /^\/packages(?:\/([a-z-]+))?$/.exec(path);
-  if (path !== '/' && !interactive && !guide) return held(request, 404, 'not-found');
+  const component = /^\/components(?:\/([a-z-]+))?$/.exec(path);
+  if (path !== '/' && !interactive && !guide && !component) return held(request, 404, 'not-found');
   const params = url.searchParams;
   const supported = path === '/' ? ['example'] : interactive ? ['example', 'variant'] : [];
   if ([...params.keys()].some(key => !supported.includes(key) || params.getAll(key).length !== 1)
@@ -78,8 +80,22 @@ export async function documentationHost(request, env) {
     }
   }
   const document = builderCatalog({ manifest, nonce, interactive, example: params.get('example'),
-    variant: params.get('variant'), packageGuide: guide ? guide[1] ?? '' : undefined });
-  if (!document) return held(request, guide ? 404 : 400, guide ? 'not-found' : 'unknown-example');
+    variant: params.get('variant'), packageGuide: guide ? guide[1] ?? '' : undefined,
+    component: component ? component[1] ?? '' : undefined, factories });
+  if (!document && (guide || component)) {
+    const directory = guide ? { label: 'Package guides', href: '/packages' } : { label: 'Components', href: '/components' };
+    const missing = bnWorkspace({ manifest, nonce, siteIcons: true, documentation: true,
+      title: guide ? 'Tutorial not found' : 'Component not found', context: 'Developer documentation',
+      links: [directory, { label: 'Site builder', href: '/' }, { label: 'Text reference', href: '/llms.txt' }],
+      content: bnWorkspaceDirectory({ title: 'Choose a current example',
+        description: 'This bookmark does not match a current example. Browse the directory or try a working example.',
+        items: [{ title: directory.label, href: directory.href },
+          guide ? { title: 'Run the Button tutorial', href: '/packages/components' }
+            : { title: 'Button reference', href: '/components/button' }] }) });
+    return readOnly(request, missing, htmlHeaders(nonce, { allowFonts: true,
+      extra: { ...noindex, 'cache-control': privateCache } }), 404);
+  }
+  if (!document) return held(request, 400, 'unknown-example');
   return readOnly(request, document, htmlHeaders(nonce, { allowFonts: true,
     extra: interactive ? { ...noindex, 'cache-control': privateCache } : { 'cache-control': cache } }));
 }

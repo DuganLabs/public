@@ -1,0 +1,2476 @@
+[
+  {
+    "slug": "accordion",
+    "title": "Accordion",
+    "group": "Content",
+    "summary": "Native details and summary — disclosure the platform already knows how to run.",
+    "usage": "create({ summary: 'What does a lead cost?', bodyHtml: '<p>…</p>', open: true })",
+    "root": "details",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "summary",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "bodyHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "alert",
+    "title": "Alert",
+    "group": "Feedback",
+    "summary": "An inline status box whose ARIA role follows its variant — status for information, alert for danger.",
+    "usage": "create({ title: 'Check the form', body: '…', variant: 'danger' })",
+    "root": "aside",
+    "variants": [
+      "info",
+      "success",
+      "warning",
+      "danger"
+    ],
+    "inputs": [
+      {
+        "name": "title",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "dismissHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "app-bar",
+    "title": "App Bar",
+    "group": "Site Chrome",
+    "summary": "The phone form of the same destinations: a glass bar on the bottom edge, the overflow behind a More popover.",
+    "usage": "create({ items, barLimit: 4 })",
+    "root": "nav",
+    "variants": [
+      "app-bar"
+    ],
+    "inputs": [
+      {
+        "name": "items",
+        "type": "AppBarItem[]",
+        "optional": false
+      },
+      {
+        "name": "barLimit",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "moreLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "app-shell",
+    "title": "App Shell",
+    "group": "Site Chrome",
+    "summary": "The page frame, composed: a sidebar, the one main, and an app bar — it owns the layout between them, nothing else.",
+    "usage": "create({ sidebarHtml, appBarHtml, contentHtml, mainId: 'main-content' })",
+    "root": "main",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "sidebarHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "appBarHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "contentHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "headerHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "mainId",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "avatar",
+    "title": "Avatar",
+    "group": "Content",
+    "summary": "A figure that shows an image, or the initials where the image would be.",
+    "usage": "create({ initials: 'WD', variant: 'tone-0' })",
+    "root": "figure",
+    "variants": [
+      "default",
+      "tone-0",
+      "tone-1",
+      "tone-2",
+      "tone-3",
+      "tone-4",
+      "tone-5",
+      "tone-6",
+      "tone-7"
+    ],
+    "inputs": [
+      {
+        "name": "src",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "alt",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "initials",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "badge",
+    "title": "Badge",
+    "group": "Feedback",
+    "summary": "A compact status pill — a small element carrying its tone as a variant.",
+    "usage": "create({ label: 'Paid', variant: 'success' })",
+    "root": "small",
+    "variants": [
+      "default",
+      "info",
+      "success",
+      "warning",
+      "danger"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "breadcrumb",
+    "title": "Breadcrumb",
+    "group": "Navigation",
+    "summary": "An ordered trail in a nav; the last item is the current page and says so.",
+    "usage": "create({ items: [{ label: 'Home', href: '/' }, { label: 'Catalog' }] })",
+    "root": "nav",
+    "variants": [
+      "breadcrumb"
+    ],
+    "inputs": [
+      {
+        "name": "items",
+        "type": "BreadcrumbItem[]",
+        "optional": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "button",
+    "title": "Button",
+    "group": "Form Controls",
+    "summary": "The one action primitive — a native button, or a link carrying the variant when it navigates.",
+    "usage": "create({ label: 'Save', variant: 'primary' })",
+    "root": "button",
+    "variants": [
+      "default",
+      "primary",
+      "ghost",
+      "destructive"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "size",
+        "type": "'sm' | 'md' | 'lg'",
+        "optional": true
+      },
+      {
+        "name": "href",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "type",
+        "type": "'button' | 'submit' | 'reset'",
+        "optional": true
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "busy",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "onActivate",
+        "type": "(event: MouseEvent) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "calendar",
+    "title": "Calendar",
+    "group": "Content",
+    "summary": "A month grid or a schedule, over a real table — today and selection are cell states, not decorations.",
+    "usage": "create({ year: 2026, month: 10, today: '2026-10-24', bodyHtml })",
+    "root": "section",
+    "variants": [
+      "month",
+      "schedule"
+    ],
+    "inputs": [
+      {
+        "name": "year",
+        "type": "number",
+        "optional": false
+      },
+      {
+        "name": "month",
+        "type": "number",
+        "optional": false
+      },
+      {
+        "name": "today",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "selected",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "events",
+        "type": "CalendarEvent[]",
+        "optional": true
+      },
+      {
+        "name": "onDrop",
+        "type": "(drop: { eventId: string, date: string, hour: number, minute: number, datetime: string, sourceType: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "prevHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "nextHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "bodyHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "prevLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "nextLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onMonthChange",
+        "type": "(event: { year: number, month: number }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "card",
+    "title": "Card",
+    "group": "Content",
+    "summary": "An article with header, body, and footer — and the substrate choice groups select over.",
+    "usage": "create({ title: 'Panel upgrade', body: '…', footerHtml })",
+    "root": "article",
+    "variants": [
+      "default",
+      "floating"
+    ],
+    "inputs": [
+      {
+        "name": "title",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "footerHtml",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "checkbox",
+    "title": "Checkbox",
+    "group": "Form Controls",
+    "summary": "A native checkbox. Its onToggle callback receives the new checked state as a boolean.",
+    "usage": "create({ label: 'Surge protection', checked: false })",
+    "root": "input",
+    "variants": [
+      "checkbox"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "onToggle",
+        "type": "(checked: boolean) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "choice-group",
+    "title": "Choice Group",
+    "group": "Form Controls",
+    "summary": "Choose-one (or several) over any substrate — cards, rows, buttons — with one telemetry event shape.",
+    "usage": "create({ legend: 'Pick a plan', name: 'plan', options })",
+    "root": "fieldset",
+    "variants": [
+      "choice-group"
+    ],
+    "inputs": [
+      {
+        "name": "legend",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "type",
+        "type": "\"radio\" | \"checkbox\"",
+        "optional": true
+      },
+      {
+        "name": "options",
+        "type": "ChoiceOption[]",
+        "optional": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "values",
+        "type": "string[]",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onChange",
+        "type": "(change: ChoiceChange) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "code-block",
+    "title": "Code Block",
+    "group": "Content",
+    "summary": "A figure for code: the caption is the header bar — a file name or language, plus any caller-rendered actions — and the body is the code itself in a pre, interpolated and escaped like any other text. Highlighting belongs to the reader’s pipeline, never to the component.",
+    "usage": "create({ code: '…', caption: 'counter.js' })",
+    "root": "figure",
+    "variants": [
+      "code"
+    ],
+    "inputs": [
+      {
+        "name": "code",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "caption",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "actionsHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "combobox",
+    "title": "Combobox",
+    "group": "Form Controls",
+    "summary": "Typing filters the list. Choosing an option stores its value separately and calls onSelect with its value and label.",
+    "usage": "create({ id: 'county', label: 'County', inputHtml, options })",
+    "root": "section",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "inputHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "options",
+        "type": "ComboboxOption[]",
+        "optional": true
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "activeValue",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onSelect",
+        "type": "(event: { value: string, label: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "command-palette",
+    "title": "Command Palette",
+    "group": "Overlays",
+    "summary": "A dialog with a search field and grouped options — the keyboard-first index of everything.",
+    "usage": "create({ id: 'palette', label: 'Command palette', searchHtml, groups })",
+    "root": "dialog",
+    "variants": [
+      "command-palette"
+    ],
+    "inputs": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "searchHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "groups",
+        "type": "PaletteGroup[]",
+        "optional": true
+      },
+      {
+        "name": "activeValue",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "emptyText",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onSelect",
+        "type": "(event: { value: string, label: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "datagrid",
+    "title": "Data Grid",
+    "group": "Content",
+    "summary": "A table with selection and sortable headers, composed from the catalog’s own checkbox and button.",
+    "usage": "create({ columns, rows, selectable: true })",
+    "root": "table",
+    "variants": [
+      "datagrid"
+    ],
+    "inputs": [
+      {
+        "name": "columns",
+        "type": "DatagridColumn[]",
+        "optional": false
+      },
+      {
+        "name": "rows",
+        "type": "DatagridRow[]",
+        "optional": false
+      },
+      {
+        "name": "caption",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "selectable",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "selectedIds",
+        "type": "string[]",
+        "optional": true
+      },
+      {
+        "name": "selectAllHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onSort",
+        "type": "(sort: { key: string, dir: 'asc' | 'desc' }) => void",
+        "optional": true
+      },
+      {
+        "name": "onSelectionChange",
+        "type": "(ids: string[]) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "dialog",
+    "title": "Dialog",
+    "group": "Overlays",
+    "summary": "A native dialog — the platform owns its focus, its backdrop, and its dismissal.",
+    "usage": "create({ title: 'Archive this job?', body: '…', footerHtml })",
+    "root": "dialog",
+    "variants": [
+      "default",
+      "destructive"
+    ],
+    "inputs": [
+      {
+        "name": "title",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "bodyHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "childrenHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onChange",
+        "type": "(open: boolean) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "closeHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "footerHtml",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "divider",
+    "title": "Divider",
+    "group": "Content",
+    "summary": "A native hr, horizontal or vertical, toned by variant — the one rule that separates groups.",
+    "usage": "create({ variant: 'strong' })",
+    "root": "hr",
+    "variants": [
+      "default",
+      "subtle",
+      "strong",
+      "vertical"
+    ],
+    "inputs": [
+      {
+        "name": "variant",
+        "type": "'default' | 'subtle' | 'strong' | 'vertical'",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "drawer",
+    "title": "Drawer",
+    "group": "Overlays",
+    "summary": "The dialog skeleton at the edge of the screen — a detail panel that slides over the list.",
+    "usage": "create({ title: 'Panel upgrade', body: '…', footerHtml })",
+    "root": "dialog",
+    "variants": [
+      "drawer"
+    ],
+    "inputs": [
+      {
+        "name": "title",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "bodyHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "childrenHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onChange",
+        "type": "(open: boolean) => void",
+        "optional": true
+      },
+      {
+        "name": "closeHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "footerHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "dropdown-menu",
+    "title": "Dropdown Menu",
+    "group": "Overlays",
+    "summary": "A menu of actions, links and separators. Your app supplies the trigger and focuses the first item when the menu opens.",
+    "usage": "create({ label: 'Lead actions', items })",
+    "root": "menu",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "items",
+        "type": "DropdownMenuItem[]",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "popover",
+        "type": "boolean | 'auto' | 'manual'",
+        "optional": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onSelect",
+        "type": "(action: string, item: DropdownMenuItem) => void",
+        "optional": true
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "empty-state",
+    "title": "Empty State",
+    "group": "Feedback",
+    "summary": "The nothing-here-yet surface: media, a title, a body, and one way forward.",
+    "usage": "create({ title: 'No leads yet', body: '…', actionHtml })",
+    "root": "article",
+    "variants": [
+      "empty-state"
+    ],
+    "inputs": [
+      {
+        "name": "title",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "mediaHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "actionHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "field",
+    "title": "Field",
+    "group": "Form Controls",
+    "summary": "A label, a control, and its hint — the hint swaps for the error, and only the field reports it.",
+    "usage": "create({ label: 'Email', controlId: 'email', controlHtml, hint: '…' })",
+    "root": "section",
+    "variants": [
+      "field",
+      "inline",
+      "drop",
+      "code"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "controlId",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "controlHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "hint",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "error",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "success",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "requiredMark",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "requiredText",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "optional",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "optionalText",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "prefix",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "suffix",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "leadingHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "trailingHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "reveal",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "revealLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "clearable",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "clearLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "stepper",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "maxlength",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "length",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "filesText",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "form",
+    "title": "Form",
+    "group": "Form Controls",
+    "summary": "Supply rendered fields and an optional error summary. The form passes an object with its name to onSubmit.",
+    "usage": "create({ name: 'quote', heading: 'Request a quote', fieldsHtml, actionsHtml })",
+    "root": "form",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "heading",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "fieldsHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "summaryHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "actionsHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onSubmit",
+        "type": "(event: { name: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "statusMessage",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "hero",
+    "title": "Hero",
+    "group": "Site Chrome",
+    "summary": "A figure: the media is the content, the eyebrow, title, lede, and actions are its figcaption. Stacked, split, or riding the media on glass.",
+    "usage": "create({ eyebrow: 'Compare', title: '…', lede: '…', actionsHtml })",
+    "root": "figure",
+    "variants": [
+      "stacked",
+      "overlay",
+      "split"
+    ],
+    "inputs": [
+      {
+        "name": "title",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "titleHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "headingLevel",
+        "type": "'h1' | 'h2'",
+        "optional": true
+      },
+      {
+        "name": "eyebrow",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "lede",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "ledeHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "mediaSrc",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "mediaAlt",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "mediaHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "actionsHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "afterHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "actionsLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "input",
+    "title": "Input",
+    "group": "Form Controls",
+    "summary": "A native input whose bindings write the DOM property — value, checked, and friends are state, not attributes.",
+    "usage": "create({ id: 'email', type: 'email', value: '' })",
+    "root": "input",
+    "variants": [
+      "default",
+      "sm",
+      "lg"
+    ],
+    "inputs": [
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "invalid",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "autocomplete",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "inputmode",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "pattern",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "min",
+        "type": "string | number",
+        "optional": true
+      },
+      {
+        "name": "max",
+        "type": "string | number",
+        "optional": true
+      },
+      {
+        "name": "step",
+        "type": "string | number",
+        "optional": true
+      },
+      {
+        "name": "minlength",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "maxlength",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "accept",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "multiple",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "list-group",
+    "title": "List Group",
+    "group": "Navigation",
+    "summary": "A list of rows, each a label or composed content with an optional trailing element.",
+    "usage": "create({ items: [{ label: 'Plan', trailingHtml }] })",
+    "root": "ul",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "items",
+        "type": "ListGroupItem[]",
+        "optional": false
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "multiselect",
+    "title": "Multiselect",
+    "group": "Form Controls",
+    "summary": "The combobox popup with a set of selections, carried as dismissible chips.",
+    "usage": "create({ id: 'trades', label: 'Trades', inputHtml, options })",
+    "root": "section",
+    "variants": [
+      "multiselect"
+    ],
+    "inputs": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "inputHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "options",
+        "type": "MultiselectOption[]",
+        "optional": true
+      },
+      {
+        "name": "selected",
+        "type": "{ value: string, label: string, dismissHtml: string }[]",
+        "optional": true
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "onChange",
+        "type": "(event: { values: string[] }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "pagination",
+    "title": "Pagination",
+    "group": "Navigation",
+    "summary": "Previous, pages, and next — with the current page marked, not just styled.",
+    "usage": "create({ page: 3, pages: 8 })",
+    "root": "nav",
+    "variants": [
+      "pagination"
+    ],
+    "inputs": [
+      {
+        "name": "page",
+        "type": "number",
+        "optional": false
+      },
+      {
+        "name": "pages",
+        "type": "number",
+        "optional": false
+      },
+      {
+        "name": "hrefFor",
+        "type": "(page: number) => string",
+        "optional": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "prevLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "nextLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "pipeline",
+    "title": "Pipeline",
+    "group": "Content",
+    "summary": "A board of columns and cards — quoted, scheduled, paid — as nested lists.",
+    "usage": "create({ columns: [{ title: 'Quoted', cardsHtml }] })",
+    "root": "ol",
+    "variants": [
+      "pipeline"
+    ],
+    "inputs": [
+      {
+        "name": "columns",
+        "type": "PipelineColumn[]",
+        "optional": false
+      },
+      {
+        "name": "onCardMove",
+        "type": "(move: { fromColumn: number, fromIndex: number, toColumn: number, toIndex: number }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "popover",
+    "title": "Popover",
+    "group": "Overlays",
+    "summary": "A trigger and the floating surface it opens, on the native popover API — the browser owns placement, light dismiss, and top-layer stacking.",
+    "usage": "create({ triggerHtml, contentHtml, label: 'Lead details' })",
+    "root": "section",
+    "variants": [
+      "popover"
+    ],
+    "inputs": [
+      {
+        "name": "triggerHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "contentHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "mode",
+        "type": "'auto' | 'manual'",
+        "optional": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "progress",
+    "title": "Progress",
+    "group": "Feedback",
+    "summary": "A native progress element, determinate or indeterminate.",
+    "usage": "create({ value: 60 })",
+    "root": "progress",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "value",
+        "type": "number | null",
+        "optional": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "radio",
+    "title": "Radio",
+    "group": "Form Controls",
+    "summary": "Choice behavior over native radios in a fieldset, with a real legend.",
+    "usage": "create({ legend: 'Plan', name: 'plan', options })",
+    "root": "fieldset",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "legend",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "options",
+        "type": "RadioOption[]",
+        "optional": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onChoose",
+        "type": "(value: string) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "rating",
+    "title": "Rating",
+    "group": "Form Controls",
+    "summary": "A star rating over radios — the lit range is pure CSS off the checked step.",
+    "usage": "create({ legend: 'Rate this job', name: 'rating', starHtml, value: 4 })",
+    "root": "fieldset",
+    "variants": [
+      "rating"
+    ],
+    "inputs": [
+      {
+        "name": "legend",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "starHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "onChange",
+        "type": "(change: { name: string, mode: string, values: number[], changed: number, selected: boolean }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "search-field",
+    "title": "Search Field",
+    "group": "Form Controls",
+    "summary": "A labelled search input with its submit, composed for toolbars and list heads.",
+    "usage": "create({ label: 'Search leads', controlId: 'q', name: 'q', submitHtml })",
+    "root": "search",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "controlId",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "clearLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "submitHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onSearch",
+        "type": "(event: { name: string, value: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "onClear",
+        "type": "(event: { name: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "segmented-control",
+    "title": "Segmented Control",
+    "group": "Form Controls",
+    "summary": "A radio group presented as segments — the iOS view switcher, with radio semantics intact.",
+    "usage": "create({ legend: 'View', name: 'view', options })",
+    "root": "fieldset",
+    "variants": [
+      "segmented-control"
+    ],
+    "inputs": [
+      {
+        "name": "legend",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "options",
+        "type": "SegmentedOption[]",
+        "optional": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onChange",
+        "type": "(change: { name: string, mode: string, values: string[], changed: string, selected: boolean }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "select",
+    "title": "Select",
+    "group": "Form Controls",
+    "summary": "A select that renders as a positioned popover by default; the native control is the variant, not the other way around.",
+    "usage": "create({ id: 'county', options })",
+    "root": "section",
+    "variants": [
+      "select",
+      "native"
+    ],
+    "inputs": [
+      {
+        "name": "options",
+        "type": "SelectOption[]",
+        "optional": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "onChoose",
+        "type": "(value: string) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "sidebar",
+    "title": "Sidebar",
+    "group": "Site Chrome",
+    "summary": "The desktop form of a destination set: grouped sections in an aside, the current destination marked with aria-current.",
+    "usage": "create({ label: 'Sections', sections })",
+    "root": "aside",
+    "variants": [
+      "sidebar",
+      "subnav"
+    ],
+    "inputs": [
+      {
+        "name": "sections",
+        "type": "SidebarSection[]",
+        "optional": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "headerHtml",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "site-footer",
+    "title": "Site Footer",
+    "group": "Site Chrome",
+    "summary": "The page’s one contentinfo: grouped link columns, each a labelled nav, and an optional closing note.",
+    "usage": "create({ groups, noteHtml })",
+    "root": "footer",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "groups",
+        "type": "SiteFooterGroup[]",
+        "optional": false
+      },
+      {
+        "name": "noteHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "skeleton",
+    "title": "Skeleton",
+    "group": "Feedback",
+    "summary": "A loading placeholder: an empty, decorative figure that pulses while the real content is on its way.",
+    "usage": "create({ variant: 'skeleton-text', size: 'lg' })",
+    "root": "figure",
+    "variants": [
+      "skeleton",
+      "skeleton-text",
+      "skeleton-circle",
+      "skeleton-rect"
+    ],
+    "inputs": [
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "size",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "spinner",
+    "title": "Spinner",
+    "group": "Feedback",
+    "summary": "A busy indicator: an empty output live region whose ring is drawn by CSS, so the markup stays one semantic element.",
+    "usage": "create({ label: 'Loading leads', size: 'sm' })",
+    "root": "output",
+    "variants": [
+      "spinner",
+      "inline"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "size",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "stepper",
+    "title": "Stepper",
+    "group": "Form Controls",
+    "summary": "A progress rail for a linear sequence — each step complete, current, or upcoming, the current step carrying aria-current. The view model moves the position and reports one event per move.",
+    "usage": "create({ name: 'job-flow', current: 'confirm', steps })",
+    "root": "ol",
+    "variants": [
+      "stepper"
+    ],
+    "inputs": [
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "steps",
+        "type": "StepperStep[]",
+        "optional": false
+      },
+      {
+        "name": "current",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onStep",
+        "type": "(event: { name: string, index: number, value: string, label: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "table",
+    "title": "Table",
+    "group": "Content",
+    "summary": "A real table — caption, column headers, row headers — that reflows instead of clipping on a phone.",
+    "usage": "create({ caption: 'Delivered leads', columns, rows })",
+    "root": "table",
+    "variants": [
+      "default",
+      "striped"
+    ],
+    "inputs": [
+      {
+        "name": "columns",
+        "type": "string[]",
+        "optional": false
+      },
+      {
+        "name": "rows",
+        "type": "(string | TableCell)[][]",
+        "optional": false
+      },
+      {
+        "name": "numeric",
+        "type": "number[]",
+        "optional": true
+      },
+      {
+        "name": "caption",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "tabs",
+    "title": "Tabs",
+    "group": "Content",
+    "summary": "A tablist with real tab semantics; the panels are the page’s own sections.",
+    "usage": "create({ id: 'job', label: 'Job', tabs })",
+    "root": "section",
+    "variants": [
+      "tabs"
+    ],
+    "inputs": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "tabs",
+        "type": "TabItem[]",
+        "optional": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "activation",
+        "type": "'automatic' | 'manual'",
+        "optional": true
+      },
+      {
+        "name": "onSelect",
+        "type": "(change: { name: string, mode: string, values: string[], changed: string, selected: boolean }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "tag",
+    "title": "Tag",
+    "group": "Feedback",
+    "summary": "A dismissible chip of metadata: a data element with a value, an optional tone, and a remove button.",
+    "usage": "create({ label: 'Panel upgrade', value: 'panel', variant: 'info', removable: true })",
+    "root": "data",
+    "variants": [
+      "default",
+      "info",
+      "success",
+      "warning",
+      "danger"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "'default' | 'info' | 'success' | 'warning' | 'danger'",
+        "optional": true
+      },
+      {
+        "name": "removable",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "removeLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onRemove",
+        "type": "(value: string) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "textarea",
+    "title": "Textarea",
+    "group": "Form Controls",
+    "summary": "A native textarea that sizes to its content.",
+    "usage": "create({ id: 'notes', value: '' })",
+    "root": "textarea",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "rows",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "invalid",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "minlength",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "maxlength",
+        "type": "number",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "theme-toggle",
+    "title": "Theme Toggle",
+    "group": "Navigation",
+    "summary": "System, light, and dark as a segmented choice over one document attribute.",
+    "usage": "create({})",
+    "root": "fieldset",
+    "variants": [
+      "theme-toggle"
+    ],
+    "inputs": [
+      {
+        "name": "legend",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onThemeChange",
+        "type": "(event: { name: string, mode: string, previousMode: string }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "toast",
+    "title": "Toast",
+    "group": "Feedback",
+    "summary": "A stack of status messages, toned by an SVG glyph and color — meaning never rides color alone.",
+    "usage": "create({ items: [{ message: 'Lead delivered', tone: 'success', dismissHtml }] })",
+    "root": "ol",
+    "variants": [
+      "default"
+    ],
+    "inputs": [
+      {
+        "name": "items",
+        "type": "ToastItem[]",
+        "optional": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "live",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onPauseChange",
+        "type": "(paused: boolean) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "toggle",
+    "title": "Toggle",
+    "group": "Form Controls",
+    "summary": "A switch with role=\"switch\" over the same choice behavior.",
+    "usage": "create({ label: 'Email notifications', checked: true })",
+    "root": "input",
+    "variants": [
+      "switch"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "onToggle",
+        "type": "(checked: boolean) => void",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "toolbar",
+    "title": "Toolbar",
+    "group": "Navigation",
+    "summary": "A labelled bar of actions with the overflow pattern: what does not fit rides behind More, in a menu.",
+    "usage": "create({ label: 'Lead actions', actionsHtml, overflowHtml })",
+    "root": "section",
+    "variants": [
+      "toolbar"
+    ],
+    "inputs": [
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "actionsHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "overflowHtml",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "overflowLabel",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "overflowOpen",
+        "type": "boolean",
+        "optional": true
+      },
+      {
+        "name": "onOverflow",
+        "type": "(event: { open: boolean }) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "tooltip",
+    "title": "Tooltip",
+    "group": "Overlays",
+    "summary": "A hint tied to its invoker — supplementary text, never the only place meaning lives.",
+    "usage": "create({ text: 'Delivered into the schedule', invokerHtml })",
+    "root": "section",
+    "variants": [
+      "tooltip"
+    ],
+    "inputs": [
+      {
+        "name": "text",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "invokerHtml",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "tree",
+    "title": "Tree",
+    "group": "Content",
+    "summary": "A hierarchical list with disclosure toggles — services, settings, file systems.",
+    "usage": "create({ items: [{ label: 'Services', childrenHtml }] })",
+    "root": "ul",
+    "variants": [
+      "tree",
+      "treegrid"
+    ],
+    "inputs": [
+      {
+        "name": "items",
+        "type": "TreeItem[]",
+        "optional": false
+      },
+      {
+        "name": "selectedId",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "onToggle",
+        "type": "(id: string, expanded: boolean) => void",
+        "optional": true
+      },
+      {
+        "name": "onSelect",
+        "type": "(id: string) => void",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      },
+      {
+        "name": "nested",
+        "type": "boolean",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "slug": "virtualizer",
+    "title": "Virtualizer",
+    "group": "Content",
+    "summary": "A windowed list: ten thousand rows, a viewport’s worth of DOM.",
+    "usage": "create({ id: 'leads', total: 100, rowHeight: 44, labelFor })",
+    "root": "ol",
+    "variants": [
+      "virtualizer"
+    ],
+    "inputs": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false
+      },
+      {
+        "name": "total",
+        "type": "number",
+        "optional": false
+      },
+      {
+        "name": "scrollTop",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "rowHeight",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "viewportRows",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "overscan",
+        "type": "number",
+        "optional": true
+      },
+      {
+        "name": "itemHtmlFor",
+        "type": "(index: number) => string",
+        "optional": true
+      },
+      {
+        "name": "labelFor",
+        "type": "(index: number) => string",
+        "optional": true
+      },
+      {
+        "name": "variant",
+        "type": "string",
+        "optional": true
+      }
+    ]
+  }
+]
