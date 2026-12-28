@@ -5,6 +5,7 @@
 import { html, raw, esc } from './escape.js';
 import { validateBrand, emitBrandCss } from './brand.js';
 import { CSS, PAGE_CSS } from './styles.js';
+import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
 import { withIconSprite } from './document-icons.js';
 import { bnAccordion } from './accordion.js';
@@ -655,9 +656,30 @@ const disclosure = `@layer components {
   .grouped-disclosure[open] summary svg{transform:rotate(180deg)}
 }`;
 
-function buildCanonicalCss(manifest, { pageAppearance = false } = {}) {
+// Public documents opt into the shared material only when the host serves the
+// packaged faces. Keep tenant accents, hero geometry and consent markup intact.
+const publicMaterial = GLASS_FONTS + GLASS_CSS + `
+:root{
+  --font-family-text:var(--glass-sans);--font-family-display:var(--glass-display);
+  --font-family-mono:var(--glass-mono)
+}
+body{background:var(--glass-canvas);color:var(--glass-ink)}
+.nav-chrome,.bar{
+  background:var(--glass-pane);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:inset 0 -1px var(--glass-rim)
+}
+.brand,h1{font-family:var(--glass-display);font-weight:400}
+.brand{font-size:1.125rem}
+.point{background:var(--glass-pane);box-shadow:inset 0 0 0 1px var(--glass-rim),var(--glass-shadow)}
+.point .num{font-family:var(--glass-mono)}
+.lede,.point p,.foot,.foot a{color:var(--glass-muted)}
+.foot{background:var(--glass-pane)}
+`;
+
+function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false } = {}) {
   const palette = emitBrandCss(manifest.brand, manifest.siteId, { pageAppearance });
-  const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure;
+  const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure
+    + (pageAppearance && publicGlass ? publicMaterial : '');
   if (/<\/style/i.test(css)) {
     throw new Error('Generated CSS must not contain </style');
   }

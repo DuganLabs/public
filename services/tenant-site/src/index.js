@@ -4,6 +4,7 @@
 //
 // Zero custom HTML/CSS outside BaseNative; zero secrets; zero Node-only builtins.
 import deployment from '../deploy.json' with { type: 'json' };
+import { fontResponse } from './font-response.js';
 import {
   renderPublicPreview,
   renderSitePage,
@@ -200,7 +201,7 @@ function withStyleNonce(renderedHtml, nonce) {
   return renderedHtml.replace('<style>', `<style nonce="${nonce}">`);
 }
 
-function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '' } = {}) {
+function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '' } = {}) {
   const body = withStyleNonce(rendered.html, nonce);
   const extra = {
     'cache-control': cacheControl,
@@ -209,7 +210,7 @@ function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, c
   };
   return new Response(body, {
     status,
-    headers: htmlHeaders(nonce, { allowTurnstile, extra }),
+    headers: htmlHeaders(nonce, { allowTurnstile, allowFonts, extra }),
   });
 }
 
@@ -556,6 +557,12 @@ export function createTenantSiteWorker({
         });
       }
 
+      const publicGlass = !ownerHost && entry.role === 'public_apex';
+      if (publicGlass && pathname.startsWith('/_bn/fonts/')) {
+        const font = fontResponse(request);
+        if (font) return font;
+      }
+
       const tenantDescriptor = manifestToTenantDescriptor(manifest, entry, hostname);
       const branded = withBrand({ ...tenantDescriptor, name: siteName, brand: manifest.brand });
       const turnstileSiteKey = resolveTurnstileSiteKey(tenantDescriptor.domain, env);
@@ -820,6 +827,7 @@ export function createTenantSiteWorker({
         ownerLoginHref: ownerHost ? '/login' : undefined,
         ownerFooterHref,
         pageAppearance: !ownerHost,
+        publicGlass,
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },
@@ -858,6 +866,7 @@ export function createTenantSiteWorker({
       const res = htmlResponse(rendered, nonce, {
         status: 200,
         allowTurnstile: Boolean(turnstileSiteKey),
+        allowFonts: publicGlass,
         cacheControl: ownerHost ? 'no-store' : 'public, max-age=60',
         tenantId: siteId,
         etag: rendered.etag,
