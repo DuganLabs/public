@@ -8,7 +8,8 @@ import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { fontResponse } from './font-response.js';
 import { tenantOverview } from './overview.js';
 import { providerGrantsConfigured, providerGrantsPage } from './provider-grants.js';
-import { activeManifest, registrationContext } from './registration-routes.js';
+import { estimatesConfigured, serviceEstimatePage } from './service-estimates.js';
+import { activeEntry, registrationContext } from './registration-routes.js';
 
 const headers = {
   'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
@@ -57,6 +58,7 @@ function adminTools(tenant, env) {
   if (env.GREENPUT_TEAM_REVIEW_ENABLED === 'true' && tenant.siteId === 'basenative') {
     links.push({href:'/team',label:'Team'});
   }
+  if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) links.push({href:'/services',label:'Service estimates'});
   if (providerGrantsConfigured(env, tenant)) links.push({href:'/provider-grants',label:'Provider grants'});
   if (env.GREENPUT_OVERVIEW_ENABLED === 'true') links.unshift({href:'/overview',label:'Overview'});
   return links;
@@ -83,11 +85,14 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const {pathname} = url;
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
-  if (admin && !overview && !provider && !['/',paths.login,paths.logout].includes(pathname)
+  const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
+    && links.some(link => link.href === '/services');
+  if (admin && !overview && !provider && !estimates && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
-    const manifest = await activeManifest(store, tenant);
+    const entry = await activeEntry(store, tenant);
+    const manifest = entry?.config.manifest;
     if (!manifest) return fail(404,'unknown-site');
     const brand = withBrand({brand:manifest.brand, name:manifest.siteName, domain:tenant.domain});
     const assets = (!admin && fontResponse(request, '/owner')) || fontResponse(request);
@@ -146,6 +151,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     }
     if (!principal.owner || principal.subject !== env.GREENPUT_OWNER_ID) return fail(403,'forbidden');
     if (admin) {
+      if (estimates) return await serviceEstimatePage(request, env, { entry, tenant, principal, nonce });
       if (provider) return await providerGrantsPage(request, env, {
         tenant, registry: TENANT_EXPERIENCES, principal, manifest, nonce,
       });

@@ -53,14 +53,19 @@ export async function registrationContext(env, registry) {
   }) };
 }
 
-export async function activeManifest(store, tenant) {
+export async function activeEntry(store, tenant) {
   const entry = await store.getActiveByHostname(tenant.domain);
   if (entry?.hostname !== tenant.domain || entry.role !== 'public_apex'
       || entry.canonicalOrigin !== 'https://' + tenant.domain || entry.config?.status !== 'published'
       || entry.config.manifest?.siteId !== tenant.siteId
       || (entry.slug ?? tenant.siteId) !== tenant.siteId
       || (entry.config.slug ?? tenant.siteId) !== tenant.siteId) return null;
-  return entry.config.manifest;
+  return entry;
+}
+
+export async function activeManifest(store, tenant) {
+  const entry = await activeEntry(store, tenant);
+  return entry?.config.manifest ?? null;
 }
 
 // Match only the existing registration and handoff paths. Resolve the

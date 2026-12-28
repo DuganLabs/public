@@ -1,5 +1,17 @@
-# Imported product workspaces with their own Nx/pnpm setup. Root Nx sees only
-# their wrapper project.json (apps/<product>/project.json).
-apps/greenput-platform/workspace/
+# Keep nested Nx projects out of the root graph. The root tenant Worker
+# consumes the shared service engine and tests its D1 schema directly.
+apps/greenput-platform/workspace/**
+!apps/greenput-platform/workspace/libs/
+!apps/greenput-platform/workspace/libs/shared/
+!apps/greenput-platform/workspace/libs/shared/pricing/
+!apps/greenput-platform/workspace/libs/shared/models/
+!apps/greenput-platform/workspace/libs/shared/scheduling/
+!apps/greenput-platform/workspace/libs/shared/utils/
+!apps/greenput-platform/workspace/libs/shared/*/src/
+!apps/greenput-platform/workspace/libs/shared/*/src/*.ts
+apps/greenput-platform/workspace/libs/shared/*/src/*.spec.ts
+!apps/greenput-platform/workspace/schema.sql
+!apps/greenput-platform/workspace/migrations/
+!apps/greenput-platform/workspace/migrations/052-service-authoring.sql
 apps/pendingbusiness/private/workspace/
 apps/basenative-framework/workspace/
