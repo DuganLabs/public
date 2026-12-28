@@ -1077,7 +1077,21 @@ it.each(['confirm', 'manual', 'direct finish', 'credit', 'credit-payment', ...Ob
             staff
               ? staff('/api/change-orders/' + order.id + '/approve/reviewed', { expectedJobTotal: job.total })
               : change(order.id + '/approve');
-          expect((await approve()).status).toBe(200);
+          if (operatorWidth) {
+            const { reviewAcrossCredit } = await import('./_invoice-overlap.mjs');
+            await reviewAcrossCredit({ width: operatorWidth, portal, api, job, order, staff });
+            expect(site.portal.prepare(
+              'SELECT status,total,invoice_token,invoiced_at,paid_at FROM jobs WHERE id=? AND workspace_id=?',
+            ).get(job.id, workspaceId)).toEqual({
+              status: 'completed', total: 28001, invoice_token: null, invoiced_at: null, paid_at: null,
+            });
+            expect(site.portal.prepare(
+              "SELECT count(*) AS n FROM activity_log WHERE entity_type='job' AND entity_id=? AND action IN ('invoiced','paid')",
+            ).get(job.id).n).toBe(0);
+            expect(count('payments')).toBe(0);
+          } else {
+            expect((await approve()).status).toBe(200);
+          }
           expect((await approve()).status).toBe(409);
           expect(
             site.portal

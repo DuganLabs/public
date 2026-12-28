@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { checkFocusRing } from './_journeys.mjs';
 import { fixture } from './_studio-fixture.mjs';
 import { studioSource } from './_studio.mjs';
 import { exampleCosts } from './_studio-costs.mjs';
@@ -147,15 +148,31 @@ test('studio drill-down opens a scoped cost center on desktop and phone', async 
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: out + '/operations-' + width + '-' + colorScheme + '.png' });
-    for (const id of ['deployments', 'costs']) {
+    const readings = site.env.STUDIO_USAGE;
+    const staleText = await page.locator('main').innerText();
+    assert.match(staleText, /2024-03-14 01:22 UTC/);
+    assert.match(staleText, /0 of 5 within cadence · 4 stale · 1 undated · 0 unknown/);
+    assert.match(staleText, /Monthly usage 1\.25 USD · Capture time unknown/);
+    for (const [id, label] of [['deployments', 'Releases'], ['costs', 'Costs']]) {
+      // Lose the evidence source, then restore it. Force a fresh response
+      // rather than a same-document navigation from the previous fragment.
+      site.env.STUDIO_USAGE = id === 'deployments' ? undefined : readings;
+      await page.goto('about:blank');
       await page.goto(origin + '/operations');
-      const jump = page.locator('a[href="#' + id + '"]').first();
+      if (!site.env.STUDIO_USAGE) {
+        const missing = await page.locator('main').innerText();
+        assert.match(missing, /deployment history is unknown/);
+        assert.match(missing, /PM ledger totals are unknown/);
+        assert.match(missing, /No verified usage snapshot/);
+        assert.doesNotMatch(missing, /2024-03-14|1 on Gemma|USD/);
+      }
+      const jump = page.getByRole('link', { name: label, exact: true });
       if (width < 768) await jump.tap();
       else {
         for (let i = 0; i < 8 && !await jump.evaluate(el => el === document.activeElement); i++) {
           await page.keyboard.press('Tab');
         }
-        assert.ok(await jump.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'));
+        await checkFocusRing(jump);
         await page.keyboard.press('Enter');
       }
       await page.waitForURL(origin + '/operations#' + id);
@@ -166,6 +183,14 @@ test('studio drill-down opens a scoped cost center on desktop and phone', async 
           bounds.bottom <= innerHeight;
       }, id);
       await landed(id);
+      const heading = page.locator('#' + id);
+      if (width >= 768) await checkFocusRing(heading);
+      assert.ok(await heading.evaluate(el => {
+        const firstReview = document.querySelector('h2[id^="reviews-"]');
+        return !firstReview || el.getBoundingClientRect().bottom <= firstReview.getBoundingClientRect().top;
+      }), label + ' should precede the review lists');
+      if (id === 'costs') assert.match(await page.locator('main').innerText(), /UTC · Stale/);
+      await page.screenshot({ path: out + '/' + id + '-' + width + '-' + colorScheme + '.png' });
       const back = page.locator('section').filter({ has: page.locator('#' + id) }).locator('a[href="#decisions"]');
       if (width < 768) await back.tap();
       else {
@@ -174,10 +199,13 @@ test('studio drill-down opens a scoped cost center on desktop and phone', async 
           assert.equal(await page.evaluate(() => document.activeElement.getAttribute('href')), '/operations/costs');
           await page.keyboard.press('Tab');
         }
-        assert.ok(await back.evaluate(el => el.matches(':focus-visible')));
+        await checkFocusRing(back);
         await page.keyboard.press('Enter');
       }
       await landed('decisions');
+      const decisions = page.getByRole('heading', {name: 'P0 decisions', exact: true});
+      assert.equal(await decisions.getAttribute('id'), 'decisions');
+      if (width >= 768) await checkFocusRing(decisions);
     }
     await page.goto(origin + '/operations#costs');
     await follow('/operations/costs');

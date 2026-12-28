@@ -417,6 +417,7 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
    workspace. Retain the normal ring if a title is missing or hidden. */
 main[tabindex="-1"]:focus-visible:has(h1:not(:empty,[hidden],[aria-hidden=true],[hidden] *,[aria-hidden=true] *)){outline:none}
 main[tabindex="-1"]:focus-visible h1{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
+:is(h1,h2,h3)[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline;text-decoration-color:var(--color-tint-strong);text-decoration-thickness:2px;text-underline-offset:.2em}
 .field:focus-within{box-shadow:0 0 0 2px var(--color-tint-strong,var(--color-tint)),var(--shadow-raised)}
 .field input:focus{outline:none}
 .lf-row input:focus,.lf-row select:focus,.lf-row textarea:focus,.control input:focus,.control input:focus-visible,.control select:focus,.control textarea:focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:2px;border-color:var(--color-tint-strong,var(--color-tint))}

@@ -15,6 +15,7 @@ export async function confirmWork({ width, api, portal, job, read, advance, paid
   const colorScheme = phone !== (process.env.GREENPUT_REVERSE_SCHEMES === '1') ? 'light' : 'dark';
   const browser = await launchBrowser(chromium);
   const path = '/api/jobs/' + job.id;
+  const customer = '/customers/' + job.customer_id;
   const operation = paidReview ? 'paid' : 'invoice';
   const endpoint = path + '/' + operation + '/reviewed';
   const expected = paidReview ? [endpoint] : [path, path, endpoint];
@@ -28,6 +29,7 @@ export async function confirmWork({ width, api, portal, job, read, advance, paid
     '/api/jobs/schedule',
     path,
     path + '/billing-review',
+    ...(paidReview ? ['/api/change-orders', '/api/customers', '/api' + customer] : []),
   ];
   const errors = [],
     writes = [];
@@ -75,6 +77,7 @@ export async function confirmWork({ width, api, portal, job, read, advance, paid
         let body;
         if (method === 'GET') {
           assert.ok(allowed.includes(key));
+          if (key === '/api/change-orders') assert.equal(url.searchParams.get('jobId'), job.id);
           if (key === path + '/billing-review') reviews++;
           if (key === '/api/jobs' && writes.includes(endpoint)) refreshed = true;
         } else {
@@ -138,6 +141,44 @@ export async function confirmWork({ width, api, portal, job, read, advance, paid
     await page.clock.setFixedTime(new Date());
     const response = await page.goto(portal + (paidReview ? '/jobs' : '/dashboard'));
     assert.equal(response.headers()['content-security-policy'], csp);
+    // A matching payment already exists before the staff mark. Compare the same
+    // job and customer on both sides of that one change, with no new payment.
+    const checkCustomer = async (marked) => {
+      const main = page.locator('main');
+      const summary = marked ? '$280.01 · 1 job' : '$0.00 · 0 jobs';
+      await activate(main.locator('a[data-bn-row-link][href="/jobs/' + job.id + '"]'));
+      const link = main.getByRole('link', { name: 'Open customer', exact: true });
+      await link.waitFor();
+      assert.equal(await link.getAttribute('href'), customer);
+      await activate(link);
+      const field = page.getByTestId('customer-detail-field-lifetime');
+      await field.waitFor();
+      assert.equal(new URL(page.url()).pathname, customer);
+      assert.equal(await field.textContent(), summary);
+      assert.equal(await main.getByText('Jobs marked paid', { exact: true }).count(), 1);
+      assert.match(await main.innerText(), /Verify customer payments separately/);
+      const history = page.getByTestId('customer-detail-jobs');
+      const row = history.locator('tbody tr').filter({ hasText: job.job_number });
+      assert.equal(await row.locator('[data-bn-label="Status"]').textContent(), marked ? 'Marked paid' : 'Invoiced');
+      assert.equal(await row.locator('[data-bn-label="Total"]').textContent(), '$280.01');
+      await capture(marked ? 'customer-marked' : 'customer-invoiced');
+
+      await activate(page.getByTestId('customer-detail-back'));
+      const listed = main.locator('tbody tr').filter({ has: page.locator('a[href="' + customer + '"]') });
+      const total = listed.locator('[data-bn-label="Jobs marked paid"]');
+      await total.waitFor();
+      assert.equal(new URL(page.url()).pathname, '/customers');
+      assert.equal(await total.textContent(), summary);
+      assert.match(await main.innerText(), /Verify customer payments separately/);
+      await total.scrollIntoViewIfNeeded();
+      await capture(marked ? 'customers-marked' : 'customers-invoiced');
+    };
+    if (paidReview) {
+      await checkCustomer(false);
+      assert.deepEqual(writes, []);
+      const jobs = await page.goto(portal + '/jobs');
+      assert.equal(jobs.headers()['content-security-policy'], csp);
+    }
     if (!paidReview) {
       await button('run-start').waitFor();
       const run = page.locator('[data-bn-run-item]');
@@ -199,6 +240,8 @@ export async function confirmWork({ width, api, portal, job, read, advance, paid
       assert.ok(refreshed);
       assert.ok(await trigger.isHidden());
       await capture(phone ? 'paid-recovered' : 'marked-paid');
+
+      await checkCustomer(true);
       assert.deepEqual(writes, expected);
       assert.deepEqual(errors, []);
       return;
