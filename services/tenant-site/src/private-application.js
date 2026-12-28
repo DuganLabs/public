@@ -6,6 +6,8 @@ import { canAccessExperience, resolveExperience, TENANT_EXPERIENCES } from '@dug
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { fontResponse } from './font-response.js';
+import { faviconSvg } from '@duganlabs/basenative/logo';
+import { siteIcon } from './private-hosts.js';
 import { tenantOverview } from './overview.js';
 import { providerGrantsConfigured, providerGrantsPage } from './provider-grants.js';
 import { jobScheduleConfigured, jobSchedulePage } from './job-schedule.js';
@@ -16,6 +18,13 @@ const headers = {
   'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
   'x-robots-tag': 'noindex, nofollow, noarchive',
 };
+// Login documents already name these public, bundled brand files. Keep the
+// exact allowlist inside the existing enabled canonical admin gate; no sessions.
+const adminIconTypes = Object.freeze({
+  '/favicon.svg': 'image/svg+xml', '/favicon.ico': 'image/x-icon',
+  '/favicon-light.png': 'image/png', '/favicon-dark.png': 'image/png',
+  '/apple-touch-icon.png': 'image/png',
+});
 function redirect(location, cookie) {
   return new Response(null, {status:303, headers:{...baseSecurityHeaders(), ...headers, location,
     ...(cookie ? {'set-cookie':cookie} : {})}});
@@ -85,12 +94,15 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const paths = admin ? OWNER_PATHS : mountPaths('/owner');
   const read = request.method === 'GET' || request.method === 'HEAD';
   const {pathname} = url;
+  // T4BS already has its own dedicated, separately gated brand handler.
+  const publicAdminIcon = admin && tenant.siteId !== 't4bs'
+    && read && !url.search && Object.hasOwn(adminIconTypes, pathname);
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
   const provider = admin && pathname === '/provider-grants' && links.some(link => link.href === pathname);
   const jobs = admin && pathname === '/jobs' && links.some(link => link.href === pathname);
   const estimates = admin && (pathname === '/services' || pathname.startsWith('/services/'))
     && links.some(link => link.href === '/services');
-  if (admin && !overview && !provider && !estimates && !jobs && !['/',paths.login,paths.logout].includes(pathname)
+  if (admin && !publicAdminIcon && !overview && !provider && !estimates && !jobs && !['/',paths.login,paths.logout].includes(pathname)
     && !pathname.startsWith(paths.auth + '/') && !pathname.startsWith('/_bn/fonts/')) return null;
   try {
     if (!env.GREENPUT_OWNER_ID || !store?.getActiveByHostname) return fail(503,'unavailable');
@@ -98,6 +110,16 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     const manifest = entry?.config.manifest;
     if (!manifest) return fail(404,'unknown-site');
     const brand = withBrand({brand:manifest.brand, name:manifest.siteName, domain:tenant.domain});
+    if (publicAdminIcon) {
+      if (manifest.brand?.mark !== tenant.siteId) return fail(404, 'not-found');
+      const svg = pathname === '/favicon.svg';
+      const file = svg ? faviconSvg(brand) : siteIcon(tenant.siteId, pathname);
+      if (!file) return fail(404, 'not-found');
+      return new Response(request.method === 'HEAD' ? null : file, { headers: {
+        ...baseSecurityHeaders(), ...headers, 'content-type': adminIconTypes[pathname],
+        ...(svg ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}),
+      }});
+    }
     const assets = (!admin && fontResponse(request, '/owner')) || fontResponse(request);
     if (assets) return assets;
     const page = body => new Response(request.method === 'HEAD' ? null : body, {
