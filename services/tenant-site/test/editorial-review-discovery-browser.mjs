@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { CMP_COOKIE_NAME, encodeConsentCookieValue } from '@duganlabs/greenput/cmp';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
-import { editorialFixture } from './_editorial-collections.mjs';
+import { editorialFixture, story } from './_editorial-collections.mjs';
+import { interceptRenewal } from './_renewal-navigation.mjs';
 const { chromium }=createRequire(new URL('../../../tools/audit/package.json',import.meta.url))('playwright');
 test('generated BoxSized index filters only published credits and remains useful without scripts',async t=>{
   const x=await editorialFixture(t,'boxsized');
@@ -49,4 +50,39 @@ test('generated BoxSized index filters only published credits and remains useful
   await page.getByRole('link',{name:/Article title/}).click();assert.equal(page.url(),x.origin+'/articles/reviewed');
   await context.close();
   assert.equal(x.db.prepare('SELECT total_changes() AS count').get().count,writes);
+});
+
+// Every later restore-review group remains available without JavaScript.
+test('revision visibility uses one shared native disclosure per later group with keyboard and touch',async t=>{
+  const x=await editorialFixture(t,'visitnorthwood');
+  for(let i=0;i<10;i++)assert.equal((await x.article({...story,slug:'row-'+i,title:'History row '+i})).status,303);
+  const original=await x.publish();await x.launch();
+  for(let i=0;i<10;i++)assert.equal((await x.send('hold',{slug:'row-'+i},x.editor+'/articles')).status,303);
+  await x.publish();
+  const writes=x.db.prepare('SELECT total_changes() AS count').get().count;
+  const browser=await launchBrowser(chromium);t.after(()=>browser.close());
+  const owner='https://private.'+x.domain;
+  for(const [width,colorScheme,hasTouch] of [[320,'dark',true],[1440,'light',false]])await t.test(width+'-'+colorScheme,async()=>{
+    const context=await browser.newContext({offline:true,serviceWorkers:'block',javaScriptEnabled:false,bypassCSP:false,colorScheme,hasTouch,viewport:{width,height:900}});
+    const [name,value]=x.owner.split('=');await context.addCookies([{url:owner,name,value,httpOnly:true,secure:true}]);
+    try{
+      const page=await context.newPage(),failures=[];
+      await interceptRenewal(page,x,{owner,failures},async req=>{assert.equal(req.method,'GET');return x.worker.fetch(req,x.env);});
+      const response=await page.goto(owner+'/publish?revision='+original);assert.equal(response.status(),200);
+      const group=page.locator('details[data-bn="accordion"]').filter({hasText:'Changes 9-10 of 10'}),summary=group.locator('summary'),list=group.locator('[aria-label="Changes 9-10 of 10"]');
+      assert.equal(await group.count(),1);assert.equal(await summary.innerText(),'Changes 9-10 of 10');
+      assert.equal(await summary.locator('svg[data-bn="icon"] use[href="#bn-icon-down"]').count(),1);
+      assert.equal(await page.locator('svg[data-bn="icon-sprite"] symbol#bn-icon-down').count(),1);
+      assert.equal(await list.isVisible(),false);assert.ok((await summary.boundingBox()).height>=44);
+      if(hasTouch)await summary.tap();else{await summary.focus();await page.keyboard.press('Enter');}
+      assert.equal(await list.isVisible(),true);assert.equal(await list.locator('li').count(),2);
+      assert.match(await list.innerText(),/Before - On hold/);assert.match(await list.innerText(),/After restore - Listed/);
+      if(hasTouch)await summary.tap();else await page.keyboard.press('Space');
+      assert.equal(await list.isVisible(),false);
+      assert.equal(await page.getByRole('button',{name:'Restore revision '+original}).isVisible(),true);
+      assert.deepEqual(failures,[]);
+    }finally{await context.close();}
+  });
+  assert.equal(x.db.prepare('SELECT total_changes() AS count').get().count,writes);
+  assert.equal((await x.run(x.domain+'/articles/row-0')).status,404);
 });
