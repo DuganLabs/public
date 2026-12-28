@@ -6,7 +6,14 @@
   "sourceRoot": "apps/tenant-site/src",
   "tags": ["scope:tenant-site", "type:app"],
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm exec tsc -p apps/tenant-site/tsconfig.json --noEmit"
+      }
+    },
     "build": {
+      "dependsOn": ["typecheck"],
       "executor": "nx:run-commands",
       "options": {
         "command": "pnpm exec wrangler deploy --dry-run --outdir ../../dist/apps/tenant-site",
@@ -20,6 +27,7 @@
       }
     },
     "test": {
+      "dependsOn": ["typecheck"],
       "executor": "nx:run-commands",
       "options": {
         "command": "pnpm exec vitest run --config apps/tenant-site/vitest.config.ts"
