@@ -3,6 +3,7 @@ import test from 'node:test';
 import { loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
 import { checkDocument, checkJourneys, checkProductJourney, checkProductReceipt, checkTaskTree } from './_journeys.mjs';
 import { digest, layouts } from './_portfolio-evidence.mjs';
+import { verifySelectedJourneys } from './verify-journeys.mjs';
 
 test('a local checkpoint requires the actual Worker document, status and policy in the browser', () => {
   const html = digest('synthetic example');
@@ -74,4 +75,19 @@ test('only the focused task in a named, navigable accessibility tree counts', ()
   assert.throws(() => check(main, title, result, result), /ambiguous/);
   assert.throws(() => check(main, title, node('link', 'Avenue Cycles'),
     node('link', 'Elsewhere', { focused: true })), /unfocused/);
+});
+
+
+test('full product runner rejects changed selected entry and incomplete product receipts',()=>{
+  const artifact={sha256:digest('selected Worker'),uncompressedBytes:123};
+  const total={...artifact,total:66,screenshots:132};
+  const calls=[];
+  const options={readFingerprint:()=>artifact,run:(slug,sha)=>{calls.push(slug);assert.equal(sha,artifact.sha256);},verify:input=>{assert.deepEqual(input,artifact);return total;},expected:artifact.sha256};
+  assert.deepEqual(verifySelectedJourneys(options),total);
+  assert.deepEqual(calls.sort(),loadAllDomainConfigs().map(x=>x.slug).sort());
+  assert.throws(()=>verifySelectedJourneys({...options,expected:digest('wrong')}),/Unexpected selected/);
+  let changed=false;
+  assert.throws(()=>verifySelectedJourneys({...options,readFingerprint:()=>changed?{...artifact,sha256:digest('changed')}:artifact,run:()=>{changed=true;}}),/changed after/);
+  assert.throws(()=>verifySelectedJourneys({...options,verify:()=>({...total,total:60})}),/Incomplete or mismatched/);
+  assert.throws(()=>verifySelectedJourneys({...options,verify:()=>{throw Error('missing product receipt');}}),/missing product receipt/);
 });

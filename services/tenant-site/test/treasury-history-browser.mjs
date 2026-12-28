@@ -8,14 +8,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { compiledWorker, fingerprint } from './_compiled-worker.mjs';
+import { trackDocument, observeJourney, treasuryBundle, treasurySite } from './_journeys.mjs';
+import { digest, layouts } from './_portfolio-evidence.mjs';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
 const root = new URL('../../../apps/pendingbusiness/private/workspace/', import.meta.url);
-const { buildSync } = createRequire(new URL('apps/site/package.json', root))('esbuild');
-// Bundle the nested product in memory using its own installed workspace dependencies.
-const { outputFiles } = buildSync({ entryPoints: [fileURLToPath(new URL('worker/src/index.ts', root))],
-  bundle: true, platform: 'node', format: 'esm', write: false });
-const { default: treasury } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+// The same compiled upstream bytes are imported and pinned when selected.
+const bundle=treasuryBundle();
+if(process.env.TENANT_JOURNEY==='pendingbusiness'){
+  const expected=JSON.parse(process.env.TENANT_TREASURY_FINGERPRINT);
+  assert.equal(digest(bundle),expected.workerBundle,'PendingBusiness Worker bundle changed');
+  assert.deepEqual(treasurySite(),expected);
+}
+const { default: treasury } = await import('data:text/javascript;base64,' + Buffer.from(bundle).toString('base64'));
 const { createSqliteD1 } = await import(new URL('worker/test/helpers/sqlite-d1.ts', root));
 
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
@@ -72,7 +77,11 @@ async function checkFocusRing(target) {
 async function setup(t, status = 'mfj') {
   const site = d1();
   site.db.exec(buildSeedSql());
-  const worker = createTenantSiteWorker();
+  let worker=createTenantSiteWorker();
+  if(process.env.TENANT_JOURNEY==='pendingbusiness'){
+    const artifact=fingerprint();assert.equal(artifact.sha256,process.env.TENANT_WORKER_SHA256);
+    worker=trackDocument(await compiledWorker(artifact.sha256),artifact.sha256,'pendingbusiness');
+  }
   const { db, raw } = createSqliteD1();
   t.after(() => { site.db.close(); raw.close(); });
   const env = { DB: site.DB, PENDINGBUSINESS_APP_ENABLED: 'true', GREENPUT_OWNER_ID: crypto.randomUUID(),
@@ -968,4 +977,50 @@ test('settings corrections, saves and edits survive reload and refresh the prote
       assert.equal(network.mock.callCount(), 0);
     });
   }
+});
+
+
+if(process.env.TENANT_JOURNEY==='pendingbusiness')test('native treasury dashboard and account use the selected Worker and compiled local product',async t=>{
+  assert.equal(process.env.TENANT_JOURNEY,'pendingbusiness');
+  const browser=await launch();t.after(()=>browser.close());
+  const network=t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected outside request'));
+  const pages=new Set(['/app','/account','/account.js','/api/auth/credentials',...readable]);
+  for(const {width,colorScheme} of layouts) await t.test(width+'-'+colorScheme,async t=>{
+    const {owner,worker,env,peerValues,raw}=await settingsFixture(t);
+    const before=peerValues(),changes=raw.prepare('SELECT total_changes() AS count').get().count;
+    const page=await browser.newPage({viewport:{width,height:900},colorScheme,offline:true,bypassCSP:false,serviceWorkers:'block',hasTouch:width===390,reducedMotion:'reduce'});
+    t.after(()=>page.close());await page.context().addCookies([{url:origin,name:'dl_owner_session',value:owner.split('=')[1],httpOnly:true,secure:true}]);
+    const blocked=[],errors=[];let previews=0;page.on('pageerror',e=>errors.push(e.name));
+    await page.route('**/*',async route=>{
+      const req=route.request(),url=new URL(req.url());
+      const preview=req.method()==='POST'&&url.pathname==='/api/scenario'&&req.postDataJSON().persist===false;
+      const allowed=req.method()==='GET'&&pages.has(url.pathname);
+      if(url.origin!==origin||url.search||!(allowed||preview)){blocked.push(req.resourceType());return route.abort();}
+      const response=await worker.fetch(new Request(url,{method:req.method(),body:req.postDataBuffer(),headers:await req.allHeaders()}),env);
+      if(preview){assert.equal(response.status,200);previews++;}
+      if(url.pathname.startsWith('/api/plaid/'))assert.equal(response.status,403,'Provider routes remain blocked');
+      return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+    });
+    const capture=observeJourney(t,page,worker);
+    const [initial,situation,document]=await Promise.all([
+      page.waitForResponse(r=>r.url()===origin+'/api/scenario'&&r.request().method()==='POST'),
+      page.waitForResponse(r=>r.url()===origin+'/api/situation'),page.goto(origin+'/app')]);
+    assert.equal(document.status(),200);assert.equal(initial.status(),200);assert.equal(situation.status(),200);
+    assert.equal((await situation.json()).projectedMagi,0);
+    const [preview]=await Promise.all([page.waitForResponse(r=>r.url()===origin+'/api/scenario'&&r.request().method()==='POST'&&r.request().postDataJSON().oneTimeIncome===1000),page.locator('#onetime-input').fill('1000')]);
+    assert.equal(preview.status(),200);assert.ok(previews>=2);
+    assert.equal(preview.request().postDataJSON().persist,false);
+    await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await page.getByRole('heading',{name:'Dashboard',exact:true}).count(),1);
+    assert.doesNotMatch(await page.locator('main').innerText(),/Separate wages|Separate balance/);
+    await capture();
+    await page.keyboard.press('Enter');await page.waitForURL(origin+'/account');
+    await page.getByText(/Signed in as fixture/).waitFor();
+    assert.equal(await page.getByRole('heading',{name:'Account',exact:true}).count(),1);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert.deepEqual(peerValues(),before);
+    assert.equal(raw.prepare('SELECT total_changes() AS count').get().count,changes,'Preview and account must be read-only');
+    assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
+  });
+  assert.equal(network.mock.callCount(),0);
 });

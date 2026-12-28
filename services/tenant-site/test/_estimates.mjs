@@ -26,8 +26,8 @@ export function replaceEstimate(db) {
 
 // The specific slug exercises a supported engine lookup. No service,
 // rate, customer or publication is added to any site or seed file.
-export async function estimateFixture(t, { durationMinutes = 90 } = {}) {
-  const site = await fixture();
+export async function estimateFixture(t, { durationMinutes = 90, worker } = {}) {
+  const site = await fixture(worker);
   const refused = [];
   const refuse = () => {
     refused.push('outside call');

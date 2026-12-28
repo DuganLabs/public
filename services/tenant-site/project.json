@@ -53,6 +53,14 @@
         "command": "node services/tenant-site/test/verify-portfolio.mjs"
       }
     },
+    "verify-journeys": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", { "projects": ["pendingbusiness-app"], "target": "product-build" }],
+      "cache": false,
+      "options": {
+        "command": "node services/tenant-site/test/verify-journeys.mjs"
+      }
+    },
     "e2e": {
       "executor": "nx:run-commands",
       "dependsOn": ["verify-portfolio"],

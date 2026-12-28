@@ -7,8 +7,8 @@ import leads from '../../leads/src/index.js';
 
 export const account = 'account.hipowerinc.com';
 export const value = (html, field) => html.match(new RegExp('name="'+field+'" value="([^"]+)"'))?.[1];
-export async function requestFixture(t,{approved = true} = {}) {
-  const site = await estimateFixture(t);
+export async function requestFixture(t,{approved = true, worker} = {}) {
+  const site = await estimateFixture(t,{worker});
   const { env, portal: db } = site;
   // Run only the existing read-only terms check, in memory. fixture() rejects global fetch.
   const unexpected = [];
