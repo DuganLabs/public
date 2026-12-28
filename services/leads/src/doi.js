@@ -4,7 +4,7 @@
 // token to the site Worker, whose mailer (libs/greenput) delivers it. A new, repeat, confirmed or suppressed address all
 // get the same { ok: true } to the browser, so nobody can probe which emails are subscribed.
 import { signDoi, signUnsub, verifyDoi } from './links.js';
-import { iso, isSuppressed, json, lastSubmitId, ledger, sha256 } from './ledger.js';
+import { hashEmail, iso, isSuppressed, json, lastSubmitId, ledger, sha256 } from './ledger.js';
 
 const RATE_WINDOW_MIN = 10;
 const RATE_MAX = 5;
@@ -53,10 +53,18 @@ async function mint(env, row, n, code, cfg, now) {
 async function issue(env, row, cfg, event, ctx, now, resetSends = false) {
   const n = nonce();
   const code = newCode();
-  await env.DB.prepare(
-    "UPDATE leads SET status = 'pending', doi_nonce = ?, doi_sends = ?, doi_last_sent_at = ?, consent_version = COALESCE(?, consent_version), consent_text_hash = COALESCE(?, consent_text_hash), doi_code_hash = ?, doi_code_expires_at = ?, doi_code_attempts = 0 WHERE id = ?",
-  ).bind(n, resetSends ? 1 : row.doi_sends + 1, iso(now), ctx.consentVersion ?? null, ctx.textHash ?? null, await codeHash(env, n, code), codeExpiry(now), row.id).run();
-  await ledger(env, row, event, n, ctx, now);
+  const refEventId = ctx.refEventId ?? await lastSubmitId(env, row.id, row.doi_nonce);
+  // A concurrent verification, resend, withdrawal or suppression wins over this stale read.
+  const changed = await env.DB.prepare(`
+    UPDATE leads SET status = 'pending', doi_nonce = ?, doi_sends = ?, doi_last_sent_at = ?,
+      consent_version = COALESCE(?, consent_version), consent_text_hash = COALESCE(?, consent_text_hash),
+      doi_code_hash = ?, doi_code_expires_at = ?, doi_code_attempts = 0
+    WHERE id = ? AND status = ? AND doi_nonce IS ?
+      AND NOT EXISTS (SELECT 1 FROM suppressions WHERE email_hash = ?)
+  `).bind(n, resetSends ? 1 : row.doi_sends + 1, iso(now), ctx.consentVersion ?? null, ctx.textHash ?? null,
+    await codeHash(env, n, code), codeExpiry(now), row.id, row.status, row.doi_nonce, await hashEmail(env, row.email)).run();
+  if (!changed.meta?.changes) return { ok: true };
+  await ledger(env, row, event, n, { ...ctx, refEventId }, now);
   return { ok: true, doi: await mint(env, row, n, code, cfg, now) };
 }
 
@@ -76,12 +84,20 @@ export async function requestDoi(env, b, ipHash, textHash = null, now = Date.now
   if (await ipLimited(env, ipHash, now)) return json({ error: 'rate' }, 429);
   const n = nonce();
   const code = newCode();
-  const ins = await env.DB.prepare(
-    "INSERT INTO leads (email, name, interest, source, host, consent_version, ip_hash, user_agent, consent_at, status, doi_nonce, doi_sends, doi_last_sent_at, consent_text_hash, doi_code_hash, doi_code_expires_at, turnstile, turnstile_verified_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 1, ?, ?, ?, ?, 'pass', ?) ON CONFLICT (email, source) DO NOTHING",
-  ).bind(b.email, b.name ?? null, b.interest ?? null, b.source, b.host ?? null, b.consentVersion || 'unknown', ipHash, b.ua ?? null, iso(now), n, iso(now), textHash, await codeHash(env, n, code), codeExpiry(now), iso(now)).run();
+  const ins = await env.DB.prepare(`
+    INSERT INTO leads (email, source, host, consent_version, ip_hash, user_agent, consent_at,
+      status, doi_nonce, doi_sends, doi_last_sent_at, consent_text_hash, doi_code_hash,
+      doi_code_expires_at, turnstile, turnstile_verified_at)
+    SELECT ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 1, ?, ?, ?, ?, 'pass', ?
+    WHERE NOT EXISTS (SELECT 1 FROM suppressions WHERE email_hash = ?)
+    ON CONFLICT (email, source) DO NOTHING
+  `).bind(b.email, b.source, b.host ?? null, b.consentVersion, ipHash, b.ua ?? null, iso(now),
+    n, iso(now), textHash, await codeHash(env, n, code), codeExpiry(now), iso(now), await hashEmail(env, b.email)).run();
   const row = await env.DB.prepare('SELECT * FROM leads WHERE email = ? AND source = ?').bind(b.email, b.source).first();
-  await onRow?.(row); // the consent 'submit' row goes in before this signup's 'request' / 'resend'
+  if (!row) return json({ ok: true });
+  ctx.refEventId = await onRow?.(row); // record the specific checkbox submit for this issuance
   if (ins?.meta?.changes > 0) {
+    if (row.status !== 'pending' || row.doi_nonce !== n) return json({ ok: true });
     await ledger(env, row, 'request', n, ctx, now);
     return json({ ok: true, doi: await mint(env, row, n, code, cfg, now) });
   }
@@ -95,18 +111,18 @@ export async function requestDoi(env, b, ipHash, textHash = null, now = Date.now
 }
 
 /**
- * POST /doi { token, act?, resend?, doi, ip hash via ctx }. act=false describes, act=true confirms, resend=true issues a new link.
+ * POST /doi { source, token, act?, resend?, doi, ip hash via ctx }. act=false describes, act=true confirms, resend=true issues a new link.
  * Replies { ok, state } or { ok: false, code: 'invalid' | 'expired' | 'used' | 'rate' }.
  */
 export async function doiAction(env, b, ipHash, notify, now = Date.now()) {
   const v = await verifyDoi(env, b.token, now);
   if (!v) return json({ ok: false, code: 'invalid' }, 404);
   const row = await env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(v.leadId).first();
-  if (!row) return json({ ok: false, code: 'invalid' }, 404);
+  if (!row || row.source !== b.source) return json({ ok: false, code: 'invalid' }, 404);
   const cfg = doiConfig(b.doi);
   const ctx = ctxOf(b, ipHash);
   if (b.resend === true) {
-    if (row.status !== 'pending' || (await isSuppressed(env, row.email))) return json({ ok: true }); // already confirmed or out of the flow: nothing to send, nothing to reveal
+    if (row.status !== 'pending' || row.doi_nonce !== v.nonce || (await isSuppressed(env, row.email))) return json({ ok: true });
     if ((await ipLimited(env, ipHash, now)) || !mayResend(row, cfg, now)) return json({ ok: false, code: 'rate' }, 429);
     return json(await issue(env, row, cfg, 'resend', ctx, now));
   }
@@ -118,7 +134,7 @@ export async function doiAction(env, b, ipHash, notify, now = Date.now()) {
   if (b.act !== true) return json({ ok: true, state: 'ready' });
   // Single use: only the update that still sees this nonce on a pending row wins.
   if (!(await confirmRow(env, row, v.nonce, now))) return json({ ok: false, code: 'used' }, 409);
-  await ledger(env, row, 'confirm', v.nonce, { ...ctx, method: 'link', refEventId: await lastSubmitId(env, row.id) }, now);
+  await ledger(env, row, 'confirm', v.nonce, { ...ctx, method: 'link', refEventId: await lastSubmitId(env, row.id, v.nonce) }, now);
   notify?.(row);
   return json({ ok: true, state: 'confirmed' });
 }
@@ -126,8 +142,8 @@ export async function doiAction(env, b, ipHash, notify, now = Date.now()) {
 /** Single use: only the update that still sees this nonce on a pending row wins. The live code dies with the link. */
 async function confirmRow(env, row, n, now) {
   const res = await env.DB.prepare(
-    "UPDATE leads SET status = 'confirmed', confirmed_at = ?, doi_nonce = NULL, doi_code_hash = NULL, doi_code_expires_at = NULL WHERE id = ? AND status = 'pending' AND doi_nonce = ?",
-  ).bind(iso(now), row.id, n).run();
+    "UPDATE leads SET status = 'confirmed', confirmed_at = ?, doi_nonce = NULL, doi_code_hash = NULL, doi_code_expires_at = NULL WHERE id = ? AND status = 'pending' AND doi_nonce = ? AND NOT EXISTS (SELECT 1 FROM suppressions WHERE email_hash = ?)",
+  ).bind(iso(now), row.id, n, await hashEmail(env, row.email)).run();
   return res?.meta?.changes > 0;
 }
 
@@ -159,7 +175,7 @@ export async function confirmCode(env, b, ipHash, notify, now = Date.now()) {
   if (!(slot?.meta?.changes > 0)) return fail('expired', 410);
   if ((await codeHash(env, row.doi_nonce, code)) !== row.doi_code_hash) return fail('invalid', 400);
   if (!(await confirmRow(env, row, row.doi_nonce, now))) return json({ ok: false, code: 'invalid' }, 400);
-  await ledger(env, row, 'confirm', row.doi_nonce, { ...ctx, method: 'code', refEventId: await lastSubmitId(env, row.id) }, now);
+  await ledger(env, row, 'confirm', row.doi_nonce, { ...ctx, method: 'code', refEventId: await lastSubmitId(env, row.id, row.doi_nonce) }, now);
   notify?.(row);
   return json({ ok: true, state: 'confirmed' });
 }

@@ -20,7 +20,7 @@ const setup = () => {
   return x;
 };
 const pilot = (o = {}) => ({ email: 'synthetic+t15-pilot@example.com', name: 'Synthetic', source: 'hipowerinc', host: 'hipowerinc.com', consentVersion: 'v2', consentChecked: true, token: 'tok', siteKey: 'k', ip: '203.0.113.7', phone: '+15555550100', service: 'Panel upgrade', zip: '92101', ...o });
-const signup = (o = {}) => ({ email: 'synthetic+t15-doi@example.com', source: 'greenput', host: 'greenput.com', consentVersion: 'v2', consentChecked: true, token: 'tok', siteKey: 'k', ip: '203.0.113.8', doi: DOI, ...o });
+const signup = (o = {}) => ({ email: 'synthetic+t15-doi@example.com', source: 'greenput', host: 'greenput.com', consentVersion: 'v2', consentText: 'Yes, email me news.', consentChecked: true, token: 'tok', siteKey: 'k', ip: '203.0.113.8', doi: DOI, ...o });
 
 test('migration 0022 is additive: leads gains sale_share_opt_out (default 0) and sale_share_opt_out_source', () => {
   const cols = setup().db.prepare('PRAGMA table_info(leads)').all();

@@ -2,9 +2,9 @@
 // Each of the 11 sites is loaded from its real Worker entry (apps/<site>/src/index.js, what the
 // deploy bundles) with its production TURNSTILE_SITE_KEY from wrangler.toml. The apex must render
 // form#lead -> /api/lead with an email input, consent and a sitekey whose Turnstile widget allows the
-// host (libs/greenput/src/signup.js TURNSTILE_WIDGETS), and a no-JS POST must answer 303 /?joined=1 and send one
-// verification email (double opt-in on every apex) after going through the real dl-leads Worker (services/leads) with siteverify and D1 stubbed.
-import test from 'node:test';
+// host (libs/greenput/src/signup.js TURNSTILE_WIDGETS), and a no-JS POST must answer 303 /verify and send one
+// verification email after going through the real dl-leads Worker with siteverify stubbed and in-memory D1.
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { sitekeyAllows } from '../src/signup.js';
 import { contentToSiteManifest, memoryTenantConfigStore } from '../src/tenant-config.js';
 import { createTenantSiteWorker } from '../../../services/tenant-site/src/index.js';
 import { appDir } from '../../../tools/deploy/app-dir.mjs';
+import { d1 } from '../../../services/leads/test/_d1.mjs';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -39,21 +40,17 @@ async function loadWorker(app, content) {
   return createTenantSiteWorker({ store });
 }
 
-// The real dl-leads Worker behind the LEADS binding, with D1 and siteverify stubbed.
+// Check persisted columns and live verification state using the real migrations.
 async function leadsBinding(sitekey) {
   const leads = (await import('../../../services/leads/src/index.js')).default;
-  const inserts = [];
+  const { DB, db } = d1();
+  after(() => db.close());
   const verified = [];
-  const DB = { prepare: (sql) => ({ bind: (...args) => ({
-    run: async () => { if (/INSERT INTO leads/.test(sql)) inserts.push(args); return { meta: { changes: 1, last_row_id: inserts.length } }; },
-    // Double opt-in: the new pending row reads back; counts are 0; nothing is suppressed.
-    first: async () => (/SELECT \* FROM leads/.test(sql) ? { id: inserts.length, email: args[0], source: args[1], status: 'pending' } : /COUNT\(/.test(sql) ? { n: 0 } : null),
-    all: async () => ({ results: [] }),
-  }) }) };
   const env = { TURNSTILE_SECRETS: JSON.stringify({ [sitekey]: 'stub-secret' }), IP_SALT: 'test', BOOKING_LINK_SECRET: 'test', DB };
   const pending = [];
   return {
-    inserts, verified, pending,
+    get inserts() { return db.prepare('SELECT source, host, status FROM leads').all(); },
+    verified, pending,
     fetch: async (url, init) => {
       const real = globalThis.fetch;
       globalThis.fetch = async (u, i) => {
@@ -101,8 +98,9 @@ for (const app of SITES) {
     assert.match(await verification.text(), /Enter your code/);
     assert.deepEqual(LEADS.verified, [{ secret: 'stub-secret', response: 'stub-token' }], 'dl-leads verified with the secret for this host\'s sitekey');
     assert.equal(LEADS.inserts.length, 1, 'one row written to dl-leads');
-    assert.equal(LEADS.inserts[0][3], content.source, 'source set server-side');
-    assert.equal(LEADS.inserts[0][4], host);
+    assert.equal(LEADS.inserts[0].source, content.source, 'source set server-side');
+    assert.equal(LEADS.inserts[0].host, host);
+    assert.equal(LEADS.inserts[0].status, 'pending');
     assert.equal(LEADS.pending.length, 0, 'a double opt-in signup is pending, not a lead: no webhook ping and never routed to a contractor');
     assert.equal(sent.length, 1, 'one verification email');
     assert.equal(sent[0].to, 'synthetic+' + content.source + '@duganlabs.com');
