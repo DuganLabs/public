@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { Resvg } from '@resvg/resvg-js';
 import { createTenant as createSite } from '../src/tenant.js';
 import { validateContent } from '../src/content.js';
 import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '@duganlabs/basenative/brand';
@@ -113,6 +114,60 @@ test('generated assets are current: committed hashes match the SVG sources, PNGs
   }
 });
 
+test('contractor install artwork and phone and desktop tiles come from the GreenPut tenant', () => {
+  const platform = 'apps/greenput-platform/workspace/apps/platform';
+  const raw = load('greenput');
+  const src = readFileSync(platform + '/src/brand.generated.ts', 'utf8');
+  const manifest = JSON.parse(readFileSync(platform + '/public/manifest.json', 'utf8'));
+  assert.equal(manifest.name, raw.name);
+  assert.equal(manifest.short_name, raw.name);
+  const expected = tileSvg(withBrand(raw), { fill: 'var(--color-tint)', ink: 'var(--color-text-on-tint)' });
+  assert.ok(src.includes(expected));
+  for (const name of ['favicon.svg', 'favicon.ico', 'favicon-light.png', 'favicon-dark.png', 'apple-touch-icon.png', 'og-image.png']) {
+    const original = name === 'og-image.png' ? 'og-home.png' : name;
+    assert.ok(readFileSync(platform + '/public/' + name).equals(
+      readFileSync(appDir('greenput') + '/brand/' + original)), name);
+  }
+  for (const [name, side, purpose] of [['icon-192', 192, 'any'], ['icon-512', 512, 'any'], ['maskable', 512, 'maskable']]) {
+    const src = '/' + name + '.png';
+    const icon = manifest.icons.find(item => item.src === src && item.purpose === purpose);
+    assert.equal(icon?.sizes, side + 'x' + side);
+    const png = readFileSync(platform + '/public' + src);
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [side, side]);
+    if (purpose === 'any') {
+      const { theme } = withBrand(raw);
+      const artwork = tileSvg(withBrand(raw), { fill: theme.accent, ink: theme.accentInk, size: side });
+      const expectedPixels = new Resvg(artwork, { font: { loadSystemFonts: false } }).render().pixels;
+      const actualPixels = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}">
+        <image width="${side}" height="${side}" href="data:image/png;base64,${png.toString('base64')}"/>
+      </svg>`).render().pixels;
+      assert.ok(actualPixels.equals(expectedPixels), name + ' matches the canonical regular install tile');
+    }
+  }
+});
+
+test('the GreenPut maskable install icon keeps all ink inside the manifest safe zone', () => {
+  // Decode the shipped PNG at native size. Testing the source SVG alone
+  // would miss an older or unrelated image in the contractor public folder.
+  const bytes = readFileSync('apps/greenput-platform/workspace/apps/platform/public/maskable.png');
+  const side = 512;
+  const { pixels } = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}">
+    <image width="${side}" height="${side}" href="data:image/png;base64,${bytes.toString('base64')}"/>
+  </svg>`).render();
+  const background = pixels.readUInt32BE(0);
+  let ink = 0, clipped = 0;
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const rgba = pixels.readUInt32BE((y * side + x) * 4);
+    assert.equal(rgba & 255, 255, 'maskable background must be opaque');
+    if (rgba === background) continue;
+    ink++;
+    if (Math.hypot(x + 0.5 - side / 2, y + 0.5 - side / 2) > side * 0.4) clipped++;
+  }
+  assert.ok(ink > 0, 'missing GreenPut mark');
+  assert.equal(clipped, 0, `${clipped} foreground pixels outside the safe circle`);
+});
+
 test('Worker serves the brand assets with the right types', async () => {
   const raw = load('greenput');
   const assets = (await import('../../../services/tenant-site/tenants/greenput/brand/assets.generated.js')).default;
@@ -155,18 +210,15 @@ test('footer credit: every site but greenput.com shows the "Built on BaseNative,
   assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { X: 'javascript:1' } } } }).some((e) => e.includes('attribution')));
 });
 
-test('small-size glyphs (16-24 px): VisitNorthwood, HiPowerInc, WarrenMD only; 16-grid, at most 2 shapes, mono, favicons use them', async () => {
-  const SMALL = ['visitnorthwood', 'hipowerinc', 'warrenmd'];
-  assert.deepEqual(MARK_KEYS.filter((k) => marks[k].small).sort(), [...SMALL].sort());
+test('all site favicons use a monochrome 16-grid glyph with at most two paths', () => {
+  assert.deepEqual(MARK_KEYS.filter((k) => marks[k].small).sort(), Object.keys(SHEET).sort());
   for (const app of Object.keys(SHEET)) {
     const c = withBrand(load(app));
     const fav = faviconSvg(c);
-    const has = SMALL.includes(app);
-    assert.equal(hasSmallMark(c), has, app);
-    assert.equal(fav.includes(`transform="scale(${64 / SMALL_GRID})"`), has, `${app} favicon uses the small glyph only when it has one`);
+    assert.equal(hasSmallMark(c), true, app);
+    assert.ok(fav.includes(`transform="scale(${64 / SMALL_GRID})"`), `${app} favicon uses the small glyph`);
     assert.equal(glyphSvg(c, { size: 64 }).includes('scale('), false, `${app} full glyph is unchanged`);
     assert.equal(tileSvg(c, { fill: '#000', ink: '#fff', size: 64 }).includes(`scale(${64 / SMALL_GRID})`), false, `${app} tile keeps the full mark`);
-    if (!has) continue;
     const small = marks[app].small;
     assert.doesNotMatch(small, /<text|font|href|<image|<use|<script|opacity/i, app);
     assert.ok((small.match(/<path/g) ?? []).length <= 2, `${app}: at most 2 shapes`);
@@ -177,11 +229,11 @@ test('small-size glyphs (16-24 px): VisitNorthwood, HiPowerInc, WarrenMD only; 1
     assert.match(fav, /\.g\{color:#000000\}@media\(prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
     assert.match(glyphSvg(c, { color: '#ffffff', size: 32, small: true }), /color="#ffffff"/, app);
   }
-  // Raster fallbacks and the ICO come from the small glyph: the ICO gains a 16 px entry for these three only.
+  // The browser can choose the tab-sized glyph directly from the ICO.
   for (const app of Object.keys(SHEET)) {
     const ico = readFileSync(`${appDir(app)}/brand/favicon.ico`);
-    assert.equal(ico.readUInt16LE(4), SMALL.includes(app) ? 3 : 2, `${app} ICO entries`);
-    assert.equal(ico[6], SMALL.includes(app) ? 16 : 32, `${app} first ICO entry`);
+    assert.equal(ico.readUInt16LE(4), 3, `${app} ICO entries`);
+    assert.deepEqual([ico[6], ico[22], ico[38]], [16, 32, 48], `${app} ICO widths`);
   }
 });
 
