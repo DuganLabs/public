@@ -34,7 +34,8 @@
     "./loader": "./src/loader.js",
     "./experiences": "./src/experiences.js",
     "./invitations": "./src/invitations.js",
-    "./handoff": "./src/handoff.js"
+    "./handoff": "./src/handoff.js",
+    "./projects": "./src/projects.js"
   },
   "dependencies": {
     "@duganlabs/basenative": "workspace:*"
