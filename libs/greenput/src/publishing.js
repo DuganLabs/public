@@ -1,7 +1,7 @@
 // The caller authenticates the actor and resolves the tenant from the exact
 // hostname. Never accept a tenant, policy, manifest or brand from the form.
 import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
-import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite } from './editorial-collections.js';
+import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite, articleProfiles, profileFrom, validArticleCredits } from './editorial-collections.js';
 
 export class PublicationError extends Error {
   constructor(message, status = 422, field) {
@@ -20,6 +20,11 @@ const conflict = 'This site changed in another window. Reload the latest revisio
 export { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS };
 
 function articlePage(fields, siteId) {
+  for (const [key,limit] of [['searchTitle',120],['searchDescription',260]]) {
+    const value=fields[key];
+    if (value!==undefined && value!=='' && (typeof value!=='string'||!value.trim()||value.length>limit||/[<>\x00-\x1f\uFFFE\uFFFF]/.test(value)))
+      throw new PublicationError('Use one line of plain text for '+(key==='searchTitle'?'the page title':'the search description')+', or leave it empty.',422,key);
+  }
   const page = makeEditorialArticle(fields, siteId);
   check(page, 'Complete all article fields using plain text. Check the sourced collection date, venue, release and time zone.');
   return page;
@@ -27,7 +32,7 @@ function articlePage(fields, siteId) {
 function validate(manifest, siteId) {
   check(manifest.siteId === siteId && validateSiteManifest(manifest).valid,
     'This revision does not match the site or contains unsupported content.');
-  check(!manifest.editorial, 'This revision requires the full editorial workspace.');
+  check(!manifest.editorial || isEditorialSite(siteId) && typeof manifest.editorial === 'object' && !Array.isArray(manifest.editorial), 'Invalid editorial workspace.');
   for (const page of manifest.pages) {
     if (!page.sections.some(s => s.type === 'article')) continue;
     check(editorialRecord(page, siteId, { inspect: true }), 'This revision contains an unsupported or invalid editorial record.');
@@ -47,6 +52,26 @@ function input(value, field) {
   check(text && text.length <= COPY_LIMITS[field] && !/[<>\u0000-\u001f]/.test(text),
     'Use plain text within the character limits for both fields.');
   return text;
+}
+
+// Compare the released revision, not the working draft.
+function readerVisibility(manifest, siteId, now) {
+  const entries = new Map();
+  const siteNoindex = !!manifest.pages.find(page => page.path === '/')?.meta?.noindex;
+  for (const page of manifest.pages) {
+    if (!page.sections.some(section => section.type === 'article')) continue;
+    const row = editorialRecord(page, siteId, { inspect: true });
+    if (!row || entries.has(page.path)) return null;
+    const held = articleHeld(page), withheld = !held && !editorialRecord(page,siteId,{inspect:true,manifest}), scheduled = !held && !withheld && Date.parse(row.releaseAt) > now;
+    const listed = !row.unlisted && !siteNoindex;
+    const status = held ? 'On hold' : withheld ? 'Withheld' : scheduled ? 'Scheduled - ' + row.releaseAt.slice(0,16).replace('T',' ') + ' UTC' + (listed ? '' : ' - Unlisted')
+      : listed ? 'Listed' : 'Direct link only';
+    const readable = !held && !withheld && !scheduled;
+    const detail = held ? undefined : row.collection === 'event' ? 'Event - ' + [row.subjectDate,row.startTime,row.endDate,row.endTime,row.timeZone,row.place].filter(Boolean).join(' ')
+      : row.collection === 'business' ? 'Service area - ' + row.place : undefined;
+    entries.set(page.path, { title: row.title, status, readable, scheduled, detail });
+  }
+  return entries;
 }
 
 async function sha256(value) {
@@ -90,7 +115,37 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
     check(await sha256(target.manifest_json) === target.manifest_sha256, 'Revision integrity check failed.');
     const manifest = JSON.parse(target.manifest_json);
     const props = validate(manifest, siteId);
+    check(validArticleCredits(manifest), 'Fix missing or ambiguous linked credits before publication.');
     return { manifest, props, publishedAt: target.published_at };
+  }
+
+  async function visibilityChanges(state, target) {
+    if (!isEditorialSite(siteId)) return undefined;
+    const current = await query(`SELECT c.manifest_json, c.manifest_sha256
+      FROM tenants t JOIN tenant_site_configs c ON c.tenant_id=t.id AND c.version=t.marketing_version
+      WHERE t.id=? AND t.slug=? AND t.site_generation=? AND c.version=?
+        AND c.status=CASE WHEN t.coming_soon=1 THEN 'archived' ELSE 'published' END
+        AND c.published_at IS NOT NULL AND c.version<>t.signup_version`, state.generation, state.published).first();
+    if (!current || await sha256(current.manifest_json) !== current.manifest_sha256) return null;
+    let manifest;
+    try { manifest = JSON.parse(current.manifest_json); } catch { return null; }
+    if (manifest?.siteId !== siteId || !validateSiteManifest(manifest).valid) return null;
+    const now = Date.now();
+    const before = readerVisibility(manifest, siteId, now), after = readerVisibility(target, siteId, now);
+    if (!before || !after) return null;
+    const changes = [];
+    let gained = 0, lost = 0;
+    const describe = entry => entry?.detail ?? (entry?.readable || entry?.scheduled ? 'Article - ' + entry.title : undefined);
+    for (const path of new Set([...after.keys(), ...before.keys()])) {
+      const from = before.get(path), to = after.get(path);
+      const changedDetails = from?.detail !== to?.detail;
+      if (from?.status === to?.status && !changedDetails) continue;
+      if (!from?.readable && to?.readable) gained++;
+      if (from?.readable && !to?.readable) lost++;
+      changes.push({ path, title:(to ?? from).title, before:from?.status ?? 'Not in revision',
+        after:to?.status ?? 'Not in revision', ...(changedDetails ? {beforeDetail:describe(from),afterDetail:describe(to)} : {}) });
+    }
+    return { changes, gained, lost };
   }
 
   // Keyset paging uses immutable tenant revision numbers. Omit the launch
@@ -123,7 +178,9 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
       const articles = manifest.pages.filter(p => p.sections[0]?.type === 'article');
       page.review = {
         version, publishedAt, headline: props.headline, summary: props.subheadline ?? '',
+        visibility: await visibilityChanges(state, manifest),
         pages: manifest.pages.length,
+        holds: articles.filter(articleHeld).length,
         articles: articles.length,
         titles: articles.slice(-5).reverse().map(p => ({
           title: p.sections[0].props.title,
@@ -141,7 +198,7 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
     check(!state.invalidDraft || action === 'rollback' || action === 'pause',
       'Revision integrity check failed. Editing and publishing are unavailable.');
     let result;
-    if (action === 'save' || action === 'article' || action === 'hold' || action === 'resume') {
+    if (action === 'save' || action === 'article' || action === 'author' || action === 'category' || action === 'hold' || action === 'resume') {
       const manifest = state.manifest;
       const props = validate(manifest, siteId);
       if (action === 'hold' || action === 'resume') {
@@ -152,6 +209,19 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
         check(articleHeld(page) === (action === 'resume'), conflict, 409);
         if (action === 'hold') page.meta.editorialHold = true;
         else delete page.meta.editorialHold;
+      } else if (action === 'author' || action === 'category') {
+        check(isEditorialSite(siteId), 'Profiles are unavailable.', 403);
+        const group = action === 'author' ? 'authors' : 'categories';
+        const profile = profileFrom(action,fields);
+        check(profile,'Complete the profile with plain text and a source for a biography.');
+        manifest.editorial ??= {};
+        const profiles = manifest.editorial[group] ??= [];
+        check(Array.isArray(profiles), 'Stored profiles require review.');
+        const matches = profiles.flatMap((item,index) => item.slug === fields.slug ? [index] : []);
+        check(matches.length <= 1 && (matches.length ? fields.editing === fields.slug : !fields.editing), 'Profile URL conflict.',409);
+        check(!manifest.pages.some(page => page.path === '/' + group + '/' + fields.slug),'Profile URL conflict.',409);
+        if (matches.length) profiles[matches[0]] = profile;
+        else profiles.push(profile);
       } else if (action === 'article') {
         check(isEditorialSite(siteId), 'Articles are unavailable.', 403);
         const edit = { ...fields };
@@ -162,8 +232,19 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
           for (const key of Object.keys(COLLECTION_ARTICLE_LIMITS)) {
             if (!Object.hasOwn(edit, key) && Object.hasOwn(props, key)) edit[key] = props[key];
           }
+          if (!Object.hasOwn(edit, 'searchTitle') && saved.meta.title !== props.title) edit.searchTitle = saved.meta.title;
+          if (!Object.hasOwn(edit, 'searchDescription') && saved.meta.description !== props.summary) edit.searchDescription = saved.meta.description;
           if (saved.meta.releaseAt && !Object.hasOwn(edit, 'release')) edit.release = saved.meta.releaseAt.slice(0,16);
           if (saved.meta.noindex && !Object.hasOwn(edit, 'listing')) edit.listing = 'unlisted';
+        }
+        const profiles = articleProfiles(manifest);
+        for (const [kind,group] of [['author','authors'],['category','categories']]) {
+          const key = kind + 'Slug';
+          if (edit[key]) {
+            const profile = profiles[group].find(item => item.slug === edit[key]);
+            check(profile, 'Choose an available linked ' + kind + '.');
+            edit[kind] = profile.title;
+          }
         }
         const page = articlePage(edit, siteId);
         if (saved && articleHeld(saved)) page.meta.editorialHold = true;

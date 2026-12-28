@@ -8,7 +8,7 @@ import { EVENT_LIMITS, eventDetails, eventCollectionManifest } from './visitnort
 
 export const ARTICLE_LIMITS = Object.freeze({ slug: 72, title: 120, author: 80, category: 60, summary: 260, body: 6000 });
 export const COLLECTION_ARTICLE_LIMITS = Object.freeze({
-  ...ARTICLE_LIMITS, collection: 16, ...EVENT_LIMITS, citation: 260, release: 16, listing: 8,
+  ...ARTICLE_LIMITS, collection: 16, ...EVENT_LIMITS, citation: 260, release: 16, listing: 8, authorSlug: 72, categorySlug: 72, searchTitle: 120, searchDescription: 260,
 });
 
 const collections = [
@@ -22,6 +22,61 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const line = (value, limit) => typeof value === 'string' && value.length <= limit && value.trim() &&
   !/[<>\x00-\x1f\uFFFE\uFFFF]/.test(value);
 const text = value => typeof value === 'string' ? value.trim() : '';
+
+const groups = { author:'authors', category:'categories' };
+const invalidText = /[<>\x00-\x09\x0b\x0c\x0e-\x1f\uFFFE\uFFFF]/;
+const validCitation = value => line(value, COLLECTION_ARTICLE_LIMITS.citation);
+export const AUTHOR_BIO_LIMIT = 1600;
+
+// Textareas count one character per newline. Native form submissions use
+// CRLF, so measure the editing value without changing any saved text.
+const textareaLength = value => value.replace(/\r\n/g, '\n').length;
+
+export function profileFrom(kind, fields) {
+  if (!Object.hasOwn(groups, kind) || !line(fields?.slug, ARTICLE_LIMITS.slug) || !slugPattern.test(fields.slug)
+    || !line(fields.title, ARTICLE_LIMITS[kind]) || !line(fields.summary, ARTICLE_LIMITS.summary)) return null;
+  const record = { slug: fields.slug, title: fields.title.trim(), summary: fields.summary.trim() };
+  const { biography = '', source = '', citation = '' } = fields;
+  if (![biography, source, citation].every(value => typeof value === 'string')) return null;
+  if (!biography.trim() && !source.trim() && !citation.trim()) return record;
+  if (kind !== 'author' || !biography.trim() || textareaLength(biography) > AUTHOR_BIO_LIMIT ||
+      invalidText.test(biography) || (citation.trim() && !validCitation(citation))) return null;
+  const url = sourceUrl(source.trim());
+  if (!url) return null;
+  return { ...record, biography: biography.trim(), source: url, ...(citation.trim() ? { citation: citation.trim() } : {}) };
+}
+
+// Index the original rows before filtering invalid profiles. A second row
+// claiming the same URL makes the credit ambiguous, even if one is invalid.
+function profileLookup(manifest) {
+  return Object.entries(groups).map(([kind, group]) => {
+    const rows = manifest.editorial?.[group];
+    const choices = new Map();
+    if (Array.isArray(rows)) for (const row of rows) {
+      const slug = row?.slug;
+      choices.set(slug, choices.has(slug) ? null : profileFrom(kind, row));
+    }
+    return { kind, group, choices };
+  });
+}
+
+export function articleProfiles(manifest) {
+  return Object.fromEntries(profileLookup(manifest).map(({ group, choices }) =>
+    [group, [...choices.values()].filter(Boolean)]));
+}
+
+function resolvedCredits(page, lookup) {
+  return page.sections.every(section => section.type !== 'article' || lookup.every(({ kind, choices }) => {
+    const slug = section.props?.[kind + 'Slug'];
+    return slug === undefined || Boolean(choices.get(slug));
+  }));
+}
+
+export function validArticleCredits(manifest) {
+  const lookup = profileLookup(manifest);
+  // A hold must still be able to withdraw a broken entry.
+  return manifest.pages.every(page => articleHeld(page) || resolvedCredits(page, lookup));
+}
 
 export function articleCollections(siteId, registry) {
   const tenant = tenantExperience(siteId, registry);
@@ -79,6 +134,17 @@ export function makeEditorialArticle(fields, siteId) {
       (key !== 'body' && value.includes('\n'))) return null;
     data[key] = value;
   }
+  for (const [key, limit] of [['searchTitle', ARTICLE_LIMITS.title], ['searchDescription', ARTICLE_LIMITS.summary]]) {
+    const value = fields[key];
+    if (value !== undefined && value !== '' && !line(value, limit)) return null;
+  }
+  const references = {};
+  for (const kind of Object.keys(groups)) {
+    const key = kind + 'Slug';
+    if (!fields[key]) continue;
+    if (!line(fields[key], ARTICLE_LIMITS.slug) || !slugPattern.test(fields[key])) return null;
+    references[key] = fields[key];
+  }
   const details = collectionDetails(fields, siteId);
   if (!details || !slugPattern.test(data.slug)) return null;
   if (fields.listing !== undefined && !['listed', 'unlisted'].includes(fields.listing)) return null;
@@ -93,11 +159,11 @@ export function makeEditorialArticle(fields, siteId) {
   // the separately reviewed indexability and UTC release decision.
   return {
     path: '/articles/' + slug, template: 'LandingPage', meta: {
-      title, description: summary, ...(fields.listing === 'unlisted' ? { noindex: true } : {}),
+      title: fields.searchTitle?.trim() || title, description: fields.searchDescription?.trim() || summary, ...(fields.listing === 'unlisted' ? { noindex: true } : {}),
       ...(release ? { releaseAt: release + ':00Z' } : {}),
     },
     sections: [{ id: 'article', type: 'article', props: {
-      title, author, category, summary, source: '', paragraphs: body.split(/\n+/).filter(Boolean), ...details,
+      title, author, category, ...references, summary, source: '', paragraphs: body.split(/\n+/).filter(Boolean), ...details,
     } }],
   };
 }
@@ -108,7 +174,7 @@ export function articleHeld(page) {
 
 // Rebuild the original record, excluding only the explicit hold decision,
 // rather than trusting a shape that can introduce extra controls or routes.
-export function editorialRecord(page, siteId, { now = Date.now(), preview = false, listed = false, inspect = false } = {}) {
+export function editorialRecord(page, siteId, { now = Date.now(), preview = false, listed = false, inspect = false, manifest } = {}) {
   if (!page || !articlePath.test(page.path) || page.sections?.length !== 1 ||
       page.sections[0]?.type !== 'article') return null;
   const props = page.sections[0].props, meta = page.meta;
@@ -117,6 +183,7 @@ export function editorialRecord(page, siteId, { now = Date.now(), preview = fals
       (Object.hasOwn(meta, 'releaseAt') && typeof meta.releaseAt !== 'string')) return null;
   const rebuilt = makeEditorialArticle({
     ...props, slug: page.path.slice('/articles/'.length), body: props.paragraphs.join('\n'),
+    searchTitle: meta.title !== props.title ? meta.title : '', searchDescription: meta.description !== props.summary ? meta.description : '',
     ...(meta.noindex ? { listing: 'unlisted' } : {}),
     ...(meta.releaseAt ? { release: meta.releaseAt.slice(0,16) } : {}),
   }, siteId);
@@ -125,7 +192,16 @@ export function editorialRecord(page, siteId, { now = Date.now(), preview = fals
   if (JSON.stringify(rebuilt) !== JSON.stringify(page)) return null;
   if (!inspect && (listed && (articleHeld(page) || meta.noindex) ||
       !preview && (articleHeld(page) || meta.releaseAt && Date.parse(meta.releaseAt) > now))) return null;
-  return { ...props, href: page.path, releaseAt: meta.releaseAt, unlisted: !!meta.noindex };
+  const record = { ...props, href: page.path, releaseAt: meta.releaseAt, unlisted: !!meta.noindex };
+  if (manifest) {
+    const lookup = profileLookup(manifest);
+    if (!resolvedCredits(page, lookup)) return null;
+    for (const {kind,choices} of lookup) {
+      const profile = choices.get(props[kind+'Slug']);
+      if (profile) record[kind] = profile.title;
+    }
+  }
+  return record;
 }
 
 function summaryItem(record, preview) {
@@ -139,11 +215,45 @@ function summaryItem(record, preview) {
 const byTitle = (a,b) => a.title.localeCompare(b.title, 'en') || a.href.localeCompare(b.href, 'en');
 const byDate = (a,b) => a.subjectDate.localeCompare(b.subjectDate) || byTitle(a,b);
 
+export function profilePaths(manifest, { now = Date.now(), preview = false } = {}) {
+  if (manifest.pages.find(page => page.path === '/')?.meta?.noindex && !preview) return [];
+  const records = manifest.pages.map(page => editorialRecord(page, manifest.siteId, { now, preview, listed:true, manifest })).filter(Boolean);
+  return profileLookup(manifest).flatMap(({kind,group,choices}) => [...choices.values()].filter(profile => profile &&
+    records.some(record => record[kind+'Slug'] === profile.slug) && !manifest.pages.some(page => page.path === '/' + group + '/' + profile.slug))
+    .map(profile => '/' + group + '/' + profile.slug));
+}
+
+export function articleView(manifest,path,{now=Date.now(),preview=false}={}) {
+  const page = manifest.pages.find(item => item.path === path);
+  const record = editorialRecord(page,manifest.siteId,{now,preview,manifest});
+  if (!record) return null;
+  const paths = profilePaths(manifest,{now,preview});
+  const props = { ...page.sections[0].props, author:record.author, category:record.category };
+  for (const [kind,group] of Object.entries(groups)) {
+    const href = '/' + group + '/' + props[kind+'Slug'];
+    if (!record.unlisted && paths.includes(href)) props[kind+'Href'] = (preview?'/preview':'') + href;
+  }
+  const blocked = !preview && !!manifest.pages.find(item=>item.path==='/')?.meta?.noindex;
+  return {...manifest,pages:manifest.pages.map(item => item===page?{...item,meta:{...page.meta,...(blocked?{noindex:true}:{})},sections:[{...page.sections[0],props}]}:item)};
+}
+
 export function collectionManifest(manifest, path, { registry, now = Date.now(), preview = false } = {}) {
-  if (!manifest || !isEditorialSite(manifest.siteId) || manifest.pages.some(page => page.path === path)) return null;
+  if (!manifest || !isEditorialSite(manifest.siteId) || manifest.pages.some(page => page.path === path) || (!preview && manifest.pages.find(page=>page.path==='/')?.meta?.noindex)) return null;
   const siteId = manifest.siteId;
-  const candidates = manifest.pages.map(page => editorialRecord(page, siteId, { now, preview, listed: true })).filter(Boolean);
+  const candidates = manifest.pages.map(page => editorialRecord(page, siteId, { now, preview, listed: true, manifest })).filter(Boolean);
   if (!candidates.length) return null;
+  const profilePath = /^\/(authors|categories)\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path);
+  if (profilePath) {
+    if (!profilePaths(manifest,{now,preview}).includes(path)) return null;
+    const {kind,choices} = profileLookup(manifest).find(item => item.group === profilePath[1]);
+    const profile = choices.get(profilePath[2]);
+    const records = candidates.filter(record => record[kind+'Slug'] === profile.slug);
+    const items = records.map(record => summaryItem(record,preview));
+    const sections = [{id:'profile',type:'article-list',props:{pageTitle:profile.title, description:profile.summary,
+      heading: kind==='author'?'Linked work':'Articles',grouped:true,items,
+      ...(profile.biography?{authorBio:{paragraphs:profile.biography.split(/[\r\n]+/).filter(Boolean),source:profile.source,citation:profile.citation,sourcePreview:preview}}:{})}}];
+    return {...manifest,pages:[...manifest.pages,{path,template:'LandingPage',meta:{title:profile.title,description:profile.summary},sections}]};
+  }
   if (path === '/events') return eventCollectionManifest(manifest, { registry, now, preview,
     records: candidates.filter(record => record.collection === 'event') });
   const config = articleCollections(siteId, registry).find(item => item.path === path);
@@ -168,7 +278,7 @@ export function collectionManifest(manifest, path, { registry, now = Date.now(),
     description = 'Read the latest published articles.';
     heading = 'Articles';
   }
-  const items = records.map(record => summaryItem(record, preview));
+  const items = records.map(record => ({...summaryItem(record, preview), ...(path==='/articles' && siteId==='boxsized'?{detail:'By '+record.author}:{})}));
   if (config?.value === 'business') {
     // Repeated identical branches remain distinct destinations without
     // inventing a location or changing the displayed published labels.
@@ -186,14 +296,14 @@ export function collectionManifest(manifest, path, { registry, now = Date.now(),
 }
 
 export function editorialFeed(manifest, origin, { registry, now = Date.now() } = {}) {
-  if (!isEditorialSite(manifest?.siteId)) return null;
-  const articles = manifest.pages.map(page => editorialRecord(page, manifest.siteId, { now, listed: true })).filter(Boolean);
+  if (!isEditorialSite(manifest?.siteId) || manifest.pages.find(page=>page.path==='/')?.meta?.noindex) return null;
+  const articles = manifest.pages.map(page => editorialRecord(page, manifest.siteId, { now, listed: true, manifest })).filter(Boolean);
   if (!articles.length) return null;
   const prefix = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const href = path => esc(origin + path);
   const collectionPaths = ['/articles', ...articleCollections(manifest.siteId, registry).map(c => c.path)]
     .filter(path => collectionManifest(manifest, path, { registry, now }));
-  const paths = ['/', ...collectionPaths, ...articles.map(article => article.href)];
+  const paths = ['/', ...collectionPaths, ...profilePaths(manifest,{now}), ...articles.map(article => article.href)];
   const notice = article => {
     let detail = article.subjectDate ?? article.place ?? '';
     if (article.startTime) {
