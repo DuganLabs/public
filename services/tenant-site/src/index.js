@@ -5,6 +5,8 @@
 // Zero custom HTML/CSS outside BaseNative; zero secrets; zero Node-only builtins.
 import deployment from '../deploy.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
+import { registrationRoute } from './registration-routes.js';
+import { publicationRoute } from './publication.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
 import {
   renderPublicPreview,
@@ -255,6 +257,8 @@ export function createD1TenantConfigStore(db) {
            LEFT JOIN tenant_hostnames apex
              ON apex.tenant_id = th.tenant_id AND apex.role = 'public_apex'
            WHERE th.hostname = ?
+             AND 1 = (SELECT COUNT(*) FROM tenant_site_configs active
+               WHERE active.tenant_id=t.id AND active.status='published')
            ORDER BY cfg.version DESC
            LIMIT 1`,
         )
@@ -270,7 +274,7 @@ export function createD1TenantConfigStore(db) {
         return null;
       }
       const validation = validateSiteManifest(manifest);
-      if (!validation.valid) return null;
+      if (!validation.valid || manifest.siteId !== row.slug) return null;
 
       const apexHost = row.apex_hostname ? normalizeHostname(row.apex_hostname) : (row.tenant_domain ? normalizeHostname(row.tenant_domain) : '');
       const canonicalOrigin = apexHost ? `https://${apexHost}` : null;
@@ -515,6 +519,10 @@ export function createTenantSiteWorker({
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
+      if (enablePrivateApps && (pathname.startsWith('/api/registration/') || pathname.startsWith('/api/session/'))) {
+        const registration = await registrationRoute(request, env, { store });
+        if (registration) return registration;
+      }
       const entry = hostname && store ? await store.getActiveByHostname(hostname) : null;
 
       if (!entry || !entry.config?.manifest) {
@@ -625,6 +633,8 @@ export function createTenantSiteWorker({
 
       // Full private-host hubs (/pm, /scorecard, /admin, /owner, GAME_DB, upstreams).
       if (enablePrivateApps && ownerHost) {
+        const publication = await publicationRoute(request, env, entry, branded, nonce);
+        if (publication) return publication;
         const privateRes = await handlePrivateHost(siteId, request, env, ctx);
         if (privateRes) return privateRes;
       }
@@ -859,7 +869,14 @@ export function createTenantSiteWorker({
       try {
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
-        if (portfolio && !waitlist && !(notice && manifest.pages.some(page =>
+        // Only an explicitly enabled, published plain article can leave the
+        // prelaunch allowlist. Neither flag is set by the Worker configuration.
+        const releasedArticle = siteId === 'boxsized' && env.TENANT_PUBLICATION_SITE === siteId &&
+          env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' &&
+          /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname) &&
+          manifest.pages.some(page => page.path === pathname && page.sections.length === 1 &&
+            page.sections[0].type === 'article');
+        if (portfolio && !waitlist && !releasedArticle && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }

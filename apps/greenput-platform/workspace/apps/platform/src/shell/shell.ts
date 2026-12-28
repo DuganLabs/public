@@ -33,7 +33,11 @@ import {
   QUICK_NAV_ITEMS,
   type NavItem,
 } from './nav-items.js';
-import { ROUTE_TABLE, type RouteName } from '../routes/table.js';
+import {
+  ROUTE_TABLE,
+  signupRedirect,
+  type RouteName,
+} from '../routes/table.js';
 import { renderLoginRoute } from '../routes/login/login.js';
 import { renderRecoverRoute } from '../routes/recover/recover.js';
 import { renderAcceptInviteRoute } from '../routes/accept-invite/accept-invite.js';
@@ -740,6 +744,13 @@ export function renderShell(
     effect(() => {
       const match = deps.router.currentRoute();
       const routeName = match.name as RouteName | null;
+      // A direct visit or history navigation resolves before guards run.
+      const alias =
+        routeName === 'not-found' && signupRedirect(match.params['path']);
+      if (alias) {
+        void deps.router.navigate(alias, { replace: true });
+        return;
+      }
       const route = ROUTE_TABLE.find((r) => r.name === routeName);
 
       const bare = route?.meta?.bareLayout === true;
@@ -753,6 +764,25 @@ export function renderShell(
         headerTitle.textContent = '';
       }
 
+      // Only resume credential setup after confirming a provider session.
+      if (routeName === 'onboarding') {
+        if (!deps.auth.sessionChecked()) return;
+        const signedIn = deps.auth.isAuthenticated();
+        let pending = false;
+        try {
+          pending = Boolean(
+            localStorage.getItem('gp_onboarding_needs_credential'),
+          );
+        } catch {
+          // Without the local resume marker the wizard would offer signup.
+        }
+        if (!signedIn || !pending) {
+          void deps.router.navigate(signedIn ? '/settings' : '/login', {
+            replace: true,
+          });
+          return;
+        }
+      }
       const paramsKey = JSON.stringify(match.params);
       if (currentRouteName === routeName && currentParamsKey === paramsKey) {
         return;

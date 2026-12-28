@@ -57,6 +57,32 @@ test.describe('Preview deployment smoke tests', () => {
     );
   });
 
+  test('retired signup links preserve separate business and customer sign-in', async ({
+    page,
+  }) => {
+    const unexpected: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        /^\/api\/(auth\/register|portal\/(signup|providers|magic-link|verify))/.test(
+          path,
+        )
+      ) {
+        unexpected.push(path);
+      }
+    });
+    await page.goto('/onboarding');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByTestId('login-passkey-button')).toBeVisible();
+    await expect(page.getByTestId('login-recover-link')).toBeVisible();
+    await expect(page.locator('a[href="/onboarding"]')).toHaveCount(0);
+    await page.goto('/portal/signup');
+    await expect(page).toHaveURL(/\/portal\/login$/);
+    await expect(page.getByTestId('portal-passkey-button')).toBeVisible();
+    await expect(page.getByTestId('portal-signup-form')).toHaveCount(0);
+    expect(unexpected).toEqual([]);
+  });
+
   test('unauthenticated users are redirected to login', async ({ page }) => {
     await page.goto('/dashboard', {
       waitUntil: 'load',

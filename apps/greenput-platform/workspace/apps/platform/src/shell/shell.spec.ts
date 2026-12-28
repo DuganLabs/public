@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderShell } from './shell.js';
+import { createDeps } from '../deps.js';
 import {
   buildTestDeps,
   createFakeFetch,
@@ -27,6 +28,73 @@ describe('renderShell', () => {
 
     expect(shell.element.querySelector('[data-bn-shell-header]')).toBeNull();
     expect(shell.element.querySelector('[data-bn-bare]')).not.toBeNull();
+  });
+
+  it('resolves a customer signup bookmark before rendering a missing page', async () => {
+    history.replaceState(null, '', '/portal/signup');
+    const deps = createDeps({ fetch: createFakeFetch().fetch, baseUrl: '' });
+    const shell = renderShell(deps);
+    dispose = shell.dispose;
+    document.body.append(shell.element);
+    expect(shell.element.textContent).not.toContain('Page not found');
+    await tick();
+    expect(deps.router.currentRoute().name).toBe('portal-login');
+    expect(shell.element.textContent).toContain('Customer portal');
+    expect(
+      shell.element.querySelector('[data-testid="portal-passkey-button"]'),
+    ).toBeTruthy();
+  });
+
+  it('never renders the creation wizard while checking an old onboarding bookmark', async () => {
+    history.replaceState(null, '', '/onboarding');
+    const fake = createFakeFetch();
+    fake.respond('/api/auth/me', () => new Response(null, { status: 401 }));
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    const shell = renderShell(deps);
+    dispose = shell.dispose;
+    expect(shell.element.querySelector('[data-bn-onboarding]')).toBeNull();
+    await deps.auth.checkSession();
+    await tick();
+    expect(
+      shell.element.querySelector('[data-testid="login-passkey-button"]'),
+    ).toBeTruthy();
+    expect(fake.calls.some((c) => c.url.endsWith('/api/auth/register'))).toBe(
+      false,
+    );
+  });
+
+  it('allows a signed-in provider to finish pending credential setup', async () => {
+    history.replaceState(null, '', '/onboarding');
+    const fake = createFakeFetch();
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    fake.respond('/api/auth/me', () =>
+      jsonResponse({
+        data: {
+          user: {
+            id: 'member',
+            workspaceId: 'ws',
+            role: 'owner',
+            email: 'member@example.com',
+            firstName: 'Test',
+            lastName: 'Member',
+          },
+        },
+      }),
+    );
+    localStorage.setItem('gp_onboarding_needs_credential', '1');
+    try {
+      const shell = renderShell(deps);
+      dispose = shell.dispose;
+      await deps.auth.checkSession();
+      await tick();
+      expect(shell.element.querySelector('[data-bn-onboarding]')).toBeTruthy();
+      expect(shell.element.textContent).not.toContain('Create workspace');
+      expect(fake.calls.some((c) => c.url.endsWith('/api/auth/register'))).toBe(
+        false,
+      );
+    } finally {
+      localStorage.removeItem('gp_onboarding_needs_credential');
+    }
   });
 
   it('shows the full chrome for /dashboard with the user avatar populated', async () => {

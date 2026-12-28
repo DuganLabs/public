@@ -1835,3 +1835,93 @@ CREATE TABLE IF NOT EXISTS consumer_provider_links (
 );
 CREATE INDEX IF NOT EXISTS idx_consumer_links_consumer ON consumer_provider_links(consumer_id);
 CREATE INDEX IF NOT EXISTS idx_consumer_links_workspace ON consumer_provider_links(workspace_id);
+
+-- An existing verified consumer identity can hold multiple independent roles.
+-- No administrator, business relationship or marketing consent is seeded.
+CREATE TABLE IF NOT EXISTS tenant_memberships (
+  site_id TEXT NOT NULL,
+  consumer_id TEXT NOT NULL REFERENCES consumer_accounts(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('owner','admin','employee','contributor','developer','consumer','player')),
+  source TEXT NOT NULL CHECK (source IN ('open','invitation','assignment')),
+  granted_at INTEGER NOT NULL,
+  granted_by TEXT NOT NULL,
+  revoked_at INTEGER,
+  revoked_by TEXT,
+  PRIMARY KEY (site_id, consumer_id, role),
+  CHECK (source = 'assignment' OR role IN ('player','consumer','developer')),
+  CHECK ((revoked_at IS NULL) = (revoked_by IS NULL))
+);
+
+-- Only tenant-keyed recipient proofs and digests of outstanding tokens are
+-- persisted. Each decision retains its own time and opaque actor identifier.
+CREATE TABLE IF NOT EXISTS tenant_invitations (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('player','consumer','developer')),
+  recipient_hash TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('waitlist','import')),
+  lead_id INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('review','approved','accepted','revoked','expired')),
+  created_at INTEGER NOT NULL,
+  created_by TEXT NOT NULL,
+  approved_at INTEGER,
+  approved_by TEXT,
+  expires_at INTEGER,
+  token_hash TEXT UNIQUE,
+  accepted_at INTEGER,
+  accepted_by TEXT,
+  claim_id TEXT UNIQUE,
+  revoked_at INTEGER,
+  revoked_by TEXT,
+  CHECK ((source = 'waitlist') = (lead_id IS NOT NULL)),
+  CHECK ((status = 'approved') = (token_hash IS NOT NULL)),
+  CHECK (status IN ('review','revoked') OR
+    (approved_at IS NOT NULL AND approved_by IS NOT NULL AND expires_at IS NOT NULL AND expires_at > approved_at)),
+  CHECK (status <> 'accepted' OR
+    (accepted_at IS NOT NULL AND accepted_at < expires_at AND accepted_by IS NOT NULL AND claim_id IS NOT NULL)),
+  CHECK (status <> 'revoked' OR (revoked_at IS NOT NULL AND revoked_by IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_invitation_outstanding
+  ON tenant_invitations(site_id, recipient_hash) WHERE status IN ('review','approved');
+CREATE INDEX IF NOT EXISTS tenant_invitation_history
+  ON tenant_invitations(site_id, created_at DESC);
+
+-- Single-use tenant handoffs, bound to both authorized site and exact host.
+-- No global cookie, one-time proof or local cookie is stored in plaintext.
+CREATE TABLE IF NOT EXISTS tenant_handoffs (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL,
+  hostname TEXT NOT NULL,
+  sealed_session TEXT,
+  proof_hash TEXT UNIQUE,
+  session_hash TEXT UNIQUE,
+  issued_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  claimed_at INTEGER,
+  closed_at INTEGER,
+  CHECK (expires_at > issued_at),
+  CHECK (
+    (closed_at IS NOT NULL AND sealed_session IS NULL AND proof_hash IS NULL AND session_hash IS NULL)
+    OR (closed_at IS NULL AND sealed_session IS NOT NULL AND (
+      (claimed_at IS NULL AND proof_hash IS NOT NULL AND session_hash IS NULL)
+      OR (claimed_at IS NOT NULL AND proof_hash IS NULL AND session_hash IS NOT NULL)
+    ))
+  )
+);
+CREATE INDEX IF NOT EXISTS tenant_handoff_expiry
+  ON tenant_handoffs(expires_at) WHERE closed_at IS NULL;
+
+-- Historical decisions are independent of the current, replaceable role.
+-- No email addresses, challenge values, or raw session information.
+CREATE TABLE IF NOT EXISTS tenant_admin_decisions (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL,
+  consumer_id TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  decision TEXT NOT NULL CHECK (decision IN ('grant','revoke')),
+  occurred_at INTEGER NOT NULL,
+  grant_epoch INTEGER NOT NULL,
+  UNIQUE (site_id, consumer_id, grant_epoch, decision),
+  CHECK (grant_epoch <= occurred_at)
+);
+CREATE INDEX IF NOT EXISTS tenant_admin_history ON tenant_admin_decisions(site_id, occurred_at DESC);

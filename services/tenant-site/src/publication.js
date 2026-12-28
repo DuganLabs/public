@@ -1,0 +1,153 @@
+// Private editorial commands use the existing owner session and the exact
+// tenant hostname. A release flag can enable one mapped site, never a wildcard.
+import { renderPublicPreview } from '@duganlabs/basenative';
+import { allowedOwners, requireOwner } from '@duganlabs/basenative/auth/access';
+import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
+import { mountPaths, OWNER_PATHS } from '@duganlabs/basenative/render';
+import { revisionEditor } from '@duganlabs/basenative/revision-editor';
+import { ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublisher } from '@duganlabs/greenput/publishing';
+import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
+import { OWNER_MOUNTS, portfolioContent } from './private-hosts.js';
+
+const privateHeaders = {
+  'cache-control': 'private, no-store, no-transform',
+  'x-robots-tag': 'noindex, nofollow, noarchive',
+  // Native POSTs must retain their Origin for same-site validation.
+  'referrer-policy': 'same-origin',
+};
+const cookieName = '__Host-site-form';
+const fail = (status, error) => json({ error }, status);
+const editorBytes = 8192;
+const articleBytes = 65536;
+
+function formCookies(request) {
+  return (request.headers.get('cookie') ?? '').split(';').map(s => s.trim())
+    .filter(s => s.startsWith(cookieName + '='));
+}
+
+async function command(request, articleEditor) {
+  const origin = new URL(request.url).origin;
+  const tokens = formCookies(request);
+  if (request.headers.get('origin') !== origin || tokens.length !== 1)
+    throw new PublicationError('Reload the editor to verify this request.', 403);
+  if (request.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded')
+    throw new PublicationError('Submit the editor form.', 415);
+  const body = await readBoundedText(request, articleEditor ? articleBytes : editorBytes);
+  const params = new URLSearchParams(body);
+  const token = params.get('token');
+  if (!/^[a-f0-9]{32}$/.test(token) || tokens[0] !== cookieName + '=' + token)
+    throw new PublicationError('Reload the editor to verify this request.', 403);
+  const action = params.get('action');
+  const fields = articleEditor
+    ? action === 'article' && ['editing', ...Object.keys(ARTICLE_LIMITS)]
+    : action === 'save' ? ['headline', 'summary']
+      : ['publish', 'rollback'].includes(action) ? ['version']
+        : ['launch', 'pause'].includes(action) && [];
+  const generation = params.get('generation');
+  if (!fields || !/^(0|[1-9]\d*)$/.test(generation)
+    || (fields.includes('version') && !/^[1-9]\d*$/.test(params.get('version')))
+    || [...params.keys()].some(key => !['action', 'token', 'generation', ...fields].includes(key)
+      || params.getAll(key).length !== 1)) throw new PublicationError('Invalid form.', 400);
+  return { ...Object.fromEntries(params), generation: Number(generation), version: Number(params.get('version')) };
+}
+
+function preview(state, path, nonce, head) {
+  if (!state.draft || !state.manifest) return fail(404, 'no-draft');
+  const rendered = renderPublicPreview(state.manifest, path, { draft: true });
+  if (!rendered) return fail(404, 'not-found');
+  const headers = htmlHeaders(nonce, { extra: {
+    ...privateHeaders, 'referrer-policy': 'no-referrer',
+    'content-security-policy': "default-src 'none'; style-src 'nonce-" + nonce +
+      "'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; sandbox",
+  } });
+  return new Response(head ? null : rendered.html.replace('<style>', '<style nonce="' + nonce + '">'), { headers });
+}
+
+export async function publicationRoute(request, env, entry, branded, nonce) {
+  const siteId = entry.config.manifest.siteId;
+  if (env.TENANT_PUBLICATION_SITE !== siteId) return null;
+  const mount = OWNER_MOUNTS[siteId] ?? '';
+  const editorPath = mount + '/publish';
+  const previewHref = mount + '/preview';
+  const articles = editorPath + '/articles';
+  const url = new URL(request.url);
+  const action = url.pathname;
+  const articleEditor = action === articles;
+  const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/');
+  if (action !== editorPath && !articleEditor && !isPreview) return null;
+  if (entry.role !== 'private_owner' || entry.hostname !== url.hostname || entry.slug !== siteId ||
+      entry.config.status !== 'published' || url.origin !== 'https://private.' + branded.domain ||
+      !portfolioContent(siteId, branded.domain) || (articleEditor && siteId !== 'boxsized'))
+    return fail(404, 'not-found');
+  const head = request.method === 'HEAD';
+  if (!head && request.method !== 'GET' && (request.method !== 'POST' || isPreview)) return fail(405, 'read-only');
+  if (!env.DB?.prepare) return fail(503, 'unavailable');
+  try {
+    const who = await requireOwner(request, env);
+    if (who.role !== 'owner' || who.dev || who.email.toLowerCase() !== allowedOwners(env)[0])
+      return fail(403, 'owner-required');
+    const launchEnabled = env.TENANT_LAUNCH_SITE === siteId;
+    const publisher = tenantPublisher(env.DB, { tenantId: entry.tenantId, siteId,
+      authority: { owner: true, siteId, launch: launchEnabled } });
+    if (isPreview) return preview(await publisher.read(), action.slice(previewHref.length) || '/', nonce, head);
+
+    let submitted, error, status = 200;
+    let editing = url.searchParams.get('edit');
+    if (request.method === 'POST') {
+      submitted = await command(request, articleEditor);
+      editing = submitted.editing;
+      try {
+        await publisher.change(submitted);
+        const location = action + '?result=' + submitted.action + (articleEditor ? '&edit=' + submitted.slug : '');
+        return new Response(null, { status: 303, headers: { ...baseSecurityHeaders(), ...privateHeaders, location } });
+      } catch (err) {
+        if (!(err instanceof PublicationError) || ![409, 422].includes(err.status)) throw err;
+        status = err.status;
+        error = err.message;
+      }
+    }
+    const state = await publisher.read();
+    if (submitted && submitted.generation !== state.generation) {
+      status = 409;
+      error = 'This site changed in another window. Review the latest draft before continuing.';
+    }
+    const retry = status === 422 && !state.invalidDraft;
+    let article;
+    if (articleEditor) {
+      if (state.invalidDraft) return fail(409, 'draft-unavailable');
+      article = {};
+      if (editing) {
+        const page = state.manifest.pages.find(p => p.path === '/articles/' + editing && p.sections[0]?.type === 'article');
+        if (!page) return fail(404, 'not-found');
+        const props = page.sections[0].props;
+        article = { ...props, editing, body: props.paragraphs.join('\n') };
+      }
+      if (retry) article = submitted;
+    } else {
+      if (retry && submitted.action === 'save') Object.assign(state, { headline: submitted.headline, summary: submitted.summary });
+      const revision = !submitted && url.searchParams.get('revision');
+      Object.assign(state, await publisher.history(state, submitted ? null : url.searchParams.get('history'),
+        revision ? Number(revision) : null));
+    }
+
+    const cookies = formCookies(request);
+    const saved = cookies.length === 1 ? cookies[0].slice(cookieName.length + 1) : '';
+    const token = /^[a-f0-9]{32}$/.test(saved) ? saved : crypto.randomUUID().replaceAll('-', '');
+    const notices = { save: 'Private draft saved.', article: 'Article saved to the private draft.',
+      publish: 'Revision published.', rollback: 'Revision restored.', launch: 'Revision is visible.', pause: 'Coming-soon page restored.' };
+    const result = url.searchParams.get('result');
+    const page = revisionEditor(branded, {
+      nonce, email: who.email, paths: mount ? mountPaths(mount) : OWNER_PATHS,
+      action, previewHref, token, state, article, error, launchEnabled,
+      articlesHref: siteId === 'boxsized' && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
+      notice: Object.hasOwn(notices, result) ? notices[result] : null, limits: articleEditor ? ARTICLE_LIMITS : COPY_LIMITS,
+    });
+    const headers = htmlHeaders(nonce, { allowScript: true, allowFonts: true, extra: {
+      ...privateHeaders, 'set-cookie': cookieName + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict',
+    } });
+    return new Response(head ? null : String(page), { status, headers });
+  } catch (err) {
+    if (err instanceof PublicationError || err instanceof TenantRequestError) return fail(err.status, 'request-rejected');
+    return fail(503, 'publishing-unavailable');
+  }
+}

@@ -61,6 +61,7 @@ describe('ROUTE_TABLE', () => {
       'jobs',
       'lead-detail',
       'leads',
+      'onboarding',
       'opportunities',
       'opportunity-detail',
       'plugins',
@@ -74,7 +75,7 @@ describe('ROUTE_TABLE', () => {
     ).toBeUndefined();
     expect(
       ROUTE_TABLE.find((r) => r.name === 'onboarding')?.meta?.requiresAuth,
-    ).toBeUndefined();
+    ).toBe(true);
     // /recover is the door for someone with no session at all. Guarding it
     // would redirect a locked-out owner to /login, which is where they came
     // from, which is the dead end the route exists to end.

@@ -1,0 +1,121 @@
+import { html } from './escape.js';
+import { bnAlert, bnButton, bnField, bnGroupedList } from './components.js';
+import { ownerPage } from './render.js';
+
+export function bnWorkspaceSection(title, content, { target } = {}) {
+  // A fragment can move keyboard focus to this heading without adding a Tab stop.
+  const anchor = target ? html` id="${target}" tabindex="-1"` : '';
+  return html`<section class="workspace-section"><h2${anchor}>${title}</h2>${content}</section>`;
+}
+
+const hidden = (name, value) => bnField({ type: 'hidden', name, value });
+
+export function bnRevisionEditor({ state, limits, previewHref, action, token, launchEnabled }) {
+  const { generation, draft, published, comingSoon, history = [], older, newer, cursor, review } = state;
+  const fields = html`${hidden('generation', generation)}${hidden('token', token)}`;
+  const submit = (command, label, description, version) => html`
+    <form aria-label="${label}" method="post" action="${action}">${fields}
+    ${version ? hidden('version', version) : ''}
+    ${bnButton({ type: 'submit', name: 'action', value: command, label, variant: 'ghost',
+      attrs: { 'aria-describedby': description } })}</form>`;
+  const historyUrl = action + (cursor ? '?history=' + cursor : '');
+  if (review) return {
+    content: bnWorkspaceSection('Home page', html`
+      <p>First published on ${review.publishedAt.slice(0, 10)} (UTC).</p>
+      <h3>${review.headline}</h3>
+      <p>${review.summary}</p>
+      <p>This revision contains ${review.pages} saved ${review.pages === 1 ? 'page' : 'pages'}.</p>
+      ${review.articles ? html`
+        <h3>Articles in this revision</h3>
+        ${review.articles > review.titles.length ? html`<p>Showing the last ${review.titles.length} of ${review.articles} entries.</p>` : ''}
+        ${bnGroupedList({ ariaLabel: 'Saved articles', items: review.titles })}` : ''}
+      <div class="workspace-actions">${bnButton({ href: historyUrl + '#history', label: 'Back to revisions', variant: 'ghost' })}</div>`),
+    sidebar: !comingSoon && !launchEnabled ? '' : bnWorkspaceSection('Restore this revision', html`
+      <p id="restore-help">This replaces revision ${published} across the entire site.
+      ${comingSoon ? 'Visitors will still see the coming-soon page.' : 'Visitors will see the restored site immediately.'}
+      Your draft stays unchanged.</p>
+      ${submit('rollback', 'Restore revision ' + review.version, 'restore-help', review.version)}`),
+  };
+  const copy = state.invalidDraft
+    ? bnWorkspaceSection('Draft unavailable', html`<p>This revision failed its integrity check. Editing, preview and publishing are unavailable until the stored draft has been reviewed.</p>`)
+    : bnWorkspaceSection('Home page', html`
+    <p id="copy-help">Both fields are required. Use plain text up to ${limits.headline} characters for the headline and ${limits.summary} for the introduction.</p>
+    <form aria-label="Edit home page" method="post" action="${action}">
+      ${fields}
+      ${bnField({ id: 'headline', name: 'headline', label: 'Headline', value: state.headline, required: true,
+        maxlength: limits.headline, multiline: true, rows: 2, ariaDescribedBy: 'copy-help' })}
+      ${bnField({ id: 'summary', name: 'summary', label: 'Introduction', value: state.summary, required: true,
+        maxlength: limits.summary, multiline: true, rows: 4, ariaDescribedBy: 'copy-help' })}
+      <p id="save-help">Saving creates a private revision.</p>
+      <div class="workspace-actions">
+        ${bnButton({ type: 'submit', name: 'action', value: 'save', label: 'Save draft',
+          attrs: { 'aria-describedby': 'save-help' } })}
+        ${draft ? bnButton({ href: previewHref, label: 'Preview revision ' + draft, variant: 'ghost' }) : ''}
+      </div>
+    </form>`);
+  const visibility = bnWorkspaceSection('Public site', html`
+    <p id="visibility-help">${comingSoon ? 'Visitors see the coming-soon page.' : 'Visitors see revision ' + published + '.'}</p>
+    ${comingSoon && state.invalidDraft ? '' : comingSoon && !launchEnabled ? html`<p>Launch is disabled for this site.</p>`
+      : !published ? html`<p>Publish a revision to enable launch.</p>` : comingSoon
+      ? submit('launch', 'Launch revision ' + published, 'visibility-help')
+      : submit('pause', 'Show coming-soon page', 'visibility-help')}`);
+  const publishing = bnWorkspaceSection('Publishing', html`
+    <p id="publish-help">${published ? 'Published revision ' + published + '.' : 'No published revisions yet.'}
+    ${state.invalidDraft ? '' : !draft ? 'Save a draft to get started.' : draft === published ? 'The draft matches this revision.' :
+      comingSoon ? 'Publishing keeps the coming-soon page visible.' : 'Publishing updates the public site immediately.'}</p>
+    ${!comingSoon && !launchEnabled ? html`<p>Live changes are disabled. You can still pause this site.</p>`
+      : !state.invalidDraft && draft && draft !== published
+        ? submit('publish', 'Publish revision ' + draft, 'publish-help', draft) : ''}`);
+  const earlier = history.filter(row => row.version !== published);
+  const revisions = earlier.length ? bnWorkspaceSection('Other published revisions', html`
+    <p>Review the home page and publication date before restoring the whole site.</p>
+    ${bnGroupedList({ ariaLabel: 'Published revisions', items: earlier.map(row => ({
+      title: 'Review revision ' + row.version, detail: row.published_at.slice(0, 10) + ' UTC',
+      href: historyUrl + (cursor ? '&' : '?') + 'revision=' + row.version,
+    })) })}
+    ${older || newer ? html`<nav class="workspace-actions" aria-label="Revision pages">
+      ${newer ? bnButton({ href: action + '?history=newer-' + newer + '#history', label: 'Newer revisions', variant: 'ghost' }) : ''}
+      ${older ? bnButton({ href: action + '?history=older-' + older + '#history', label: 'Older revisions', variant: 'ghost' }) : ''}
+    </nav>` : ''}`, { target: 'history' }) : '';
+  return { content: html`${copy}${revisions}`, sidebar: html`${visibility}${publishing}` };
+}
+
+function bnArticleEditor({ state, article, limits, action, previewHref, token }) {
+  const { editing, ...values } = article;
+  const entries = state.manifest.pages.filter(page => page.sections[0]?.type === 'article');
+  const labels = { slug: 'URL ending', title: 'Title', author: 'Byline', category: 'Category', summary: 'Summary', body: 'Article text' };
+  return {
+    content: bnWorkspaceSection(editing ? 'Edit article' : 'New article', html`
+      <form method="post" action="${action}" aria-label="Article">
+        ${hidden('token', token)}${hidden('generation', state.generation)}
+        ${editing ? html`${hidden('editing', editing)}${hidden('slug', editing)}<p>Article URL · /articles/${editing}</p>` : ''}
+        ${Object.entries(limits).map(([name, maxlength]) => name === 'slug' && editing ? '' : bnField({
+          id: name, name, label: labels[name], maxlength, required: true, value: values[name] ?? '',
+          hint: name === 'slug' ? 'Use lowercase letters, numbers and single hyphens. This URL will stay fixed.' : undefined,
+          multiline: name === 'body' || name === 'summary', rows: name === 'body' ? 10 : 3,
+        }))}
+        <p>Saving updates the private draft. Publish the whole revision from Site publishing when ready.</p>
+        <div class="workspace-actions">
+          ${bnButton({ type: 'submit', name: 'action', value: 'article', label: 'Save article' })}
+          ${editing ? bnButton({ href: previewHref + '/articles/' + editing, label: 'Preview saved article', variant: 'ghost' }) : ''}
+        </div>
+      </form>`),
+    sidebar: bnWorkspaceSection('Draft articles', html`
+      ${entries.length ? bnGroupedList({ ariaLabel: 'Edit a draft article', items: entries.map(page => ({
+        title: page.sections[0].props.title, detail: page.path, href: action + '?edit=' + page.path.slice('/articles/'.length),
+      })) }) : html`<p>Save an article to see it here.</p>`}
+      ${editing ? bnButton({ href: action, label: 'New article', variant: 'ghost' }) : ''}`),
+  };
+}
+
+export function revisionEditor(c, options) {
+  const { state, action, article, notice, error, articlesHref } = options;
+  const title = article ? 'Articles' : state.review ? 'Review revision ' + state.review.version : 'Site publishing';
+  const { content, sidebar } = article ? bnArticleEditor(options) : bnRevisionEditor(options);
+  return ownerPage(c, { ...options, title, path: action, content: html`
+    <div class="owner-heading"><h1>${title}</h1>
+      ${articlesHref ? bnButton({ href: articlesHref, label: article ? 'Site publishing' : 'Articles', variant: 'ghost' }) : ''}
+    </div>
+    ${error ? bnAlert({ message: error, role: 'alert', tone: 'danger' }) : notice ? bnAlert({ message: notice, role: 'status' }) : ''}
+    <div class="revision-workspace"><div>${content}</div><div>${sidebar}</div></div>` });
+}

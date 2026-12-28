@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPortalLoginRoute } from './portal-login.js';
-import { portalChatSocketUrl } from './portal-home.js';
+import { portalChatSocketUrl, renderPortalHomeRoute } from './portal-home.js';
 import { buildTestDeps, createFakeFetch, tick } from '../../test/helpers.js';
 
 const browser = vi.hoisted(() => ({
@@ -61,18 +61,18 @@ describe('consumer portal routes', () => {
       root.querySelector<HTMLElement>('#portal-signin-panel')?.hidden,
     ).toBe(false);
     expect(
-      root.querySelector<HTMLElement>('#portal-signup-panel')?.hidden,
-    ).toBe(true);
-    expect(
-      root.querySelector('#portal-signin-panel input, a[href*="oauth"]'),
+      root.querySelector(
+        '#portal-signup-panel, [role="tab"], input, a[href*="oauth"]',
+      ),
     ).toBeNull();
+    expect(root.textContent).toContain('Access is by invitation only');
     expect(button.textContent).toBe('Sign in with passkey');
     expect(
       root.querySelector('[data-testid="portal-login-notice"]')?.textContent,
     ).toContain('Email sign-in links');
     expect(root.textContent).not.toContain('outdated');
     expect(window.location.search).toBe('');
-    expect(root.querySelector('a[href="/portal"]')).toBeTruthy();
+    expect(root.querySelector('a[href="/portal"]')).toBeNull();
     expect(root.querySelector('a[href="/login"]')?.textContent).toContain(
       'provider',
     );
@@ -84,120 +84,49 @@ describe('consumer portal routes', () => {
     expect(browser.authenticate).not.toHaveBeenCalled();
   });
 
-  it('keeps provider selection optional and signup explicit via keyboard tabs', async () => {
-    const fetch = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        reply([
-          {
-            id: 'ws-1',
-            name: 'GreenPut Electric',
-            slug: 'greenput-electric',
-            trade: 'Electrical',
-            city: 'Austin',
-            state: 'TX',
-          },
-        ]),
-      )
-      .mockResolvedValueOnce(
-        reply({ consumer: { id: 'customer' }, roomId: 'room-1' }, 201),
-      )
-      .mockResolvedValueOnce(reply({ challenge: 'local' }))
-      .mockResolvedValueOnce(reply({ verified: false }))
-      .mockResolvedValueOnce(reply({ challenge: 'retry' }))
-      .mockResolvedValueOnce(reply({ verified: true }));
-    const { root, navigate } = mount();
-    const signup = root.querySelector<HTMLButtonElement>('#portal-tab-signup');
-    const signin = root.querySelector<HTMLButtonElement>('#portal-tab-signin');
-    if (!signup || !signin) throw new Error('Missing customer entry tabs');
-    expect(signin.tabIndex).toBe(0);
-    expect(signup.tabIndex).toBe(-1);
-    signin.focus();
-    signin.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
-    );
-    await tick();
-    await tick();
-    expect(document.activeElement).toBe(signup);
-    expect(signup.tabIndex).toBe(0);
-    expect(signup.getAttribute('aria-selected')).toBe('true');
-    expect(
-      root.querySelector<HTMLElement>('#portal-signin-panel')?.hidden,
-    ).toBe(true);
-    expect(root.querySelector('#portal-signup-panel')?.textContent).toContain(
-      'Next, save a passkey',
-    );
-    const select = root.querySelector(
-      '[data-testid="portal-provider-select"]',
-    ) as HTMLSelectElement;
-    expect(select.options.length).toBe(2);
-    expect(select.options[0]?.value).toBe('');
-    expect(select.options[0]?.textContent).toContain('Connect later');
-    expect(select.options[1]?.textContent).toContain('GreenPut Electric');
-
-    const label = select.parentElement?.querySelector(
-      'span[aria-hidden="true"]',
-    );
-    select.value = 'ws-1';
-    select.dispatchEvent(new Event('change'));
-    expect(label?.textContent).toContain('GreenPut Electric');
-    expect(
-      new FormData(select.form as HTMLFormElement).get('workspaceId'),
-    ).toBe('ws-1');
-
-    signup.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
-    );
-    await tick();
-    expect(document.activeElement).toBe(signin);
-    expect(signin.tabIndex).toBe(0);
-    expect(
-      root.querySelector<HTMLElement>('#portal-signup-panel')?.hidden,
-    ).toBe(true);
-    signup.click();
-    await tick();
-    const form = select.form as HTMLFormElement;
-    for (const [name, value] of Object.entries({
-      firstName: 'Test',
-      lastName: 'Customer',
-      email: 'customer@example.invalid',
-    })) {
-      (form.elements.namedItem(name) as HTMLInputElement).value = value;
-    }
-    form.dispatchEvent(new Event('submit', { cancelable: true }));
-    form.dispatchEvent(new Event('submit', { cancelable: true }));
-    const save = root.querySelector<HTMLButtonElement>(
-      '[data-testid=customer-save-passkey]',
-    );
-    if (!save) throw new Error('Missing customer enrollment step');
-    await vi.waitFor(() => expect(document.activeElement).toBe(save));
-    expect(form.hidden).toBe(true);
-    expect(navigate).not.toHaveBeenCalled();
-    save.click();
-    save.click();
-    await vi.waitFor(() =>
-      expect(root.textContent).toContain('setup was not confirmed'),
-    );
-    expect(navigate).not.toHaveBeenCalled();
-    expect(browser.register).toHaveBeenCalledTimes(1);
-    save.click();
-    await vi.waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/portal/chat/room-1', {
-        replace: true,
-      }),
-    );
-    expect(fetch).toHaveBeenCalledTimes(6);
-    expect(fetch.mock.calls[2]?.[0]).toMatch(
-      /\/portal\/webauthn\/register\/options$/,
-    );
-    expect(fetch.mock.calls[5]?.[0]).toMatch(
-      /\/portal\/webauthn\/register\/verify$/,
-    );
-    expect(fetch.mock.calls[1]?.[0]).toMatch(/\/api\/portal\/signup$/);
-    expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({
-      workspaceId: 'ws-1',
-      email: 'customer@example.invalid',
+  it('loads the customer workspace without provider discovery or self-link controls', async () => {
+    const requested: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = new URL(String(input), window.location.origin).pathname;
+      requested.push(path);
+      if (path.endsWith('/register/options'))
+        return reply({ challenge: 'fixture' });
+      if (path.endsWith('/register/verify')) return reply({ verified: true });
+      return path === '/api/portal/me'
+        ? reply({
+            consumer: {
+              id: 'account',
+              firstName: 'Test',
+              lastName: 'Customer',
+            },
+          })
+        : reply([]);
     });
+    const view = renderPortalHomeRoute(
+      buildTestDeps({ fetch: createFakeFetch().fetch }),
+    );
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    expect(requested.sort()).toEqual([
+      '/api/portal/estimates',
+      '/api/portal/invoices',
+      '/api/portal/jobs',
+      '/api/portal/me',
+      '/api/portal/rooms',
+    ]);
+    expect(
+      view.element.querySelector('[data-testid="portal-connect-panel"]'),
+    ).toBeNull();
+    expect(view.element.textContent).toContain('No conversations yet.');
+    view.element
+      .querySelector<HTMLButtonElement>('[data-testid="portal-enroll-passkey"]')
+      ?.click();
+    await tick();
+    expect(browser.register).toHaveBeenCalledOnce();
+    expect(view.element.textContent).toContain(
+      'Passkey saved to your account.',
+    );
   });
 
   it('runs one customer ceremony and navigates only after customer verification', async () => {

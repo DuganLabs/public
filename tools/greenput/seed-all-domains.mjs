@@ -4,7 +4,7 @@
 //
 // Modes:
 //   --check   Validate all 11 converted SiteManifests and tenant configs (default).
-//   --sql     Emit deterministic, idempotent INSERT OR IGNORE / INSERT OR REPLACE SQL.
+//   --sql     Emit deterministic, idempotent insert-only SQL.
 //
 // Zero secrets, zero PII, zero live D1 execution.
 import { createHash } from 'node:crypto';
@@ -108,11 +108,11 @@ export function buildSeedSql(configs = loadAllDomainConfigs()) {
       `INSERT OR IGNORE INTO tenants (name, slug, domain) VALUES (${sqlString(cfg.name)}, ${sqlString(cfg.slug)}, ${sqlString(cfg.domain)});`,
     );
     lines.push(
-      `INSERT OR REPLACE INTO tenant_site_configs (tenant_id, version, status, schema_version, manifest_json, manifest_sha256, published_at, created_at) VALUES ((SELECT id FROM tenants WHERE slug = ${sqlString(cfg.slug)}), 1, 'published', 1, ${sqlString(cfg.manifestJson)}, ${sqlString(cfg.manifestSha256)}, ${sqlString(SEED_TIMESTAMP)}, ${sqlString(SEED_TIMESTAMP)});`,
+      `INSERT OR IGNORE INTO tenant_site_configs (tenant_id, version, status, schema_version, manifest_json, manifest_sha256, published_at, created_at) VALUES ((SELECT id FROM tenants WHERE slug = ${sqlString(cfg.slug)}), 1, 'published', 1, ${sqlString(cfg.manifestJson)}, ${sqlString(cfg.manifestSha256)}, ${sqlString(SEED_TIMESTAMP)}, ${sqlString(SEED_TIMESTAMP)});`,
     );
     for (const h of cfg.hostnames) {
       lines.push(
-        `INSERT OR REPLACE INTO tenant_hostnames (hostname, tenant_id, role, cf_hostname_id, ssl_status, created_at) VALUES (${sqlString(h.hostname)}, (SELECT id FROM tenants WHERE slug = ${sqlString(cfg.slug)}), ${sqlString(h.role)}, NULL, 'active', ${sqlString(SEED_TIMESTAMP)});`,
+        `INSERT OR IGNORE INTO tenant_hostnames (hostname, tenant_id, role, cf_hostname_id, ssl_status, created_at) VALUES (${sqlString(h.hostname)}, (SELECT id FROM tenants WHERE slug = ${sqlString(cfg.slug)}), ${sqlString(h.role)}, NULL, 'active', ${sqlString(SEED_TIMESTAMP)});`,
       );
     }
     lines.push('');
