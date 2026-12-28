@@ -1,3 +1,4 @@
+import { iconReference } from './icon-reference.js';
 import { bnAppearance } from './appearance.js';
 // Reusable pure-HTML semantic BaseNative component renderers (E18 / F17, ADR 0008, ADR 0011).
 // Every component uses semantic HTML, data-bn="*" hooks, canonical unprefixed BaseNative CSS
@@ -279,7 +280,11 @@ export function bnField({
   let control;
   if (type === 'select') {
     const optionEls = asArray(options).map(opt => bnSelectOption(opt, value));
-    control = html`<select${idAttr}${inputClsAttr}${nameAttr}${requiredAttr}${disabledAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${optionEls}</select>`;
+    const select = html`<select${idAttr}${inputClsAttr}${nameAttr}${requiredAttr}${disabledAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${optionEls}</select>`;
+    const list = Object.entries(attrs ?? {}).some(([key, v]) =>
+      key.toLowerCase() === 'multiple' ? v != null && v !== false : key.toLowerCase() === 'size' && Number(v) > 1);
+    control = list ? select
+      : html`<span data-bn="select" data-variant="native">${select}${raw(iconReference('down'))}</span>`;
   } else if (multiline) {
     control = html`<textarea${idAttr}${inputClsAttr}${nameAttr}${isPresent(rows) ? html` rows="${String(rows)}"` : ''}${placeholderAttr}${requiredAttr}${disabledAttr}${autocompleteAttr}${maxlengthAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${value ?? ''}</textarea>`;
   } else {

@@ -73,6 +73,12 @@ test('actual private editor and populated leads retain native focus, values and 
       const main=page.locator('main#main:focus');
       await main.waitFor();
       assert.equal(await main.evaluate(el=>getComputedStyle(el).outlineStyle),'none','fragment navigation must not outline the entire panel');
+      assert.ok(await main.evaluate(el=>{
+        const title=el.querySelector('h1'), style=getComputedStyle(title), rect=title.getBoundingClientRect();
+        return el.matches(':focus-visible') && style.textDecorationLine.includes('underline') &&
+          parseFloat(style.textDecorationThickness)>=2 &&
+          title.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
+      }), 'skip focus is visible on the heading below the sticky header');
       await page.keyboard.press('Tab');
       const headline=page.locator('#headline');
       const intro=page.locator('#summary');
