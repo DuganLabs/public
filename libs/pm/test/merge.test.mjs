@@ -168,5 +168,8 @@ test('the workflow uses only GITHUB_TOKEN and does not push to main', () => {
   assert.match(sh, /--squash/);
   assert.match(sh, /noreply\.github\.com/);
   assert.doesNotMatch(sh, /git push[^\n]*\bmain\b/);
-  execFileSync('bash', ['-n', fileURLToPath(new URL('tools/pm/land-proof.sh', rootUrl))]);
+  // Use Git Bash where installed on Windows. The system bash launcher may require WSL.
+  const gitBash = process.platform === 'win32' && process.env.ProgramFiles &&
+    join(process.env.ProgramFiles, 'Git', 'bin', 'bash.exe');
+  execFileSync(gitBash && existsSync(gitBash) ? gitBash : 'bash', ['-n'], { input: sh });
 });

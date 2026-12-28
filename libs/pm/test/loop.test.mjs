@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -49,10 +49,8 @@ function makeGitFixture() {
   const base = mkdtempSync(join(tmpdir(), 'pm-loop-'));
   const origin = join(base, 'origin.git');
   const work = join(base, 'work');
-  const bin = join(base, 'bin');
   mkdirSync(origin, { recursive: true });
   mkdirSync(work, { recursive: true });
-  mkdirSync(bin, { recursive: true });
 
   execFileSync('git', ['init', '--bare', '-b', 'main', origin], { stdio: 'ignore' });
   execFileSync('git', ['init', '-b', 'main', work], { stdio: 'ignore' });
@@ -146,59 +144,38 @@ function makeGitFixture() {
   execFileSync('git', ['commit', '-m', 'init fixture'], { cwd: work, stdio: 'ignore' });
   execFileSync('git', ['push', '-u', 'origin', 'main'], { cwd: work, stdio: 'ignore' });
 
-  return { base, origin, work, bin, cleanup: () => rmSync(base, { recursive: true, force: true }) };
+  return { base, origin, work, cleanup: () => rmSync(base, { recursive: true, force: true }) };
 }
 
-/** Install a stub gh CLI in fixture.bin that logs calls and serves scripted responses. */
-function installStubGh(bin, stateFile, scriptConfig) {
-  writeFileSync(stateFile, JSON.stringify({ calls: [], polls: 0, ...scriptConfig }, null, 2));
-  const ghPath = join(bin, 'gh');
-  const ghScript = [
-    '#!/usr/bin/env node',
-    "import { readFileSync, writeFileSync } from 'node:fs';",
-    'const stateFile = ' + JSON.stringify(stateFile) + ';',
-    'const args = process.argv.slice(2);',
-    "const state = JSON.parse(readFileSync(stateFile, 'utf8'));",
-    'state.calls.push(args);',
-    "if (args[0] === 'pr' && args[1] === 'list') {",
-    "  const headIdx = args.indexOf('--head');",
-    "  const head = headIdx >= 0 ? args[headIdx + 1] : '';",
-    '  const open = (state.openPrs || []).filter((p) => p.head === head);',
-    '  writeFileSync(stateFile, JSON.stringify(state, null, 2));',
-    '  console.log(JSON.stringify(open.map(({ number, url }) => ({ number, url }))));',
-    '  process.exit(0);',
-    '}',
-    "if (args[0] === 'pr' && args[1] === 'create') {",
-    "  const headIdx = args.indexOf('--head');",
-    "  const head = headIdx >= 0 ? args[headIdx + 1] : '';",
-    '  const num = state.nextPrNumber || 100;',
-    '  state.nextPrNumber = num + 1;',
-    "  const url = 'https://github.com/DuganLabs/public/pull/' + num;",
-    '  state.openPrs = [...(state.openPrs || []), { head, number: num, url }];',
-    '  writeFileSync(stateFile, JSON.stringify(state, null, 2));',
-    '  console.log(url);',
-    '  process.exit(0);',
-    '}',
-    "if (args[0] === 'api' && args[1]?.includes('/check-runs')) {",
-    "  const seq = state.checkRunSequence || [[{ name: 'verify', status: 'completed', conclusion: 'success' }]];",
-    '  const idx = Math.min(state.polls || 0, seq.length - 1);',
-    '  state.polls = (state.polls || 0) + 1;',
-    '  writeFileSync(stateFile, JSON.stringify(state, null, 2));',
-    '  console.log(JSON.stringify({ check_runs: seq[idx] }));',
-    '  process.exit(0);',
-    '}',
-    "if (args[0] === 'pr' && args[1] === 'merge') {",
-    '  state.merges = [...(state.merges || []), args];',
-    '  writeFileSync(stateFile, JSON.stringify(state, null, 2));',
-    "  console.log('merged');",
-    '  process.exit(0);',
-    '}',
-    'writeFileSync(stateFile, JSON.stringify(state, null, 2));',
-    "console.error('unexpected gh args:', args.join(' '));",
-    'process.exit(1);',
-  ].join('\n');
-  writeFileSync(ghPath, ghScript);
-  chmodSync(ghPath, 0o755);
+// Avoid PATH shadowing. An extensionless stub cannot intercept gh.exe on Windows.
+function fakeGitHub({ nextPrNumber, checkRunSequence = [] }) {
+  const calls = [], merges = [], openPrs = [];
+  let polls = 0;
+  const runGh = async (args) => {
+    calls.push(args);
+    if (args[0] === 'pr' && args[1] === 'list') {
+      const head = args[args.indexOf('--head') + 1];
+      return JSON.stringify(openPrs.filter(p => p.head === head).map(({ number, url }) => ({ number, url })));
+    }
+    if (args[0] === 'pr' && args[1] === 'create') {
+      const head = args[args.indexOf('--head') + 1];
+      const number = nextPrNumber++;
+      const url = 'https://github.com/DuganLabs/public/pull/' + number;
+      openPrs.push({ head, number, url });
+      return url;
+    }
+    if (args[0] === 'api' && args[1]?.includes('/check-runs')) {
+      const checks = checkRunSequence[Math.min(polls++, checkRunSequence.length - 1)];
+      assert.ok(checks, 'unexpected check-run request');
+      return JSON.stringify({ check_runs: checks });
+    }
+    if (args[0] === 'pr' && args[1] === 'merge') {
+      merges.push(args);
+      return 'merged';
+    }
+    assert.fail('Unexpected GitHub command in the local fixture');
+  };
+  return { runGh, calls, merges };
 }
 
 test('AC1: validateLocalModel allows ollama:* and refuses openrouter:* or empty', () => {
@@ -238,6 +215,7 @@ test('AC1 + AC2: dry-run calls status -> tpm -> sem via OLLAMA_HOST, never OpenR
 
   try {
     const res = await runLoop({
+      runGh: () => assert.fail('dry run must never contact GitHub'),
       root: fix.work,
       apps: ['alpha'],
       model: 'ollama:qwen3:14b',
@@ -283,8 +261,7 @@ test('AC1 + AC2: dry-run calls status -> tpm -> sem via OLLAMA_HOST, never OpenR
 
 test('AC3 + AC4: unchanged app opens NO PR; changed app opens exactly ONE PR touching only its own PM files, and reuses it on repeat run', async () => {
   const fix = makeGitFixture();
-  const stateFile = join(fix.base, 'gh-state.json');
-  installStubGh(fix.bin, stateFile, { openPrs: [], nextPrNumber: 42 });
+  const ghState = fakeGitHub({ nextPrNumber: 42 });
 
   const mock = await startMockOllama((req) => {
     const userMsg = req.messages?.[1]?.content ?? '';
@@ -296,10 +273,11 @@ test('AC3 + AC4: unchanged app opens NO PR; changed app opens exactly ONE PR tou
     return [];
   });
 
-  const env = { ...process.env, PATH: fix.bin + ':' + process.env.PATH, OLLAMA_HOST: mock.host, OPENROUTER_API_KEY: 'sk-ignored' };
+  const env = { ...process.env, OLLAMA_HOST: mock.host, OPENROUTER_API_KEY: 'sk-ignored' };
 
   try {
     const res1 = await runLoop({
+      runGh: ghState.runGh,
       root: fix.work,
       model: 'ollama:qwen3:14b',
       dryRun: false,
@@ -329,6 +307,7 @@ test('AC3 + AC4: unchanged app opens NO PR; changed app opens exactly ONE PR tou
     assert.doesNotMatch(refs, /refs\/heads\/pm\/loop-beta/);
 
     const res2 = await runLoop({
+      runGh: ghState.runGh,
       root: fix.work,
       apps: ['alpha'],
       model: 'ollama:qwen3:14b',
@@ -340,7 +319,6 @@ test('AC3 + AC4: unchanged app opens NO PR; changed app opens exactly ONE PR tou
     });
     assert.equal(res2.apps[0].pr.number, 42);
     assert.equal(res2.apps[0].pr.created, false);
-    const ghState = JSON.parse(readFileSync(stateFile, 'utf8'));
     const createCalls = ghState.calls.filter((c) => c[0] === 'pr' && c[1] === 'create');
     assert.equal(createCalls.length, 1, 'at most one PR created for alpha');
   } finally {
@@ -379,9 +357,7 @@ test('AC5: evaluateCheckRuns and --merge leave PR open on red CI and squash-merg
   ]).state, 'green');
 
   const fixFail = makeGitFixture();
-  const stateFail = join(fixFail.base, 'gh-fail.json');
-  installStubGh(fixFail.bin, stateFail, {
-    openPrs: [],
+  const failState = fakeGitHub({
     nextPrNumber: 55,
     checkRunSequence: [[{ name: 'verify', status: 'completed', conclusion: 'failure' }]],
   });
@@ -394,6 +370,7 @@ test('AC5: evaluateCheckRuns and --merge leave PR open on red CI and squash-merg
 
   try {
     const rFail = await runLoop({
+      runGh: failState.runGh,
       root: fixFail.work,
       apps: ['alpha'],
       model: 'ollama:qwen3:14b',
@@ -403,17 +380,14 @@ test('AC5: evaluateCheckRuns and --merge leave PR open on red CI and squash-merg
       ciPollMs: 5,
       ciTimeoutMs: 500,
       skipRepoIndex: true,
-      env: { ...process.env, PATH: fixFail.bin + ':' + process.env.PATH, OLLAMA_HOST: mock.host },
+      env: { ...process.env, OLLAMA_HOST: mock.host },
     });
     assert.equal(rFail.apps[0].ci, 'failed');
     assert.equal(rFail.apps[0].merged, false);
-    const failState = JSON.parse(readFileSync(stateFail, 'utf8'));
-    assert.equal((failState.merges || []).length, 0, 'must NOT merge when CI fails');
+    assert.equal(failState.merges.length, 0, 'must NOT merge when CI fails');
 
     const fixPass = makeGitFixture();
-    const statePass = join(fixPass.base, 'gh-pass.json');
-    installStubGh(fixPass.bin, statePass, {
-      openPrs: [],
+    const passState = fakeGitHub({
       nextPrNumber: 56,
       checkRunSequence: [
         [{ name: 'verify', status: 'in_progress', conclusion: null }],
@@ -422,6 +396,7 @@ test('AC5: evaluateCheckRuns and --merge leave PR open on red CI and squash-merg
     });
     try {
       const rPass = await runLoop({
+        runGh: passState.runGh,
         root: fixPass.work,
         apps: ['alpha'],
         model: 'ollama:qwen3:14b',
@@ -431,14 +406,15 @@ test('AC5: evaluateCheckRuns and --merge leave PR open on red CI and squash-merg
         ciPollMs: 5,
         ciTimeoutMs: 2000,
         skipRepoIndex: true,
-        env: { ...process.env, PATH: fixPass.bin + ':' + process.env.PATH, OLLAMA_HOST: mock.host },
+        env: { ...process.env, OLLAMA_HOST: mock.host },
       });
       assert.equal(rPass.apps[0].ci, 'green');
       assert.equal(rPass.apps[0].merged, true);
-      const passState = JSON.parse(readFileSync(statePass, 'utf8'));
       assert.equal(passState.merges.length, 1);
       assert.ok(passState.merges[0].includes('--squash'));
-      assert.ok(passState.merges[0].includes('--match-head-commit'));
+      const head = passState.merges[0].indexOf('--match-head-commit');
+      assert.ok(head >= 0);
+      assert.equal(passState.merges[0][head + 1], rPass.apps[0].sha);
       assert.ok(passState.merges[0].includes('--delete-branch'));
     } finally {
       fixPass.cleanup();

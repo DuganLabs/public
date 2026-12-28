@@ -159,6 +159,7 @@ export async function runAppPass({
   ciPollMs = 15_000,
   ciTimeoutMs = 1_200_000,
   skipRepoIndex = false,
+  runGh = (args, options) => execOut('gh', args, options),
   env = process.env,
 } = {}) {
   validateLocalModel(model);
@@ -268,7 +269,7 @@ export async function runAppPass({
   const repoSlug = repo || await inferRepo(absRoot, agentEnv);
   const repoArgs = repoSlug ? ['--repo', repoSlug] : [];
   const existing = JSON.parse(
-    await execOut('gh', ['pr', 'list', ...repoArgs, '--base', base, '--head', branch, '--state', 'open', '--json', 'number,url'], { cwd: absRoot, env: agentEnv }) || '[]'
+    await runGh(['pr', 'list', ...repoArgs, '--base', base, '--head', branch, '--state', 'open', '--json', 'number,url'], { cwd: absRoot, env: agentEnv }) || '[]'
   );
 
   let pr;
@@ -276,12 +277,12 @@ export async function runAppPass({
     pr = { number: existing[0].number, url: existing[0].url, created: false };
   } else {
     const body = buildPrBody(app, model, tpm, sem, staged);
-    const url = (await execOut('gh', ['pr', 'create', ...repoArgs, '--base', base, '--head', branch, '--title', title, '--body', body], { cwd: absRoot, env: agentEnv })).trim();
+    const url = (await runGh(['pr', 'create', ...repoArgs, '--base', base, '--head', branch, '--title', title, '--body', body], { cwd: absRoot, env: agentEnv })).trim();
     const m = url.match(/\/pull\/(\d+)/);
     let number = m ? Number(m[1]) : null;
     if (!number) {
       const listed = JSON.parse(
-        await execOut('gh', ['pr', 'list', ...repoArgs, '--base', base, '--head', branch, '--state', 'open', '--json', 'number,url'], { cwd: absRoot, env: agentEnv }) || '[]'
+        await runGh(['pr', 'list', ...repoArgs, '--base', base, '--head', branch, '--state', 'open', '--json', 'number,url'], { cwd: absRoot, env: agentEnv }) || '[]'
       );
       number = listed[0]?.number ?? null;
     }
@@ -295,12 +296,12 @@ export async function runAppPass({
     const deadline = Date.now() + ciTimeoutMs;
     while (true) {
       const payload = JSON.parse(
-        await execOut('gh', ['api', `repos/${repoSlug}/commits/${sha}/check-runs?per_page=100`], { cwd: absRoot, env: agentEnv }) || '{}'
+        await runGh(['api', `repos/${repoSlug}/commits/${sha}/check-runs?per_page=100`], { cwd: absRoot, env: agentEnv }) || '{}'
       );
       const verdict = evaluateCheckRuns(payload.check_runs);
       if (verdict.state === 'green') {
         ci = 'green';
-        await execOut('gh', ['pr', 'merge', String(pr.number), ...repoArgs, '--squash', '--match-head-commit', sha, '--delete-branch'], { cwd: absRoot, env: agentEnv });
+        await runGh(['pr', 'merge', String(pr.number), ...repoArgs, '--squash', '--match-head-commit', sha, '--delete-branch'], { cwd: absRoot, env: agentEnv });
         merged = true;
         break;
       }

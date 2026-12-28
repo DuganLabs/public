@@ -92,7 +92,7 @@ test('new-app example.com seeds product.md, cards/ and briefs/, and sync include
     writeFileSync(join(pm, 'briefs/keep-me.md'), 'leave this brief\n');
     const again = run(newApp, ['example.com'], cwd);
     assert.equal(again.status, 0, again.stderr || again.stdout);
-    assert.match(again.stdout, /keep\s+apps\/example\/pm\//);
+    assert.match(again.stdout.replaceAll('\\', '/'), /keep\s+apps\/example\/pm\//);
     assert.equal(readFileSync(productPath, 'utf8'), changedProduct);
     assert.equal(readFileSync(boardPath, 'utf8'), changedBoard);
     assert.equal(readFileSync(contentPath, 'utf8'), changedContent);
@@ -145,7 +145,7 @@ test('new-app keeps an existing content.json and seeds its headline and idea as 
     writeFileSync(join(dir, 'content.json'), raw);
     const r = run(newApp, ['sample.com'], cwd);
     assert.equal(r.status, 0, r.stderr || r.stdout);
-    assert.match(r.stdout, /keep\s+apps\/sample\/content.json/);
+    assert.match(r.stdout.replaceAll('\\', '/'), /keep\s+apps\/sample\/content\.json/);
     assert.equal(readFileSync(join(dir, 'content.json'), 'utf8'), raw);
     assert.equal(readFileSync(join(dir, 'pm/product.md'), 'utf8'), seedProduct(content));
     assert.equal(existsSync(join(dir, 'pm/project.md')), false);
