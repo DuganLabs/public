@@ -463,6 +463,119 @@ describe('renderJobDetailRoute', () => {
     ).toBe('That time just went — pick another');
   });
 
+  it('keeps the invoice and paid mark separate on a credited job', async () => {
+    const fake = createFakeFetch();
+    serve(
+      fake,
+      job({
+        status: 'paid',
+        invoicedAt: new Date(2026, 3, 8, 10).toISOString(),
+        paidAt: new Date(2026, 3, 9, 12).toISOString(),
+        total: 28001,
+      }),
+    );
+    await mount(fake);
+    expect(q('job-detail-field-total').textContent).toBe('$280.01');
+    expect(q('job-detail-field-status').textContent).toBe('Marked paid');
+    const field = q('job-detail-field-invoicing');
+    expect(field.querySelectorAll('[data-bn="record-fact"]')).toHaveLength(2);
+    expect(field.querySelector('[data-bn="record-caption"]')?.textContent).toBe(
+      'This status does not confirm a customer payment.',
+    );
+    const records = field.textContent;
+    expect(records).toContain('Invoiced Apr 8, 2026');
+    expect(records).toContain('Marked paid Apr 9, 2026');
+    expect(records).toContain('does not confirm a customer payment');
+    expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+  });
+
+  it.each(['office', 'owner'])(
+    'keeps an invoiced job unmarked for %s despite a stray paid timestamp',
+    async (role) => {
+      const fake = createFakeFetch();
+      serve(
+        fake,
+        job({
+          status: 'invoiced',
+          invoicedAt: new Date(2026, 3, 8, 10).toISOString(),
+          paidAt: new Date(2026, 3, 9, 12).toISOString(),
+        }),
+      );
+      await mount(fake, role);
+      expect(q('job-detail-field-status').textContent).toBe('Invoiced');
+      const records = q('job-detail-field-invoicing').textContent;
+      expect(records).toContain('Invoiced Apr 8, 2026');
+      expect(records).toContain('Paid timestamp unverified');
+      expect(records).not.toMatch(/Marked paid|Apr 9/);
+      expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+    },
+  );
+
+  it('does not infer an invoice or paid status from timestamps on a completed job', async () => {
+    const fake = createFakeFetch();
+    serve(
+      fake,
+      job({
+        status: 'completed',
+        invoicedAt: '2026-04-08T10:00:00Z',
+        paidAt: '2026-04-08T10:05:00Z',
+      }),
+    );
+    await mount(fake, 'office');
+    const records = q('job-detail-field-invoicing').textContent;
+    expect(records).toContain('Invoice timestamp unverified');
+    expect(records).toContain('Paid timestamp unverified');
+    expect(records).not.toMatch(/Marked paid|Invoiced|Apr 8/);
+  });
+
+  it.each([
+    ['a missing mark date', undefined],
+    ['a mark before issue despite its offset', '2026-04-08T11:59:59+02:00'],
+    ['a nonexistent calendar day', '2026-04-31T12:00:00Z'],
+    ['a future date', '9999-04-08T10:00:00Z'],
+  ] as const)(
+    'retains the paid status but withholds the date for %s',
+    async (_, paidAt) => {
+      const fake = createFakeFetch();
+      serve(
+        fake,
+        job({ status: 'paid', invoicedAt: '2026-04-08 10:00:00', paidAt }),
+      );
+      await mount(fake, 'office');
+      const records = q('job-detail-field-invoicing').textContent;
+      expect(records).toMatch(/^Invoiced /);
+      expect(records).toContain('Marked paid Date unknown');
+      expect(records).toContain('does not confirm a customer payment');
+    },
+  );
+
+  it('accepts a matching D1 UTC issue time and offset paid mark', async () => {
+    const fake = createFakeFetch();
+    serve(
+      fake,
+      job({
+        status: 'paid',
+        invoicedAt: '2026-04-08 10:00:00',
+        paidAt: '2026-04-08T06:00:00-04:00',
+      }),
+    );
+    await mount(fake, 'office');
+    const records = q('job-detail-field-invoicing').textContent;
+    expect(records).toMatch(/^Invoiced (.+)\nMarked paid \1\n/);
+    expect(records).not.toContain('unknown');
+  });
+
+  it('withholds missing or invalid evidence on an older paid job', async () => {
+    const fake = createFakeFetch();
+    serve(fake, job({ status: 'paid', total: 28000.5, paidAt: 'invalid' }));
+    await mount(fake);
+    expect(q('job-detail-field-total').textContent).toBe('Unknown');
+    const records = q('job-detail-field-invoicing').textContent;
+    expect(records).toContain('Invoice date unknown');
+    expect(records).toContain('Marked paid Date unknown');
+    expect(records).not.toMatch(/Invalid Date|Not yet invoiced/);
+  });
+
   it('Copy invoice link on an invoiced job with a token shows the share card', async () => {
     const fake = createFakeFetch();
     serve(
