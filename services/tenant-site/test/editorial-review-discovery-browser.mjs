@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { CMP_COOKIE_NAME, encodeConsentCookieValue } from '@duganlabs/greenput/cmp';
+import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
+import { editorialFixture } from './_editorial-collections.mjs';
+const { chromium }=createRequire(new URL('../../../tools/audit/package.json',import.meta.url))('playwright');
+test('generated BoxSized index filters only published credits and remains useful without scripts',async t=>{
+  const x=await editorialFixture(t,'boxsized');
+  const profile={slug:'team',title:'Reviewed team',summary:'Author summary'};
+  const entry={slug:'reviewed',title:'Article title',summary:'Public summary',body:'Hidden body keyword',author:'Plain author',category:'Notes'};
+  assert.equal((await x.send('author',profile,x.editor+'/articles/authors')).status,303);
+  assert.equal((await x.article({...entry,authorSlug:'team'})).status,303);
+  assert.equal((await x.article({...entry,slug:'peer',title:'Peer article',category:'Other'})).status,303);
+  assert.equal((await x.article({...entry,slug:'unlisted',title:'Hidden entry',listing:'unlisted'})).status,303);
+  await x.publish();await x.launch();
+  const writes=x.db.prepare('SELECT total_changes() AS count').get().count;
+  const browser=await launchBrowser(chromium);t.after(()=>browser.close());
+  const setup=async (options,requests)=>{
+    const context=await browser.newContext({offline:true,serviceWorkers:'block',bypassCSP:false,...options});
+    await context.addCookies([{url:x.origin,name:CMP_COOKIE_NAME,value:encodeConsentCookieValue({}),secure:true}]);
+    await context.route('**/*',async route=>{
+      const req=route.request(),u=new URL(req.url());requests.push(req.url());
+      if(u.origin!==x.origin||u.search||req.method()!=='GET')return route.abort();
+      const response=await x.worker.fetch(new Request(u,{headers:await req.allHeaders()}),x.env);
+      return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+    });return context;
+  };
+  for(const width of [390,1440]) await t.test('filter '+width,async t=>{
+    const requests=[],context=await setup({hasTouch:width===390,viewport:{width,height:900}},requests);t.after(()=>context.close());
+    const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
+    await page.goto(x.origin+'/articles');
+    const search=page.getByRole('searchbox',{name:'Find an article'}),list=page.getByRole('list',{name:'Articles'}),reset=page.getByRole('button',{name:'Clear filters'});
+    assert.equal(await list.locator('li:visible').count(),2);
+    await search.fill('Reviewed team');assert.equal(await list.locator('li:visible').count(),1);
+    await search.fill('Hidden body keyword');assert.equal(await list.locator('li:visible').count(),0);
+    if(width===390) await reset.tap();else await reset.click();
+    assert.equal(await list.locator('li:visible').count(),2);assert.equal(await search.inputValue(),'');
+    await search.fill('Reviewed team');const link=list.getByRole('link',{name:/Article title/});await link.focus();
+    await Promise.all([page.waitForURL(x.origin+'/articles/reviewed'),page.keyboard.press('Enter')]);
+    assert.ok(await page.getByRole('link',{name:'Reviewed team'}).isVisible());
+    assert.deepEqual(errors,[]);assert.ok(requests.every(url=>!new URL(url).search));
+    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  });
+  const requests=[],context=await setup({javaScriptEnabled:false},requests);t.after(()=>context.close());
+  const page=await context.newPage();await page.goto(x.origin+'/articles');
+  assert.equal(await page.getByRole('list',{name:'Articles'}).locator('li:visible').count(),2);
+  assert.ok(!(await page.getByRole('searchbox',{name:'Find an article'}).isVisible()));
+  await page.getByRole('link',{name:/Article title/}).click();assert.equal(page.url(),x.origin+'/articles/reviewed');
+  await context.close();
+  assert.equal(x.db.prepare('SELECT total_changes() AS count').get().count,writes);
+});

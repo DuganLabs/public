@@ -55,3 +55,11 @@ repeat both against the compiled bundle. The browser checks eight widths and
 theme combinations, source navigation, filter revalidation and the script-free
 list. There is no domain activation, real source assertion, provider permission,
 owner-account change, or production migration in these checks.
+
+### Linked work, search review and restore impact
+
+The owner-only publishing editor provides author and category profiles and optional linked credits. A biography is plain text and requires a public HTTPS source; draft previews display the source as text. Summary-only profiles remain valid. Public profiles are generated only from currently listed linked entries in the released revision; held, scheduled, unlisted, or ambiguous-credit entries do not populate public profiles or discovery. An older client cannot silently clear saved search fields or credit references. Publication and restoration reject unresolved linked credits, except held articles that are being withdrawn.
+
+Each article can override its page title and search description independently of the reader-facing headline and summary. The editor shows saved metadata and the selected discovery mode, and a site-level noindex policy still controls public discovery. BoxSized uses the same local-only list filter as the VisitNorthwood directory, with published title, summary, category, and resolved byline, rather than article body or a separate search service. Its generated index stays navigable without script.
+
+The revision review compares the current marketing revision, not the working draft, with a selected earlier published revision. It reports visibility, release time and calendar/directory detail changes across every affected path; later groups can be expanded. When integrity evidence is unavailable, it reports that comparison is unavailable instead of inventing results. The separate restore action retains the stale-generation and primary-owner checks. This review does not restore a revision or alter the coming-soon policy on its own.
