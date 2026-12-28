@@ -33,7 +33,7 @@ test('/verify takes the 6-digit code and confirms through dl-leads; a wrong code
   assert.equal(get.status, 200);
   const page = await get.text();
   assert.match(page, /autocomplete="one-time-code"/);
-  assert.match(page, /inputmode="numeric" pattern="\[0-9\]\{6\}"/);
+  assert.match(page, /inputmode="numeric" pattern=" \*\(\?:\[0-9\] \*\)\{6\}"/);
   const post = (l, code) => { const fd = new FormData(); fd.set('email', 'A@Example.com '); fd.set('code', code); return site.fetch(new Request('https://demo.com/verify', { method: 'POST', body: fd, headers: { 'cf-connecting-ip': '1.2.3.4' } }), env(l)); };
   const good = leads({ ok: true, state: 'confirmed' });
   const r = await post(good, '123 456');
@@ -47,6 +47,54 @@ test('/verify takes the 6-digit code and confirms through dl-leads; a wrong code
   assert.equal((await post(leads({ ok: false, code: 'rate' }), '000000')).status, 429);
   const off = await createTenant(base).fetch(new Request('https://demo.com/verify'), env(leads({})));
   assert.equal(off.status, 404, 'no code step while double opt-in is off');
+});
+
+test('verification recovery identifies the field or service issue without repeating the code', async () => {
+  const site = createTenant(doiContent);
+  const post = async (binding, email, code, status, field, expected) => {
+    const res = await site.fetch(new Request('https://demo.com/verify', {
+      method: 'POST', body: new URLSearchParams({ email, code }),
+    }), env(binding));
+    assert.equal(res.status, status);
+    assert.match(res.headers.get('cache-control'), /no-store/);
+    const html = await res.text();
+    const form = html.match(/<form id="verify"[^]*?<\/form>/)[0];
+    assert.match(form, expected);
+    assert.match(form, /id="v-status"[^>]*role="alert"/);
+    assert.doesNotMatch(form.match(/<input id="v-code"[^>]*>/)[0], /value=/);
+    assert.match(html.replace(/<svg\b[^]*?<\/svg>/g, ''), /href="\/"[^>]*>Start signup again/);
+    for (const name of ['email', 'code']) {
+      const input = form.match(new RegExp('<input id="v-' + name + '"[^>]*>'))[0];
+      assert.equal(input.includes('aria-invalid="true"'), name === field);
+      assert.equal(input.includes('autofocus'), name === field);
+      assert.equal(input.includes('aria-describedby="v-status"'), !field || name === field);
+    }
+  };
+  const address = 'visitor@example.com';
+  const unused = leads({});
+  await post(unused, 'not-an-address', '123456', 400, 'email', /valid email/);
+  await post(unused, address, '123 45', 400, 'code', /all 6 digits/);
+  await post(unused, address, '1234567', 400, 'code', /all 6 digits/);
+  assert.equal(unused.calls.length, 0);
+  await post(leads({ ok:false, code:'invalid' }), address, '123456', 400, 'code', /does not match/);
+  await post(leads({ ok:false, code:'rate' }), address, '123456', 429, null, /Too many attempts/);
+  for (const fetch of [async () => { throw Error('offline'); }, async () => new Response('{}', { status:503 })]) {
+    await post({ fetch }, address, '123456', 502, null, /could not confirm/);
+  }
+});
+
+test('an expired issuance offers a fresh signup without an unusable code field', async () => {
+  const expired = leads({ ok:false, code:'expired' });
+  const res = await createTenant(doiContent).fetch(new Request('https://demo.com/verify', {
+    method:'POST', body:new URLSearchParams({ email:'visitor@example.com', code:'234567' }),
+  }), env(expired));
+  const body = await res.text();
+  assert.equal(res.status, 400);
+  assert.match(res.headers.get('cache-control'), /no-store/);
+  assert.match(body, /Request a new code/);
+  assert.match(body, /href="\/"[^>]*>Start signup again/);
+  assert.doesNotMatch(body, /<form|visitor@example|234567/);
+  assert.equal(expired.calls.length, 1);
 });
 
 test('the joined note of a double opt-in tenant carries the code entry form', async () => {

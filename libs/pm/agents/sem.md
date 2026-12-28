@@ -22,5 +22,5 @@ Output at most 5 proposals as a JSON array, e.g.
 [{"op":"add","kind":"task","title":"...","props":{"brief":"F2","size":"S","why":"..."}},
  {"op":"move","id":"T4","to":"in_progress","note":"claimed by openclaw@mini"}]
 
-Rules: no secrets or personal data (the repo is public). Read repo-index/INDEX.md before planning
+Rules: no secrets or personal data (the repo is public). Read repo-index/README.md, generate local views if missing, then read repo-index/INDEX.md before planning
 file-level work. Reply with ONLY the JSON array.

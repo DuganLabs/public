@@ -4,6 +4,7 @@
 // Zero GreenPut imports, zero Node-only builtins (runs identically in Node and Workers).
 import { html, raw, esc } from './escape.js';
 import { validateBrand, emitBrandCss } from './brand.js';
+import { signupEnhancement } from './render.js';
 import { CSS, PAGE_CSS } from './styles.js';
 import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
@@ -245,6 +246,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const tsKey = typeof hooks.turnstileSiteKey === 'string' && hooks.turnstileSiteKey.trim()
       ? hooks.turnstileSiteKey.trim()
       : '';
+    const statusId = hooks.joinedNote ? 'status' : undefined;
     const fieldId = `lead-${String(props.formId ?? 'default').replace(/[^a-z0-9_-]/gi, '')}`;
     const extraFields = fields.map((f, idx) => {
       const fid = `${fieldId}-f${idx}`;
@@ -267,6 +269,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       srOnlyLabel: true,
       autocomplete: 'email',
       placeholder: emailPlaceholder,
+      ariaDescribedBy: statusId,
       required: true,
       actionButton: bnButton({ type: 'submit', label: submitLabel, variant: 'primary' }),
     });
@@ -276,6 +279,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       type: 'checkbox',
       value: '1',
       required: true,
+      ariaDescribedBy: statusId,
       labelContent: html`<label for="${fieldId}-consent">${consentText}</label> ${hooks.privacyLinkPrefix ?? ''}<a href="${privacyHref}">Privacy policy</a>.`,
     });
     const consentVersion = String(hooks.consentVersion ?? 'v2');
@@ -285,7 +289,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
       : '';
     return bnSection({
       variant: 'wrap',
-      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form id="lead" class="lf" method="post" action="${action}"${tsKey ? html` data-sitekey="${tsKey}"` : ''}>${extraFields}${emailField}${consentField}<input type="hidden" name="consent_version" value="${consentVersion}">${tsMount}<p class="${hooks.leadError ? 'status err' : 'status'}" role="status" aria-live="polite">${hooks.leadError ?? ''}</p></form>${signinLink}</div>`,
+      content: html`<div class="signup">${heading ? html`<h2>${heading}</h2>` : ''}${description ? html`<p class="lede">${description}</p>` : ''}<form id="lead" class="lf" method="post" action="${action}"${tsKey ? html` data-sitekey="${tsKey}"` : ''}>${extraFields}${emailField}${consentField}<input type="hidden" name="consent_version" value="${consentVersion}">${tsMount}<p${statusId ? raw(' id="status"') : ''} class="${hooks.leadError ? 'status err' : 'status'}" role="status" aria-live="polite">${hooks.leadError ?? ''}</p></form>${signinLink}</div>`,
     });
   }),
 
@@ -777,7 +781,8 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
 
   const description = typeof page.meta.description === 'string' ? page.meta.description : '';
   const noindex = Boolean(page.meta.noindex);
-  const turnstileScript = typeof runtimeHooks.turnstileSiteKey === 'string' && runtimeHooks.turnstileSiteKey.trim()
+  const turnstileScript = runtimeHooks.joinedNote ? signupEnhancement(runtimeHooks.joinedNote)
+    : typeof runtimeHooks.turnstileSiteKey === 'string' && runtimeHooks.turnstileSiteKey.trim()
     ? raw('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>')
     : '';
   const doc = html`<!doctype html>

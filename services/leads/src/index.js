@@ -8,10 +8,10 @@
 //   the shared notifications lib.
 //   POST /booking { token, act }  signed-link confirm / cancel / spam (src/booking.js)
 //   POST /lead with doi:{...}     plain email signup of a double opt-in tenant: stored 'pending' (src/doi.js), not a lead until confirmed
-//   POST /doi { token, act?, resend? }  confirmation link: describe / confirm / resend (src/doi.js)
+//   POST /doi { source, token, act?, resend? }  confirmation link: describe / confirm / resend (src/doi.js)
 //   POST /doi/code { email, source, code } 6-digit verification code from the same email (src/doi.js)
 //   Every /lead submit appends a 'submit' row to the append-only consent ledger (src/ledger.js, migration 0008).
-//   POST /unsubscribe { token, act?, resubscribe? }  one-click unsubscribe link, RFC 8058 (src/suppression.js)
+//   POST /unsubscribe { source, token, act?, resubscribe? }  one-click unsubscribe link, RFC 8058 (src/suppression.js)
 //   POST /suppression/check { email }                suppressed? (the site Worker asks before every send)
 //   POST /mail-event                bounce / complaint intake, 404 until MAIL_EVENTS_SECRET exists (T22)
 //   queue dl-mail-events            Cloudflare Email Sending bounce / complaint events -> reportMailEvent (T35, greenput F30)
@@ -98,11 +98,23 @@ export async function notifyNewLead(env, lead, fetchImpl = fetch) {
 const PHONE = /^\+1[2-9]\d{9}$/;
 const ZIP = /^\d{5}$/;
 
+const emailOnly = (b) => b.phone == null && b.zip == null && b.service == null;
+
 async function addLead(request, env, ctx) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b.email !== 'string' || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(b.source ?? '')) return json({ error: 'email' }, 400);
   if (b.phone != null && !PHONE.test(b.phone)) return json({ error: 'phone' }, 400);
   if (b.zip != null && !ZIP.test(b.zip)) return json({ error: 'zip' }, 400);
+  if (b.service != null && (typeof b.service !== 'string' || !b.service.trim())) return json({ error: 'service' }, 400);
+  // The binding is internal, but a missing checkbox must never be interpreted
+  // as a grant. Refuse incomplete subscriptions before issuing or storing them.
+  if (emailOnly(b)) {
+    if (b.consentChecked !== true || typeof b.consentText !== 'string' || !b.consentText.trim()
+        || b.consentText.length > 2000 || typeof b.consentVersion !== 'string'
+        || !b.consentVersion.trim() || b.consentVersion.length > 20) return json({ error: 'consent' }, 400);
+    b.email = b.email.trim().toLowerCase();
+    if (b.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) return json({ error: 'email' }, 400);
+  }
   const now = Date.now();
   const human = await verifyTurnstile(env, b.token, b.ip, fetch, b.siteKey);
   const ipHash = b.ip ? await sha256(`${env.IP_SALT ?? 'dl'}:${b.ip}`) : null;
@@ -112,7 +124,7 @@ async function addLead(request, env, ctx) {
   const submit = async (row) => ledger(env, row ?? { id: null, email: b.email, source: b.source, host: b.host ?? null }, 'submit', null, {
     ipHash, ip: typeof b.ip === 'string' && b.ip ? b.ip.slice(0, 64) : null, ua: typeof b.ua === 'string' ? b.ua.slice(0, 300) : null,
     page: typeof b.page === 'string' ? b.page.slice(0, 300) : null, consentVersion: b.consentVersion || 'unknown', textHash,
-    checkbox: b.consentChecked !== false, turnstile: human ? 'pass' : 'fail',
+    checkbox: b.consentChecked === true, turnstile: human ? 'pass' : 'fail',
   }, now);
   if (!human) {
     // T29 (F27): a failed Turnstile is an automated spam flag. Same 400 { error: 'verify' } and still no lead row;
@@ -125,7 +137,7 @@ async function addLead(request, env, ctx) {
   // The submit row comes first in a lead's history: the double opt-in path writes it as soon as the row exists, before
   // its 'request' row; every other outcome (plain signup, duplicate, suppressed, rate limited) writes it here.
   let logged = false;
-  const once = async (row) => { if (!logged) { logged = true; await submit(row); } };
+  const once = async (row) => { if (!logged) { logged = true; return submit(row); } };
   const res = await storeLead(b, env, ctx, ipHash, textHash, now, once);
   if (!logged) await once(await env.DB.prepare('SELECT * FROM leads WHERE email = ? AND source = ?').bind(b.email, b.source).first());
   // greenput T15 (F13): persist the no-sale/share flag on the stored lead (never fails the submit).
@@ -150,7 +162,8 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
     await flagSpamLead(env, b, { ipHash, textHash, reasons: spam.reasons });
     return json({ ok: true });
   }
-  const isDoi = !!(b.doi && typeof b.doi === 'object' && b.phone == null && b.zip == null && b.service == null);
+  const plainEmail = emailOnly(b);
+  const isDoi = !!(b.doi && typeof b.doi === 'object' && plainEmail);
   // A genuine submit is never lost behind an earlier automated spam flag for the same (email, source).
   if (isDoi) {
     // The DOI flow treats an earlier spam flag like an unsubscribed address: the opt-in starts again (src/doi.js).
@@ -161,7 +174,6 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
   // T26 (F24): a plain email signup that arrives without double opt-in is stored 'pending' (unconfirmed), never
   // 'confirmed'. Only the emailed code or link confirms it, if the address signs up again on a double opt-in site.
   // A pilot request (phone, service or ZIP) keeps its own flow and stays 'confirmed'.
-  const plainEmail = b.phone == null && b.zip == null && service == null;
   const reclaimedId = await reclaimSpamRow(env, b, { ipHash, textHash, status: plainEmail ? 'pending' : 'confirmed' }).catch(() => null);
   const smsConsent = b.smsConsent === true && !!b.phone && typeof b.smsConsentVersion === 'string' && b.smsConsentVersion.length > 0;
   const res = await env.DB.prepare(

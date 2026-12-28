@@ -44,9 +44,9 @@ test('signup -> code confirm -> unsubscribe: the full consent history reads back
   assert.deepEqual(await ok.json(), { ok: true, state: 'confirmed' });
   assert.equal(x.row().status, 'confirmed');
   assert.equal(x.row().doi_code_hash, null);
-  assert.equal((await x.post('/doi', { token: doi.token, act: true, doi: DOI })).status, 409, 'the fallback link dies with the code');
+  assert.equal((await x.post('/doi', { source: 'demo', token: doi.token, act: true, doi: DOI })).status, 409, 'the fallback link dies with the code');
 
-  await x.post('/unsubscribe', { token: doi.unsub, act: true, doi: DOI, ip: '198.51.100.9', ua: 'Mail UA', page: 'https://demo.com/' });
+  await x.post('/unsubscribe', { source: 'demo', token: doi.unsub, act: true, doi: DOI, ip: '198.51.100.9', ua: 'Mail UA', page: 'https://demo.com/' });
   const h = x.history();
   assert.deepEqual(h.map((e) => e.event), ['submit', 'request', 'confirm', 'unsubscribe']);
   const [submit, request, confirm, unsub] = h;

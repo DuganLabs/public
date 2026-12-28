@@ -358,7 +358,7 @@ test('F21 bridge: unsubscribe, hard bounce, complaint, and soft-bounce suppressi
     consentText: DISC_TEXT, consentChecked: true, token: 'tok', siteKey: 'k',
     ip: '203.0.113.10', ua: 'UA', page: 'https://demo.com/', doi: DOI,
   })).json();
-  await x.req('POST', '/unsubscribe', { token: signup.doi.unsub, act: true, doi: DOI, ip: '203.0.113.10', ua: 'UA' });
+  await x.req('POST', '/unsubscribe', { source: 'demo', token: signup.doi.unsub, act: true, doi: DOI, ip: '203.0.113.10', ua: 'UA' });
 
   const afterUnsub = await (await x.req('POST', '/consent/check', {
     subjectId: subUnsub, channel: 'email', purpose: 'newsletter', sellerId: 'demo',

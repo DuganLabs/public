@@ -733,6 +733,7 @@ export function renderComponentPage(slug) {
     // raw() is the same trust assertion the other assembled contexts make.
     examples: demos.list.map((demo) => ({
       title: demo.title,
+      controlId: demo.controlId ?? '',
       description: demo.note ?? '',
       html: raw(demo.html),
     })),
