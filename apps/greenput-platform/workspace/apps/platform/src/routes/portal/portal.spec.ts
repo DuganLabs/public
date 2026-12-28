@@ -129,6 +129,53 @@ describe('consumer portal routes', () => {
     );
   });
 
+  it('distinguishes an unavailable list from a genuinely empty one while preserving valid invoices', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = new URL(String(input), window.location.origin).pathname;
+      if (path.endsWith('/me'))
+        return reply({
+          consumer: {
+            id: 'fixture',
+            firstName: 'Example',
+            lastName: 'Customer',
+          },
+        });
+      if (path.endsWith('/estimates')) return reply(null, 503);
+      if (path.endsWith('/invoices'))
+        return reply([
+          {
+            id: 'invoice',
+            title: 'Sample invoice',
+            status: 'paid',
+            total: 12345.67,
+            paid_at: '2026-04-02T09:00:00Z',
+          },
+        ]);
+      return reply([]);
+    });
+    const view = renderPortalHomeRoute(
+      buildTestDeps({ fetch: createFakeFetch().fetch }),
+    );
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    expect(
+      view.element.querySelector('[data-testid="portal-jobs-list"]')
+        ?.textContent,
+    ).toContain('No scheduled jobs yet.');
+    expect(
+      view.element.querySelector('[data-testid="portal-estimates-list"]')
+        ?.textContent,
+    ).toContain('Unable to load estimates');
+    const invoices = view.element.querySelector(
+      '[data-testid="portal-invoices-list"]',
+    );
+    expect(invoices?.textContent).toContain('$12,345.67');
+    expect(invoices?.textContent).toContain('Paid:');
+    expect(invoices?.querySelector('time')?.getAttribute('datetime')).toBe(
+      '2026-04-02T09:00:00Z',
+    );
+  });
   it('runs one customer ceremony and navigates only after customer verification', async () => {
     const fetch = vi
       .spyOn(globalThis, 'fetch')
