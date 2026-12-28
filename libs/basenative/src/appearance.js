@@ -12,6 +12,13 @@ export const bnAppearanceSource = () => String.raw`(function applyAppearance() {
   const selector = 'fieldset[data-bn="appearance"]';
   function sync(group) {
     if (!group) return;
+    // Public pages start with a working CSS-only choice. Hand off to the
+    // host preference after the controller loads, keeping one fieldset.
+    if (group.dataset.scope === 'page') {
+      group.removeAttribute('data-scope');
+      const legend = group.querySelector('legend');
+      if (legend) legend.textContent = 'Theme';
+    }
     for (const option of group.querySelectorAll('input[type="radio"]')) {
       option.checked = option.value === (root.dataset.theme || 'system');
     }

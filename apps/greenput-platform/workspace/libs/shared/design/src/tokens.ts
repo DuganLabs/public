@@ -189,6 +189,7 @@ export const GP_TOKENS_CSS = `:root {
   /* Alert / feedback roles reuse the same four families. */
   --gp-success: var(--gp-green-600);
   --gp-warning: var(--gp-copper-600);
+  --gp-warning-bg: var(--gp-copper-50);
   --gp-danger: var(--gp-brick-600);
   --gp-info: var(--gp-slate-600);
 
@@ -341,7 +342,7 @@ export const GP_TOKENS_CSS = `:root {
   :root { --gp-stack-section: var(--gp-space-10); }
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     /* Grouped primary and primary are both pure black in dark mode.
        Secondary is the system background; tertiary is the elevated surface
@@ -355,13 +356,20 @@ export const GP_TOKENS_CSS = `:root {
   }
 }
 
-:root[data-theme="dark"] {
-  --gp-bg: var(--color-background-secondary);
-  --gp-surface: var(--color-background-tertiary);
-  --gp-glass-fill: color-mix(in srgb, var(--gp-surface) 88%, transparent);
-  --gp-glass-edge: color-mix(in srgb, white 18%, transparent);
-  --gp-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);
-  --gp-capsule-fill: color-mix(in srgb, var(--gp-surface) 92%, transparent);
+@media screen {
+  :root[data-theme="dark"] {
+    --gp-bg: var(--color-background-secondary);
+    --gp-surface: var(--color-background-tertiary);
+    --gp-glass-fill: color-mix(in srgb, var(--gp-surface) 88%, transparent);
+    --gp-glass-edge: color-mix(in srgb, white 18%, transparent);
+    --gp-shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);
+    --gp-capsule-fill: color-mix(in srgb, var(--gp-surface) 92%, transparent);
+  }
+}
+
+/* Use paper colors even when the reader prefers a dark screen. */
+@media print {
+  :root { color-scheme: light; }
 }`;
 
 /**

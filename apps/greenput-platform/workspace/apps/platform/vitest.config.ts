@@ -1,9 +1,21 @@
 import { defineConfig } from 'vitest/config';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const repoRoot = resolve(__dirname, '..', '..');
 
 export default defineConfig({
+  define: {
+    __BN_RECORD_DETAIL_CSS__: JSON.stringify(
+      readFileSync(
+        resolve(
+          __dirname,
+          '../../../../../libs/basenative/src/record-detail.css',
+        ),
+        'utf8',
+      ),
+    ),
+  },
   resolve: {
     alias: {
       '@greenput/shared/design': resolve(

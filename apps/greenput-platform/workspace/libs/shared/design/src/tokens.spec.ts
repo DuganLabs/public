@@ -110,6 +110,7 @@ const PAIRINGS: ReadonlyArray<readonly [string, string, string, number]> = [
   ['dead text on paper', '--gp-dead-ink', '--gp-surface', 4.5],
   ['success text on paper', '--gp-success', '--gp-surface', 4.5],
   ['warning text on paper', '--gp-warning', '--gp-surface', 4.5],
+  ['warning alert', '--gp-warning', '--gp-warning-bg', 4.5],
   ['danger text on paper', '--gp-danger', '--gp-surface', 4.5],
   ['info text on paper', '--gp-info', '--gp-surface', 4.5],
   // 1.4.11 — the visible boundary of a control, and the focus indicator.
@@ -240,7 +241,9 @@ describe('Greenput mark and icons', () => {
     for (const name of names) {
       const svg = GP_ICONS[name];
       expect(svg, name).toContain('viewBox="0 0 24 24"');
-      expect(svg, name).toContain('stroke-width="1.75"');
+      expect(svg, name).toContain('stroke-width="1.8"');
+      expect(svg, name).toMatch(/<use href="#bn-icon-[a-z-]+"\/>/);
+      expect(svg, name).not.toContain('<path');
       expect(svg, name).toContain('stroke="currentColor"');
       expect(svg, name).toContain('aria-hidden="true"');
       expect(svg, name).not.toContain('fill="#');

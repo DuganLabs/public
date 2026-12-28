@@ -5,9 +5,8 @@
 
 // @basenative/components stylesheets. `layers.css` declares the cascade-layer
 // order and must come first. The package's `reset.css` and `theme.css` are
-// deliberately not imported: the platform ships its own reset (styles/tokens.ts)
-// and a single light palette — `theme.css` would flip the components to the
-// dark palette on OS dark mode while the rest of the app stayed light. The
+// deliberately not imported. The app adopts its own reset and the shared
+// tenant tokens, which respond to System and explicit theme choices. The
 // `:root` bridge in styles/tokens.ts maps canonical unprefixed tokens to the
 // `--gp-*` palette (unlayered, so it wins over the package's `@layer tokens`).
 import '@basenative/components/layers.css';
@@ -33,7 +32,10 @@ function bootstrap(): void {
   }
 
   const deps = createDeps();
-  const shell = renderShell(deps);
+  const shell = renderShell(
+    deps,
+    target.querySelector<HTMLElement>('[data-bn-app-footer]'),
+  );
   target.replaceWith(shell.element);
 
   // Kick off a session check so the first navigation has a hydrated auth

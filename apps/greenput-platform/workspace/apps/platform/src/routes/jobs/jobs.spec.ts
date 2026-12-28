@@ -689,64 +689,76 @@ describe('renderJobsRoute', () => {
     expect(localDate(scheduledStart)).toBe(slot.getAttribute('data-date'));
   });
 
-  it('reschedules a dragged job to the dropped slot keeping its duration', async () => {
-    const fake = createFakeFetch();
-    // The dragged event is a schedule block; the list page does not even
-    // hold this job (it is 25 rows of something else in production).
-    stubSchedule(fake, [
-      block({
-        id: 'j1',
-        start: todayAt(9).toISOString(),
-        end: todayAt(12).toISOString(),
-      }),
-    ]);
-    fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
-    fake.respond('/api/opportunities', () => jsonResponse(EMPTY_LIST));
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const view = renderJobsRoute(deps);
-    dispose = view.dispose;
-    document.body.append(view.element);
-    await tick();
-    await tick();
+  it.each([15, 30, 60, 180])(
+    'keeps a %i-minute visit when dropped on a quarter-hour',
+    async (minutes) => {
+      const fake = createFakeFetch();
+      // The dragged event is a schedule block; the list page does not even
+      // hold this job (it is 25 rows of something else in production).
+      stubSchedule(fake, [
+        block({
+          id: 'j1',
+          start: todayAt(9).toISOString(),
+          end: new Date(todayAt(9).getTime() + minutes * 60_000).toISOString(),
+        }),
+      ]);
+      fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
+      fake.respond('/api/opportunities', () => jsonResponse(EMPTY_LIST));
+      const deps = buildTestDeps({ fetch: fake.fetch });
+      const view = renderJobsRoute(deps);
+      dispose = view.dispose;
+      document.body.append(view.element);
+      await tick();
+      await tick();
 
-    const slot = view.element.querySelector(
-      '[data-bn="calendar-slot"][data-hour="10"]',
-    ) as HTMLElement;
-    const drop = new Event('drop', { bubbles: true, cancelable: true });
-    Object.defineProperty(drop, 'dataTransfer', {
-      value: {
-        getData: () => JSON.stringify({ type: 'event', id: 'j1' }),
-        dropEffect: 'move',
-      },
-    });
-    slot.dispatchEvent(drop);
-    await tick();
+      const slot = view.element.querySelector(
+        '[data-bn="calendar-slot"][data-hour="10"]',
+      ) as HTMLElement;
+      // Use a fractional position, as the week scale depends on visit length.
+      slot.getBoundingClientRect = () => new DOMRect(0, 40, 180, 192);
+      const drop = new MouseEvent('drop', {
+        bubbles: true,
+        cancelable: true,
+        clientY: 100,
+      });
+      Object.defineProperty(drop, 'dataTransfer', {
+        value: {
+          getData: () => JSON.stringify({ type: 'event', id: 'j1' }),
+          dropEffect: 'move',
+        },
+      });
+      slot.dispatchEvent(drop);
+      await tick();
 
-    const updated = fake.calls.find(
-      (call) => call.method === 'PATCH' && call.url.includes('/api/jobs/j1'),
-    );
-    expect(updated).toBeDefined();
-    const body = updated?.body as {
-      scheduledStart: string;
-      scheduledEnd: string;
-    };
-    const scheduledStart = new Date(body.scheduledStart);
-    expect(scheduledStart.getHours()).toBe(10);
-    expect(localDate(scheduledStart)).toBe(slot.getAttribute('data-date'));
-    expect(
-      new Date(body.scheduledEnd).getTime() - scheduledStart.getTime(),
-    ).toBe(3 * 60 * 60 * 1000);
-    // Both the page and the week are stale after the move.
-    await tick();
-    const after = fake.calls.filter((c) => c.method === 'GET');
-    expect(after.some((c) => c.url.includes('/api/jobs/schedule'))).toBe(true);
-    expect(
-      after.filter((c) => c.url.includes('/api/jobs/schedule')).length,
-    ).toBeGreaterThan(1);
-    expect(
-      after.filter((c) => /\/api\/jobs(\?|$)/.test(c.url)).length,
-    ).toBeGreaterThan(1);
-  });
+      const updated = fake.calls.find(
+        (call) => call.method === 'PATCH' && call.url.includes('/api/jobs/j1'),
+      );
+      expect(updated).toBeDefined();
+      const body = updated?.body as {
+        scheduledStart: string;
+        scheduledEnd: string;
+      };
+      const scheduledStart = new Date(body.scheduledStart);
+      expect(scheduledStart.getHours()).toBe(10);
+      expect(scheduledStart.getMinutes()).toBe(15);
+      expect(localDate(scheduledStart)).toBe(slot.getAttribute('data-date'));
+      expect(
+        new Date(body.scheduledEnd).getTime() - scheduledStart.getTime(),
+      ).toBe(minutes * 60_000);
+      // Both the page and the week are stale after the move.
+      await tick();
+      const after = fake.calls.filter((c) => c.method === 'GET');
+      expect(after.some((c) => c.url.includes('/api/jobs/schedule'))).toBe(
+        true,
+      );
+      expect(
+        after.filter((c) => c.url.includes('/api/jobs/schedule')).length,
+      ).toBeGreaterThan(1);
+      expect(
+        after.filter((c) => /\/api\/jobs(\?|$)/.test(c.url)).length,
+      ).toBeGreaterThan(1);
+    },
+  );
 
   /* GP-006. The calendar filtered the same 25-row page the list fetched —
      newest first, so the current week was the first thing to fall off and a

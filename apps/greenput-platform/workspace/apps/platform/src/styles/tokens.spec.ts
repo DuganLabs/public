@@ -19,7 +19,6 @@ const BRIDGED = [
   '--color-error-fg',
   '--color-primary-600',
   '--color-success-badge-bg',
-  '--font-family',
   '--radius-control',
   '--radius-container',
   '--radius-modal',
@@ -48,13 +47,19 @@ describe('design tokens', () => {
     resetTokensForTesting();
   });
 
-  it('bridges every canonical BaseNative token onto a --gp-* token', () => {
+  it('bridges the palette and control tokens onto --gp-* tokens', () => {
     const bridge = TOKEN_CSS.slice(
       TOKEN_CSS.indexOf('Canonical BaseNative token bridge'),
     );
     for (const name of BRIDGED) {
       expect(bridge, name).toMatch(new RegExp(`${name}:[^;]*var\\(--gp-`));
     }
+  });
+
+  it('inherits the BaseNative font stack without a circular alias', () => {
+    const families = [...TOKEN_CSS.matchAll(/--font-family:\s*([^;]+);/g)];
+    expect(families.at(-1)?.[1]).toContain('system-ui');
+    expect(TOKEN_CSS).toContain('--gp-font-sans: var(--font-family);');
   });
 
   it('declares zero retired --bn-* tokens anywhere in TOKEN_CSS', () => {

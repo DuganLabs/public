@@ -10,7 +10,7 @@ export function formatCurrency(cents: number): string {
   const isNegative = dollars < 0;
   const absDollars = Math.abs(dollars);
 
-  const [whole, fraction = '00'] = absDollars.toFixed(2).split('.');
+  const [whole = '0', fraction = '00'] = absDollars.toFixed(2).split('.');
   const withCommas = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
   return isNegative

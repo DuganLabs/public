@@ -25,7 +25,7 @@ import {
   PASSKEY_PROMPT_TIMEOUT_MS,
   withTimeout,
 } from '@basenative/auth-webauthn';
-import { TWILIO_US_SMS_SEGMENT_MICRO_USD } from '@greenput/shared/notifications';
+import { TWILIO_US_SMS_SEGMENT_MICRO_USD } from '@greenput/shared/models';
 import { toE164 } from '@greenput/shared/utils';
 import {
   DEFAULT_BRAND_ACCENT_COLOR,

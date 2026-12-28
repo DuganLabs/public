@@ -457,8 +457,8 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
     "Today's run sheet",
     runCount,
     runList,
-    runError,
   );
+  runSection.appendChild(runError);
 
   // ── Needs you ──────────────────────────────────────────────────────────
   const needsList = el('ul', { 'data-bn-needs': '' });

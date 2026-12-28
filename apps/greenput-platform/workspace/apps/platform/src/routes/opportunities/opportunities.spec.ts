@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { LeadListParams } from '../../api/leads.js';
 import type { Lead, Opportunity } from '@greenput/shared/models';
 import {
   leadsForNewOpportunity,
@@ -667,7 +668,7 @@ describe('leadsForNewOpportunity', () => {
     const calls: unknown[] = [];
     const qualified = { data: [{ id: 'a' } as Lead] };
     const result = await leadsForNewOpportunity({
-      list: (params) => {
+      list: (params?: LeadListParams) => {
         calls.push(params);
         return Promise.resolve(qualified);
       },

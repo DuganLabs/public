@@ -109,6 +109,14 @@ describe('renderDashboardRoute', () => {
     const fake = createFakeFetch();
     fake.respond('/api/dashboard/stats', () => jsonResponse({ data: STATS }));
     fake.respond('/api/jobs/j1', () => {
+      if (status === 'in_progress') {
+        return new Response(
+          JSON.stringify({
+            error: { code: 'JOB_CHANGED', message: 'The job changed.' },
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
       status = 'in_progress';
       return jsonResponse({ data: todayJob({ status }) });
     });
@@ -153,6 +161,18 @@ describe('renderDashboardRoute', () => {
     expect(
       view.element.querySelector('[data-testid="run-start-j1"]'),
     ).toBeNull();
+    // A refused Finish must reach the visible run sheet.
+    const finish = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid="run-finish-j1"]',
+    );
+    finish?.click();
+    await tick();
+    await tick();
+    const error = view.element.querySelector(
+      '[data-bn-run-error][role="alert"]',
+    );
+    expect(error?.hasAttribute('hidden')).toBe(false);
+    expect(error?.textContent).toContain('The job changed.');
   });
 
   it('flags revenue trend as down when growth is negative', async () => {

@@ -18,6 +18,9 @@
 
 import { defineSheet } from './sheet.js';
 
+// Supplied by the BaseNative build adapter in both browser and test bundles.
+declare const __BN_RECORD_DETAIL_CSS__: string;
+
 export const LIST_ROUTE_SHEET = defineSheet(`
 [data-bn-list-route] {
   display: grid;
@@ -110,7 +113,7 @@ textarea[data-bn-input] {
 }
 select[data-bn-input] { cursor: pointer; }
 
-[data-bn-field] {
+[data-bn-field]:not([hidden]) {
   display: grid;
   gap: var(--gp-space-1);
 }
@@ -187,13 +190,6 @@ select[data-bn-input] { cursor: pointer; }
   color: var(--gp-primary-text);
   background: var(--gp-surface-sunk);
 }
-[data-bn-button][data-bn-variant='danger'] {
-  background: var(--gp-danger);
-  color: var(--gp-primary-fg);
-}
-[data-bn-button][data-bn-variant='danger']:hover {
-  background: var(--gp-brick-700);
-}
 [data-bn-button][disabled] {
   opacity: 0.45;
   cursor: not-allowed;
@@ -212,20 +208,6 @@ select[data-bn-input] { cursor: pointer; }
   background: var(--gp-null-bg);
   color: var(--gp-null-ink);
   box-shadow: inset 0 0 0 1px var(--gp-rule-strong);
-}
-
-/* ── Status badges ──────────────────────────────────────────────────────
-   Four families a contractor learns once: grey has not started, copper is in
-   motion, green is money in, brick is dead. The label is always written out,
-   so hue is reinforcement and never the only carrier of meaning. */
-[data-bn="badge"][data-bn-status],
-[data-bn="pipeline-card"] > [data-bn="badge"] {
-  font-weight: var(--gp-weight-bold);
-  font-size: var(--gp-text-2xs);
-  letter-spacing: var(--gp-tracking-label);
-  text-transform: uppercase;
-  border-radius: var(--gp-radius-sm);
-  padding-inline: var(--gp-space-2);
 }
 
 /* ── View tabs ──────────────────────────────────────────────────────────
@@ -369,73 +351,6 @@ select[data-bn-input] { cursor: pointer; }
   outline: 2px solid var(--gp-primary);
   outline-offset: 2px;
   border-radius: var(--gp-radius-sm);
-}
-
-/* ── Tables on a phone ──────────────────────────────────────────────────
-   A four-column table in a 390px viewport is a horizontal scrollbar, which
-   is the last thing a thumb in a van wants. Below 40rem each row becomes a
-   record: the first column is the title, and every other cell prints its
-   column name beside its value. mountTable writes the table/row/cell roles
-   explicitly, so changing "display" here costs nothing in the accessibility
-   tree. */
-@media (max-width: 40rem) {
-  [data-bn-table-wrap] [data-bn="table-container"] { overflow-x: visible; }
-  [data-bn-table-wrap] table,
-  [data-bn-table-wrap] tbody,
-  [data-bn-table-wrap] tr,
-  [data-bn-table-wrap] td { display: block; inline-size: 100%; }
-  [data-bn-table-wrap] thead {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  [data-bn-table-wrap] tbody tr {
-    padding-block: var(--gp-space-2);
-    border-block-end: 1px solid var(--gp-rule-strong);
-  }
-  [data-bn-table-wrap] tbody tr:last-child { border-block-end: none; }
-  [data-bn-table-wrap] tbody td {
-    display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    align-items: baseline;
-    gap: var(--gp-space-3);
-    padding: var(--gp-space-1) var(--gp-space-4);
-    border-block-end: none;
-    block-size: auto;
-    min-block-size: 0;
-  }
-  [data-bn-table-wrap] tbody td[data-bn-label]::before {
-    content: attr(data-bn-label);
-    font-size: var(--gp-text-2xs);
-    font-weight: var(--gp-weight-bold);
-    letter-spacing: var(--gp-tracking-label);
-    text-transform: uppercase;
-    color: var(--gp-text-muted);
-  }
-  [data-bn-table-wrap] tbody td[data-bn-align='end'] { text-align: start; }
-  /* Badges and buttons sit at their own width in the value column rather
-     than stretching across it. */
-  [data-bn-table-wrap] tbody td > * { justify-self: start; }
-  [data-bn-table-wrap] tbody td:not([data-bn-label]):empty { display: none; }
-  [data-bn-table-wrap] tbody td[data-bn-primary-cell] {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: var(--gp-space-2) var(--gp-space-1);
-    font-size: var(--gp-text-base);
-  }
-  [data-bn-table-wrap] tbody td[data-bn-primary-cell]::before { content: none; }
-  [data-bn-table-wrap] tbody td:not([data-bn-label]) {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block-start: var(--gp-space-2);
-  }
-  [data-bn-table-wrap] tbody td:not([data-bn-label]) [data-bn-row-actions] {
-    justify-content: flex-start;
-  }
-  [data-bn-table-wrap] tbody td:not([data-bn-label]) [data-bn-button] {
-    min-block-size: var(--gp-control-h);
-    font-size: var(--gp-text-sm);
-  }
 }
 
 /* ── Panels ─────────────────────────────────────────────────────────────
@@ -735,24 +650,6 @@ select[data-bn-input] { cursor: pointer; }
   gap: var(--gp-space-1);
   justify-content: flex-end;
 }
-[data-bn-billing-summary] {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--gp-space-2) var(--gp-space-4);
-  margin: 0;
-}
-[data-bn-billing-summary] dt {
-  color: var(--gp-text-muted);
-  font-size: var(--gp-text-2xs);
-  font-weight: var(--gp-weight-bold);
-  letter-spacing: var(--gp-tracking-label);
-  text-transform: uppercase;
-}
-[data-bn-billing-summary] dd {
-  margin: 0;
-  font-weight: var(--gp-weight-medium);
-}
-
 [data-bn-review-list] {
   display: grid;
   gap: var(--gp-space-3);
@@ -768,4 +665,5 @@ select[data-bn-input] { cursor: pointer; }
   padding: var(--gp-space-3);
   font-size: var(--gp-text-sm);
 }
+${__BN_RECORD_DETAIL_CSS__}
 `);

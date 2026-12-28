@@ -884,3 +884,5 @@ export interface InstalledPlugin extends PluginInstallation {
   category: PluginCategory;
   events: string[];
 }
+
+export { TWILIO_US_SMS_SEGMENT_MICRO_USD } from './sms-rate';

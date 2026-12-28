@@ -132,7 +132,7 @@ describe('renderShell', () => {
     expect(
       shell.element.querySelector('[data-testid="not-found-route"]'),
     ).toBeNull();
-    expect(document.title).toBe('Messages · Greenput');
+    expect(document.title).toBe('Messages · GreenPut');
   });
 
   it('renders a not-found view with a link home for an unknown route', async () => {
@@ -159,6 +159,6 @@ describe('renderShell', () => {
     expect(
       notFoundView?.querySelector('a[href="/dashboard"]')?.textContent,
     ).toMatch(/dashboard/i);
-    expect(document.title).toBe('Page not found · Greenput');
+    expect(document.title).toBe('Page not found · GreenPut');
   });
 });

@@ -21,93 +21,14 @@
  * no, in the API's words, rather than watching nothing happen.
  */
 
+import { GP_ICON_BACK } from '@greenput/shared/design';
+import { fromHtml } from '../../lib/html.js';
 import { effect, signal, type Signal } from '@basenative/runtime';
-import { adoptSheet, defineSheet } from '../../styles/sheet.js';
+import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { buildPanel, type PanelMount } from './panel.js';
 import { mountConfirmDialog, type ConfirmDialogMount } from './dialog.js';
-
-export const DETAIL_ROUTE_SHEET = defineSheet(`
-[data-bn-breadcrumb] a {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gp-space-1);
-  min-block-size: var(--gp-tap-min);
-  color: var(--gp-text-muted);
-  font-size: var(--gp-text-sm);
-  font-weight: var(--gp-weight-medium);
-  text-decoration: none;
-}
-[data-bn-breadcrumb] a:hover,
-[data-bn-breadcrumb] a:focus-visible {
-  color: var(--gp-primary);
-  text-decoration: underline;
-}
-[data-bn-detail-actions] {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--gp-space-2);
-}
-[data-bn-detail-actions][hidden] { display: none; }
-
-/* The record itself: one ruled sheet, labels above values, two columns
-   once the screen allows and three on a desk. */
-[data-bn-detail-fields] {
-  margin: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--gp-space-4) var(--gp-space-6);
-  padding: var(--gp-space-4);
-  background: var(--gp-surface);
-  border: 1px solid var(--gp-rule);
-  border-radius: var(--gp-radius-lg);
-}
-[data-bn-detail-fields][hidden] { display: none; }
-@media (min-width: 40rem) {
-  [data-bn-detail-fields] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 64rem) {
-  [data-bn-detail-fields] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-[data-bn-detail-field] {
-  display: grid;
-  gap: var(--gp-space-1);
-  align-content: start;
-}
-[data-bn-detail-field][data-bn-span] { grid-column: 1 / -1; }
-[data-bn-detail-field] dt {
-  font-size: var(--gp-text-2xs);
-  font-weight: var(--gp-weight-bold);
-  letter-spacing: var(--gp-tracking-label);
-  text-transform: uppercase;
-  color: var(--gp-text-muted);
-}
-[data-bn-detail-field] dd {
-  margin: 0;
-  font-size: var(--gp-text-sm);
-  color: var(--gp-text-strong);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-[data-bn-detail-field] dd [data-bn="badge"] + [data-bn="badge"] {
-  margin-inline-start: var(--gp-space-1);
-}
-[data-bn-detail-edit][hidden] { display: none; }
-
-[data-bn-detail-section] {
-  display: grid;
-  gap: var(--gp-space-3);
-}
-[data-bn-detail-section] h2 {
-  margin: 0;
-  font-size: var(--gp-text-base);
-  font-weight: var(--gp-weight-bold);
-  letter-spacing: var(--gp-tracking-snug);
-  color: var(--gp-text-strong);
-}
-`);
 
 export interface DetailField<T> {
   /** Static key — the value's `data-testid` is `{id}-field-{key}`. */
@@ -171,7 +92,6 @@ export function mountDetail<T, D>(
   options: MountDetailOptions<T, D>,
 ): DetailMount {
   adoptSheet(LIST_ROUTE_SHEET);
-  adoptSheet(DETAIL_ROUTE_SHEET);
 
   const { id, noun } = options;
   const cleanups: Cleanup[] = [];
@@ -186,7 +106,8 @@ export function mountDetail<T, D>(
     el(
       'a',
       { href: options.back.href, 'data-testid': `${id}-back` },
-      `← ${options.back.label}`,
+      fromHtml(GP_ICON_BACK),
+      options.back.label,
     ),
   );
   const heading = el('h1', { 'data-testid': `${id}-heading` });
@@ -223,7 +144,16 @@ export function mountDetail<T, D>(
     editButton,
     deleteButton,
   );
-  const header = el('header', {}, el('div', {}, heading, subheading), actions);
+  const header = el(
+    'header',
+    { 'data-bn-record-heading': '' },
+    el(
+      'div',
+      { 'data-bn-section-header': '', 'data-bn-toolbar': '' },
+      el('div', {}, heading, subheading),
+      actions,
+    ),
+  );
 
   // ── states ─────────────────────────────────────────────────────────────
   const loadingNode = el(

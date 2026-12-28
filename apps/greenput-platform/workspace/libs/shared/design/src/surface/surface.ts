@@ -982,7 +982,7 @@ export const SURFACE_CSS = `
     [data-bn="bn-tab-bar"][data-placement="floating"] { display: none; }
   }
 
-  @media (prefers-color-scheme: dark) {
+  @media screen and (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) [data-bn="bn-inset-list"] {
       background: color-mix(in srgb, var(--color-bg) 55%, transparent);
       border-color: var(--gp-glass-edge);

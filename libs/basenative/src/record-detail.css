@@ -1,0 +1,840 @@
+/* BaseNative record views. Use on any dynamic definition list, entry
+   history or responsive table. Status hues come from the Badge variants. */
+@media screen {
+  /* The adopted record sheet serves both field and office layouts. Bind
+     the older host vocabulary at the shell, including portal dialogs that
+     mount as siblings. Leave print and the identity mark independent. */
+  :where([data-bn-shell], [data-bn-app-footer], dialog[data-bn="dialog"]) {
+    --gp-bg: var(--glass-canvas);
+    --gp-surface: var(--glass-surface);
+    --gp-surface-sunk: var(--glass-low);
+    --gp-ink-25: var(--glass-low);
+    --gp-rule: var(--glass-rim);
+    --gp-rule-strong: var(--glass-rule);
+    --gp-border-control: var(--glass-outline);
+    --gp-text: var(--glass-ink);
+    --gp-text-strong: var(--glass-primary);
+    --gp-text-muted: var(--glass-muted);
+    --gp-text-subtle: var(--glass-muted);
+    --gp-primary: var(--glass-primary);
+    --gp-primary-text: var(--glass-primary);
+    --gp-primary-hover: var(--glass-ink);
+    --gp-primary-fg: var(--glass-canvas);
+    --gp-primary-tint: var(--glass-fill);
+    --gp-focus: var(--glass-primary);
+    --gp-font-sans: var(--glass-sans);
+    --gp-font-display: var(--glass-display);
+    --gp-font-mono: var(--glass-mono);
+    --gp-radius-lg: 1rem;
+    --gp-radius-xl: 1.5rem;
+    --color-surface: var(--glass-surface);
+    --color-surface-muted: var(--glass-low);
+    --color-background-grouped-2: var(--glass-surface);
+    --color-text: var(--glass-ink);
+    --color-text-label: var(--glass-ink);
+    --color-label-primary: var(--glass-ink);
+    --color-text-label-2: var(--glass-muted);
+    --color-text-muted: var(--glass-muted);
+    --color-text-link: var(--glass-primary);
+    --color-tint-strong: var(--glass-primary);
+    --color-tint-fill: var(--glass-low);
+    --color-fill-tertiary: var(--glass-low);
+    --color-border: var(--glass-rim);
+    --color-border-separator: var(--glass-rim);
+    --color-border-separator-opaque: var(--glass-rim);
+    --color-focus-ring: var(--glass-primary);
+    --color-success-strong: var(--glass-live);
+    color: var(--glass-ink);
+    font-family: var(--glass-sans);
+    accent-color: var(--glass-primary);
+  }
+  /* Keep the hour grid and event insets valid with either token generation. */
+  [data-bn="calendar"] {
+    scroll-padding-inline-start: 4rem;
+    --space-half: .125rem;
+    --space-1: var(--spacing-1, .25rem);
+    --space-2: var(--spacing-2, .5rem);
+    --space-3: var(--spacing-3, .75rem);
+    --border-width: 1px;
+    --color-border-light: var(--glass-rim);
+  }
+  [data-bn="calendar"] [data-bn="calendar-grid"] {
+    grid-template-columns: 4rem var(--calendar-days, repeat(var(--calendar-cols, 7), 1fr));
+    grid-template-rows: auto repeat(var(--calendar-hours, 12), minmax(var(--calendar-hour, 3.5rem), 1fr));
+  }
+  /* Keep the current day, time and focus in the same scrollport even
+     when simultaneous visits make one day wider than a phone. */
+  [data-bn="calendar"]:has([data-bn="calendar-grid"][data-density]) {
+    max-block-size: 75vh;
+    max-block-size: max(18rem, 100dvh - 11rem);
+    scroll-padding-block: 3rem 1rem;
+    scroll-padding-inline: 4.5rem .5rem;
+  }
+  [data-bn="calendar-grid"][data-density] [data-bn="calendar-day-header"],
+  [data-bn="calendar-grid"][data-density] [data-bn="calendar-corner"] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    background: var(--glass-low);
+  }
+  [data-bn="calendar-grid"][data-density] [data-bn="calendar-corner"] { z-index: 4 }
+  [data-bn="calendar-grid"][data-density] [data-bn="calendar-day-header"] > span {
+    display: block;
+    inline-size: max-content;
+    margin-inline: auto;
+    position: sticky;
+    inset-inline: 4.5rem .5rem;
+  }
+  [data-bn="calendar-grid"][data-density="quarters"] [data-bn="calendar-slot"]:not([data-drop-target]) {
+    background-image: linear-gradient(transparent calc(100% - 1px), var(--glass-rim) 0);
+    background-size: 100% 25%;
+  }
+  [data-bn="calendar"] [data-bn="calendar-event"] {
+    inset-inline-start: calc(var(--space-1) + var(--calendar-start, 0%));
+    inset-inline-end: calc(var(--space-1) + var(--calendar-end, 0%));
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    background: var(--glass-fill);
+    border-inline-start: 3px solid var(--calendar-event-color, var(--glass-primary));
+    color: var(--glass-ink);
+    border-radius: .5rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Cancellation uses a struck-through title. Fading the entire card
+     also fades the time and breaks the foreground/background pair. */
+  [data-bn="calendar"] [data-bn="calendar-event"]:is([data-status="cancelled"], [data-status="canceled"]) {
+    opacity: 1;
+  }
+  [data-bn="calendar"] [data-bn="calendar-event"]:is(:focus-visible, [data-picked]) {
+    outline: 2px solid var(--glass-primary);
+    outline-offset: -2px;
+  }
+  [data-bn="calendar"] [data-bn="calendar-event"][data-compact] {
+    justify-content: center;
+    padding-block: .125rem;
+  }
+  [data-bn="calendar-event"][data-compact] [data-bn="calendar-event-title"] {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  [data-bn="calendar"] [data-bn="calendar-event-time"] {
+    white-space: normal;
+    text-wrap: balance;
+    font-size: .75rem;
+    color: var(--glass-muted);
+  }
+  [data-bn="calendar"] [data-bn="calendar-time-gutter"] {
+    position: sticky;
+    inset-inline-start: 0;
+    background: var(--glass-surface);
+    z-index: 2;
+  }
+  [data-bn="calendar"] [data-bn="calendar-corner"] {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+  }
+  [data-bn-shell] [data-bn-week-nav] [data-bn-button] {
+    min-block-size: max(44px, var(--size-target-min, 2.75rem));
+  }
+  [data-bn-shell] :is([data-bn-shell-header], [data-bn-shell-thumbbar]) {
+    background: var(--glass-pane);
+    border-color: var(--glass-rim);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  [data-bn-shell] [data-bn-shell-rail] {
+    background: var(--glass-canvas);
+    border-inline-end: none;
+    backdrop-filter: none;
+  }
+  [data-bn-shell] [data-bn-nav-group-label] {
+    font: 600 .8125rem/1.4 var(--glass-sans);
+    letter-spacing: normal;
+    padding-inline: 1.25rem;
+    text-transform: none;
+  }
+  [data-bn-shell] [data-bn-nav-group] a {
+    border-inline-start: none;
+    margin-inline: .5rem;
+    border-radius: .625rem;
+    color: var(--glass-ink);
+    transition: none;
+  }
+  [data-bn-shell] [data-bn-nav-group] a[data-bn-active] {
+    color: var(--glass-primary);
+    background: var(--glass-fill);
+    font-weight: 600;
+  }
+  [data-bn-shell] [data-bn-avatar] {
+    background: var(--glass-primary);
+    color: var(--glass-canvas);
+    border-radius: 50%;
+  }
+  [data-bn-shell] [data-bn-shell-thumbbar] a[data-bn-active] {
+    border-block-start-color: var(--glass-primary);
+    font-weight: 700;
+  }
+  /* Retain the host's keyboard and selection behavior. A pane sits over
+     the canvas and the selected segment gets its own neutral fill. */
+  [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn="tab-list"],
+  [data-bn-shell] [data-bn-segmented] {
+    --color-segmented-control-selected-fill: var(--glass-fill);
+    --gp-shadow-md: none;
+    background: var(--glass-pane);
+    padding: .25rem;
+    border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn="tab"]:not([aria-selected="true"]) {
+    color: var(--glass-muted);
+    font-weight: 500;
+  }
+  [data-bn-shell] [data-bn-record-heading] [data-bn-button][data-bn-variant="secondary"],
+  [data-bn="record-detail"] dd a[data-bn-button] {
+    border: 1px solid var(--glass-rim);
+    background: var(--glass-pane);
+    box-shadow: var(--glass-shadow);
+    transition: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-bn-shell] [data-bn-record-heading] [data-bn-button][data-bn-variant="secondary"]:enabled:hover,
+    [data-bn="record-detail"] dd a[data-bn-button]:hover {
+      background: var(--glass-fill);
+    }
+  }
+  [data-bn-shell] :is([data-bn-input], [data-bn="tab-list"] [role="tab"]):focus-visible {
+    outline: 2px solid var(--glass-primary);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+  [data-bn-shell] [data-bn="tab-list"] [role="tab"]:focus-visible { outline-offset: -3px; }
+  [data-bn-shell] :is([data-bn-list-route] > header, [data-bn-route-header]) h1 {
+    font: 400 clamp(1.75rem, 1.25rem + 1.5vw, 2.25rem)/1.2 var(--glass-display);
+    letter-spacing: -.015em;
+  }
+  [data-bn-list-route] > header:not([data-bn-record-heading]) {
+    border-block-end: none;
+    padding-block-end: 0;
+    align-items: center;
+  }
+  [data-bn-list-route] > header p { line-height: 1.45; }
+  [data-bn-shell] [data-bn-day] {
+    text-transform: none;
+    font: 500 .8125rem/1.45 var(--glass-mono);
+    letter-spacing: normal;
+  }
+  [data-bn-shell] [data-bn-panel] {
+    border-block-start: 1px solid var(--glass-rim);
+    box-shadow: none;
+  }
+  [data-bn-shell] [data-bn-table-wrap] thead th {
+    text-transform: none;
+    font: 600 .8125rem/1.45 var(--glass-sans);
+    letter-spacing: normal;
+    padding-block: .75rem;
+  }
+  [data-bn-shell] :is([data-bn-record-heading] p, [data-bn-billing-summary] dd,
+    [data-bn-summary="value"] dd, [data-bn-money],
+    [data-bn="record-line"] p strong, [data-bn-kpi-value],
+    [data-bn="record-entry"] > h3 > span, td[data-bn-align="end"][data-bn-label]) {
+    font-family: var(--glass-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-bn-table-wrap] tbody td[data-bn-align="end"]::before { font-family: var(--glass-sans); }
+  [data-bn-shell] [data-bn-table-wrap] td :is(button,[data-bn="badge"]) { font-family: var(--glass-sans); }
+  @media (forced-colors: active) {
+    [data-bn-shell] [data-bn-nav-group] a[data-bn-active] { border-inline-start: 3px solid Highlight; }
+    [data-bn-shell] [data-bn-shell-thumbbar] a[data-bn-active] { border-block-start-color: Highlight; }
+    [data-bn-shell] :is([data-bn-segmented] [data-bn-active], [data-bn="tab-list"] [aria-selected="true"]) {
+      outline: 2px solid Highlight;
+      outline-offset: -4px;
+    }
+  }
+}
+
+[data-bn="badge"][data-bn-status],
+[data-bn="pipeline-card"] > [data-bn="badge"] {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  max-inline-size: 100%;
+  padding: .35em .8em;
+  border-radius: var(--radius-full, 100rem);
+  font-size: var(--font-footnote-size, .8125rem);
+  font-weight: var(--weight-semibold, 600);
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: break-word;
+}
+/* Use the active tenant palette for both the text and its wash. A fixed
+   light badge surface becomes the brightest object on a dark record. */
+[data-bn="badge"][data-bn-status] {
+  color: var(--color-text-label-2);
+  border-color: transparent;
+  background: transparent;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+[data-bn="badge"][data-bn-status][data-variant="success"] { color: var(--color-success-strong); }
+[data-bn="badge"][data-bn-status][data-variant="primary"] { color: var(--color-tint-strong); }
+[data-bn="badge"][data-bn-status][data-variant="warning"] { color: var(--color-warning-strong); }
+[data-bn="badge"][data-bn-status][data-variant="error"] { color: var(--color-danger-strong); }
+[data-bn="badge"][data-bn-status]::before {
+  content: "";
+  flex: none;
+  inline-size: .52em;
+  block-size: .52em;
+  border-radius: 50%;
+  background: currentColor;
+}
+[data-bn="badge"][data-bn-status][data-variant="default"]::before {
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid currentColor;
+}
+
+/* The same detail frame supports both a flat list and named sections.
+   The frame owns spacing, actions and typography regardless of the
+   shape of the supplied records. */
+[data-bn-detail-route] [data-bn-breadcrumb] a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1, .25rem);
+  min-block-size: max(44px, var(--size-target-min, 2.75rem));
+  color: var(--color-text-muted, var(--color-text-label-2));
+  font-size: var(--font-subheadline-size, .9375rem);
+  font-weight: var(--weight-medium, 500);
+  text-decoration: none;
+}
+[data-bn-detail-route] [data-bn-breadcrumb] a:is(:hover, :focus-visible) {
+  color: var(--color-tint-strong);
+  text-decoration: underline;
+}
+[data-bn-detail-route] [data-bn-detail-actions]:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2, .5rem);
+}
+[data-bn-detail-section] [data-bn-detail-actions] { justify-content: flex-end; }
+/* Layout must never expose a closed panel or put its controls in the tab
+   order. Leave browser-managed hidden-until-found content alone. */
+[data-bn-list-route] [hidden]:not([hidden="until-found" i]) { display: none !important; }
+[data-bn-detail-section]:not([hidden]) {
+  display: grid;
+  gap: var(--spacing-3, .75rem);
+  min-inline-size: 0;
+}
+[data-bn-detail-section] + [data-bn-detail-section] { margin-block-start: var(--spacing-5, 1.25rem); }
+[data-bn-detail-route] [data-bn-detail-field] {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--spacing-1, .25rem);
+  align-content: start;
+}
+[data-bn-detail-field] dd [data-bn="badge"] + [data-bn="badge"] { margin-inline-start: .25rem; }
+[data-bn-detail-route] [data-bn-detail-fields]:not([hidden]) {
+  container: record-fields / inline-size;
+  display: grid;
+  margin: 0;
+  gap: var(--spacing-3, .75rem) var(--spacing-5, 1.25rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, 30%)), 1fr));
+}
+[data-bn-detail-fields] [data-bn-span] { grid-column: 1 / -1; }
+@container record-fields (18rem <= inline-size < 33.25rem) {
+  [data-bn-detail-fields] [data-bn-detail-field]:not([data-bn-span]) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: baseline;
+    column-gap: var(--spacing-3, .75rem);
+  }
+}
+
+/* Headings, values and actions grow independently. In a narrow pane, put
+   the actions under the title without changing keyboard traversal order. */
+[data-bn-list-route][data-bn-detail-route] { gap: var(--spacing-3, .75rem); }
+[data-bn-detail-route] > header[data-bn-record-heading] {
+  display: block;
+  container: record-heading / inline-size;
+  padding-block-end: 0;
+  border: 0;
+}
+[data-bn-record-heading] [data-bn-section-header] > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  align-items: baseline;
+  min-inline-size: 0;
+}
+[data-bn-record-heading] [data-bn-section-header] h1 {
+  font-weight: var(--weight-bold, 700);
+  text-wrap: balance;
+}
+[data-bn-record-heading] [data-bn-section-header] p {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold, 600);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+[data-bn-record-heading] [data-bn-detail-actions] {
+  justify-content: flex-start;
+}
+[data-bn-record-heading] [data-bn-detail-actions] > [data-bn-detail-custom-actions]:not([hidden]) { display: contents; }
+@container record-heading (inline-size < 29rem) {
+  [data-bn-record-heading] [data-bn-detail-actions]:not([hidden]):has([data-bn-detail-custom-actions] > :nth-child(2)):has([data-destructive]:not([hidden])) {
+    display: grid;
+    inline-size: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-bn-record-heading] [data-bn-detail-actions] [data-bn-button] {
+    padding-inline: var(--spacing-2, .5rem);
+    min-inline-size: 0;
+    white-space: normal;
+  }
+}
+[data-bn-record-heading] [data-bn-button],
+[data-bn="record-detail"] dd a[data-bn-button] {
+  border-radius: var(--radius-full, 100rem);
+}
+
+/* Let the last group fill a short row on a tablet. */
+[data-bn="record-detail"]:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4, 1rem);
+}
+[data-bn="record-detail"] > section { flex: 1 1 20rem; }
+[data-bn-detail-fields],
+[data-bn="record-detail"] > section,
+[data-bn="record-entry"][data-bn-card] {
+  min-inline-size: 0;
+  background: var(--color-surface, var(--color-background-grouped-2));
+  border: 1px solid var(--color-border, var(--color-border-separator));
+  border-radius: 1.5rem;
+  padding: clamp(1rem, 1.7vw, 1.5rem);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+[data-bn="record-detail"] h2,
+[data-bn-detail-route] [data-bn-detail-section] > h2,
+[data-bn="record-entry"] > h3 {
+  font-size: var(--font-title-3-size, 1.25rem);
+  line-height: 1.4;
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -.01em;
+  text-wrap: balance;
+  margin: 0;
+}
+[data-bn="record-detail"] dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4, 1rem);
+  margin: var(--spacing-4, 1rem) 0 0;
+}
+[data-bn="record-detail"] dl > div:not([data-bn-summary]) {
+  grid-column: 1 / -1;
+}
+[data-bn-detail-route] [data-bn-detail-field] dt {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--font-footnote-size, .8125rem);
+  font-weight: var(--weight-semibold, 600);
+  color: var(--color-text-label-2);
+}
+[data-bn-detail-route] [data-bn-detail-field] dd {
+  font-size: var(--font-subheadline-size, .9375rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+[data-bn="record-detail"] [data-bn-summary="value"] { text-align: end; }
+[data-bn="record-detail"] [data-bn-summary="value"] dd {
+  font-size: var(--font-title-2-size, 1.375rem);
+  font-weight: var(--weight-bold, 700);
+  letter-spacing: -.025em;
+  line-height: 1.23;
+}
+[data-bn-detail-route] [data-bn-detail-field] dd a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: max(44px, var(--size-target-min, 2.75rem));
+  max-inline-size: 100%;
+  scroll-margin-block: 5rem;
+}
+[data-bn="record-detail"] dd a[data-bn-button] {
+  margin-block-start: var(--spacing-2, .5rem);
+  color: var(--color-tint-strong, var(--color-text-link));
+  font-weight: var(--weight-semibold, 600);
+}
+[data-bn="record-detail"] dd a[data-bn-button]:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+[data-bn="record-detail"] [data-bn="record-fact"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .125rem .75rem;
+  white-space: normal;
+  padding-block: .125rem;
+}
+[data-bn="record-detail"] [data-bn="record-fact"] > span + span {
+  font-weight: var(--weight-semibold, 600);
+}
+[data-bn="record-detail"] [data-bn="record-fact"] + [data-bn="record-caption"] {
+  margin-block: var(--spacing-2, .5rem);
+}
+[data-bn-detail-route] [data-bn-detail-field] dd a:not([data-bn-button]) {
+  font-weight: var(--weight-semibold, 600);
+}
+[data-bn="record-detail"] dd [data-bn="record-caption"] {
+  font-size: var(--font-footnote-size, .8125rem);
+  color: var(--color-text-muted, var(--color-text-label-2));
+}
+[data-bn-detail-route] [data-bn-detail-sections] { margin-block-start: var(--spacing-3, .75rem); }
+[data-bn-detail-route] [data-bn-detail-section] > p { margin: 0; }
+[data-bn-detail-route] [data-bn-detail-section] > div:empty { display: none; }
+
+/* Align signed amounts, even when names or explanations wrap. */
+[data-bn="record-entries"] {
+  display: grid;
+  gap: var(--spacing-4, 1rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+}
+[data-bn="record-entry"] > h3 {
+  font-size: var(--font-body-size, 1rem);
+  letter-spacing: normal;
+}
+[data-bn="record-entry"] > h3 > span {
+  color: var(--color-text-label-2);
+  font-size: var(--font-footnote-size, .8125rem);
+  font-variant-numeric: tabular-nums;
+}
+[data-bn="record-summary"],
+[data-bn="record-line"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .15rem var(--spacing-2, .5rem);
+  font-variant-numeric: tabular-nums;
+}
+[data-bn="record-summary"] > strong { font-size: var(--font-title-3-size, 1.25rem); }
+[data-bn="record-line"] {
+  border-block-start: 1px solid var(--color-border, var(--color-border-separator));
+  padding-block-start: var(--spacing-3, .75rem);
+}
+[data-bn="record-line"] > strong { flex-basis: 100%; }
+[data-bn="record-line"] > p { margin: 0; }
+
+/* Review the subject, recipient and amount together. Keep the most
+   important value on its own baseline at phone and large-text sizes. */
+[data-bn="record-summary"][data-variant="review"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--spacing-1, .25rem);
+  margin-block-start: var(--spacing-3, .75rem);
+  padding-block-start: var(--spacing-3, .75rem);
+  border-block-start: 1px solid var(--color-border, var(--color-border-separator));
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+[data-bn="record-summary"][data-variant="review"] > strong:first-child {
+  font-size: var(--font-body-size, 1rem);
+}
+[data-bn="record-summary"][data-variant="review"] > span {
+  font-size: var(--font-subheadline-size, .9375rem);
+  color: var(--color-text-label-2);
+}
+[data-bn="record-summary"][data-variant="review"] > strong:last-child {
+  margin-block-start: var(--spacing-2, .5rem);
+  letter-spacing: -.02em;
+}
+
+/* One definition list for plan facts, quoted changes and a revised total.
+   Leave a held or unavailable summary out of layout until it is verified. */
+[data-bn-billing-summary]:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: baseline;
+  gap: var(--spacing-2, .5rem) var(--spacing-4, 1rem);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+[data-bn-billing-summary] dt {
+  font-weight: var(--weight-medium, 500);
+  font-size: var(--font-subheadline-size, .9375rem);
+  color: var(--color-text-label-2);
+}
+[data-bn-billing-summary] dd {
+  margin: 0;
+  text-align: end;
+  font-weight: var(--weight-medium, 500);
+}
+[data-bn-billing-summary][data-variant="comparison"] {
+  margin-block: var(--spacing-3, .75rem);
+  max-inline-size: 24rem;
+  gap: var(--spacing-1, .25rem) var(--spacing-4, 1rem);
+}
+[data-bn-billing-summary][data-variant="comparison"] dt { color: inherit; }
+[data-bn-billing-summary][data-variant="comparison"] dd:last-child {
+  font-size: var(--font-title-3-size, 1.25rem);
+}
+/* A status message can receive focus after its trigger disappears. Mark
+   the reading position without giving the entire message a button ring. */
+[data-bn-error][role="alert"] {
+  color: var(--color-text-label);
+  background: var(--color-surface, var(--color-background-grouped-2));
+  background: color-mix(in srgb, var(--color-danger-action) 6%, var(--color-surface, var(--color-background-grouped-2)));
+  border-color: var(--color-border, var(--color-border-separator));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 5rem;
+}
+[data-bn-error][role="alert"][tabindex="-1"]:focus-visible {
+  outline: none;
+  box-shadow: inset 4px 0 var(--color-danger-action);
+}
+[data-bn-error][role="alert"][tabindex="-1"]:dir(rtl):focus-visible {
+  box-shadow: inset -4px 0 var(--color-danger-action);
+}
+@media (forced-colors:active) {
+  [data-bn-error][role="alert"][tabindex="-1"]:focus-visible {
+    outline: 2px solid Highlight; outline-offset: -3px;
+  }
+}
+[data-bn-error] > strong:first-child {
+  color: var(--color-danger-action);
+  font-size: var(--font-body-size, 1rem);
+}
+
+[data-bn-error]:not([hidden]):has(> [data-bn-billing-summary]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3, .75rem) var(--spacing-6, 1.5rem);
+  padding-block: var(--spacing-4, 1rem);
+}
+[data-bn-error] > [data-bn-billing-summary][data-variant="comparison"] {
+  flex: 1 1 17rem;
+  margin-block: 0;
+  min-inline-size: 0;
+}
+[data-bn-error] > div:has(> strong) {
+  flex: 3 1 27rem;
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--spacing-1, .25rem);
+}
+[data-bn-error] > div > strong:first-child {
+  color: var(--color-danger-action);
+  font-size: var(--font-body-size, 1rem);
+}
+
+/* A linked primary cell is a single, left-aligned touch target. Keep the
+   label at the start and the figures aligned on their last digit. */
+[data-bn-table-wrap] tbody td[data-bn-primary-cell] {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+[data-bn-table-wrap] [data-bn-row-link] {
+  display: grid;
+  align-content: center;
+  min-block-size: max(44px, var(--size-target-min, 2.75rem));
+  scroll-margin-block: 5rem;
+}
+[data-bn-table-wrap] [data-bn-row-link]:focus-visible,
+[data-bn="record-schedule"] [data-bn-row-link]:focus-visible {
+  outline-color: var(--color-focus-ring);
+}
+[data-bn-table-wrap] tbody td[data-bn-align="end"] {
+  font-variant-numeric: tabular-nums;
+}
+[data-bn-table-wrap] tbody td [data-bn-row-actions] { flex-wrap: wrap; }
+[data-bn-table-wrap] tbody td [data-bn-row-actions] [data-bn-button] {
+  min-block-size: max(44px, var(--size-target-min, 2.75rem));
+}
+
+/* A short work queue belongs with the totals. A long event stream in
+   the adjacent column should never inflate an empty queue. */
+[data-bn="record-overview"],
+[data-bn="record-stack"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-4, 1rem);
+  align-items: start;
+}
+[data-bn="record-overview"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+}
+[data-bn="record-panel"][data-bn-panel-section] > header {
+  padding-block: var(--spacing-2, .5rem);
+  min-block-size: 3.25rem;
+  flex-wrap: wrap;
+}
+[data-bn="record-panel"][data-bn-panel-section] > header h2 {
+  font-size: var(--font-body-size, 1rem);
+  font-weight: var(--weight-semibold, 600);
+  letter-spacing: -.015em;
+  text-transform: none;
+  color: var(--color-text, var(--color-text-label));
+}
+[data-bn="record-panel"] > header a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-link, var(--color-text-label));
+  min-block-size: max(44px, var(--size-target-min, 2.75rem));
+}
+[data-bn="record-panel"] :where(a, button) { scroll-margin-block: 5rem; }
+[data-bn="record-metrics"] [data-bn-kpi-card] dt {
+  font-size: var(--font-footnote-size, .8125rem);
+  letter-spacing: normal;
+  text-transform: none;
+}
+[data-bn="record-metrics"] [data-bn-kpi-card] [data-bn-kpi-value] {
+  font-size: var(--font-title-1-size, 1.75rem);
+  font-weight: var(--weight-bold, 700);
+  overflow-wrap: anywhere;
+}
+[data-bn="record-metrics"] [data-bn-kpi-card] [data-bn-need-value] {
+  font-size: var(--font-body-size, 1rem);
+  white-space: normal;
+}
+[data-bn="record-metrics"] [data-bn-kpi-card] [data-bn-kpi-meta] { line-height: 1.45; }
+[data-bn="record-metrics"] [data-bn-kpi-card] [data-bn-trend] {
+  color: var(--color-text, var(--color-text-label));
+  font-weight: var(--weight-semibold, 600);
+}
+[data-bn="record-metrics"] [data-bn-kpi-card]:nth-last-child(-n+2) { border-block-end: none; }
+
+/* A schedule entry is one linked record with an independent next action.
+   Only add a fourth column if that action is available. */
+[data-bn="record-schedule"] { container: record-schedule / inline-size; }
+[data-bn="record-schedule"] > li[data-bn-run-item] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--spacing-2, .5rem) var(--spacing-3, .75rem);
+}
+[data-bn="record-schedule"] [data-bn-run-time] {
+  align-self: start;
+  padding-block-start: var(--spacing-1, .25rem);
+}
+[data-bn="record-schedule"] [data-bn-row-link] {
+  display: grid;
+  align-content: center;
+  gap: var(--spacing-1, .25rem);
+  min-block-size: max(44px, var(--size-target-min, 2.75rem));
+}
+[data-bn="record-schedule"] [data-bn-run-title] {
+  color: var(--color-text-link, var(--color-text-label));
+}
+[data-bn="record-schedule"] [data-bn-row-link]:is(:hover,:focus-visible) [data-bn-run-title] {
+  text-decoration: underline;
+}
+[data-bn="record-schedule"] [data-bn-run-meta] {
+  overflow-wrap: anywhere;
+}
+[data-bn="record-schedule"] [data-bn-run-meta] span { min-inline-size: 0; }
+[data-bn="record-schedule"] [data-bn="badge"] {
+  grid-column: 2;
+  justify-self: start;
+}
+[data-bn="record-schedule"] [data-bn-row-actions] { grid-column: 2; justify-content: start; }
+[data-bn="record-schedule"] [data-bn-row-actions] button { min-block-size: max(44px, var(--size-target-min, 2.75rem)); }
+@container record-schedule (inline-size >= 32rem) {
+  [data-bn="record-schedule"] > li[data-bn-run-item] {
+    grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+  }
+  [data-bn="record-schedule"] > li[data-bn-run-item]:has([data-bn-row-actions]) {
+    grid-template-columns: 4.25rem minmax(0, 1fr) auto auto;
+  }
+  [data-bn="record-schedule"] :is([data-bn="badge"], [data-bn-row-actions]) {
+    grid-column: auto;
+  }
+}
+
+/* A nested table can be narrow on a wide screen. Keep the scoped header
+   cells in the accessibility tree when each row becomes a record. */
+[data-bn-table-wrap] { container: record-table / inline-size; }
+@container record-table (inline-size <= 40rem) {
+  [data-bn-table-wrap] [data-bn="table-container"] { overflow-x: visible; }
+  [data-bn-table-wrap] :is(table, tbody, tr, td) { display: block; inline-size: 100%; }
+  [data-bn-table-wrap] thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-bn-table-wrap] tbody tr {
+    padding-block: var(--spacing-2, .5rem);
+    border-block-end: 1px solid var(--color-border-separator-opaque);
+  }
+  [data-bn-table-wrap] tbody tr:last-child { border-block-end: none; }
+  [data-bn-table-wrap] tbody td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: var(--spacing-2, .5rem);
+    padding: var(--spacing-1, .25rem) var(--spacing-4, 1rem);
+    border-block-end: none;
+    text-align: end;
+    overflow-wrap: anywhere;
+    block-size: auto;
+    min-block-size: 0;
+  }
+  [data-bn-table-wrap] tbody td[data-bn-label]::before {
+    content: attr(data-bn-label);
+    font-size: var(--font-footnote-size, .8125rem);
+    font-weight: var(--weight-semibold, 600);
+    color: var(--color-text-muted, var(--color-text-label-2));
+    text-align: start;
+  }
+  [data-bn-table-wrap] tbody td[data-bn-label]:not([data-bn-primary-cell]) > * { justify-self: end; }
+  [data-bn-table-wrap] tbody td:not([data-bn-label]):empty { display: none; }
+  [data-bn-table-wrap] tbody td[data-bn-primary-cell] {
+    display: block;
+    padding-block: var(--spacing-2, .5rem);
+    font-size: var(--font-body-size, 1rem);
+    font-weight: var(--weight-semibold, 600);
+  }
+  [data-bn-table-wrap] tbody td[data-bn-primary-cell]::before { content: none; }
+  [data-bn-table-wrap] tbody td[data-bn-primary-cell] [data-bn-row-link] {
+    display: flex;
+    inline-size: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-2, .5rem);
+  }
+  [data-bn-table-wrap] tbody td[data-bn-primary-cell] a strong {
+    color: var(--color-text-link, var(--color-text-label));
+  }
+  [data-bn-table-wrap] tbody td:not([data-bn-label]) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-start: var(--spacing-2, .5rem);
+  }
+  [data-bn-table-wrap] tbody td:not([data-bn-label]) [data-bn-row-actions] {
+    justify-content: flex-start;
+    gap: var(--spacing-2, .5rem);
+  }
+  [data-bn-table-wrap] tbody td:not([data-bn-label]) [data-bn-button] {
+    min-block-size: max(44px, var(--size-target-min, 2.75rem));
+    font-size: var(--font-subheadline-size, .9375rem);
+    white-space: normal;
+  }
+  [data-bn-table-wrap] tbody td [data-bn-button][data-variant="bordered"] {
+    border-color: var(--color-border-separator-opaque);
+    color: var(--color-text-link, var(--color-text-label));
+    background: transparent;
+  }
+}

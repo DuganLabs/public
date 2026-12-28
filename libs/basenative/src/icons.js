@@ -1,6 +1,10 @@
 // One 24-unit stroke set. Application chrome references these symbols by
 // semantic name. Brand marks and illustrations have separate artwork.
 const shapes = {
+  'diamond': '<path d="m12 3 9 9-9 9-9-9Z"/>',
+  'backspace': '<path d="M9 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7Z M11 9l6 6m0-6-6 6"/>',
+  'square': '<rect x="3" y="3" width="18" height="18" rx="4"/>',
+  'square-check': '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7.5 12 3 3 6-6"/>',
   'check': '<path d="M20 6 9 17l-5-5"/>',
   'lock': '<rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   'shield': '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.3 7.5 9.5 4.4-1.2 7.5-4.9 7.5-9.5V6L12 3Z"/>',
