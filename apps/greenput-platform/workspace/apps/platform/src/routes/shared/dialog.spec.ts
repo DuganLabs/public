@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { renderAlert } from '@greenput/shared/design';
 import { el } from '../../lib/dom.js';
+import { fromHtml } from '../../lib/html.js';
 import { tick } from '../../test/helpers.js';
 import {
   mountConfirmDialog,
@@ -34,7 +36,25 @@ describe('mountDialog', () => {
     expect(
       element.querySelector('[data-bn="dialog-body"] [data-testid="body"]'),
     ).not.toBeNull();
-    expect(element.querySelector('[data-bn="dialog-close"]')).not.toBeNull();
+    const close = element.querySelector('[data-bn="dialog-close"]');
+    expect(close?.getAttribute('aria-label')).toBe('Close');
+    expect(close?.textContent).toBe('');
+    expect(close?.querySelector('svg use')?.getAttribute('href')).toBe(
+      '#bn-icon-close',
+    );
+  });
+
+  it('uses the same decorative close symbol only on dismissible alerts', () => {
+    const doc = fromHtml(renderAlert('Message', { dismissible: true }));
+    const button = doc.querySelector('button[data-bn="alert-dismiss"]');
+    expect(button?.getAttribute('aria-label')).toBe('Dismiss');
+    expect(button?.textContent).toBe('');
+    expect(
+      button
+        ?.querySelector('svg[aria-hidden="true"] use')
+        ?.getAttribute('href'),
+    ).toBe('#bn-icon-close');
+    expect(renderAlert('Message')).not.toContain('alert-dismiss');
   });
 
   it('opens in the document as a modal and reports the close button', async () => {

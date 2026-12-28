@@ -62,7 +62,9 @@ export const SHARE_LINK_SHEET = defineSheet(`
 export interface ShareLinkMount {
   readonly element: HTMLElement;
   /** Show the card for this link, under this heading. */
-  show(link: ShareLink, heading: string): void;
+  show(link: ShareLink, heading: string, subject?: string): void;
+  /** Move to the result of an explicit link request, even from a long list. */
+  focusLink(): void;
   hide(): void;
   dispose(): void;
 }
@@ -70,6 +72,8 @@ export interface ShareLinkMount {
 export interface ShareLinkOptions {
   /** Prefix for every `data-testid` inside the card. */
   readonly testId: string;
+  /** Only a host with a return destination should offer dismissal. */
+  readonly close?: { label: string; returnFocus: () => void };
 }
 
 /** What the status line says after each copy attempt. */
@@ -85,15 +89,17 @@ export function mountShareLink(options: ShareLinkOptions): ShareLinkMount {
   const { testId } = options;
 
   const heading = el('h3', { 'data-testid': `${testId}-heading` });
-  const lede = el(
-    'p',
-    { 'data-bn-secondary': '' },
-    'Nothing has been sent. Copy the link or the message below and send it yourself.',
-  );
+  const instructions =
+    'Nothing has been sent. Copy the link or the message below and send it yourself.';
+  const lede = el('p', {
+    id: `${testId}-instructions`,
+    'data-bn-secondary': '',
+  });
   const urlInput = el('input', {
     type: 'url',
     readonly: true,
     'aria-label': 'Link to share',
+    'aria-describedby': lede.id,
     'data-testid': `${testId}-url`,
   }) as HTMLInputElement;
   const messageInput = el('textarea', {
@@ -144,18 +150,24 @@ export function mountShareLink(options: ShareLinkOptions): ShareLinkMount {
     status,
   );
 
+  // Clipboard access may resolve after paging or opening a different link.
+  // Only the most recent attempt on this card may report or move focus.
+  let attempt = 0;
   async function copy(
     text: string,
     field: HTMLInputElement | HTMLTextAreaElement,
     okText: string,
   ): Promise<void> {
+    const current = ++attempt;
     try {
       const clipboard =
         typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
       if (!clipboard) throw new Error('no clipboard');
       await clipboard.writeText(text);
+      if (current !== attempt) return;
       status.textContent = okText;
     } catch {
+      if (current !== attempt) return;
       status.textContent = SHARE_COPY_STATUS.failed;
       field.focus();
       field.select();
@@ -171,10 +183,57 @@ export function mountShareLink(options: ShareLinkOptions): ShareLinkMount {
     }),
   );
 
+  function hide(): void {
+    attempt++;
+    element.setAttribute('hidden', '');
+    heading.textContent = '';
+    expiry.textContent = '';
+    urlInput.value = '';
+    messageInput.value = '';
+    lede.textContent = '';
+    status.textContent = '';
+  }
+
+  const close = options.close;
+  if (close) {
+    const button = el(
+      'button',
+      {
+        type: 'button',
+        'data-bn-button': '',
+        'data-bn-variant': 'secondary',
+        'data-testid': `${testId}-close`,
+      },
+      close.label,
+    );
+    const dismiss = (): void => {
+      if (element.hidden) return;
+      hide();
+      close.returnFocus();
+    };
+    element.append(button);
+    cleanups.push(
+      on(button, 'click', dismiss),
+      on(element, 'keydown', (event) => {
+        if (
+          event.key !== 'Escape' ||
+          event.defaultPrevented ||
+          event.isComposing
+        )
+          return;
+        event.preventDefault();
+        dismiss();
+      }),
+    );
+  }
+
   return {
     element,
-    show(link, headingText) {
+    show(link, headingText, subject) {
+      attempt++;
       heading.textContent = headingText;
+      lede.textContent = instructions;
+      if (subject) lede.prepend(el('strong', {}, subject), ' · ');
       urlInput.value = link.url;
       messageInput.value = link.message;
       status.textContent = '';
@@ -187,10 +246,13 @@ export function mountShareLink(options: ShareLinkOptions): ShareLinkMount {
       }
       element.removeAttribute('hidden');
     },
-    hide() {
-      element.setAttribute('hidden', '');
+    focusLink() {
+      urlInput.focus();
+      element.scrollIntoView({ block: 'center' });
     },
+    hide,
     dispose() {
+      attempt++;
       for (const fn of cleanups) fn();
     },
   };

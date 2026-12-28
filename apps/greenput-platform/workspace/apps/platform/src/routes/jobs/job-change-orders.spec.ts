@@ -81,9 +81,12 @@ function serve(
     jsonResponse({ data: { id: 'w1', name: 'Rivertown Electric', slug: 'r' } }),
   );
   fake.respond(/\/api\/jobs\/j1$/, () => jsonResponse({ data: job }));
-  fake.respond(/\/api\/change-orders\/co1\/(approve|reject)$/, () => {
-    const last = fake.calls[fake.calls.length - 1]!;
-    const status = last.url.endsWith('approve') ? 'approved' : 'rejected';
+  fake.respond(/\/api\/change-orders\/co1\/(approve\/reviewed|reject)$/, () => {
+    const last = fake.calls.at(-1);
+    if (!last) throw Error('Missing request');
+    const status = last.url.endsWith('approve/reviewed')
+      ? 'approved'
+      : 'rejected';
     orders = orders.map((o) =>
       o.id === 'co1'
         ? co({ status, decidedAt: '2026-04-07T16:00:00Z', decidedBy: 'u-dana' })
@@ -92,7 +95,8 @@ function serve(
     return jsonResponse({ data: orders[0] });
   });
   fake.respond(/\/api\/change-orders(\?.*)?$/, () => {
-    const last = fake.calls[fake.calls.length - 1]!;
+    const last = fake.calls.at(-1);
+    if (!last) throw Error('Missing request');
     if (last.method === 'POST') {
       const body = last.body as { title: string };
       if (body.title === 'too much credit') {
@@ -185,8 +189,18 @@ describe('job detail — change orders', () => {
       ),
     ).toBe(true);
     const row = q('job-change-order-co1');
+    expect(row.querySelector('h3')?.textContent).toBe(
+      'CO-1001 · Add a surge protector',
+    );
+    const summary = row.querySelector('[data-bn="record-summary"]');
+    expect(summary?.querySelector('[data-bn-status]')?.textContent).toBe(
+      'Waiting on homeowner',
+    );
+    expect(summary?.contains(q('job-change-order-co1-delta'))).toBe(true);
     expect(row.textContent).toContain('CO-1001');
     expect(row.textContent).toContain('Add a surge protector');
+    expect(row.textContent).toContain('Waiting on homeowner');
+    expect(row.textContent).not.toContain('Not applied');
     expect(q('job-change-order-co1-delta').textContent).toBe('+$795.00');
     expect(q('job-change-order-co0-delta').textContent).toBe('−$150.00');
     expect(
@@ -217,13 +231,14 @@ describe('job detail — change orders', () => {
     const before = jobReads();
 
     type('job-change-order-co1-note', 'Homeowner said yes by phone');
+    q('job-change-order-co1-approve').focus();
     q('job-change-order-co1-approve').click();
     await settle();
 
     expect(api.posts()).toEqual([
       {
-        url: '/api/change-orders/co1/approve',
-        body: { note: 'Homeowner said yes by phone' },
+        url: '/api/change-orders/co1/approve/reviewed',
+        body: { note: 'Homeowner said yes by phone', expectedJobTotal: 220000 },
       },
     ]);
     expect(jobReads()).toBeGreaterThan(before);
@@ -233,6 +248,206 @@ describe('job detail — change orders', () => {
         ?.getAttribute('data-bn-status'),
     ).toBe('approved');
     expect(has('job-change-order-co1-approve')).toBe(false);
+    expect(q('job-change-order-co1').hasAttribute('tabindex')).toBe(false);
+    expect(document.activeElement).toBe(q('job-change-orders-propose'));
+    expect(
+      q('job-change-orders').querySelector('[role="status"]')?.textContent,
+    ).toBe('CO-1001. Approved.');
+  });
+
+  it('rejects missing review totals in the client before creating a request', async () => {
+    const fake = createFakeFetch();
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    await expect(
+      deps.changeOrders.approve('co1', '', Number.NaN),
+    ).rejects.toThrow(/job total/);
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it.each([404, 405])(
+    'never falls back to an unreviewed approval on %s',
+    async (status) => {
+      const fake = createFakeFetch();
+      fake.respond('/api/change-orders/co1/approve/reviewed', () =>
+        jsonResponse({}, { status }),
+      );
+      const api = serve(fake, { job: { ...JOB, total: 0 } });
+      await mount(fake);
+      const original = q('job-change-order-co1-approve');
+      original.click();
+      await settle();
+      original.click();
+      expect(api.posts()).toEqual([
+        {
+          url: '/api/change-orders/co1/approve/reviewed',
+          body: { note: '', expectedJobTotal: 0 },
+        },
+      ]);
+      expect(q('job-change-orders-error').textContent).toContain(
+        'Could not confirm',
+      );
+      expect(q('job-change-order-co1').textContent).toContain(
+        'Waiting on homeowner',
+      );
+      expect(
+        fake.calls.filter(
+          (c) => c.method === 'GET' && c.url.endsWith('/jobs/j1'),
+        ),
+      ).toHaveLength(2);
+    },
+  );
+
+  it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])(
+    'withholds approval when the reviewed job cents are invalid (%s)',
+    async (total) => {
+      const fake = createFakeFetch();
+      const api = serve(fake, { job: { ...JOB, total } });
+      await mount(fake);
+      expect(has('job-change-order-co1-approve')).toBe(false);
+      expect(q('job-change-order-co1').textContent).toContain(
+        'Approval is unavailable',
+      );
+      expect(api.posts()).toEqual([]);
+    },
+  );
+
+  it('withholds stale approval after a conflict and requires fresh review before retry', async () => {
+    const fake = createFakeFetch();
+    let total = 220000;
+    fake.respond(/\/api\/jobs\/j1$/, () =>
+      jsonResponse({ data: { ...JOB, total } }),
+    );
+    fake.respond('/api/change-orders/co1/approve/reviewed', () => {
+      total = 200000;
+      return jsonResponse(
+        { error: { code: 'PARENT_CHANGED', message: 'private detail' } },
+        { status: 409 },
+      );
+    });
+    const api = serve(fake);
+    await mount(fake);
+    const caption = () => q('job-change-order-co1-prices').textContent;
+    expect(caption()).toContain('$2,995.00');
+    const button = q('job-change-order-co1-approve');
+    button.focus();
+    button.click();
+    button.click();
+    await settle();
+    expect(api.posts()).toHaveLength(1);
+    expect(caption()).toContain('$2,000.00');
+    expect(caption()).toContain('$2,795.00');
+    expect(caption()).not.toContain('$2,995.00');
+    expect(document.activeElement).toBe(q('job-change-orders-error'));
+    expect(q('job-change-orders-error').textContent).toMatch(/review/i);
+    expect(document.body.textContent).not.toContain('private detail');
+    q('job-change-order-co1-approve').click();
+    await settle();
+    expect(api.posts()[1]?.body).toEqual({
+      note: '',
+      expectedJobTotal: 200000,
+    });
+  });
+
+  it('removes stale controls when a job recheck fails after a lost decision reply', async () => {
+    const fake = createFakeFetch();
+    let failed = false;
+    fake.respond(/\/api\/jobs\/j1$/, () =>
+      failed
+        ? jsonResponse(
+            { error: { code: 'UNAVAILABLE', message: 'Unavailable' } },
+            { status: 503 },
+          )
+        : jsonResponse({ data: JOB }),
+    );
+    fake.respond('/api/change-orders/co1/approve/reviewed', () => {
+      failed = true;
+      return jsonResponse({}, { status: 502 });
+    });
+    const api = serve(fake);
+    await mount(fake);
+    q('job-change-order-co1-approve').click();
+    await settle();
+    expect(api.posts()).toHaveLength(1);
+    expect(has('job-change-order-co1-approve')).toBe(false);
+    expect(has('job-detail-field-total')).toBe(false);
+    expect(document.body.textContent).toContain('Could not load this job');
+  });
+
+  it('supports a credit without a minus key and previews the same per-line rounding as the API', async () => {
+    const fake = createFakeFetch();
+    const api = serve(fake, { job: { ...JOB, total: 30000 }, orders: [] });
+    await mount(fake);
+    q('job-change-orders-propose').click();
+    expect(document.activeElement).toBe(q('job-change-orders-form-title'));
+    type('job-change-orders-form-title', 'Material credit');
+    type('job-change-orders-form-line-0-description', 'Unused conduit');
+    type('job-change-orders-form-line-0-quantity', '1.5');
+    const direction = q<HTMLSelectElement>(
+      'job-change-orders-form-line-0-direction',
+    );
+    direction.value = 'credit';
+    direction.dispatchEvent(new Event('change', { bubbles: true }));
+    type('job-change-orders-form-line-0-unitPrice', '13.33');
+    q('job-change-orders-form-add-line').click();
+    expect(document.activeElement).toBe(
+      q('job-change-orders-form-line-1-description'),
+    );
+    q('job-change-orders-form-line-1-remove').click();
+    expect(document.activeElement).toBe(
+      q('job-change-orders-form-line-0-description'),
+    );
+    expect(
+      q<HTMLSelectElement>('job-change-orders-form-line-0-direction').value,
+    ).toBe('credit');
+    const preview = q('job-change-orders-preview');
+    expect(preview.textContent).toContain('−$19.99');
+    expect(preview.textContent).toContain('$280.01');
+    for (const invalid of ['13.337', '1,33', '1 3', '12345678912345678900']) {
+      type('job-change-orders-form-line-0-unitPrice', invalid);
+      expect(preview.textContent).not.toContain('$280.01');
+      q('job-change-orders-form-submit').click();
+      expect(api.posts()).toHaveLength(0);
+    }
+    type('job-change-orders-form-line-0-unitPrice', '13.33');
+    q('job-change-orders-form-submit').focus();
+    q('job-change-orders-form-submit').click();
+    q('job-change-orders-form-submit').click();
+    await settle();
+    expect(api.posts()).toHaveLength(1);
+    expect(api.posts()[0]?.body).toMatchObject({
+      lineItems: [{ unitPrice: -1333, quantity: 1.5 }],
+    });
+    expect(document.activeElement).toBe(q('job-change-order-co2-note'));
+    expect(q('job-change-order-co2').hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('rechecks the list without a second proposal when the create reply is lost', async () => {
+    const fake = createFakeFetch();
+    let saved = false;
+    fake.respond(/\/api\/change-orders(\?.*)?$/, () => {
+      if (fake.calls.at(-1)?.method === 'POST') {
+        saved = true;
+        return jsonResponse({}, { status: 502 });
+      }
+      return jsonResponse({ data: saved ? [co()] : [] });
+    });
+    const api = serve(fake);
+    await mount(fake);
+    q('job-change-orders-propose').click();
+    type('job-change-orders-form-title', 'Add a surge protector');
+    type(
+      'job-change-orders-form-line-0-description',
+      'Whole-home surge protector',
+    );
+    type('job-change-orders-form-line-0-unitPrice', '795');
+    const send = q('job-change-orders-form-submit');
+    send.click();
+    send.click();
+    await settle();
+    expect(api.posts()).toHaveLength(1);
+    expect(has('job-change-orders-form-submit')).toBe(false);
+    expect(has('job-change-order-co1')).toBe(true);
+    expect(document.activeElement).toBe(q('job-change-orders-error'));
   });
 
   it('reject records the no', async () => {
@@ -334,14 +549,53 @@ describe('job detail — change orders', () => {
     expect(api.posts()).toEqual([]);
   });
 
-  it('a closed job takes no new change orders', async () => {
-    const fake = createFakeFetch();
-    serve(fake, { job: { ...JOB, status: 'paid' } });
-    await mount(fake);
-    expect(has('job-change-orders-propose')).toBe(false);
-    expect(q('job-change-orders').textContent).toContain(
-      'closed to change orders',
-    );
-    expect(has('job-change-order-co1-approve')).toBe(false);
-  });
+  it.each(['invoiced', 'paid', 'cancelled'] as const)(
+    'keeps undecided changes distinct from recorded decisions when the job is %s',
+    async (status) => {
+      const fake = createFakeFetch();
+      const decidedAt = '2026-04-07T16:00:00Z';
+      serve(fake, {
+        job: { ...JOB, status },
+        orders: [
+          co(),
+          co({
+            id: 'co2',
+            number: 'CO-1002',
+            status: 'approved',
+            decidedAt,
+            decisionNote: 'Agreed by phone',
+          }),
+          co({
+            id: 'co3',
+            number: 'CO-1003',
+            status: 'rejected',
+            decidedAt,
+            decisionNote: 'Declined by phone',
+          }),
+        ],
+      });
+      await mount(fake);
+      const section = q('job-change-orders');
+      expect(section.textContent).toContain('closed to change orders');
+      expect(section.querySelector('button, input')).toBeNull();
+      expect(has('job-change-orders-propose')).toBe(false);
+      const pending = q('job-change-order-co1');
+      const badge = pending.querySelector('[data-bn-status="proposed"]');
+      expect(badge?.textContent).toBe('Not applied');
+      expect(badge?.getAttribute('data-variant')).not.toBe('warning');
+      expect(pending.textContent).toContain(
+        'The job closed without a recorded decision on this change.',
+      );
+      expect(pending.textContent).not.toMatch(
+        /Waiting on homeowner|Approved|Rejected|If approved/,
+      );
+      expect(q('job-change-order-co2').textContent).toMatch(
+        /Approved.*Agreed by phone/,
+      );
+      expect(q('job-change-order-co3').textContent).toMatch(
+        /Rejected.*Declined by phone/,
+      );
+      expect(fake.calls.every((c) => c.method === 'GET')).toBe(true);
+    },
+  );
 });

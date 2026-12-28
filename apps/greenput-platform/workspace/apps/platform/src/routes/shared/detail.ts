@@ -34,8 +34,12 @@ export interface DetailField<T> {
   /** Static key — the value's `data-testid` is `{id}-field-{key}`. */
   readonly key: string;
   readonly label: string;
-  /** Plain text for the value; "—" for nothing is the caller's choice. */
-  readonly value: (row: T) => string;
+  /** Start a named section of a grouped record, up to the next section. */
+  readonly section?: string;
+  /** Two summary values can share a row. Longer text gets the full line. */
+  readonly summary?: 'status' | 'value' | 'link';
+  /** Return null to omit an optional fact. Report unknown states explicitly. */
+  readonly value: (row: T) => string | null;
   /** Optional DOM decoration that replaces the value's text (a badge, a `<time>`). */
   readonly cell?: (row: T, dd: HTMLElement) => void;
   /** Take the full width of the sheet — notes, an address. */
@@ -61,14 +65,20 @@ export interface MountDetailOptions<T, D> {
   readonly error: Signal<Error | null>;
   readonly heading: (row: T) => string;
   readonly subheading?: (row: T) => string;
+  /** For an identifier displayed once beside the heading. */
+  readonly subheadingKey?: string;
   readonly fields: readonly DetailField<T>[];
   /** Built fresh each time Edit is pressed, from the row as it is then. */
   readonly buildEditForm: (row: T) => DetailEditForm<D>;
   /**
    * Persist the draft. Throw to keep the form open with the message in its
-   * error banner — validation and the API's refusal both land there.
+   * error banner — validation and the API's refusal both land there. Return
+   * a warning to retire a stale draft without announcing a successful save.
    */
-  readonly onSave: (row: T, draft: D) => Promise<void>;
+  readonly onSave: (
+    row: T,
+    draft: D,
+  ) => Promise<void | { readonly warning: string }>;
   /** Read reactively; the Delete button follows it. */
   readonly canDelete: () => boolean;
   /** The question the confirmation asks — say what is lost. */
@@ -98,6 +108,7 @@ export function mountDetail<T, D>(
   const editing = signal(false);
   const submitting = signal(false);
   const submitError = signal<string | null>(null);
+  const saveWarning = signal<string | null>(null);
 
   // ── header ─────────────────────────────────────────────────────────────
   const crumb = el(
@@ -107,11 +118,16 @@ export function mountDetail<T, D>(
       'a',
       { href: options.back.href, 'data-testid': `${id}-back` },
       fromHtml(GP_ICON_BACK),
-      options.back.label,
+      el('span', { 'data-bn-back-label': '' }, options.back.label),
     ),
   );
   const heading = el('h1', { 'data-testid': `${id}-heading` });
-  const subheading = el('p', { hidden: true });
+  const subheading = el('p', {
+    hidden: true,
+    'data-testid': options.subheadingKey
+      ? `${id}-field-${options.subheadingKey}`
+      : undefined,
+  });
   const editButton = el(
     'button',
     {
@@ -144,6 +160,8 @@ export function mountDetail<T, D>(
     editButton,
     deleteButton,
   );
+  // Let the action group wrap below the record title on narrow screens.
+  const grouped = !!options.fields[0]?.section;
   const header = el(
     'header',
     { 'data-bn-record-heading': '' },
@@ -179,19 +197,28 @@ export function mountDetail<T, D>(
   };
 
   // ── fields ─────────────────────────────────────────────────────────────
-  const fields = el('dl', { 'data-bn-detail-fields': '', hidden: true });
+  const fields = grouped
+    ? el('div', { 'data-bn': 'record-detail', hidden: true })
+    : el('dl', { 'data-bn-detail-fields': '', hidden: true });
   const editHost = el('div', { 'data-bn-detail-edit': '', hidden: true });
   const sections = el('div', { 'data-bn-detail-sections': '' });
 
   cleanups.push(
     effect(() => {
+      const warning = saveWarning();
+      const err = options.error();
+      toggle(
+        errorNode,
+        !!warning || (err !== null && options.row() === undefined),
+      );
+      if (warning) errorNode.textContent = warning;
+      else if (err)
+        errorNode.textContent = `Could not load this ${noun}: ${err.message}`;
+    }).dispose,
+    effect(() => {
       const row = options.row();
       const isLoading = options.loading();
-      const err = options.error();
       toggle(loadingNode, isLoading && row === undefined);
-      toggle(errorNode, err !== null && row === undefined);
-      if (err)
-        errorNode.textContent = `Could not load this ${noun}: ${err.message}`;
 
       clear(fields);
       clear(customActions);
@@ -206,20 +233,31 @@ export function mountDetail<T, D>(
       const sub = options.subheading?.(row) ?? '';
       subheading.textContent = sub;
       toggle(subheading, sub !== '');
-      toggle(actions, true);
+      toggle(actions, !editing.peek());
       toggle(fields, !editing.peek());
       customActions.append(...(options.actions?.(row) ?? []));
+      let list = fields;
       for (const field of options.fields) {
+        if (grouped && field.section) {
+          list = el('dl', {});
+          fields.append(el('section', {}, el('h2', {}, field.section), list));
+        }
+        const value = field.value(row);
+        if (value === null) continue;
         const dd = el(
           'dd',
           { 'data-testid': `${id}-field-${field.key}` },
-          field.value(row),
+          value,
         );
         if (field.cell) field.cell(row, dd);
-        fields.append(
+        list.append(
           el(
             'div',
-            { 'data-bn-detail-field': field.key, 'data-bn-span': field.span },
+            {
+              'data-bn-detail-field': field.key,
+              'data-bn-span': field.span,
+              'data-bn-summary': field.summary,
+            },
             el('dt', {}, field.label),
             dd,
           ),
@@ -246,9 +284,11 @@ export function mountDetail<T, D>(
     submitting.set(true);
     submitError.set(null);
     try {
-      await options.onSave(row, form.read());
+      const outcome = await options.onSave(row, form.read());
       editing.set(false);
-      notify('Changes saved.');
+      if (outcome) {
+        saveWarning.set(outcome.warning);
+      } else notify('Changes saved.');
     } catch (err) {
       submitError.set(
         err instanceof Error ? err.message : `Could not save this ${noun}.`,
@@ -265,7 +305,12 @@ export function mountDetail<T, D>(
     effect(() => {
       const open = editing();
       const hasRow = options.row.peek() !== undefined;
+      const closing = panel !== null && !open;
       teardownEdit();
+      // Reveal the panel before moving focus. A hidden ancestor blocks focus
+      // in browsers even when a DOM shim accepts it.
+      toggle(editHost, open);
+      toggle(actions, hasRow && !open);
       if (open) {
         const row = options.row.peek();
         if (row !== undefined) {
@@ -281,23 +326,36 @@ export function mountDetail<T, D>(
             submitLabel: 'Save changes',
           });
           editHost.append(panel.element);
-          panel.element
-            .querySelector<HTMLElement>('input, select, textarea')
+          const controls = panel.element.querySelectorAll<HTMLElement>(
+            'input:not([type="hidden"]), select, textarea',
+          );
+          Array.from(controls)
+            .find(
+              (control) =>
+                !control.matches(':disabled, [disabled]') &&
+                !control.closest('[hidden]'),
+            )
             ?.focus();
         }
       }
-      toggle(editHost, open);
       toggle(fields, hasRow && !open);
       toggle(sections, !open);
       toggle(editButton, !open);
       // The panel's own Cancel / Save are the only controls while editing.
       toggle(customActions, !open);
+      if (closing) {
+        if (hasRow) editButton.focus();
+        else crumb.querySelector('a')?.focus();
+      }
     }).dispose,
   );
 
   cleanups.push(
     on(editButton, 'click', () => {
-      if (options.row.peek() === undefined) return;
+      if (options.row.peek() === undefined || submitting.peek()) return;
+      saveWarning.set(null);
+      toggle(notice, false);
+      notice.textContent = '';
       editing.set(true);
     }),
   );

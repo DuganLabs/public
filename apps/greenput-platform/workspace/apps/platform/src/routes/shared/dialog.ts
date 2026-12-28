@@ -94,7 +94,7 @@ export function mountDialog(options: MountDialogOptions): DialogMount {
       if (typeof element.showModal === 'function') element.showModal();
       else element.setAttribute('open', '');
       // showModal() otherwise leaves focus on the first focusable element in
-      // the dialog — the header's × close button — forcing keyboard users to
+      // the dialog — the header's close button — forcing keyboard users to
       // tab past it every time. Move it to the first focusable field in the
       // body instead, or, for a body with none (a confirmation), the first
       // footer control — which `mountConfirmDialog` orders as Cancel, so the
@@ -129,6 +129,8 @@ export interface MountConfirmDialogOptions {
   /** Extra nodes under the question — e.g. a live price line. */
   readonly body?: readonly Node[];
   readonly confirmLabel: string;
+  /** Associate the action with the checked facts the user is confirming. */
+  readonly confirmDescriptionId?: string;
   /** Default "Cancel". */
   readonly cancelLabel?: string;
   /** `danger` for an irreversible step; default `primary`. */
@@ -176,6 +178,9 @@ export function mountConfirmDialog(
       'data-bn-button': '',
       'data-bn-variant': options.confirmVariant ?? 'primary',
       'data-testid': `${options.id}-confirm`,
+      ...(options.confirmDescriptionId
+        ? { 'aria-describedby': options.confirmDescriptionId }
+        : {}),
     },
     options.confirmLabel,
   ) as HTMLButtonElement;

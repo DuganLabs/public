@@ -10,9 +10,9 @@
  *      the address and the status. This is the page's reason to exist, so
  *      it is the first thing under the masthead and it gets the most room.
  *   2. Needs you — the small number of things that are stuck: work finished
- *      but not invoiced, invoices sent but not paid. Each is one line with a
+ *      but not invoiced, invoices without a paid mark. Each is one line with a
  *      count, a value and a way in.
- *   3. This month — the four figures, kept, but as a ruled strip rather than
+ *   3. Business snapshot — the four figures, kept, but as a ruled strip rather than
  *      four floating cards. Same information, a sixth of the height.
  *   4. Recent activity — what just happened, compact.
  *
@@ -36,10 +36,11 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, type Cleanup } from '../../lib/dom.js';
 import { fromHtml } from '../../lib/html.js';
-import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
+import { formatCents, formatRelativeTime } from '../../lib/format.js';
 import { statusBadge } from '../shared/badge.js';
 import { actionButton, onRowAction } from '../shared/table.js';
-import { jobTransition } from '../jobs/jobs.js';
+import { jobTransition } from '../jobs/job-transition.js';
+import { jobValue, STATUS_LABELS, wireJobLinks } from '../jobs/jobs.js';
 import type { RouteView } from '../types.js';
 
 const SHEET = defineSheet(`
@@ -122,7 +123,6 @@ const SHEET = defineSheet(`
 [data-bn-run-item][data-bn-tone='idle'] { border-inline-start-color: var(--gp-idle-line); }
 [data-bn-run-item][data-bn-tone='dead'] { border-inline-start-color: var(--gp-dead-line); }
 [data-bn-run-time] {
-  grid-row: span 2;
   display: grid;
   gap: 1px;
   font-variant-numeric: tabular-nums;
@@ -145,7 +145,6 @@ const SHEET = defineSheet(`
   overflow-wrap: anywhere;
 }
 [data-bn-run-meta] {
-  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -156,15 +155,6 @@ const SHEET = defineSheet(`
 }
 [data-bn-run-meta] span { display: inline-flex; align-items: center; gap: 0.25rem; }
 [data-bn-run-meta] svg { inline-size: 0.875rem; block-size: 0.875rem; opacity: 0.75; }
-[data-bn-run-item] > [data-bn="badge"] { grid-row: span 2; }
-/* The next step for the job, on the sheet a contractor has open on site:
-   Start on a scheduled job, Finish on one that is running. */
-[data-bn-run-item] > [data-bn-row-actions] { grid-column: 2 / -1; display: flex; gap: 0.5rem; }
-[data-bn-run-error] { color: var(--gp-dead-line); font-size: var(--gp-text-sm); margin: 0.5rem 0 0; }
-@media (max-width: 30rem) {
-  [data-bn-run-item] { grid-template-columns: 3.75rem minmax(0, 1fr); }
-  [data-bn-run-item] > [data-bn="badge"] { grid-row: auto; grid-column: 2; justify-self: start; }
-}
 
 /* ── Needs you ──────────────────────────────────────────────────────────
    Three ruled rows at most. A count, what it is, what it is worth. */
@@ -190,8 +180,6 @@ const SHEET = defineSheet(`
   color: var(--gp-text-strong);
   min-inline-size: 1.5rem;
 }
-[data-bn-need-item][data-bn-tone='move'] [data-bn-need-count] { color: var(--gp-move-ink); }
-[data-bn-need-item][data-bn-tone='good'] [data-bn-need-count] { color: var(--gp-good-ink); }
 [data-bn-need-label] { font-size: var(--gp-text-sm); color: var(--gp-text); }
 [data-bn-need-value] {
   font-size: var(--gp-text-sm);
@@ -201,16 +189,11 @@ const SHEET = defineSheet(`
   white-space: nowrap;
 }
 
-/* ── The month ──────────────────────────────────────────────────────────
-   The four figures the old dashboard spent a full screen on, as one ruled
-   strip. Two up on a phone, four up from 40rem. */
+/* ── The month ────────────────────────────────────────────────────────── */
 [data-bn-kpi-grid] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
-}
-@media (min-width: 40rem) {
-  [data-bn-kpi-grid] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 [data-bn-kpi-card] {
   display: grid;
@@ -221,11 +204,6 @@ const SHEET = defineSheet(`
   border-block-end: 1px solid var(--gp-rule);
 }
 [data-bn-kpi-card]:nth-child(2n) { border-inline-end: none; }
-@media (min-width: 40rem) {
-  [data-bn-kpi-card] { border-block-end: none; }
-  [data-bn-kpi-card]:nth-child(2n) { border-inline-end: 1px solid var(--gp-rule); }
-  [data-bn-kpi-card]:last-child { border-inline-end: none; }
-}
 [data-bn-kpi-card] dt {
   font-size: var(--gp-text-2xs);
   color: var(--gp-text-muted);
@@ -246,17 +224,6 @@ const SHEET = defineSheet(`
   margin: 0;
   font-size: var(--gp-text-xs);
   color: var(--gp-text-muted);
-}
-[data-bn-kpi-card] [data-bn-trend='up'] { color: var(--gp-good-ink); font-weight: var(--gp-weight-semibold); }
-[data-bn-kpi-card] [data-bn-trend='down'] { color: var(--gp-dead-ink); font-weight: var(--gp-weight-semibold); }
-
-/* ── Lower deck ─────────────────────────────────────────────────────────*/
-[data-bn-deck] {
-  display: grid;
-  gap: var(--gp-space-6);
-}
-@media (min-width: 60rem) {
-  [data-bn-deck] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 [data-bn-activity-list] { list-style: none; margin: 0; padding: 0; }
@@ -304,12 +271,14 @@ const KPI_DEFS: ReadonlyArray<{
   readonly ariaLabel: string;
   readonly format: (stats: DashboardStats) => string;
   readonly meta: (stats: DashboardStats) => string | null;
+  readonly note?: string;
   readonly trend?: (stats: DashboardStats) => 'up' | 'down' | null;
 }> = [
   {
     key: 'leads',
-    label: 'Leads',
+    label: 'New leads',
     ariaLabel: 'New leads',
+    note: 'Since month start (UTC).',
     format: (s) => String(s.leads.thisMonth),
     meta: (s) =>
       s.leads.growth === null
@@ -323,18 +292,16 @@ const KPI_DEFS: ReadonlyArray<{
     label: 'Active jobs',
     ariaLabel: 'Active jobs',
     format: (s) => String(s.jobs.active),
-    meta: (s) => `${s.jobs.dueThisWeek} due this week`,
+    meta: (s) => `${s.jobs.dueThisWeek} overdue or due in the next 7 days`,
   },
   {
     key: 'revenue',
-    label: 'Revenue',
-    ariaLabel: 'Revenue',
-    // /100 like every other money read in this file (see the job rows and the
-    // unpaid/running totals below). /api/dashboard/stats computes this as
-    // SUM(jobs.total), and jobs.total is integer cents once migration 023 has
-    // run — without the divide this tile is the one place the 100x error
-    // survives the move to cents.
-    format: (s) => formatCurrency(s.revenue.thisMonth / 100),
+    label: 'Jobs marked paid',
+    ariaLabel: 'Jobs marked paid',
+    // The legacy API key sums jobs.total in cents by status and paid_at.
+    // The query reads no payment records and uses SQLite's UTC month start.
+    format: (s) => formatCents(s.revenue.thisMonth),
+    note: 'Since month start (UTC). This status does not confirm a payment.',
     meta: (s) =>
       s.revenue.growth === null
         ? null
@@ -347,7 +314,7 @@ const KPI_DEFS: ReadonlyArray<{
     label: 'Conversion',
     ariaLabel: 'Conversion rate',
     format: (s) => `${Math.round(s.conversion.rate)}%`,
-    meta: () => 'rolling 30 days',
+    meta: () => 'Leads from the last 90 days',
   },
 ];
 
@@ -366,7 +333,7 @@ const JOB_STATUS_LABELS: Readonly<Record<string, string>> = {
   in_progress: 'On site',
   completed: 'Done',
   invoiced: 'Invoiced',
-  paid: 'Paid',
+  paid: STATUS_LABELS.paid,
   cancelled: 'Cancelled',
 };
 
@@ -379,7 +346,11 @@ function section(
   const headingId = `dash-${hook}`;
   return el(
     'section',
-    { 'data-bn-panel-section': '', 'aria-labelledby': headingId },
+    {
+      'data-bn': 'record-panel',
+      'data-bn-panel-section': '',
+      'aria-labelledby': headingId,
+    },
     el(
       'header',
       {},
@@ -445,13 +416,19 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
   );
 
   // ── Run sheet ──────────────────────────────────────────────────────────
-  const runList = el('ul', { 'data-bn-runsheet': '' });
+  const runList = el('ul', {
+    'data-bn-runsheet': '',
+    'data-bn': 'record-schedule',
+  });
   const runCount = el('span', { 'data-bn-section-count': '' }, '—');
-  const runError = el('p', {
+  const runError = el('div', {
     'data-bn-run-error': '',
     role: 'alert',
-    hidden: '',
   });
+  function showRunError(message: string): void {
+    runError.toggleAttribute('data-bn-error', Boolean(message));
+    runError.textContent = message;
+  }
   const runSection = section(
     'runsheet',
     "Today's run sheet",
@@ -464,8 +441,11 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
   const needsList = el('ul', { 'data-bn-needs': '' });
   const needsSection = section('needs', 'Needs you', null, needsList);
 
-  // ── This month ─────────────────────────────────────────────────────────
-  const kpiGrid = el('dl', { 'data-bn-kpi-grid': '' });
+  // ── Business snapshot ─────────────────────────────────────────────────────────
+  const kpiGrid = el('dl', {
+    'data-bn-kpi-grid': '',
+    'data-bn': 'record-metrics',
+  });
   const kpiNodes = KPI_DEFS.map((def) => {
     const valueNode = el('dd', { 'data-bn-kpi-value': '' }, '—');
     // A `dd` (not a `span`) so each card is a valid `dl` group: one `dt`
@@ -481,11 +461,12 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
       el('dt', {}, def.label),
       valueNode,
       metaNode,
+      def.note ? el('dd', { 'data-bn-kpi-meta': '' }, def.note) : null,
     );
     kpiGrid.append(card);
     return { def, card, valueNode, metaNode };
   });
-  const monthSection = section('month', 'This month', null, kpiGrid);
+  const monthSection = section('month', 'Business snapshot', null, kpiGrid);
 
   // ── Activity ───────────────────────────────────────────────────────────
   const activityList = el('ul', { 'data-bn-activity-list': '' });
@@ -501,26 +482,16 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
 
   const root = el(
     'section',
-    {
-      'data-bn-route': 'dashboard',
-      'data-bn-overview-page': '',
-      'data-testid': 'dashboard-route',
-    },
-    el(
-      'div',
-      { 'data-bn-overview': '' },
-      header,
-      el('img', {
-        src: '/images/field.webp',
-        alt: '',
-        width: '1440',
-        height: '960',
-      }),
-    ),
+    { 'data-bn-route': 'dashboard', 'data-testid': 'dashboard-route' },
+    header,
     status,
     runSection,
-    el('div', { 'data-bn-deck': '' }, needsSection, activityCard),
-    monthSection,
+    el(
+      'div',
+      { 'data-bn': 'record-overview' },
+      el('div', { 'data-bn': 'record-stack' }, needsSection, monthSection),
+      activityCard,
+    ),
   );
 
   greeting.textContent = greetingFor(deps.auth.user()?.firstName ?? '');
@@ -537,8 +508,10 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
   // figures and the activity feed untouched.
   const jobsResource = createResource<ApiResponse<Job[]>>(
     () => deps.jobs.list({ perPage: 100 }),
-    { auto: true },
+    { auto: false },
   );
+  // One initial read and one explicit recheck per action.
+  void jobsResource.reload();
 
   const cleanups: Cleanup[] = [];
 
@@ -563,7 +536,16 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
 
       if (!stats) return;
       for (const { def, valueNode, metaNode, card } of kpiNodes) {
-        valueNode.textContent = def.format(stats);
+        const value = def.format(stats);
+        // Keep cents in a narrow two-column strip. Longer sums use the
+        // same tabular amount as the open-work list.
+        if (def.key === 'revenue' && value.length > 7) {
+          valueNode.replaceChildren(
+            el('span', { 'data-bn-need-value': '' }, value),
+          );
+        } else {
+          valueNode.textContent = value;
+        }
         const metaText = def.meta(stats);
         metaNode.textContent = metaText ?? '';
         const trend = def.trend?.(stats) ?? null;
@@ -583,17 +565,27 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
      attention" counts re-render from the reloaded list, so the row a
      technician just started reads "On site" without leaving the page. */
   cleanups.push(
-    onRowAction(runList, (action, id) => {
+    onRowAction(runList, async (action, id) => {
       if (action !== 'start' && action !== 'finish') return;
-      runError.setAttribute('hidden', '');
-      void deps.jobs
-        .update(id, jobTransition(action))
-        .then(() => jobsResource.reload())
-        .catch((err: unknown) => {
-          runError.textContent =
-            err instanceof Error ? err.message : `Could not ${action} job.`;
-          runError.removeAttribute('hidden');
-        });
+      if (runList.hasAttribute('aria-busy')) return;
+      const job = jobsResource.data()?.data.find((row) => row.id === id);
+      if (!job) return;
+      runList.setAttribute('aria-busy', 'true');
+      for (const button of runList.querySelectorAll('button')) {
+        button.setAttribute('aria-disabled', 'true');
+      }
+      showRunError('');
+      try {
+        await deps.jobs.update(id, jobTransition(action, job));
+      } catch {
+        const label = action === 'start' ? 'Start' : 'Finish';
+        showRunError(
+          `Could not confirm ${label} for ${job.jobNumber || 'this job'}. Check the schedule before trying again.`,
+        );
+      }
+      // A lost response can follow a successful update. Read the schedule
+      // again before offering any action, without replaying the write.
+      await jobsResource.reload();
     }),
   );
 
@@ -608,17 +600,27 @@ export function renderDashboardRoute(deps: PlatformDeps): RouteView {
         renderRunPlaceholder(needsList, 'Loading…');
         return;
       }
-      if (error && !payload) {
+      if (loading) return;
+      runList.removeAttribute('aria-busy');
+      if (error) {
         runCount.textContent = '';
-        renderRunPlaceholder(
-          runList,
-          'Could not load the schedule. Try refreshing.',
-        );
+        showRunError('Could not load the schedule. Try refreshing.');
+        clear(runList);
         renderRunPlaceholder(needsList, 'Could not load open work.');
         return;
       }
       const jobs = payload?.data ?? [];
+      const focused = runList
+        .querySelector('button:focus')
+        ?.getAttribute('data-id');
       renderRunSheet(runList, runCount, jobs, now);
+      if (focused) {
+        const rowLink = [
+          ...runList.querySelectorAll<HTMLAnchorElement>('a[data-bn-row-link]'),
+        ].find((link) => link.dataset.id === focused);
+        const nextAction = rowLink?.closest('li')?.querySelector('button');
+        (nextAction ?? rowLink)?.focus();
+      }
       renderNeeds(needsList, jobs);
     }).dispose,
   );
@@ -683,25 +685,32 @@ function renderRunSheet(
           clock(job.scheduledStart),
           el('small', {}, clock(job.scheduledEnd)),
         ),
-        el('p', { 'data-bn-run-title': '' }, job.title),
+        el(
+          'a',
+          {
+            href: `/jobs/${encodeURIComponent(job.id)}?from=today`,
+            'data-bn-row-link': '',
+            'data-id': job.id,
+          },
+          el('span', { 'data-bn-run-title': '' }, job.title),
+          el(
+            'span',
+            { 'data-bn-run-meta': '' },
+            el('span', {}, job.jobNumber),
+            where ? el('span', {}, fromHtml(GP_ICON_PIN), where) : null,
+            el('span', {}, jobValue(job)),
+          ),
+        ),
         statusBadge(job.status, label),
         runActions(job),
-        el(
-          'p',
-          { 'data-bn-run-meta': '' },
-          el('span', {}, job.jobNumber),
-          where
-            ? el('span', {}, fromHtml(GP_ICON_PIN), where)
-            : el('span', {}, ''),
-          el('span', {}, formatCurrency(job.total / 100)),
-        ),
       ),
     );
   }
+  wireJobLinks(list);
 }
 
 /** The one control a job on the sheet needs: its next step (GP-007). */
-function runActions(job: Job): HTMLElement {
+function runActions(job: Job): HTMLElement | null {
   const actions = el('div', { 'data-bn-row-actions': '' });
   if (job.status === 'scheduled') {
     actions.append(
@@ -724,13 +733,13 @@ function runActions(job: Job): HTMLElement {
       }),
     );
   }
-  return actions;
+  return actions.hasChildNodes() ? actions : null;
 }
 
 function renderNeeds(list: HTMLElement, jobs: readonly Job[]): void {
   clear(list);
   const toInvoice = jobs.filter((j) => j.status === 'completed');
-  const unpaid = jobs.filter((j) => j.status === 'invoiced');
+  const invoiced = jobs.filter((j) => j.status === 'invoiced');
   const running = jobs.filter((j) => j.status === 'in_progress');
 
   const rows: Array<{
@@ -744,18 +753,16 @@ function renderNeeds(list: HTMLElement, jobs: readonly Job[]): void {
     rows.push({
       count: toInvoice.length,
       label: 'finished, not invoiced',
-      value: formatCurrency(
-        toInvoice.reduce((sum, j) => sum + j.total, 0) / 100,
-      ),
+      value: formatCents(toInvoice.reduce((sum, j) => sum + j.total, 0)),
       tone: 'good',
       href: '/jobs',
     });
   }
-  if (unpaid.length > 0) {
+  if (invoiced.length > 0) {
     rows.push({
-      count: unpaid.length,
-      label: 'invoiced, awaiting payment',
-      value: formatCurrency(unpaid.reduce((sum, j) => sum + j.total, 0) / 100),
+      count: invoiced.length,
+      label: 'invoiced, no paid mark',
+      value: formatCents(invoiced.reduce((sum, j) => sum + j.total, 0)),
       tone: 'move',
       href: '/jobs',
     });
@@ -764,7 +771,7 @@ function renderNeeds(list: HTMLElement, jobs: readonly Job[]): void {
     rows.push({
       count: running.length,
       label: 'on site right now',
-      value: formatCurrency(running.reduce((sum, j) => sum + j.total, 0) / 100),
+      value: formatCents(running.reduce((sum, j) => sum + j.total, 0)),
       tone: 'move',
       href: '/jobs',
     });
@@ -807,10 +814,14 @@ function renderActivity(list: HTMLElement, entries: ActivityEntry[]): void {
     return;
   }
   for (const entry of entries) {
-    const actor =
-      entry.first_name && entry.last_name
-        ? `${entry.first_name} ${entry.last_name}`
-        : 'System';
+    const actor = [entry.first_name, entry.last_name]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    const action =
+      entry.entity_type === 'job' && entry.action === 'paid'
+        ? 'marked paid'
+        : entry.action.replaceAll('_', ' ');
     const item = el(
       'li',
       { 'data-bn-activity-item': '' },
@@ -818,7 +829,7 @@ function renderActivity(list: HTMLElement, entries: ActivityEntry[]): void {
       el(
         'span',
         { 'data-bn-activity-text': '' },
-        `${capitalize(entry.entity_type)} ${entry.action} by ${actor}`,
+        `${capitalize(entry.entity_type.replaceAll('_', ' '))} ${action}${actor ? ` by ${actor}` : ''}`,
       ),
       el(
         'time',

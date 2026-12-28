@@ -30,7 +30,11 @@ export interface ChangeOrdersApi {
   }): Promise<{ data: ChangeOrder[] }>;
   get(id: string): Promise<{ data: ChangeOrder }>;
   propose(payload: ProposeChangeOrder): Promise<{ data: ChangeOrder }>;
-  approve(id: string, note?: string): Promise<{ data: ChangeOrder }>;
+  approve(
+    id: string,
+    note: string,
+    expectedJobTotal: number,
+  ): Promise<{ data: ChangeOrder }>;
   reject(id: string, note?: string): Promise<{ data: ChangeOrder }>;
 }
 
@@ -44,8 +48,18 @@ export function createChangeOrdersApi(api: ApiClient): ChangeOrdersApi {
     },
     get: (id) => api.get(`/api/change-orders/${id}`),
     propose: (payload) => api.post('/api/change-orders', payload),
-    approve: (id, note = '') =>
-      api.post(`/api/change-orders/${id}/approve`, { note }),
+    // Older APIs would silently discard a new field on /approve. Never
+    // retry there when this reviewed endpoint is unavailable.
+    approve: (id, note, expectedJobTotal) => {
+      if (!Number.isSafeInteger(expectedJobTotal) || expectedJobTotal < 0)
+        return Promise.reject(
+          new Error('Review a valid job total before approving.'),
+        );
+      return api.post(`/api/change-orders/${id}/approve/reviewed`, {
+        note,
+        expectedJobTotal,
+      });
+    },
     reject: (id, note = '') =>
       api.post(`/api/change-orders/${id}/reject`, { note }),
   };

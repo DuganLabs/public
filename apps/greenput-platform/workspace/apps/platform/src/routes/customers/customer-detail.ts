@@ -23,11 +23,17 @@ import {
   type Job,
   type PreferredContact,
 } from '@greenput/shared/models';
-import { formatPhone } from '@greenput/shared/utils';
+import {
+  addressLine,
+  contactFields,
+  CONTACT_LABELS,
+} from '../shared/contact.js';
 import type { PlatformDeps } from '../../deps.js';
 import type { CustomerPatch } from '../../api/customers.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
-import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
+import { formatRelativeTime } from '../../lib/format.js';
+import { jobValue, STATUS_LABELS, wireJobLinks } from '../jobs/jobs.js';
+import { markedJobSummary } from './customers.js';
 import { statusBadge } from '../shared/badge.js';
 import {
   canDeleteRecords,
@@ -83,7 +89,8 @@ export function renderCustomerDetailRoute(
     loading: resource.loading,
     error: resource.error,
     heading: fullName,
-    subheading: (c) => c.company ?? '',
+    subheading: (c) => c.company?.trim() ?? '',
+    subheadingKey: 'company',
     fields: FIELDS,
     buildEditForm: buildCustomerForm,
     onSave: async (customer, draft) => {
@@ -132,13 +139,6 @@ function fullName(c: Customer): string {
   return `${c.firstName} ${c.lastName}`;
 }
 
-function addressLine(address: Address): string {
-  const line1 = address.street.trim();
-  const line2 = [address.city, address.state].filter(Boolean).join(', ');
-  const line3 = [line2, address.zip].filter(Boolean).join(' ');
-  return [line1, line3].filter(Boolean).join('\n') || '—';
-}
-
 function dateLabel(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
     month: 'short',
@@ -147,25 +147,8 @@ function dateLabel(iso: string): string {
   });
 }
 
-/** `in_progress` → `In progress`. */
-function statusLabel(status: string): string {
-  const words = status.replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 const FIELDS: readonly DetailField<Customer>[] = [
-  { key: 'email', label: 'Email', value: (c) => c.contact.email || '—' },
-  {
-    key: 'phone',
-    label: 'Phone',
-    value: (c) => formatPhone(c.contact.phone) || '—',
-  },
-  {
-    key: 'preferredContact',
-    label: 'Preferred contact',
-    value: (c) => c.contact.preferredContact,
-  },
-  { key: 'company', label: 'Company', value: (c) => c.company || '—' },
+  ...contactFields,
   {
     key: 'address',
     label: 'Service address',
@@ -173,21 +156,8 @@ const FIELDS: readonly DetailField<Customer>[] = [
   },
   {
     key: 'lifetime',
-    label: 'Lifetime value',
-    // The stored counters are only advanced by the paid path, so a customer
-    // whose jobs are all still open would read "$0 · 0 jobs" beside a job
-    // history that plainly disagrees. Read the history the API just sent
-    // when it is the larger number; the counters stay authoritative once
-    // history has aged out of the detail read.
-    value: (c) => {
-      const jobs = c.jobs ?? [];
-      const count = Math.max(c.jobCount, jobs.length);
-      const value = Math.max(
-        c.totalJobValue,
-        jobs.reduce((sum, j) => sum + (j.total ?? 0), 0),
-      );
-      return `${formatCurrency(value / 100)} · ${count} job${count === 1 ? '' : 's'}`;
-    },
+    label: 'Jobs marked paid',
+    value: markedJobSummary,
   },
   {
     key: 'consent',
@@ -208,7 +178,12 @@ const FIELDS: readonly DetailField<Customer>[] = [
       dd.append(timeCell(c.createdAt, formatRelativeTime(c.createdAt)));
     },
   },
-  { key: 'notes', label: 'Notes', value: (c) => c.notes || '—', span: true },
+  {
+    key: 'notes',
+    label: 'Notes',
+    value: (c) => c.notes?.trim() || null,
+    span: true,
+  },
 ];
 
 const JOB_COLUMNS: readonly TableColumn<Job>[] = [
@@ -216,14 +191,15 @@ const JOB_COLUMNS: readonly TableColumn<Job>[] = [
     key: 'job',
     label: 'Job',
     value: (job) => `${job.jobNumber} ${job.title}`,
+    href: (job) => `/jobs/${job.id}?from=customer`,
     cell: (job, td) => fill(td, ...twoLines(job.jobNumber, job.title)),
   },
   {
     key: 'status',
     label: 'Status',
-    value: (job) => statusLabel(job.status),
+    value: (job) => STATUS_LABELS[job.status],
     cell: (job, td) =>
-      fill(td, statusBadge(job.status, statusLabel(job.status))),
+      fill(td, statusBadge(job.status, STATUS_LABELS[job.status])),
   },
   {
     key: 'scheduled',
@@ -235,7 +211,7 @@ const JOB_COLUMNS: readonly TableColumn<Job>[] = [
   {
     key: 'total',
     label: 'Total',
-    value: (job) => formatCurrency(job.total / 100),
+    value: jobValue,
     align: 'end',
   },
 ];
@@ -252,6 +228,7 @@ function jobHistory(jobs: readonly Job[]): HTMLElement {
     caption: 'Job history',
     emptyMessage: 'No jobs yet.',
   });
+  wireJobLinks(host);
   return el(
     'section',
     {
@@ -259,6 +236,7 @@ function jobHistory(jobs: readonly Job[]): HTMLElement {
       'aria-labelledby': 'customer-detail-jobs-heading',
     },
     el('h2', { id: 'customer-detail-jobs-heading' }, 'Job history'),
+    el('p', {}, 'Verify customer payments separately.'),
     host,
   );
 }
@@ -333,7 +311,7 @@ function buildCustomerForm(customer: Customer): DetailEditForm<CustomerDraft> {
     'data-testid': 'customer-detail-form-preferredContact',
   }) as HTMLSelectElement;
   for (const value of PREFERRED_CONTACTS) {
-    preferred.append(el('option', { value }, value));
+    preferred.append(el('option', { value }, CONTACT_LABELS[value]));
   }
   preferred.value = draft.preferredContact;
   cleanups.push(

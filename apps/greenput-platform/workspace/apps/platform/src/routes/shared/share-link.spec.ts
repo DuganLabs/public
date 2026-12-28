@@ -51,6 +51,9 @@ describe('mountShareLink', () => {
       'Invoice link ready to share',
     );
     expect(mount.element.hasAttribute('hidden')).toBe(false);
+    expect(
+      mount.element.querySelector('[data-testid="share-close"]'),
+    ).toBeNull();
     expect(q(mount.element, 'share-heading').textContent).toBe(
       'Invoice link ready to share',
     );
@@ -102,6 +105,37 @@ describe('mountShareLink', () => {
     );
     expect(document.activeElement).toBe(q(mount.element, 'share-url'));
   });
+
+  it.each([true, false])(
+    'ignores a late copy response for a different link, success %s',
+    async (ok) => {
+      let finish!: () => void;
+      stubClipboard(
+        vi.fn().mockImplementation(
+          () =>
+            new Promise<void>((resolve, reject) => {
+              finish = () => (ok ? resolve() : reject(new Error('denied')));
+            }),
+        ),
+      );
+      const mount = mountShareLink({ testId: 'share' });
+      dispose = mount.dispose;
+      document.body.append(mount.element);
+      mount.show(
+        { url: 'https://example.invalid/first', message: 'First' },
+        'First',
+      );
+      q(mount.element, 'share-copy-url').click();
+      mount.show(
+        { url: 'https://example.invalid/second', message: 'Second' },
+        'Second',
+      );
+      finish();
+      await tick();
+      expect(q(mount.element, 'share-status').textContent).toBe('');
+      expect(document.activeElement).not.toBe(q(mount.element, 'share-url'));
+    },
+  );
 
   it('states the expiry for a single-use link', () => {
     const mount = mountShareLink({ testId: 'share' });

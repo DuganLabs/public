@@ -14,13 +14,14 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
-import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
+import { formatCents, formatRelativeTime } from '../../lib/format.js';
 import { buildPanel } from '../shared/panel.js';
 import { field as formField } from '../shared/field.js';
 import {
   fill,
   mountTable,
   timeCell,
+  twoLines,
   type TableColumn,
 } from '../shared/table.js';
 import { mountPagination, DEFAULT_PER_PAGE } from '../shared/pagination.js';
@@ -57,7 +58,7 @@ const EMPTY_FORM: FormState = {
 export function renderCustomersRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
 
-  const search = signal('');
+  let search = '';
   const showPanel = signal(false);
   const form = signal<FormState>(EMPTY_FORM);
   const submitting = signal(false);
@@ -66,19 +67,39 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
   const cleanups: Cleanup[] = [];
 
   const page = signal(1);
+  // A new search changes the filter and resets the page together. Issue one
+  // read for that pair, including when returning from a later page.
   const resource = createResource<ApiResponse<Customer[]>>(
-    () =>
-      deps.customers.list({
-        page: page(),
-        ...(search() ? { q: search() } : {}),
-      }),
-    { auto: true },
+    async () => {
+      const requested = page.peek();
+      const result = await deps.customers.list({
+        page: requested,
+        ...(search ? { q: search } : {}),
+      });
+      if (
+        !Array.isArray(result.data) ||
+        (result.meta && result.meta.page !== requested)
+      )
+        throw new Error('Customer page unavailable.');
+      return result;
+    },
+    { auto: false },
   );
+  void resource.reload();
+  let focusFrom: Element | null = null;
+  function loadPage(next: number): void {
+    focusFrom = document.activeElement;
+    page.set(next);
+    void resource.reload();
+  }
   const pager = mountPagination({
     page,
-    total: () => resource.data()?.meta?.total ?? 0,
+    total: () =>
+      resource.loading() || resource.error()
+        ? 0
+        : (resource.data()?.meta?.total ?? 0),
     perPage: DEFAULT_PER_PAGE,
-    onPage: (next) => page.set(next),
+    onPage: loadPage,
     testId: 'customers',
     label: 'Customer pages',
     noun: 'customers',
@@ -112,9 +133,12 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
       'div',
       {},
       el('h1', {}, 'Customers'),
-      el('p', {}, 'Everyone you have done work for, ranked by lifetime value.'),
+      el(
+        'p',
+        {},
+        'Totals include only jobs marked paid. Verify customer payments separately.',
+      ),
     ),
-    newButton,
   );
 
   // ── toolbar ────────────────────────────────────────────────────────────
@@ -127,8 +151,9 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
   }) as HTMLInputElement;
   cleanups.push(
     on(searchInput, 'input', () => {
+      focusFrom = null;
+      search = searchInput.value;
       page.set(1);
-      search.set(searchInput.value);
       void resource.reload();
     }),
   );
@@ -136,21 +161,31 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
     'div',
     { 'data-bn-toolbar': '' },
     el('div', { 'data-bn-search': '' }, searchInput),
+    newButton,
   );
 
   // ── content slots ──────────────────────────────────────────────────────
   const tableWrap = el('div', { 'data-bn-table-wrap': '' });
 
-  const empty = el(
-    'p',
-    { 'data-bn-empty': '', hidden: true },
-    'No customers yet. Create one to get started.',
-  );
+  const empty = el('p', { 'data-bn-empty': '', role: 'status', hidden: true });
   const errorNode = el('p', {
     'data-bn-error': '',
     role: 'alert',
     hidden: true,
   });
+  const retry = el('button', {
+    type: 'button',
+    'data-bn-button': '',
+    'data-bn-variant': 'secondary',
+    'data-testid': 'customers-retry',
+    hidden: true,
+  });
+  cleanups.push(
+    on(retry, 'click', () => {
+      if (!resource.loading.peek())
+        loadPage(resource.error.peek() ? page.peek() : 1);
+    }),
+  );
   const loadingNode = el(
     'p',
     { 'data-bn-loading': '', role: 'status', hidden: true },
@@ -222,26 +257,60 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
       if (open) {
         content.append(panel.element);
       } else {
-        content.append(loadingNode, errorNode, empty, tableWrap, pager.element);
+        content.append(
+          loadingNode,
+          errorNode,
+          empty,
+          retry,
+          tableWrap,
+          pager.element,
+        );
       }
     }).dispose,
   );
 
   cleanups.push(
     effect(() => {
-      const list = resource.data()?.data ?? [];
       const isLoading = resource.loading();
-      const err = resource.error();
-
-      toggle(loadingNode, isLoading && list.length === 0);
-      toggle(errorNode, err !== null);
-      if (err)
-        errorNode.textContent = `Could not load customers: ${err.message}`;
-
+      const failed = !isLoading && resource.error() !== null;
+      // createResource retains the last successful response. A stale row
+      // would lead straight to the wrong customer's job and billing history.
+      const list = isLoading || failed ? [] : (resource.data()?.data ?? []);
       const hasData = list.length > 0;
-      toggle(empty, !isLoading && err === null && !hasData);
+      const noResults = !isLoading && !failed && !hasData;
+      const missingPage = noResults && page.peek() > 1;
+      toggle(loadingNode, isLoading);
+      toggle(errorNode, failed);
+      errorNode.textContent = failed
+        ? 'Could not load customers. Try again.'
+        : '';
+      toggle(empty, noResults);
+      empty.textContent = !noResults
+        ? ''
+        : missingPage
+          ? 'There are no customers on this page.'
+          : search
+            ? 'No customers match. Try a different search.'
+            : 'No customers yet. Create one to get started.';
+      toggle(retry, failed || missingPage);
+      retry.textContent = missingPage ? 'Show first page' : 'Retry';
       toggle(tableWrap, hasData);
-      mountTable(tableWrap, { columns: COLUMNS, rows: list });
+      if (hasData) mountTable(tableWrap, { columns: COLUMNS, rows: list });
+      else clear(tableWrap);
+      if (isLoading || !focusFrom) return;
+      // Only move focus after a page or retry action. Never interrupt someone
+      // who moved on to another control while the response was pending.
+      const origin = focusFrom;
+      focusFrom = null;
+      if (
+        document.activeElement !== origin &&
+        document.activeElement !== document.body
+      )
+        return;
+      const first = tableWrap.querySelector<HTMLAnchorElement>(
+        'a[data-bn-row-link]',
+      );
+      (first ?? (retry.hidden ? searchInput : retry)).focus();
     }).dispose,
   );
 
@@ -252,6 +321,23 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
       for (const fn of cleanups) fn();
     },
   };
+}
+
+// Only the mark-paid action increments these counters. Job history also
+// includes open and cancelled work, and cannot stand in for these totals.
+export function markedJobSummary({
+  totalJobValue,
+  jobCount,
+}: Customer): string {
+  if (
+    !Number.isSafeInteger(totalJobValue) ||
+    totalJobValue < 0 ||
+    !Number.isSafeInteger(jobCount) ||
+    jobCount < 0 ||
+    (jobCount === 0 && totalJobValue !== 0)
+  )
+    return 'Unknown';
+  return `${formatCents(totalJobValue)} · ${jobCount} job${jobCount === 1 ? '' : 's'}`;
 }
 
 const COLUMNS: readonly TableColumn<Customer>[] = [
@@ -272,33 +358,28 @@ const COLUMNS: readonly TableColumn<Customer>[] = [
   {
     key: 'contact',
     label: 'Contact',
-    value: (c) => c.contact.email || '—',
-    cell: (c, td) =>
+    value: (c) => c.contact.email || formatPhone(c.contact.phone) || '—',
+    cell: ({ contact }, td) => {
+      const phone = formatPhone(contact.phone);
+      // The narrow record grid pairs the Contact label with one value.
       fill(
         td,
-        el('div', {}, c.contact.email || '—'),
         el(
           'div',
-          { 'data-bn-secondary': '' },
-          formatPhone(c.contact.phone) || '—',
+          {},
+          ...twoLines(
+            contact.email || phone || '—',
+            contact.email ? phone : undefined,
+          ),
         ),
-      ),
+      );
+    },
   },
   {
     key: 'lifetime',
-    label: 'Lifetime',
-    value: (c) => formatCurrency(c.totalJobValue / 100),
+    label: 'Jobs marked paid',
+    value: markedJobSummary,
     align: 'end',
-    cell: (c, td) =>
-      fill(
-        td,
-        formatCurrency(c.totalJobValue / 100),
-        el(
-          'span',
-          { 'data-bn-secondary': '' },
-          ` · ${c.jobCount} job${c.jobCount === 1 ? '' : 's'}`,
-        ),
-      ),
   },
   {
     key: 'lastSeen',

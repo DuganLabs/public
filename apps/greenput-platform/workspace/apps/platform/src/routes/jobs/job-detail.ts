@@ -9,8 +9,8 @@
  * `deps.jobs.update(id, patch)` with only the fields that changed —
  * `address` nested, the two schedule fields as UTC ISO built from the
  * `datetime-local` inputs, `assignedTo: null` to unassign (GP-034), and
- * `actualStart` / `actualEnd` stamped alongside a status moved to
- * in_progress / completed so the Technicians report can time the job.
+ * `actualStart` / `actualEnd` recorded on first Start / Finish. Reopening
+ * preserves the recorded interval, including a direct finish with no start.
  *
  * A new schedule rebooks the job's `job_slots` server-side in one batch
  * (GP-104); when every lane is taken the API answers 409 `SLOT_TAKEN` and
@@ -20,8 +20,8 @@
  * and office and up record the homeowner's answer.
  */
 
-import { computed } from '@basenative/runtime';
-import { createResource } from '@basenative/fetch';
+import { computed, effect } from '@basenative/runtime';
+import { createResource, isApiError } from '@basenative/fetch';
 import {
   JOB_STATUSES,
   canPatchJobStatus,
@@ -55,13 +55,16 @@ import { mountEntitySelect } from '../shared/entity-select.js';
 import { messageAction } from '../shared/conversation.js';
 import { SHARE_LINK_SHEET, mountShareLink } from '../shared/share-link.js';
 import { mountTable, timeCell, type TableColumn } from '../shared/table.js';
+import { jobTransition } from './job-transition.js';
 import { mountJobChangeOrders } from './job-change-orders.js';
 import type { RouteView } from '../types.js';
 import {
   SHARE_HEADING,
   STATUS_LABELS,
-  jobValue,
   isAssignable,
+  jobsPage,
+  jobsPageSearch,
+  jobValue,
   userLabel,
 } from './jobs.js';
 
@@ -87,13 +90,30 @@ export function renderJobDetailRoute(
   params: { id: string },
 ): RouteView {
   const { id } = params;
+  const search = jobsPageSearch(jobsPage(window.location.search));
+  const jobsPath = '/jobs' + search;
+  const origin = new URLSearchParams(window.location.search).get('from');
+  const fromCustomer = origin === 'customer';
+  const fragment = '#job-' + encodeURIComponent(id);
   adoptSheet(SHARE_LINK_SHEET);
   const cleanups: Cleanup[] = [];
 
-  const resource = createResource<{ data: Job }>(() => deps.jobs.get(id), {
-    auto: true,
-  });
-  const row = computed<Job | undefined>(() => resource.data()?.data);
+  const resource = createResource<{ data: Job }>(
+    async () => {
+      const result = await deps.jobs.get(id);
+      if (result?.data?.id !== id)
+        throw new Error('Could not verify the requested job.');
+      return result;
+    },
+    {
+      auto: false,
+    },
+  );
+  void resource.reload();
+  // A failed recheck must retire the old amount and its decision actions.
+  const row = computed<Job | undefined>(() =>
+    resource.error() ? undefined : resource.data()?.data,
+  );
 
   // The team, so the Technician field can print a name: a Job carries only
   // `assignedTo` (GP-034). Unfiltered — a teammate whose role changed since
@@ -108,7 +128,7 @@ export function renderJobDetailRoute(
         (usersResource.data()?.data ?? []).map((u) => [u.id, userLabel(u)]),
       ),
   );
-  // The workspace, for its public site address: "Copy invoice link" builds
+  // The workspace, for its public site address: "Show invoice link" builds
   // the same URL the API answered when the job was invoiced, from the slug
   // the workspace record carries — never reconstructed (GP-008).
   const workspaceResource = createResource<{ data: Workspace }>(
@@ -123,10 +143,24 @@ export function renderJobDetailRoute(
   });
   cleanups.push(changeOrders.dispose);
 
-  const share = mountShareLink({ testId: 'job-detail-share' });
-  cleanups.push(share.dispose);
+  const share = mountShareLink({
+    testId: 'job-detail-share',
+    close: {
+      label: 'Close invoice link',
+      returnFocus() {
+        // The detail frame can replace its actions while the card is open.
+        const target =
+          detail.element.querySelector<HTMLButtonElement>(
+            'button[data-action="show-invoice-link"]',
+          ) ?? detail.element.querySelector<HTMLAnchorElement>('nav a');
+        target?.focus();
+        target?.scrollIntoView({ block: 'center' });
+      },
+    },
+  });
+  cleanups.push(share.hide, share.dispose);
 
-  const copyInvoiceLink = (job: Job): void => {
+  const showInvoiceLink = (job: Job): void => {
     const ws = workspaceResource.data()?.data;
     const origin = ws
       ? publicSiteOrigin(ws, tenantDomainForHostname(window.location.hostname))
@@ -143,20 +177,85 @@ export function renderJobDetailRoute(
         jobTitle: job.title,
       }),
       SHARE_HEADING,
+      `Job ${job.jobNumber}`,
     );
+    share.focusLink();
   };
 
   const fields: readonly DetailField<Job>[] = [
     {
       key: 'status',
       label: 'Status',
+      section: 'Billing',
+      summary: 'status',
       value: (job) => STATUS_LABELS[job.status],
       cell: (job, dd) => {
         dd.textContent = '';
         dd.append(statusBadge(job.status, STATUS_LABELS[job.status]));
       },
     },
-    { key: 'jobNumber', label: 'Job number', value: (job) => job.jobNumber },
+    {
+      key: 'total',
+      label: 'Job value',
+      summary: 'value',
+      value: jobValue,
+    },
+    {
+      key: 'invoicing',
+      label: 'Invoicing',
+      value: () => 'Not yet invoiced',
+      cell: (job, dd) => {
+        const facts = billingFacts(job);
+        if (facts.length) dd.replaceChildren(...facts);
+
+        if (
+          deps.auth.user()?.role !== 'owner' ||
+          (job.status !== 'invoiced' && job.status !== 'paid')
+        )
+          return;
+        // A full document GET uses the existing API session even if this job
+        // predates public share links. An absolute URL also avoids SPA routing
+        // when the dev server proxies /api on the app origin.
+        const path = deps.api.resolveUrl(
+          `/api/jobs/${encodeURIComponent(job.id)}/invoice`,
+        );
+        dd.append(
+          el(
+            'a',
+            {
+              href: new URL(path, window.location.origin).href,
+              referrerpolicy: 'no-referrer',
+              'data-bn-button': '',
+              'data-bn-variant': 'secondary',
+              'data-testid': 'job-detail-private-invoice',
+            },
+            'Open private invoice',
+          ),
+        );
+      },
+    },
+    {
+      key: 'scheduled',
+      label: 'Appointment time',
+      section: 'Visit',
+      value: scheduleLabel,
+      cell: (job, dd) => {
+        dd.textContent = '';
+        if (job.status === 'cancelled') dd.append('Cancelled · ');
+        dd.append(timeCell(job.scheduledStart, scheduleLabel(job)));
+      },
+    },
+    {
+      key: 'work',
+      label: 'Recorded work',
+      value: (job) => {
+        if (job.status === 'in_progress') return 'Work is still open.';
+        if (job.status === 'scheduled' || job.status === 'cancelled')
+          return '—';
+        return 'Work time unavailable.';
+      },
+      cell: recordedWork,
+    },
     {
       key: 'technician',
       label: 'Technician',
@@ -165,17 +264,15 @@ export function renderJobDetailRoute(
         'Unassigned',
     },
     {
-      key: 'scheduled',
-      label: 'Scheduled',
-      value: scheduleLabel,
-      cell: (job, dd) => {
-        dd.textContent = '';
-        dd.append(timeCell(job.scheduledStart, scheduleLabel(job)));
-      },
+      key: 'address',
+      label: 'Service address',
+      section: 'Job details',
+      value: (job) => addressLine(job.address),
     },
     {
       key: 'customer',
       label: 'Customer',
+      summary: 'link',
       value: () => 'Open customer',
       cell: (job, dd) => {
         dd.textContent = '';
@@ -187,6 +284,7 @@ export function renderJobDetailRoute(
     {
       key: 'opportunity',
       label: 'Opportunity',
+      summary: 'link',
       value: () => 'Open opportunity',
       cell: (job, dd) => {
         dd.textContent = '';
@@ -200,28 +298,8 @@ export function renderJobDetailRoute(
       },
     },
     {
-      key: 'address',
-      label: 'Service address',
-      value: (job) => addressLine(job.address),
-    },
-    {
-      key: 'total',
-      label: 'Total',
-      value: jobValue,
-    },
-    {
-      key: 'invoicing',
-      label: 'Invoicing',
-      value: () => 'Not yet invoiced',
-      cell: (job, dd) => {
-        const facts = billingFacts(job);
-        dd.textContent = facts.length ? '' : 'Not yet invoiced';
-        dd.append(...facts);
-      },
-    },
-    {
       key: 'notes',
-      label: 'Notes',
+      label: 'Job notes',
       value: (job) => job.notes || '—',
       span: true,
     },
@@ -230,29 +308,74 @@ export function renderJobDetailRoute(
   const detail = mountDetail<Job, JobDraft>({
     id: 'job-detail',
     noun: 'job',
-    back: { href: '/jobs', label: 'Jobs' },
+    back:
+      origin === 'today'
+        ? { href: '/dashboard' + fragment, label: 'Today' }
+        : {
+            href:
+              search || !window.location.search
+                ? jobsPath + fragment
+                : jobsPath,
+            label: 'Jobs',
+          },
     row,
     loading: resource.loading,
     error: resource.error,
     heading: (job) => job.title,
     subheading: (job) => job.jobNumber,
+    subheadingKey: 'jobNumber',
     fields,
-    buildEditForm: (job) =>
-      buildJobForm(job, async () => {
+    buildEditForm: (job) => {
+      // The copyable message includes the current title. Retire it before
+      // editing so saving cannot restore the previous job's description.
+      share.hide();
+      return buildJobForm(job, async () => {
         const { data } = await deps.workspace.listUsers();
         return { data: data.filter(isAssignable) };
-      }),
+      });
+    },
     onSave: async (job, draft) => {
       const patch = jobPatch(job, draft);
-      if (Object.keys(patch).length > 0) await deps.jobs.update(id, patch);
-      await resource.reload();
+      let uncertain = false;
+      try {
+        if (Object.keys(patch).length > 0) await deps.jobs.update(id, patch);
+      } catch (err) {
+        // A refused slot leaves the draft editable. A timeout or lost reply
+        // may already have changed the job, so only read it back, never retry.
+        if (
+          isApiError(err) &&
+          err.status >= 400 &&
+          err.status < 500 &&
+          err.status !== 408
+        )
+          throw err;
+        uncertain = true;
+      }
+      const latest = (await resource.reload())?.data;
+      if (!latest)
+        return {
+          warning:
+            'Could not verify the save. Reload the job before trying again.',
+        };
+      if (
+        uncertain ||
+        (patch.status && latest.status !== patch.status) ||
+        (patch.scheduledStart &&
+          iso(latest.scheduledStart) !== patch.scheduledStart) ||
+        (patch.scheduledEnd && iso(latest.scheduledEnd) !== patch.scheduledEnd)
+      ) {
+        return {
+          warning: `Could not confirm the save. Current status is ${STATUS_LABELS[latest.status]}. Review the job before editing again.`,
+        };
+      }
+      return undefined;
     },
     canDelete: () => canDeleteRecords(deps.auth.user()?.role),
     deleteDescription: (job) =>
       `${job.jobNumber} ${job.title} and its line items are removed and its calendar time is freed. This cannot be undone.`,
     onDelete: async () => {
       await deps.jobs.delete(id);
-      void deps.router.navigate('/jobs');
+      void deps.router.navigate(jobsPath);
     },
     actions: (job) => {
       // Message: the room about this job, opened or started (GP-055).
@@ -281,11 +404,12 @@ export function renderJobDetailRoute(
           type: 'button',
           'data-bn-button': '',
           'data-bn-variant': 'secondary',
+          'data-action': 'show-invoice-link',
           'data-testid': 'job-detail-invoice-link',
         },
-        'Copy invoice link',
+        'Show invoice link',
       );
-      cleanups.push(on(button, 'click', () => copyInvoiceLink(job)));
+      cleanups.push(on(button, 'click', () => showInvoiceLink(job)));
       return [message.element, button];
     },
     sections: (job) => {
@@ -293,6 +417,22 @@ export function renderJobDetailRoute(
       return [share.element, lineItems(job.lineItems), changeOrders.element];
     },
   });
+
+  if (fromCustomer) {
+    // Derive the destination from the verified job, never a caller-supplied ID.
+    const back = detail.element.querySelector<HTMLAnchorElement>('nav a');
+    if (back)
+      cleanups.push(
+        effect(() => {
+          const job = row();
+          back.href = job?.customerId
+            ? `/customers/${encodeURIComponent(job.customerId)}#job-${id}`
+            : jobsPath;
+          const label = back.querySelector('[data-bn-back-label]');
+          if (label) label.textContent = job?.customerId ? 'Customer' : 'Jobs';
+        }).dispose,
+      );
+  }
 
   return {
     element: detail.element,
@@ -329,6 +469,83 @@ function jobInstant(raw?: string): number | null {
   )
     return null;
   return instant;
+}
+
+function recordedWork(job: Job, dd: HTMLElement): void {
+  // Reopening retains the previous stamps. Only a closed visit can show
+  // that interval. Appointment times never stand in for a missing endpoint.
+  if (!['completed', 'invoiced', 'paid'].includes(job.status)) return;
+  const end = jobInstant(job.actualEnd);
+  const start = jobInstant(job.actualStart);
+  const created = jobInstant(job.createdAt);
+  if (
+    end === null ||
+    (job.actualStart !== undefined && start === null) ||
+    created === null ||
+    (start ?? end) < created ||
+    (start !== null && start >= end)
+  )
+    return;
+  const stamp = (ms: number) => {
+    const date = new Date(ms);
+    const label = date.toLocaleString('en-US', {
+      timeZone: 'UTC',
+      timeZoneName: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      ...(ms % 60000 ? { second: '2-digit' } : {}),
+      ...(ms % 1000 ? { fractionalSecondDigits: 3 } : {}),
+    });
+    return timeCell(date.toISOString(), label);
+  };
+  if (start === null) {
+    dd.replaceChildren(
+      'Finish ',
+      stamp(end),
+      '\nNo start recorded. Duration unavailable.',
+    );
+    return;
+  }
+  // Elapsed milliseconds between zoned instants, including a repeated
+  // clock hour. Preserve the same precision as the HiPower work receipt.
+  const elapsed = end - start;
+  const minutes = Math.floor(elapsed / 60000);
+  const seconds = (elapsed % 60000) / 1000;
+  const unit = (value: number, name: string) =>
+    new Intl.NumberFormat('en-US', {
+      style: 'unit',
+      unit: name,
+      unitDisplay: 'long',
+    }).format(value);
+  const duration = [
+    minutes && unit(minutes, 'minute'),
+    seconds && unit(seconds, 'second'),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  // Lead with the same device-local clock as the appointment. Keep the
+  // exact UTC stamps for comparison with the customer and office receipts.
+  const from = new Date(start);
+  const to = new Date(end);
+  const local =
+    from.getTimezoneOffset() || to.getTimezoneOffset()
+      ? localInterval(from, to) + '\n'
+      : '';
+  dd.replaceChildren(
+    local,
+    el('strong', {}, duration),
+    el(
+      'span',
+      { 'data-bn': 'record-caption' },
+      '\nStart ',
+      stamp(start),
+      '\nFinish ',
+      stamp(end),
+    ),
+  );
 }
 
 // Legacy D1 datetime('now') billing values use UTC without an offset.
@@ -385,12 +602,17 @@ function billingFacts(job: Job): HTMLElement[] {
   return records;
 }
 
-/** "Apr 7, 2026, 9:30 AM – 11:30 AM"; the end carries its date when it differs. */
+/** Use the same device clock for the appointment and recorded interval. */
 export function scheduleLabel(
   job: Pick<Job, 'scheduledStart' | 'scheduledEnd'>,
 ): string {
-  const start = new Date(job.scheduledStart);
-  const end = new Date(job.scheduledEnd);
+  return localInterval(
+    new Date(job.scheduledStart),
+    new Date(job.scheduledEnd),
+  );
+}
+
+function localInterval(start: Date, end: Date): string {
   if (Number.isNaN(start.getTime())) return '—';
   const day: Intl.DateTimeFormatOptions = {
     month: 'short',
@@ -400,11 +622,33 @@ export function scheduleLabel(
   const time: Intl.DateTimeFormatOptions = {
     hour: 'numeric',
     minute: '2-digit',
+    ...(start.getSeconds() ||
+    end.getSeconds() ||
+    start.getMilliseconds() ||
+    end.getMilliseconds()
+      ? { second: '2-digit' }
+      : {}),
+    ...(start.getMilliseconds() || end.getMilliseconds()
+      ? { fractionalSecondDigits: 3 }
+      : {}),
   };
-  const from = start.toLocaleString('en-US', { ...day, ...time });
+  const zoned: Intl.DateTimeFormatOptions = {
+    ...time,
+    timeZoneName: 'shortOffset',
+  };
+  // An offset shared by both endpoints only needs printing once. A clock
+  // change can repeat a wall time, so retain both offsets when they differ.
+  const sameOffset = start.getTimezoneOffset() === end.getTimezoneOffset();
+  const from = start.toLocaleString('en-US', {
+    ...day,
+    ...(sameOffset ? time : zoned),
+  });
   if (Number.isNaN(end.getTime())) return from;
   const sameDay = start.toDateString() === end.toDateString();
-  const to = end.toLocaleString('en-US', sameDay ? time : { ...day, ...time });
+  const to = end.toLocaleString(
+    'en-US',
+    sameDay ? zoned : { ...day, ...zoned },
+  );
   return `${from} – ${to}`;
 }
 
@@ -456,9 +700,8 @@ function lineItems(items: readonly JobLineItem[]): HTMLElement {
 const iso = (value: string): string => new Date(value).toISOString();
 
 /**
- * Only what changed, nested the way `Job` is. A status moved to
- * in_progress / completed stamps `actualStart` / `actualEnd` when the job
- * has none, the same PATCH the list row's Start / Finish make.
+ * Only what changed, nested the way `Job` is. Use the same recorded
+ * interval as the Jobs list and dashboard for Start and Finish.
  */
 export function jobPatch(
   job: Job,
@@ -469,12 +712,11 @@ export function jobPatch(
   if (draft.title !== job.title) patch['title'] = draft.title;
   if (draft.notes !== job.notes) patch['notes'] = draft.notes;
   if (draft.status !== job.status) {
-    patch['status'] = draft.status;
-    if (draft.status === 'in_progress' && !job.actualStart) {
-      patch['actualStart'] = now.toISOString();
-    }
-    if (draft.status === 'completed' && !job.actualEnd) {
-      patch['actualEnd'] = now.toISOString();
+    if (draft.status === 'in_progress' || draft.status === 'completed') {
+      const action = draft.status === 'in_progress' ? 'start' : 'finish';
+      Object.assign(patch, jobTransition(action, job, now));
+    } else {
+      patch['status'] = draft.status;
     }
   }
 
@@ -577,6 +819,14 @@ function buildJobForm(
     'data-bn-input': '',
     'data-testid': 'job-detail-form-notes',
   }) as HTMLTextAreaElement;
+  const notesField = formField('Job notes', notes);
+  const hint = el(
+    'small',
+    { id: `${notes.id}-hint` },
+    'For your team. Invoice copies omit these notes.',
+  );
+  notes.setAttribute('aria-describedby', hint.id);
+  notes.before(hint);
   notes.value = draft.notes;
   cleanups.push(
     on(notes, 'input', () => {
@@ -606,7 +856,7 @@ function buildJobForm(
   };
 
   return {
-    element: el('div', {}, grid, formField('Notes', notes)),
+    element: el('div', {}, grid, notesField),
     read: () => {
       if (!draft.title.trim()) reject('title', 'Title is required.');
       const start = dateTimeLocalToIso(draft.scheduledStart);

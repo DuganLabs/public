@@ -9,7 +9,7 @@ import {
   tick,
   type FakeFetcher,
 } from '../../test/helpers.js';
-import type { PlatformDeps } from '../../deps.js';
+import { createDeps, type PlatformDeps } from '../../deps.js';
 
 const START = new Date(2026, 3, 7, 9, 30).toISOString();
 const END = new Date(2026, 3, 7, 11, 30).toISOString();
@@ -166,9 +166,13 @@ describe('renderJobDetailRoute', () => {
   async function mount(
     fake: FakeFetcher,
     role = 'owner',
+    baseUrl?: string,
+    search = '',
   ): Promise<HTMLElement> {
-    history.replaceState(null, '', '/jobs/j1');
-    const deps = buildTestDeps({ fetch: fake.fetch });
+    history.replaceState(null, '', '/jobs/j1' + search);
+    const deps = baseUrl
+      ? createDeps({ fetch: fake.fetch, baseUrl, skipGuards: true })
+      : buildTestDeps({ fetch: fake.fetch });
     signIn(deps, role);
     const view = renderJobDetailRoute(deps, { id: 'j1' });
     dispose = view.dispose;
@@ -178,6 +182,28 @@ describe('renderJobDetailRoute', () => {
     return view.element;
   }
 
+  it.each([
+    ['?page=2&next=https://example.invalid/', '/jobs?page=2#job-j1', 'Jobs'],
+    ['?from=today&next=https://example.invalid/', '/dashboard#job-j1', 'Today'],
+    ['?page=-1&from=invalid', '/jobs', 'Jobs'],
+    ['?from=customer&customerId=other', '/customers/c1#job-j1', 'Customer'],
+  ])(
+    'returns only to the local list or verified customer for %s',
+    async (search, target, label) => {
+      const fake = createFakeFetch();
+      serve(fake, job());
+      await mount(fake, 'owner', undefined, search);
+      expect(q('job-detail-back').getAttribute('href')).toBe(target);
+      expect(q('job-detail-back').textContent).toBe(label);
+      expect(
+        q('job-detail-back')
+          .querySelector('svg[aria-hidden="true"] use')
+          ?.getAttribute('href'),
+      ).toBe('#bn-icon-back');
+      expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+    },
+  );
+
   it('reads GET /api/jobs/:id and renders the fields, the technician by name and the line items', async () => {
     const fake = createFakeFetch();
     serve(fake, job());
@@ -185,7 +211,7 @@ describe('renderJobDetailRoute', () => {
 
     expect(fake.calls[0]).toMatchObject({ method: 'GET', url: '/api/jobs/j1' });
     expect(q('job-detail-heading').textContent).toBe('Panel upgrade');
-    expect(q('job-detail-back').getAttribute('href')).toBe('/jobs');
+    expect(q('job-detail-back').getAttribute('href')).toBe('/jobs#job-j1');
     expect(q('job-detail-field-jobNumber').textContent).toBe('#1001');
     expect(q('job-detail-field-technician').textContent).toBe('Sam Lee');
     expect(
@@ -217,6 +243,36 @@ describe('renderJobDetailRoute', () => {
     expect(
       document.querySelector('[data-testid="job-detail-invoice-link"]'),
     ).toBeNull();
+  });
+
+  it('groups billing, visit and related records under navigable headings with a single identifier', async () => {
+    const fake = createFakeFetch();
+    serve(fake, job({ status: 'invoiced' }));
+    const root = await mount(fake);
+    expect(root.textContent?.match(/#1001/g)).toHaveLength(1);
+    expect(q('job-detail-field-jobNumber').closest('header')).not.toBeNull();
+    const groups = root.querySelectorAll('[data-bn="record-detail"] > section');
+    expect(
+      Array.from(groups, (group) => [
+        group.querySelector('h2')?.textContent,
+        ...Array.from(group.querySelectorAll('dl dt'), (dt) => dt.textContent),
+      ]),
+    ).toEqual([
+      ['Billing', 'Status', 'Job value', 'Invoicing'],
+      ['Visit', 'Appointment time', 'Recorded work', 'Technician'],
+      [
+        'Job details',
+        'Service address',
+        'Customer',
+        'Opportunity',
+        'Job notes',
+      ],
+    ]);
+    expect(groups[0]?.contains(q('job-detail-private-invoice'))).toBe(true);
+    expect(groups[2]?.querySelectorAll('dd a[href]')).toHaveLength(2);
+    q('job-detail-edit').click();
+    await tick();
+    expect(q('job-detail-private-invoice').closest('[hidden]')).not.toBeNull();
   });
 
   it('Message opens the room that already exists for this job — nothing is created', async () => {
@@ -314,6 +370,157 @@ describe('renderJobDetailRoute', () => {
       expect(select.value).toBe(status);
     },
   );
+
+  it('explains job notes and keeps them editable after invoicing', async () => {
+    const fake = createFakeFetch();
+    const server = serve(
+      fake,
+      job({ status: 'invoiced', notes: 'Team note A' }),
+    );
+    await mount(fake);
+    q('job-detail-edit').click();
+    await tick();
+    await tick();
+    const notes = q<HTMLTextAreaElement>('job-detail-form-notes');
+    expect(
+      document.querySelector(`label[for="${notes.id}"]`)?.textContent,
+    ).toBe('Job notes');
+    const hint = document.getElementById(
+      notes.getAttribute('aria-describedby') ?? '',
+    );
+    expect(hint?.textContent).toBe(
+      'For your team. Invoice copies omit these notes.',
+    );
+    expect(notes.value).toBe('Team note A');
+    type('job-detail-form-notes', 'Team note B');
+    q('panel-submit').click();
+    await tick();
+    await tick();
+    await tick();
+    expect(server.current()).toMatchObject({
+      status: 'invoiced',
+      notes: 'Team note B',
+    });
+    expect(q('job-detail-field-notes').textContent).toContain('Team note B');
+    expect(fake.calls.find((call) => call.method === 'PATCH')?.body).toEqual({
+      notes: 'Team note B',
+    });
+  });
+
+  it.each(['completed', 'invoiced', 'paid'] as const)(
+    'keeps recorded work separate from the appointment on a %s job',
+    async (status) => {
+      const fake = createFakeFetch();
+      const visit = job({
+        status,
+        scheduledStart: '2026-04-07T14:00:00Z',
+        scheduledEnd: '2026-04-07T15:30:00Z',
+        actualStart: '2026-04-07T09:05:00-05:00',
+        actualEnd: '2026-04-07T15:28:00.000Z',
+      });
+      serve(fake, visit);
+      await mount(fake);
+      const work = q('job-detail-field-work');
+      expect(work.textContent).toContain('83 minutes');
+      expect(work.textContent).toMatch(/2:05 PM UTC.*3:28 PM UTC/s);
+      expect(
+        Array.from(work.querySelectorAll('time'), (el) => el.dateTime),
+      ).toEqual(['2026-04-07T14:05:00.000Z', '2026-04-07T15:28:00.000Z']);
+      expect(q('job-detail-field-scheduled').textContent).toBe(
+        scheduleLabel(visit),
+      );
+      if (new Date('2026-04-07T14:05:00Z').getTimezoneOffset()) {
+        expect(work.textContent).toContain(
+          scheduleLabel({
+            scheduledStart: '2026-04-07T14:05:00.000Z',
+            scheduledEnd: '2026-04-07T15:28:00.000Z',
+          }),
+        );
+      }
+      expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+    },
+  );
+
+  it('measures across a repeated hour and keeps sub-minute precision', async () => {
+    const fake = createFakeFetch();
+    serve(
+      fake,
+      job({
+        status: 'completed',
+        createdAt: '2025-10-01T12:00:00Z',
+        actualStart: '2025-11-02T01:45:00.250-04:00',
+        actualEnd: '2025-11-02T01:45:01.500-05:00',
+      }),
+    );
+    await mount(fake);
+    const work = q('job-detail-field-work').textContent;
+    expect(work).toContain('60 minutes');
+    expect(work).toContain('1.25 seconds');
+    expect(work).toMatch(/5:45:00\.250 AM UTC.*6:45:01\.500 AM UTC/s);
+  });
+
+  it.each([
+    ['2026-04-07T10:00:00Z', undefined],
+    ['2026-03-07T10:00:00Z', '2026-03-07T11:00:00Z'],
+    ['2026-04-07T10:00:00', '2026-04-07T11:00:00Z'],
+    ['2026-04-07T12:00:00Z', '2026-04-07T11:00:00Z'],
+    ['2026-04-07T10:00:00Z', '2026-04-07T10:00:00Z'],
+    ['2026-04-07T10:00:00Z', '2026-04-31T11:00:00Z'],
+    ['2026-04-07T10:00:00Z', '2099-04-07T11:00:00Z'],
+    ['2026-04-07T10:00:00Z', '2026-04-07T11:00:00.0005Z'],
+  ])(
+    'withholds unreliable work times %s – %s',
+    async (actualStart, actualEnd) => {
+      const fake = createFakeFetch();
+      serve(fake, job({ status: 'completed', actualStart, actualEnd }));
+      await mount(fake);
+      expect(q('job-detail-field-work').textContent).toBe(
+        'Work time unavailable.',
+      );
+      expect(q('job-detail-field-work').querySelector('time')).toBeNull();
+    },
+  );
+
+  it('reopens a directly finished job without inventing a start or replacing its finish', async () => {
+    const fake = createFakeFetch();
+    const server = serve(fake, job());
+    await mount(fake);
+
+    for (const status of ['completed', 'in_progress', 'completed']) {
+      q('job-detail-edit').click();
+      await tick();
+      await tick();
+      choose('job-detail-form-status', status);
+      q('panel-submit').click();
+      await tick();
+      await tick();
+      await tick();
+      expect(server.current().status).toBe(status);
+      const work = q('job-detail-field-work');
+      if (status === 'in_progress') {
+        expect(work.textContent).toBe('Work is still open.');
+        expect(work.querySelector('time')).toBeNull();
+      } else {
+        expect(work.querySelector('time')?.dateTime).toBe(
+          server.current().actualEnd,
+        );
+        expect(work.textContent).toContain(
+          'No start recorded. Duration unavailable.',
+        );
+      }
+    }
+
+    const finish = server.current().actualEnd;
+    expect(finish).toEqual(expect.any(String));
+    expect(server.current().actualStart).toBeUndefined();
+    expect(
+      fake.calls.filter((c) => c.method === 'PATCH').map((c) => c.body),
+    ).toEqual([
+      { status: 'completed', actualEnd: finish },
+      { status: 'in_progress' },
+      { status: 'completed' },
+    ]);
+  });
 
   it('Edit: reschedule, reassign and start the job — one PATCH with ISO times, the technician and the stamped actualStart', async () => {
     const fake = createFakeFetch();
@@ -428,6 +635,94 @@ describe('renderJobDetailRoute', () => {
       'true',
     );
   });
+
+  it.each([
+    [502, 'cancelled', 'Cancelled'],
+    [502, 'scheduled', 'Scheduled'],
+    [200, 'scheduled', 'Scheduled'],
+  ] as const)(
+    'rechecks a %i cancellation reply once and shows the actual %s job',
+    async (reply, status, label) => {
+      const fake = createFakeFetch();
+      let patched = false;
+      fake.respond(/\/api\/jobs\/j1$/, () => {
+        if (fake.calls.at(-1)?.method === 'PATCH') {
+          patched = true;
+          return reply === 502
+            ? new Response(null, { status: 502 })
+            : jsonResponse({ data: job({ status: 'cancelled' }) });
+        }
+        return jsonResponse({ data: patched ? job({ status }) : job() });
+      });
+      serve(fake, job());
+      const root = await mount(fake);
+      q('job-detail-edit').click();
+      await tick();
+      choose('job-detail-form-status', 'cancelled');
+      q('panel-submit').click();
+      await tick();
+      await tick();
+      expect(
+        fake.calls
+          .filter((c) => c.url.endsWith('/api/jobs/j1'))
+          .map((c) => c.method),
+      ).toEqual(['GET', 'PATCH', 'GET']);
+      expect(root.querySelector('[data-bn-panel]')).toBeNull();
+      expect(q('job-detail-notice').textContent).not.toContain(
+        'Changes saved.',
+      );
+      expect(q('job-detail-field-status').textContent).toBe(label);
+      expect(q('job-detail-field-scheduled').textContent).toBe(
+        (status === 'cancelled' ? 'Cancelled · ' : '') + scheduleLabel(job()),
+      );
+      expect(q('job-detail-error').getAttribute('role')).toBe('alert');
+      expect(q('job-detail-error').hidden).toBe(false);
+      expect(q('job-detail-error').textContent).toContain(
+        `Current status is ${label}.`,
+      );
+      q('job-detail-edit').click();
+      await tick();
+      expect(q('job-detail-error').hidden).toBe(true);
+      expect(q<HTMLSelectElement>('job-detail-form-status').value).toBe(status);
+    },
+  );
+
+  it.each(['missing', 'other job'])(
+    'retires the previous schedule and suppresses success on an invalid recheck (%s)',
+    async (result) => {
+      const fake = createFakeFetch();
+      let patched = false;
+      fake.respond(/\/api\/jobs\/j1$/, () => {
+        if (fake.calls.at(-1)?.method === 'PATCH') {
+          patched = true;
+          return jsonResponse({ data: job({ status: 'cancelled' }) });
+        }
+        if (!patched) return jsonResponse({ data: job() });
+        return result === 'missing'
+          ? new Response(null, { status: 503 })
+          : jsonResponse({ data: job({ id: 'j2', status: 'cancelled' }) });
+      });
+      serve(fake, job());
+      const root = await mount(fake);
+      q('job-detail-edit').click();
+      await tick();
+      choose('job-detail-form-status', 'cancelled');
+      q('panel-submit').click();
+      await tick();
+      await tick();
+      expect(q('job-detail-notice').textContent).not.toContain(
+        'Changes saved.',
+      );
+      expect(q('job-detail-error').textContent).toContain('Reload');
+      expect(root.querySelector('[data-bn-panel]')).toBeNull();
+      expect(
+        root.querySelector('[data-testid="job-detail-field-status"]'),
+      ).toBeNull();
+      expect(q('job-detail-edit').closest('[hidden]')).not.toBeNull();
+      expect(document.activeElement).toBe(q('job-detail-back'));
+      expect(fake.calls.filter((c) => c.method === 'PATCH')).toHaveLength(1);
+    },
+  );
 
   it("a 409 SLOT_TAKEN keeps the form open with the API's message", async () => {
     const fake = createFakeFetch();
@@ -576,7 +871,55 @@ describe('renderJobDetailRoute', () => {
     expect(records).not.toMatch(/Invalid Date|Not yet invoiced/);
   });
 
-  it('Copy invoice link on an invoiced job with a token shows the share card', async () => {
+  it.each(['invoiced', 'paid'] as const)(
+    'links the owner to the private document for a legacy %s job without a share token',
+    async (status) => {
+      const fake = createFakeFetch();
+      serve(fake, job({ status }));
+      const root = await mount(fake, 'owner', 'https://api.example.invalid');
+      const link = q<HTMLAnchorElement>('job-detail-private-invoice');
+      expect(link.tagName).toBe('A');
+      expect(link.textContent).toBe('Open private invoice');
+      expect(link.getAttribute('href')).toBe(
+        'https://api.example.invalid/api/jobs/j1/invoice',
+      );
+      expect(link.getAttribute('referrerpolicy')).toBe('no-referrer');
+      expect(
+        root.querySelector('[data-testid="job-detail-invoice-link"]'),
+      ).toBeNull();
+      expect(
+        fake.calls.every(
+          (c) => c.method === 'GET' && !c.url.endsWith('/invoice'),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it.each([
+    ['owner', 'scheduled'],
+    ['owner', 'completed'],
+    ['owner', 'cancelled'],
+    ['admin', 'invoiced'],
+    ['tech', 'paid'],
+    ['office', 'invoiced'],
+  ] as const)(
+    'hides the owner invoice action for %s on a %s job',
+    async (role, status) => {
+      const fake = createFakeFetch();
+      serve(fake, job({ status, invoiceToken: 'share-only' }));
+      const root = await mount(fake, role);
+      expect(
+        root.querySelector('[data-testid="job-detail-private-invoice"]'),
+      ).toBeNull();
+      if (status === 'invoiced' || status === 'paid') {
+        expect(q('job-detail-invoice-link').textContent).toBe(
+          'Show invoice link',
+        );
+      }
+    },
+  );
+
+  it('shows the job number and focuses the invoice link on an invoiced job', async () => {
     const fake = createFakeFetch();
     serve(
       fake,
@@ -588,16 +931,70 @@ describe('renderJobDetailRoute', () => {
     );
     await mount(fake);
     expect(q('job-detail-field-invoicing').textContent).toMatch(/^Invoiced /);
+    expect(q('job-detail-private-invoice').getAttribute('href')).toBe(
+      window.location.origin + '/api/jobs/j1/invoice',
+    );
     q('job-detail-invoice-link').click();
     await tick();
     const card = q('job-detail-share');
     expect(card.hasAttribute('hidden')).toBe(false);
+    expect(q('job-detail-invoice-link').textContent).toBe('Show invoice link');
+    expect(card.textContent).toContain('#1001');
+    expect(document.activeElement).toBe(q('job-detail-share-url'));
     expect(q<HTMLInputElement>('job-detail-share-url').value).toMatch(
       /^https:\/\/rivertown\.greenput\.(com|site)\/invoice\/tok-123$/,
     );
     expect(q('job-detail-share-heading').textContent).toBe(
       'Invoice link ready to share',
     );
+  });
+
+  it.each(['button', 'Escape'])(
+    'clears the shared invoice via %s and returns to Show invoice link',
+    async (method) => {
+      const fake = createFakeFetch();
+      serve(fake, job({ status: 'paid', invoiceToken: 'example' }));
+      await mount(fake);
+      const trigger = q('job-detail-invoice-link');
+      trigger.click();
+      const url = q<HTMLInputElement>('job-detail-share-url');
+      expect(url.value).toContain('/invoice/example');
+      if (method === 'button') q('job-detail-share-close').click();
+      else
+        url.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+      expect(q('job-detail-share').hidden).toBe(true);
+      expect(url.value).toBe('');
+      expect(q<HTMLTextAreaElement>('job-detail-share-message').value).toBe('');
+      expect(document.activeElement).toBe(trigger);
+      expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+    },
+  );
+
+  it('retires the old share message after renaming an invoiced job', async () => {
+    const fake = createFakeFetch();
+    serve(fake, job({ status: 'invoiced', invoiceToken: 'example' }));
+    await mount(fake);
+    q('job-detail-invoice-link').click();
+    const message = q<HTMLTextAreaElement>('job-detail-share-message');
+    expect(message.value).toContain('Panel upgrade');
+    q('job-detail-edit').click();
+    await tick();
+    type('job-detail-form-title', 'Panel inspection');
+    q('panel-submit').click();
+    await tick();
+    await tick();
+    await tick();
+    expect(q('job-detail-heading').textContent).toBe('Panel inspection');
+    expect(message.value).toBe('');
+    expect(q('job-detail-share').hidden).toBe(true);
+    q('job-detail-invoice-link').click();
+    expect(message.value).toContain('Panel inspection');
+    expect(message.value).not.toContain('Panel upgrade');
+    expect(fake.calls.filter((call) => call.method !== 'GET')).toMatchObject([
+      { method: 'PATCH', body: { title: 'Panel inspection' } },
+    ]);
   });
 
   it('Delete is for the owner and admins, confirms, then DELETEs and goes back to /jobs', async () => {

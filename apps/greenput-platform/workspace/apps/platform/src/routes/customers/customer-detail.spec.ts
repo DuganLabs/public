@@ -158,7 +158,7 @@ describe('renderCustomerDetailRoute', () => {
       '2 Elm St\nRivertown, TX 78702',
     );
     expect(q('customer-detail-field-lifetime').textContent).toBe(
-      '$8,500 · 2 jobs',
+      '$8,500.00 · 2 jobs',
     );
     expect(q('customer-detail-field-consent').textContent).toBe('Not given');
 
@@ -166,14 +166,103 @@ describe('renderCustomerDetailRoute', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain('#1001');
     expect(rows[0]?.textContent).toContain('Panel upgrade');
+    expect(
+      Array.from(rows, (row) =>
+        row.querySelector('a[data-bn-row-link]')?.getAttribute('href'),
+      ),
+    ).toEqual(['/jobs/j1?from=customer', '/jobs/j2?from=customer']);
     expect(rows[0]?.querySelector('[data-bn="badge"]')?.textContent).toBe(
       'Scheduled',
     );
-    expect(rows[0]?.textContent).toMatch(/\$2,652/);
+    expect(rows[0]?.textContent).toContain('$2,652.13');
     expect(rows[1]?.querySelector('[data-bn="badge"]')?.textContent).toBe(
-      'Paid',
+      'Marked paid',
     );
   });
+
+  it('preserves consent and history when contact details are missing', async () => {
+    const fake = createFakeFetch();
+    serve(
+      fake,
+      customer({
+        contact: { email: '', phone: '', preferredContact: 'text' },
+        company: '',
+        notes: ' ',
+        address: { street: '', city: '', state: '', zip: '' },
+      }),
+    );
+    const root = await mount(fake, 'office');
+    expect(q('customer-detail-field-preferredContact').textContent).toBe(
+      'Text message · no number on file',
+    );
+    expect(q('customer-detail-field-consent').textContent).toBe('Not given');
+    expect(root.querySelectorAll('dt')).toHaveLength(4);
+    expect(q('customer-detail-jobs').textContent).toContain('#1001');
+    expect(q('customer-detail-delete').hidden).toBe(true);
+    expect(q('customer-detail-field-company').hidden).toBe(true);
+    expect(root.querySelector('dd')?.textContent).not.toBe('—');
+    expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
+  });
+
+  it('keeps cancelled and scheduled work in history without adding either to marked totals', async () => {
+    const fake = createFakeFetch();
+    serve(
+      fake,
+      customer({
+        totalJobValue: 28001,
+        jobCount: 1,
+        jobs: [
+          job({ status: 'paid', total: 28001 }),
+          job({
+            id: 'j2',
+            jobNumber: '#1002',
+            status: 'cancelled',
+            total: 30000,
+          }),
+          job({
+            id: 'j3',
+            jobNumber: '#1003',
+            status: 'scheduled',
+            total: 25000,
+          }),
+        ],
+      }),
+    );
+    const root = await mount(fake);
+    expect(root.textContent).toContain('Jobs marked paid');
+    expect(q('customer-detail-field-lifetime').textContent).toBe(
+      '$280.01 · 1 job',
+    );
+    expect(root.textContent).toContain('Verify customer payments separately.');
+    const rows = q('customer-detail-jobs').querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]?.textContent).toContain('Marked paid');
+    expect(rows[0]?.textContent).toContain('$280.01');
+    expect(rows[1]?.textContent).toContain('Cancelled');
+    expect(rows[1]?.textContent).toContain('$300.00');
+    expect(rows[2]?.textContent).toContain('Scheduled');
+  });
+
+  it.each([
+    [0, 0, '$0.00 · 0 jobs'],
+    [0, 1, '$0.00 · 1 job'],
+    [1, 0, 'Unknown'],
+    [-1, 1, 'Unknown'],
+    [Number.MAX_SAFE_INTEGER + 1, 1, 'Unknown'],
+    [100, 1.5, 'Unknown'],
+  ] as const)(
+    'uses the stored counters for %i cents and %i jobs',
+    async (totalJobValue, jobCount, expected) => {
+      const fake = createFakeFetch();
+      serve(
+        fake,
+        customer({ totalJobValue, jobCount, jobs: [job({ total: -1 })] }),
+      );
+      await mount(fake);
+      expect(q('customer-detail-field-lifetime').textContent).toBe(expected);
+      expect(q('customer-detail-jobs').textContent).toContain('Unknown');
+    },
+  );
 
   it('shows an honest empty job history', async () => {
     const fake = createFakeFetch();

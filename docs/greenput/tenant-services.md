@@ -23,11 +23,17 @@ Build the GreenPut platform in its workspace with the existing Vite configuratio
 
 ```sh
 (cd apps/greenput-platform/workspace && pnpm exec vite build --config apps/platform/vite.config.ts)
-GREENPUT_SERVICE_BROWSER=1 HIPOWER_INVOICE_BROWSER=1 pnpm exec nx run tenant-site-worker:commercial-journey
-GREENPUT_SERVICE_BROWSER=1 GREENPUT_REVERSE_SCHEMES=1 pnpm exec nx run tenant-site-worker:commercial-journey
+GREENPUT_SERVICE_BROWSER=1 GREENPUT_CONTRACTOR_BROWSER=1 HIPOWER_INVOICE_BROWSER=1 pnpm exec nx run tenant-site-worker:commercial-journey
+GREENPUT_SERVICE_BROWSER=1 GREENPUT_CONTRACTOR_BROWSER=1 GREENPUT_REVERSE_SCHEMES=1 pnpm exec nx run tenant-site-worker:commercial-journey
 ```
 
 The browser uses the compiled app, its declared content security policy and local Worker dispatch. Each synthetic operator has an isolated session and in-memory database. The checks cover first publication, a lost save response, withdrawal, replacement, separate site approval and booking. A simulated payment exercises record matching only. It does not establish settlement or merchant adoption.
+
+The contractor cases follow one replacement service through the owner-gated HiPower estimate, permission grant, appointment selection and job history. The GreenPut operator uses a separate synthetic workspace session. The operator starts and finishes the visit in Today, then checks the customer and amount before issuing an invoice in Jobs. The phone drops the response after the write. Reopening the invoice must recover the original link with exactly one job, one invoice, one pending platform fee and zero customer payments. The test never shares the link.
+
+### Job review compatibility
+
+Release the API with reviewed change-order approvals before the Jobs client. The client submits the reviewed job total in cents to `POST /api/change-orders/:id/approve/reviewed`. A missing endpoint cannot authorize a fallback to the older approval action. A conflict requires another review. On an uncertain billing response, refresh the job and calendar before taking any action. A staff mark alone cannot prove that a payment settled. For rollback, revert the client first while the API still accepts the older request format.
 
 ## Review a service privately
 
