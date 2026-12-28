@@ -22,15 +22,18 @@ const CSS_KEYWORD =
 const CSS_COLOR_KEYWORDS =
   /^(aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|black|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen)$/i;
 
-/** Strip nested `var(--name)` / `var(--name, fallback)` and `calc(...)` / `max(...)` / `min(...)` / `clamp(...)` / `env(...)` wrappers. */
+/**
+ * Strip nested `var(--name)` / `var(--name, fallback)` and `calc(...)` / `max(...)` / `min(...)` / `clamp(...)` / `env(...)` wrappers.
+ * @param {string} value
+ */
 function stripVarCalls(value) {
   let prev;
   let cur = value;
   do {
     prev = cur;
     cur = cur
-      .replace(/var\(\s*--[a-z0-9-_]+(?:\s*,\s*([^()]*))?\)/gi, (_, fb) => (fb ? ` ${fb} ` : ' '))
-      .replace(/(?:calc|min|max|clamp|env)\(([^()]*)\)/gi, (_, inner) => ` ${inner} `);
+      .replace(/var\(\s*--[a-z0-9-_]+(?:\s*,\s*([^()]*))?\)/gi, (_, /** @type {string | undefined} */ fb) => (fb ? ` ${fb} ` : ' '))
+      .replace(/(?:calc|min|max|clamp|env)\(([^()]*)\)/gi, (_, /** @type {string} */ inner) => ` ${inner} `);
   } while (cur !== prev);
   return cur;
 }
@@ -78,7 +81,7 @@ export function validateCss(css) {
   }
   const withoutCustomProps = uncommented.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, '');
   const declarations = withoutCustomProps.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g);
-  for (const [, property, rawValue] of declarations) {
+  for (const [, property, rawValue = ''] of declarations) {
     const value = rawValue.trim();
     if (LITERAL.test(value) || RAW_UNIT.test(value)) {
       throw new TypeError(
@@ -112,12 +115,24 @@ export function validateCss(css) {
 
 /** @typedef {ReturnType<typeof createRegistry>} Registry */
 
+/**
+ * Different factories share one registry. Looking up a name alone does
+ * not establish which inputs are valid for the returned factory.
+ * @typedef {object} Registration
+ * @property {string} name
+ * @property {string} root
+ * @property {(props: never) => unknown} create
+ * @property {string} [template]
+ * @property {string} [styles]
+ */
+
 export function createRegistry() {
-  /** @type {Map<string, object>} */
+  /** @type {Map<string, Registration>} */
   const components = new Map();
-  /** @type {Map<string, Map<string, object>>} */
+  /** @type {Map<string, Set<string>>} */
   const variants = new Map();
 
+  /** @param {Registration} def */
   function registerComponent(def) {
     if (!def?.name || !def?.root || typeof def?.create !== 'function') {
       throw new TypeError('registerComponent: a component needs a name, a root element, and a create() view-model factory');
@@ -136,21 +151,31 @@ export function createRegistry() {
     return def;
   }
 
+  /**
+   * @param {string} component
+   * @param {string} name
+   */
   function registerVariant(component, name) {
-    if (!components.has(component)) {
+    const def = components.get(component);
+    const forComponent = variants.get(component);
+    if (!def || !forComponent) {
       throw new TypeError(`registerVariant: component "${component}" is not registered — register it before its variants`);
     }
     // A (root element, variant) pair is a global address: two components
     // may share a root element only if their variant names never collide.
-    const root = components.get(component).root;
+    const root = def.root;
     for (const [otherName, otherDef] of components) {
       if (otherName !== component && otherDef.root === root && variants.get(otherName)?.has(name)) {
         throw new TypeError(`registerVariant: "${root}[data-variant=\\"${name}\\"]" is already registered by "${otherName}" — the registration tag must identify one component`);
       }
     }
-    variants.get(component).add(name);
+    forComponent.add(name);
   }
 
+  /**
+   * @param {string} component
+   * @param {string} name
+   */
   function resolveVariant(component, name) {
     const forComponent = variants.get(component);
     if (!forComponent?.has(name)) {
@@ -160,6 +185,7 @@ export function createRegistry() {
     return name;
   }
 
+  /** @param {string} component */
   function listVariants(component) {
     return [...(variants.get(component) ?? [])];
   }
@@ -168,6 +194,7 @@ export function createRegistry() {
     return [...components.keys()];
   }
 
+  /** @param {string} name */
   function getComponent(name) {
     const def = components.get(name);
     if (!def) {

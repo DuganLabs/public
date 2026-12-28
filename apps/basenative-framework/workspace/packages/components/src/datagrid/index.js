@@ -1,6 +1,7 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { eventElement } from '../internal/event.js';
 
 export const name = 'datagrid';
 export const root = 'table';
@@ -151,7 +152,7 @@ export function create(props) {
    * @param {DatagridColumn} column
    */
   function sortClick(event, column) {
-    if (!(event.target)?.closest?.('button')) return;
+    if (!eventElement(event.target)?.closest('button')) return;
     sortBy(column);
   }
 
@@ -192,12 +193,14 @@ export function create(props) {
    * @param {KeyboardEvent} event
    */
   function onKeydown(event) {
-    const cell = (event.target)?.closest?.('th, td');
-    if (!cell) return;
+    const source = eventElement(event.target);
+    const cell = source?.closest('th, td');
+    if (!cell?.parentElement) return;
     const table = cell.closest('table');
     if (!table) return;
-    if (event.target !== cell && !event.target?.closest?.('button, input, select, textarea, a')) return;
+    if (source !== cell && !source?.closest('button, input, select, textarea, a')) return;
     if (cell.hasAttribute('contenteditable') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
+    /** @type {Element[]} */
     const rowEls = [...table.querySelectorAll('tr')];
     const r = rowEls.indexOf(cell.parentElement);
     const cellEls = [...cell.parentElement.children].filter((el) => el.matches('th, td'));
@@ -220,7 +223,7 @@ export function create(props) {
     focusPos.set(next);
     const targetRow = rowEls[next.r];
     const target = [...targetRow.children].filter((el) => el.matches('th, td'))[next.c];
-    target?.focus();
+    /** @type {HTMLTableCellElement | undefined} */ (target)?.focus();
   }
 
   return {

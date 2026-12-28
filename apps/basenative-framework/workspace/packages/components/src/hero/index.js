@@ -14,8 +14,8 @@ export const root = 'figure';
  * media's lower edge on glass), "split" (caption beside the media).
  * Actions are caller-rendered (the catalog's buttons) inside a nav.
  *
- * @typedef {object} HeroProps
- * @property {string} title The heading text. Escaped.
+ * @typedef {object} HeroFields
+ * @property {string} [title] Escaped heading text. Required unless titleHtml is present.
  * @property {string} [titleHtml] Rendered heading HTML — takes precedence over title.
  * @property {'h1' | 'h2'} [headingLevel] Default "h1".
  * @property {string} [eyebrow] Small line above the title. Escaped.
@@ -29,6 +29,8 @@ export const root = 'figure';
  *   the actions — a meta strip, a footnote line.
  * @property {string} [actionsLabel] Accessible name for the actions nav. Default "Primary".
  * @property {string} [variant] A registered variant name: "stacked", "overlay" or "split".
+ *
+ * @typedef {HeroFields & ({ title: string } | { titleHtml: string })} HeroProps
  */
 
 /** @param {HeroProps} props */
