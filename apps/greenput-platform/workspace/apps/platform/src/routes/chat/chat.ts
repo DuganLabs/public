@@ -100,8 +100,10 @@ export function subjectHref(
 const CHAT_SHEET = defineSheet(`
 [data-bn-chat] {
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  height: calc(100dvh - var(--gp-shell-h));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
   background: var(--gp-surface);
 }
 [data-bn-chat-header] {
@@ -112,6 +114,7 @@ const CHAT_SHEET = defineSheet(`
   border-bottom: 1px solid var(--gp-rule);
   gap: var(--gp-space-3);
 }
+[data-bn-chat-header] > div:first-child { min-inline-size: 0; overflow-wrap: anywhere; }
 [data-bn-chat-header] h1 {
   margin: 0;
   font-family: var(--gp-font-display);
@@ -134,23 +137,31 @@ const CHAT_SHEET = defineSheet(`
 }
 [data-bn-chat-body] {
   display: grid;
-  grid-template-columns: 1fr 18rem;
-  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  min-block-size: 0;
+  min-inline-size: 0;
 }
 [data-bn-chat-stream] {
   display: grid;
-  grid-template-rows: 1fr auto;
-  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  min-block-size: 0;
+  min-inline-size: 0;
 }
 [data-bn-chat-messages] {
   overflow-y: auto;
-  padding: var(--gp-space-4);
+  min-block-size: 0;
+  min-inline-size: 0;
+  overscroll-behavior-block: contain;
+  padding-inline: var(--gp-space-4);
   display: grid;
   gap: var(--gp-space-2);
-  align-content: end;
+  align-content: safe end;
 }
+[data-bn-chat-msg]:first-child { margin-block-start: var(--gp-space-4); }
+[data-bn-chat-msg]:last-child { margin-block-end: var(--gp-space-4); }
 [data-bn-chat-msg] {
   max-width: 75%;
+  overflow-wrap: anywhere;
   padding: var(--gp-space-2) var(--gp-space-3);
   border-radius: var(--gp-radius-md);
   background: var(--gp-surface-sunk);
@@ -180,13 +191,16 @@ const CHAT_SHEET = defineSheet(`
   border-top: 1px solid var(--gp-rule);
 }
 [data-bn-chat-input] input {
-  flex: 1;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  font-size: max(1rem, var(--gp-text-base));
 }
 [data-bn-chat-side] {
   display: grid;
   grid-template-rows: auto 1fr auto;
   border-inline-start: 1px solid var(--gp-rule);
-  background: var(--gp-ink-25);
+  background: var(--gp-bg);
+  min-block-size: 0;
 }
 [data-bn-call-area] {
   padding: var(--gp-space-3);
@@ -248,8 +262,9 @@ const CHAT_SHEET = defineSheet(`
 [data-bn-status-group] {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--gp-space-2);
+  min-inline-size: 0;
 }
 [data-bn-status-pill],
 [data-bn-transport-pill] {
@@ -259,8 +274,13 @@ const CHAT_SHEET = defineSheet(`
   padding: 2px var(--gp-space-2);
   border-radius: var(--gp-radius-full);
   background: var(--gp-null-bg);
+  color: var(--gp-null-ink);
+  box-shadow: inset 0 0 0 1px var(--gp-rule-strong);
   font-size: var(--gp-text-xs);
+  white-space: nowrap;
 }
+/* Preserve the complete status at extreme zoom or unusually large queues. */
+[data-bn-transport-pill] { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
 [data-bn-transport-pill][data-bn-p2p] {
   background: var(--gp-surface-sunk);
   border: 1px solid var(--gp-success);
@@ -269,6 +289,7 @@ const CHAT_SHEET = defineSheet(`
 }
 [data-bn-status-pill][data-bn-online]::before {
   content: '';
+  flex: none;
   width: 0.4rem;
   height: 0.4rem;
   border-radius: var(--gp-radius-full);
@@ -276,13 +297,21 @@ const CHAT_SHEET = defineSheet(`
 }
 [data-bn-status-pill][data-bn-offline]::before {
   content: '';
+  flex: none;
   width: 0.4rem;
   height: 0.4rem;
   border-radius: var(--gp-radius-full);
   background: var(--gp-text-subtle);
 }
 @media (max-width: 720px) {
-  [data-bn-chat-body] { grid-template-columns: 1fr; }
+  [data-bn-chat-header] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--gp-space-3);
+    gap: var(--gp-space-1);
+  }
+  [data-bn-status-group] { justify-content: space-between; gap: var(--gp-space-1); }
+  [data-bn-chat-body] { grid-template-columns: minmax(0, 1fr); }
   [data-bn-chat-side] { display: none; }
 }
 `);
@@ -358,11 +387,12 @@ export function renderChatRoute(
       if (link) subject.append(el('a', { href: link.href }, link.label));
     }).dispose,
   );
-  const statusPill = el('span', { 'data-bn-status-pill': '' });
+  const statusPill = el('span', { 'data-bn-status-pill': '', role: 'status' });
   const transportPill = el(
     'span',
     {
       'data-bn-transport-pill': '',
+      role: 'status',
       'data-testid': 'chat-transport-status',
     },
     'WebSocket',
@@ -546,7 +576,7 @@ export function renderChatRoute(
       const parts: string[] = [];
       if (st.p2pPeers > 0) {
         parts.push(
-          `WebRTC P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
+          `P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
         );
         transportPill.setAttribute('data-bn-p2p', '');
       } else {

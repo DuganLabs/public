@@ -402,6 +402,19 @@ main[data-bn-main] {
   min-width: 0;
 }
 
+/* Viewport-bounded content (conversation stream) consumes the actual main
+   track between shell chrome, footer and safe-area-aware thumbbar. Other
+   routes retain normal document scrolling. */
+[data-bn-shell]:has([data-bn-chat]) {
+  block-size: var(--gp-visual-viewport-height, 100dvh);
+  min-block-size: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+[data-bn-shell]:has([data-bn-chat]) > main[data-bn-main] { min-block-size: 0; }
+@media (min-width: 64rem) {
+  [data-bn-shell]:has([data-bn-chat]) { grid-template-rows: minmax(0, 1fr) auto; }
+}
+
 [data-bn-route-error] {
   padding: var(--gp-space-9) var(--gp-gutter);
   text-align: center;
@@ -688,7 +701,24 @@ export function renderShell(
   // Bare wrapper holds either the full shell or just the bare main slot.
   const root = el('div', { 'data-bn-app-root': '' });
 
+  // iOS browsers may resize the visual viewport without resizing the layout
+  // viewport when a keyboard appears. Preserve the shell track instead of
+  // letting the composer fall behind browser chrome. Ignore pinch zoom.
   const cleanups: Cleanup[] = [];
+  const viewport = window.visualViewport;
+  const resizeViewport = () => {
+    if (viewport && viewport.scale === 1 && viewport.height > 0) {
+      shellRoot.style.setProperty(
+        '--gp-visual-viewport-height',
+        `${viewport.height}px`,
+      );
+    } else {
+      shellRoot.style.removeProperty('--gp-visual-viewport-height');
+    }
+  };
+  viewport?.addEventListener('resize', resizeViewport);
+  resizeViewport();
+  cleanups.push(() => viewport?.removeEventListener('resize', resizeViewport));
   let currentView: RouteView | null = null;
   let currentRouteName: string | null = null;
   let currentParamsKey = '';
