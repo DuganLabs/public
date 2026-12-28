@@ -31,4 +31,3 @@ export function bnProjectInquiry({ action, title, csrf, version, digest, policy,
     </form>
     <script nonce="${nonce}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`);
 }
-
