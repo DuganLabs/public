@@ -114,6 +114,8 @@ test('actual private editor and populated leads retain native focus, values and 
       await page.keyboard.press('ArrowRight');
       assert.equal(await light.isChecked(),true);
       assert.ok(await light.evaluate(el=>document.activeElement===el&&getComputedStyle(el.nextElementSibling).outlineStyle!=='none'&&parseFloat(getComputedStyle(el.nextElementSibling).outlineWidth)>=2),'keyboard theme focus is painted on the choice');
+      assert.equal(await light.evaluate(el=>getComputedStyle(el.closest('label')).outlineStyle),'none',
+        'the segmented control must not paint a second focus ring around the theme choice');
       assert.deepEqual(await values(),entered,'keyboard theme switching retains unsaved values');
       assert.equal(await themes.evaluate(el=>getComputedStyle(el).outlineStyle),'none','theme group has no whole-panel ring');
       if(touch)await headline.tap();else await headline.click();

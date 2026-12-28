@@ -57,7 +57,16 @@ test('the signed-in household owner creates a project, edits a task and reads hi
         for (let i = 0; i < 16 && !await control.evaluate(el => el === document.activeElement); i++) {
           await page.keyboard.press('Tab');
         }
-        assert.ok(await control.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'));
+        assert.ok(await control.evaluate(el => {
+          if (el !== document.activeElement || !el.matches(':focus-visible')) return false;
+          const style = getComputedStyle(el);
+          if (!el.matches('summary')) return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 1;
+          // The shared disclosure marks its text, without outlining the whole row.
+          const rect = el.getBoundingClientRect();
+          return style.textDecorationLine.includes('underline') && parseFloat(style.textDecorationThickness) >= 2
+            && style.textDecorationColor !== 'rgba(0, 0, 0, 0)'
+            && el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+        }), 'keyboard focus must be visible on the active control');
         return page.keyboard.press('Enter');
       }
       async function capture(view) {
