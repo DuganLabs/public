@@ -295,7 +295,7 @@ jobs:
           # A complete same-digest receipt can be reused; a stale or partial
           # receipt cannot satisfy promotion. Do not rebuild the selected Worker.
           if ! node tools/deploy/tenant-release-proof.mjs; then
-            pnpm --dir tools/audit exec playwright install --with-deps chromium
+            timeout 5m bash tools/ci/prepare-chromium.sh
             pnpm exec nx run pendingbusiness-app:product-build --output-style=static
             node --test services/tenant-site/test/tenant-host-matrix.mjs
             node services/tenant-site/test/verify-journeys.mjs
@@ -385,11 +385,7 @@ jobs:
       # Check with this lockfile's Playwright before contacting apt mirrors.
       - name: Prepare Chromium for affected end-to-end tests
         timeout-minutes: 5
-        run: |
-          if ! pnpm --dir tools/audit exec playwright install-deps --dry-run chromium; then
-            pnpm --dir tools/audit exec playwright install-deps chromium
-          fi
-          pnpm --dir tools/audit exec playwright install chromium
+        run: bash tools/ci/prepare-chromium.sh
       - name: Resolve Nx affected SHAs
         id: nx_shas
         continue-on-error: true
