@@ -6,11 +6,27 @@ import ScreenCaptureKit
 @main struct SafariStrip {
     @MainActor static func main() async throws {
         let env = ProcessInfo.processInfo.environment
-        guard env["SAFARI_RUNNER"] == "github-hosted", env["GITHUB_ACTIONS"] == "true",
-              CGPreflightScreenCaptureAccess() else { exit(2) }
+        guard env["SAFARI_RUNNER"] == "github-hosted", env["GITHUB_ACTIONS"] == "true" else { exit(2) }
         let args = CommandLine.arguments
+        if args.count == 2 && args[1] == "appearance-changed" {
+            DistributedNotificationCenter.default().postNotificationName(
+                Notification.Name("AppleInterfaceThemeChangedNotification"),
+                object: nil, userInfo: nil, deliverImmediately: true)
+            return
+        }
+        guard CGPreflightScreenCaptureAccess() else { exit(2) }
         let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Safari")
-        if args.count == 2 && args[1] == "preflight" { exit(apps.isEmpty ? 0 : 3) }
+        if args.count == 2 && args[1] == "preflight" {
+            guard apps.isEmpty else { exit(3) }
+            let defaults = UserDefaults.standard.persistentDomain(forName: UserDefaults.globalDomain)
+            if let value = defaults?["AppleInterfaceStyle"] {
+                guard let style = value as? String, ["Light", "Dark"].contains(style) else { exit(3) }
+                print(style)
+            } else {
+                print("absent")
+            }
+            return
+        }
         guard args.count == 3, args[1].hasPrefix("BN-"), apps.count == 1,
               let safari = apps.first, safari.isActive, let url = safari.bundleURL,
               let version = Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String

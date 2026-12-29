@@ -62,6 +62,32 @@ export async function startFixture() {
   };
 }
 
+// Only collect() supplies a real command runner, after the hosted macOS gate.
+export async function withAppearance(runCommand, capture, report, observe) {
+  const execute = (file, args) => runCommand(file, args, { timeout: 10000 });
+  const original = (await execute(capture, ['preflight'])).stdout.trim();
+  assert.ok(['absent', 'Light', 'Dark'].includes(original));
+  const desired = report.requestedAppearance;
+  assert.ok(['Light', 'Dark'].includes(desired));
+  if ((original === 'absent' ? 'Light' : original) === desired) return observe();
+
+  async function apply(style) {
+    const key = ['NSGlobalDomain', 'AppleInterfaceStyle'];
+    const args = style === 'absent' ? ['delete', ...key] : ['write', ...key, '-string', style];
+    await execute('/usr/bin/defaults', args);
+    await execute(capture, ['appearance-changed']);
+  }
+  report.stage = 'runner appearance';
+  report.restored = false;
+  try {
+    await apply(desired);
+    return await observe();
+  } finally {
+    await apply(original);
+    report.restored = true;
+  }
+}
+
 async function collect() {
   const { SAFARI_RUNNER, GITHUB_ACTIONS, GITHUB_SHA, APPEARANCE, RUNNER_TEMP } = process.env;
   assert.ok(process.platform === 'darwin' && SAFARI_RUNNER === 'github-hosted'
@@ -74,12 +100,11 @@ async function collect() {
     commit: GITHUB_SHA, requestedAppearance: APPEARANCE,
     assets: fixture.icons, status: 'inconclusive', stage: 'native preflight',
   };
-  try {
-    await run(capture, ['preflight'], { timeout: 10000 });
+  async function observe() {
+    await delay(1000);
     report.stage = 'Safari launch';
-    // UserDefaults argument domain is per process. No persistent changes.
     await run('/usr/bin/open', ['-n', '-a', 'Safari', fixture.origin + '/one',
-      fixture.origin + '/two', '--args', '-AppleInterfaceStyle', APPEARANCE], { timeout: 10000 });
+      fixture.origin + '/two'], { timeout: 10000 });
     report.stage = 'local documents';
     for (let i = 0; i < 40 && fixture.pages.size < 2; i++) await delay(500);
     if (fixture.pages.size !== 2) return;
@@ -93,7 +118,14 @@ async function collect() {
     report.stripSha256 = hash(readFileSync(folder + '/strip.png'));
     report.stage = 'visual review';
     report.status = observed.pageScheme === APPEARANCE ? 'inspect native tabs' : 'appearance mismatch';
+  }
+  try {
+    await withAppearance(run, capture, report, observe);
   } catch {
+    if (report.restored === false) {
+      report.status = 'runner appearance restoration failed';
+      process.exitCode = 1;
+    }
     // No OS prompts, broad screenshots, alternate automation or unredacted output.
     console.warn('Native observation unavailable at ' + report.stage);
   } finally {

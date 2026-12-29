@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { faviconSvg } from '../../libs/basenative/src/logo.js';
-import { startFixture } from './safari-tabs.mjs';
+import { startFixture, withAppearance } from './safari-tabs.mjs';
 
 test('the strip fixture serves the exact public BaseNative icon bytes in the site link order', async t => {
   const folder = 'services/tenant-site/tenants/basenative/';
@@ -66,4 +66,42 @@ test('manual hosted capture has no permission requests or desktop fallback', () 
   assert.match(helper, /including: \[window\]/);
   assert.match(helper, /config.sourceRect = strip/);
   assert.doesNotMatch(workflow + helper, /self-hosted|sudo |osascript|tccutil|CGRequestScreenCaptureAccess/);
+});
+
+test('native appearance changes follow preflight and restore the exact prior setting after capture failure', async () => {
+  for (const original of ['absent', 'Light', 'Dark']) {
+    const calls = [];
+    const execute = async (file, args) => {
+      calls.push([file, ...args]);
+      return { stdout: original + '\n' };
+    };
+    const desired = original === 'Dark' ? 'Light' : 'Dark';
+    const report = { requestedAppearance: desired };
+    await assert.rejects(withAppearance(execute, 'helper', report, async () => {
+      calls.push(['launch']);
+      throw new Error('fixture unavailable');
+    }), /fixture unavailable/);
+    const key = ['NSGlobalDomain', 'AppleInterfaceStyle'];
+    const write = value => ['/usr/bin/defaults', 'write', ...key, '-string', value];
+    const notify = ['helper', 'appearance-changed'];
+    assert.deepEqual(calls, [
+      ['helper', 'preflight'], write(desired), notify, ['launch'],
+      original === 'absent' ? ['/usr/bin/defaults', 'delete', ...key] : write(original), notify,
+    ]);
+    assert.equal(report.restored, true);
+  }
+});
+
+test('default light is untouched and failed preflight prevents launch or preference writes', async () => {
+  for (const allowed of [true, false]) {
+    const calls = [];
+    const attempt = withAppearance(async (file, args) => {
+      calls.push([file, ...args]);
+      if (!allowed) throw new Error('permission unavailable');
+      return { stdout: 'absent' };
+    }, 'helper', { requestedAppearance: 'Light' }, () => 'observed');
+    if (allowed) assert.equal(await attempt, 'observed');
+    else await assert.rejects(attempt, /permission unavailable/);
+    assert.deepEqual(calls, [['helper', 'preflight']]);
+  }
 });
