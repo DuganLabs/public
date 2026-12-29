@@ -145,6 +145,19 @@ test.describe('Reports Page', () => {
     });
   }
 
+  test('fills the final line of the metric summary on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/reports');
+    const metrics = page.locator('[data-bn-summary="metrics"]');
+    const cards = metrics.locator('[data-bn-summary-card]');
+    await expect(cards).toHaveCount(3);
+    const row = await metrics.boundingBox();
+    const last = await cards.last().boundingBox();
+    expect(last?.width).toBe(row?.width);
+  });
+
   for (const width of [320, 1440]) {
     test(`scales revenue on a single baseline at ${width}px`, async ({
       page,

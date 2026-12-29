@@ -87,10 +87,15 @@
 /* Metric summaries and plots can be composed with any record view. Scope
    the metric definition list separately from identity and billing lists. */
 [data-bn-summary="metrics"] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-3, .75rem);
   margin: 0 0 var(--spacing-4, 1rem);
+}
+[data-bn-summary="metrics"] > [data-bn-summary-card] {
+  /* Share the row equally, including a lone metric on the final line. */
+  flex: 1 1 10rem;
+  min-inline-size: 0;
 }
 [data-bn-summary-card] {
   display: grid;
