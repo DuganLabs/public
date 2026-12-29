@@ -1,2 +1,6 @@
 # PM boards and repo-index views are derived and ignored, not merged.
 # GitHub does not honor local merge drivers. Only source files are committed.
+# PM serializers and the merge guard compare source bytes with canonical LF.
+apps/*/pm/**/*.md text eol=lf
+pm/EPICS.md text eol=lf
+libs/basenative/TOKEN-MAP.md text eol=lf
