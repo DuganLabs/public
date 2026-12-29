@@ -108,6 +108,7 @@ export const DEFAULT_CMP_COPY = Object.freeze({
   alwaysOnLabel: 'Always on',
   gpcOffLabel: 'Off (GPC)',
   savedAnnouncement: 'Cookie preferences saved',
+  unsavedAnnouncement: 'Your choice applies to this page. We couldn’t save it, so you may be asked again.',
   gpcNotice: 'Opt-out preference signal honored',
   gpcDetail: 'Your browser sent a Global Privacy Control (GPC) signal, so advertising and personalization cookies remain off.',
   backToSite: 'Back to site',
@@ -676,6 +677,7 @@ export function renderCmpClientScript(configInput, state) {
     decided: state.decided,
     categories: state.categories,
     savedText: config.copy.savedAnnouncement,
+    unsavedText: config.copy.unsavedAnnouncement,
     gpcNotice: config.copy.gpcNotice,
     gpcDetail: config.copy.gpcDetail,
     gpcOffLabel: config.copy.gpcOffLabel,
@@ -689,11 +691,53 @@ export function renderCmpClientScript(configInput, state) {
     'var listeners=[];',
     "function toSignals(c){return{ad_storage:(!gpc&&c.advertising)?'granted':'denied',analytics_storage:c.analytics?'granted':'denied',ad_user_data:(!gpc&&c.advertising)?'granted':'denied',ad_personalization:(!gpc&&c.personalization)?'granted':'denied'};}",
     "function emitGtagUpdate(sig){window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}gtag('consent','update',sig);}",
-    "function writeCookie(c){var v='v='+encodeURIComponent(B.version)+'&a='+(c.analytics?'1':'0')+'&ad='+((!gpc&&c.advertising)?'1':'0')+'&p='+((!gpc&&c.personalization)?'1':'0');var s=location.protocol==='https:'?'; Secure':'';document.cookie=B.cookieName+'='+v+'; Path=/; SameSite=Lax; Max-Age='+B.maxAge+s;}",
-    "function announce(msg){var el=document.querySelector('[data-cmp-live]');if(!el)return;el.textContent='';setTimeout(function(){el.textContent=msg;},10);}",
+    `function readCookie(){
+      try{return document.cookie.split(';').map(function(s){return s.trim();}).find(function(s){return s.startsWith(B.cookieName+'=');});}
+      catch(_){return undefined;}
+    }
+    var lastCookie=readCookie();
+    window.addEventListener('pageshow',function(e){
+      // History restoration can skip HTTP revalidation after a choice on another page.
+      if(e.persisted&&readCookie()!==lastCookie)location.reload();
+    });
+    function writeCookie(c){
+      var value=B.cookieName+'=v='+encodeURIComponent(B.version)+'&a='+(c.analytics?'1':'0')+'&ad='+(c.advertising?'1':'0')+'&p='+(c.personalization?'1':'0');
+      try{document.cookie=value+'; Path=/; SameSite=Lax; Max-Age='+B.maxAge+(location.protocol==='https:'?'; Secure':'');}
+      catch(_){return false;}
+      lastCookie=readCookie();
+      return lastCookie===value;
+    }
+    function announce(saved){
+      var el=document.querySelector('[data-cmp-live]');
+      if(!el)return;
+      el.className=saved?'sr-only':'cmp-banner';
+      el.textContent='';
+      setTimeout(function(){el.textContent=saved?B.savedText:B.unsavedText;},10);
+    }`,
     "function syncCheckboxes(){['analytics','advertising','personalization'].forEach(function(id){var el=document.querySelector('[data-cmp-toggle=\"'+id+'\"]');if(!el)return;var locked=gpc&&(id==='advertising'||id==='personalization');el.checked=locked?false:Boolean(state.categories[id]);el.disabled=locked;});}",
     'function notify(src){var sig=toSignals(state.categories);var snap={version:state.version,region:state.region,gpc:gpc,decided:state.decided,categories:Object.assign({},state.categories),signals:sig,source:src};listeners.slice().forEach(function(fn){try{fn(snap);}catch(_){}});return snap;}',
-    "function persist(next,src){state.decided=true;state.categories={necessary:true,analytics:Boolean(next.analytics),advertising:gpc?false:Boolean(next.advertising),personalization:gpc?false:Boolean(next.personalization)};var sig=toSignals(state.categories);emitGtagUpdate(sig);writeCookie(state.categories);syncCheckboxes();var b=document.getElementById('dl-cmp-banner');if(b)b.hidden=true;closeModal(false);announce(B.savedText);try{fetch(B.apiPath,{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({action:src,categories:state.categories,gpc:gpc})}).catch(function(){});}catch(_){}return notify(src);}",
+    `function persist(next,src){
+      state.decided=true;
+      state.categories={necessary:true,analytics:Boolean(next.analytics),advertising:!gpc&&Boolean(next.advertising),personalization:!gpc&&Boolean(next.personalization)};
+      emitGtagUpdate(toSignals(state.categories));
+      var saved=writeCookie(state.categories);
+      syncCheckboxes();
+      var banner=document.getElementById('dl-cmp-banner');
+      var trigger=lastTrigger||document.activeElement;
+      var fromBanner=banner&&banner.contains(trigger);
+      if(banner)banner.hidden=true;
+      closeModal(!fromBanner);
+      if(fromBanner){
+        var settings=document.querySelector('[data-cmp-open]:not([data-cmp-dns])');
+        if(settings)settings.focus();
+      }
+      announce(saved);
+      // Only the synchronous write sets the browser choice. A slow ledger
+      // response must never overwrite a newer decision with its Set-Cookie.
+      try{fetch(B.apiPath,{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',
+        body:JSON.stringify({action:src,categories:state.categories,gpc:gpc})}).catch(function(){});}catch(_){}
+      return notify(src);
+    }`,
     'var lastTrigger=null;',
     "function focusables(root){return Array.prototype.slice.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])')).filter(function(el){return !el.hidden&&el.offsetParent!==null;});}",
     "function openModal(trigger){var m=document.getElementById('dl-cmp-modal');if(!m)return;lastTrigger=trigger||document.activeElement;syncCheckboxes();m.hidden=false;var dlg=m.querySelector('.cmp-dialog');var f=dlg?focusables(dlg):[];if(f.length)f[0].focus();else if(dlg)dlg.focus();if(trigger&&trigger.getAttribute&&trigger.getAttribute('data-cmp-focus')==='sale-share'){var row=dlg?dlg.querySelector('[data-cmp-cat=advertising]'):null;if(row){if(row.scrollIntoView)row.scrollIntoView({block:'nearest'});var cb=row.querySelector('[data-cmp-toggle]');if(cb)cb.focus({preventScroll:true});}}}",
