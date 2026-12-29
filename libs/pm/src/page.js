@@ -3,6 +3,7 @@
 // plus one small native web component, <pm-filter>, that narrows the board to open work.
 // Without JavaScript every card is still listed (progressive enhancement).
 import { bnAccordion } from '@duganlabs/basenative';
+import { bnKanban, KANBAN_CSS } from '@duganlabs/basenative/project-board';
 import { layout, monogram } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
@@ -18,12 +19,7 @@ export const PM_CSS = String.raw`
 .pm .pcard{text-align:start;background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
 .pm .pcard b{display:block}
 .pm .pcard p{margin:4px 0 0;color:var(--muted);font-size:.9375rem}
-/* One column through 768px (the 375 and 768 checks). Five columns only from 900px, each allowed to shrink. */
-.pm .board{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);min-inline-size:0}
-@media (min-width:900px){.pm .board{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.pm .col{background:var(--bn-bg,var(--bg));border:1px solid var(--line);border-radius:var(--radius);padding:10px;min-inline-size:0}
-.pm .col h3{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 10px;font-size:.8125rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.pm .col .lane{margin:-6px 4px 10px;font-size:.75rem;color:var(--faint)}
+${KANBAN_CSS}
 .pm ul.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pm .item[hidden]{display:none}
 .pm h1{overflow-wrap:anywhere}
@@ -40,7 +36,7 @@ export const PM_CSS = String.raw`
 .pm .st-done{color:var(--ok)}
 .pm .st-blocked{color:var(--err)}
 .pm .st-dropped,.pm .st-idea{color:var(--faint)}
-.pm pm-filter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.pm pm-filter:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .pm pm-filter button{font:inherit;font-size:.8125rem;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bn-border,var(--control-border));background:var(--bn-surface,var(--surface));color:var(--bn-fg,var(--fg));cursor:pointer}
 .pm pm-filter button[aria-pressed="true"]{background:var(--bn-accent,var(--accent));color:var(--bn-accent-ink,var(--accent-ink));border-color:var(--bn-accent,var(--accent))}
 .pm .empty{color:var(--muted);font-size:.875rem;margin:4px}
@@ -78,7 +74,7 @@ dialog.pm-dialog .act-confirm{border-width:2px;font-weight:700}
 @media (forced-colors:active){.pm .act:focus-visible{outline:2px solid Highlight}}
 `;
 
-// <pm-filter for="board">: "Open work" hides done/dropped cards; "Everything" shows all.
+// Keep the column links and live count in sync with the filtered board.
 export const PM_FILTER_JS = String.raw`
 customElements.define('pm-filter', class extends HTMLElement {
   connectedCallback() {
@@ -91,10 +87,25 @@ customElements.define('pm-filter', class extends HTMLElement {
       if (!b) return;
       for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
       const open = b.dataset.show === 'open';
-      for (const li of root.querySelectorAll('li[data-open]')) li.hidden = open && li.dataset.open !== 'true';
-      const shown = root.querySelectorAll('li[data-open]:not([hidden])').length;
+      let shown = 0;
+      for (const col of root.querySelectorAll('.col')) {
+        let count = 0;
+        for (const li of col.querySelectorAll('li[data-open]')) {
+          li.hidden = open && li.dataset.open !== 'true';
+          if (!li.hidden) count++;
+        }
+        col.hidden = open && !count;
+        const heading = col.querySelector('h3');
+        heading.lastElementChild.textContent = count;
+        root.querySelector('a[href="#' + heading.id + '"]').hidden = col.hidden;
+        shown += count;
+      }
+      root.hidden = !shown;
       const live = document.getElementById(this.getAttribute('for') + '-live');
-      if (live) live.textContent = shown + ' card' + (shown === 1 ? '' : 's') + ' shown';
+      if (live) {
+        live.classList.toggle('sr-only', shown > 0);
+        live.textContent = shown ? shown + ' card' + (shown === 1 ? '' : 's') + ' shown' : 'No open work.';
+      }
     });
   }
 });
@@ -300,12 +311,17 @@ function board(pm, base, { canWrite = false } = {}) {
     return html`<p class="empty">This app has no cards yet. <a href="${PORTFOLIO}">Open the portfolio</a>.</p>`;
   }
   const COLUMN_OWNER = { Backlog: 'TPM', Ready: 'TPM', 'In Progress': 'SEM', Review: 'SEM', Done: 'SEM' };
-  return html`<div class="board" id="board">${COLUMNS.map(([col, states]) => {
-    const key = col.replace(/\s/g, '');
+  const columns = COLUMNS.map(([col, states]) => {
     const cards = pm.project.backlog.filter((x) => states.includes(x.status));
-    return html`<section class="col" aria-labelledby="col-${key}"><h3 id="col-${key}"><span>${col}</span><span>${cards.length}</span></h3><p class="lane">${COLUMN_OWNER[col]}</p>
-    ${cards.length ? html`<ul class="items">${cards.map((it) => itemLi(it, base, { showStatus: true, owner: COLUMN_OWNER[col], priority: priorityOf(it, pm), anatomy: true, canWrite }))}</ul>` : html`<p class="empty">Empty</p>`}</section>`;
-  })}</div>`;
+    const owner = COLUMN_OWNER[col];
+    return {
+      headingId: 'col-' + col.replace(/\s/g, ''), title: col, count: cards.length, owner,
+      content: cards.length
+        ? html`<ul class="items">${cards.map((it) => itemLi(it, base, { owner, priority: priorityOf(it, pm), anatomy: true, canWrite }))}</ul>`
+        : html`<p class="empty">Empty</p>`,
+    };
+  });
+  return bnKanban({ id: 'board', columns });
 }
 
 /** Full HTML for /pm. `c` is the site's content (withBrand applied). */
