@@ -104,7 +104,8 @@ export async function importPmMirror(db,context,{sourceSha,expectedVersion}) {
   const eventId=await digest(JSON.stringify([sourceSha,hash]));
   const result=await db.prepare(`INSERT INTO pm_task_event(tenant_id,event_id,epoch,expected_version,new_version,actor,event_type,source_sha,provenance_digest,snapshot_json)
     VALUES(?,?,1,?,?,?,'import',?,?,?)`).bind(tenantId,eventId,expectedVersion,expectedVersion+1,actor,sourceSha,hash,s.serialized).run();
-  ensure(result?.success!==false && !result?.error && result?.meta?.changes===1,'PM import unavailable');
+  // D1 can include trigger writes in changes. Verify the exact projection below.
+  ensure(result?.success!==false && !result?.error && positive(result?.meta?.changes),'PM import unavailable');
   const after=await current(db,tenantId);
   ensure(after?.version===expectedVersion+1 && after.digest===hash && after.sourceSha===sourceSha,'PM import verification mismatch');
   return {version:after.version,digest:hash,noOp:false,count:s.count};
