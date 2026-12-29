@@ -29,8 +29,8 @@ export type { Vertical };
  * lead_deliveries('booked') row atomically and then meters here; and
  * homeowner self-booking (apps/tenant-site/src/booking.ts,
  * bookQuotedJob), which writes the row in the same batch as the job.
- * The tenant site holds no Stripe key, so a self-booked row stays
- * pending until chargePendingLeadFees collects it. A staff
+ * The tenant site holds no Stripe key; the opt-in staged path marks its
+ * pending row for the API Worker to collect. A staff
  * accept click (POST /api/leads/:id/accept) and a pool accept are lead
  * state transitions, NOT bookings — they never meter. Neither does lead
  * creation, a range display, or a quote completion. The Stripe charge
@@ -188,6 +188,7 @@ export async function recordLeadMeter(
       jobId,
       deliveryId,
       priority ? 1 : 0,
+      null,
     )
     .run();
   return {

@@ -752,6 +752,9 @@ async function submitBooking(
     durationMinutes: offer.durationMinutes,
     newId: () => crypto.randomUUID(),
     now,
+    enqueueFirstFeeAttempt:
+      env.ENVIRONMENT === 'staging' &&
+      env.SELF_BOOKING_COLLECTION_WORKSPACE_ID === workspace.id,
   });
 
   if (booked.kind === 'taken') {
