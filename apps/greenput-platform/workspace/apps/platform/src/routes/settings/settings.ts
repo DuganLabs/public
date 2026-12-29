@@ -1363,7 +1363,10 @@ function renderNotificationsPanel(deps: PlatformDeps): {
   );
 
   const grid = el('div', { 'data-bn-notification-grid': '' });
-  const feedback = el('output', { role: 'status' });
+  const feedback = el('output', {
+    role: 'status',
+    'data-bn-save-feedback': '',
+  });
   const errors = el('div', { role: 'alert' });
   let pending = 0;
   const status = el('p', {
@@ -1472,8 +1475,8 @@ function renderNotificationsPanel(deps: PlatformDeps): {
     ),
     status,
     feedback,
-    errors,
     grid,
+    errors,
   );
 
   return {

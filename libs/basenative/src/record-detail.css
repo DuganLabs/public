@@ -392,6 +392,15 @@
   @media (prefers-reduced-motion: reduce) {
     [data-bn-action-label] [data-bn="spinner"] > span { animation: none; }
   }
+  /* A save must not move a switch out from under the user's pointer. */
+  [data-bn-save-feedback] {
+    display: block;
+    min-block-size: 1.5em;
+    margin-block-end: var(--spacing-2, .5rem);
+    font-size: var(--gp-text-sm);
+    line-height: 1.5;
+    color: var(--gp-text-muted);
+  }
   [data-bn-shell] [data-bn-day] {
     text-transform: none;
     font: 500 .8125rem/1.45 var(--glass-mono);
