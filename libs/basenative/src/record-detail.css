@@ -337,6 +337,22 @@
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
   }
+  /* Keep the account action in reach while the wordmark font loads, even
+     with doubled text. Shrink the gaps before trimming a long brand. */
+  [data-bn-shell] [data-bn-shell-header] {
+    padding-inline: min(var(--gp-space-3), 3vw);
+    column-gap: min(var(--gp-space-3), 3vw);
+  }
+  [data-bn-shell] [data-bn-shell-brand] {
+    min-inline-size: 0;
+    gap: min(var(--gp-space-2), 2vw);
+  }
+  [data-bn-shell-brand] > span {
+    min-inline-size: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   [data-bn-shell] [data-bn-shell-rail] {
     background: var(--glass-canvas);
     border-inline-end: none;

@@ -205,6 +205,23 @@ test.describe('Reports Page', () => {
     await expect(last).toBeInViewport({ ratio: 1 });
   });
 
+  test('the account action fits while a wider fallback wordmark is in use', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 852 });
+    await page.goto('/reports');
+    await page.addStyleTag({
+      content: `:root { font-size: 200% !important; }
+        [data-bn-shell-brand] { font-family: Verdana, "DejaVu Sans", sans-serif !important; }`,
+    });
+    const header = page.locator('[data-bn-shell-header]');
+    const account = header.locator('[data-bn-shell-account]');
+    await expect(account).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+  });
+
   test('enlarged text leaves room for pipeline bars and all four tabs', async ({
     page,
   }) => {
