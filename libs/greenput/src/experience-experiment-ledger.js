@@ -1,8 +1,7 @@
-import { evaluateHiPowerLearning, HIPOWER_EXPERIMENT as plan } from "./experience-learning.js";
+import { evaluateHiPowerLearning, HIPOWER_EXPERIMENT as plan, isActiveHiPowerGrant } from "./experience-learning.js";
 import { createHash } from "node:crypto";
 
 const limit = 4096;
-const day = 86_400_000;
 const empty = () => ({
   version: 0, at: 0, review: null, grants: [], events: [], decision: null, operations: [],
 });
@@ -23,19 +22,22 @@ function exact(value, keys) {
     && Object.keys(value).length === keys.length && keys.every((k) => Object.hasOwn(value, k)), "unexpected command fields");
 }
 const schemas = Object.freeze({
-  grant: ["session", "assignment"],
+  grant: ["session", "assignment", "purpose", "consentVersion", "gpc", "expiresAt"],
   review: ["revision"],
   publish: ["revision"],
   observe: ["event"],
   rollback: ["revision"],
   retain: [],
   revoke: ["session"],
+  gpc: ["session"],
   purge: [],
 });
 function batch(state, measuredAt) {
+  const grants = state.grants.filter((g) => isActiveHiPowerGrant(g, measuredAt));
+  const active = new Set(grants.map((g) => g.session));
   return {
     tenant: plan.tenant, mode: plan.mode, experiment: plan.id, service: plan.service, purpose: plan.purpose,
-    measuredAt, review: state.review, grants: state.grants.filter((g) => g.revokedAt === null && g.grantedAt >= measuredAt - plan.retentionDays * day), events: state.events,
+    measuredAt, review: state.review, grants, events: state.events.filter((e) => active.has(e.session)),
   };
 }
 function evidence(state, scope, at) {
@@ -73,7 +75,7 @@ export class SyntheticExperimentLedger {
     return {
       version: state.version, at, experiment: plan.id, mode: plan.mode,
       review: state.review, decision: state.decision,
-      assignmentCount: state.grants.filter((g) => g.revokedAt === null && g.grantedAt >= at - plan.retentionDays * day).length,
+      assignmentCount: state.grants.filter((g) => isActiveHiPowerGrant(g, at)).length,
       receipt,
     };
   }
@@ -90,13 +92,16 @@ export class SyntheticExperimentLedger {
       return { version: replay.version, replayed: true };
     }
     assert(state.version === command.expectedVersion && command.at >= state.at, "stale version or time");
-    assert(!state.decision || kind === "revoke" || kind === "purge", "decision finalized");
+    assert(!state.decision || kind === "revoke" || kind === "gpc" || kind === "purge", "decision finalized");
     const { at } = command;
     const grant = state.grants.find((g) => g.session === command.session);
     if (kind === "grant") {
+      const { session, assignment, purpose, consentVersion, gpc, expiresAt } = command;
+      const candidate = { session, assignment, purpose, consentVersion, gpc, expiresAt, grantedAt: at, revokedAt: null };
       assert(key(command.session) && !grant && ["baseline", "treatment"].includes(command.assignment)
-        && state.review?.rollbackAt == null && state.grants.length < limit, "invalid assignment or consent");
-      state.grants.push({ session: command.session, assignment: command.assignment, grantedAt: at, revokedAt: null });
+        && state.review?.rollbackAt == null && state.grants.length < limit && isActiveHiPowerGrant(candidate, at),
+        "invalid assignment or consent");
+      state.grants.push(candidate);
     } else if (kind === "review") {
       assert(!state.review && command.revision === plan.treatment, "invalid review");
       state.review = { reviewedAt: at, publishedAt: null, rollbackAt: null };
@@ -109,12 +114,12 @@ export class SyntheticExperimentLedger {
       const event = command.event;
       assert(event && key(event.session) && int(event.at) && event.at <= at, "invalid observation time");
       const consent = state.grants.find((g) => g.session === event.session);
-      assert(consent && consent.revokedAt === null && consent.grantedAt <= event.at && consent.grantedAt >= at - plan.retentionDays * day
-        && event.at >= at - plan.retentionDays * day, "consent required");
+      assert(isActiveHiPowerGrant(consent, at) && consent.grantedAt <= event.at, "consent required");
       const previous = state.events.find((e) => e.session === event.session && e.kind === event.kind);
       if (previous) assert(fingerprint(previous) === fingerprint(event), "conflicting observation");
       if (!previous) {
-        assert(event.kind === "exposure" || state.events.some((e) => e.session === event.session && e.kind === "exposure"),
+        assert(event.kind === "attachment" || event.kind === "exposure"
+          || state.events.some((e) => e.session === event.session && e.kind === "exposure"),
           "exposure required");
         state.events.push(structuredClone(event));
       }
@@ -131,22 +136,23 @@ export class SyntheticExperimentLedger {
       state.decision = { revision: plan.baseline, choice: "retain-baseline",
         reason: "synthetic-only", at, version: state.version + 1 };
       // The decision retains no event metrics, identifiers or financial value.
-    } else if (kind === "revoke") {
+    } else if (kind === "revoke" || kind === "gpc") {
+      // An incoming opt-out invalidates earlier evidence, including after a decision.
       assert(grant && grant.revokedAt === null, "invalid revocation");
+      if (kind === "gpc") grant.gpc = true;
       grant.revokedAt = at;
       grant.assignment = null;
       state.events = state.events.filter((e) => e.session !== command.session);
       state.operations = []; // Drop prior fingerprints that could link a revoked session.
     } else if (kind === "purge") {
-      const cutoff = at - plan.retentionDays * day;
-      const expired = new Set(state.grants.filter((g) => g.grantedAt < cutoff || g.revokedAt !== null).map((g) => g.session));
+      const expired = new Set(state.grants.filter((g) => !isActiveHiPowerGrant(g, at)).map((g) => g.session));
       // Tombstones for revoked sessions persist until experiment teardown;
       // no renewed assignment can resurrect an already revoked session.
       for (const g of state.grants) if (expired.has(g.session)) {
         g.assignment = null;
         g.revokedAt ??= at;
       }
-      state.events = state.events.filter((e) => !expired.has(e.session) && e.at >= cutoff);
+      state.events = state.events.filter((e) => !expired.has(e.session));
       state.operations = [];
     }
     state.at = at;
