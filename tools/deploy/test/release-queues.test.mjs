@@ -12,6 +12,19 @@ const root = workflow('ci');
 const gp = workflow('greenput');
 const release = workflow('promote');
 
+test('HiPower receipt activation is an explicit manual production Leads option only', () => {
+  const option = release.on.workflow_dispatch.inputs.enable_hipower_receipts;
+  assert.equal(option.type, 'boolean');
+  assert.equal(option.default, false);
+  const { promote, ...automatic } = release.jobs;
+  assert.match(promote.if, /\(!inputs.enable_hipower_receipts \|\| inputs.target == 'dl-leads'\)/);
+  const step = promote.steps.find(step => step.run === 'node tools/deploy/promote.mjs');
+  assert.equal(step.env.ENABLE_HIPOWER_RECEIPTS, "${{ inputs.enable_hipower_receipts && 'true' || 'false' }}");
+  assert.doesNotMatch(JSON.stringify(automatic), /hipower_receipts/i);
+  const config = readFileSync(new URL('../../../services/leads/wrangler.toml', import.meta.url), 'utf8');
+  assert.doesNotMatch(config, /^\s*HIPOWER_RECEIPTS_ENABLED\s*=/m);
+});
+
 test('queue records precede approval and only a successful selected stage admits tenant production', () => {
   const { ready, promote, 'auto-stage': stage, 'auto-promote': production } = release.jobs;
   assert.deepEqual(release.permissions, { contents: 'read', actions: 'read' });

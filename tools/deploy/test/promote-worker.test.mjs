@@ -98,13 +98,17 @@ function fixture(project = 'greenput-api') {
   return state;
 }
 
-test('leads requires an owner dispatch on this main build and inherits only the pinned resources', async t => {
-  const project = 'dl-leads';
+function leadsDispatch(t) {
   const before = process.env;
   t.after(() => { process.env = before; });
-  const dispatch = { ...before, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_ACTOR_ID: '23459839',
+  return { ...before, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_ACTOR_ID: '23459839',
     GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'DuganLabs/public', GITHUB_RUN_ATTEMPT: '1',
-    GITHUB_SHA: source, TARGET: project, PREVIOUS: previous };
+    GITHUB_SHA: source, TARGET: 'dl-leads', PREVIOUS: previous, ENABLE_HIPOWER_RECEIPTS: 'false' };
+}
+
+test('leads requires an owner dispatch on this main build and inherits only the pinned resources', async t => {
+  const project = 'dl-leads';
+  const dispatch = leadsDispatch(t);
   for (const change of [{ GITHUB_EVENT_NAME: 'workflow_run' }, { GITHUB_SHA: 'f'.repeat(40) },
     { GITHUB_ACTOR_ID: '1' }, { GITHUB_RUN_ATTEMPT: '2' }, { PREVIOUS: candidate }]) {
     process.env = { ...dispatch, ...change };
@@ -138,6 +142,65 @@ test('leads requires an owner dispatch on this main build and inherits only the 
   assert.deepEqual(f.calls.filter(c => c.startsWith('POST')), ['POST /versions?bindings_inherit=strict', 'POST /deployments']);
   const rollback = fixture(project);
   await assert.rejects(rollback.run({ verify: phase => phase !== 'post' }), /Previous deployment restored/);
+  assert.deepEqual(rollback.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
+});
+
+const flag = { name: 'HIPOWER_RECEIPTS_ENABLED', type: 'plain_text', text: 'true' };
+
+test('only explicit manual Leads activation can add the exact receipt flag, then code-only releases inherit it', async t => {
+  const dispatch = leadsDispatch(t);
+  process.env = { ...dispatch, ENABLE_HIPOWER_RECEIPTS: 'true' };
+  const first = fixture('dl-leads');
+  first.uploaded.bindings.push(flag);
+  assert.deepEqual(await first.run(), { version: candidate, deployment: id('4'), hipowerReceiptsEnabled: true });
+  assert.deepEqual(JSON.parse(first.form.get('metadata')).bindings,
+    [...first.resources.bindings.map(({ name }) => ({ name, type: 'inherit' })), flag]);
+  const next = fixture('dl-leads');
+  next.resources.bindings.push(flag);
+  next.uploaded.bindings.push(flag);
+  await assert.rejects(next.run(), /already enabled/);
+  assert.equal(next.form, undefined);
+  process.env = dispatch;
+  assert.equal((await next.run()).hipowerReceiptsEnabled, true);
+  assert.deepEqual(JSON.parse(next.form.get('metadata')).bindings,
+    next.resources.bindings.map(({ name }) => ({ name, type: 'inherit' })));
+});
+
+test('receipt activation rejects other targets, malformed flags, auto runs, wrong owners and repeated runs', async t => {
+  const dispatch = leadsDispatch(t);
+  for (const [target, patch] of [
+    ['gp-tenant-site', {}], ['greenput-api', {}], ['greenput-marketing', {}],
+    ['dl-leads', { ENABLE_HIPOWER_RECEIPTS: '1' }], ['dl-leads', { GITHUB_EVENT_NAME: 'workflow_run' }],
+    ['dl-leads', { GITHUB_ACTOR_ID: '1' }], ['dl-leads', { GITHUB_RUN_ATTEMPT: '2' }],
+  ]) {
+    process.env = { ...dispatch, TARGET: target, ENABLE_HIPOWER_RECEIPTS: 'true', ...patch };
+    const f = fixture(target);
+    await assert.rejects(f.run(), /activation|manual owner/);
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test('receipt activation requires an exact delta and rollback checks the original unflagged version', async t => {
+  const dispatch = leadsDispatch(t);
+  for (const [activation, mutate] of [
+    ['false', f => f.uploaded.bindings.push(flag)],
+    ['false', f => f.resources.bindings.push(flag)],
+    ['true', () => undefined],
+    ['true', f => f.uploaded.bindings.push({ ...flag, text: 'false' })],
+    ['true', f => f.uploaded.bindings.push({ name: flag.name, type: 'secret_text' })],
+    ['true', f => f.uploaded.bindings.push(flag, { name: 'UNRELATED', type: 'secret_text' })],
+    ['true', f => { f.uploaded.bindings.push(flag); f.uploaded.bindings.shift(); }],
+  ]) {
+    process.env = { ...dispatch, ENABLE_HIPOWER_RECEIPTS: activation };
+    const f = fixture('dl-leads');
+    mutate(f);
+    await assert.rejects(f.run(), /bindings changed|Unexpected leads binding/);
+    assert.deepEqual(f.traffic, []);
+  }
+  process.env = { ...dispatch, ENABLE_HIPOWER_RECEIPTS: 'true' };
+  const rollback = fixture('dl-leads');
+  rollback.uploaded.bindings.push(flag);
+  await assert.rejects(rollback.run({ verify: phase => phase !== 'post' }), /Previous deployment restored and checked/);
   assert.deepEqual(rollback.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
 });
 

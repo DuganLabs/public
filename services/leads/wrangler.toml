@@ -13,6 +13,8 @@ observability = { enabled = true }
 # until TWILIO_FROM_NUMBER (+ TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN) are set from Doppler.
 [vars]
 EMAIL_FROM = "leads@notify.greenput.com"
+# HIPOWER_RECEIPTS_ENABLED is intentionally absent. Only an explicit production
+# promotion can add it. A full Wrangler deploy resets this opt-in.
 
 [[send_email]]
 name = "EMAIL"

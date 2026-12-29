@@ -1,5 +1,5 @@
 name: Promote verified build
-run-name: ${{ github.event_name == 'workflow_run' && format('Promote verified {0} {1}', github.event.workflow_run.name, github.event.workflow_run.head_sha) || format('Promote {0} from {1}', inputs.target, inputs.source) }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Promote verified {0} {1}', github.event.workflow_run.name, github.event.workflow_run.head_sha) || format('Promote {0} from {1}{2}', inputs.target, inputs.source, inputs.enable_hipower_receipts && ' and enable HiPower receipts' || '') }}
 on:
   workflow_run:
     workflows: ['CI', 'GreenPut (apps/greenput-platform)']
@@ -35,6 +35,10 @@ on:
         description: T4BS compiled browser test tree SHA-256
       shared:
         description: For a co-selected Worker, live version UUID/module SHA-256
+      enable_hipower_receipts:
+        description: Enable email receipts for new private HiPower requests on dl-leads only. Leave unchecked to preserve current settings.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -85,6 +89,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
       github.repository == 'DuganLabs/public' && github.actor_id == '23459839' &&
+      (!inputs.enable_hipower_receipts || inputs.target == 'dl-leads') &&
       (inputs.target != 'dl-leads' || (github.run_attempt == 1 && inputs.source == github.sha)) &&
       (inputs.target != 'gp-tenant-site-staging' || (github.run_attempt == 1 && inputs.source == github.sha))
     runs-on: ubuntu-24.04
@@ -120,6 +125,7 @@ jobs:
       - name: Check serving identity, promote and verify
         run: node tools/deploy/promote.mjs
         env:
+          ENABLE_HIPOWER_RECEIPTS: ${{ inputs.enable_hipower_receipts && 'true' || 'false' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
