@@ -3,6 +3,8 @@
 import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
 import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite, articleProfiles, profileFrom, validArticleCredits, articleCollections } from './editorial-collections.js';
 
+export { createAccessPublishingAuthorizer } from './publishing-access.js';
+
 export class PublicationError extends Error {
   constructor(message, status = 422, field) {
     super(message);

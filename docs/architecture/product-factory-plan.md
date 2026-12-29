@@ -52,3 +52,11 @@ Start P1 implementation in a new session after P0 is reconciled. Prerequisite ca
 ## Evidence policy and no-go conditions
 
 Follow [standards/ci.md](../../standards/ci.md): meaningful focused tests, exact selected artifact and affected journey, one final physical/hosted review, measured setup/runtime/cache rather than arithmetic counts. Record current source and actual production configuration separately; check approved exact host/role/resource/rollback receipt before any release. Stop on unknown tenant mapping, copied credentials, stale revision, absent provider consent, inconsistent billing authority, private data exposure, unresolved rights/retention, unexpected side effects or unauthorized spend. Report unknowns honestly. Do not remove existing identity, provider, privacy, source-rights or publication gates. No live accounts, real records, provider actions, DNS/security changes, money movement, or actual activation are approved by this plan.
+
+### T971007 publishing identity handoff
+
+BaseNative owns reusable authentication, session and WebAuthn primitives and common verification. GreenPut owns tenant identity, membership, permission decisions and enforcement. The tenant worker passes the request and exact tenant mapping to the shared publishing policy. Products supply their domain-specific roles and integration contracts.
+
+The source adapter uses BaseNative's Access token verifier and requires a distinct reviewed application audience for each exact HTTPS origin. GreenPut matches the verified issuer and subject to a current reviewed owner or editor `site:publish` grant for that origin, audience, tenant ID, site ID and canonical hosts. The authority supplies current grant records on every request so revocation and duplicate mappings fail closed. Studio and GreenPut directory origins can discover the editor after their existing host checks. The owner origin handles publication writes.
+
+Hosted wiring requires the approved origin-to-application mappings, a current GreenPut grant source and the publication approval migration. The source candidate verifies synthetic grant records and leaves the adapter unconfigured in the default worker. Review the hosted owner journey with T940103 and T940205.
