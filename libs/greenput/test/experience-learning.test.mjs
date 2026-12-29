@@ -27,6 +27,10 @@ test("verified zero is never imputed for unknown or unverified payments", () => 
   assert.equal(result.baseline.knownInvoiceOutcomes, 8);
   assert.equal(result.baseline.unknownInvoiceOutcomes, 4);
   assert.equal(result.baseline.zeroNetInvoices, 1);
+  assert.equal(result.baseline.outcomesBySource.campaign.qualifiedBookings, 4);
+  assert.equal(result.baseline.outcomesBySource.campaign.verifiedNetCents, 2 * 124_900);
+  assert.equal(result.baseline.outcomesBySource.direct.verifiedNetCents, 3 * 124_900);
+  assert.equal(result.baseline.outcomesBySource.unknown.unknownInvoiceOutcomes, 2);
   assert.equal(result.baseline.verifiedNetCents, 7 * 124_900);
   for (const e of batch.events.filter((x) => x.kind === "invoice")) {
     e.paymentState = "unknown";
