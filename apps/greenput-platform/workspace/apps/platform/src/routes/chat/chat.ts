@@ -35,6 +35,7 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatRelativeTime } from '../../lib/format.js';
+import { bindPendingButton } from '../shared/pending.js';
 import type { RouteView } from '../types.js';
 
 interface RemoteParticipant {
@@ -340,7 +341,7 @@ export function renderChatRoute(
   const participants = signal<RemoteParticipant[]>([]);
   const typingUsers = signal<string[]>([]);
   const readReceipts = signal<ReadReceipt[]>([]);
-  const messageInput = signal('');
+  const sendError = signal<string | null>(null);
   const transportStatus = signal<CommsEngineStatus>({
     wsConnected: false,
     p2pPeers: 0,
@@ -407,7 +408,6 @@ export function renderChatRoute(
     'data-testid': 'chat-input',
     'aria-label': 'Message',
   }) as HTMLInputElement;
-  on(messageField, 'input', () => messageInput.set(messageField.value));
 
   let typingTimeout: ReturnType<typeof setTimeout> | null = null;
   on(messageField, 'keydown', () => {
@@ -430,16 +430,20 @@ export function renderChatRoute(
     'Send',
   );
 
+  const setSending = bindPendingButton(sendBtn, 'Queuing…');
+  let sending = false;
   const messageForm = el(
     'form',
     { 'data-bn-chat-input': '' },
     messageField,
     sendBtn,
   );
-  on(messageForm, 'submit', (event) => {
-    event.preventDefault();
-    sendText();
-  });
+  cleanups.push(
+    on(messageForm, 'submit', (event) => {
+      event.preventDefault();
+      void sendText();
+    }),
+  );
 
   const localVideo = el('video', {
     autoplay: 'true',
@@ -678,7 +682,7 @@ export function renderChatRoute(
 
   cleanups.push(
     effect(() => {
-      const message = errorMsg();
+      const message = [sendError(), errorMsg()].filter(Boolean).join(' ');
       const node = root.querySelector(
         '[data-testid="chat-error"]',
       ) as HTMLElement;
@@ -776,11 +780,20 @@ export function renderChatRoute(
     ]);
   }
 
-  function sendText(): void {
-    const text = messageInput.peek().trim();
-    if (!text) return;
+  async function sendText(): Promise<void> {
+    const draft = messageField.value;
+    const text = draft.trim();
+    if (!text || sending) return;
+    const engine = commsEngine;
+    if (!engine) {
+      sendError.set('Messaging is unavailable. Your draft is still here.');
+      return;
+    }
     const me = currentUser();
     const optimisticId = crypto.randomUUID();
+    sending = true;
+    setSending(true);
+    sendError.set(null);
     messages.set([
       ...messages.peek(),
       {
@@ -791,10 +804,24 @@ export function renderChatRoute(
         createdAt: new Date().toISOString(),
       },
     ]);
-    messageInput.set('');
     messageField.value = '';
-    if (commsEngine) {
-      void commsEngine.enqueueMessage(text);
+    try {
+      // An outbox entry can still be offline. The transport pill owns that state.
+      await engine.enqueueMessage(text);
+    } catch {
+      if (commsEngine !== engine) return;
+      messages.set(messages.peek().filter((m) => m.id !== optimisticId));
+      // Preserve a newer draft and leave the failed text available to copy.
+      const newerDraft = messageField.value;
+      if (!newerDraft) messageField.value = draft;
+      sendError.set(
+        newerDraft
+          ? `Couldn’t confirm that “${text}” was queued. Check the conversation before retrying.`
+          : 'Couldn’t confirm that your message was queued. Check the conversation before retrying.',
+      );
+    } finally {
+      sending = false;
+      if (commsEngine === engine) setSending(false);
     }
   }
 

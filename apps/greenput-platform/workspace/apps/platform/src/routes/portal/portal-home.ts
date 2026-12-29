@@ -26,6 +26,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
+import { bindPendingButton } from '../shared/pending.js';
 import type { RouteView } from '../types.js';
 
 interface PortalIdentity {
@@ -435,6 +436,13 @@ export function renderPortalHomeRoute(
     },
     'Send',
   ) as HTMLButtonElement;
+  const setSending = bindPendingButton(sendBtn, 'Queuing…');
+  // A provider switch must never move a draft or a late error into another room.
+  const drafts = new Map<
+    string,
+    { text: string; sending: boolean; error: string | null }
+  >();
+  const sendError = signal<string | null>(null);
   const composer = el(
     'form',
     { 'data-gp-portal-composer': '' },
@@ -622,7 +630,7 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      const msg = errorMsg();
+      const msg = [sendError(), errorMsg()].filter(Boolean).join(' ');
       if (msg) {
         errorBanner.textContent = msg;
         errorBanner.removeAttribute('hidden');
@@ -756,17 +764,34 @@ export function renderPortalHomeRoute(
 
   function startComms(room: PortalRoom, me: PortalIdentity): void {
     engine?.dispose();
-    engine = new CommsSyncEngine({
+    const draft = drafts.get(room.id) ?? {
+      text: '',
+      sending: false,
+      error: null,
+    };
+    drafts.set(room.id, draft);
+    input.value = draft.text;
+    setSending(draft.sending);
+    sendError.set(draft.error);
+    const connection = new CommsSyncEngine({
       apiBaseUrl: apiBase,
       commsApiPrefix: '/api/portal/comms',
       roomId: room.id,
       userId: senderIdentifier(me),
       userName: `${me.firstName} ${me.lastName}`.trim() || me.email,
       wsUrl: portalChatSocketUrl(room.id),
-      onEvents: (events) => mergeCommsEvents(events),
-      onPeerMessage: (msg) => handlePeerMessage(msg),
-      onStatusChange: (st) => status.set(st),
+      onEvents: (events) => {
+        if (engine === connection) mergeCommsEvents(events);
+      },
+      onPeerMessage: (msg) => {
+        if (engine === connection) handlePeerMessage(msg);
+      },
+      onStatusChange: (st) => {
+        if (engine === connection) status.set(st);
+      },
     });
+    engine = connection;
+    status.set(engine.getStatus());
     void engine.start();
   }
 
@@ -864,24 +889,57 @@ export function renderPortalHomeRoute(
     }
   }
 
+  async function sendText(): Promise<void> {
+    const room = activeRoom.peek();
+    const draft = room && drafts.get(room.id);
+    const value = input.value;
+    const text = value.trim();
+    const me = identity.peek();
+    if (!text || !me || !engine || !room || !draft || draft.sending) return;
+    const optimisticId = crypto.randomUUID();
+    draft.sending = true;
+    setSending(true);
+    draft.error = null;
+    sendError.set(null);
+    messages.set([
+      ...messages.peek(),
+      {
+        id: optimisticId,
+        senderId: senderIdentifier(me),
+        senderName: `${me.firstName} ${me.lastName}`.trim(),
+        content: text,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    input.value = '';
+    draft.text = '';
+    try {
+      await engine.enqueueMessage(text);
+    } catch {
+      if (!engine) return;
+      draft.error = draft.text
+        ? `Couldn’t confirm that “${text}” was queued. Check the conversation before retrying.`
+        : 'Couldn’t confirm that your message was queued. Check the conversation before retrying.';
+      if (!draft.text) draft.text = value;
+      if (activeRoom.peek()?.id !== room.id) return;
+      messages.set(messages.peek().filter((m) => m.id !== optimisticId));
+      input.value = draft.text;
+      sendError.set(draft.error);
+    } finally {
+      draft.sending = false;
+      if (engine && activeRoom.peek()?.id === room.id) setSending(false);
+    }
+  }
+
   cleanups.push(
+    on(input, 'input', () => {
+      const room = activeRoom.peek();
+      const draft = room && drafts.get(room.id);
+      if (draft) draft.text = input.value;
+    }),
     on(composer, 'submit', (event) => {
       event.preventDefault();
-      const text = input.value.trim();
-      const me = identity();
-      if (!text || !me || !engine) return;
-      messages.set([
-        ...messages.peek(),
-        {
-          id: crypto.randomUUID(),
-          senderId: senderIdentifier(me),
-          senderName: `${me.firstName} ${me.lastName}`.trim(),
-          content: text,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
-      input.value = '';
-      void engine.enqueueMessage(text);
+      void sendText();
     }),
     on(enrollPasskeyBtn, 'click', () => {
       void enrollPasskey();
