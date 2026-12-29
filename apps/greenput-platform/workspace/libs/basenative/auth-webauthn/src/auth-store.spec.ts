@@ -322,7 +322,75 @@ describe('createAuthStore — startConditionalPasskey', () => {
     expect(redirectAfterLogin).toHaveBeenCalled();
   });
 
-  it('swallows conditional errors silently', async () => {
+  it('surfaces a rejected autofill verification and clears the reference on retry', async () => {
+    const store = createAuthStore({
+      api: makeApiClient(() => new Response(null, { status: 204 })),
+      webauthn: fakeWebauthn({
+        authenticateConditional: vi.fn(async () => {
+          throw new ApiError('internal details', {
+            status: 500,
+            url: '/api/auth/webauthn/login/verify',
+            response: new Response(null, {
+              headers: {
+                'X-Request-ID': '12345678-1234-4012-a345-678901234567',
+              },
+            }),
+          });
+        }),
+      }),
+    });
+    expect(await store.startConditionalPasskey()).toBe(false);
+    expect(store.errorKind()).toBe('server');
+    expect(store.verificationFailure()).toMatch(/ UTC · 12345678$/);
+    expect(await store.loginWithPasskey()).toBe(true);
+    expect(store.verificationFailure()).toBeNull();
+  });
+
+  it('keeps an unsuccessful autofill probe quiet and never echoes an untrusted reference', async () => {
+    const fail = (step: string) => {
+      throw new ApiError('details', {
+        status: 500,
+        url: '/api/auth/webauthn/login/' + step,
+        response: new Response(null, {
+          headers: { 'X-Request-ID': 'not-a-server-reference' },
+        }),
+      });
+    };
+    const store = createAuthStore({
+      api: makeApiClient(() => new Response(null, { status: 204 })),
+      webauthn: fakeWebauthn({
+        authenticateConditional: async () => fail('options'),
+        authenticate: async () => fail('verify'),
+      }),
+    });
+    expect(await store.startConditionalPasskey()).toBe(false);
+    expect(store.errorKind()).toBeNull();
+    expect(await store.loginWithPasskey()).toBe(false);
+    expect(store.verificationFailure()).toMatch(
+      /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC$/,
+    );
+  });
+
+  it('does not show a delayed verification error after leaving the page', async () => {
+    const wa = fakeWebauthn({
+      authenticateConditional: vi.fn(async () => {
+        store.abortConditionalPasskey();
+        throw new ApiError('late', {
+          status: 500,
+          url: '/api/auth/webauthn/login/verify',
+        });
+      }),
+    });
+    const store = createAuthStore({
+      api: makeApiClient(() => new Response(null, { status: 204 })),
+      webauthn: wa,
+    });
+    expect(await store.startConditionalPasskey()).toBe(false);
+    expect(store.error()).toBeNull();
+    expect(store.verificationFailure()).toBeNull();
+  });
+
+  it('keeps idle conditional errors silent', async () => {
     const store = createAuthStore({
       api: makeApiClient(() => new Response(null, { status: 204 })),
       webauthn: fakeWebauthn({
