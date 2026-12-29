@@ -320,9 +320,39 @@
     letter-spacing: -.015em;
   }
   [data-bn-list-route] > header:not([data-bn-record-heading]) {
+    /* Wrap actions as a group before they squeeze the title into a sliver.
+       Size against the available pane, including when the sidebar is open. */
+    display: flex;
+    flex-wrap: wrap;
     border-block-end: none;
     padding-block-end: 0;
     align-items: center;
+  }
+  [data-bn-list-route] > header:not([data-bn-record-heading]) > :first-child {
+    flex: 1 1 18rem;
+    min-inline-size: 0;
+  }
+  [data-bn-list-route] > header > [data-bn-toolbar]:not(:first-child) {
+    max-inline-size: 100%;
+  }
+  [data-bn-list-route] > header > [data-bn-toolbar]:not(:first-child) > :is(select, [data-bn-picker-host]) {
+    flex-grow: 1;
+  }
+  @media (max-width: 30rem) {
+    [data-bn-list-route] > header > [data-bn-toolbar]:not(:first-child) {
+      flex-grow: 1;
+    }
+    /* Keep short sets of tabs in view without shrinking their tap targets. */
+    [data-bn-shell] [data-bn-segmented="balanced"] {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-radius: var(--gp-radius-xl);
+    }
+    [data-bn-shell] [data-bn-segmented="balanced"] > [role="tab"] {
+      white-space: normal;
+      overflow-wrap: break-word;
+      padding-inline: var(--spacing-2, .5rem);
+    }
   }
   [data-bn-list-route] > header p { line-height: 1.45; }
   [data-bn-shell] [data-bn-day] {

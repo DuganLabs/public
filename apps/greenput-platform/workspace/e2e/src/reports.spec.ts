@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+test.use({
+  serviceWorkers: 'block',
+  ...(process.env['PLAYWRIGHT_CHANNEL']
+    ? { channel: process.env['PLAYWRIGHT_CHANNEL'] }
+    : {}),
+});
+
 const mockUser = {
   data: {
     user: {
@@ -78,6 +85,61 @@ test.describe('Reports Page', () => {
       timeout: 15000,
     });
   });
+
+  for (const width of [320, 393, 768, 1440]) {
+    test(`keeps the heading and controls readable at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 852 });
+      await page.goto('/reports');
+      const title = page.getByRole('heading', { name: 'Reports', level: 1 });
+      const range = page.getByTestId('reports-range');
+      const period = page.getByTestId('reports-period');
+      await expect(title).toBeVisible();
+      await expect(period).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      // The text can match even when the browser splits it mid-word.
+      const lines = await title.evaluate((heading) => {
+        const text = document.createRange();
+        text.selectNodeContents(heading);
+        return new Set(Array.from(text.getClientRects(), (r) => r.top)).size;
+      });
+      expect(lines).toBe(1);
+      const header = page.locator('[data-bn-list-route] > header');
+      const description = await header.locator('p').boundingBox();
+      const bounds = await header.boundingBox();
+      for (const control of [range, period]) {
+        const box = await control.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.x).toBeGreaterThanOrEqual(bounds!.x);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(
+          bounds!.x + bounds!.width + 1,
+        );
+        if (width < 600) {
+          expect(box!.y).toBeGreaterThanOrEqual(
+            description!.y + description!.height,
+          );
+        } else {
+          expect(box!.x).toBeGreaterThanOrEqual(
+            description!.x + description!.width,
+          );
+        }
+      }
+      const tabs = page.getByRole('tablist');
+      await expect(tabs.getByRole('tab')).toHaveCount(4);
+      expect(
+        await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      await range.selectOption('30d');
+      await period.selectOption('quarter');
+      await expect(range).toHaveValue('30d');
+      await expect(period).toHaveValue('quarter');
+      const technicians = tabs.getByRole('tab', { name: 'Technicians' });
+      await technicians.click();
+      await expect(technicians).toHaveAttribute('aria-selected', 'true');
+    });
+  }
 
   test('should display revenue data when loaded', async ({ page }) => {
     await page.goto('/reports', { waitUntil: 'load', timeout: 30000 });
