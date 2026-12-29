@@ -40,6 +40,8 @@ export interface BankEvidence {
   transactions: readonly Transaction[];
   syncFetchedAt: number | null;
   balance: BalanceEvidence | null;
+  // Used only to reject older observations. Never date a new read with this value.
+  latestInstitutionAsOf: number | null;
 }
 
 export interface SyncPage {
@@ -107,6 +109,7 @@ function empty(scope: BankScope, accountIds: readonly string[], status: Connecti
     transactions: [],
     syncFetchedAt: null,
     balance: null,
+    latestInstitutionAsOf: null,
   };
 }
 export function createBankEvidence(scope: BankScope, accountIds: readonly string[]): BankEvidence {
@@ -155,11 +158,10 @@ export function recordBalanceObservation(
     'Institution evidence requires its own timestamp',
   );
   checked(
-    !state.balance ||
-      (evidence.fetchedAt >= state.balance.fetchedAt &&
-        (state.balance.institutionAsOf === null ||
-          evidence.institutionAsOf === null ||
-          evidence.institutionAsOf >= state.balance.institutionAsOf)),
+    (!state.balance || evidence.fetchedAt >= state.balance.fetchedAt) &&
+      (state.latestInstitutionAsOf === null ||
+        evidence.institutionAsOf === null ||
+        evidence.institutionAsOf >= state.latestInstitutionAsOf),
     'Older balance read',
   );
   checked(Array.isArray(evidence.accounts), 'Invalid balance payload');
@@ -183,6 +185,7 @@ export function recordBalanceObservation(
   // A missing account is unknown, never a zero or a carried-forward observation.
   return {
     ...state,
+    latestInstitutionAsOf: evidence.institutionAsOf ?? state.latestInstitutionAsOf,
     balance: {
       fetchedAt: evidence.fetchedAt,
       institutionAsOf: evidence.institutionAsOf,
@@ -220,6 +223,7 @@ export function applyCompleteTransactionSync(
   let cursor = state.cursor;
   let history = state.history;
   const consumed = new Set<string>();
+  const removedIds = new Set<string>();
   const transactions = new Map(state.transactions.map(t => [t.transactionId, t]));
   for (const [i, page] of pages.entries()) {
     checked(
@@ -230,7 +234,8 @@ export function applyCompleteTransactionSync(
         typeof page.hasMore === 'boolean' &&
         page.hasMore === i < pages.length - 1 &&
         (!page.hasMore || page.nextCursor !== cursor) &&
-        !consumed.has(cursor),
+        (page.nextCursor !== '' || cursor === '') &&
+        !consumed.has(page.nextCursor),
       'Incomplete or stale sync chain',
     );
     consumed.add(cursor);
@@ -251,8 +256,12 @@ export function applyCompleteTransactionSync(
       'Transaction change without cursor progress',
     );
     const pageSeen = new Set<string>();
+    for (const t of modified) {
+      checked(transactions.has(t?.transactionId), 'Missing transaction for modification');
+    }
     for (const t of [...added, ...modified]) {
       validTransaction(t, state, transactions.get(t?.transactionId));
+      checked(!removedIds.has(t.transactionId), 'Transaction already removed in this batch');
       checked(!pageSeen.has(t.transactionId), 'Conflicting transaction update');
       pageSeen.add(t.transactionId);
       transactions.set(t.transactionId, {
@@ -270,6 +279,7 @@ export function applyCompleteTransactionSync(
       pageSeen.add(t.transactionId);
       const row = transactions.get(t.transactionId);
       checked(!row || row.accountId === t.accountId, 'Removal account mismatch');
+      removedIds.add(t.transactionId);
       transactions.delete(t.transactionId);
     }
     cursor = page.nextCursor;

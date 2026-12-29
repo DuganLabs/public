@@ -83,6 +83,51 @@ describe('isolated bank evidence', () => {
     expect(applyCompleteTransactionSync(modified, scope, [remove], 22).transactions).toEqual([]);
   });
 
+  it('rejects a cursor loop or rewind without changing the committed records', () => {
+    const state = applyCompleteTransactionSync(start(), scope, [first, last], 10);
+    const snapshot = structuredClone(state);
+    const remove = {
+      ...first,
+      requestedCursor: state.cursor,
+      added: [],
+      removed: [{ transactionId: posted.transactionId, accountId: posted.accountId }],
+    };
+    for (const nextCursor of [state.cursor, '']) {
+      const finish = { ...last, nextCursor, added: [], removed: [] };
+      expect(() => applyCompleteTransactionSync(state, scope, [remove, finish], 20)).toThrow(
+        'Incomplete or stale sync chain',
+      );
+      expect(state).toEqual(snapshot);
+    }
+    const unchanged = { ...last, requestedCursor: state.cursor, added: [], removed: [] };
+    expect(applyCompleteTransactionSync(state, scope, [unchanged], 20)).toEqual({
+      ...snapshot,
+      syncFetchedAt: 20,
+    });
+  });
+
+  it('does not resurrect a removal on another account or treat a modification as an addition', () => {
+    const state = applyCompleteTransactionSync(start(), scope, [first, last], 10);
+    const snapshot = structuredClone(state);
+    const remove = {
+      ...first,
+      requestedCursor: state.cursor,
+      added: [],
+      removed: [{ transactionId: posted.transactionId, accountId: posted.accountId }],
+    };
+    const moved = { ...posted, accountId: 'missing' };
+    for (const changes of [{ added: [moved] }, { modified: [moved] }]) {
+      const finish = { ...last, nextCursor: 'end', added: [], removed: [], ...changes };
+      expect(() => applyCompleteTransactionSync(state, scope, [remove, finish], 20)).toThrow();
+      expect(state).toEqual(snapshot);
+    }
+    const removed = applyCompleteTransactionSync(state, scope, [{ ...remove, hasMore: false }], 20);
+    expect(removed.transactions).toEqual([]);
+    const late = { ...last, nextCursor: 'end', added: [], modified: [posted], removed: [] };
+    expect(() => applyCompleteTransactionSync(removed, scope, [late], 30)).toThrow();
+    expect(removed.transactions).toEqual([]);
+  });
+
   it('rejects broken cursor links, malformed evidence, conflicting accounts and cross-member reads', () => {
     const a = start();
     const b = createBankEvidence(other, ['two']);
@@ -154,6 +199,107 @@ describe('isolated bank evidence', () => {
         accounts: [],
       }),
     ).toThrow();
+  });
+
+  it('keeps the last known institution time across an undated fetch without carrying values forward', () => {
+    const observation = {
+      fetchedAt: 100,
+      institutionAsOf: 90,
+      source: 'institution-observed' as const,
+      accounts: [{ accountId: 'one', current: 20, available: 10, currency: 'USD' }],
+    };
+    const observed = recordBalanceObservation(start(), scope, observation);
+    const undated = recordBalanceObservation(observed, scope, {
+      fetchedAt: 110,
+      institutionAsOf: null,
+      source: 'cached',
+      accounts: [],
+    });
+    expect(readBankEvidence(undated, scope, 120, 100)).toMatchObject({
+      freshness: 'unknown',
+      institutionAsOf: null,
+      accounts: [
+        { accountId: 'one', current: null, available: null },
+        { accountId: 'missing', current: null, available: null },
+      ],
+    });
+    expect(() =>
+      recordBalanceObservation(undated, scope, {
+        ...observation,
+        fetchedAt: 120,
+        institutionAsOf: 80,
+      }),
+    ).toThrow('Older balance read');
+    const newer = recordBalanceObservation(undated, scope, {
+      ...observation,
+      fetchedAt: 120,
+      institutionAsOf: 115,
+    });
+    expect(readBankEvidence(newer, scope, 120, 5).freshness).toBe('observed-within-window');
+  });
+
+  it('isolates two populated Items through removal, even with overlapping transaction IDs', () => {
+    const a = applyCompleteTransactionSync(start(), scope, [first, last], 10);
+    const second = {
+      ...pending,
+      transactionId: posted.transactionId,
+      accountId: 'two',
+      amount: 42,
+      currency: 'EUR',
+    };
+    const b = applyCompleteTransactionSync(
+      createBankEvidence(other, ['two']),
+      other,
+      [{ ...first, added: [second], hasMore: false }],
+      10,
+    );
+    const populated = recordBalanceObservation(b, other, {
+      source: 'institution-observed',
+      institutionAsOf: 10,
+      fetchedAt: 12,
+      accounts: [{ accountId: 'two', current: 50, available: null, currency: 'EUR' }],
+    });
+    const snapshot = structuredClone(populated);
+    expect(readBankEvidence(populated, other, 15, 3)).toMatchObject({
+      freshness: 'stale',
+      accounts: [{ accountId: 'two', current: 50, available: null, currency: 'EUR' }],
+      pending: [second],
+      posted: [],
+    });
+    const repeat = { ...last, added: [second], removed: [] };
+    const deduped = applyCompleteTransactionSync(populated, other, [repeat], 15);
+    expect(deduped.transactions).toEqual([second]);
+    expect(() => applyCompleteTransactionSync(deduped, other, [repeat], 16)).toThrow();
+    for (const wrong of [
+      scope,
+      { ...other, userId: scope.userId },
+      { ...other, itemId: scope.itemId },
+    ]) {
+      expect(() => readBankEvidence(populated, wrong, 15, 3)).toThrow('Evidence scope mismatch');
+      expect(() => changeConnection(populated, wrong, 'removed')).toThrow(
+        'Evidence scope mismatch',
+      );
+    }
+    expect(populated).toEqual(snapshot);
+    const removed = changeConnection(populated, other, 'removed');
+    expect(removed).toMatchObject({
+      latestInstitutionAsOf: null,
+      balance: null,
+      transactions: [],
+      cursor: '',
+    });
+    expect(readBankEvidence(removed, removed.scope, 15, 3)).toMatchObject({
+      connection: 'removed',
+      accounts: [],
+      pending: [],
+      posted: [],
+      freshness: 'unknown',
+      transactionFetchedAt: null,
+      institutionAsOf: null,
+      fetchedAt: null,
+    });
+    expect(() => readBankEvidence(removed, other, 15, 3)).toThrow('Evidence scope mismatch');
+    expect(readBankEvidence(a, scope, 15, 3).posted).toEqual([posted]);
   });
 
   it('distinguishes an empty initial pull from historical completeness; revocation and new grant reset data', () => {

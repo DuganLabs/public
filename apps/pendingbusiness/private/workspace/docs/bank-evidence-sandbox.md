@@ -13,6 +13,9 @@ fetch and institution-as-of provenance. Freshness is an observation window
 chosen by the caller, not an authorization to spend. Account amount and
 currency values are preserved without cross-currency aggregation, a computed
 cash total or transaction-derived balances. Pending/posted are shown apart.
+An undated fetch shows unknown freshness. Within the same generation the last
+known institution timestamp still rejects older observations, without
+supplying a timestamp or amount for the undated fetch.
 
 A complete transaction update applies all linked pages atomically to a copy
 of prior evidence, rejecting invalid account scope, cursor gaps or conflicting
@@ -22,6 +25,10 @@ historical pulls are identified. If a provider reports mutation during
 pagination, discard the whole batch and retry from the last committed cursor.
 A reauthorization or removal invalidates the old generation and all exposed
 evidence. New consent starts an empty generation and requires a new pull.
+The reducer rejects cursor cycles within the batch, resets to the initial
+cursor, modifications of unknown IDs and reappearance after removal within
+the batch. A failed page leaves the prior snapshot untouched. Callers must
+replace the active snapshot on revocation and discard earlier copies.
 
 **Still required:** a reviewed sandbox-only provider adapter to map and verify
 responses against the actual authorized Item, explicit history status mapping
