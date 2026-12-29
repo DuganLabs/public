@@ -44,7 +44,7 @@ const secretPattern = /@example\.com|sub_[a-f0-9]{64}|dsar_[a-f0-9]{16,64}/i;
 
 export async function verifyReaderPrivacy({ tenant, leads, account, signup, create, ownerSecret, run }) {
   const results = {};
-  const rows = async (fixture) => (await leads.prepare('SELECT source,status FROM leads WHERE email=? ORDER BY source')
+  const rows = async (fixture) => (await leads.prepare('SELECT source,status,marketing_outbound FROM leads WHERE email=? ORDER BY source')
     .bind(fixture.email).all()).results;
   const auditCount = async (fixture) => (await leads.prepare(`
     SELECT COUNT(*) AS n FROM compliance_audit_log WHERE event_action='reader_account_unsubscribe'
@@ -89,7 +89,9 @@ export async function verifyReaderPrivacy({ tenant, leads, account, signup, crea
     requireCheck(retry.status === (failure === 'lost' ? 409 : 403) && (await auditCount(fixture)) === 1
       && after[0]?.status === (failure === 'lost' ? 'confirmed' : 'unsubscribed')
       && after[1]?.status === 'pending', 'stale retry and signup continuity');
-    results[failure] = { status, retry: retry.status, sellerAudits: 1, otherSeller: 'pending', selectedSeller: after[0].status };
+    requireCheck(after.every(row => row.marketing_outbound === 'blocked'), 'subscription does not activate outbound delivery');
+    results[failure] = { status, retry: retry.status, sellerAudits: 1, otherSeller: 'pending', selectedSeller: after[0].status,
+      outboundDelivery: 'blocked' };
   }
   return results;
 }
