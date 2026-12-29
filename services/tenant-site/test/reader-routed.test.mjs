@@ -149,3 +149,58 @@ test('verified routed email states cover all four publications and fresh opt-in 
   const account=await x.open('/reader/email');assert.match(account.html,/Delivery blocked/);assert.doesNotMatch(account.html,/@example\.com/);
   assert.deepEqual(x.mail.rows(),before);assert.equal(x.portal.db.prepare('SELECT count(*) n FROM consumer_reader_choices').get().n,2);
 });
+
+test('an unconfirmed withdrawal response preserves the seller receipt and requires a fresh read', async t => {
+  for (const [failure, status] of [['lost reply', 503], ['changed verified link', 409]]) {
+    await t.test(failure, async t => {
+      const x = await routedReader(t, { count: 1 });
+      x.env.GREENPUT_READER_ENABLED = 'true';
+      x.env.GREENPUT_READER_EMAIL_ENABLED = 'true';
+      x.mail.env.GREENPUT_READER_EMAIL_ENABLED = 'true';
+      delete x.env.GREENPUT_SESSIONS;
+      await x.link();
+      await x.mail.subscribe('boxsized');
+      await x.mail.subscribe('visitnorthwood');
+      const form = await x.open('/reader/email', 'Stop BoxSized email');
+      const leadsBinding = x.env.LEADS;
+      const count = () => x.mail.db.prepare(`SELECT count(*) n FROM compliance_audit_log
+        WHERE event_action='reader_account_unsubscribe' AND seller_id='boxsized'`).get().n;
+      let writes = 0;
+      x.env.LEADS = { async fetch(input, init) {
+        const response = await leadsBinding.fetch(input, init);
+        if (new URL(input instanceof Request ? input.url : input).pathname !== '/reader/withdraw') return response;
+        assert.equal(response.status, 200);
+        writes++;
+        if (failure === 'lost reply') throw new Error('synthetic reply lost after commit');
+        x.portal.db.prepare('UPDATE consumer_accounts SET email_verified_at=? WHERE id=?')
+          .run('2026-01-02T00:00:00Z', x.member.subject);
+        return response;
+      } };
+
+      const response = await form.submit();
+      assert.equal(response.status, status);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      const html = await response.text();
+      assert.match(html, /We could not confirm the withdrawal/);
+      assert.match(html, /href="\/reader\/email"/);
+      assert.doesNotMatch(html, /Your change was not applied|@example\.com|sub_[a-f0-9]{64}/);
+      assert.deepEqual(x.mail.rows(), [
+        { source: 'boxsized', status: 'unsubscribed' }, { source: 'visitnorthwood', status: 'pending' },
+      ]);
+      assert.equal(count(), 1);
+
+      const current = await x.open('/reader/email');
+      assert.match(current.html, failure === 'lost reply' ? /Unsubscribed/ : /withdrawal are unavailable/);
+      assert.doesNotMatch(current.html, /Stop BoxSized email/);
+      if (failure === 'lost reply') {
+        x.mail.db.exec("UPDATE leads SET doi_last_sent_at='2020-01-01T00:00:00Z' WHERE source='boxsized'");
+        const replacement = await x.mail.subscribe('boxsized');
+        assert.equal((await x.mail.confirm('boxsized', replacement, 'code')).status, 200);
+        assert.equal((await form.submit()).status, 409);
+        assert.equal(x.mail.rows().find(row => row.source === 'boxsized').status, 'confirmed');
+      } else assert.equal((await form.submit()).status, 403);
+      assert.equal(writes, 1);
+      assert.equal(count(), 1);
+    });
+  }
+});

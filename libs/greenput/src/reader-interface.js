@@ -145,8 +145,18 @@ export async function dormantReaderPage(request, env, {tenant,identity,manifest,
     check(await env.GREENPUT_DB.prepare('SELECT 1 FROM consumer_accounts WHERE id=? AND email=? AND email_verified_at=?').bind(person.id,person.email,person.email_verified_at).first());
     if(parts.unavailable||command&&!parts.action) return render(command?409:404,{...parts,sections:parts.unavailable?parts.sections:[{title:'Review the current list',description:'No change was saved. Open the current page again.',rows:[{title:'Review current page',href:location.path}]}]},token);
     if(command) {
-      if(parts.action.withdraw) await email.withdraw(parts.action.siteId,parts.action.revision);
-      else if(parts.action.remove) await readers.remove(parts.action);else await readers.add(parts.action);
+      if(parts.action.withdraw) {
+        try {
+          await email.withdraw(parts.action.siteId,parts.action.revision);
+        } catch (error) {
+          if(error?.status===400||error?.status===403) throw error;
+          // Leads can commit before the reply is lost or the account link changes.
+          return render(error?.status===409?409:503,{sections:[{
+            title:'Check email status',description:'We could not confirm the withdrawal. Check the current email status before trying again.',
+            rows:[{title:'Open email status',href:location.path}],
+          }]},undefined);
+        }
+      } else if(parts.action.remove) await readers.remove(parts.action);else await readers.add(parts.action);
       return new Response(null,{status:303,headers:{...privateHeaders,location:parts.returnTo,
         'set-cookie':cookie+'=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0'}});
     }

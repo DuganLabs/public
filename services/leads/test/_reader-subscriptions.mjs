@@ -1,13 +1,13 @@
 import './_ts.mjs';
 import assert from 'node:assert/strict';
 import { d1 } from './_d1.mjs';
-import worker from '../src/index.js';
+import leads from '../src/index.js';
 import { readerSubscriptions } from '../src/reader-subscriptions.js';
 import { subjectIdFor } from '../src/consent-ledger.js';
 
 // Existing real migrations; this adapter adds transactional batch support to
 // the local SQLite only, with D1's result shape. No network or provider.
-export function setupReaderSubscriptions(t, email='member@example.com') {
+export function setupReaderSubscriptions(t, email='member@example.com', worker=leads) {
   const {db}=d1();t.after(()=>db.close());
   const stmt=(sql,args=[])=>({bind:(...values)=>stmt(sql,values),
     first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),
