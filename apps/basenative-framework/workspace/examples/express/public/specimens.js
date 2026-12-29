@@ -246,7 +246,11 @@ async function mount(spec) {
   for (const button of figure.querySelectorAll('[data-bn-dialog-trigger]')) {
     button.addEventListener('click', () => {
       const dialog = document.getElementById(button.getAttribute('data-bn-dialog-trigger'));
-      if (dialog && !dialog.open) dialog.showModal();
+      if (!dialog || dialog.open) return;
+      // Pointer activation need not focus a button (WebKit). Give the
+      // browser the right invoker to restore when the modal closes.
+      button.focus({ preventScroll: true });
+      dialog.showModal();
     });
   }
 
