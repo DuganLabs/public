@@ -5,7 +5,7 @@
 import { html, raw, esc } from './escape.js';
 import { bnDocumentFigure, DOCUMENT_FIGURE_CSS } from './document-figure.js';
 import { validateBrand, emitBrandCss } from './brand.js';
-import { signupEnhancement, siteIconLinks } from './render.js';
+import { signupEnhancement, siteIconLinks, operatorByline, orgJsonLd } from './render.js';
 import { CSS, PAGE_CSS } from './styles.js';
 import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
@@ -359,19 +359,20 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const title = props.title ?? 'Legal Notice';
     const updated = props.updatedDate ?? '';
     const intro = props.intro ?? '';
-    const sections = asArray(props.sections);
+    let sections = asArray(props.sections);
     const resolved = !intro && !sections.length && ctx.template === 'LegalProsePage'
       && ctx.pagePath === '/' + props.docKey && ['privacy', 'terms'].includes(props.docKey)
       ? ctx.runtimeHooks?.legalBody?.(props.docKey) : '';
+    if (resolved) sections = asArray(ctx.runtimeHooks?.legalSections?.(props.docKey));
     return bnSection({
       variant: 'prose',
       heading: title,
       headingLevel: 1,
-      content: html`${updated ? html`<p class="nil">Last updated: ${updated}</p>` : ''}${intro ? html`<p class="lede">${intro}</p>` : ''}${sections.map((sec) => bnSection({
+      content: html`${updated ? html`<p class="nil">Last updated: ${updated}</p>` : ''}${intro ? html`<p class="lede">${intro}</p>` : ''}${resolved}${sections.map((sec) => bnSection({
         heading: sec.heading || undefined,
         headingLevel: 2,
         content: html`${asArray(sec.paragraphs).map((p) => html`<p>${p}</p>`)}${asArray(sec.items).length > 0 ? html`<ul>${asArray(sec.items).map((li) => html`<li>${li}</li>`)}</ul>` : ''}`,
-      }))}${resolved}`,
+      }))}`,
     });
   }),
 
@@ -400,7 +401,8 @@ export const COMPOSITE_REGISTRY = Object.freeze({
   'site-footer': composite('site-footer', 'Site footer with copyright, legal links, and privacy settings link', (props = {}, ctx = {}) => {
     const hooks = ctx.runtimeHooks ?? {};
     const siteName = props.siteName ?? ctx.siteName ?? ctx.siteId ?? 'Site';
-    const copyright = props.copyright ?? `© ${siteName}`;
+    const byline = hooks.operator ? operatorByline(hooks.operator) : '';
+    const copyright = byline ? `© ${siteName}. ${byline}.` : props.copyright ?? `© ${siteName}`;
     const legalDocs = asArray(hooks.legalDocs ?? props.links ?? ctx.navigation?.footer).map((l) => ({
       href: safeHref(l.href),
       label: l.label ?? l.href ?? '',
@@ -889,7 +891,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
   const doc = html`<!doctype html>
 <html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${publication ? html`<link rel="alternate" type="application/rss+xml" title="${ctx.siteName}" href="${publication.feed}">` : ''}
-<title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${runtimeHooks.siteIcons === true ? siteIconLinks : ''}<style>${raw(css)}</style></head>
+<title>${page.meta.title}</title>${description ? html`<meta name="description" content="${description}">` : ''}${noindex ? raw('<meta name="robots" content="noindex">') : ''}${runtimeHooks.siteIcons === true ? siteIconLinks : ''}${runtimeHooks.operator ? raw(orgJsonLd(runtimeHooks.operator)) : ''}<style>${raw(css)}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>${headerHtml}<main id="main" tabindex="-1" data-template="${page.template}">${mainSections}</main>${consentHtml}${footerHtml}${turnstileScript}${categoryPicker ? html`<script nonce="BN_DIRECTORY_NONCE" data-bn-picker-runtime>${raw(bnPickerSource())}</script>${raw(iconSprite(pickerIcons))}` : ''}</body></html>`;
 
   const docHtml = withIconSprite(doc.s);

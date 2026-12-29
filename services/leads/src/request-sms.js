@@ -61,13 +61,14 @@ async function permitted(env, { id, submitId, email, phone }) {
   return true;
 }
 
-export async function sendRequestSms(env, request) {
+export async function sendRequestSms(env, request, recheck = null) {
   const service = sender(env);
   if (!service) return 'unavailable';
   let outcome = 'failed';
   try {
     const { id, submitId, email, phone } = request;
     if (!await permitted(env, { id, submitId, email, phone })) return 'suppressed';
+    if (recheck && !await recheck()) return 'suppressed';
     if (sender(env) !== service) return 'unavailable';
     // Never follow redirects, echo provider errors or retry an ambiguous POST.
     const account = env.TWILIO_ACCOUNT_SID;

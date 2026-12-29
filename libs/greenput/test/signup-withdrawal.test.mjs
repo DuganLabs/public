@@ -1,10 +1,15 @@
 // Synthetic signup regression only. No browser, transport, model or study activation.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdtempDisposableSync, readFileSync, renameSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { serializeConsentCookie } from '../src/cmp.js';
 import { contentToSiteManifest, memoryTenantConfigStore } from '../src/tenant-config.js';
 import { withdrawalRehearsal } from './_signup-withdrawal.mjs';
+import { readWindow, revokeSlot, sealWindow } from './_signup-recovery.mjs';
 
 const source = JSON.parse(readFileSync(new URL('../../../services/tenant-site/tenants/t4bs/content.json', import.meta.url)));
 const manifest = contentToSiteManifest(source, 't4bs');
@@ -169,4 +174,138 @@ test('search, draft and release lookups independently enforce retention, consent
     }
     assertRetired(study, handles);
   }
+});
+
+// The snapshot is built only from successful admissions above. Slot numbers
+// name generated fixture positions, never participants or browser identifiers.
+function persist(root, { yes = 11, no = 10, firstExpiry = 7200000 } = {}) {
+  const { study } = fixture();
+  const slots = [];
+  const tokens = [];
+  for (let index = 0; index < yes + no; index++) {
+    const complete = index < yes;
+    const state = index === 0 ? { ...grant(), expiresAt: firstExpiry } : grant();
+    tokens.push(add(study, complete ? codeStep : abandoned, state).token);
+    slots.push({ codeStep: Number(complete), expiresAt: state.expiresAt });
+  }
+  const { id, links } = sealWindow(root, study, slots);
+  const file = join(root, 'evidence.sqlite');
+  const backup = join(root, 'stale.sqlite');
+  // Closed SQLite files. Only this disposable working snapshot is restored.
+  copyFileSync(file, backup);
+  return { id, links, file, study, tokens, restore: () => copyFileSync(backup, file) };
+}
+
+function restart(root, id, key) {
+  // A new process cannot rely on the rehearsal's object identities or cache.
+  const module = new URL('./_signup-recovery.mjs', import.meta.url);
+  const script = `import { readWindow } from ${JSON.stringify(module.href)};
+    console.log(JSON.stringify(readWindow(...process.argv.slice(1))));`;
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script, root, id, key],
+    { encoding: 'utf8', timeout: 10000, env: {} }));
+}
+
+test('a restart and repeated stale restores reconcile a withdrawal before serving any old link', () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), 'signup-recovery-'));
+  const root = temp.path;
+  const { id, links, file, restore, study, tokens } = persist(root);
+  const summary = { visits: 21, codeSteps: 11, withoutCodeStep: 10 };
+  assert.deepEqual(restart(root, id, links.summary), summary);
+  assert.deepEqual(readWindow(root, id, links.cache), summary);
+  assert.deepEqual(readWindow(root, id, links.export), summary);
+  assert.deepEqual(readWindow(root, id, links.draft), { evidence: links.summary });
+  assert.deepEqual(readWindow(root, id, 'search'), [links.draft]);
+  assert.deepEqual(readWindow(root, id, links.recommendation), { draft: links.draft });
+  assert.equal(revokeSlot(root, 'different-window', 1), false);
+  assert.ok(study.withdraw(tokens[0]));
+  assert.equal(revokeSlot(root, id, 1), true);
+  // Stop after committing withdrawal but before any cleanup or acknowledgement.
+  assert.equal(restart(root, id, links.draft), null);
+  assert.deepEqual(readWindow(root, id, 'fixture-counts'), study.syntheticCounts());
+  assert.equal(revokeSlot(root, id, 1), false);
+  for (const key of [...Object.values(links), 'search']) {
+    restore();
+    assert.deepEqual(readWindow(root, id, key), key === 'search' ? [] : null);
+    assert.deepEqual(readWindow(root, id, 'fixture-counts'), { visits: 20, codeSteps: 10, abandoned: 10 });
+    using db = new DatabaseSync(file, { readOnly: true });
+    assert.equal(db.prepare('SELECT count(*) AS n FROM derived').get().n, 0);
+    assert.deepEqual(db.prepare('SELECT slot FROM contributions ORDER BY slot').all().map(row => row.slot),
+      Array.from({ length: 20 }, (_, i) => i + 2));
+  }
+});
+
+test('a failed purge releases nothing and the committed deletion survives recovery and retry', () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), 'signup-recovery-'));
+  const root = temp.path;
+  const { id, links, file, restore, study, tokens } = persist(root, { yes: 10 });
+  {
+    using db = new DatabaseSync(file);
+    db.exec("CREATE TRIGGER stop BEFORE DELETE ON derived BEGIN SELECT RAISE(ABORT,'fixture'); END");
+  }
+  assert.ok(study.erase(tokens[19]));
+  assert.equal(revokeSlot(root, id, 20), true);
+  assert.throws(() => readWindow(root, id, links.summary), /unavailable/);
+  assert.throws(() => readWindow(root, id, 'search'), /unavailable/);
+  {
+    using db = new DatabaseSync(file, { readOnly: true });
+    assert.equal(db.prepare('SELECT count(*) AS n FROM contributions').get().n, 20);
+  }
+  restore();
+  assert.deepEqual(restart(root, id, 'search'), []);
+  assert.equal(readWindow(root, id, links.summary), null);
+  assert.deepEqual(readWindow(root, id, 'fixture-counts'), study.syntheticCounts());
+  assert.deepEqual(readWindow(root, id, 'fixture-counts'), { visits: 19, codeSteps: 10, abandoned: 9 });
+});
+
+test('missing, foreign and regressed permissions cannot authorize a previously reconciled snapshot', () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), 'signup-recovery-'));
+  using other = mkdtempDisposableSync(join(tmpdir(), 'signup-independent-'));
+  const root = temp.path;
+  const { id, links } = persist(root);
+  persist(other.path);
+  const authority = join(root, 'permission.sqlite');
+  const earlier = join(root, 'earlier.sqlite');
+  copyFileSync(authority, earlier);
+  assert.equal(revokeSlot(root, id, 1), true);
+  assert.equal(readWindow(root, id, links.summary), null);
+  copyFileSync(earlier, authority);
+  assert.throws(() => readWindow(root, id, links.summary), /unavailable/);
+  renameSync(authority, join(root, 'offline.sqlite'));
+  assert.throws(() => readWindow(root, id, 'search'), /unavailable/);
+  copyFileSync(join(other.path, 'permission.sqlite'), authority);
+  assert.throws(() => readWindow(root, id, links.draft), /unavailable/);
+});
+
+test('an expiry survives a failed purge, clock reversal and stale restore', () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), 'signup-recovery-'));
+  const root = temp.path;
+  const { id, links, file, restore } = persist(root, { firstExpiry: 2000 });
+  {
+    using db = new DatabaseSync(file);
+    db.exec("CREATE TRIGGER stop BEFORE DELETE ON derived BEGIN SELECT RAISE(ABORT,'fixture'); END");
+  }
+  assert.throws(() => readWindow(root, id, links.cache, 2000), /unavailable/);
+  restore();
+  assert.equal(readWindow(root, id, links.cache, 1999), null);
+  restore();
+  assert.equal(readWindow(root, id, 'fixture-counts', 2001), null);
+});
+
+test('a restored snapshot cannot restart a grant, retention clock or suppressed comparison', () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), 'signup-recovery-'));
+  const root = temp.path;
+  const { id, links, restore } = persist(root, { firstExpiry: 2000 });
+  assert.equal(readWindow(root, id, links.summary, 1999).visits, 21);
+  assert.equal(readWindow(root, id, links.summary, 2000), null);
+  restore();
+  assert.deepEqual(readWindow(root, id, 'fixture-counts', 2000), { visits: 20, codeSteps: 10, abandoned: 10 });
+  assert.equal(readWindow(root, id, 'fixture-counts', 3600000), null);
+  restore();
+  assert.equal(restart(root, id, links.summary), null);
+  assert.equal(readWindow(root, id, 'fixture-counts'), null);
+  using small = mkdtempDisposableSync(join(tmpdir(), 'signup-suppressed-'));
+  const suppressed = persist(small.path, { yes: 9 });
+  assert.deepEqual(suppressed.links, {});
+  suppressed.restore();
+  assert.deepEqual(readWindow(small.path, suppressed.id, 'search'), []);
 });

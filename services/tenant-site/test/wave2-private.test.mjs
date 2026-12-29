@@ -114,6 +114,14 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     assert.match(form, /name="consent" value="yes" required/);
     assert.match(form, /<fieldset[^>]*>\s*<legend>May we text you about this request\? \(Required\)<\/legend>/);
     assert.ok(form.includes(hipower.leadForm.smsConsent.text));
+    // Private hosts preserve the owner boundary. The public policies must
+    // work independently of that session and outside the choice labels.
+    const group = form.match(/<fieldset[^>]*>[\s\S]*?<\/fieldset>/)[0];
+    assert.ok(group.includes(hipower.name));
+    for (const path of ['terms', 'privacy']) {
+      assert.ok(group.includes('href="https://' + hipower.domain + '/' + path + '" rel="noreferrer"'));
+    }
+    assert.doesNotMatch(form, /href="\/(?:terms|privacy)"/);
     const radios = form.match(/<input[^>]*name="sms_consent"[^>]*>/g);
     assert.equal(radios.length, 2);
     for (const answer of ['yes', 'no']) {
