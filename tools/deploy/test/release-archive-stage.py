@@ -11,6 +11,7 @@ spec = importlib.util.spec_from_file_location("archive", Path(__file__).resolve(
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 source = "a" * 40
+provenance = {"id": 123, "head_sha": source, "head_branch": "main"}
 
 def blob(name, content):
     buffer = io.BytesIO()
@@ -23,7 +24,7 @@ ordinary_bytes = blob("tenant-site-worker/index.js", b"synthetic ordinary module
 def entry(name, ident, content):
     return {"name": name, "id": ident, "size_in_bytes": len(content), "expired": False,
             "digest": "sha256:" + hashlib.sha256(content).hexdigest()}
-stage = entry("public-stage-" + source, 1, stage_bytes)
+stage = {**entry("public-stage-" + source, 1, stage_bytes), "workflow_run": provenance}
 ordinary = entry("dist-" + source, 2, ordinary_bytes)
 module_bytes = b"synthetic ordinary module"
 valid_proof = {"schemaVersion": 1, "scope": "tenant-production-offline",
@@ -36,7 +37,8 @@ proof = entry("tenant-product-review-" + source + "-1", 3, proof_bytes)
 wrong_bytes = blob("receipt.json", json.dumps({**valid_proof, "sha256": "b" * 64}))
 wrong = entry("tenant-product-review-" + source + "-1", 4, wrong_bytes)
 
-def run(target, artifacts, digest, expected=None, *, manual=False, downloads=None, workflow=None, owner=True):
+def run(target, artifacts, digest, expected=None, *, manual=False, downloads=None, workflow=None, owner=True,
+        env_patch=None, build_patch=None):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         event = {"action": "completed", "repository": {"full_name": module.REPO}, "workflow_run": {
@@ -46,7 +48,7 @@ def run(target, artifacts, digest, expected=None, *, manual=False, downloads=Non
         event_file = root / "event.json"
         event_file.write_text(json.dumps(event))
         path = workflow or ("greenput" if target == "greenput-marketing" else "ci")
-        record = {**event["workflow_run"], "path": f".github/workflows/{path}.yml"}
+        record = {**event["workflow_run"], "path": f".github/workflows/{path}.yml", **(build_patch or {})}
         calls = []
         def fake_api(path, binary=False):
             calls.append(path)
@@ -63,7 +65,8 @@ def run(target, artifacts, digest, expected=None, *, manual=False, downloads=Non
                "GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": module.REPO,
                "GITHUB_EVENT_NAME": "workflow_dispatch" if manual else "workflow_run", "GITHUB_EVENT_PATH": str(event_file),
                "GITHUB_ACTOR_ID": "23459839" if owner else "99",
-               "GITHUB_SHA": source, "RUNNER_TEMP": folder}
+               "GITHUB_SHA": source, "GITHUB_RUN_ATTEMPT": "1", "RUNNER_TEMP": folder,
+               "PREVIOUS": "11111111-1111-1111-1111-111111111111", **(env_patch or {})}
         if expected is None:
             try:
                 module.prepare(env)
@@ -88,10 +91,20 @@ run("gp-tenant-site", [stage, ordinary, wrong], ordinary["digest"][7:])
 run("gp-tenant-site", [stage], stage["digest"][7:])
 run("gp-tenant-site-staging", [stage, ordinary], ordinary["digest"][7:])
 run("gp-tenant-site-staging", [stage, stage, ordinary], stage["digest"][7:])
+run("gp-tenant-site-staging", [stage, ordinary], stage["digest"][7:], b"synthetic stage module", manual=True)
+run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, owner=False)
+run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, workflow="greenput")
+run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, build_patch={"actor": {"id": 99}})
+run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, build_patch={"run_attempt": 2})
+run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, build_patch={"event": "workflow_dispatch"})
+for invalid in [{"GITHUB_SHA": "b" * 40}, {"GITHUB_RUN_ATTEMPT": "2"}, {"PREVIOUS": ""}]:
+    run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, env_patch=invalid)
+run("gp-tenant-site-staging", [{**stage, "expired": True}], stage["digest"][7:], manual=True)
+run("gp-tenant-site-staging", [{**stage, "workflow_run": {**provenance, "id": 124}}],
+    stage["digest"][7:], manual=True)
 
 marketing_module = b"synthetic marketing module"
 marketing_bytes = blob("index.js", marketing_module)
-provenance = {"id": 123, "head_sha": source, "head_branch": "main"}
 marketing = {**entry("marketing-worker-bundle", 5, marketing_bytes), "workflow_run": provenance}
 marketing_options = {"manual": True, "downloads": {"artifacts/5/zip": marketing_bytes}}
 run("greenput-marketing", [marketing, ordinary], marketing["digest"][7:], marketing_module, **marketing_options)
@@ -110,3 +123,6 @@ with zipfile.ZipFile(extra, "w") as bundle:
 wrong_marketing = {**entry("marketing-worker-bundle", 6, extra.getvalue()), "workflow_run": provenance}
 run("greenput-marketing", [wrong_marketing], wrong_marketing["digest"][7:], manual=True,
     downloads={"artifacts/6/zip": extra.getvalue()})
+wrong_stage = {**entry("public-stage-" + source, 7, extra.getvalue()), "workflow_run": provenance}
+run("gp-tenant-site-staging", [wrong_stage], wrong_stage["digest"][7:], manual=True,
+    downloads={"artifacts/7/zip": extra.getvalue()})

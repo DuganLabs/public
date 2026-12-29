@@ -3,6 +3,8 @@
 `.github/workflows/ci.yml`. The repo is public, so standard runners cost $0.
 The root workflow verifies pull requests and pushes; its generic deployment jobs remain manual only. `Promote verified build` may automatically promote narrowly eligible code-only artifacts after a successful owner main push, with the existing production environment, exact digest, serving-version pin, compatibility checks and rollback. Migrations, configuration, blocked targets and uncertain inputs retain independent review.
 
+For an owner-reviewed isolated public preview, dispatch `Promote verified build` on `main` with target `gp-tenant-site-staging`, the current full main SHA, its successful first-attempt CI run ID, the `public-stage-<sha>` archive SHA-256, and the serving isolated staging version UUID. This uses the existing staging environment and lock, copies only the checked module, and verifies the isolated database binding, exposure, and anonymous display. A failed postcheck restores the pinned version only after revalidating its isolation and confirming this run still controls staging. Advancing `main` requires the next successful main artifact. The receipt records staging evidence. Production retains its own approval and release checks.
+
 - **Triggers:**
   - PRs and pushes to `main`;
   - `workflow_dispatch`;

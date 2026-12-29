@@ -10,13 +10,14 @@ on:
       target:
         type: choice
         required: true
-        description: Production application
+        description: Exact artifact release target
         options:
           - t4bs
           - greenput-app
           - greenput-api
           - greenput-marketing
           - gp-tenant-site
+          - gp-tenant-site-staging
       source:
         description: Full main commit of the successful push
         required: true
@@ -39,15 +40,53 @@ permissions:
   actions: read
 
 jobs:
-  # Queue only eligible jobs. The game checks the shared Worker during
-  # promotion, and the API and app form one ordered release.
+  # Publish the exact queue before any environment can wait for approval.
+  # Use only the current trusted control checkout and read-only Actions data.
+  ready:
+    if: >-
+      github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      fingerprint: ${{ steps.scope.outputs.fingerprint }}
+      staging: ${{ steps.scope.outputs.staging }}
+      production: ${{ steps.scope.outputs.production }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: scope
+        run: node tools/deploy/auto-release.mjs ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Preserve release decision and serving evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 30
+
+  # An owner can select one exact retained public-stage artifact under the
+  # existing staging lock. Automatic staging and production keep their gates.
   promote:
     concurrency:
-      group: deploy-production-${{ (inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'tenant-site-worker' || 'greenput' }}
+      group: ${{ inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}
       queue: max
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839'
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'DuganLabs/public' && github.actor_id == '23459839' &&
+      (inputs.target != 'gp-tenant-site-staging' || (github.run_attempt == 1 && inputs.source == github.sha))
     runs-on: ubuntu-24.04
-    environment: production
+    environment: ${{ inputs.target == 'gp-tenant-site-staging' && 'staging' || 'production' }}
     timeout-minutes: 12
     env:
       TARGET: ${{ inputs.target }}
@@ -72,23 +111,39 @@ jobs:
         if: inputs.target == 't4bs' || inputs.target == 'greenput-app'
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Verify source and extract only the selected artifact
+        id: archive
         run: python3 -I -B tools/deploy/release_archive.py
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Check production identity, promote and verify
+      - name: Check serving identity, promote and verify
         run: node tools/deploy/promote.mjs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Record failed manual gate without provider output
+        if: failure()
+        env:
+          ARCHIVE_RESULT: ${{ steps.archive.outcome }}
+        run: node tools/deploy/release-receipt.mjs
+      - name: Preserve release decision and serving evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 30
 
   # Completion is a separate trusted push event: the original build is never
   # executed here. Both paths download the exact retained artifact by digest.
   auto-stage:
+    needs: ready
     concurrency:
       group: deploy-staging-tenant-site-worker
       queue: max
     if: >-
+      needs.ready.outputs.staging == 'true' &&
       github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
       github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' &&
@@ -111,15 +166,28 @@ jobs:
       - name: Isolated public preview from verified main artifact
         run: node tools/deploy/auto-release.mjs staging
         env:
+          RELEASE_FINGERPRINT: ${{ needs.ready.outputs.fingerprint }}
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Preserve release decision and serving evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 30
 
   auto-promote:
+    needs: [ready, auto-stage]
     concurrency:
       group: deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}
       queue: max
     if: >-
+      needs.ready.result == 'success' && !cancelled() && needs.ready.outputs.production == 'true' &&
+      ((github.event.workflow_run.name == 'GreenPut (apps/greenput-platform)' && needs.ready.outputs.staging == 'false') ||
+       (needs.ready.outputs.staging == 'true' && needs.auto-stage.result == 'success')) &&
       github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository &&
@@ -146,6 +214,15 @@ jobs:
       - name: Promote eligible code-only artifacts from the verified merge
         run: node tools/deploy/auto-release.mjs production
         env:
+          RELEASE_FINGERPRINT: ${{ needs.ready.outputs.fingerprint }}
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Preserve release decision and serving evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 30

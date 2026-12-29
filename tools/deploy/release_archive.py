@@ -74,6 +74,7 @@ def prepare(env):
     require(env["GITHUB_REF"] == "refs/heads/main" and env["GITHUB_REPOSITORY"] == REPO,
             "Expected trusted main release")
     automatic = env["GITHUB_EVENT_NAME"] == "workflow_run"
+    public_stage = target == "gp-tenant-site-staging"
     if automatic:
         event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
         event_run = event["workflow_run"]
@@ -86,10 +87,14 @@ def prepare(env):
                 and event_run["conclusion"] == "success" and target not in ("t4bs", "greenput-marketing"),
                 "Unexpected automatic release event")
     else:
-        require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and target != "gp-tenant-site-staging",
-                "Expected manual main dispatch")
-        if target == "greenput-marketing":
-            require(env.get("GITHUB_ACTOR_ID") == "23459839", "Expected owner marketing dispatch")
+        require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch", "Expected manual main dispatch")
+        if target == "greenput-marketing" or public_stage:
+            require(env.get("GITHUB_ACTOR_ID") == "23459839", "Expected owner dispatch")
+        if public_stage:
+            require(source == env["GITHUB_SHA"] and env.get("GITHUB_RUN_ATTEMPT") == "1",
+                    "Public staging requires the current main artifact and a first-attempt dispatch")
+            require(re.fullmatch("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", env.get("PREVIOUS", "")),
+                    "Missing isolated staging rollback pin")
     require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
             and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
     name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source,
@@ -103,6 +108,9 @@ def prepare(env):
             and record["head_sha"] == source and record["conclusion"] == "success"
             and record["status"] == "completed" and record["head_repository"]["full_name"] == REPO
             and record["path"] == f".github/workflows/{workflow}.yml", "Expected successful main build")
+    if public_stage:
+        require((record.get("actor") or {}).get("id") == 23459839,
+                "Expected owner staging build")
     pool = api(path + "/artifacts?per_page=100")
     require(len(pool["artifacts"]) == pool["total_count"], "Incomplete artifact list")
     root = Path(env["RUNNER_TEMP"]) / "promotion"
@@ -112,10 +120,10 @@ def prepare(env):
         require(len(matches) == 1 and not matches[0]["expired"], "Missing or ambiguous artifact")
         a = matches[0]
         require(0 < a["size_in_bytes"] < 100 * 1024**2, "Invalid artifact size")
-        if target == "greenput-marketing":
+        if target == "greenput-marketing" or public_stage:
             build = a.get("workflow_run") or {}
             require(build.get("id") == int(run) and build.get("head_sha") == source
-                    and build.get("head_branch") == "main", "Marketing artifact source mismatch")
+                    and build.get("head_branch") == "main", "Selected Worker artifact source mismatch")
         data = api(f"artifacts/{int(a['id'])}/zip", True)
         sha = hashlib.sha256(data).hexdigest()
         require((pin is None or pin == sha) and a["digest"] == "sha256:" + sha, "Archive digest mismatch")
@@ -141,6 +149,11 @@ def prepare(env):
         extract(root / "build.zip", root / "dist")
         require((root / "dist/index.html").is_file() and not (root / "dist/_worker.js").exists(),
                 "Expected a static Pages build")
+    elif public_stage:
+        with zipfile.ZipFile(root / "build.zip") as bundle:
+            require(bundle.namelist() == ["index.js"], "Expected one public staging module")
+        extract(root / "build.zip", root / "dist", single="index.js")
+        require((root / "dist/index.js").stat().st_size > 0, "Missing public staging module")
     elif target == "greenput-marketing":
         with zipfile.ZipFile(root / "build.zip") as bundle:
             members = bundle.namelist()
@@ -156,7 +169,7 @@ def prepare(env):
             "sha256": hashlib.sha256(module).hexdigest(),
         }), encoding="utf-8")
     else:
-        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" and target != "gp-tenant-site-staging" else "", "index.js")
+        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" else "", "index.js")
 
 
 if __name__ == "__main__":

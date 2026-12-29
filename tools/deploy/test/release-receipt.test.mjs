@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { admission, autoContext, releasePlan, runAutomatic } from '../auto-release.mjs';
+import { serving } from '../release-receipt.mjs';
+
+const source = 'a'.repeat(40), previous = 'b'.repeat(40), run = '123';
+const context = { source, run, root: true }, repo = 'DuganLabs/public';
+const build = { id: 123, head_sha: source, head_branch: 'main', event: 'push', run_attempt: 1,
+  status: 'completed', conclusion: 'success', actor: { id: 23459839 }, head_repository: { full_name: repo },
+  name: 'CI', path: '.github/workflows/ci.yml', head_commit: { message: 'private fixture text\nPM: example/T99' } };
+const workflow = data => ({ action: 'completed', workflow: { path: build.path }, repository: { full_name: repo }, workflow_run: data });
+const env = { GITHUB_REF: 'refs/heads/main', GITHUB_SHA: source, GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: 'workflow_run' };
+const entry = (name, id) => ({ name, id, size_in_bytes: 500, expired: false, expires_at: '2030-01-01T00:00:00Z',
+  digest: 'sha256:' + String(id).repeat(64), workflow_run: build });
+const stage = entry('public-stage-' + source, 1), dist = entry('dist-' + source, 2);
+const proof = entry('tenant-product-review-' + source + '-1', 3);
+const pool = (...artifacts) => ({ artifacts, total_count: artifacts.length });
+const plan = (...artifacts) => releasePlan(context, pool(...artifacts));
+
+test('exact snapshot is order independent, rejects stale, altered, incomplete and cross-target inventory', () => {
+  const { fingerprint } = admission(plan(stage, dist, proof), 'ready');
+  assert.equal(admission(plan(proof, dist, stage), 'production', fingerprint).fingerprint, fingerprint);
+  for (const change of [{ id: 5 }, { digest: 'sha256:' + 'd'.repeat(64) }, { expired: true },
+    { workflow_run: { ...build, id: 2 } }, { workflow_run: { ...build, head_sha: previous } }]) {
+    assert.throws(() => admission(plan(stage, dist, { ...proof, ...change }), 'production', fingerprint));
+  }
+  assert.throws(() => admission(plan(stage), 'production', fingerprint));
+  assert.throws(() => plan(dist, proof), /stage/);
+  assert.throws(() => plan(stage, proof), /matching archive/);
+  assert.throws(() => plan(stage, dist, proof, proof), /ambiguous/);
+  assert.throws(() => plan(entry('worker-bundle', 4)), /scope/);
+  assert.throws(() => releasePlan(context, { ...pool(stage), total_count: 2 }), /Incomplete/);
+  assert.equal(admission(plan(stage), 'ready').production, false);
+  assert.equal(admission(plan(dist), 'ready').production, false);
+  assert.equal(admission(plan(stage, dist, proof, entry('t4bs-review-' + source + '-1', 4)), 'ready').production, false);
+  const gp = releasePlan({ ...context, root: false }, pool(entry('worker-bundle', 1), entry('platform-dist', 2), entry('marketing-worker-bundle', 3)));
+  assert.equal(admission(gp, 'ready').staging, false);
+  assert.equal(gp.targets['greenput-marketing'].status, 'retained');
+  assert.throws(() => autoContext(env, workflow({ ...build, head_branch: 'other' })));
+});
+
+// Exercise the actual job entry point. Only two read-only synthetic GitHub
+// responses exist. Any provider call, unexpected URL or mutation fails.
+function execute(t, artifacts, { event = build, main = source, mode = 'ready', expected } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'release-fixture-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const io = { GITHUB_EVENT_PATH: join(dir, 'event.json'), GITHUB_OUTPUT: join(dir, 'outputs'),
+    GITHUB_STEP_SUMMARY: join(dir, 'summary'), RUNNER_TEMP: dir };
+  writeFileSync(io.GITHUB_EVENT_PATH, JSON.stringify(workflow(event)));
+  writeFileSync(io.GITHUB_OUTPUT, '');
+  const api = 'https://api.github.com/repos/' + repo + '/';
+  const responses = { [api + 'actions/runs/123/artifacts?per_page=100']: pool(...artifacts),
+    [api + 'git/ref/heads/main']: { object: { sha: main } } };
+  const mock = 'const routes=' + JSON.stringify(responses) + '; globalThis.fetch=async (url,options)=>{' +
+    'if (options.method || !routes[url]) throw Error("unexpected request"); return Response.json(routes[url])}';
+  const child = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(mock),
+    fileURLToPath(new URL('../auto-release.mjs', import.meta.url)), mode], {
+    env: { ...env, ...io, GITHUB_RUN_ID: '789', GITHUB_RUN_ATTEMPT: '1', GH_TOKEN: 'fixture-only', RELEASE_FINGERPRINT: expected },
+    encoding: 'utf8', timeout: 10000,
+  });
+  assert.ifError(child.error);
+  const json = readFileSync(join(dir, 'release.json'), 'utf8');
+  assert.doesNotMatch(json, /private fixture text|fixture-only/);
+  return { code: child.status, receipt: JSON.parse(json), summary: readFileSync(io.GITHUB_STEP_SUMMARY, 'utf8'),
+    outputs: readFileSync(io.GITHUB_OUTPUT, 'utf8') };
+}
+
+test('real queue entry point distinguishes no-op, manual hold, pending approval and failed or stale source', t => {
+  assert.equal(execute(t, []).receipt.status, 'no-op');
+  const held = execute(t, [dist]);
+  assert.equal(held.code, 1);
+  assert.match(held.summary, /HELD/);
+  const ready = execute(t, [stage, dist, proof]);
+  assert.equal(ready.code, 0);
+  assert.equal(ready.receipt.status, 'queued');
+  assert.match(ready.summary, /environment approval/);
+  assert.equal(ready.receipt.targets['gp-tenant-site'].version, undefined);
+  assert.equal(ready.receipt.artifacts[dist.name].id, 2);
+  assert.deepEqual(ready.receipt.cards, [{ app: 'example', id: 'T99' }]);
+  assert.match(ready.receipt.closure, /pending/);
+  assert.equal(ready.outputs, execute(t, [dist, proof, stage]).outputs);
+  for (const options of [{ main: previous }, { event: { ...build, conclusion: 'failure' } },
+    { event: { ...build, head_branch: 'other' } }, { mode: 'production', expected: '0'.repeat(64) }]) {
+    const result = execute(t, [stage, dist, proof], options);
+    assert.equal(result.code, 1);
+    assert.match(result.summary, /FAILED/);
+    assert.equal(result.outputs, '');
+  }
+});
+
+test('cumulative input hold is visible, eligible promotion records proof and replay never reactivates', async () => {
+  const target = 'gp-tenant-site', version = '01234567-1234-1234-1234-123456789012';
+  const deployment = '01234567-1234-1234-1234-123456789013';
+  const held = ['libs/basenative/project.json', 'libs/greenput/package.json', 'libs/greenput/project.json', 'libs/greenput/src/provider-connections.js'];
+  const safe = 'services/tenant-site/src/layout.js';
+  let active = previous, activations = 0;
+  const attempt = async (files, current = async () => true) => {
+    const evidence = {};
+    await runAutomatic({ context, mode: 'production', evidence, current,
+      pin: async () => ({ previous: active === source ? version : 'previous', source: active }),
+      changes: async from => { assert.equal(from, previous); return files; },
+      artifact: async () => dist.digest.slice(7),
+      release: async () => { activations++; active = source; return serving({ version, deployment }); } });
+    return evidence[target];
+  };
+  const stop = await attempt([safe, ...held, 'docs/provider-connections.md']);
+  assert.equal(stop.status, 'held');
+  assert.deepEqual(stop.inputs, held);
+  assert.deepEqual(stop.categories, ['operational', 'sensitive']);
+  assert.match(stop.reason, /owner approval/);
+  let checks = 0;
+  assert.equal((await attempt([safe], async () => ++checks === 1)).status, 'held');
+  assert.equal(activations, 0);
+  assert.throws(() => serving({ version }), /identity/);
+  const missing = {};
+  await assert.rejects(runAutomatic({ context, mode: 'production', evidence: missing,
+    current: async () => true, pin: async () => ({ source: previous }),
+    changes: async () => [safe], artifact: async () => dist.digest.slice(7),
+    release: async () => undefined }), /Missing serving verification/);
+  assert.equal(missing[target].status, 'failed');
+  const success = await attempt([safe]);
+  assert.equal(success.version, version);
+  assert.equal(success.deployment, deployment);
+  assert.equal((await attempt([safe])).status, 'unchanged');
+  assert.equal(activations, 1);
+});
