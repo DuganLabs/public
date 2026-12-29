@@ -1,6 +1,6 @@
 # P1 product factory and P2 operational validation
 
-**Planning only.** Audited main `aa672fd1`, 2026-12-28; 11 branded tenant public sites and the GreenPut portal/API have been deployed. This does not prove usable customer, invited-member, publishing, provider, payment or production operator journeys. P0 implementation acceptance remains separate from blocked T940103 (release and final operator/device review) and T940205 (hosted identity, delivery and privacy). This plan does not change P0 statuses, entitlement, route bindings, deployment flags, credentials or production records.
+**Planning only.** Audited main `aa672fd1`, 2026-12-28; 11 branded tenant public sites and the GreenPut portal/API have been deployed. This does not prove usable customer, invited-member, publishing, provider, payment or production operator journeys. P0 implementation acceptance remains separate from T940103 (release verification) and T940205 (hosted identity, delivery and privacy). This plan does not change P0 statuses, entitlement, route bindings, deployment flags, credentials or production records.
 
 ## Architecture: one factory, not eleven applications
 
