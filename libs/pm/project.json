@@ -28,6 +28,13 @@
       "options": {
         "command": "node --test \"libs/pm/test/*.test.mjs\" && node tools/pm/sync.mjs --check"
       }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --test libs/pm/test/board-browser.mjs"
+      }
     }
   }
 }
