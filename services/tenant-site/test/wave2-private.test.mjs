@@ -66,7 +66,7 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     assert.equal(external.mock.callCount(), 0);
   });
 
-  it('limits persistent appearance and local type to owner views at each registered mount', async t => {
+  it('checks lead links, persistent appearance and local type at each owner mount', async t => {
     const external = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
     const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
     const cookie = await ownerCookie();
@@ -85,6 +85,10 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
         const res = await get(suffix, 'GET', { cookie });
         assert.equal(res.status, 200, domain + suffix);
         const html = await res.text();
+        if (!suffix) {
+          assert.ok(html.includes(`href="${mount}/leads"`), domain);
+          assert.equal(html.includes(`href="${mount}/lead-form"`), slug === 'hipowerinc', domain);
+        }
         const nonce = html.match(/<script data-bn="appearance" nonce="([^"]+)">/)[1];
         const csp = res.headers.get('content-security-policy');
         assert.equal(csp.match(/script-src [^;]+/)[0], "script-src 'nonce-" + nonce + "'");
@@ -112,6 +116,31 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
       assert.doesNotMatch(login.headers.get('content-security-policy') ?? '', /font-src/);
     }
     assert.equal(external.mock.callCount(), 0);
+  });
+
+  it('forwards private GreenPut contact requests only after owner sign-in (F22)', async t => {
+    t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const cookie = await ownerCookie();
+    const forwarded = [];
+    const env = {
+      OWNER_AUTH_SECRET: OWNER_SECRET, OWNER_EMAILS: OWNER_EMAIL,
+      UPSTREAM_GREENPUT: { fetch: async request => {
+        forwarded.push([request.method, new URL(request.url).pathname]);
+        return new Response(null, { status: 204 });
+      } },
+    };
+    const contact = 'https://private.greenput.com/contact';
+    const anonymous = await worker.fetch(new Request(contact), env);
+    assert.equal(anonymous.status, 302);
+    assert.equal(anonymous.headers.get('location'), '/login');
+    assert.equal((await worker.fetch(new Request(contact, { method: 'POST' }), env)).status, 403);
+    assert.deepEqual(forwarded, []);
+    for (const method of ['GET', 'POST']) {
+      const res = await worker.fetch(new Request(contact, { method, headers: { cookie } }), env);
+      assert.equal(res.status, 204);
+    }
+    assert.deepEqual(forwarded, [['GET', '/contact'], ['POST', '/contact']]);
   });
 
   it('resolveTurnstileSiteKey picks the right production widget per domain', () => {

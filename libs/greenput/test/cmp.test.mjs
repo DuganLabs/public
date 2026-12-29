@@ -368,3 +368,26 @@ test('CDO review: preferences modal and no-JS /cookie-settings keep the Accept/R
   assert.match(page, /<span class="cmp-badge" id="dl-cmp-nojs-necessary-badge">Always on<\/span>/);
   assert.match(page, /id="dl-cmp-nojs-necessary"[^>]*aria-describedby="dl-cmp-nojs-necessary-desc dl-cmp-nojs-necessary-badge"/);
 });
+
+test('branded no-JS cookie settings reuse the public shell without altering consent semantics', async () => {
+  for (const name of SITES) {
+    const content = JSON.parse(readFileSync(new URL('../../../' + appDir(name) + '/content.json', import.meta.url), 'utf8'));
+    const site = createTenant({ ...content, cmp: { enabled: true } });
+    const { binding, calls } = mockLeads();
+    const response = await site.fetch(new Request('https://' + content.domain + '/cookie-settings', { headers: { 'sec-gpc': '1' } }), { LEADS: binding });
+    assert.equal(response.status, 200, name);
+    const page = await response.text();
+    assert.match(page, /<header[^>]+data-bn="navbar"/, name);
+    assert.match(page, /<span class="mark" aria-hidden="true"><svg/, name);
+    assert.match(page, /<footer[^>]+data-bn="site-footer"/, name);
+    assert.match(page, /<span class="cmp-footer-copy">© /, name);
+    assert.match(page, /<fieldset data-bn="appearance" data-scope="page">/, name);
+    assert.ok(page.indexOf('</form>') < page.indexOf('<fieldset data-bn="appearance"'), name + ' theme controls outside consent form');
+    assert.equal((page.match(/<svg data-bn="icon-sprite"/g) ?? []).length, 1, name + ' one sprite');
+    assert.doesNotMatch(page, /<script\b/i, name + ' no script runtime');
+    assert.match(page, /<form method="post" action="\/cookie-settings">/);
+    assert.match(page, /id="dl-cmp-sale-share"/);
+    assert.match(page, /Opt-out preference signal honored/);
+    assert.equal(calls.length, 0, name + ' rendering preferences never writes consent');
+  }
+});
