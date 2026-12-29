@@ -1,0 +1,46 @@
+name: Isolated account rights package
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/isolated-account-rights-package.yml'
+      - 'tools/deploy/isolated-account-rights-*.mjs'
+      - 'services/leads/rehearsal/001-reviewed-dsar-erasure.sql'
+      - 'services/tenant-site/rehearsal/*-account-*.sql'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/isolated-account-rights-package.yml'
+      - 'tools/deploy/isolated-account-rights-*.mjs'
+      - 'services/leads/rehearsal/001-reviewed-dsar-erasure.sql'
+      - 'services/tenant-site/rehearsal/*-account-*.sql'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'DuganLabs/public' && github.run_attempt == 1 && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 23459839) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor_id == '23459839'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - run: node tools/deploy/build-worker.mjs leads
+      - name: Verify the exact build-only rights bundle
+        env:
+          RIGHTS_PACKAGE_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node tools/deploy/isolated-account-rights-package.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: isolated-account-rights-${{ github.event.pull_request.head.sha || github.sha }}-1
+          path: dist/isolated-account-rights/
+          if-no-files-found: error
+          retention-days: 7
