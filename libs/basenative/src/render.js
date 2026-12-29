@@ -250,7 +250,7 @@ function signupForm(c, env, state, priv = false) {
 }
 
 // A tenant may require an answer without making text messages a condition of service.
-function smsChoice(sms, invalid) {
+function smsChoice(sms, invalid, site) {
   const option = (value, label) => bnField({
     id: 'sms_consent_' + value, name: 'sms_consent', type: 'radio', value, label,
     required: true, ariaDescribedBy: 'sms-disclosure status', ariaInvalid: invalid,
@@ -258,6 +258,7 @@ function smsChoice(sms, invalid) {
   return html`<fieldset class="lf">
     <legend>May we text you about this request? (Required)</legend>
     <p class="sub" id="sms-disclosure">${sms.text}</p>
+    <p class="sub">${site.name} <a href="https://${site.domain}/terms" rel="noreferrer">SMS terms</a> · <a href="https://${site.domain}/privacy" rel="noreferrer">Privacy policy</a></p>
     ${option('yes', 'Yes, text me')}
     ${option('no', 'No, do not text me')}
   </fieldset>`;
@@ -276,7 +277,7 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
   ${has('zip') ? bnField({ id: 'zip', name: 'zip', label: 'ZIP code', type: 'text', inputmode: 'numeric', pattern: '[0-9]{5}', autocomplete: 'postal-code', enterkeyhint: 'done', required: true, maxlength: 5, ariaInvalid: state.error === 'zip' }) : ''}
   ${bnField({ type: 'hidden', name: 'consent_version', value: c.consentVersion })}
   ${bnField({ id: 'consent', name: 'consent', type: 'checkbox', value: 'yes', required: true, ariaDescribedBy: 'status', ariaInvalid: consentInvalid, labelContent: consentLabel(c, c.consentText?.lead ?? consent.replace('Email me about', 'Contact me about my request with')) })}
-  ${sms?.requireChoice ? smsChoice(sms, state.error === 'sms_consent')
+  ${sms?.requireChoice ? smsChoice(sms, state.error === 'sms_consent', c)
     : sms ? bnField({ id: 'sms_consent', name: 'sms_consent', type: 'checkbox', value: 'yes', label: sms.text }) : ''}
   <div id="ts"></div>
   ${bnButton({ type: 'submit', label: cta, variant: 'primary' })}
@@ -287,7 +288,7 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
 
 // With host-supplied consent text the privacy sentence is "See our Privacy policy." (part of the hashed consent text).
 const consentLabel = (c, text) => c.consentText
-  ? html`<label for="consent">${text}</label> See our <a href="/privacy">Privacy policy</a>.`
+  ? html`<label for="consent">${text}</label> See our <a href="${c.privateForm && c.leadForm?.smsConsent?.requireChoice ? 'https://' + c.domain + '/privacy' : '/privacy'}">Privacy policy</a>.`
   : html`<label for="consent">${text}</label> <a href="/privacy">Privacy policy</a>.`;
 
 /** The 6-digit verification code step (a host that confirms signups by emailed code). */
