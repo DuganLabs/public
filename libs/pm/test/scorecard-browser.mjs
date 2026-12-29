@@ -54,7 +54,7 @@ test('scorecard keeps native headers and readable, keyboard-scrollable metrics',
   t.after(() => browser.close());
   for (const width of [320, 410, 900, 1440]) for (const colorScheme of ['light', 'dark']) {
     await t.test(width + ' ' + colorScheme, async t => {
-      const page = await browser.newPage({ offline: true, viewport: { width, height: 844 }, colorScheme });
+      const page = await browser.newPage({ offline: true, viewport: { width, height: 844 }, colorScheme, reducedMotion: 'reduce' });
       t.after(() => page.close());
       page.setDefaultTimeout(5000);
       await page.setContent(html);
@@ -63,21 +63,27 @@ test('scorecard keeps native headers and readable, keyboard-scrollable metrics',
       assert.equal(await table.locator('tbody th[scope="row"]').count(), rows.length);
       assert.deepEqual(await table.evaluate(checkGeometry), []);
       const region = page.getByRole('region', { name: 'Per domain' });
-      await page.locator('main').focus();
+      await region.scrollIntoViewIfNeeded();
+      await page.locator('main').evaluate(el => el.focus({ preventScroll: true }));
       await page.keyboard.press('Tab');
       assert.ok(await region.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'));
       await page.keyboard.press('ArrowRight');
       await page.waitForFunction(() => document.activeElement.scrollLeft > 0);
-      await page.keyboard.press('ArrowLeft');
-      await page.waitForFunction(() => document.activeElement.scrollLeft === 0);
 
       // Include an unbroken label as well as the real multi-word headings.
       await table.getByRole('columnheader').last().evaluate(el => {
         el.textContent = 'Extended measurement of EndToEndProcessingLatencyWithoutSpaces';
       });
-      await region.evaluate(el => { el.scrollLeft = el.scrollWidth; });
-      assert.ok(await region.evaluate(el => el.scrollLeft > 0));
+      const end = await region.evaluate(el => {
+        el.scrollLeft = el.scrollWidth;
+        return el.scrollLeft;
+      });
+      assert.ok(end > 0);
       assert.deepEqual(await table.evaluate(checkGeometry), []);
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForFunction(end => document.activeElement.scrollLeft < end, end);
+      await page.keyboard.press('Tab');
+      assert.ok(await region.evaluate(el => !el.matches(':focus-within')));
     });
   }
 });
