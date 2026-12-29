@@ -7,14 +7,27 @@ import { routeLead } from '../../../services/leads/src/routing.js';
 const created = '2026-01-01T00:00:00.000Z';
 const args = ['--lead-id=1', '--created-at=' + created, '--receiver-id=1'];
 const operator = { contractorId: 1, channel: 'email' };
-function fixture(t) {
+function fixture(t, { consent = {}, wording = true } = {}) {
   const { db, DB } = d1();
   t.after(() => db.close());
   db.exec(`
     UPDATE contractors SET active = 1, notify_email = 'operator@example.com';
-    INSERT INTO leads (id, email, source, host, consent_version, tenant_id, service, created_at, turnstile, turnstile_verified_at, status)
-      VALUES (1, 'request@example.com', 'hipowerinc', 'hipowerinc.com', 'v1', 1, 'Lighting', '${created}', 'pass', '${created}', 'confirmed');
+    INSERT INTO leads (id, email, source, host, consent_version, tenant_id, service, created_at, turnstile, turnstile_verified_at, status, consent_text_hash)
+      VALUES (1, 'request@example.com', 'hipowerinc', 'hipowerinc.com', 'v1', 1, 'Lighting', '${created}', 'pass', '${created}', 'confirmed', 'original');
+    -- SQLite and Node can sample different clocks on Windows. Give both
+    -- manual and routed events fixed, ordered times after the submission.
+    CREATE TRIGGER fixture_clock AFTER INSERT ON lead_events BEGIN
+      UPDATE lead_events SET at = strftime('%Y-%m-%dT%H:%M:%fZ', '${created}', '+' || NEW.id || ' seconds')
+      WHERE id = NEW.id;
+    END;
   `);
+  if (wording) db.prepare("INSERT INTO consent_texts VALUES ('original', 'v1', 'Synthetic wording', ?)").run(created);
+  const submit = ({ lead = 1, source = 'hipowerinc', domain = 'hipowerinc.com', type = 'submit',
+    checkbox = 1, turnstile = 'pass', version = 'v1', hash = 'original' } = {}) => db.prepare(
+    `INSERT INTO consent_events (lead_id, source, domain, created_at, event, checkbox, turnstile, consent_version, text_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(lead, source, domain, created, type, checkbox, turnstile, version, hash);
+  if (consent) submit(consent);
   acceptCurrentTerms(db);
   const event = (type, meta, tenant = 1) => db.prepare(
     'INSERT INTO lead_events (lead_id, tenant_id, type, meta) VALUES (1, ?, ?, ?)',
@@ -24,10 +37,57 @@ function fixture(t) {
   const check = (change = {}) => checkRouting([...args, '--operator-receipt=fixture'], query, () => ({
     source: 'hipowerinc', leadId: 1, createdAt: created, receiverId: 1, channel: 'email',
     notificationEventId: db.prepare("SELECT id FROM lead_events WHERE type = 'notified'").get()?.id,
-    receivedAt: new Date().toISOString(), ...change,
+    receivedAt: '2026-01-01T00:01:00.000Z', ...change,
   }));
-  return { db, DB, check, event, route, query };
+  return { db, DB, check, event, route, query, submit };
 }
+
+test('T26 cannot substitute later, unrelated or missing consent for the exact first F23 submission', async t => {
+  for (const options of [
+    { wording: false }, { consent: null }, { consent: { lead: 2 } }, { consent: { type: 'confirm' } },
+    { consent: { source: 'different' } }, { consent: { domain: 'www.hipowerinc.com' } },
+    { consent: { checkbox: 0 } }, { consent: { turnstile: 'fail' } },
+    { consent: { version: 'v2' } }, { consent: { hash: 'different' } },
+  ]) {
+    const { route, event, check, submit, query } = fixture(t, options);
+    route();
+    event('notified', operator);
+    let opened = false;
+    const result = await checkRouting([...args, '--operator-receipt=fixture'], query, () => { opened = true; });
+    assert.equal(result.status, 'FAIL');
+    assert.equal(opened, false);
+    if (options.consent?.checkbox === 0) {
+      submit();
+      assert.equal((await check()).status, 'FAIL');
+    }
+  }
+});
+
+test('T26 joins consent and routing in one scoped read and rejects mixed or substituted references', async t => {
+  const { route, event, query } = fixture(t);
+  route();
+  event('notified', operator);
+  let reads = 0;
+  const captured = [];
+  const report = await checkRouting(args, async (sql, params) => {
+    reads++;
+    const { rows } = await query(sql, params);
+    captured.push({ params, rows });
+    return { rows };
+  });
+  assert.equal(report.status, 'SKIPPED'); // receipt still outstanding
+  assert.equal(reads, 1);
+  const [{ params, rows }] = captured;
+  assert.deepEqual(params, [1, created, 1]);
+  assert.equal(rows.length, 2);
+  for (const row of rows) assert.deepEqual(Object.keys(row), ['lead_id', 'created_at', 'id', 'at', 'outcome', 'retry']);
+  assert.doesNotMatch(JSON.stringify(rows), /@|Synthetic wording|original|Lighting/);
+  for (const change of [{ lead_id: 2 }, { created_at: '2026-02-01T00:00:00.000Z' }]) {
+    for (const altered of [[rows[0], { ...rows[1], ...change }], rows.map(row => ({ ...row, ...change }))]) {
+      assert.equal((await checkRouting(args, () => ({ rows: altered }))).status, 'FAIL');
+    }
+  }
+});
 
 test('T26 uses the real routing history after success and replay, with no operator phone', async t => {
   const { DB, check } = fixture(t);
