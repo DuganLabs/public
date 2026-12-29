@@ -7,8 +7,7 @@ import { PAGE_LIGHT_GUARD, PAGE_DARK_ROOT } from './appearance.js';
 // Zero retired prefixed tokens, zero hardcoded hex colors, zero web fonts, zero framework bloat.
 // Omit documentation from inline styles once at module load. Only these static
 // templates are processed, before any tenant content or brand values are added.
-const baseCss = (guard = '', dark = '[data-theme="dark"]') => String.raw`@layer tokens,layout,components,states;
-@layer tokens{
+const tokenLayer = (guard = '', dark = '[data-theme="dark"]') => String.raw`@layer tokens{
 :root{
   color-scheme:light dark;
   /* Font families (system UI stack, zero shipped font files) */
@@ -134,7 +133,12 @@ ${dark}{
   --color-border-separator:var(--color-border-separator-opaque);
   --material-regular-tint:var(--color-background-grouped-2);--material-thick-tint:var(--color-background-grouped-2);
 }
-}
+}`;
+
+// Mounted documents already own their layout and component resets.
+export const TOKEN_CSS = tokenLayer().replace(/\/\*[\s\S]*?\*\//g, '');
+const baseCss = (guard, dark) => String.raw`@layer tokens,layout,components,states;
+${tokenLayer(guard, dark)}
 @layer layout{
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth}
