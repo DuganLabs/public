@@ -386,3 +386,33 @@ test('a malformed product snapshot cannot break unrelated task, brief or epic na
     assert.equal(engineeringProjects([second, first], new URL('https://admin.second.com/projects?task=T1')), null);
   }
 });
+
+test('opt-in D1 mirror compares the exact owner portfolio without changing the legacy writer', async t => {
+  const { get, run, env, owner, signed, db } = await fixture(t);
+  const { readFileSync } = await import('node:fs');
+  const { createD1TenantConfigStore } = await import('../src/index.js');
+  const { importPmMirror } = await import('../src/pm-mirror.js');
+  assert.doesNotMatch(await (await get(portfolio)).text(), /D1 mirror/);
+  env.GREENPUT_PM_MIRROR_ENABLED = 'true';
+  assert.match(await (await get(portfolio)).text(), /D1 mirror unavailable/);
+  db.exec(readFileSync(new URL('../migrations/pm/0001-authority.sql', import.meta.url), 'utf8'));
+  assert.match(await (await get(portfolio)).text(), /D1 mirror missing/);
+  const tenant = TENANT_EXPERIENCES.duganlabs;
+  const entry = await createD1TenantConfigStore(env.DB).getActiveByHostname(tenant.domain);
+  const principal = { verified:true,owner:true,subject:env.GREENPUT_OWNER_ID,
+    memberships:[{siteId:tenant.siteId,role:'owner',active:true}] };
+  const boards = engineeringBoardsFor(tenant, principal, env.GREENPUT_OWNER_ID);
+  const result = await importPmMirror(env.DB, { tenant,entry,principal,ownerId:env.GREENPUT_OWNER_ID,boards },
+    { sourceSha:'a'.repeat(40),expectedVersion:0 });
+  assert.ok(result.count > 0);
+  const before = db.prepare('SELECT total_changes() AS n').get().n;
+  const response = await get(portfolio);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /D1 mirror matches Git/);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store, no-transform');
+  assert.equal((await get(portfolio, await signed('other@example.com'))).status,403);
+  assert.equal((await get(portfolio, '')).status,403);
+  assert.equal((await run(portfolio, {method:'POST',headers:{cookie:owner}})).status,405);
+  assert.doesNotMatch(await(await get('admin.greenput.com/projects')).text(),/D1 mirror/);
+  assert.equal(db.prepare('SELECT total_changes() AS n').get().n, before);
+});

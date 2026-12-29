@@ -8,6 +8,7 @@ import { COLUMNS, acProgress } from '@duganlabs/pm/model';
 import { buildPortfolio, priorityRank } from '@duganlabs/pm/portfolio';
 import { engineeringBoardsFor } from './private-hosts.js';
 import { fontResponse } from './font-response.js';
+import { comparePmMirror } from './pm-mirror.js';
 
 const operations = { href: '/operations', label: 'Studio operations' };
 const context = 'Engineering · Read only';
@@ -418,6 +419,19 @@ export async function engineeringRoute(request, env, { store, nonce }) {
         (entry.config.slug ?? tenant.siteId) !== tenant.siteId) return fail(404, 'unknown-site');
     const view = engineeringProjects(boards, url, { showOperations: env.STUDIO_OPERATIONS_ENABLED === 'true' });
     if (!view) return fail(404, 'not-found');
+    if (tenant.siteId === 'duganlabs' && !url.search && request.method === 'GET'
+        && env.GREENPUT_PM_MIRROR_ENABLED === 'true') {
+      // Compare only. This flag is absent from production configuration.
+      // Legacy Git remains authoritative, even if the local comparison is unavailable.
+      let status = 'unavailable';
+      try {
+        const mirror = await comparePmMirror(env.DB, { tenant, entry, principal,
+          ownerId: env.GREENPUT_OWNER_ID, boards });
+        status = mirror.state === 'matching' ? 'matches Git · ' + mirror.sourceSha.slice(0,8)
+          : mirror.state;
+      } catch { /* retain the verified Git board, explicitly label the mirror unavailable */ }
+      view.context += ' · D1 mirror ' + status;
+    }
     const { brand, siteName } = entry.config.manifest;
     const branded = withBrand({ brand, name: siteName, domain: tenant.domain });
     const body = request.method === 'HEAD' ? null : projectBoardPage(branded, { ...view, nonce });
