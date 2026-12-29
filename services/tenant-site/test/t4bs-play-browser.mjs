@@ -17,6 +17,7 @@ import { compiledWorker, fingerprint } from './_compiled-worker.mjs';
 import { interceptRenewal } from './_renewal-navigation.mjs';
 
 const origin='https://play.t4bs.com', issuer='https://account.greenput.com';
+const accountOrigin='https://account.t4bs.com';
 const root=new URL('../../../apps/t4bs/private/',import.meta.url);
 const types={js:'text/javascript',css:'text/css',svg:'image/svg+xml',json:'application/json',woff2:'font/woff2',png:'image/png',ico:'image/x-icon',txt:'text/plain'};
 // A compiled run requires the *pair*. Never exercise a source router against
@@ -53,8 +54,10 @@ function fixture(t) {
   env.OWNER_AUTH_SECRET=crypto.randomUUID();env.OWNER_EMAILS='owner@example.com';env.GREENPUT_OWNER_ID='fixture-owner';env.OWNER_HANDLES='studio';env.GAME_DB={prepare:sql=>stmt(sql)};
   env.LEADS.fetch=async (url,init)=>{const path=new URL(url).pathname;if(path==='/invitations/eligible')return Response.json({eligible:true});if(path==='/auth/passkeys')return Response.json({passkeys:[]});const data=JSON.parse(init?.body||'{}');if(path==='/auth/challenge'){challenges.set(data.challenge,data);return Response.json({ok:true})}if(path==='/auth/challenge/consume'){const match=challenges.get(data.challenge);challenges.delete(data.challenge);return new Response(null,{status:match?.purpose===data.purpose&&match?.rpId===data.rpId?200:404})}return new Response(null,{status:404})};
   const store={getActiveByHostname:hostname=>({hostname,canonicalOrigin:'https://'+hostname,role:'public_apex',config:{status:'published',manifest:{siteId:hostname.split('.')[0]}}})};
+  const stores=[game,portal.db];
   if (tenant) {
     const site=d1();
+    stores.push(site.db);
     t.after(()=>site.db.close());
     site.db.exec(buildSeedSql());
     env.DB=site.DB;
@@ -73,14 +76,32 @@ function fixture(t) {
     : onRequest({request,env:gameEnv,next:()=>asset.fetch(request)});
   const post=(who,path,body)=>worker(new Request(issuer+path,{method:'POST',headers:{origin:issuer,cookie:who.cookie,'content-type':'application/json'},body:JSON.stringify(body)}));
   const admin=portal.account('manager');portal.assign('t4bs',admin.subject,'admin');
-  async function enroll(name){
+  async function claim(member, destination) {
+    const auth=await post(member,'/api/session/authorize',{hostname:new URL(destination).hostname});
+    assert.equal(auth.status,200);
+    const {proof}=await auth.json();
+    const request=new Request(destination+'/api/session/claim',{
+      method:'POST',headers:{origin:issuer},body:new URLSearchParams({proof}),
+    });
+    const res=destination===origin ? await play(request) : await worker(request);
+    assert.equal(res.status,303);
+    assert.equal(res.headers.get('location'),destination===origin ? '/' : '/membership');
+    const cookies=res.headers.getSetCookie();
+    assert.equal(cookies.length,1);
+    const [cookie,...attributes]=cookies[0].split(/;\s*/);
+    assert.ok(cookie.startsWith('__Host-gp-tenant='));
+    for(const required of ['Secure','HttpOnly','Path=/','SameSite=Lax']) assert.ok(attributes.includes(required));
+    assert.ok(!attributes.some(attribute=>/^domain=/i.test(attribute)));
+    return cookie;
+  }
+  async function enroll(name, paired=false){
     const member=portal.account(name);
     const {result:[{id}]}=await(await post(admin,'/api/registration/t4bs/review',{emails:[member.email]})).json();
     const {result:{token}}=await(await post(admin,'/api/registration/t4bs/approve',{id,email:member.email})).json();
     assert.equal((await post(member,'/api/registration/t4bs/accept',{token})).status,200);
-    const {proof}=await(await post(member,'/api/session/authorize',{hostname:'play.t4bs.com'})).json();
-    const res=await play(new Request(origin+'/api/session/claim',{method:'POST',headers:{origin:issuer},body:new URLSearchParams({proof})}));
-    assert.equal(res.status,303);return {...member,invitation:id,cookie:res.headers.get('set-cookie').split(';')[0]};
+    const cookie=await claim(member,origin);
+    const accountCookie=paired ? await claim(member,accountOrigin) : undefined;
+    return {...member,invitation:id,cookie,accountCookie};
   }
   async function endPlayer(member){
     const review=await post(admin,'/api/registration/t4bs/review-player',{email:member.email});
@@ -89,7 +110,8 @@ function fixture(t) {
     assert.equal(id,member.invitation);
     assert.equal((await post(admin,'/api/registration/t4bs/end-player',{id,confirmation})).status,200);
   }
-  return {play,enroll,game,endPlayer};
+  const changes=()=>stores.map(db=>db.prepare('SELECT total_changes() AS count').get().count);
+  return {play,enroll,game,endPlayer,worker,changes};
 }
 
 // Preserve every Set-Cookie and intercept the redirect after logout, too.
@@ -139,8 +161,65 @@ test('invited game accepts touch and keyboard guesses and safely logs out on the
   });
 });
 
+test('one reviewed revocation ends both host-local sessions and preserves the other player and recorded result',async t=>{
+  const {play,worker,enroll,endPlayer,game,changes}=fixture(t);
+  const first=await enroll('first',true), other=await enroll('other',true);
+  assert.equal(new Set([first.cookie,first.accountCookie,other.cookie,other.accountCookie]).size,4);
+  const history=cookie=>worker(new Request(accountOrigin+'/membership',{headers:{cookie}}));
+  const current=cookie=>play(new Request(origin+'/api/auth/me',{headers:{cookie}}));
+  const move=async(path,body)=>{
+    const response=await play(new Request(origin+path,{
+      method:'POST',headers:{origin,cookie:first.cookie,'content-type':'application/json'},
+      body:JSON.stringify(body),
+    }));
+    assert.equal(response.status,200);
+    return response.json();
+  };
+  const {sessionId}=await move('/api/session',{mode:'daily',puzzleId:1});
+  const result=await move('/api/allin',{sessionId,wordsGuess:['OPEN','THE','BOX']});
+  assert.equal(result.finished,'won');
+  const rows=()=>game.prepare('SELECT player_key,day,outcome,score FROM daily_results').all();
+  const recorded=rows();
+  assert.equal(recorded.length,1);
+  assert.equal(recorded[0].score,result.daily.score);
+
+  const active=async(member,solved)=>{
+    const self=await current(member.cookie);
+    assert.equal(self.status,200);
+    const {user}=await self.json();
+    assert.equal(user.role,'user');
+    const response=await history(member.accountCookie);
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('cache-control'),/no-store/);
+    const html=await response.text();
+    assert.match(html,/Your player access is active/);
+    if(solved) assert.ok(html.includes('Solved · '+result.daily.score+' point'));
+    else {
+      assert.match(html,/Finish a daily puzzle to see your first result/);
+      assert.doesNotMatch(html,/Solved ·/);
+    }
+    return user.progress;
+  };
+  const before=changes();
+  const player=await active(first,true), peer=await active(other,false);
+  assert.ok(player && peer && player!==peer);
+  assert.equal((await history(first.cookie)).status,403);
+  assert.equal((await current(first.accountCookie)).status,403);
+  assert.deepEqual(changes(),before,'host checks changed storage');
+
+  await endPlayer(first);
+  const revoked=changes();
+  assert.equal((await current(first.cookie)).status,403);
+  const denied=await history(first.accountCookie);
+  assert.equal(denied.status,403);
+  assert.doesNotMatch(await denied.text(),/Solved ·|Your player access is active/);
+  assert.equal(await active(other,false),peer);
+  assert.deepEqual(changes(),revoked,'reads after revocation changed storage');
+  assert.deepEqual(rows(),recorded);
+});
+
 test('owner passkey on t4bs.com opens staff routes denied to an invited player before and after revocation', async t => {
-  const {play,game,enroll,endPlayer}=fixture(t);
+  const {play,game,enroll,endPlayer,changes}=fixture(t);
   const credentialId=randomBytes(32), {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   game.prepare("INSERT INTO users(id,handle,role) VALUES('fixture-owner','studio','admin')").run();
   game.prepare('INSERT INTO credentials(id,user_id,public_key,counter) VALUES(?,?,?,0)').run(credentialId.toString('base64url'),'fixture-owner',publicKey.export({type:'spki',format:'der'}).toString('base64url'));
@@ -182,7 +261,6 @@ test('owner passkey on t4bs.com opens staff routes denied to an invited player b
     assert.match(res.headers.get('cache-control'),/no-store/);
     assert.equal(await res.text(),'');
   }
-  const changes=()=>game.prepare('SELECT total_changes() AS count').get().count;
   for(const [path,region,api] of staff){
     const view=await page.goto(origin+path);
     assert.equal(view.status(),200);
@@ -199,7 +277,7 @@ test('owner passkey on t4bs.com opens staff routes denied to an invited player b
     const beforeDenied=changes();
     await denied(path);
     await denied(api);
-    assert.equal(changes(),beforeDenied,'denied staff requests changed game storage');
+    assert.deepEqual(changes(),beforeDenied,'denied staff requests changed storage');
   }
   await endPlayer(player);
   const revoked=changes();
@@ -208,6 +286,6 @@ test('owner passkey on t4bs.com opens staff routes denied to an invited player b
     await denied(path);
     await denied(api);
   }
-  assert.equal(changes(),revoked,'revoked access changed game storage');
+  assert.deepEqual(changes(),revoked,'revoked access changed storage');
   assert.deepEqual(errors,[]);
 });

@@ -43,8 +43,8 @@ async function checkBuild() {
   process.env.T4BS_ARTIFACT_SHA256 = receipt.tree;
   const counts = {};
   const suites = [["operator-browser.mjs", 54], ["session-browser.mjs", 7]];
-  // Exercise both built applications together only when selected together.
-  // A standalone Pages build has no tenant module and cannot provide this proof.
+  // Nx verify-pages supplies its Worker dependency. Standalone local inspection
+  // without a Worker cannot provide paired release evidence.
   let tenant;
   if (existsSync("dist/apps/tenant-site-worker") || process.env.TENANT_WORKER_SHA256 !== undefined) {
     const { fingerprint } = await import("../../../../services/tenant-site/test/_compiled-worker.mjs");
@@ -53,7 +53,7 @@ async function checkBuild() {
       assert.equal(tenant, process.env.TENANT_WORKER_SHA256, "different tenant Worker");
     }
     process.env.TENANT_WORKER_SHA256 = tenant;
-    suites.push(["../../../../services/tenant-site/test/t4bs-play-browser.mjs", 4]);
+    suites.push(["../../../../services/tenant-site/test/t4bs-play-browser.mjs", 5]);
   }
   for (const [relative, minimum] of suites) {
     const file = relative.split("/").at(-1);

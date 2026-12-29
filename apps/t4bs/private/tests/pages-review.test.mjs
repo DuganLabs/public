@@ -70,6 +70,34 @@ test("a co-selected Worker needs its independently verified serving module", t =
   assert.equal(prepare(x).tree, x.expected.tree);
 });
 
+test("a retained build remains pinned separately and requires live reconciliation", t => {
+  const x = fixture(t);
+  const plan = { scope: "reconcile", staging_apps: ["tenant-site-worker"],
+    production_apps: ["tenant-site-worker", "t4bs-game"] };
+  const env = { ...x.env, T4BS_REVIEW: JSON.stringify(plan), RETAINED_WORKER: "true" };
+  const report = x.evidence.report;
+  report.tenant = sha("excluded");
+  const pins = { source: "d".repeat(40), run: "123", archive: sha("previous"), sha256: report.tenant };
+  x.write("apps/t4bs/private/tests/worker-review.json", JSON.stringify(pins));
+  const setCount = count => {
+    report.counts["t4bs-play-browser.mjs"] = count;
+    x.write("dist/audit/t4bs-operator/compiled/check.json", JSON.stringify(report));
+  };
+  setCount(4);
+  assert.throws(() => capture(x.root, env), /cross-host/);
+  setCount(5);
+  assert.throws(() => capture(x.root, { ...env, T4BS_REVIEW: x.env.T4BS_REVIEW }), /selection/);
+  x.evidence = capture(x.root, env);
+  assert.deepEqual(x.evidence.retainedWorker, pins);
+  x.write("dist/apps/shared/index.js", "excluded");
+  assert.throws(() => prepare(x));
+  x.expected.liveTenant = pins.sha256;
+  x.evidence.retainedWorker.archive = sha("drift");
+  assert.throws(() => prepare(x), /provenance/);
+  x.evidence.retainedWorker = pins;
+  assert.equal(prepare(x).tree, x.expected.tree);
+});
+
 test("co-selection binds the compiled play receipt to the archived Worker", t => {
   const x = fixture(t);
   const env = { ...x.env, T4BS_REVIEW: JSON.stringify({ scope: "reconcile",

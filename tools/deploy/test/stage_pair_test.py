@@ -72,6 +72,34 @@ class StagePairTest(unittest.TestCase):
     def attach(self):
         self.add("123", self.game, 4, "t4bs-review-" + self.game + "-1", {"review.json": json.dumps(self.review, indent=2)})
 
+    def test_game_review_requires_isolated_push_and_exact_receipts(self):
+        game = Path("dist/apps/t4bs-game")
+        game.mkdir(parents=True)
+        worker = game.parent / "tenant-site-worker"
+        env = dict(self.env, GITHUB_ACTOR_ID="23459839", GITHUB_RUN_ATTEMPT="1",
+                   GITHUB_EVENT_NAME="push", REVIEW_APPS='["t4bs-game"]')
+        pins = dict(zip(("source", "run", "archive"), pair.TENANT), sha256=pair.MODULE)
+        for field, value in [("GITHUB_ACTOR_ID", "0"), ("GITHUB_RUN_ATTEMPT", "2"),
+                             ("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REF", "refs/heads/other"),
+                             ("REVIEW_APPS", '["tenant-site-worker","t4bs-game"]')]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                pair.review_worker({**env, field: value}, pins)
+        self.api.assert_not_called()
+        for field in ("archive", "sha256"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                pair.review_worker(env, {**pins, field: "0" * 64})
+            self.assertFalse(worker.exists())
+        with patch.dict(self.replies, {"artifacts/2/zip": b"drift"}), self.assertRaises(ValueError):
+            pair.review_worker(env, pins)
+        self.assertFalse(worker.exists())
+        self.api.reset_mock()
+        pair.review_worker(env, pins)
+        self.assertEqual((worker / "index.js").read_bytes(), self.worker)
+        self.assertEqual(set(game.parent.iterdir()), {game, worker})
+        with self.assertRaises(ValueError):
+            pair.review_worker(env, pins)
+        self.assertEqual(self.api.call_count, 4)
+
     def test_preserves_review_and_reads_once(self):
         self.review["report"]["tenant"] = "b" * 64
         self.attach()

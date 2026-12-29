@@ -225,14 +225,38 @@ jobs:
           DEPLOY_APPS: ${{ steps.affected.outputs.deploy_apps }}
         run: |
           node -e 'const fs=require("node:fs");const m=JSON.parse(process.env.DEPLOY_APPS).filter((a)=>!fs.existsSync("dist/apps/"+a));if(m.length){console.error("::error::deploy_apps has no build output in dist/apps: "+m.join(", "));process.exit(1)}console.log("dist/apps covers: "+process.env.DEPLOY_APPS)'
+      # A changed Worker review pin requests one isolated Pages comparison.
+      # Use the retained production build only on a trusted game-only push.
+      # Do not replace an affected Worker or feed a review copy into public stage.
+      - id: game_companion
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1 && steps.affected.outputs.deploy_apps == '["t4bs-game"]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_APPS: ${{ steps.affected.outputs.deploy_apps }}
+        run: |
+          request=apps/t4bs/private/tests/worker-review.json
+          changed=$(git diff --name-only HEAD^ HEAD -- "$request")
+          if [[ "$changed" == "$request" ]]; then
+            source=$(node -p 'require("./apps/t4bs/private/tests/worker-review.json").source')
+            [[ "$source" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$source" HEAD
+            git diff --exit-code --quiet "$source" HEAD -- services/tenant-site/{deploy.json,wrangler.toml} tools/deploy/deploy.sh
+            python3 -B tools/deploy/stage_pair.py --review-worker
+            echo "retained=true" >> "$GITHUB_OUTPUT"
+          fi
       # Exercise the exact prebuilt Pages tree, including on a targeted
       # dispatch where the separate affected-project e2e job is skipped.
       - name: Check compiled T4BS operations and play
         if: contains(fromJSON(steps.affected.outputs.deploy_apps), 't4bs-game')
         env:
           NX_NO_CLOUD: 'true'
+          BUILD_COMPANION: ${{ steps.affected.outputs.deploy_apps == '["t4bs-game"]' && steps.game_companion.outputs.retained != 'true' && github.event_name != 'workflow_dispatch' }}
         run: |
           pnpm --dir tools/audit exec playwright install --with-deps chromium
+          if [[ "$BUILD_COMPANION" == true ]]; then
+            pnpm exec nx run tenant-site-worker:build --output-style=static
+          fi
+          python3 -I -B tools/deploy/test/stage_pair_test.py
           pnpm exec nx run t4bs-game:verify-pages --output-style=static
           node -e 'const {tree}=require("./dist/audit/t4bs-operator/compiled/check.json");console.log("T4BS Pages tree SHA-256", tree)' >> "$GITHUB_STEP_SUMMARY"
       # Deploy plan: skip an app's staging/production deploy when its built bundle (plus
@@ -290,6 +314,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && steps.plan.outputs.t4bs_review != ''
         env:
           T4BS_REVIEW: ${{ steps.plan.outputs.t4bs_review }}
+          RETAINED_WORKER: ${{ steps.game_companion.outputs.retained }}
           ARCHIVE_DIGEST: ${{ steps.dist.outputs.artifact-digest }}
         run: node apps/t4bs/private/tests/pages-review.mjs capture
       - name: Preserve the Pages review outside the deployable files
@@ -305,7 +330,7 @@ jobs:
       # Retain a stage-only module (not a deploy-plan selection), after the
       # generic archive and T4BS review so it cannot enter their scope.
       - id: public_stage_candidate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1
+        if: steps.game_companion.outputs.retained != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1
         env:
           BUILT_APPS: ${{ steps.affected.outputs.deploy_apps }}
         run: node tools/deploy/public-stage-candidate.mjs
