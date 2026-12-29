@@ -11,8 +11,6 @@ const SMS_SEGMENT_USD = (TWILIO_US_SMS_SEGMENT_MICRO_USD / 1_000_000).toFixed(
 const SMS_TOPUP_USD = DEFAULT_USAGE_TOPUP_CENTS / 100;
 const SMS_THRESHOLD_USD = DEFAULT_USAGE_THRESHOLD_CENTS / 100;
 
-const SMS_PASS_THROUGH = `Outbound SMS (a booking text or a chat fallback) is paid from a prepaid balance. Greenput reserves Twilio’s published US list price ($${SMS_SEGMENT_USD} per segment), then adjusts the balance to the price Twilio reports. When the balance drops below $${SMS_THRESHOLD_USD}, the card on file is charged $${SMS_TOPUP_USD}. Both amounts are configurable in Settings → Billing. If the balance cannot cover the message and that charge is not collected, those texts are blocked and lead delivery pauses until the card is updated and the charge is collected. Sign-in and verification codes are paid by Greenput and are not charged to the workspace. Cloudflare request volume is not billed. Stripe’s processing fee is taken by Stripe from each card charge, not as a separate invoice line. The per-lead price for a booked job is charged at booking, one charge per booked job, and is not taken from this balance.`;
-
 export interface StatItem {
   label: string;
   value: string;
@@ -175,7 +173,7 @@ export const homeContext: HomeContext = {
       step: '2',
       title: 'Book',
       description:
-        'The homeowner books at that exact quote, into a real slot on the shop’s schedule. At booking, the contractor pays the per-lead price — one flat price per booked job, regardless of source.',
+        'At confirmed booking, the contractor pays the disclosed fee for that qualified lead. No charge applies just for receiving or accepting it.',
     },
     {
       step: '3',
@@ -215,7 +213,7 @@ export const homeContext: HomeContext = {
     },
     {
       name: 'Outcome-tracked lead delivery',
-      priceLabel: 'Per delivered lead',
+      priceLabel: 'Per qualified booking',
       tagline:
         'Leads priced per vertical and per service — an EV-charger install lead and a drain-cleaning lead are priced differently. Lead delivery pauses when your schedule fills up. Every delivered lead is tracked to its outcome: quoted, scheduled, completed, paid.',
       featured: true,
@@ -370,7 +368,7 @@ export const featuresContext: FeaturesContext = {
 
 export interface PricingPlan {
   name: string;
-  /** Short label like "At cost" or "Per delivered lead". No subscription tiers. */
+  /** Short label like "At cost" or "Per qualified booking". No subscription tiers. */
   priceLabel: string;
   tagline: string;
   featured: boolean;
@@ -404,100 +402,69 @@ export interface PricingContext {
 
 export const pricingContext: PricingContext = {
   description:
-    'No subscription tiers. Outbound SMS from a prepaid balance, plus a per-lead rate, by vertical and service, for leads delivered into open schedule slots.',
+    'No subscription tiers. A disclosed fee for qualified leads at confirmed booking, plus eligible messaging passed through at cost.',
   plans: [
     {
-      name: 'Prepaid SMS',
-      priceLabel: 'At cost',
+      name: 'Eligible messaging',
+      priceLabel: 'Provider cost, no markup',
       tagline:
-        'Outbound SMS is paid from a prepaid balance that tops up from the card on file. No bundled "infrastructure fee".',
+        'For eligible Greenput-managed messaging, a prepaid balance covers the actual provider cost. Your Greenput booking fee is separate.',
       featured: false,
       cta: 'Talk to us',
       ctaHref: '/contact',
       features: [
-        `Twilio SMS — $${SMS_SEGMENT_USD} per segment, then adjusted to Twilio’s price`,
-        `$${SMS_TOPUP_USD} top-up when the balance falls below $${SMS_THRESHOLD_USD}`,
+        'Provider-reported cost reconciled against the amount reserved at send time',
+        'No bundled infrastructure fee; eligible usage depends on sender approval and setup',
         'Sign-in codes are not charged to the workspace',
-        'Cloudflare request volume is not billed',
-        'Stripe’s processing fee is taken from each card charge',
       ],
     },
     {
-      name: 'Outcome-tracked lead delivery',
-      priceLabel: 'Per delivered lead',
+      name: 'Qualified bookings',
+      priceLabel: 'Charged at confirmed booking',
       tagline:
-        'Leads priced per vertical and per service — an EV-charger install lead and a drain-cleaning lead are priced differently. Lead delivery pauses when your schedule is full, to protect your margins. Every delivered lead is tracked to its outcome: quoted, scheduled, completed, paid.',
+        'Pay when a qualified lead becomes a confirmed booking with your shop, not when a lead arrives or is accepted. Review your rate for each eligible service before enabling paid booking.',
       featured: true,
       cta: 'Talk to us',
       ctaHref: '/contact',
       features: [
-        'Priced per vertical and per service',
-        'Lead delivery auto-pauses when schedule is full',
-        'One contractor per lead, unless the customer grants a reroute',
-        'Every delivered lead’s outcome is recorded: quoted, scheduled, completed, paid. Those records do not recalibrate prices yet',
-        'No subscription tier, no monthly minimum',
-        'No commitment — pause delivery any time',
+        'One fee per lead and receiving shop; same-shop rescheduling does not create another fee',
+        'Lead delivery pauses when your schedule is full where schedule-aware booking is enabled',
+        'Separate from what the homeowner pays the contractor',
+        'No subscription tier or monthly minimum in the beta model',
       ],
     },
   ],
-  verticalRates: [
-    {
-      category: 'Higher value',
-      verticals: [
-        'HVAC (Install/Repair)',
-        'Electrical',
-        'Roofing',
-        'Solar/EV Charger',
-      ],
-    },
-    {
-      category: 'Mid value',
-      verticals: ['Plumbing', 'Painting'],
-    },
-    {
-      category: 'Lower value',
-      verticals: ['Landscaping', 'Pest Control', 'Drain Cleaning', 'Handyman'],
-    },
-  ],
+  verticalRates: [],
   faqs: [
     {
-      question: 'Why no subscription tiers?',
+      question: 'When is the contractor charged for a lead?',
       answer:
-        'Subscription pricing punishes seasonal contractors and rewards us for software you don’t use. We charge for outbound SMS you send, from a prepaid balance, and for the leads we actually deliver. Slow week, small bill.',
+        'At confirmed booking, the contractor pays the disclosed fee for that qualified lead. No charge applies just for receiving or accepting it. The rate varies by service and shop agreement, and is disclosed before paid booking is enabled. This page does not list lead or installation rates.',
     },
     {
-      question: 'How is the rate per delivered lead set?',
+      question: 'What happens if a booking is canceled?',
       answer:
-        'Per vertical and per service. The rate for a solar install lead is different from a drain-cleaning lead because the job value is different. Each rate is computed by a pricing engine modeled per service, per vertical, so the same job details always produce the same rate. We share the rate sheet during onboarding — no surprise pricing.',
+        'A normal cancellation, no-show or withdrawal after booking does not reverse the contractor’s lead fee. A booking that never committed was not charged. Proven fraud and platform error are reviewed separately. Homeowners do not pay a booking deposit.',
     },
     {
-      question: 'What does "pass-through infrastructure" actually mean?',
-      answer: SMS_PASS_THROUGH,
+      question: 'What does at-cost messaging mean?',
+      answer:
+        'For approved Greenput-managed messaging, Greenput passes through the actual eligible provider charge, without markup, separately from its own fees. Rates vary by message and provider terms. A prepaid balance can reserve usage and reconcile it to the provider’s final charge.',
     },
     {
-      question: 'Is my data secure?',
+      question: 'Can I keep an account I already pay for?',
       answer:
-        'Yes. All data is encrypted in transit and at rest. We run on Cloudflare’s SOC 2-compliant infrastructure. You own your data and can export it at any time.',
+        'Where a compatible direct connection is supported and provider terms allow it, the planned option is to keep the account and pay its provider yourself. You keep control of that account and billing, but manage its terms and separate invoice. Greenput-managed billing keeps eligible charges together and can use pooled volume terms where available. Neither model promises savings, a partnership or general availability.',
     },
     {
-      question: 'Do I need to install anything?',
+      question: 'Who pays for the work and for Greenput?',
       answer:
-        'No. Greenput is fully web-based and works on any device with a modern browser. The contractor portal is mobile-optimized for on-site use.',
+        'The homeowner pays the contractor the agreed job price. The contractor pays Greenput the disclosed booking fee and any eligible managed usage separately. Direct-billed accounts and merchant processing fees stay on the provider’s own terms.',
     },
     {
       question: 'How do I get started?',
       answer:
-        'Sign up at app.greenput.com. Onboarding walks through your trade vertical, your service area, and your schedule. Once you’re in, we share the rate sheet for your vertical (priced per delivered lead) before any leads are delivered. Prefer to talk it through first? Contact us.',
-    },
-    {
-      question: 'What counts as a delivered lead?',
-      answer:
-        'A real contact routed into one of your open schedule slots, logged with its source and timestamp. From there the lead lives in your pipeline, and its outcome is recorded in the same system: unqualified, quoted, scheduled, completed, paid. You see what every lead became, and so do we.',
-    },
-    {
-      question: 'What if a lead turns out to be low quality?',
-      answer:
-        'The record settles it. Delivery and outcome are written down in the same system both sides can see — unqualified, quoted, scheduled, completed, paid — not a claim either side has to argue about. If a lead went nowhere, both sides can see where it stopped. Greenput does not run an answering service.',
+        'Start at app.greenput.com or contact us to discuss your services, territory and schedule. Creating an account does not turn on paid lead delivery, payment collection or messaging; review availability, rates and required approvals first.',
     },
   ],
 };
@@ -790,7 +757,7 @@ export const aiContext: AiContext = {
     {
       name: 'start_quote',
       summary:
-        'Defined to open a quote session on the shop’s pricing engine. It returns no price until the questions are answered. The only implementation is mock data and does not reach the seeded pricing engines; its extra inputs are an untyped record.',
+        'Defined to open a quote session on the shop’s pricing engine. It returns no price until the questions are answered. The only implementation is demo data and cannot quote an actual job.',
       access: 'Read-only',
     },
     {
@@ -804,7 +771,7 @@ export const aiContext: AiContext = {
 
 // ─── Investors (/investors) ────────────────────────────────────────────────
 // Copy is drawn from the approved fundraise one-pager and llms.txt — the
-// same settled facts, stated the same way: one price per delivered lead,
+// same settled facts, stated the same way: a disclosed fee at confirmed qualifying booking,
 // no referral fees paid to anyone, and the plainly-stated stage. People
 // appear by role only; no names on this page.
 
@@ -823,9 +790,9 @@ export interface InvestorsContext {
 export const investorsContext: InvestorsContext = {
   modelPoints: [
     {
-      title: 'One price, billed at booking',
+      title: 'Qualified leads, billed at confirmed booking',
       description:
-        'One flat price per booked job, regardless of source. At booking, the contractor pays the per-lead price — for all booked jobs. Enrolling availability and per-service pricing is the shop’s standing acceptance of auto-booked jobs, and the fee bills that agreement.',
+        'At confirmed booking, the contractor pays the disclosed fee for that qualified lead. No charge applies just for receiving or accepting it. The rate varies by service and shop agreement.',
     },
     {
       title: 'Three sources, one schedule',
@@ -840,7 +807,7 @@ export const investorsContext: InvestorsContext = {
     {
       title: 'Tracked to outcome, infrastructure at cost',
       description:
-        'Every delivered lead is tracked to its outcome: quoted → scheduled → completed → paid. Outbound SMS is paid from a prepaid balance that tops up from the card. No subscription tiers, no monthly minimum.',
+        'The pilot is designed to track the outcome: quoted → scheduled → completed → paid. For eligible Greenput-managed messaging, the prepaid balance covers actual provider cost. No subscription tiers, no monthly minimum.',
     },
   ],
   compoundPoints: [
@@ -852,7 +819,7 @@ export const investorsContext: InvestorsContext = {
     {
       title: 'Outcomes are recorded',
       description:
-        'Each delivered lead can be followed to quoted, scheduled, completed, or paid. That is the record a quote-to-paid dataset would be built from. Nothing in the product recalibrates a price from it yet.',
+        'The pilot is designed to connect quotes, bookings and work to independently verified customer payments. The feedback loop does not automatically set new prices.',
     },
     {
       title: 'Each vertical costs less than the last',

@@ -71,6 +71,29 @@ const pricingLinkTexts = (): string[] =>
   ].map((m) => m[1].replace(/\s+/g, ' ').trim());
 
 describe('marketing copy consistency (GP-045)', () => {
+  it('separates approved booking, homeowner payment and future provider choices', () => {
+    const features = decodeEntities(
+      renderMarketingPage('features', 'testnonce'),
+    );
+    const pricing = decodeEntities(pricingHtml);
+    const privacy = decodeEntities(renderMarketingPage('privacy', 'testnonce'));
+    expect(pricing).toContain('not when a lead arrives or is accepted');
+    expect(pricing).toContain(
+      'The homeowner pays the contractor the agreed job price',
+    );
+    expect(pricing).toContain('without markup');
+    expect(pricing).toContain('the planned option is to keep the account');
+    expect(pricing).not.toMatch(
+      /per delivered lead|one flat price per booked job/i,
+    );
+    expect(features).toContain(
+      'Changes to work or price need the homeowner’s approval first',
+    );
+    expect(features).toContain('href="/guides"');
+    expect(privacy).toContain(
+      'Revoking a grant stops future access through that grant',
+    );
+  });
   describe('/pricing meta description', () => {
     const description = attr(
       pricingHtml,

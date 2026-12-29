@@ -44,7 +44,7 @@ export const CORE_PAGES: readonly {
     path: '/features',
     title: 'Features',
     blurb:
-      'Lead management, job scheduling, and invoicing. The customer portal is marked coming soon.',
+      'Lead management, scheduling and invoices for participating shops, with explicit beta, provider and customer access limits.',
     changefreq: 'monthly',
     priority: '0.8',
   },
@@ -52,7 +52,7 @@ export const CORE_PAGES: readonly {
     path: '/pricing',
     title: 'Pricing',
     blurb:
-      'How Greenput charges contractors — no subscription tiers, prepaid SMS balance, one price per delivered lead. No dollar rates for leads are published. Includes the pricing FAQ.',
+      'How the beta bills a qualified booking and eligible messaging. Compare disclosed Greenput fees with provider pass-through and direct billing.',
     changefreq: 'monthly',
     priority: '0.9',
   },
@@ -209,18 +209,18 @@ export function llmsTxt(): string {
 
 > ${CANONICAL_ONE_SENTENCE}
 
-Greenput runs a trade contractor’s work from first click to payment as one loop — quote → book → arrive → work → close → learn — in one system, with a tenant website for each shop. The quote is the first thing: the homeowner starts a quote, and the engine’s questions happen inside it: no price at first, then a range that firms into one exact quote the homeowner books at. It is built for residential trade contractors, starting with electricians — including Tesla certified installers in Orange County, California — and expanding to plumbing and HVAC.
+Greenput is designed to connect a trade contractor’s work from first click to payment — quote → book → arrive → work → close → learn — in one system, with a tenant website for each shop. The quote is the first thing: the homeowner starts a quote, and answers questions about the work: no price at first, then a range that firms into one exact quote the homeowner books at. It is built for residential trade contractors, starting with residential electrical contractors in Orange County, California. Other trades are not active quote offerings.
 
 Stage, stated plainly: ${CANONICAL_STAGE} ${TESLA_DISCLAIMER}
 
-## How Greenput charges
+## How the beta pricing model works
 
-- One price per delivered lead, regardless of source. The fee is charged at booking: at booking, the contractor pays the per-lead price — one flat price per booked job, for all booked jobs. Confirmation after booking locks the job details; it is never the billing gate.
-- The rate per delivered lead is set by vertical and service. The dollar figures in the product are placeholders pending a pilot and are not published on this site. There are no subscription tiers and no monthly minimum. Plan-limit tables exist in the API and are not mounted on any route.
-- Outbound SMS (booking texts and chat fallback) is paid from a prepaid workspace balance that tops up from the card on file: Twilio’s published US list price is reserved at send time, then adjusted to the price Twilio reports. Sign-in codes are not charged to the workspace. Cloudflare request volume is not billed. Stripe takes its processing fee from each card charge.
-- Greenput pays no referral fees — not flat fees, and not a share when a job books. AI assistants that route a customer here are unpaid distribution.
-- Every delivered lead can be tracked to an outcome: quoted, scheduled, completed, paid. Those records do not recalibrate prices yet.
-- Greenput is not an electrician and does not publish a shop directory, a license number, a review, or an install price.
+- A shop pays the disclosed fee for a qualified lead at confirmed booking, not at inquiry, delivery or acceptance. The rate is set by service and shop terms; the same shop is not charged again on reschedule. No public lead rate is quoted here.
+- Homeowners pay the contractor for the agreed work, separately from the Greenput fee. There is no homeowner booking deposit. Once an agreed price is booked, any different scope or price requires the homeowner to approve the change first.
+- Ordinary cancellation, no-show or withdrawal does not reverse the shop's booked-lead fee. Billing errors, proven fraud and platform fault are reviewed separately.
+- Where Greenput manages eligible messaging, the reported provider cost passes through without markup; a prepaid balance can reserve and reconcile usage. A compatible shop-owned account with direct provider billing is a planned option where terms allow, not a generally available integration. Greenput's own fees are separate.
+- With permission, link first-party source to quote, booking, completed work and verified payment to measure outcomes. The live ad-to-paid feedback loop and provider data export are not verified as generally available.
+- This site is not an electrician, installer directory, or source of installation prices. Greenput pays no referral fees.
 
 ## Key pages
 
@@ -239,10 +239,10 @@ ${link('/openapi.json', 'OpenAPI', 'The public read endpoints. There is no booki
 
 ## The trades
 
-- Electricians — first trade in the rollout, including Tesla certified installers. Seeded quote engines: Level 2 EV charger, panel or service upgrade, circuit or outlet, troubleshooting, whole-home surge protection.
-- Plumbing — named as next. No quote engine yet.
-- HVAC — named after plumbing. No quote engine yet.
-- Roofing — part of the contractor base the product is built for. No quote engine yet.
+- Residential electrical work is the beta focus. Participating contractors choose which supported services they offer, such as EV charging, panel work, circuits, troubleshooting or surge protection.
+- Plumbing — named as next. Not available for quoting.
+- HVAC — named after plumbing. Not available for quoting.
+- Roofing — not available for quoting.
 - Tesla Powerwall and home solar — not quoted. See the Powerwall guide.
 
 ## Contact
@@ -301,7 +301,7 @@ export const MCP_TOOLS = [
     name: 'start_quote',
     access: 'read-only',
     description:
-      'Defined to open a quote session on the shop’s pricing engine. Returns no price until the questions are answered. The only implementation is mock data; it is not the seeded pricing engine and its optional params are an untyped record.',
+      'Defined to open a quote session on the shop’s pricing engine. Returns no price until the questions are answered. The only implementation is mock data; it cannot quote a real job and its optional params are an untyped record.',
   },
   {
     name: 'request_booking',
