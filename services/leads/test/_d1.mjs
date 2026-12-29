@@ -20,7 +20,10 @@ export function d1(setup = prepareLeads) {
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => run(sql, args),
-    execute: () => run(sql, args),
+    execute() {
+      const statement = db.prepare(sql);
+      return statement.columns().length ? { results: statement.all(...args) } : run(sql, args);
+    },
   });
   const DB = {
     prepare: stmt,
