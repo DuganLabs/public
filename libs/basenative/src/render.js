@@ -751,7 +751,7 @@ ${ownerBar(c, email, paths)}
   <p class="sub">Only you can see this form. Submitting creates a real lead. Use an address you control. <a href="${paths.hub}">Back to the hub</a></p>
   ${signupForm(c, env, state, true)}
 </main></div>`;
-  return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${signupClient(c.leadForm?.smsConsent?.requireChoice)}</script>` });
+  return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${signupClient({ requireChoice: c.leadForm?.smsConsent?.requireChoice, request: true })}</script>` });
 }
 
 const signupDate = new Intl.DateTimeFormat('en-US', {
@@ -935,9 +935,35 @@ function checkChoice(data){
 }
 `;
 
-const signupClient = (requireChoice = false) => `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(requireChoice ? ERRORS : SIGNUP_ERRORS)};if(!f)return;f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='Requesting…',VERIFY='Verifying…';const label=(t)=>{if(btn)btn.textContent=t};const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
-const say=(msg,isErr)=>{s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
-const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){label(BUSY);say(BUSY,false)}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
+// Opt-in feedback for request forms. Keep the live region outside the busy
+// button so its updates are announced even when that button is disabled.
+const REQUEST_FEEDBACK = `
+let slow;
+const label=t=>{
+  if(!btn||btn.textContent===t)return;
+  btn.textContent=t;
+  if(btn.disabled&&window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches){
+    const spinner=document.createElement('span');
+    spinner.className='spin';
+    spinner.setAttribute('aria-hidden','true');
+    btn.prepend(spinner)
+  }
+};
+const progress=(text,detail)=>{
+  clearTimeout(slow);
+  label(text);
+  say(detail,false);
+  slow=setTimeout(()=>{
+    if(text===VERIFY&&inter)return;
+    say(text===VERIFY?'Still verifying. Nothing has been sent yet.':'Still waiting for confirmation. Please keep this page open.',false)
+  },7000)
+};
+const verifying=()=>progress(VERIFY,inter?MSG.verifyPrompt:'Verifying your request before sending.');
+`;
+
+const signupClient = ({ requireChoice = false, request = false } = {}) => `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(requireChoice ? ERRORS : SIGNUP_ERRORS)};if(!f)return;f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='${request ? 'Sending request…' : 'Requesting…'}',VERIFY='Verifying…';${request ? REQUEST_FEEDBACK : 'const label=(t)=>{if(btn)btn.textContent=t};'}const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
+const say=(msg,isErr)=>{${request ? 'if(s.textContent===msg)return;' : ''}s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
+const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{${request ? 'if(btn.disabled&&!waiting)return;' : ''}inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){${request ? 'verifying()' : 'label(BUSY);say(BUSY,false)'}}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
 const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if(tsBad){rej(new Error('verify'));return}const stop=()=>{clearInterval(t);abortWait=null};abortWait=()=>{stop();rej(new Error('verify'))};t=setInterval(()=>{const v=turnstile.getResponse(wid);if(v){stop();res(v)}else if(tsErr||tsBad||++n>(inter?1200:150)){stop();rej(new Error('verify'))}else promptCheck()},100);promptCheck()});
 em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
 co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
@@ -946,7 +972,7 @@ ${requireChoice ? SMS_VALIDATION : ''}f.addEventListener('submit',async(e)=>{e.p
 if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();return}
 for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?(d.length===10||(d.length===11&&d[0]==='1')):n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
 if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();return}
-${requireChoice ? 'if(!checkChoice(new FormData(f)))return;\n' : ''}const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}waiting=true;tsBad=false;
+${requireChoice ? 'if(!checkChoice(new FormData(f)))return;\n' : ''}const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');${request ? 'verifying();' : `if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}`}waiting=true;tsBad=false;
 const fields=[em,co,...['name','phone','service','zip'${requireChoice ? '' : ",'sms_consent'"}].map(n=>f.elements[n])${requireChoice ? ',...sms' : ''}].filter(el=>el&&!el.disabled);
 const values=fields.map(el=>[el.value,el.checked]);
 const tpl=document.getElementById('joined-tpl');
@@ -958,10 +984,9 @@ try{
   if(fields.some((el,i)=>el.value!==values[i][0]||el.checked!==values[i][1])){
     reset();say(MSG.edited,true);return
   }
-  label(BUSY);say(BUSY,false);
-  const addr=em.value;const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
+${request ? '' : '  label(BUSY);say(BUSY,false);\n'}  const addr=em.value;const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
 ${requireChoice ? '  if(!checkChoice(fd)){reset();return}\n' : ''}  sending=true;
-  for(const el of fields)el.disabled=true;
+${request ? "  progress(BUSY,'Sending your request. Please keep this page open.');\n" : ''}  for(const el of fields)el.disabled=true;
   const request=new AbortController();
   timer=setTimeout(()=>request.abort(),30000);
   const r=await fetch(f.action,{method:'POST',body:fd,signal:request.signal,headers:{accept:'application/json'}});
@@ -976,10 +1001,10 @@ ${requireChoice ? '  if(!checkChoice(fd)){reset();return}\n' : ''}  sending=true
   reset();say(j.message||MSG.server,true);
 }catch{
   waiting=false;reset();
-  const hint=tpl.content.querySelector?.('#verify')?' '+MSG.checkInbox:'';
+  const hint=${request ? "' Check Leads before trying again.'" : "tpl.content.querySelector?.('#verify')?' '+MSG.checkInbox:''"};
   say(sending?MSG.interrupted+hint:MSG.verify,true)
 }finally{
-  clearTimeout(timer);waiting=false;abortWait=null;
+  clearTimeout(timer);${request ? 'clearTimeout(slow);' : ''}waiting=false;abortWait=null;
   if(sending)for(const el of fields)el.disabled=false;
   restore()
 }});})();`;
