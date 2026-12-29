@@ -3,7 +3,20 @@ import assert from 'node:assert/strict';
 import { d1 } from '../../services/leads/test/_d1.mjs';
 import { requestFixture, submit } from '../../services/tenant-site/test/_service-requests.mjs';
 import { replaceEstimate } from '../../services/tenant-site/test/_estimates.mjs';
-import { checkPilotIntake } from './pilot-intake.mjs';
+import { checkPilotIntake, checkSignupWidget } from './pilot-intake.mjs';
+
+test('F23 distinguishes the waitlist widget from private pilot intake and unrelated markup', () => {
+  const widget = '<div class="cf-turnstile" data-sitekey="configured"></div>';
+  const form = '<form id="lead" method="post" action="/api/lead" data-sitekey="configured">' +
+    '<input name="email"><input name="consent">' + widget + '</form>';
+  assert.equal(checkSignupWidget(form, 'configured').status, 'PASS');
+  for (const html of [
+    form.replace(widget, '') + widget, form + form, '<!--' + form + '-->', '<script>' + form + '</script>',
+    form.replace('configured', 'wrong'), form.replace(widget, widget + widget), form.replace('consent', 'other'),
+    form.replace('/api/lead', '/other'), form.replace(widget, '<input name="phone">' + widget),
+  ]) assert.equal(checkSignupWidget(html, 'configured').status, 'FAIL');
+  assert.equal(checkSignupWidget(form.replaceAll('configured', '1x00000'), '1x00000').status, 'FAIL');
+});
 
 // Both stores use repository schemas. The real account Worker generates the
 // quote and request in memory. The fixture rejects every outbound fetch.

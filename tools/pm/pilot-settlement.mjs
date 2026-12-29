@@ -21,6 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempDisposableSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { DatabaseSync, constants } from 'node:sqlite';
 import { ROOT, d1, d1check, exists, fail, pass, read, skip } from './verify-lib.mjs';
 import { checkPilotLead } from './pilot-lead.mjs';
 import { checkRouting } from './verify-t26-routing.mjs';
@@ -65,6 +66,65 @@ const scope = `
     AND NOT EXISTS (SELECT 1 FROM payments WHERE stripe_payment_intent_id=m.stripe_payment_intent_id)
     AND NOT EXISTS (SELECT 1 FROM lead_meter_events other WHERE other.id<>m.id
       AND (other.job_id=j.id OR (other.workspace_id=l.workspace_id AND other.lead_id=l.id)))`;
+
+const feeSql = 'SELECT 1 AS collected ' + booking + scope;
+
+// Prepare, never execute, the real F25 statement on a disposable local schema.
+// SQLite includes the exclusions for deposits, invoice payments and other fees.
+function feeRequirements() {
+  using schema = new DatabaseSync(':memory:');
+  schema.exec(read(platform + '/schema.sql'));
+  const columns = new Map();
+  schema.setAuthorizer((action, table, column) => {
+    if (action === constants.SQLITE_READ) {
+      if (!columns.has(table)) columns.set(table, new Set());
+      if (column) columns.get(table).add(column);
+    }
+    return constants.SQLITE_OK;
+  });
+  schema.prepare(feeSql);
+  return Object.fromEntries([...columns].map(([table, names]) => [table, [...names].sort()]));
+}
+
+// Return only required names, never DDL, defaults or rows from any tenant.
+// A null column distinguishes an existing table with no matching columns.
+const schemaSql = `SELECT required.key AS table_name, col.name AS column_name
+  FROM json_each(?) required
+  JOIN sqlite_master s ON s.type='table' AND s.name=required.key
+  LEFT JOIN pragma_table_info(required.key) col ON col.name IN (SELECT value FROM json_each(required.value))`;
+
+function databaseIssue(db, invoice) {
+  if (process.env.VERIFY_D1_ID) return fail('dl-leads database overrides cannot prove the pilot');
+  if (!db) return skip('select the approved GreenPut D1 explicitly');
+  const binding = file => read(platform + '/apps/api/' + file).match(/^database_id = "([\da-f-]+)"/m)?.[1];
+  const prod = binding('wrangler.toml');
+  const stage = binding('wrangler.staging.toml');
+  if (!prod || !stage || prod === stage || db !== (invoice ? prod : stage)) return fail('wrong GreenPut environment');
+}
+
+// Explicit database selection also applies when using this metadata check alone.
+export async function checkStageFeeSchema({ db, check = d1check } = {}) {
+  try {
+    const issue = check === d1check && databaseIssue(db, false);
+    if (issue) return issue;
+    const required = feeRequirements();
+    if (!Object.keys(required).length) return fail('empty F25 schema requirements');
+    return await check(schemaSql, rows => {
+      const tables = [], columns = [];
+      for (const [table, names] of Object.entries(required)) {
+        const present = new Set(rows.filter(row => row.table_name === table).map(row => row.column_name));
+        if (!present.size) tables.push(table);
+        else for (const name of names) if (!present.has(name)) columns.push(table + '.' + name);
+      }
+      const missing = [];
+      if (tables.length) missing.push('tables ' + tables.sort().join(', '));
+      if (columns.length) missing.push('columns ' + columns.sort().join(', '));
+      return missing.length ? fail('F25 staging schema missing ' + missing.join('; ')) : pass('F25 staging schema ready');
+    }, [JSON.stringify(required)], db);
+  } catch {
+    return fail('could not verify the F25 staging schema');
+  }
+}
 
 // A staff mark alone is insufficient. Independently verified offline receipts
 // require their own review, never manufacture a Stripe payment for them.
@@ -156,9 +216,10 @@ async function checkAcquisition(proof, query) {
     query, () => proof);
 }
 
-export async function checkPilotSettlement(args, {
+export async function checkPilotSettlement(args = [], {
   invoice = false, check = d1check, readReceipt = privateReceipt, leads = check === d1check ? d1 : null,
 } = {}) {
+  if (!Array.isArray(args) || Array.from(args).some(arg => typeof arg !== 'string')) return fail('invalid receipt arguments');
   if (args.some(arg => arg.startsWith('--live'))) return fail('read-only verifier');
   if (!args.length) return skip('no independent GreenPut booking receipt supplied');
   const files = args.filter(arg => arg.startsWith('--settlement-receipt='));
@@ -177,15 +238,12 @@ export async function checkPilotSettlement(args, {
   }
   if (args.length !== keys.length + Number(invoice)) return fail('unexpected receipt fields');
   const db = process.env.VERIFY_GREENPUT_D1_ID;
-  if (check === d1check) {
-    if (process.env.VERIFY_D1_ID) return fail('dl-leads database overrides cannot prove the pilot');
-    if (!db) return skip('select the approved GreenPut D1 explicitly');
-    const binding = file => read(platform + '/apps/api/' + file).match(/^database_id = "([\da-f-]+)"/m)?.[1];
-    const prod = binding('wrangler.toml');
-    const stage = binding('wrangler.staging.toml');
-    if (!prod || !stage || prod === stage || db !== (invoice ? prod : stage)) {
-      return fail('wrong GreenPut environment');
-    }
+  if (!invoice) {
+    const schema = await checkStageFeeSchema({ db, check });
+    if (schema.status !== 'PASS') return schema;
+  } else if (check === d1check) {
+    const issue = databaseIssue(db, true);
+    if (issue) return issue;
   }
   try {
     const proof = invoice && readReceipt(files[0].slice('--settlement-receipt='.length));
@@ -195,7 +253,7 @@ export async function checkPilotSettlement(args, {
       if (routed.status !== 'PASS') return routed;
     }
     const offline = proof?.method === 'verified-offline';
-    const sql = invoice ? invoiceSql(offline) : 'SELECT 1 AS collected ' + booking + scope;
+    const sql = invoice ? invoiceSql(offline) : feeSql;
     return await check(sql, rows => reconcileRows(rows, proof), offline ? params.slice(0, 6) : params, db);
   } catch {
     return fail('could not reconcile the scoped receipt');

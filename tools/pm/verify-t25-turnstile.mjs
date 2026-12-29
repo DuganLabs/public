@@ -3,34 +3,34 @@
 // Read-only by default: it never POSTs /api/lead unless --live is given, and --live sends only a
 // synthetic+ address with a deliberately invalid Turnstile token (no bypass), which must be rejected.
 //   node tools/pm/verify-t25-turnstile.mjs --lead-id=<id> --created-at=<UTC ISO timestamp> --intake-receipt=<absolute private JSON path> [--live]
-// No arguments stays offline. See pilot-intake.mjs for the reviewed F23 mapping.
+// No arguments stays offline. --site checks the public page by GET only.
+// See pilot-intake.mjs for the reviewed F23 mapping.
 // Select the production GreenPut store explicitly via VERIFY_GREENPUT_D1_ID.
 //   D1 checks need read credentials: doppler run -p duganlabs -c repository -- node tools/pm/verify-t25-turnstile.mjs
 import { createReport, pass, fail, skip, read, runTests, d1check, get } from './verify-lib.mjs';
-import { checkPilotIntake } from './pilot-intake.mjs';
+import { checkPilotIntake, checkSignupWidget } from './pilot-intake.mjs';
 
 const SITE = 'hipowerinc.com';
-const TEST_KEYS = /^[123]x0{4,}/; // Cloudflare Turnstile dummy keys
+const siteOnly = process.argv.length === 3 && process.argv[2] === '--site';
+if (process.argv.includes('--site') && !siteOnly) {
+  console.error('--site is a standalone GET-only check');
+  process.exit(1);
+}
 const live = process.argv.includes('--live');
-const reference = process.argv.slice(2).filter(arg => arg !== '--live');
+const reference = siteOnly ? [] : process.argv.slice(2).filter(arg => arg !== '--live');
 const rep = createReport('T25 (F23)');
 console.log('T25 Verification: live Turnstile and first real hipowerinc lead in D1\n');
 
 const prodKey = () => (read('services/tenant-site/wrangler.toml').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m) ?? [])[1] ?? '';
 
-await rep.check('AC1a hipowerinc.com serves the lead form with the live (non-test) Turnstile sitekey from wrangler.toml', async () => {
-  if (!live && !reference.length) return skip('no pilot reference or live form check requested');
+await rep.check('AC1a hipowerinc.com public signup renders the configured Turnstile widget', async () => {
+  if (!siteOnly && !live && !reference.length) return skip('no pilot reference or live form check requested');
   const key = prodKey();
   if (!key) return fail('no production TURNSTILE_SITE_KEY in services/tenant-site/wrangler.toml');
-  if (TEST_KEYS.test(key)) return fail('sitekey is a Turnstile test key');
   const r = await get('https://' + SITE + '/');
   if (!r) return skip('could not reach https://' + SITE + '/');
   if (r.status !== 200) return fail('HTTP ' + r.status);
-  const html = await r.text();
-  if (!/id="lead"/.test(html)) return fail('no form#lead on the apex');
-  const m = html.match(/data-sitekey="([^"]+)"/);
-  if (!m) return fail('no Turnstile widget on the apex');
-  return m[1] === key ? pass('widget sitekey matches the configured live key') : fail('widget sitekey differs from wrangler.toml');
+  return checkSignupWidget(await r.text(), key);
 });
 
 await rep.check('AC1b the Worker verifies the token server-side before writing (code + unit tests)', async () => {
