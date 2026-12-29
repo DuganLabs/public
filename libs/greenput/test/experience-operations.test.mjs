@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { evaluateExperienceHealth, EXPERIENCE_ERRORS_SQL, EXPERIENCE_WINDOW as span } from '../src/experience-operations.js';
-import { reviewWindow, verdict } from '../../../tools/experience/review.mjs';
+import { coverageWarnings, reviewWindow, verdict } from '../../../tools/experience/review.mjs';
 
 const from = Date.UTC(2026,0,1);
 const now = from + span + 900000;
@@ -119,9 +119,18 @@ test('refuse oversized scans, truncated or malformed aggregates and extra attrib
     {...w,sites:{requests:1,errors:3,missing:0,sampled:false}}]) assert.throws(()=>evaluateExperienceHealth(invalid));
 });
 
+test('coverage failures identify the source without echoing values or duplicating errors',()=>{
+  assert.deepEqual(coverageWarnings(['api','sites','contact','unknown'],new Set(['Worker'])),
+    ['Database aggregate unavailable.','Worker aggregate read denied.']);
+  assert.deepEqual(coverageWarnings(['leads'],new Set()),['Worker aggregate unavailable.']);
+  assert.deepEqual(coverageWarnings([],new Set(['Database'])),[]);
+});
+
 test('production collection is schedule or main-only dispatch, with no public artifact',()=>{
   const y=readFileSync(new URL('../../../.github/workflows/experience-operations.yml',import.meta.url),'utf8');
   assert.match(y,/github.ref == 'refs\/heads\/main'/);
   assert.match(y,/schedule:/);
+  assert.match(y,/secrets\.CLOUDFLARE_API_TOKEN_READONLY\b/);
+  assert.doesNotMatch(y,/secrets\.CLOUDFLARE_API_TOKEN\b/);
   assert.doesNotMatch(y,/pull_request|upload-artifact|--private|contents: write/);
 });

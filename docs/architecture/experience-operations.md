@@ -7,6 +7,10 @@ An operational observation answers which behavior needs a reproduction. It canno
 The [scheduled review](../../.github/workflows/experience-operations.yml) runs on the trusted main branch every six hours at minute 27. Each run evaluates the most recent complete UTC six-hour window after a 15-minute ingestion allowance. A manual rerun during that interval checks the same window. There is no accumulator, visitor identifier or new analytics store. Delayed records may change the answer. A missed run leaves a gap. Logs are subject to source retention and sampling.
 
 Use the existing private, authorized Cloudflare read environment for a detailed diagnosis.
+Both the workflow and the command use `CLOUDFLARE_API_TOKEN_READONLY` with `CLOUDFLARE_ACCOUNT_ID`.
+The monitor does not use the deployment credential. A fixed diagnostic identifies whether
+the [database](https://developers.cloudflare.com/api/resources/d1/subresources/database/methods/query/)
+or [Worker](https://developers.cloudflare.com/api/observability/telemetry/methods/query/) read was denied or unavailable.
 
 ```sh
 node tools/experience/review.mjs --private
