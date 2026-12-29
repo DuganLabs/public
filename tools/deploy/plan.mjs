@@ -183,7 +183,8 @@ function emit(name, value) {
 function summary(result, force, mode) {
   const rows = result.rows.map((r) => `| ${r.app} | ${r.staging} | ${r.production} |`).join('\n');
   const text = [
-    `### Deploy plan${mode === 'preview' ? ' (preview: this run does not deploy)' : ''}`,
+    mode === 'push' ? '### BUILD ONLY · No deployment in this run' : `### Deploy plan${mode === 'preview' ? ' (preview: this run does not deploy)' : ''}`,
+    ...(mode === 'push' ? [`Follow [Promote verified build](https://github.com/DuganLabs/public/actions/workflows/promote.yml) for ${E.GITHUB_SHA} to see the queue, holds and serving receipts. A green build cannot close release cards.`] : []),
     force ? `Override active: **${force}**. Every non-blocked stage is selected.` : 'No override. The table shows selection before release holds.',
     '',
     '| App | Staging | Production |', '|---|---|---|', rows, '',
@@ -198,7 +199,7 @@ async function main() {
   const token = E.GH_TOKEN || E.GITHUB_TOKEN;
   const sha = E.GITHUB_SHA || 'HEAD';
   const eventName = E.EVENT_NAME || E.GITHUB_EVENT_NAME || '';
-  const mode = eventName === 'pull_request' ? 'preview' : 'deploy';
+  const mode = eventName === 'pull_request' ? 'preview' : eventName;
   const runId = `${E.GITHUB_RUN_ID || 'local'}-${E.GITHUB_RUN_ATTEMPT || '1'}`;
   const labels = eventName === 'push' ? await prLabels(repo, sha, token) : [];
   const force = forceReason({ eventName, forceInput: E.FORCE_INPUT, skipVar: E.SKIP_VAR, commitMessage: eventName === 'push' ? commitMessage(sha) : '', labels });
@@ -228,7 +229,7 @@ if (import.meta.main) {
       process.exitCode = 1;
       return;
     }
-    console.error(`::warning::deploy plan failed (${String(e.message ?? e).slice(0, 120)}); deploying all affected apps`);
+    console.error(`::warning::deploy plan failed (${String(e.message ?? e).slice(0, 120)}); selecting all affected apps for review`);
     emit('staging_apps', apps);
     emit('production_apps', apps);
     emit('any_deploy', String(apps.length > 0));

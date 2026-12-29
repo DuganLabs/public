@@ -12,6 +12,28 @@ const root = workflow('ci');
 const gp = workflow('greenput');
 const release = workflow('promote');
 
+test('queue records precede approval and only a successful selected stage admits tenant production', () => {
+  const { ready, promote, 'auto-stage': stage, 'auto-promote': production } = release.jobs;
+  assert.deepEqual(release.permissions, { contents: 'read', actions: 'read' });
+  assert.equal(ready.environment, undefined);
+  assert.doesNotMatch(JSON.stringify(ready), /secrets\.|CLOUDFLARE/);
+  assert.equal(ready.steps[0].with.ref, '${{ github.sha }}');
+  assert.equal(stage.needs, 'ready');
+  assert.deepEqual(production.needs, ['ready', 'auto-stage']);
+  assert.match(production.if, /needs.ready.result == 'success' && !cancelled\(\)/);
+  assert.match(production.if, /needs.ready.outputs.staging == 'true' && needs.auto-stage.result == 'success'/);
+  assert.match(production.if, /name == 'GreenPut \(apps\/greenput-platform\)' && needs.ready.outputs.staging == 'false'/);
+  for (const job of [stage, production]) {
+    assert.equal(job.steps.find(step => step.run?.includes('auto-release.mjs')).env.RELEASE_FINGERPRINT, '${{ needs.ready.outputs.fingerprint }}');
+  }
+  for (const job of [ready, promote, stage, production]) {
+    const upload = job.steps.at(-1);
+    assert.equal(upload.if, 'always()');
+    assert.equal(upload.with.path, '${{ runner.temp }}/release.json');
+    assert.match(upload.with.name, /github.job.*github.run_id.*github.run_attempt/);
+  }
+});
+
 test('a pending main build cannot be displaced by a completion event or by the next push', () => {
   // Regression: CI #718 queued while #721 ran. A completion event, even a
   // skipped one, used to occupy the same workflow-level pending slot.

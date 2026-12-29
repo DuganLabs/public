@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -10,6 +10,7 @@ import { verifyTenantSites } from './verify-tenant-sites.mjs';
 import { promoteWorker } from './promote-worker.mjs';
 import { publicChecks } from './public-check.mjs';
 import { autoContext } from './auto-release.mjs';
+import { publish, receipt, serving } from './release-receipt.mjs';
 import { stagePublicPreview } from './stage-public-preview.mjs';
 import { marketingAssets, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
 
@@ -151,4 +152,17 @@ async function promote() {
       : publicChecks(project, source, phase => verifyTenantSites({ includeLegal: phase === 'post', waitlist: phase === 'post' })) });
 }
 
-if (import.meta.main) console.log(await promote());
+if (import.meta.main) {
+  const message = !automatic && source === GITHUB_SHA ? execFileSync('git', ['log', '-1', '--format=%B'], { encoding: 'utf8' }) : '';
+  const result = await promote();
+  const proof = serving(result);
+  if (result.version) proof.moduleSha256 = sha(file('dist/index.js'));
+  if (automatic) {
+    writeFileSync(join(RUNNER_TEMP, 'serving.json'), JSON.stringify(proof), { flag: 'wx' });
+  } else {
+    const record = receipt(process.env, { source, run: RUN_ID }, 'production', message);
+    publish({ ...record, status: proof.status, reason: proof.reason,
+      targets: { [project]: { previous, archive: ARCHIVE, ...proof } } });
+  }
+  console.log(result);
+}
