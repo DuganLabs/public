@@ -8,8 +8,14 @@ import { readerConfigs, verifiedReaderStep } from '../isolated-reader-deploy.mjs
 import { leadsRequest, tenantRequest, verifyReaderPrivacy } from '../isolated-reader-journey.mjs';
 import { fixtureAccount, fixtureKey, signup } from '../isolated-reader-fixtures.mjs';
 import { readerLifecycleBatchStatement } from '../../../libs/greenput/src/platform-dsar.js';
+import { verifyAuditChain } from '../../../services/leads/src/audit-log.js';
+import { createDsarRequest, executeDsarErasure, getDsarRequest, verifyDsarRequest } from '../../../services/leads/src/dsar.js';
+import { sha256 } from '../../../services/leads/src/ledger.js';
+import { addInternalDnc } from '../../../services/leads/src/opt-out.js';
+import { suppress } from '../../../services/leads/src/suppression.js';
 import { plan, targets } from '../schema-rehearsal.mjs';
 import { buildSeedSql, loadAllDomainConfigs } from '../../greenput/seed-all-domains.mjs';
+import { recoverFixtureErasure, recoveryFixtureSchema } from './_isolated-privacy-recovery.mjs';
 
 const ids = {
   site: '00000000-0000-0000-0000-000000000001',
@@ -117,6 +123,127 @@ test('a later account batch failure rolls back both the reviewed claim and the r
   assert.equal(committed.meta.changes, 1);
   assert.equal(removed.meta.changes, 1);
   assert.deepEqual((await sql('SELECT id FROM consumer_reader_choices').all()).results.map(row => row.id), ['choice-peer']);
+});
+
+async function erasureFixture(t) {
+  t.mock.method(globalThis, 'fetch', () => assert.fail('external transport attempted'));
+  const account = preparedDb(t, 'account');
+  const DB = preparedDb(t, 'leads');
+  const leads = { DB, DSAR_SIGNING_SECRET: fixtureKey(), CONSENT_ENC_KEY: fixtureKey(), BOOKING_LINK_SECRET: fixtureKey() };
+  const consumerId = 'reader-proof-lost-1';
+  const email = consumerId + '@example.com';
+  const review = { id: crypto.randomUUID(), actorId: 'fixture-operator', reviewId: 'fixture-review', at: Date.now() };
+  await signup(leads, email, 'boxsized', { confirm: true });
+  const created = await createDsarRequest(leads, {
+    requestType: 'erasure', contact: email, source: 'greenput', intakeChannel: 'web_form',
+  }, review.at);
+  assert.equal(created.status, 201);
+  assert.equal(created.body.verification.dispatched, false);
+  const { requestUid, subjectId, clock: { receivedAt } } = created.body.request;
+  const verified = await verifyDsarRequest(leads, requestUid, { code: 'fixture' }, review.at, {
+    verifier: { checkCode: async ({ code }) => code === 'fixture' },
+  });
+  assert.equal(verified.status, 200);
+  const { verifiedAt } = verified.body.request;
+  const accountCheck = await sha256(JSON.stringify([requestUid, subjectId, email]));
+  const receipt = { requestUid, subjectId, consumerId, email, verifiedAt, accountCheck, receivedAt, requestType: 'erasure' };
+  const accountSql = (sql, ...values) => account.prepare(sql).bind(...values);
+  const peerChoice = `INSERT INTO consumer_reader_choices VALUES ('choice-peer','fixture-peer','boxsized','save','peer-article')`;
+  await account.batch([
+    accountSql(recoveryFixtureSchema),
+    accountSql("INSERT INTO consumer_accounts (id,email,email_verified_at,first_name,last_name) VALUES (?,?,?,'','')",
+      consumerId, email, verifiedAt),
+    accountSql("INSERT INTO consumer_accounts (id,email,email_verified_at,first_name,last_name) VALUES ('fixture-peer','fixture-peer@example.com',?,'','')",
+      verifiedAt),
+    accountSql('INSERT INTO consumer_data_requests VALUES (?,?,?,?,?,?,?)',
+      requestUid, consumerId, verifiedAt, subjectId, accountCheck, receipt.requestType, receivedAt),
+    accountSql('INSERT INTO consumer_data_subject_links (consumer_id,verified_at,subject_id) VALUES (?,?,?)',
+      consumerId, verifiedAt, subjectId),
+    accountSql("INSERT INTO consumer_reader_choices VALUES ('choice-primary',?,'boxsized','save','fixture-article')", consumerId),
+    accountSql(peerChoice),
+  ]);
+  await suppress(leads, email, 'hard_bounce', 'boxsized');
+  await addInternalDnc(leads, { email, subjectId, source: 'boxsized' });
+  let leadsCalls = 0;
+  async function eraseLeads(uid) {
+    leadsCalls++;
+    const response = await executeDsarErasure(leads, uid, { actorId: review.actorId }, Date.now(), {
+      contractorNotifier: () => assert.fail('external notice attempted'),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.summary.scrubbedLeads, 1);
+    assert.ok(response.body.summary.retainedConsentStubCount > 0);
+    assert.ok(response.body.summary.appliedExceptions.includes('can_spam_suppression'));
+    assert.ok(response.body.summary.appliedExceptions.includes('tcpa_internal_dnc'));
+  }
+  return {
+    account, leads, receipt, review, eraseLeads, accountSql, peerChoice, leadsCalls: () => leadsCalls,
+    leadsCase: async () => (await getDsarRequest(leads, requestUid)).body.request,
+    choices: async () => (await accountSql('SELECT id FROM consumer_reader_choices ORDER BY id').all()).results.map(x => x.id),
+    completion: () => accountSql("SELECT id FROM consumer_data_request_events WHERE request_uid=? AND action='erase'", requestUid).first(),
+  };
+}
+
+test('a committed Leads erasure resumes after an account transaction failure without replaying Leads', async t => {
+  const f = await erasureFixture(t);
+  const count = async table => (await f.leads.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first()).n;
+  const suppressionCount = await count('suppressions');
+  const dncCount = await count('internal_dnc');
+  const batch = f.account.batch;
+  const failAccount = t.mock.method(f.account, 'batch', async statements => {
+    assert.equal((await f.leadsCase()).status, 'fulfilled');
+    return batch([...statements, f.accountSql(f.peerChoice)]);
+  });
+  await assert.rejects(recoverFixtureErasure(f), /UNIQUE constraint failed/);
+  assert.equal(await f.completion(), null);
+  assert.deepEqual(await f.choices(), ['choice-peer', 'choice-primary']);
+  assert.equal(f.leadsCalls(), 1);
+  failAccount.mock.restore();
+
+  await f.accountSql('DELETE FROM consumer_data_subject_links WHERE consumer_id=?', f.receipt.consumerId).run();
+  await assert.rejects(recoverFixtureErasure(f), /Account linkage changed/);
+  assert.equal(await f.completion(), null);
+  await f.accountSql('INSERT INTO consumer_data_subject_links (consumer_id,verified_at,subject_id) VALUES (?,?,?)',
+    f.receipt.consumerId, f.receipt.verifiedAt, f.receipt.subjectId).run();
+
+  assert.deepEqual(await recoverFixtureErasure(f), { account: 'completed', removed: 1 });
+  assert.equal((await f.completion()).id, f.review.id);
+  assert.deepEqual(await f.choices(), ['choice-peer']);
+  await f.accountSql("INSERT INTO consumer_reader_choices VALUES ('choice-new',?,'boxsized','save','new-article')",
+    f.receipt.consumerId).run();
+  assert.deepEqual(await recoverFixtureErasure(f), { account: 'already-completed', removed: 0 });
+  assert.deepEqual(await f.choices(), ['choice-new', 'choice-peer']);
+  assert.equal(f.leadsCalls(), 1);
+  assert.equal(await count('suppressions'), suppressionCount);
+  assert.equal(await count('internal_dnc'), dncCount);
+  assert.equal((await verifyAuditChain(f.leads)).body.ok, true);
+});
+
+test('an ambiguous Leads attempt pauses retries until a matching fulfillment audit is readable', async t => {
+  const f = await erasureFixture(t);
+  const { promise: started, resolve: signalStarted } = Promise.withResolvers();
+  const { promise: proceed, resolve: allowCommit } = Promise.withResolvers();
+  const first = recoverFixtureErasure({ ...f, async eraseLeads(uid) {
+    signalStarted();
+    await proceed;
+    await f.eraseLeads(uid);
+    throw new Error('fixture lost the Leads reply');
+  } });
+  try {
+    await Promise.race([started, first]);
+    await assert.rejects(recoverFixtureErasure(f), /Leads requires reconciliation/);
+    assert.equal(await f.completion(), null);
+    assert.equal(f.leadsCalls(), 0);
+  } finally {
+    allowCommit();
+  }
+  await assert.rejects(first, /fixture lost the Leads reply/);
+  assert.equal(await f.completion(), null);
+  await assert.rejects(recoverFixtureErasure({ ...f, review: { ...f.review, reviewId: 'fixture-other-review' } }),
+    /Erasure checkpoint conflicts/);
+  assert.deepEqual(await recoverFixtureErasure(f), { account: 'completed', removed: 1 });
+  assert.equal(f.leadsCalls(), 1);
+  assert.deepEqual(await f.choices(), ['choice-peer']);
 });
 
 test('reader rehearsal uses the paired application handlers with separate transactional stores',
