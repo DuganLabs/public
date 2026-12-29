@@ -189,7 +189,7 @@ describe('served guides', () => {
       expect(content).not.toMatch(/(?:five )?seeded (?:electrical )?machines/i);
     }
     expect(html).toContain('href="/guides/wall-connector-panel-upgrade"');
-    expect(html).not.toMatch(/href="[^\"]*\/book(?:\/|\")/i);
+    expect(html).not.toMatch(/href="[^"]*\/book(?:\/|")/i);
   });
   it('renders each guide with schema that matches the visible copy', async () => {
     for (const guide of GUIDES) {
