@@ -523,7 +523,8 @@ export function renderChatRoute(
   const side = el(
     'aside',
     { 'data-bn-chat-side': '' },
-    callArea,
+    // Keep the preview row in the grid when its content is hidden.
+    el('div', {}, callArea),
     participantsList,
     callActions,
   );
