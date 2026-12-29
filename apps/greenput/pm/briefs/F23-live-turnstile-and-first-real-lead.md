@@ -27,7 +27,7 @@ hipowerinc.com accepts a lead only after a live Turnstile verification, and at l
 ## Scope
 
 In: live Turnstile site key and server-side verification on the hipowerinc.com lead form; storing the verification result with the lead in D1; proof that one real lead landed.
-Out: routing (F24), confirmation and fees (F25), consent ledger (E8, deferred).
+Out: routing (F24), confirmation and fees (F25). Consent ledger and first-party source attribution are required for the approved test/real journey; use existing capabilities.
 
 ## Acceptance criteria
 
@@ -36,6 +36,8 @@ Out: routing (F24), confirmation and fees (F25), consent ledger (E8, deferred).
 - [ ] The Turnstile result is stored with each lead row in D1.
 - [ ] At least one real (non-test) lead from hipowerinc.com is present in D1, shown by row id and timestamp only, with no PII in the PR or logs.
 - [ ] Keys come only from the Doppler `duganlabs` project; no secret values in code, PRs or logs.
+
+- [ ] Correlate consented first-party source/campaign (or direct/unknown) with the exact published service FSM and intake/quote; do not export raw consumer data or invoke live providers merely for analytics.
 
 ## Metrics
 

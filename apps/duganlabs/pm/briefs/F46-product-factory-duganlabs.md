@@ -27,11 +27,11 @@ T971012–013. Existing owner-only report, data minimization, normalized ledger 
 ## Acceptance criteria
 
 - [ ] All eleven projects plus unallocated costs reconcile to organization totals with evidence and freshness; measured median operator time, effort and cost per accepted outcome.
-- [ ] One bounded consent-safe semantic learning loop completes from event to measured reversible outcome and retained finding; no product-market-fit claim.
+- [ ] One bounded HiPower commercial consent-safe semantic learning loop completes from intake event to measured booking/net paid invoice, reviewed reversible treatment and retained finding; no product-market-fit claim.
 
 ## Metrics
 
-Eleven project rollups plus unallocated equal organization total; freshness, manual steps and cost per accepted outcome; pre-registered completion/time/error and uncertainty.
+Eleven project rollups plus unallocated equal organization total; freshness, manual steps and cost per accepted production outcome, delivery lead time, escaped defects, retries and owner interruptions; pre-registered completion/time/error and uncertainty.
 
 ## Links
 

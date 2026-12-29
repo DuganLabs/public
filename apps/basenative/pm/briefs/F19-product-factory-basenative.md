@@ -26,8 +26,8 @@ T971009. Preserve ADR 0008 boundary, existing package API and published public/p
 
 ## Acceptance criteria
 
-- [ ] One validated component/asset contract is shared by both existing renderer consumers and editor/preview/revision paths.
-- [ ] A generic showcase can be configured in the ordinary draft, explicitly approved, published and rolled back; no special tenant paths or private data.
+- [ ] One validated component/asset contract is shared by both existing renderer consumers, apps, docs and editor/preview/revision paths.
+- [ ] A generic showcase for all eleven DuganLabs products, truthful maturity and distinct art, can be configured in the ordinary draft, explicitly approved, published and rolled back; no special tenant paths or private data.
 
 ## Metrics
 

@@ -18,7 +18,7 @@ Tenant owners, approved site editors, contractor operators and GreenPut platform
 
 ## Outcome
 
-One working operator factory maps authorized tenants and workspaces explicitly, supports independent publishing and approved provisioning; synthetic provider and commercial receipts reconcile before a separately approved paid pilot.
+One working operator factory maps authorized tenants and workspaces explicitly, supports standard authorized publishing for every tenant and data-driven approved provisioning; synthetic provider and commercial receipts reconcile before a separately approved paid pilot.
 
 ## Scope
 
@@ -26,9 +26,9 @@ Cards T971006–008, T971010–011 and T971014; reuse prior configuration/render
 
 ## Acceptance criteria
 
-- [ ] An operator uses two independent tenant editors and provisions a third synthetic tenant without bespoke code or source commits.
+- [ ] An operator uses two independent tenant editors and provisions two previously unknown synthetic tenants (editorial and commercial) without bespoke code or source commits.
 - [ ] One explicit reviewed mapping controls identity, capabilities, hosts and activation; denied/stale operations have no side effects.
-- [ ] Billing authority and per-tenant providers reconcile in synthetic fixtures; actual paid pilot acceptance remains P2 and separately approved.
+- [ ] Canonical v14 booking fee, customer-approved change orders and separate verified paid job reconcile end to end. Tenant-specific versioned integration config supports eligible at-cost or existing direct billed accounts, with transparent tradeoffs and no markup. HiPower validates the same workflow with a rate override; actual paid pilot acceptance remains separately approved.
 
 ## Metrics
 

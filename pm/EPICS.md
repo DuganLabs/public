@@ -65,7 +65,7 @@ For E21, E22 and E23, Review carries forward local work awaiting independent che
 - [in_progress] E13 — First paid invoice
   - priority: P1
   - apps: greenput, hipowerinc
-  - why: The owner's revenue-first plan (via Chief, 2026-12-05). One real lead from hipowerinc.com goes through live Turnstile, routing to the pilot operator with email and Twilio SMS, bilateral confirmation, and a $1 pilot booking fee to a paid Stripe invoice (webhook to D1), behind the protected-paths gate, the gemma4 default, a usage ledger, and dedup and spam flags (greenput F23-F27). Reuses the existing greenput-platform API Twilio and Stripe integrations. CAO executes; SEM tracks. Per Warren (via Chief, 2026-12-14) the invoice-first plan is dropped: E13 now ranks below the GreenPut foundation (E14), email signup on every apex (E11) and micro-site onboarding (duganlabs F33). Nothing else is deferred behind it.
+  - why: HiPower pilot: first consented lead through verified published service FSM, quote, confirmed scheduling, canonical v14 merchant fee, approved change orders, work, actual contractor invoice and verified customer payment. HiPower uses the configured rate override only; the previous legacy invoice/cancellation design is superseded. Existing F23-F26 and T25-T28, T971010-T971014 reconcile the path, with synthetic first and separately approved live merchant/customer and providers. Foundation E14 and generic onboarding precede actual commercial validation; broad CRM follows the pilot.
   - source: Chief, 2026-12-05 (the owner's direction)
 - [done] E15 — Local models fine-tuned on BaseNative
   - priority: P2

@@ -22,17 +22,17 @@ The pilot operator (the only lead recipient for HiPowerInc during the pilot), Gr
 
 ## Outcome
 
-Each new eligible lead is matched to the pilot operator by a routing lookup. The operator gets one email and one Twilio SMS for it, the moment it routes. This reuses the existing greenput-platform API Twilio integration; no new SMS stack.
+Each new eligible lead is matched to the pilot operator by a routing lookup. The operator is notified once through an approved configured channel; email-only until SMS is separately authorized and eligible. This reuses the existing greenput-platform API Twilio integration; no new SMS stack.
 
 ## Scope
 
-In: routing lookup (lead to the pilot operator), one email and one Twilio SMS per routed lead, a routed status on the lead, and a check that `TWILIO_FROM_NUMBER` is registered for A2P 10DLC or toll-free before any live send. Reuse the existing greenput-platform API Twilio integration.
+In: routing lookup (lead to the pilot operator), one notification per approved channel per routed lead, a routed status on the lead, and a check that `TWILIO_FROM_NUMBER` is registered for A2P 10DLC or toll-free before any live send. Reuse the existing greenput-platform API Twilio integration.
 Out: multi-operator routing, voice calls (the TCPA engine in E9 stays deferred), confirmation and fees (F25).
 
 ## Acceptance criteria
 
 - [ ] A routing lookup maps an eligible lead to the pilot operator and records the match on the lead.
-- [ ] The moment a lead routes, the pilot operator receives exactly one email and exactly one Twilio SMS; a retry does not send a duplicate of either.
+- [ ] The moment a lead routes, the pilot operator receives the permitted email and, only where the approved tenant messaging configuration permits, one SMS; retry never duplicates.
 - [ ] A lead that matches no operator is marked unrouted and sends nothing.
 - [ ] Before the first live SMS, CAO verifies that `TWILIO_FROM_NUMBER` has A2P 10DLC or toll-free registration, and records the result in the brief. If registration is missing or pending, that is a stop-list item for the owner; no unregistered number is used to send.
 - [ ] The pilot operator's contact details live only in config or Doppler, never in the repo, PRs or logs.
