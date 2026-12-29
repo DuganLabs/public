@@ -374,6 +374,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm --dir tools/audit exec playwright install --with-deps chromium
+      - name: Install WebKit for the shared picker regression
+        if: contains(fromJSON(needs.verify.outputs.e2e), 'basenative-kit')
+        run: pnpm --dir tools/audit exec playwright install --with-deps webkit
       - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - run: pnpm exec nx affected -t e2e --parallel=1
         env:

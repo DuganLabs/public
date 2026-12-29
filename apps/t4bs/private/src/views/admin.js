@@ -311,7 +311,7 @@ export function createAdmin({ initial, currentHandle, toaster, goLobby }) {
   function showChoice(form) {
     const draft = drafts.get(form.dataset.day);
     const select = form.querySelector("select");
-    const button = form.querySelector("button");
+    const button = form.querySelector('button[type="submit"]');
     const preview = form.querySelector("small");
     const alert = form.querySelector('[data-bn="alert"]');
     select.value = draft?.id ?? "";
@@ -352,8 +352,9 @@ export function createAdmin({ initial, currentHandle, toaster, goLobby }) {
       if (draft && !draft.pending && !options.some(r => String(r.id) === draft.id)) drafts.delete(day);
       if (draft) showChoice(form);
       if (focused && focused.form?.dataset.day === day) {
-        const button = form.querySelector("button");
-        (focused.tagName === "BUTTON" && !button.disabled ? button : form.querySelector("select")).focus({ preventScroll: true });
+        const button = form.querySelector('button[type="submit"]');
+        const target = focused.matches('button[type="submit"]') && !button.disabled ? button : form.querySelector("select");
+        target.focus({ preventScroll: true });
       }
     }
   });
