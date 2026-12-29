@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSeedSql } from '../../../tools/greenput/seed-all-domains.mjs';
 import { OWNER_SESSION_COOKIE, signOwnerSession } from '@duganlabs/basenative';
+import { GREENPUT_ICON_LINKS } from '@duganlabs/basenative/logo';
 import { d1 } from '../../leads/test/_d1.mjs';
 import tenant from '../src/index.js';
 
@@ -17,7 +18,8 @@ for (const [name, original, accent] of [
   db.exec(buildSeedSql());
   t.after(() => db.close());
   const calls = [];
-  const html = `<head><meta name="color-scheme" content="light"><link rel="stylesheet" href="${original}"></head>${body}`;
+  const legacy = '<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="mask-icon" href="/favicon.svg" color="#0F0E0C">';
+  const html = `<head><meta name="color-scheme" content="light">${legacy}<link rel="stylesheet" href="${original}"></head>${body}`;
   const respond = (input, init) => {
     const request = new Request(input, init);
     calls.push(request);
@@ -52,6 +54,8 @@ for (const [name, original, accent] of [
   assert.equal(home.headers.get('cache-control'), 'private, no-cache');
   const page = await home.text();
   assert.ok(page.includes('content="light dark"'));
+  assert.equal(page.includes(GREENPUT_ICON_LINKS), name === 'greenput');
+  assert.equal(page.includes(legacy), name !== 'greenput');
   assert.ok(page.indexOf(original) > 0 && page.indexOf(sheet) > page.indexOf(original));
   assert.ok(page.endsWith(body));
   const styles = await get(sheet);

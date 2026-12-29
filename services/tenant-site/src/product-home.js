@@ -1,4 +1,5 @@
 import { baseSecurityHeaders, productHomeCss } from '@duganlabs/basenative';
+import { GREENPUT_ICON_LINKS } from '@duganlabs/basenative/logo';
 
 const sheet = '/_bn/product-home.css';
 
@@ -35,6 +36,11 @@ export function withProductHome(upstream, content, kind) {
       .replace(/<meta name="color-scheme" content="light"\s*\/?>/i, '<meta name="color-scheme" content="light dark">')
       .replace(/<link rel="preload" href="\/fonts\/Inter\.ttf"[^>]*>/i, '')
       .replace(/<\/head>/i, `<link rel="stylesheet" href="${sheet}"></head>`);
-    return new Response(html, { headers: out });
+    // The separately deployed marketing Worker can still advertise the old
+    // leaf URLs. Upgrade just that pair until the upstream serves the new links.
+    const page = kind === 'marketing' && content.domain === 'greenput.com'
+      ? html.replace(/<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"\s*\/?>\s*<link rel="mask-icon" href="\/favicon\.svg"[^>]*>/i, GREENPUT_ICON_LINKS)
+      : html;
+    return new Response(page, { headers: out });
   };
 }
